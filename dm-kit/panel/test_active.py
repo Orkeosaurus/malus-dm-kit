@@ -128,14 +128,14 @@ class Build(unittest.TestCase):
         log = LOG.replace("fight. Nothing of note.", "fight. " + ", ".join(names) + ".")
         got = self.build(here="varnhold", log=log)
         lines = got["block"].split("\n")
-        self.assertLessEqual(len(lines) - 1, A.MAX_LINES)          # the header is not a line of the list
+        self.assertLessEqual(len(lines), A.MAX_LINES)              # the head and the last line counted
         self.assertLessEqual(len(got["block"]), A.MAX_CHARS)
         self.assertGreater(len(got["listed"]), 20)
         self.assertEqual(got["rest"], 310 - len(got["listed"]))
         self.assertIn(f"{got['rest']} more cards on file", lines[-1])
         self.assertEqual(lines[1], "Where the party is (Varnhold):")
         small = self.build(here="varnhold", log=log, max_lines=6)
-        self.assertEqual(len(small["block"].split("\n")), 7)
+        self.assertEqual(len(small["block"].split("\n")), 6)
 
     def test_log_parts_takes_the_three_newest_by_number_whatever_their_order(self):
         w, t = A.log_parts(LOG)

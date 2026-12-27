@@ -122,6 +122,80 @@ class FileOlder(unittest.TestCase):
         self.assertTrue(three.endswith("| Session 3 | 100 XP each | session award |\n| Session 3 | Gundrik +25 XP | approved late |\n"))
         self.assertIn("- Session 3, Sable (Miri): star: the feast; wish: a mystery.\n- Session 3, Riki (Lambert): star: the storm; wish: a quiet night.\n\n## XP", three)
 
+    def test_a_late_line_that_reads_the_same_as_one_already_filed_is_still_added(self):
+        """Review, 2026-12-27: the same award twice is two awards; a look-alike line is never dropped as a repeat."""
+        self.write(log_of([6, 5, 4, 3]))
+        S.file_older(self.log, self.dir)
+        again = "| Session 3 | 100 XP each | session award |\n"
+        star = "- Session 3, Sable (Miri): star: the feast; wish: a mystery.\n"
+        self.write(log_of([6, 5, 4], extra_stars=star, extra_xp=again))
+        r = S.file_older(self.log, self.dir)
+        self.assertEqual(r["joined"], [3])
+        three = self.read(os.path.join(self.dir, "003-2026-01-03.md"))
+        self.assertEqual(three.count(again), 2)
+        self.assertEqual(three.count(star), 2)
+        self.assertEqual(self.read(), log_of([6, 5, 4]))
+
+    def test_a_late_line_joins_a_file_with_windows_line_ends_under_its_own_headings(self):
+        self.write(log_of([6, 5, 4, 3]))
+        S.file_older(self.log, self.dir)
+        path = os.path.join(self.dir, "003-2026-01-03.md")
+        crlf = self.read(path).replace("\n", "\r\n")
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(crlf)
+        self.write(log_of([6, 5, 4], extra_xp="| Session 3 | Gundrik +25 XP | approved late |\n"))
+        self.assertEqual(S.file_older(self.log, self.dir)["joined"], [3])
+        three = self.read(path)
+        self.assertEqual(three.count("## XP"), 1)
+        self.assertTrue(three.endswith("| Session 3 | 100 XP each | session award |\n| Session 3 | Gundrik +25 XP | approved late |\n"))
+
+    def test_a_sub_heading_of_the_dms_own_inside_a_write_up_goes_with_its_session(self):
+        text = log_of([6, 5, 4, 3]).replace(entry(3), entry(3) + "\n\n### Aftermath\nThe mill burned in the night.")
+        self.write(text)
+        self.assertEqual(S.file_older(self.log, self.dir)["moved"], [3])
+        self.assertEqual(self.read(), log_of([6, 5, 4]))
+        self.assertIn("over two lines.\n\n### Aftermath\nThe mill burned in the night.\n\n## Stars and wishes", self.read(os.path.join(self.dir, "003-2026-01-03.md")))
+
+    def test_two_entries_with_one_number_go_into_one_file_and_a_second_run_does_nothing(self):
+        twin = "### Session 3 (2026-01-03; later that night)\nfight. The second half."
+        self.write(log_of([6, 5, 4, 3]).replace(entry(3), entry(3) + "\n\n" + twin))
+        r = S.file_older(self.log, self.dir)
+        self.assertEqual((r["moved"], r["left"]), ([3], []))
+        self.assertEqual(self.read(), log_of([6, 5, 4]))
+        self.assertIn("over two lines.\n\n" + twin + "\n\n## Stars and wishes", self.read(os.path.join(self.dir, "003-2026-01-03.md")))
+        r = S.file_older(self.log, self.dir)
+        self.assertEqual((r["moved"], r["joined"], r["left"]), ([], [], []))
+
+    def test_a_head_or_line_that_names_no_single_session_is_no_sessions(self):
+        odd = "### Session 2.5 (an interlude)\nA letter came."
+        text = log_of([6, 5, 4, 3], extra_stars="- Session 1-2, Riki (Lambert): star: both nights.\n").replace(entry(3), entry(3) + "\n\n" + odd)
+        self.write(text)
+        r = S.file_older(self.log, self.dir)
+        self.assertEqual(r["moved"], [3])
+        self.assertEqual(os.listdir(self.dir), ["003-2026-01-03.md"])            # no file "002": 2.5 is no session
+        self.assertIn(odd, self.read(os.path.join(self.dir, "003-2026-01-03.md")))    # it stood under session 3
+        self.assertIn("- Session 1-2, Riki (Lambert): star: both nights.\n", self.read())
+
+    def test_a_star_wrapped_onto_a_line_with_no_indent_goes_whole(self):
+        long = "- Session 3, Riki (Lambert): star: the storm on the pass;\nwish: a quiet night by a fire.\n"
+        self.write(log_of([6, 5, 4, 3], extra_stars=long))
+        S.file_older(self.log, self.dir)
+        self.assertIn(long, self.read(os.path.join(self.dir, "003-2026-01-03.md")))
+        self.assertEqual(self.read(), log_of([6, 5, 4]))
+
+    def test_keep_nothing_moves_every_session(self):
+        self.write(log_of([2, 1]))
+        self.assertEqual(S.file_older(self.log, self.dir, keep=0)["moved"], [2, 1])
+        self.assertNotIn("### Session", self.read())
+
+    def test_the_newest_date_and_the_heads(self):
+        self.write(log_of([6, 5, 4]))
+        self.assertEqual(S.newest_date(self.log), "2026-01-06")
+        self.assertEqual(S.heads(self.read())[5], "Session 5 (2026-01-05; 5 Pflugzeit 2513 IC)")
+        self.write(log_of([6]).replace("(2026-01-06; ", "(6 January; "))
+        self.assertIsNone(S.newest_date(self.log))
+        self.assertIsNone(S.newest_date(self.log + ".none"))
+
     def test_a_file_that_is_there_with_other_words_is_never_written_over(self):
         os.makedirs(self.dir)
         with open(os.path.join(self.dir, "003-2026-01-03.md"), "w", encoding="utf-8") as f:

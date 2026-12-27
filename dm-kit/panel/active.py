@@ -21,15 +21,16 @@ import re
 
 import npc_cards as N
 import reading as RD
+import sessions as SS
 import world_cards as WC
 
-MAX_LINES = 60
+MAX_LINES = 60                                             # the whole block, its head and its last line counted
 MAX_CHARS = dict(RD.SHARES)["active list"]
-KEEP = 3
+KEEP = SS.KEEP
 HEADER = ("[Active cards, from the DM Helper: who and what is in play now, by your own records. Yours alone: never read "
           "out or shown. Read a card before you use it.]")
 WHAT_CHARS, PLACE_CHARS = 36, 28
-ENTRY = re.compile(r"^### Session (\d+)\b", re.M)
+ENTRY = re.compile(SS.ENTRY.pattern, re.M)                # a session's head in the log, as sessions.py reads it
 
 
 def _clip(s, n):
@@ -106,7 +107,7 @@ def build(npcs, world, here=None, log="", rel_npcs="npcs\\", rel_world="world\\"
 
     group("Named in the last three sessions:", named(writeups))
     group("Named in the open plot threads:", named(threads))
-    out, listed, lines = [HEADER], [], 0
+    out, listed, lines = [HEADER], [], 1
     size = len(HEADER) + 160                               # room kept for the last line
     full = False
     for title, picks in groups:

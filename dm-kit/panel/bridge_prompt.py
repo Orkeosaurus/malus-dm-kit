@@ -251,6 +251,8 @@ class PromptPart:
             body = "\n".join(facts)
             digest = f"{digest}\n{body}" if digest else f"{W.HEADER}\n{body}"
         state = self._state_block(kind) if desk is None else ""
+        if state and self._session_first():
+            self.reading_status = state             # the table's state as a session's first prompt carried it (GET /reading)
         if desk is None:
             aw = self._awards_block()                  # XP by the book (#97): approved, waiting or missing
             if aw:
@@ -259,15 +261,14 @@ class PromptPart:
         # did not happen, the scribe's notes (a new conversation, the scribe on), the roll desk's on line
         fail_text = DL.fail_block([DL.fail_line(i) for i in fails]) if fails else ""
         first = desk is None and not self.state.get("session_id")
-        listed = first and c.get("active_list", True)   # the active list stands where the lists of card names stood
+        # the active list (active.py): on a session's first prompt, where a conversation's lists of card names stood
+        listed = desk is None and self._session_first() and c.get("active_list", True)
         # world cards and the scene summary's reminder (#114): the DM's own, never the fight desk's; on a conversation's
         # first prompt tonight's scene summaries (or the last night's file), in place of the scribe's notes for tonight
         told = [text if kind in ("player", "raw", "roll") else "", digest] + list(alerts)
         world = (self._world_block(told, c, said_text=text if kind in ("player", "raw", "roll") else "", names=not listed)
                  if desk is None else B.WC_NONE)
-        active = self._active_block(world["place"], c) if listed else ""
-        if desk is None and state:
-            self.reading_status = state             # the table's state as a first prompt carried it (GET /reading)
+        active = self._active_block(world["place"], c, names=first) if listed else ""
         # matching by meaning (#114 Build 3): a player's own line or whisper only, never code's lines or a roll
         maybe = (self._meaning_line(text, [text, digest] + list(alerts), world, c)
                  if desk is None and kind in ("player", "raw") else "")
@@ -436,15 +437,15 @@ class PromptPart:
         return AC.build(npcs, world, here=here, log=log, rel_npcs=B.NPC_REL[self.mode], rel_world=B.WORLD_REL[self.mode],
                         in_play=B.adventures_in_play(self.mode))
 
-    def _active_block(self, here, c):
-        """The active list for a conversation's first prompt (ticket #8, answers 3 and 9), in place of the two lists of
-        card names. If it cannot be built, those lists come as before. "active_list" in watch-config.json switches it
-        off."""
+    def _active_block(self, here, c, names=True):
+        """The active list for a session's first prompt and a fresh conversation's start-up prompt (ticket #8, answers
+        3 and 9), in place of the two lists of card names. If it cannot be built, those lists come as before (names: on a
+        conversation's first prompt, where they stood). "active_list" in watch-config.json switches it off."""
         try:
             got = self.active_list(here, c)
         except Exception as e:
             B.log(f"active list ({self.mode}): {e!r}: the lists of names instead")
-            return self._names_block(c)
+            return self._names_block(c) if names else ""
         if got["block"]:
             B.log(f"active list ({self.mode}): {len(got['listed'])} card(s) listed, {got['rest']} more on file "
                   f"({len(got['block'])} chars)")

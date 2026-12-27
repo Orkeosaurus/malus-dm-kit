@@ -88,7 +88,7 @@ the card it is about, world or NPC, or a lore card): `guide/session/records.md`.
 (Per session: each player's star, something they liked, and wish, something they want more of. One line a player: `- Session <N>, <player> (<PC>): star: ...; wish: ...`.)
 
 ## Session log
-(Newest first. Each session under its own head, `### Session <N> (<real date>; <in-world dates>)`, then its write-up, starting with its main kind: fight, talk, travel or investigation. The newest three stay here; code moves an older one whole into `sessions\`. Never shorten one.)
+(Newest first. Each session under its own head, `### Session <N> (<YYYY-MM-DD>; <in-world dates>)`, then its write-up, starting with its main kind: fight, talk, travel or investigation. The newest three stay here; code moves an older one whole into `sessions\`, with its star lines and its XP rows (a row starts `| Session <N> |`). Never shorten one.)
 
 ## Next up (DM prep, not canon)
 Players' stated plans:

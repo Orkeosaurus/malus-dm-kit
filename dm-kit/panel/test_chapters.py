@@ -99,6 +99,27 @@ class FileChapter(unittest.TestCase):
         self.assertTrue(self.get("chapters.md").endswith("\n## 1. Prologue (closed 12 Brauzeit 2512 IC)\nThey met at the inn.\n"))
         self.assertEqual(C.chapters(self.get("chapters.md")), [{"n": 1, "title": "Prologue", "from": None, "to": None}])
 
+    def test_dates_with_brackets_of_their_own_are_still_read_back(self):
+        """Review, 2026-12-27: a head code wrote must be a head code can read, or a chapter is written twice."""
+        self.put("campaign-log.md", LOG.replace("5 Pflugzeit 2513 IC)", "5 Pflugzeit 2513 IC (Festag))"))
+        C.file_chapter("The Salt Road", PARA, self.log)
+        self.assertIn("to 5 Pflugzeit 2513 IC (Festag))\n", self.get("chapters.md"))
+        self.assertEqual([(c["title"], c["from"], c["to"]) for c in C.chapters(self.get("chapters.md"))], [("The Salt Road", 9, 12)])
+        self.assertTrue(C.file_chapter("The Salt Road", "Again.", self.log).startswith("failed: chapters.md already has"))
+
+    def test_the_page_is_only_added_to_whatever_its_line_ends(self):
+        page = "\ufeff# Chapters\r\n\r\nThe DM's own note at the top.\r\n"
+        self.put("chapters.md", page)
+        C.file_chapter("The Salt Road", PARA, self.log)
+        got = self.get("chapters.md")
+        self.assertTrue(got.startswith(page + "\r\n## 1. The Salt Road (sessions 9 to 12; "))
+        self.assertTrue(got.endswith(")\r\n" + PARA + "\r\n"))
+
+    def test_a_session_head_outside_the_session_log_is_not_a_session_on_record(self):
+        self.put("campaign-log.md", LOG + "\n## Next up (DM prep, not canon)\n### Session 13 (planned)\nIdeas.\n")
+        C.file_chapter("The Salt Road", PARA, self.log)
+        self.assertIn("(sessions 9 to 12;", self.get("chapters.md"))
+
     def test_one_session_and_a_head_without_dates(self):
         C.file_chapter("The Salt Road", PARA, self.log)
         self.put("campaign-log.md", LOG.replace("### Session 12", "### Session 13\ntalk. No dates in its head.\n\n### Session 12"))

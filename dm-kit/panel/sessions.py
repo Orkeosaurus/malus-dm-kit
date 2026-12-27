@@ -9,21 +9,27 @@ What it reads in the log (the forms guide/session/records.md gives the DM):
     ## Session log        ### Session <N> (<real date>; <in-world dates>)   then the write-up, to the next ### or ##
     ## Stars and wishes   - Session <N>, <player> (<PC>): ...                (an indented line under it belongs to it)
     ## XP ledger          | Session <N> | ... | ... |
-Anything else stays where it is: an entry with no such head, a line that names no single session, a line for an old
-session that has neither an entry here nor a file there.
+Everything under a head, a "### " sub-heading of the DM's own too, is that session's, up to the next "### Session <N>"
+head. Two entries with one number go into one file, the second under the first with its own head line.
+Anything else stays where it is: text above the first head, a line that names no single session ("Sessions 1 to 2",
+"Session 2-3"), a line for an old session that has neither an entry here nor a file there.
 
 The file is written and read back before a line leaves the log, and a file that is there with other words is never
-written over. Run again, it does nothing.
+written over. Run again, it does nothing. A late star or XP line for a session already filed is added to its file,
+always: a line that reads the same as one already there is still a line the DM wrote.
 
     file_older(log_path, folder, keep=3) -> {"moved": [N, ...], "joined": [N, ...], "left": [{"n", "why"}], "kept": [N, ...]}
     run(kit, sandbox=False, keep=3)      the same for a mode's own log and folder
 """
 import os
 import re
+import tempfile
 
 KEEP = 3
-ENTRY = re.compile(r"^### Session (\d+)\b")
-STAR = re.compile(r"^- Session (\d+)\b")
+ENTRY = re.compile(r"^### Session (\d+)(?=[\s(:,]|$)")        # "### Session 3.5" and "### Session 2-3" are no session's head
+STAR = re.compile(r"^- Session (\d+)(?=[\s,:]|$)")
+FILE_HEAD = re.compile(r"^# Session (\d+)(?=[\s(:,]|$)")         # a session file's first line
+FILE_NAME = re.compile(r"^(\d{3,})(-.*)?\.md$")                  # a session file's name: <NNN>[-<date>].md
 XP_ROW = re.compile(r"^\|\s*Session (\d+)\s*\|")
 DATE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 XP_HEAD = ["| Session | Awarded | Reason |", "|---|---|---|"]
@@ -41,10 +47,19 @@ def _read(path):
 
 
 def _write(path, text):
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="") as f:
-        f.write(text)
-    os.replace(tmp, path)
+    """The file written whole beside itself and moved into place, line ends as given (notes.write_whole's way)."""
+    folder = os.path.dirname(path) or "."
+    fd, tmp = tempfile.mkstemp(prefix=".tmp-", suffix=os.path.splitext(path)[1], dir=folder)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def _section(bare, name):
@@ -57,25 +72,17 @@ def _section(bare, name):
 
 
 def _parse(bare):
-    """What code can place: entries {n: (first, last+1)} without their blank lines, stars {n: [line numbers]},
-    xp {n: [line numbers]}."""
+    """What code can place: entries {n: [(first, last+1), ...]} without their trailing blank lines (two entries of one
+    number: both, in the log's order), stars {n: [line numbers]}, xp {n: [line numbers]}."""
     entries, stars, xp = {}, {}, {}
     sec = _section(bare, "session log")
     if sec:
-        i = sec[0]
-        while i < sec[1]:
-            m = ENTRY.match(bare[i])
-            if not m:
-                i += 1
-                continue
-            j = i + 1
-            while j < sec[1] and not bare[j].startswith("### "):
-                j += 1
-            end = j
+        heads = [(i, int(ENTRY.match(bare[i]).group(1))) for i in range(*sec) if ENTRY.match(bare[i])]
+        for k, (i, n) in enumerate(heads):
+            end = heads[k + 1][0] if k + 1 < len(heads) else sec[1]
             while end > i + 1 and not bare[end - 1].strip():
                 end -= 1
-            entries.setdefault(int(m.group(1)), (i, end))          # the same number twice: the first is the entry
-            i = j
+            entries.setdefault(n, []).append((i, end))
     sec = _section(bare, "stars and wishes")
     if sec:
         i = sec[0]
@@ -84,8 +91,8 @@ def _parse(bare):
             if not m:
                 i += 1
                 continue
-            j = i + 1
-            while j < sec[1] and bare[j].strip() and bare[j][:1] in " \t":
+            j = i + 1                                        # the lines a long star wraps onto, indented or not
+            while j < sec[1] and bare[j].strip() and not re.match(r"\s*(?:[-*] |#|\|)", bare[j]):
                 j += 1
             stars.setdefault(int(m.group(1)), []).extend(range(i, j))
             i = j
@@ -113,10 +120,8 @@ def _file_text(head, body, stars, xp):
 
 
 def _join(text, stars, xp):
-    """A session file's text with late lines added under their headings; a line already there is not added twice."""
-    lines = text.rstrip("\n").split("\n")
-    have = set(lines)
-    stars, xp = [s for s in stars if s not in have], [x for x in xp if x not in have]
+    """A session file's text with late lines added under their headings, every one of them."""
+    lines = _lf(text).rstrip("\n").split("\n")
 
     def end_of(heading):
         if heading not in lines:
@@ -142,6 +147,10 @@ def _join(text, stars, xp):
     return "\n".join(lines) + "\n"
 
 
+def _lf(text):
+    return text.replace("\r\n", "\n")
+
+
 def _existing(folder, n):
     """The file of session n in the folder, whatever its date, or None."""
     try:
@@ -149,9 +158,24 @@ def _existing(folder, n):
     except OSError:
         return None
     for name in names:
-        if re.match(rf"^{n:03d}(-.*)?\.md$", name):
+        m = FILE_NAME.match(name)
+        if m and int(m.group(1)) == n:
             return os.path.join(folder, name)
     return None
+
+
+def filed(folder):
+    """How many session files a folder holds."""
+    try:
+        return sum(1 for name in os.listdir(folder) if FILE_NAME.match(name))
+    except OSError:
+        return 0
+
+
+def heads(log_text):
+    """{N: its head line without the "### "} for the entries of a log's Session log."""
+    bare = _lf(log_text or "").split("\n")
+    return {n: bare[ranges[0][0]][4:] for n, ranges in _parse(bare)[0].items()}
 
 
 def file_older(log_path, folder, keep=KEEP):
@@ -165,42 +189,48 @@ def file_older(log_path, folder, keep=KEEP):
     entries, stars, xp = _parse(bare)
     if not entries:
         return result
+    keep = max(0, int(keep))
     order = sorted(entries, reverse=True)
     result["kept"] = order[:keep]
-    oldest_kept = min(result["kept"])
+    oldest_kept = min(result["kept"], default=order[0] + 1)
     cut = set()
 
     def take(nums):
         return [bare[i] for i in nums]
 
     for n in order[keep:]:                                          # an older entry: its file, then its lines
-        first, last = entries[n]
-        want = _file_text(bare[first], bare[first + 1:last], take(stars.get(n, [])), take(xp.get(n, [])))
+        ranges = entries[n]
+        first = ranges[0][0]
+        body = list(bare[first + 1:ranges[0][1]])
+        for a, b in ranges[1:]:                                     # a second entry of that number, its head line kept
+            body += ["", *bare[a:b]]
+        want = _file_text(bare[first], body, take(stars.get(n, [])), take(xp.get(n, [])))
         path = os.path.join(folder, _name(n, bare[first]))
         try:
             other = _existing(folder, n)
-            if other and (other != path or _read(other) != want):
+            if other and (other != path or _lf(_read(other)) != want):
                 result["left"].append({"n": n, "why": f"{os.path.basename(other)} is there with other words"})
                 continue
             if not other:
                 os.makedirs(folder, exist_ok=True)
                 _write(path, want)
-            if _read(path) != want:
+            if _lf(_read(path)) != want:
                 result["left"].append({"n": n, "why": "its file did not read back as written"})
                 continue
         except OSError as e:
             result["left"].append({"n": n, "why": f"its file could not be written ({e.__class__.__name__})"})
             continue
-        blank = first
-        while blank > 0 and not bare[blank - 1].strip():            # the blank lines that set it off from the one above
-            blank -= 1
-        if blank == first:                                          # none above: the ones below
-            below = last
-            while below < len(bare) and not bare[below].strip():
-                below += 1
-            cut.update(range(first, below))
-        else:
-            cut.update(range(blank, last))
+        for a, b in ranges:
+            blank = a
+            while blank > 0 and not bare[blank - 1].strip() and blank - 1 not in cut:   # the blank lines that set it off
+                blank -= 1
+            if blank == a:                                          # none above: the ones below
+                below = b
+                while below < len(bare) and not bare[below].strip():
+                    below += 1
+                cut.update(range(a, below))
+            else:
+                cut.update(range(blank, b))
         cut.update(stars.get(n, []), xp.get(n, []))
         result["moved"].append(n)
 
@@ -212,10 +242,8 @@ def file_older(log_path, folder, keep=KEEP):
         add_stars, add_xp = take(stars.get(n, [])), take(xp.get(n, []))
         try:
             want = _join(_read(path), add_stars, add_xp)
-            if want != _read(path):
-                _write(path, want)
-            back = set(_read(path).split("\n"))
-            if not all(line in back for line in (*add_stars, *add_xp)):
+            _write(path, want)
+            if _lf(_read(path)) != want:
                 continue
         except OSError:
             continue
@@ -230,13 +258,10 @@ def file_older(log_path, folder, keep=KEEP):
 def newest_date(log_path):
     """The real date ("YYYY-MM-DD") in the head of the log's newest session entry, None when it has none."""
     try:
-        bare = _read(log_path).replace("\r\n", "\n").split("\n")
-    except OSError:
+        found = heads(_read(log_path))
+    except (OSError, UnicodeError):
         return None
-    entries = _parse(bare)[0]
-    if not entries:
-        return None
-    d = DATE.search(bare[entries[max(entries)][0]])
+    d = DATE.search(found[max(found)]) if found else None
     return d.group(1) if d else None
 
 

@@ -11,6 +11,7 @@ import npc_cards as N
 import pages as PG
 import reading as RG
 import rolled as RL
+import sessions as SS
 import tone as TN
 import world_cards as WC
 
@@ -245,18 +246,14 @@ def reading_get(mode):
         except Exception as e:
             B.log(f"reading ({mode}): the active list was not built: {e!r}")
         status = d.reading_status or ""
-    log = B.SANDBOX_LOG if mode == "tutorial" else B.CAMPAIGN_LOG
-    base = os.path.dirname(log)
+    base = os.path.dirname(B.SANDBOX_LOG if mode == "tutorial" else B.CAMPAIGN_LOG)
     try:
         res = RG.measure_files(os.path.dirname(base) if mode == "tutorial" else base, sandbox=mode == "tutorial",
                                active=active, status=status)
     except Exception as e:
         B.log(f"reading ({mode}): {e!r}")
         return {"ok": False, "mode": mode, "error": str(e)}
-    try:
-        filed = sum(1 for n in os.listdir(os.path.join(base, "sessions")) if re.match(r"^\d{3,}(-.*)?\.md$", n))
-    except OSError:
-        filed = 0
+    filed = SS.filed(os.path.join(base, "sessions"))
     return {"ok": True, "mode": mode, **{k: res[k] for k in ("parts", "total", "limit", "over", "state")},
             "detail": RG.detail(res), "status_seen": bool(status), "active": {"listed": listed, "rest": rest},
             "sessions_filed": filed}

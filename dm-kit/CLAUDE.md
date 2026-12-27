@@ -1022,9 +1022,9 @@ copy `npcs\_template.md`). It keeps an NPC the same from session to session: wha
 what they know and will say, their secrets, how they feel about each PC, promises and grudges.
 - **When a prompt names a carded NPC**, the bridge hands you that card's summary in a block
   `[NPC cards, from the DM Helper. Yours alone: never read out or shown.]` after the digest: at
-  most three summaries, then one line naming any other carded NPCs with their card paths. The
-  first prompt of a conversation also lists the card names, most recently changed first; past
-  40 it says how many older cards to find with Grep. A card a load wrote (`adventure: <slug>`)
+  most three summaries, then one line naming any other carded NPCs with their card paths. A
+  session's first prompt lists the cards in play instead (`[Active cards ...]`) and counts
+  the rest, which a name brings or a Grep finds. A card a load wrote (`adventure: <slug>`)
   is in neither while its adventure waits to be started, unless the party has met them or the
   table is on one of that adventure's own maps: those people are not in play yet, so one that a
   Grep turns up stays where the book has them. That block is never read out, quoted or

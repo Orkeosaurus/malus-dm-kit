@@ -245,31 +245,40 @@ unchanged.
 
 - **Session files.** `sessions.file_older(log, folder, keep=3)`; the bridge calls it before a session's first prompt
   (`_file_sessions`; switch `session_files` in `watch-config.json`). A file is `# Session <N> (...)`, `## Write-up`,
-  `## Stars and wishes`, `## XP` (with the table's head). Text under a head belongs to that entry up to the next
-  head. A late star or XP line for a session already filed is added to its file. What stays in the log: an entry
-  with no head, a line that names no single session, a line for an old session with no entry and no file, and an
-  entry whose file is there with other words (never written over). The memory test's writer got a third layout,
+  `## Stars and wishes`, `## XP` (with the table's head). Text under a `### Session <N>` head belongs to that entry
+  up to the next such head or the section's end, a sub-heading of the DM's own included. The head's real date is
+  `YYYY-MM-DD` (the file's name and the scribe rule below read it). A late star or XP line for a session already
+  filed is added to its file every time, a line the file already holds too: two equal rows may both be true, and
+  a line is never dropped. Two entries of one number go into one file, the second under the first with its head
+  kept. What stays in the log: text before the first head, a line that names no single session ("Session 2-3",
+  "Session 3.5"), a line for an old session with no entry and no file, and an entry whose file is there with
+  other words (never written over). Files are written beside themselves and moved into place; a `.tmp-` file left
+  by a crash is git-ignored. The memory test's writer got a third layout,
   "whole" (every session still in the log): filing it gives "kept" to the letter, all at once or a few at a time.
 - **Chapters.** `chapters.file_chapter`, reached by `[note chapter <title>]` (a card whose name starts with
   "Chapter" still gets its note). The head is `## <n>. <title> (sessions <a> to <b>; <first in-world day> to
   <last>)`, the sessions being those after the last chapter's, read from the heads in the log and in `sessions\`;
   with none on record, `(closed <game date>)`. The plan is copied and read back first; an old plan of that name
-  with other words stops the chapter. Over 80 words: refused, nothing written. The result is an `ok: ...` fact on
-  the DM's next prompt, which tells it to write the next plan.
+  with other words stops the chapter. Over 80 words: refused, nothing written. The page is only added to, never
+  rewritten. A chapter closes when an adventure ends or the party leaves a region for good (the guide's records
+  part says so). The result is an `ok: ...` fact on the DM's next prompt, which tells it to write the next plan
+  with "## Still open from before" at its top.
 - **The active list.** `active.build`: the place card, what is at it, its people; then cards named in the newest
-  three write-ups; then in the open plot threads. At most 60 lines AND 3,000 characters (its share), so a line is
-  short: name, role or about (36 characters), place (28), a status only when it is not the ordinary one, the file.
-  Switch `active_list`; if it cannot be built the two lists of names come as before. It brings the world cards'
-  look-up as the list of names did. A fresh conversation in the middle of a night (ticket #13's start-up prompt)
-  keeps its lists of names: not changed here.
+  three write-ups; then in the open plot threads. At most 60 lines, its head and its last line counted, AND 3,000
+  characters (its share), so a line is short: name, role or about (36 characters), place (28), a status only when
+  it is not the ordinary one, the file. It comes on a session's first prompt (a new conversation, or the first
+  turn after the session gap in one that goes on) and on a fresh conversation's start-up prompt in the middle of
+  a night (ticket #13), in place of the two lists of names. Switch `active_list`; if it cannot be built, a new
+  conversation gets the lists of names as before. It brings the world cards' look-up as the list of names did.
 - **The scribe's notes** stay off a first prompt when the newest session head's date in the log is not older than
   the scribe's newest night of notes; a start in the middle of a night (its scene summaries are on the prompt), a
   log with no session heads and the sandbox get them as before.
 - **The count.** `GET /reading?mode=` counts the files as they stand, the active list as the next first prompt
-  would carry it and the table's state as the last first prompt carried it (`status_seen` false until one has).
+  would carry it and the table's state as the last session's first prompt carried it (`status_seen` false until
+  one has; a state block after a map change does not count).
   Check Malus row `reading`, "Start-of-session reading": the bridge's count, or the files alone with the bridge
   down; green or yellow, never red. **It is yellow today:** the plan is 16,322 of its 14,000.
-- **Old facts' words.** The part comes on "remember", "back in", "back at the", "last time", "that time",
+- **Old facts' words.** The part comes on "remember", "back in", "back at the", "last time", "in session",
   "didn't we", "did we ever", "do we still", "who was", "what was the name" (ten at most, whole words; a number
   after "session" cannot be matched, and "session" alone is said too often).
 - **Parts are 3,000 bytes at most** (`test_pages.py`), so `start.md`'s step 1 was rewritten in place (2,997 bytes).

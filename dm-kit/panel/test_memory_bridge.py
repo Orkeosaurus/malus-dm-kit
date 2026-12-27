@@ -108,6 +108,14 @@ class Memory(Base):
         act = self.prompt().split(AC.HEADER)[1].split("\n\n")[0]
         self.assertIn("Named in the open plot threads:\n- Udo Brenner:", act)
 
+    def test_a_sessions_first_prompt_in_a_conversation_that_goes_on_gets_the_list_too(self):
+        self.dm.state["last_turn_end"] = time.time() - 30 * 3600       # the same conversation, a week's gap in small
+        p = self.prompt()
+        self.assertIn(AC.HEADER, p)
+        self.assertNotIn("on file (", p.split(AC.HEADER)[0])            # and no list of names before it
+        self.dm.state["last_turn_end"] = time.time() - 60
+        self.assertNotIn(AC.HEADER, self.prompt())
+
     # ---------- the scribe's story-so-far ----------
     def scribe(self, night):
         bridge.SCRIBE = S.Scribe(os.path.join(self.tmp, "scribe"), call=lambda m, **k: None)
@@ -145,6 +153,10 @@ class Memory(Base):
         self.assertFalse(r["status_seen"])
         self.assertEqual(r["sessions_filed"], 0)
         self.assertEqual(r["active"]["listed"] + r["active"]["rest"], 5)
+        self.dm._fetch_state = lambda why: "[Table state, a map change]"
+        self.dm.do_state_due = "the players' map changed"
+        self.prompt()                                     # the state after a map change is not the start's reading
+        self.assertFalse(bridge.reading_get("tutorial")["status_seen"])
         self.dm.state["session_id"] = None
         self.dm._fetch_state = lambda why: "[Table state, from the DM Helper's status, read just now]\n" + "x" * 500
         self.prompt()

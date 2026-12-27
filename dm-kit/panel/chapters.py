@@ -21,12 +21,13 @@ and the files in sessions\\, read by their heads, "Session <N> (<real date>; <in
 """
 import os
 import re
-import tempfile
+
+import sessions as SS
 
 MAX_WORDS = 80
 HEAD = "# Chapters\n\nOne paragraph for each finished chapter, written once when it closed.\n"
-CHAPTER = re.compile(r"^## (\d+)\. (.*?)(?: \((?:sessions? (\d+)(?: to (\d+))?|closed)\b[^)]*\))?\s*$")
-SESSION = re.compile(r"^#{1,3} Session (\d+)\b\s*(?:\((.*)\))?\s*$")
+# a chapter's head as this file writes it; the dates may hold brackets of their own ("13 Pflugzeit (Festag)")
+CHAPTER = re.compile(r"^## (\d+)\. (.*?)(?: \((?:sessions? (\d+)(?: to (\d+))?|closed)\b.*\))?\s*$")
 OPEN_HEAD = "## Still open from before"
 
 
@@ -39,26 +40,15 @@ def places(log_path, sandbox=False):
 
 def _read(path):
     try:
-        with open(path, encoding="utf-8-sig", newline="") as f:
+        with open(path, encoding="utf-8", newline="") as f:
             return f.read()
     except OSError:
         return None
 
 
 def _write(path, text):
-    folder = os.path.dirname(path) or "."
-    os.makedirs(folder, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=folder, suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
-            f.write(text)
-        os.replace(tmp, path)
-    except BaseException:
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-        raise
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    SS._write(path, text)
 
 
 def slug_of(title):
@@ -78,25 +68,27 @@ def chapters(text):
 
 
 def sessions_on_record(log_path, folder):
-    """{N: its in-world dates ("" when its head gives none)} for every session with a head in the log or a file."""
+    """{N: its in-world dates ("" when its head gives none)} for every session with a head in the log's Session log
+    or a file in sessions\\ (sessions.py reads both)."""
     found = {}
 
-    def heads(text):
-        for line in (text or "").replace("\r\n", "\n").split("\n"):
-            m = SESSION.match(line)
-            if m:
-                inside = m.group(2) or ""
-                found.setdefault(int(m.group(1)), inside.split(";", 1)[1].strip() if ";" in inside else "")
+    def dates(n, head):
+        m = re.search(r"\((.*)\)\s*$", head)
+        inside = m.group(1) if m else ""
+        found.setdefault(n, inside.split(";", 1)[1].strip() if ";" in inside else "")
 
-    heads(_read(log_path))
+    for n, head in SS.heads(_read(log_path) or "").items():
+        dates(n, head)
     try:
         names = sorted(os.listdir(folder))
     except OSError:
         names = []
     for name in names:
-        if re.match(r"^\d{3,}(-.*)?\.md$", name):
-            text = _read(os.path.join(folder, name)) or ""
-            heads(text.split("\n", 1)[0])
+        if SS.FILE_NAME.match(name):
+            first = (_read(os.path.join(folder, name)) or "").split("\n", 1)[0].rstrip("\r")
+            m = SS.FILE_HEAD.match(first)
+            if m:
+                dates(int(m.group(1)), first)
     return found
 
 
@@ -155,6 +147,9 @@ def file_chapter(title, body, log_path, sandbox=False, game_date=None):
                 f"place, under the same rules, with \"{OPEN_HEAD}\" at its top for what this chapter left unsettled")
     else:
         kept = f"there was no {plan_rel} to keep"
-    base = (page if page and page.strip() else HEAD).replace("\r\n", "\n").rstrip("\n")
-    _write(p["chapters"], f"{base}\n\n## {n}. {title} ({covers})\n{para}\n")
+    # the page as it is, to the byte, and the new chapter after it in the page's own line ends: code only appends
+    page = page if page and page.strip() else HEAD
+    eol = "\r\n" if "\r\n" in page else "\n"
+    gap = "" if page.endswith(eol * 2) else eol if page.endswith(eol) else eol * 2
+    _write(p["chapters"], f"{page}{gap}## {n}. {title} ({covers}){eol}{para}{eol}")
     return f"ok: chapter {n}, \"{title}\" ({covers}), is on {rel}chapters.md; {kept}"
