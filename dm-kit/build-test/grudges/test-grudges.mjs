@@ -320,15 +320,19 @@ try {
     // from here the lines go to the DM: the Test's result is a turn of its own
     await table({ quiet: false }); await ev(`MalusTests.ask("quiet", false)`, 30000);
     await bridge("/new", { mode: MODE });
-    const t1 = await play(`[As ${AN}] That tall Elf by the hearth. I know that face. I put down my mug and look at him. [Build test: the Elf is there, alone, and he is the tall Elf ${AN} bears a Grudge against; ${AN} is sure of him.]`);
+    // the figure beside the dwarf is now the "tall Elf" of the book, so the DM has code's own line for it with this prompt
+    // and the player's words say nothing of a Grudge, as at a table
+    await inPage(async ({ from, to }) => { const t = game.scenes.active.tokens.find((x) => x.name === from); await t.update({ name: to, disposition: 0 }); return true; }, { from: CULPRIT, to: "Tall Elf" });
+    check(!!(await heard(/"Tall Elf" on this map answers to that name/)), "8. a figure who takes the culprit's name on the map: the DM's line for it", (await table()).lines.slice(-2));
+    const t1 = await play(`[As ${AN}] That tall Elf standing right beside me: I know that face. I turn and look him up and down.`);
     const owed = await P.owes(A.id, "grudge", { ms: 20000 });
     check(t1.ok && !!owed, "8. a culprit met in a scene: the DM gives the Cool Test", { text: t1.text, owed });
     const sofar = (await bridge(`/state?mode=${MODE}&since=999999`)).count;
     if (owed) await P.rollOwed(A.id, "grudge", { sl: 1 });
     const after = owed && await waitFor(async () => { const s = await bridge(`/state?mode=${MODE}&since=${sofar}`); return !s.busy && s.history?.some((e) => e.role === "dm") ? s.history.filter((e) => e.role === "dm").map((e) => e.text).join("\n") : null; }, 180000, 2000);
     check(!!after, "8. the roll's result reaches the DM by itself, and the DM plays on from it", after);
-    const loud = `${t1.text}\n${after}`.split("\n").filter((l) => !/\(OOC\)/.test(l) && /\bbook\b/i.test(l));
-    check(!loud.length, "8. the book is never named in the chat the others read", loud);
+    const loud = `${t1.text}\n${after}`.split("\n").filter((l) => !/\(OOC\)/.test(l) && /\bbook\b|\bgrudge/i.test(l));
+    check(!loud.length, "8. neither the book nor the Grudge is named in the chat the others read", loud);
     const t2 = await play(`[As ${AN}] Good place to stop. We end the session here for tonight. [Build test: the session closes now, in full as at a campaign night.]`);
     check(t2.ok && !!(await waitFor(async () => (await view(P))?.view === "tonight", 20000)), "8. the session closes: \"Tonight's Grudges\" is open for the keeper", t2.text);
     console.log(`     the DM's replies, to read (Rule Zero, no word of the book to the others):\n     ${`${t1.text}\n---\n${after}\n---\n${t2.text}`.replace(/\n/g, "\n     ")}`);
@@ -342,6 +346,7 @@ finally {
   await table({ quiet: false, forget: true }).catch(() => {});
   await ev(`MalusTests.ask("quiet", false)`, 30000).catch(() => {});
   await backToStart(prevScene, { keep: KEEP });
+  if (!KEEP) check(!(await inPage(() => game.scenes.some((s) => s.tokens.some((t) => t.name === "Tall Elf")))), "no Tall Elf is left on a map");
   if (!KEEP) check(await inPage((ids) => ids.every((id) => { const c = game.actors.get(id), real = game.actors.get(c?.getFlag("world", "tutorialOf"));
     const of = (a) => JSON.stringify([a.flags?.["wfrp4e-dwarfs"]?.grudges ?? null, a.flags?.world?.malusGrudges ?? null, a.flags?.core?.sheetClass ?? null, a.system.details.experience.total]); return !!real && of(c) === of(real); }), [A.id, B?.id].filter(Boolean)),
   "the copies' books, sheets and XP are the real sheets' again");
