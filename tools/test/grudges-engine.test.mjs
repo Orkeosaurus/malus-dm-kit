@@ -207,6 +207,7 @@ test("the DM's status line: what is open, who it is against, what would settle i
   const t = E.statusLine([{ name: "Gundrik Gimlisnev", book: raw }]);
   assert.match(t, /^Book of Grudges \(yours alone\): Gundrik bears 2: against Willi, "Spilled my ale" \(settled by: a new barrel\); against Snikrat, "Burned the forge" \(Blood Grudge\)\./);
   assert.match(t, /Settled, XP not given yet: against Otto Kleist \(25\)\./);
+  assert.match(t, /never quote or name the book/i, "the DM has it before the first reply, not only with a Test");
   assert.equal(t.includes("\n"), false);
 });
 

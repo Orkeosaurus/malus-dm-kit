@@ -27,7 +27,7 @@ import { isSandboxActor, sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 
-export const BUILD = "book of grudges 2026-12-27 d";
+export const BUILD = "book of grudges 2026-12-27 e";
 const MOD = "malus-narrator", CHANNEL = `module.${MOD}`, BRIDGE = "http://127.0.0.1:30777";
 export const ASKER = "grudge";
 const TRAPPING = "Book of Grudges", ICON = "icons/sundries/books/book-red-exclamation.webp";
