@@ -2,8 +2,8 @@
 
 Spec issue #144. Thread "Build the Book of Grudges" (Opus 5.6, 2026-12-26 ET). One build in the cloud, then one PC step. Generic: any
 dwarf player character, any campaign.
-Status: **DECIDED (Dustin, 2026-12-26 11:02 PM ET: "recc" to all seven), CODED on the branch
-`claude/project-thread-5sbgjq`; the PC step is still to come.**
+Status: **DECIDED (Dustin, 2026-12-26 11:02 PM ET: "recc" to all seven), LIVE, PC step PASSED 2026-12-27
+(fifth full run, 56 of 56, with three real sandbox DM turns; main 7a3f8c4 to 716e140).** Owed: his look at a sandbox night.
 
 ## Where it came from
 
@@ -155,6 +155,8 @@ checks it. Third run, 6:33 PM ET (main b9ef58a): 53 of 54; the first reply still
 Helper's status line, which the DM has before that reply, says it too.
 Fourth run, 6:39 PM ET (main 69f715d): the book, 52 of 52; the DM held the Test back because the scene put the Elf where the
 dwarf's token could not see him. Step 8 now sets a "Tall Elf" beside the dwarf, so the DM has code's own line for it.
+Fifth run, 6:44 PM ET (main 716e140): 56 of 56. The DM gave the Cool Test, played on from its result, and named neither the book
+nor the Grudge; its Elf did joke about a stolen chair, which is the offence in the book used as a hook.
 
 PC step: `node dm-kit/build-test/grudges/test-grudges.mjs`, in the sandbox, on the dwarf among the copies, after a world
 backup. It needs the bridge restarted (a new Do line) and every Gamemaster window reloaded.
