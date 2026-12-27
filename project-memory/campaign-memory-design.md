@@ -22,14 +22,13 @@ build). #10 answered by world cards #114 ([[world-cards-design]]). Glossary: rep
 - The three old gaps are FIXED, all by #76 on 11-27 (don't list them as open again): recap numbering (N = newest
   recap title + 1), old closed accounts (`accounts {op: "list", closed: true, search: "..."}`), finished clocks
   (`offstage list` counts settled ones; `all: true` prints all).
-- #8's decisions were NEVER BUILT: `guide/session/start.md` still has the DM read `campaign-log.md` and
-  `campaign-arc.md` whole, and `records.md` still says "under ~300 lines by condensing old sessions" with nowhere for
-  the full text to go. No code counts the reading, no active list, no `sessions\` folder.
+- #8's decisions were not built until 12-27: the fix (sessions filed by code, chapters, the active list, the
+  reading's count) is coded on its branch, not on main yet ([[memory-test-design]] has the state).
 - Already there for old facts: NPC and world cards by name, words and meaning; scene summaries one file a night
   (`scenes\<night>.md`); recaps; the guide's "never not-in-my-notes while the card is unread".
-- Still open on GitHub: #9, #11, #12, #14, #15, #16, #17, #18. This thread asked Dustin one round of nine questions
-  covering #17, #9, #11, #12, with #14, #15, #16, #18 "not now": he answered "recc" to all 12-26 11:07 PM ET.
-  The answers, the brief and the builds' state are in [[memory-test-design]].
+- This thread asked Dustin one round of nine questions covering #17, #9, #11, #12, with #14, #15, #16, #18 "not
+  now": he answered "recc" to all 12-26 11:07 PM ET. #9, #11, #12, #17 closed as answered 12-27; still open on
+  GitHub: #14, #15, #16, #18 and the map #3. The answers, the brief and the builds' state: [[memory-test-design]].
 - The sandbox DM runs no campaign routine (SANDBOX.md "No plot and no routine"): a campaign-shaped test there must
   ask for the routine, or use the rehearsal's way ([[campaign-rehearsal-build]]).
 

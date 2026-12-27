@@ -49,4 +49,4 @@ building is in the brief ("Settled while building").
 `claude/project-thread-b02w9f` (8d2e00a, 58692d6), NOT on main: it changes game files, so it is pushed only when
 its PC step can follow. Dustin's card "Run the memory test's first pass on the PC when its turn comes?" is open.
 Order on the PC: Build 1's run (`--layout today`), then push Build 2 (rebase on main first), deploy, restart the
-bridge, the memory test again with `--layout kept`. #9, #11, #12, #17 stay open until that passes.
+bridge, the memory test again with `--layout kept`. #9, #11, #12, #17 are closed as answered (12-27, each with the settled answer); map #3 stays open until the test has passed after the fix.
