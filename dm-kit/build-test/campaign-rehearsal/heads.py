@@ -3,7 +3,7 @@ decision 4). One JSON object a line in, one a line out, matched by "id"; every r
 players may think at once.
 
     {"id", "op": "cast", "cast": [{"login", "pc"}]}                             plain newcomers, one a login
-    {"id", "op": "goals", "goals": ["...{pc}..."]}                              what each wants in this part of the evening
+    {"id", "op": "goals", "goals": ["...{pc}...{login}..."]}                    what each wants in this part of the evening
     {"id", "op": "turn", "login", "seen", "sheet", "buttons", "note"}           -> {"action", "why"?}
     {"id", "op": "did", "login", "action", "result"}
     {"id", "op": "checks", "rec": {...}}                                        -> {"findings", "text", "dollars"}  (practice_checks.py)
@@ -43,7 +43,7 @@ class Table:
     def goals(self, goals):
         with self.lock:
             for h in self.heads.values():
-                h.goals = [g.replace("{pc}", SI.first_name(h.pc)) for g in goals]
+                h.goals = [g.replace("{pc}", SI.first_name(h.pc)).replace("{login}", h.login) for g in goals]
         return {}
 
     def turn(self, login, seen=(), sheet="", buttons=(), note=""):

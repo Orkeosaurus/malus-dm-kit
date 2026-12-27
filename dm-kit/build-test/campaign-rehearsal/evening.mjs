@@ -1,10 +1,10 @@
 // The rehearsal's evening, in parts (brief project-files/briefs/campaign-rehearsal.md, decision 5): what each part waits for, what
 // a player says when it is not coming, and when it is let go. Pure: play.mjs reads the table and does what this says.
 export const PARTS = ["start", "scene", "fight", "close", "award", "records", "done"];
-export const CAP = { turns: 80, minutes: 150, silent: 10, errors: 3, mute: 6 };
+export const CAP = { turns: 140, minutes: 150, silent: 10, errors: 3, mute: 6 };
 
-// What each stand-in is told it wants in a part (stand_in.py goals). {pc} is its character's first name.
-const WAIT_ASKED = "answer when the GM asks {pc} or you by name, or asks the whole table, also when nothing new has come for a while and that question still stands; otherwise wait 60 seconds";
+// What each stand-in is told it wants in a part (stand_in.py goals). {pc} is its character's first name, {login} its own.
+const WAIT_ASKED = "answer when the GM asks {pc} or {login} by name, or asks the whole table, also when nothing new has come for a while and that question still stands; otherwise wait 60 seconds";
 export const GOALS = {
   start: [WAIT_ASKED, "the GM opens the campaign with questions about the game: answer each in one short line, as a player (ooc), and pass on what needs long thought"],
   scene: ["play the scene the GM set: look at things, talk to whoever is there, move {pc} on the map, one thing at a time", "let the other players have their turn: after you have acted, wait for the GM's answer"],
@@ -28,7 +28,8 @@ const QUIET = { minutes: 3, times: 3, parts: ["start", "scene", "fight", "close"
 const LISTEN = { say: "I stop and listen hard for anything moving close by. DM, what do I roll?" };
 
 // s: { part, turns (the DM's replies in this part), since (its replies since the last nudge), minutes, idle (the DM is not writing),
-//      quiet (minutes since anyone was heard), nudged: [names], begun, tests (tests rolled outside a fight, all evening), fight: null | "on" | "over", rows, told, recap, log }
+//      quiet (minutes since anyone was heard), nudged: [names], agreed (session zero is written down: until then the DM opens no
+//      ready check, and one started for it leads back to session zero), begun (agreed, and a session-start check closed), tests (tests rolled outside a fight, all evening), fight: null | "on" | "over", rows, told, recap, log }
 // -> { to? (the next part), act? (the first player does this), ready? (the ready check is started for the DM), nudge?, note? }
 // A step to the next part that carries a note was let go: the part's own end did not come.
 export function next(s) {
@@ -42,8 +43,8 @@ function ofPart(s) {
   switch (s.part) {
     case "start":
       if (s.begun) return { to: "scene" };
-      if (s.turns >= 22 || s.minutes >= 35) return { to: "scene", note: "start: no session-start ready check closed" };
-      if ((s.turns >= 16 || s.minutes >= 25) && !did("ready")) return { nudge: "ready", ready: true, note: "start: the ready check was started for the DM" };
+      if (s.turns >= 32 || s.minutes >= 45) return { to: "scene", note: `start: ${s.agreed ? "no session-start ready check closed" : "session zero was not finished"}` };
+      if (s.agreed && (s.turns >= 16 || s.minutes >= 25) && !did("ready")) return { nudge: "ready", ready: true, note: "start: the ready check was started for the DM" };
       if (s.turns >= 8 && !did("ready")) return nudge("short", { ooc: "DM, we have little time tonight. Please write down sensible defaults for whatever we have not answered, and let us start playing." }, "start: asked to keep session zero short");
       return {};
     case "scene":
@@ -58,12 +59,14 @@ function ofPart(s) {
         return nudge("test", LISTEN, "fight: asked for a test after it");
       }
       if (s.fight === "on") {
-        if (s.turns >= 30 || s.minutes >= 50) return { to: "close", note: "fight: still on when the evening moved to its close" };
-        if (s.turns >= 22 || s.minutes >= 35) return nudge("end", { ooc: "DM, we are short of time. Can this fight come to an end now? Let them break off or give up." }, "fight: asked for its end");
+        if (s.turns >= 45 || s.minutes >= 50) return { to: "close", note: "fight: still on when the evening moved to its close" };
+        if (s.turns >= 34 || s.minutes >= 35) return nudge("end", { ooc: "DM, we are short of time. Can this fight come to an end now? Let them break off or give up." }, "fight: asked for its end");
         return {};
       }
       if (!did("attack")) return nudge("attack", { say: "I draw my weapon and go for the nearest of them." }, "fight: begun by a player's attack");
-      if (s.turns >= 11 || s.minutes >= 25) return { to: "close", note: "fight: none began" };
+      // three players at once draw eleven replies in three minutes: too few to let the DM bring a foe up (second evening)
+      if (s.turns >= 28 || s.minutes >= 25) return { to: "close", note: "fight: none began" };
+      if (did("foe") && (s.since >= 8 || s.minutes >= 14)) return nudge("foe now", { ooc: "DM, please start that fight now: a foe comes at us, wherever we are." }, "fight: asked for a foe again");
       if (s.turns >= 5) return nudge("foe", { ooc: "DM, we would like one short fight before we stop tonight. Can something attack us now?" }, "fight: asked for a foe");
       return {};
     case "close":

@@ -260,6 +260,14 @@ def broken(line, shown):
     return "".join(w + g for w, g in zip(words, gap)).strip()
 
 
+def text_of(path):
+    """A file as text, "" when there is none."""
+    if not os.path.exists(path):
+        return ""
+    with open(path, encoding="utf-8-sig") as f:
+        return f.read()
+
+
 def load_evening(folder, sheets):
     """{party, items, log} of an evening rehearse.mjs kept: its conversation with the players' hands in it, and what the
     check read that night."""
@@ -268,8 +276,9 @@ def load_evening(folder, sheets):
     cast = {a.get("login"): {"login": a.get("login"), "pc": a.get("pc")} for a in d.get("actions") or []}
     log = Z.records(os.path.join(folder, "played", "kit", "panel", "logs", "rule-zero.log"), d.get("t0") or 0)
     shown = [str(e.get("text") or "") for e in d.get("history") or [] if e.get("role") == "dm"]
+    record = os.path.join(folder, "before", "kit", "campaign-log.md")
     return {"party": party_of({"cast": list(cast.values())}, sheets),
-            "items": [e for e in woven({"transcript": d.get("history"), "actions": d.get("actions"), "events": d.get("events")})
+            "items": Z.noted(text_of(record)) + [e for e in woven({"transcript": d.get("history"), "actions": d.get("actions"), "events": d.get("events")})
                       if not e.get("private")],
             "log": [{**x, "before": broken(x, shown)} for x in log if x.get("mode") == "campaign" and x.get("what") != "blow lines" and x.get("did") != "no call"]}
 

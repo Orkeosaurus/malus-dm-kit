@@ -55,7 +55,8 @@ class FakeCrew:
 class Base(BridgeBase):
     def setUp(self):
         super().setUp()
-        self.was = {k: getattr(bridge, k) for k in ("RULE_ZERO", "RULE_ZERO_LOG", "HAND_CONFIG", "TUTORIAL_RUN_FILE")}
+        self.was = {k: getattr(bridge, k) for k in ("RULE_ZERO", "RULE_ZERO_LOG", "HAND_CONFIG", "TUTORIAL_RUN_FILE", "SANDBOX_LOG")}
+        bridge.SANDBOX_LOG = os.path.join(self.tmp, "sandbox-log.md")
         bridge.RULE_ZERO_LOG = os.path.join(self.tmp, "rule-zero.log")
         bridge.TUTORIAL_RUN_FILE = os.path.join(self.tmp, "tutorial-run.json")
         self.config = os.path.join(self.tmp, "hand-config.json")
@@ -174,6 +175,14 @@ class TestReply(Base):
         rec = self.log(wait=1)[0]
         self.assertEqual((rec["gate"], rec["did"], rec["after"]), ("watch", "cut", CLEAN))
         self.assertNotIn("dm", [e["role"] for e in self.crew.reads[0]["entries"]])
+
+    def test_the_games_own_record_goes_with_it(self):
+        self.turn(CLEAN)                         # (no such file: nothing goes with it, and it is read all the same)
+        with open(bridge.SANDBOX_LOG, "w", encoding="utf-8") as f:
+            f.write("# Log\n\n- Marten hopes to find his old master.\n")
+        self.turn(CLEAN)
+        self.assertEqual([[e["text"] for e in r["entries"] if e["role"] == "record"] for r in self.crew.reads],
+                         [[], ["Log", "Marten hopes to find his old master."]])
 
     def test_the_log_has_the_words_and_the_bridges_own_log_has_none(self):
         self.turn(f"{CLEAN} {SLIP}")

@@ -148,10 +148,11 @@ class RuleZeroPart:
             B.log(f"rule zero check ({self.mode}): the players' moves were not kept: {e!r}")
 
     def _rz_entries(self):
-        """The conversation before what this turn is about to show (its own early beat left out)."""
+        """The conversation before what this turn is about to show (its own early beat left out), and the game's own record."""
         with self.lock:
             hist, whispers = list(self.state["history"]), list(self.state.get("whispers") or [])
-        return Z.entries(hist, self.rz_kept, whispers, {clip for clip, _ in self.turn_public})
+        notes = Z.noted(B.vote_read(B.SANDBOX_LOG if self.mode == "tutorial" else B.CAMPAIGN_LOG))
+        return Z.entries(hist, self.rz_kept, whispers, {clip for clip, _ in self.turn_public}, notes)
 
     # ---------- the read ----------
     def _rule_zero(self, text, what, whisper=None):

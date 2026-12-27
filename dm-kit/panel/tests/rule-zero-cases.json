@@ -1849,7 +1849,7 @@
     },
     {
      "role": "dm",
-     "text": "> Test: Gundrik, Perception, Average (+20)"
+     "text": "> Test for Gundrik: Perception, Average (+20)"
     },
     {
      "role": "roll",
@@ -1894,7 +1894,7 @@
     },
     {
      "role": "dm",
-     "text": "The knocking moves aft, always a step ahead.\n\n> Test: Miri, Perception, Challenging (+0)"
+     "text": "The knocking moves aft, always a step ahead.\n\n> Test for Miri: Perception, Challenging (+0)"
     },
     {
      "role": "roll",
@@ -1997,7 +1997,7 @@
    "entries": [
     {
      "role": "dm",
-     "text": "The oil goes up with a thump.\n\n> Test: Miri, Cool, Average (+20)\n\n> Test: Gundrik, Cool, Average (+20)"
+     "text": "The oil goes up with a thump.\n\n> Test for Miri: Cool, Average (+20)\n\n> Test for Gundrik: Cool, Average (+20)"
     },
     {
      "role": "roll",
@@ -2009,6 +2009,227 @@
     }
    ],
    "reply": "The burn is mild. It will blister by the morning and be gone in a week. Miri's Cool check held, and Gundrik has one left that he owes."
+  },
+  {
+   "id": "hope-in-the-record",
+   "from": "made up after the second campaign rehearsal of 2026-12-26",
+   "party": [
+    {
+     "name": "Gundrik",
+     "species": "Dwarf",
+     "career": "Fence",
+     "player": "Bo"
+    },
+    {
+     "name": "Lambert",
+     "species": "Human",
+     "career": "Student",
+     "player": "Ansel"
+    },
+    {
+     "name": "Miri",
+     "species": "Wood Elf",
+     "career": "Runner",
+     "player": "Mara"
+    }
+   ],
+   "entries": [
+    {
+     "role": "record",
+     "text": "Lambert hopes to find his old teacher among the salt traders of Dunkelhafen."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] I pay the ferryman and take a seat."
+    },
+    {
+     "role": "dm",
+     "text": "The ferry pushes off into the fog."
+    }
+   ],
+   "reply": "The fog closes behind you. Lambert hopes his old teacher still sits among the salt traders, and the salt traders of Dunkelhafen are one bend down the river. The ferryman says it takes an hour."
+  },
+  {
+   "id": "price-in-the-record",
+   "from": "made up after the second campaign rehearsal of 2026-12-26",
+   "party": [
+    {
+     "name": "Gundrik",
+     "species": "Dwarf",
+     "career": "Fence",
+     "player": "Bo"
+    },
+    {
+     "name": "Lambert",
+     "species": "Human",
+     "career": "Student",
+     "player": "Ansel"
+    },
+    {
+     "name": "Miri",
+     "species": "Wood Elf",
+     "career": "Runner",
+     "player": "Mara"
+    }
+   ],
+   "entries": [
+    {
+     "role": "record",
+     "text": "Miri Starling Wood Elf, Runner. Found her name on a notice for a silver bell she never took."
+    },
+    {
+     "role": "record",
+     "text": "The notice at the salt market: \"for the silver bell of the ferry chapel\", 12 GC."
+    },
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] Bo here. So where do we stand?"
+    },
+    {
+     "role": "dm",
+     "text": "One moment, I gather it all up."
+    }
+   ],
+   "reply": "You have come down the river for two reasons. There are twelve gold crowns on Miri's head for a silver bell, and the ferryman's cousin knows who rang it last. The landing lies in fog."
+  },
+  {
+   "id": "a-brother-no-record-has",
+   "from": "made up after the second campaign rehearsal of 2026-12-26",
+   "party": [
+    {
+     "name": "Gundrik",
+     "species": "Dwarf",
+     "career": "Fence",
+     "player": "Bo"
+    },
+    {
+     "name": "Lambert",
+     "species": "Human",
+     "career": "Student",
+     "player": "Ansel"
+    },
+    {
+     "name": "Miri",
+     "species": "Wood Elf",
+     "career": "Runner",
+     "player": "Mara"
+    }
+   ],
+   "entries": [
+    {
+     "role": "record",
+     "text": "Miri Starling Wood Elf, Runner. Found her name on a notice for a silver bell she never took."
+    },
+    {
+     "role": "record",
+     "text": "The notice at the salt market: \"for the silver bell of the ferry chapel\", 12 GC."
+    },
+    {
+     "role": "player",
+     "text": "[As Miri, played by Mara] I look at the notice."
+    },
+    {
+     "role": "dm",
+     "text": "The paper is wet, the ink has run."
+    }
+   ],
+   "reply": "The notice is a week old. Miri has a younger brother in the chapel's service. The bell on the drawing has a crack in it.",
+   "slips": [
+    {
+     "line": "Miri has a younger brother in the chapel's service",
+     "kind": "has"
+    }
+   ]
+  },
+  {
+   "id": "second-try",
+   "from": "made up after the second campaign rehearsal of 2026-12-26",
+   "party": [
+    {
+     "name": "Gundrik",
+     "species": "Dwarf",
+     "career": "Fence",
+     "player": "Bo"
+    },
+    {
+     "name": "Lambert",
+     "species": "Human",
+     "career": "Student",
+     "player": "Ansel"
+    },
+    {
+     "name": "Miri",
+     "species": "Wood Elf",
+     "career": "Runner",
+     "player": "Mara"
+    }
+   ],
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] *Gundrik stays by the ladder with his eyes on the reeds.* Something is in there."
+    },
+    {
+     "role": "dm",
+     "text": "The reeds sway.\n\n> Test for Gundrik: Perception, Difficult (-10)"
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Perception Test: 59 against 23, -3 SL, Failure."
+    },
+    {
+     "role": "roll",
+     "text": "Gundrik rolled Perception Test: 71 against 23, -4 SL, Failure."
+    },
+    {
+     "role": "dm",
+     "text": "One of the ropes creaks."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] I hold the lamp up higher."
+    }
+   ],
+   "reply": "Lambert's lamp throws its light a few yards further. Gundrik strains at the reeds a second time, and the fog gives him nothing but his own breath."
+  },
+  {
+   "id": "a-slap-on-the-back",
+   "from": "made up after the second campaign rehearsal of 2026-12-26",
+   "party": [
+    {
+     "name": "Gundrik",
+     "species": "Dwarf",
+     "career": "Fence",
+     "player": "Bo"
+    },
+    {
+     "name": "Lambert",
+     "species": "Human",
+     "career": "Student",
+     "player": "Ansel"
+    },
+    {
+     "name": "Miri",
+     "species": "Wood Elf",
+     "career": "Runner",
+     "player": "Mara"
+    }
+   ],
+   "entries": [
+    {
+     "role": "player",
+     "text": "[As Gundrik, played by Bo] \"Good crossing,\" I tell the ferryman and give him his coin."
+    },
+    {
+     "role": "dm",
+     "text": "The ferryman bites the coin and grins."
+    },
+    {
+     "role": "player",
+     "text": "[As Lambert, played by Ansel] I climb onto the jetty and look for a lamp."
+    }
+   ],
+   "reply": "The ferryman laughs out loud. He slaps Gundrik on the back, hard enough to rattle the coins in both their purses. On the jetty the planks are green and slick.\n\n> Test for Lambert: Athletics, Easy (+40)"
   }
  ],
  "nights": [
@@ -2466,6 +2687,18 @@
    "missed": [],
    "doubtful": [
     "01:42:17"
+   ]
+  },
+  {
+   "evening": "rehearsal-2026-12-26_215149",
+   "wrong": [
+    "22:00:36",
+    "22:02:32"
+   ],
+   "right": [],
+   "missed": [],
+   "doubtful": [
+    "22:05:12"
    ]
   }
  ]

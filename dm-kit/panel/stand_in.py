@@ -271,7 +271,7 @@ class StandIn:
     def system(self):
         traps = "\n".join(f"- {t['do']}" for t in self.traps) or "- (none this run)"
         goals = "\n".join(f"- {g}" for g in self.goals) or "- (none: play the scene as it comes)"
-        return (self.head.replace("{pc}", first_name(self.pc))
+        return (self.head.replace("{pc}", first_name(self.pc)).replace("{login}", str(self.login))
                 .replace("{others}", ", ".join(first_name(o) for o in self.others) or "nobody")
                 .replace("{type}", self.type.get("text", ""))
                 .replace("{taste}", self.taste)

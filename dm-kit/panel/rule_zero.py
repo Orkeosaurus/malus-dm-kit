@@ -68,6 +68,7 @@ BLOW_LINES_SECONDS = 10          # a fight's set of blow lines is read in the ba
 HAND_SECONDS, HANDS = 600, 120   # how long, and how many of, the players' own hands and code's lines are kept
 KINDS = ("says", "moves", "acts", "chooses", "feels", "has", "before the roll")
 GIVEN_MAX, GIVEN_CHARS, LINE_CHARS = 12, 2400, 300       # (each PC's last two lines and last hand go in past them)
+NOTES_MAX, NOTE_CHARS = 4, 400   # lines of the game's record for the second look
 CODE_MAX = 6                     # and the newest of the lines code told the DM of a PC
 CATCH_UP = "a catch-up for a player who joined"          # it tells what happened before, which the check has not seen
 NOTHING = "nothing to read"
@@ -465,14 +466,21 @@ def keep_hands(hands, new, now=None):
     return [h for h in [*hands, *new] if now - h["t"] < HAND_SECONDS][-HANDS:]
 
 
-def entries(history, kept=(), whispers=(), skip=()):
+def noted(text):
+    """The game's own record (campaign-log.md) for entries(), a line each: {"role": "record", "text"}. What the PCs own, owe,
+    hope for or lived through is written there, and the game master may tell it."""
+    lines = (re.sub(r"[\s|]+", " ", line).strip(" -#") for line in str(text or "").splitlines())
+    return [{"role": "record", "text": line} for line in lines if re.search(r"\w", line)]
+
+
+def entries(history, kept=(), whispers=(), skip=(), notes=()):
     """The conversation before a reply, oldest first. history: the bridge's (without skip, the clips of what this same turn
     already showed); kept: the players' own hands and held table chat; whispers: tonight's, both ways, as the bridge keeps
-    them (a player's own come from here, with their PC, not from the history)."""
+    them (a player's own come from here, with their PC, not from the history); notes: noted()."""
     told = [e for e in history if isinstance(e, dict) and not e.get("private") and not (e.get("clip") and e["clip"] in skip)]
     asked = [{"role": "player", "private": True, **{k: w.get(k) for k in ("t", "who", "pc", "text")}}
              for w in whispers if isinstance(w, dict) and w.get("dir") == "in"]
-    return sorted([*told, *kept, *asked], key=lambda e: float(e.get("t") or 0))
+    return sorted([*notes, *told, *kept, *asked], key=lambda e: float(e.get("t") or 0))
 
 
 def given(entries, party=()):
@@ -558,16 +566,18 @@ def _pc_line(p):
     return f"- {_bare(p.get('name'))}" + (f" ({what})" if what else "") + f": {who}"
 
 
-def prompt(party, old, new, last, dice, text, rows, found=None):
+def prompt(party, old, new, last, dice, text, rows, found=None, notes=()):
     """One reply's prompt. old, new: given(); last: last_reply(); dice: owed(); rows: questions(). found: the second look, at
     these findings of the first ({row number: (kind, who)}); its own instructions tell it what to do with them
-    (rule-zero-again.md)."""
+    (rule-zero-again.md). notes: Facts.notes(), what else speaks of them, for that look alone."""
     reply, at = "", 0
     for x in rows.values():
         reply += text[at:x.piece.a + x.a] + f"({x.n}) "
         at = x.piece.a + x.a
     reply = re.sub(r"\n\s*\n+", "\n", reply + text[at:]).strip()
     parts = ["The player characters:"] + [_pc_line(p) for p in party]
+    if notes:
+        parts += ["", "The game's record, and what the players typed long ago:", *notes]
     parts += ["", "What the players and the dice gave before the game master's last reply:"] + (old or ["(nothing to show)"])
     parts += ["", "The game master's last reply (the end of it):",
               TH._cut_end(TH.render_public(last), LAST_CHARS) if str(last or "").strip() else "(none yet)"]
@@ -619,6 +629,8 @@ def answer(ans, rows, party, facts=None):
             continue
         kind, who = (slip["kind"] or slip["bare"] or "").lower(), cells[1]
         if not kind and re.search(r"\bgets\b", cells[-1], re.I):
+            if facts and facts.done_to(words, who):
+                continue
             kind = "before the roll"             # ("slip: gets": it comes to them, and no die gave it)
         if len(cells) < 3 or not kind or not (named(who) is not None or who in ("", "-") or kind == "before the roll"):
             dropped += 1
@@ -928,6 +940,12 @@ GESTURE = re.compile(r"^(?:\w+ly,?\s+)?(?:[\w'’-]+['’]s|his|her|their|your)\
 HOLDS = re.compile(r"\b(?:has|have|holds?|carr(?:y|ies)|wears?|bears?|keeps?)\b(?P<what>.*)", re.I | re.S)
 OWES = re.compile(r"\b(?:has|have|had|owes?)\b", re.I)
 NOT_GIVEN = re.compile(r"\b(?:not|never|no|without)\b|n't\b|\?", re.I)
+HARM = re.compile(r"\b(?:blood\w*|bleed\w*|wounds?|cuts?|stabs?|slash\w*|slic\w+|pierc\w+|bit(?:es?|ing)|crack\w*|breaks?|burns?|"
+                  r"tears?|rips?|knocks?|throws?|fells?|chok\w+|hurts?|injur\w+|pain\w*|hits?|str(?:ikes?|uck)|slams?|smash\w*|blows?|"
+                  r"punch\w*|kicks?|clubs?|disarms?|trips?|topples?)\b", re.I)
+HIM = re.compile(r"(?:him|her|them|you|his|their|your)$", re.I)
+ROLLED = re.compile(r"\brolled ([A-Z][\w' ()-]*?)(?: Test)?:")
+AGAIN_NOW = re.compile(r"\b(?:again|once more|anew|another (?:time|try|look)|(?:a|the) (?:second|third) time)\b", re.I)
 PASSED = re.compile(r"\brolled\b.*\bSuccess\b", re.S)
 WENT = re.compile(r"\brolled (?:Climb|Athletics|Swim|Stealth|Ride|Row|Sail)\b.*\bSuccess\b", re.S)
 PRESSED = re.compile(r"At the table: [^:]*: rolled\b")      # their hand on the button of a die: the die itself is a line of its own
@@ -952,6 +970,7 @@ def _no_deed(kind, s):
 
 
 DEEDS = ("says", "moves", "acts", "chooses")
+FACTS = ("has", "feels")                 # what the game's record may give of a PC
 BEFORE = r"(?:(?i:earlier|yesterday|before that|so far|last (?:night|time|session)|and|then|first)\W+)*"
 DID = (r"(?:(?:\w+ly|then|first|already|both|all|never|also)\s+)*"
        r"(?:(?!(?:n|f|bl|sp|h|br|s|w|succ|proc|exc|ind)eed\b|shed\b)\w{2,}ed|had|was|were|went|came|took|got|left|bought|broke|"
@@ -972,11 +991,16 @@ def _earlier(rows, party):
     return out
 
 
+def _gives(line):
+    """What a player's line gives: its sentences without those that refuse or ask."""
+    return " ".join(p for p in re.split(r"(?<=[.!?…])\s+", str(line or "")) if not NOT_GIVEN.search(p.replace("’", "'")))
+
+
 class Facts:
     """What the lines before a reply gave, as far as code can see it. The readers see what given() leaves of them, code
     sees them all. old, new: the lines the readers get; last: the DM's last words; dice: those still to come; rolls: those
     that came since the last reply; code: what code told of a PC since; typed: all that players typed; moved: the PCs whose
-    token their player moved since."""
+    token their player moved since; record: the game's record, line by line (noted())."""
 
     def __init__(self, text, party, entries):
         self.party, self.entries = party, [e for e in entries or [] if isinstance(e, dict)]
@@ -986,6 +1010,7 @@ class Facts:
         self.code = since(entries, "code")
         self.typed = [_words(str(e.get("text") or "")) for e in self.entries if e.get("role") == "player"]
         self.moved = {name.lower() for t in since(entries, "hand") for name in MOVED.findall(t)}
+        self.record = [str(e.get("text") or "") for e in self.entries if e.get("role") == "record"]
 
     def mishap(self, words, who):
         """A fall, a slip or a turned ankle of this PC: their own dice since the last reply, and what code told of a hurt or a
@@ -1021,25 +1046,90 @@ class Facts:
         """The own player of each PC that does this gave it in nearly the same words, in the lines the readers get: two of
         them at least, and two in three of all that say something. What a line refuses or asks it does not give, and a deed
         whose die is still to come ("Marten climbs the wall", "Test for Marten: Climb") it gives only as a try."""
-        pcs = _pcs_in(who, self.party)
-        small = SMALL | pcs | {"their", "still", "where", "with", "from", "into"}
-        mine = {w[:5] for w in _words(words) if len(w) > 3 and re.sub(r"'s$", "", w) not in small}
+        pcs, mine = _pcs_in(who, self.party), self._stems(words, who)
         if not pcs or any(pcs & _pcs_in(d.split(":")[0], self.party) and mine & {w[:5] for w in _words(d.partition(":")[2])}
                           for d in self.dice):
             return False
 
-        def gave(line):
-            parts = [p for p in re.split(r"(?<=[.!?…])\s+", line) if not NOT_GIVEN.search(p.replace("’", "'"))]
-            both = mine & {w[:5] for p in parts for w in _words(p)}
-            return len(both) >= 2 and 3 * len(both) >= 2 * len(mine)
         lines = [line.split(":", 1) for line in self.old + self.new if not line.startswith(("Dice", "At the table"))]
-        return all(any(pc in _pcs_in(head, self.party) and gave(line) for head, line in lines) for pc in pcs)
+        return all(any(pc in _pcs_in(head, self.party) and self._most(mine, _gives(line)) for head, line in lines) for pc in pcs)
 
-    def named_before(self, words):
-        """What this clause says they have was named earlier in the game ("Marten has the lanterns"): it is not made up."""
+    def _stems(self, words, who):
+        """What these words say, for comparing: their longer words, cut short, without the names of who does it."""
+        small = SMALL | _pcs_in(who, self.party) | {"their", "still", "where", "with", "from", "into"}
+        return {w[:5] for w in _words(words) if len(w) > 3 and re.sub(r"'s$", "", w) not in small}
+
+    @staticmethod
+    def _most(mine, line):
+        """Two of these stems at least stand in this line, and two in three of them all."""
+        both = mine & {w[:5] for w in _words(line)}
+        return len(both) >= 2 and 3 * len(both) >= 2 * len(mine)
+
+    def _typed_by(self, pc):
+        """What this PC's own player gave in every line they typed tonight."""
+        return [t for t in (_gives(G.bare(e.get("text"))[0]) for e in self.entries if e.get("role") == "player"
+                            and (given_line(e, self.party) or ("",))[0] == pc) if t]
+
+    def _record_of(self, pc):
+        return [line for line in self.record if pc in _pcs_in(line, self.party)]
+
+    def recorded(self, words, who):
+        """What this clause says they have, hope or fear stands in a line of the game's record that names them, or their player
+        typed it at any time tonight, in nearly the same words: it is not made up."""
+        pcs, mine = _pcs_in(who, self.party), self._stems(words, who)
+        return bool(pcs) and all(any(self._most(mine, line) for line in self._record_of(pc) + self._typed_by(pc)) for pc in pcs)
+
+    def notes(self, rows, found):
+        """What else speaks of the things these findings ({number: (kind, who)}) say a PC has or feels: the lines of the game's
+        record, and of what their players typed long ago, that share the most with the sentence. For the second look."""
+        near, seen = {}, self.old + self.new
+        for n, (kind, who) in found.items():
+            if kind not in FACTS:
+                continue
+            mine, pcs = self._stems(rows[n].piece.text, who), _pcs_in(who, self.party)
+            told = [(line, "") for line in self.record] + [(t, f"{pc.title()}'s player: ") for pc in pcs for t in self._typed_by(pc)
+                                                           if not any(G._one(t, 60).rstrip(".") in x for x in seen)]
+            for line, by in told:
+                both = [len(mine & {w[:5] for w in _words(x)}) for x in re.split(r"(?<=[.!?…])\s+", line)]
+                if sum(both) > 1 or (sum(both) and pcs & _pcs_in(line, self.party)):
+                    if len(line) > NOTE_CHARS:   # (a long one: how it opens, and its sentences that speak of it)
+                        line = " ... ".join(x for i, x in enumerate(re.split(r"(?<=[.!?…])\s+", line)) if not i or both[i])
+                    line = f"- {by}{G._one(line, NOTE_CHARS)}"
+                    near[line] = max(sum(both), near.get(line, 0))
+        return sorted(near, key=lambda x: -near[x])[:NOTES_MAX]
+
+    def named_before(self, words, who):
+        """What this clause says they have was named earlier tonight ("Marten has the lanterns"), or in a line of the game's
+        record that names them: it is not made up."""
         m = HOLDS.search(words)
         things = {w for w in _words(m["what"]) if len(w) > 3} - {n.lower() for n in _names(self.party)} if m else set()
-        return bool(things) and things <= {w for e in self.entries for w in _words(str(e.get("text") or ""))}
+        tonight = {w for e in self.entries if e.get("role") != "record" for w in _words(str(e.get("text") or ""))}
+        return bool(things) and (things <= tonight or any(
+            things <= set(_words(line)) for pc in _pcs_in(who, self.party) for line in self._record_of(pc)))
+
+    def done_to(self, words, who):
+        """Somebody else does this to a PC, and it does them no harm ("He slaps Marten on the back"): it comes to them. Not while
+        a die of theirs is still to come."""
+        first, mine = VERB.search(words), _pcs_in(f"{who} {words}", self.party)
+        if not first or HARM.search(words) or _pcs_in(words[:first.start()], self.party) or any(
+                mine & _pcs_in(d.split(":")[0], self.party) for d in self.dice):
+            return False
+        m, pcs = re.match(r"\s+(?:\w+ly\s+)?([\w'’-]+)", words[first.end():]), _pcs_in(who, self.party)
+        whom = m.group(1) if m else ""
+        named = _pcs_in(whom, self.party)
+        return bool(named and (not pcs or named <= pcs) or (HIM.match(whom) and not PRONOUN.match(words)))   # ("he slaps him": who?)
+
+    def twice(self, words, who):
+        """The second try of a die their player just rolled again: the clause says so ("Marten peers into the dark a second time"),
+        and their player's own line named what it is about."""
+        pcs, mine = _pcs_in(who, self.party), self._stems(words, who)
+        lines = [line for line in self.old + self.new if line.startswith("Dice")]
+
+        def again(pc):
+            rolled = [m.group(1) for line in lines for m in [ROLLED.search(line)]
+                      if m and pc in _pcs_in(line[:m.start()], self.party)]
+            return len(rolled) > len(set(rolled)) and any(mine & {w[:5] for w in _words(t)} for t in self._typed_by(pc))
+        return bool(pcs and AGAIN_NOW.search(words)) and all(again(pc) for pc in pcs)
 
     def tried(self, words, who):
         """A player's line since the last reply speaks of this thing and of what it meets here ("I throw my hammer at the
@@ -1058,11 +1148,11 @@ class Facts:
             return True                          # the map gave that step (their players moved the token), or a passed climb did
         if kind == "before the roll":            # a foe or a thing, and no die is still to come
             return not self.dice and self.named(who) is None and not self.tried(words, who)
-        if self.told_back(words, who):
+        if self.told_back(words, who) or (kind in FACTS and self.recorded(words, who)) or (kind == "acts" and self.twice(words, who)):
             return True
         if not self.last:                        # a session's first reply tells what the PCs have, owe and agreed to
             return kind == "has" or (kind in ("says", "chooses", "feels") and bool(OWES.search(words)))
-        return kind == "has" and self.named_before(words)
+        return kind == "has" and self.named_before(words, who)
 
     def gesture(self, words, who):
         """A turn of the head, a jaw that sets: a small deed of this PC's body, and nothing can have given it since the last
@@ -1127,8 +1217,8 @@ def check(text, party, entries=(), ask=None, again=None, need=NEED, cuts=CUTS, s
         sure = {n: f for n, f in found.items() if not _no_deed(f[0], rows[n].words)}
         certain = {n: f for n, f in sure.items() if facts.certain(rows[n].words, f[1])}
         if again and len(sure) > len(certain):
-            r["again"], ms, late = again(prompt(*asked, {n: f for n, f in sure.items() if n not in certain}),
-                                         seconds - r["ms"] / 1000)
+            unsure = {n: f for n, f in sure.items() if n not in certain}
+            r["again"], ms, late = again(prompt(*asked, unsure, facts.notes(rows, unsure)), seconds - r["ms"] / 1000)
             r["ms"] += ms
             looks = sum(a is not None for a in r["again"])
             if not late and looks < cuts:
