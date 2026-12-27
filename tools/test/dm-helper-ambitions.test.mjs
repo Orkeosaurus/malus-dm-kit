@@ -66,6 +66,14 @@ test("a Dwarf's open Grudges, Blood marked, resolved ones left out", async () =>
   assert.match(out, /The party's Ambitions: none set\./);
 });
 
+test("a Grudge settled in the Book of Grudges with no XP yet is named (grudges.js)", async (t) => {
+  t.after(() => delete globalThis.MalusGrudges);
+  const run = setup([pc("Gundrik", "u2", { species: "Dwarf", grudges: [{ offence: "x", perpetrator: "Otto", resolved: true }] }), pc("Miri", "u1")]);
+  globalThis.MalusGrudges = { unpaidLine: (a) => (a.name === "Gundrik" ? "Settled, XP not given yet: against Otto (25)." : null) };
+  const out = await run();
+  assert.equal(out.match(/XP not given yet: against Otto \(25\)/g).length, 1);
+});
+
 test("a Dwarf whose Grudges cannot be read: ask the player", async () => {
   const run = setup([pc("Gundrik", "u2", { species: "Dwarf" })], { dwarfs: false });
   assert.match(await run(), /Grudges: kept on the Dwarf sheet, not readable here; ask the player\./);

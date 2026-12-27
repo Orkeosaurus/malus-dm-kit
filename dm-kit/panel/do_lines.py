@@ -41,6 +41,10 @@ shopping.md): malus-narrator/shop.js adds it by the system's own credit and whis
 an illness (issue #94 Build 2, brief project-files/briefs/disease-and-healing.md): malus-narrator/sick.js adds the owned
 compendium's disease item (at once, or on a failed test that a PC's player rolls), changes its days or ends it.
 
+"> Do: grudge <PC>, <culprit>[, <difficulty>]", "grudge tonight" and "grudge legacy <dead PC>, for <new PC>" are a dwarf's
+Book of Grudges (brief project-files/briefs/book-of-grudges.md): malus-narrator/grudges.js opens the Cool Test on meeting a
+culprit, asks each keeper what goes in ink, and works out what a dead dwarf leaves; it never writes a Grudge.
+
 "> Do: mount <NPC token> on <mount token>" and "> Do: dismount <NPC token>" are the DM's NPC riders (mounts and skycraft
 #111 Build 1, brief project-files/briefs/mounts.md): malus-narrator/mount.js links and seats them, and refuses a PC
 (Rule Zero: their player gets on and off by the panel) or a player's animal.
@@ -265,7 +269,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, advantage, fate, yards, luck, influence, casting, praying, interrupt, vent, dispel, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, grudge, advantage, fate, yards, luck, influence, casting, praying, interrupt, vent, dispel, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -644,6 +648,35 @@ def _corruption(rest):
     return {"form": "corruption", "args": {"strength": strength, "skill": skill, "who": names, "source": source}}
 
 
+GRUDGE_FORM = ('write it as "grudge <PC>, <the culprit>[, <difficulty>]" (they meet: a Cool Test), "grudge tonight" (the night ends: '
+               'what goes in the book) or "grudge legacy <the dead PC>, for <the new PC>"')
+
+
+def _grudge(rest):
+    """The Book of Grudges (brief project-files/briefs/book-of-grudges.md): "grudge Gundrik, Otto" or "grudge Gundrik, Otto,
+    hard" when a dwarf meets someone in their book (the Cool Test of Core p. 190, owed in their player's window); "grudge
+    tonight" at the night's end; "grudge legacy Gundrik, for Thorin" works out the XP a dead dwarf leaves
+    (malus-narrator/grudges.js). The Grudge must be open in that PC's book: checked in Foundry."""
+    body = re.sub(r"[*_`]", "", rest).strip().rstrip(".").strip()
+    if body.lower() == "tonight":
+        return {"form": "grudge", "args": {"op": "tonight"}}
+    m = re.match(r"^legacy\s+(.+?),?\s+for\s+(.+)$", body, re.I)
+    if m:
+        dead, heir = clean_name(m.group(1)), clean_name(m.group(2))
+        return {"form": "grudge", "args": {"op": "legacy", "actor": dead, "heir": heir}} if dead and heir else _err(GRUDGE_FORM)
+    parts = [x.strip() for x in body.split(",")]
+    difficulty = "challenging"
+    if len(parts) > 2:
+        low = re.sub(r"\s*\([+-]?\d+\)\s*$", "", parts[-1]).strip().lower()
+        if low in FEAR_DIFFICULTY:
+            difficulty = FEAR_DIFFICULTY[low]
+            parts = parts[:-1]
+    who, culprit = clean_name(parts[0]), clean_name(", ".join(parts[1:]))   # "Hilda, his daughter" is one name
+    if not who or not culprit:
+        return _err(GRUDGE_FORM)
+    return {"form": "grudge", "args": {"op": "meet", "actor": who, "culprit": culprit, "difficulty": difficulty}}
+
+
 DISEASE_FORM = ('write it as "disease <who>, <the disease\'s name>" (they have it now), with ", test <skill>, <difficulty>" (they '
                 'catch it on a fail), ", days +N" or ", days -N" (what is left), or ", cured"')
 DISEASE_SKILLS = ("endurance", "cool")
@@ -987,7 +1020,7 @@ def _dispel(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "fate": _fate, "yards": _yards, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "grudge": _grudge, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "fate": _fate, "yards": _yards, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
          "casting": _standing("casting"), "praying": _standing("praying"), "interrupt": _interrupt, "vent": _vent, "dispel": _dispel}
 
 

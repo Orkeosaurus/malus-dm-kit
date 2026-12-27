@@ -60,6 +60,10 @@
 //   corruption {strength, skill, who, source}    Corruption (issue #92): each PC named (everyone: each PC's token on the
 //                                                players' map) gets the system's own Corruption test in their player's
 //                                                window, owed until rolled (corruption.js MalusCorruption.line); NPCs refused
+//   grudge {op: meet, actor, culprit, difficulty} | {op: tonight} | {op: legacy, actor, heir}   a dwarf's Book of Grudges
+//                                                (grudges.js MalusGrudges.line): the Cool Test on meeting a culprit, owed in
+//                                                the player's window; "Tonight's Grudges" opened for each keeper; the XP a
+//                                                dead dwarf leaves worked out (nothing given: the DM writes the xp line)
 //   coin {actors, bp, reason}                    coin a PC earned onto the sheet (issue #95, shop.js MalusShop.coin): the
 //                                                system's own credit, a whisper to that player; every named actor must be a
 //                                                PC of the line's space first, or nothing is added. Never a minus (the
@@ -362,6 +366,8 @@ export async function runLine(line, env) {
     if (x.type !== "character" || !x.system?.details?.experience) return `failed: ${x.name} has no experience on the sheet (only a character earns XP)`;
     const up = xpUpdate(x.system.details.experience, a.amount, a.reason);
     await x.update(up, a.award ? { malusAward: true } : {});   // an award Dustin approved (#97): not the tripwire's
+    const k = env.grudges === undefined ? globalThis.MalusGrudges : env.grudges;   // one for a settled Grudge marks it paid
+    try { await k?.xpGiven?.(x, a.reason); } catch (e) { console.warn("Malus do | the Book of Grudges", e); }
     return "ok";
   }
 
@@ -562,6 +568,21 @@ export async function runLine(line, env) {
     const k = env.corruption === undefined ? globalThis.MalusCorruption : env.corruption;
     if (!k?.line) return "failed: Corruption is not loaded in the table's window (press F5 there)";
     return String((await k.line(a, { scene, space })) ?? "failed: no answer");
+  }
+
+  if (form === "grudge") {                                // a dwarf's Book of Grudges (grudges.js): a culprit met, the night's end, a legacy
+    const k = env.grudges === undefined ? globalThis.MalusGrudges : env.grudges;
+    if (!k?.line) return "failed: the Book of Grudges is not loaded in the table's window (press F5 there)";
+    const who = {};
+    for (const key of ["actor", "heir"]) {
+      if (!a[key]) continue;
+      const f = actorIn(a[key]);
+      if (f.refused) return `refused: ${f.refused}`;
+      if (f.error) return `failed: ${f.error}`;
+      if (f.hit.type !== "character") return `failed: ${f.hit.name} is no character`;
+      who[key] = f.hit;
+    }
+    return String((await k.line(a, { ...who, space })) ?? "failed: no answer");
   }
 
   if (form === "disease") {                               // catching, treating and ending an illness (sick.js, #94 Build 2)

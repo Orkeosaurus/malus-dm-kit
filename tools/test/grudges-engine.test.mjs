@@ -20,7 +20,7 @@ const SHEET = [
 const book = (grudges = SHEET, extra = {}) => structuredClone({ grudges, extra });
 const NOW = 1_800_000_000_000, HOUR = 3600000;
 const ctx = (o = {}) => ({ session: "s1", now: NOW, fortune: 3, date: "12 Vorhexen 2511", ...o });
-const jotted = (raw, o) => E.jot(raw, { offence: "Spilled my ale", culprit: "Willi", ...o }, { date: "12 Vorhexen 2511" });
+const jotted = (raw, o) => E.jot(raw, { offence: "Spilled my ale", culprit: "Willi", payment: "an apology", ...o }, { date: "12 Vorhexen 2511" });
 
 test("reads the module's own entries in their order; a hole in the list keeps its place", () => {
   const r = E.readBook(book([...SHEET, null, { offence: "", perpetrator: "" }]));
@@ -38,6 +38,18 @@ test("a note goes in pencil and changes nothing in the book; an empty one is ref
   assert.deepEqual([n.offence, n.culprit, n.date], ["Spilled my ale", "Willi", "12 Vorhexen 2511"]);
   assert.match(E.jot(book(), { offence: "  ", culprit: "Willi" }).error, /what was done/i);
   assert.deepEqual(E.readBook(E.rubOut(raw, n.id)).notes, []);
+  const again = E.readBook(E.jot(raw, { ...n, culprit: "Willi the cooper" }, { id: n.id, date: "later" })).notes;
+  assert.deepEqual([again.length, again[0].culprit, again[0].date], [1, "Willi the cooper", "12 Vorhexen 2511"], "a note can be written over; its day stays");
+});
+
+test("ink asks for the whole entry: who did it and what would settle it; a Blood Grudge's price is the death", () => {
+  let raw = jotted(book(), { culprit: "", payment: "" });
+  const [n] = E.readBook(raw).notes;
+  assert.deepEqual(E.missing(n), ["who did it", "what would settle it"]);
+  assert.match(E.ink(raw, [n.id], ctx()).error, /Spilled my ale.*who did it and what would settle it/);
+  raw = E.jot(raw, { ...n, culprit: "Snikrat", blood: true }, { id: n.id });
+  assert.deepEqual(E.missing(E.readBook(raw).notes[0]), []);
+  assert.equal(E.ink(raw, [n.id], ctx()).cost, 0);
 });
 
 test("ink: three to start free, one of them a Blood Grudge at most", () => {
@@ -59,21 +71,12 @@ test("ink: one new Grudge a session is free, each more costs 1 Fortune, never mo
   const r = E.ink(raw, [id[0], id[1]], ctx());
   assert.deepEqual([r.cost, E.readBook(r.raw).owed], [1, 1]);
   assert.deepEqual(r.raw.grudges.slice(0, 3), SHEET, "what was there is untouched, the unknown field too");
-  assert.deepEqual(r.raw.grudges[3], { offence: "A", perpetrator: "Willi", restitution: "", date: "12 Vorhexen 2511", blood: false, resolved: false });
+  assert.deepEqual(r.raw.grudges[3], { offence: "A", perpetrator: "Willi", restitution: "an apology", date: "12 Vorhexen 2511", blood: false, resolved: false });
   const later = E.quote(r.raw, [id[2]], ctx({ now: NOW + HOUR }));
   assert.equal(later.cost, 1, "the free one is gone for this session");
   assert.match(E.ink(r.raw, [id[2], id[3], id[4]], ctx()).error, /3 Fortune.*one Grudge/s, "1 owed and 3 more are over 3");
   assert.equal(E.quote(r.raw, [id[2]], ctx({ session: "s2" })).cost, 0, "a new session has its own free one");
   assert.equal(E.quote(r.raw, [id[2]], ctx({ now: NOW + 13 * HOUR })).cost, 0, "and so has the next evening with no ready check");
-});
-
-test("Fortune: what is owed comes off the maximum once", () => {
-  let raw = book();
-  for (const offence of ["A", "B", "C"]) raw = jotted(raw, { offence });
-  raw = E.ink(raw, E.readBook(raw).notes.map((n) => n.id), ctx()).raw;
-  assert.equal(E.readBook(raw).owed, 2);
-  assert.equal(E.readBook(E.paidFortune(raw)).owed, 0);
-  assert.equal(E.readBook(E.paidFortune(raw)).entries.length, 6);
 });
 
 test("settled: struck with the date and what was paid, the XP it earns still to give; never removed", () => {
@@ -190,7 +193,7 @@ test("what changed in a book, told to the DM once: a new Grudge, one settled, on
   let raw = jotted(book());
   raw = E.ink(raw, [E.readBook(raw).notes[0].id], ctx()).raw;
   assert.deepEqual(tell(raw).length, 1);
-  assert.match(tell(raw)[0], /Gundrik's player wrote a new Grudge: against Willi, "Spilled my ale"/);
+  assert.match(tell(raw)[0], /Gundrik's player wrote a new Grudge: against Willi, "Spilled my ale" \(settled by: an apology\)/);
   assert.match(tell(E.settle(book(), 1, { paid: "my axe" }, ctx()).raw)[0], /settled the Blood Grudge against Snikrat, "Burned the forge": my axe\. Propose its 50 XP at the night's end/);
   assert.match(tell(E.passOn(book(), 0, "Hilda").raw)[0], /passed on from Otto Kleist to Hilda/);
 });

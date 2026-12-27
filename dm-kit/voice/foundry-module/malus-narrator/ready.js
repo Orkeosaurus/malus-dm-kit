@@ -13,6 +13,7 @@ import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { api } from "./panel.js";
 import { pcOf, pcNameOf, gmPC, gmPCPlayerOnline, isPC, inGame, isTutorialCopy, tutorialRunning, claimedCopies } from "./party.js";
 import * as TE from "./tests-engine.js";   // Fortune at a session's start (issue #90): the sums and the line
+import { bookOf, readBook, EXTRA } from "./grudges-engine.js";   // what a dwarf's extra Grudges cost of it
 
 const CHIME = "sounds/notify.wav";
 const RX = /^\/ready\b\s*/i;
@@ -123,7 +124,8 @@ function draw(ready) {
 // When the session-start ready check closes, the table's window sets each PC in the game to their maximum Fortune (the
 // system's own maximum where it keeps one, else Fate plus the times Luck was taken), and the prompt that closes the
 // check says so (the line goes to the bridge with who is expected, while the check is open). A PC whose player comes
-// in later the same session gets theirs then, once. Sandbox copies on a sandbox scene, campaign PCs otherwise: never both.
+// in later the same session gets theirs then, once. A dwarf who wrote extra Grudges starts with that much less, once
+// (Dwarf Player's Guide, "New Grudges"; grudges.js). Sandbox copies on a sandbox scene, campaign PCs otherwise: never both.
 const MOD = "malus-narrator", SESSION = "fortuneSession", BRIDGE = "http://127.0.0.1:30777";
 const sandbox = () => !!canvas?.scene?.getFlag?.("world", "tutorial");
 export function fortuneMaxOf(actor) {
@@ -136,14 +138,18 @@ export function fortuneMaxOf(actor) {
 function fortunePlan() {
   const sb = sandbox();
   const pcs = sb && tutorialRunning() ? claimedCopies() : game.actors.filter((a) => a.type === "character" && isPC(a) && isTutorialCopy(a) === sb);
-  return pcs.filter((a) => inGame(a)).map((a) => ({ id: a.id, name: a.name, max: fortuneMaxOf(a) }));
+  return pcs.filter((a) => inGame(a)).map((a) => {
+    const full = fortuneMaxOf(a), owed = Math.min(readBook(bookOf(a)).owed, full);
+    return { id: a.id, name: a.name, max: full - owed, ...(owed ? { owed } : {}) };
+  });
 }
 const sessionOf = () => { try { return game.settings.get(MOD, SESSION) ?? {}; } catch { return {}; } };
 const Fo = { last: null, lines: [], quiet: false };   // read by the PC step (MalusReady.fortune); quiet keeps a late joiner's line here
 async function setFortune(people) {
   for (const p of people) {
     const a = game.actors.get(p.id);
-    if (a && Number(a.system?.status?.fortune?.value) !== p.max) await a.update({ "system.status.fortune.value": p.max });
+    const up = { ...(Number(a?.system?.status?.fortune?.value) !== p.max ? { "system.status.fortune.value": p.max } : {}), ...(p.owed ? { [`flags.world.${EXTRA}.owed`]: 0 } : {}) };
+    if (a && Object.keys(up).length) await a.update(up);
   }
 }
 let fortuneBusy = false;
@@ -210,6 +216,6 @@ export function initReady() {
   globalThis.MalusReady = { build: "ready-check 2026-11-20", start: startReady, answer, view: () => (box && !box.hidden ? box.innerText : null),
     expectedNow: () => expectedPeople(game.users.map((u) => ({ id: u.id, name: u.name, active: u.active, isGM: u.isGM, plays: plays(u) }))),
     who: () => pcNameOf(game.user),
-    fortune: Object.assign(Fo, { plan: fortunePlan, session: sessionOf, maxOf: (name) => fortuneMaxOf(game.actors.getName(name)), step: fortuneStep }) };
+    fortune: Object.assign(Fo, { plan: fortunePlan, session: sessionOf, of: fortuneMaxOf, maxOf: (name) => fortuneMaxOf(game.actors.getName(name)), step: fortuneStep }) };
   console.log("Malus DM | ready check ready");
 }

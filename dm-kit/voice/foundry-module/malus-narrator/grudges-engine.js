@@ -49,11 +49,14 @@ export function readBook(b) {
 }
 
 // ---------------------------------------------------------------- pencil
-export function jot(b, { offence, culprit, payment, blood } = {}, { date = "" } = {}) {
+// id: a note to write over (its day stays); none: a new one, dated date.
+export function jot(b, { offence, culprit, payment, blood } = {}, { date = "", id = null } = {}) {
   if (!one(offence)) return { error: "Write what was done first." };
-  const out = copy(b), notes = out.extra.notes ?? [];
-  const id = `n${1 + Math.max(0, ...notes.map((n) => Number(String(n.id).slice(1)) || 0))}`;
-  out.extra.notes = [...notes, { id, offence: one(offence), culprit: one(culprit), payment: one(payment), blood: !!blood, date: one(date) }];
+  const out = copy(b), notes = out.extra.notes ?? [], at = notes.findIndex((n) => n.id === id);
+  const note = { offence: one(offence), culprit: one(culprit), payment: one(payment), blood: !!blood };
+  if (at >= 0) notes[at] = { ...notes[at], ...note };
+  else notes.push({ id: `n${1 + Math.max(0, ...notes.map((n) => Number(String(n.id).slice(1)) || 0))}`, ...note, date: one(date) });
+  out.extra.notes = notes;
   return out;
 }
 export function rubOut(b, id) {
@@ -61,6 +64,9 @@ export function rubOut(b, id) {
   out.extra.notes = (out.extra.notes ?? []).filter((n) => n.id !== id);
   return out;
 }
+
+// What a note still needs before it can go in ink (the book's entry holds all of it).
+export const missing = (n) => [one(n?.culprit) ? "" : "who did it", one(n?.payment) || n?.blood ? "" : "what would settle it"].filter(Boolean);
 
 // ---------------------------------------------------------------- ink
 // How many went in ink this session: the same ready check (or none at all) and the same evening.
@@ -82,8 +88,10 @@ export function quote(b, ids, ctx) {
     plan.push({ id: note.id, how });
   }
   const cost = plan.filter((p) => p.how === "fortune").length;
+  const short = notes.find((x) => ids.includes(x.id) && missing(x).length);
   const out = { plan, cost, left: Math.max(0, (Number(ctx.fortune) || 0) - owed) };
-  if (cost > out.left) {
+  if (short) out.error = `"${cut(short.offence, 60)}" still needs ${missing(short).join(" and ")}.`;
+  else if (cost > out.left) {
     out.error = `Each extra Grudge costs 1 Fortune at the next session's start, and ${owed ? `${owed} is already owed out of` : "there is only"} ` +
       `${Number(ctx.fortune) || 0} Fortune. Pick fewer, or fold several into one Grudge.`;
   }
@@ -116,8 +124,6 @@ function remember(b, i, notes) {
   b.extra.more = b.grudges.flatMap((g, k) => (more[k] ? [{ ...more[k], i: k, key: keyOf(g) }] : []));
   return b;
 }
-// The next session has started with that much Fortune less: nothing is owed any more.
-export function paidFortune(b) { const out = copy(b); out.extra.owed = 0; return out; }
 
 // ---------------------------------------------------------------- settled, passed on, the XP
 export function settle(b, i, { paid } = {}, { date = "" } = {}) {
@@ -155,7 +161,7 @@ export function culprit(open, name) {
   const n = norm(name), of = (f) => open.filter((e) => n && f(` ${norm(e.culprit)} `));
   const hits = [of((c) => c.trim() === n), of((c) => c.startsWith(` ${n} `)), of((c) => c.includes(` ${n} `))].find((h) => h.length) ?? [];
   if (hits.length === 1) return { hit: hits[0] };
-  if (hits.length > 1) return { error: `${hits.length} open Grudges answer to "${one(name)}": ${list(hits.map((h) => h.culprit))}; name one in full` };
+  if (hits.length > 1) return { error: `${hits.length} open Grudges that answer to "${one(name)}": ${list(hits.map((h) => h.culprit))}; name one in full` };
   return { error: `no open Grudge against "${one(name)}" (open: ${list(open.map((h) => h.culprit))})` };
 }
 // The open Grudge a figure on the map answers to, by its name without its number, or null. A name of one word must open
@@ -248,3 +254,10 @@ export function changes(name, before, after) {
   }
   return out;
 }
+
+// ---------------------------------------------------------------- the actor's two flags
+// Read straight off the document: the Dwarf module's scope throws through getFlag where that module is off.
+export const bookOf = (actor) => ({ grudges: actor?.flags?.[MODULE]?.[LIST], extra: actor?.flags?.world?.[EXTRA] });
+export const keepsBook = (actor) => { const b = bookOf(actor); return !!b.extra || readBook(b).entries.length > 0; };
+export const isDwarf = (actor) => /dwarf/i.test(String(actor?.system?.details?.species?.value ?? "")) || /Dwarf/.test(String(actor?.flags?.core?.sheetClass ?? ""));
+export const writeOf = (b) => ({ [`flags.${MODULE}.${LIST}`]: b.grudges, [`flags.world.${EXTRA}`]: b.extra });

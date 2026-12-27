@@ -277,7 +277,7 @@ export function fortuneMax({ fate, luck = 0, max = null }) {
 export function fortuneLine(people, late = false) {
   const all = [...(people ?? [])].filter((p) => p?.name);
   if (!all.length) return null;
-  return `Fortune reset by code${late ? " (joined after the session's start)" : ""}: ${all.map((p) => `${first(p.name)} ${Number(p.max) || 0}`).join(", ")}.`;
+  return `Fortune reset by code${late ? " (joined after the session's start)" : ""}: ${all.map((p) => `${first(p.name)} ${Number(p.max) || 0}${p.owed ? ` (${p.owed} less, for extra Grudges)` : ""}`).join(", ")}.`;
 }
 export const SESSION_HOURS = 12;   // a session's Fortune reset stands for a late joiner this long
 // The PCs a session still owes its reset: in the game now, not yet done, while the session's record stands.

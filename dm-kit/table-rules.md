@@ -95,6 +95,10 @@ automatically.
   who keeps Grudges instead (Dwarf book): 25 XP a Grudge satisfied, 50 a Blood Grudge; one new Grudge
   may be added at the end of each session for free, and each more that session costs 1 Fortune at the
   next session's start (never more than the character has Fortune).
+- The Book of Grudges (Dustin, 2026-12-26): the player writes it (`/grudges`, or Open on the trapping); only they and
+  the DM read it, until they show a page. Meeting a culprit is a Cool Test: Animosity, or Hatred for a Blood Grudge
+  (Core p. 190). The DM brings back at most one Grudge a session. A dead Dwarf's player starts the next character
+  with half the XP earned in play, less 25 for each open Grudge and 50 for each open Blood Grudge.
 - XP (Core p. 264; Dustin, 2026-12-04): the DM proposes each night's XP, with a reason for each award,
   and Dustin approves it before it goes on the sheet; then the DM tells the table. The Dwarf sheet's
   own "Restitution" button adds XP by itself: let the DM propose a settled Grudge instead.

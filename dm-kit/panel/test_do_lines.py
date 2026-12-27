@@ -244,6 +244,17 @@ class TestParseShort(unittest.TestCase):
                     "disease Miri, Ratte Fever, gone"):
             self.assertIn("error", self.p(bad), bad)
 
+    def test_grudge(self):
+        """A Dwarf's Book of Grudges: a culprit met (a difficulty last, if any), the night's end, a dead Dwarf's legacy."""
+        meet = {"op": "meet", "actor": "Gundrik", "culprit": "Otto Kleist", "difficulty": "challenging"}
+        self.assertEqual(self.p("grudge Gundrik, Otto Kleist"), {"form": "grudge", "args": meet})
+        self.assertEqual(self.p("grudge **Gundrik**, Otto Kleist, Hard (-20)")["args"], {**meet, "difficulty": "hard"})
+        self.assertEqual(self.p("grudge Gundrik, Hilda, his daughter")["args"]["culprit"], "Hilda, his daughter")
+        self.assertEqual(self.p("grudge Tonight."), {"form": "grudge", "args": {"op": "tonight"}})
+        self.assertEqual(self.p("grudge legacy Gundrik, for Thorin Ironhand")["args"], {"op": "legacy", "actor": "Gundrik", "heir": "Thorin Ironhand"})
+        for bad in ("grudge", "grudge Gundrik", "grudge Gundrik, ", "grudge , Otto", "grudge legacy Gundrik"):
+            self.assertIn('write it as "grudge', self.p(bad)["error"], bad)
+
     def test_corruption(self):
         """Corruption (#92): strength, the test, who (names with "and", or everyone), the source last."""
         self.assertEqual(self.p("corruption minor, endurance, everyone, the warpstone shard"),

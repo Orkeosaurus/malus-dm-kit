@@ -252,6 +252,19 @@ test("mutate and fall (#82): the card and the handover are fallen.js's; the line
   assert.match(await run(w, "fall", { actor: "Miri Starling (Tutorial)" }), /^failed: the mutation card is not loaded/);
 });
 
+test("grudge: the Book of Grudges gets the actors by name, in the line's own space; an award marks a settled one", async () => {
+  const w = world(), asked = [];
+  w.env.grudges = { line: (a, o) => { asked.push([a.op, o.actor?.name, o.heir?.name, o.space]); return "ok: x"; }, xpGiven: (a, why) => asked.push([a.name, why]) };
+  assert.equal(await run(w, "grudge", { op: "tonight" }), "ok: x");
+  assert.equal(await run(w, "grudge", { op: "meet", actor: "Miri", culprit: "Udo" }), "ok: x");
+  assert.equal(await run(w, "xp", { actor: "Miri", amount: 25, reason: "a Grudge settled: Udo" }), "ok");
+  assert.deepEqual(asked, [["tonight", undefined, undefined, "sandbox"], ["meet", "Miri Starling (Tutorial)", undefined, "sandbox"], ["Miri Starling (Tutorial)", "a Grudge settled: Udo"]]);
+  assert.match(await run(w, "grudge", { op: "legacy", actor: "Miri", heir: "Innkeeper" }), /^failed: Innkeeper is no character/);
+  assert.match(await run(w, "grudge", { op: "meet", actor: "Zed", culprit: "x" }), /^failed: no actor "Zed"/);
+  w.env.grudges = null;
+  assert.match(await run(w, "grudge", { op: "tonight" }), /^failed: the Book of Grudges is not loaded/);
+});
+
 test("influence (#93): magic.js sets or clears Malignant Influence on the players' map; not loaded fails", async () => {
   const w = world();
   const asked = [];
