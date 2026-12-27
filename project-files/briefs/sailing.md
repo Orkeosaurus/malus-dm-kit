@@ -284,6 +284,23 @@ What its PC runs taught:
 - `hull {hole: N}` and `{fire: N}` on the DM's word were not asked for: they are there for what the story does to a ship (a torch, a
   rock), since only guns and Criticals would make either otherwise.
 
+### The big ships' pictures (2026-12-27, branch claude/project-thread-8stt0v)
+
+Dustin, 2026-12-26: "find ship pictures, base it off man o war", then "i could just have chatgpt generate them" and "Yes, save the ship
+pictures and move them to B". Eighteen pictures from above, one for each big ship of the Sea of Claws and the Dwarf book, made in his
+ChatGPT in the look of Warhammer Man O' War. They are his art: they lie on B:, `Data\assets\ship-maps\malus-man-o-war`, never in the repo.
+
+- **What it is for:** a ship that lies in a harbour, off a beach or beside another on a map the DM opens. A fight between ships is still
+  told without a map, and boarding still opens a deck.
+- **How:** `ship-token.js`. A ship cast by her name is as long as the book has her at 2 yards a square (a Knarr 8 squares, a Greatship
+  30, a Cathayan Gem Ship 65), bow the way `facing` says, and one too long for the map is refused with the numbers. Dragged, she turns
+  the way she went, about her middle. Her sheet keeps the round badge, and so does her marker on a deck.
+- **Lengths** are the books' own Size and Length columns, not the crew's. The width follows the picture (`wide`, printed by the tool).
+- **The tool:** `dm-kit/build-test/sailing/ship-pictures.mjs` (`--take`, `--move`, `--cut`): downloads to B:, each cut to her outline.
+- **Its PC step:** the tool, its widths into `SHIPS`, a push, then `dm-kit/build-test/sailing/test-ship-pictures.mjs`, whose screenshots
+  a person looks at (does every bow point the way her line says?), then test-sea-map, test-big-ship and test-boats as they stood.
+- **Not in it:** moving a ship by her Crew Test on a map, and pictures for Elf, Orc, Chaos, Skaven or Undead ships, which have no sheet.
+
 ## Build 1 as built (2026-12-23, branch claude/project-thread-p45e80)
 
 The voyage runs whole without a map: wind, weather, miles, tests, bearings, hazards, whirlpools, chases and rams, on the

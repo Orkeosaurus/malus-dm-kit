@@ -784,6 +784,24 @@ test("cast: a boat on a voyage is put on the map as herself, by her own sheet; a
   } finally { noBoats(); }
 });
 
+test("cast: a ship of the sea lies about her place at her true length, bow the way she is told; too long for the map, nothing is placed", async () => {
+  const scene = makeScene(); scene.walls = coll([]); world(scene);
+  const calls = [];
+  try {
+    await boats(scene, calls);
+    const Ship = await import(MOD + "ship-token.js"), laid = [];
+    globalThis.MalusVehicle.dress = (d) => Ship.dress(d);
+    globalThis.MalusShips = { shipOf: Ship.shipOf, specOf: Ship.specOf, berth: Ship.berth, lay: async (t, b, S) => { laid.push([t.name, b.face, b.x, b.y, b.w, b.h, S]); } };
+    const names = ["Knarr", "Greatship"];
+    game.packs.set("wfrp4e-soc.actors", { metadata: { label: "Sea of Claws" }, getIndex: async () => names.map((name) => ({ _id: name, name })), getDocument: async (i) => ({ uuid: `c.${i}`, was: i }) });
+    const w = Ship.shipOf("Knarr").w * 100;
+    const r = await SM({ action: "cast", place: "The Bell", who: [{ name: "Knarr", at: "the river", facing: "east", hidden: false }, { name: "Greatship", at: "the river" }] });
+    assert.match(r, /1× Knarr: Knarr \[\w+\] the river, bow to the east, 15 yards long/, r);
+    assert.match(r, /Greatship is 60 yards long, 30 squares, and this map is 14 by 11: she does not fit\. Nothing placed\./);
+    assert.deepEqual([scene.tokens.length, laid.length, laid[0].slice(0, 2), laid[0].slice(4)], [1, 1, ["Knarr", "e"], [800, w, 100]]);
+  } finally { noBoats(); delete globalThis.MalusShips; }
+});
+
 test("open: a map that is a picture alone becomes a scene of its size and squares, walls and doors from its marks; no picture, no scene", async () => {
   const old = makeScene(); world(old);
   const DECK = { id: "test-deck", title: "Test deck", kind: "battle", indoor: false, says: "a test deck", source: { img: "assets/ship-maps/deck.jpg", width: 1400, height: 700, grid: 70 },
