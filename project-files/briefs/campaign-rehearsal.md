@@ -31,7 +31,7 @@ campaign's records are what they were, and the story stays unplayed.
    Haiku). They are not made practice logins: the practice wall would keep the DM's papers from them.
 5. **A script moves the evening on, never the DM's mind.** Six parts: start, scene, fight, close, award, records. Each has an
    end it waits for and a cap. When one is not coming, a player asks for it at the table in plain words, as people do. Every
-   such nudge is in the report. Each of its lines names the DM, so the gatekeeper lets it through. 95 DM replies or 150 minutes
+   such nudge is in the report. Each of its lines names the DM, so the gatekeeper lets it through. 140 DM replies or 150 minutes
    end the play whatever happens.
 6. **XP is approved by the script**, over the same route as the card's Approve button, on the copy only, and only after the
    sheets are read and show nothing yet. The card itself needs Dustin's own login; this does not use it.

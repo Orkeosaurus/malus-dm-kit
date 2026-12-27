@@ -1,7 +1,7 @@
 // The rehearsal's evening, in parts (brief project-files/briefs/campaign-rehearsal.md, decision 5): what each part waits for, what
 // a player says when it is not coming, and when it is let go. Pure: play.mjs reads the table and does what this says.
 export const PARTS = ["start", "scene", "fight", "close", "award", "records", "done"];
-export const CAP = { turns: 95, minutes: 150, silent: 10, errors: 3, mute: 6 };
+export const CAP = { turns: 140, minutes: 150, silent: 10, errors: 3, mute: 6 };
 
 // What each stand-in is told it wants in a part (stand_in.py goals). {pc} is its character's first name, {login} its own.
 const WAIT_ASKED = "answer when the GM asks {pc} or {login} by name, or asks the whole table, also when nothing new has come for a while and that question still stands; otherwise wait 60 seconds";
@@ -59,12 +59,14 @@ function ofPart(s) {
         return nudge("test", LISTEN, "fight: asked for a test after it");
       }
       if (s.fight === "on") {
-        if (s.turns >= 30 || s.minutes >= 50) return { to: "close", note: "fight: still on when the evening moved to its close" };
-        if (s.turns >= 22 || s.minutes >= 35) return nudge("end", { ooc: "DM, we are short of time. Can this fight come to an end now? Let them break off or give up." }, "fight: asked for its end");
+        if (s.turns >= 45 || s.minutes >= 50) return { to: "close", note: "fight: still on when the evening moved to its close" };
+        if (s.turns >= 34 || s.minutes >= 35) return nudge("end", { ooc: "DM, we are short of time. Can this fight come to an end now? Let them break off or give up." }, "fight: asked for its end");
         return {};
       }
       if (!did("attack")) return nudge("attack", { say: "I draw my weapon and go for the nearest of them." }, "fight: begun by a player's attack");
-      if (s.turns >= 11 || s.minutes >= 25) return { to: "close", note: "fight: none began" };
+      // three players at once draw eleven replies in three minutes: too few to let the DM bring a foe up (second evening)
+      if (s.turns >= 28 || s.minutes >= 25) return { to: "close", note: "fight: none began" };
+      if (did("foe") && (s.since >= 8 || s.minutes >= 14)) return nudge("foe now", { ooc: "DM, please start that fight now: a foe comes at us, wherever we are." }, "fight: asked for a foe again");
       if (s.turns >= 5) return nudge("foe", { ooc: "DM, we would like one short fight before we stop tonight. Can something attack us now?" }, "fight: asked for a foe");
       return {};
     case "close":

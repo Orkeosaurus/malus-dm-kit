@@ -134,10 +134,22 @@ def on_its_face(line):
 STILL_OPEN = 4              # of the DM's replies since a player last wrote, this many may hold a question that waits for them
 
 
+# "Everyone: name the moment you liked best, and tell me one thing you want next time." asks as much as a question does
+TELLS = re.compile(r"(?:^[\W\d_]*|[,:;–—]\s*|\b(?:and|then|or|please|now|just)\s+)(?:tell|give) (?:me|us)\b|\blet (?:me|us) know\b|"
+                   r"(?:^[\W\d_]*|[,:;–—]\s*|\b(?:please|now|just)\s+)(?:name|pick|choose|describe|share|answer|write|"
+                   r"say (?:one|what|which|who|how|where|whether|if|it))\b(?! of\b)", re.I)
+
+
+def _asks_in(para):
+    """The sentences of this paragraph that ask something: a question, or "tell me ..."."""
+    return [s for s in re.findall(r"[^.!?…\n]+[.!?…]*", para) if "?" in s or TELLS.search(s.strip())]
+
+
 def asked_by_name(last_dm, names):
-    """The DM's last reply ended on a question that names this player or their PC."""
-    q = TH.last_question(last_dm or "")
-    return bool(q) and any(TH.name_in(n, q) for n in names if n and str(n).strip())
+    """The DM's last reply ended on a question that names this player or their PC, or told them by name to tell something."""
+    ends = [p for p in re.split(r"\n\s*\n", TH.render_public(last_dm or "")) if p.strip()][-2:]
+    asks = [TH.last_question(last_dm or "") or "", *(s for p in ends for s in _asks_in(p) if TELLS.search(s.strip()))]
+    return any(TH.name_in(n, q) for q in asks for n in names if q and n and str(n).strip())
 
 
 ALL = re.compile(r"\b(?:you (?:all|both|two|three|four)|(?:all|each|any|both|which|the rest) of you|(?:every|any)(?:one|body))\b",
@@ -145,13 +157,13 @@ ALL = re.compile(r"\b(?:you (?:all|both|two|three|four)|(?:all|each|any|both|whi
 
 
 def asked_table(last_dm, names, others=()):
-    """The DM's last reply asked this player something, or the whole table: a paragraph of it with a question names them, or
+    """The DM's last reply asked this player something, or the whole table: a paragraph of it that asks (_asks_in()) names them, or
     puts it to nobody else (others: the other players and their PCs): "Brakka, the door is open. What do you do?" and "What
     does Brakka do?" are his, "Brakka stands at the door. What do you all do?" is everybody's. Lines of table business
     ("> ") count too."""
     names, others = ([str(n).strip() for n in x if n and str(n).strip()] for x in (names, others))
     for para in re.split(r"\n\s*\n", TH.render_public(last_dm or "")):
-        put = " ".join(re.findall(r"[^.!?…\n]*\?", para))
+        put = " ".join(_asks_in(para))
         his = [rf"(?:^|[.!?…)>]|\band)\W*{re.escape(n)}\s*[,:]" for n in others]
         if put and (ALL.search(put) or any(TH.name_in(n, para) for n in names) or not (
                 any(TH.name_in(n, put) for n in others) or any(re.search(h, para, re.I | re.M) for h in his))):

@@ -172,6 +172,17 @@ class TestStraightThrough(unittest.TestCase):
                      "> (OOC) Dana: the door is open. Do you go in?"):
             self.assertFalse(G.asked_table(text, ["Kim"], ["Dana", "Brakka"]), text)
 
+    def test_the_dm_asks_without_a_question_mark(self):
+        # the second campaign rehearsal: three closing answers held, for the DM had asked them with no question mark
+        for text in ("That is a good place to stop. Before you go, everyone: name the moment you liked best, and tell me one thing you want next time.",
+                     "1. Name the best moment of the night.\n2. Tell me what Ysolde wants next.", "Let me know what you would like more of."):
+            self.assertTrue(G.asked_table(text, ["Kim"], ["Dana", "Brakka"]), text)
+        for text in ("Dana, tell me one thing Brakka fears.", "The guards choose a table by the fire.", "He goes by the name of Otto.",
+                     "They let the boat drift.", "Marta tells them the way."):
+            self.assertFalse(G.asked_table(text, ["Kim"], ["Dana", "Brakka"]), text)
+        self.assertTrue(G.asked_by_name("The rain stops.\n\nKim, tell me one thing Ysolde fears.", ["Kim", "Ysolde"]))
+        self.assertFalse(G.asked_by_name("The rain stops.\n\nKim, tell me one thing Ysolde fears.", ["Dana", "Brakka"]))
+
     def test_a_question_without_its_mark(self):
         for line in ("anyone know what we roll here", "so what do we roll", "is it raining still"):
             self.assertTrue(G.asks(line), line)

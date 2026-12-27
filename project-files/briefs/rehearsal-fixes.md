@@ -23,6 +23,8 @@ are the readings behind his "fix the issues", and the report told him the five i
   when the line is four words or more. "lol" and "haha nice" stay table talk.
 - A question of the DM's stays open for the one it was put to while the DM talks to others: up to four of its replies since that
   player last wrote count, not its newest alone (found in the second evening's first 33 minutes, 20:02:37).
+- "Everyone: name the moment you liked best, and tell me ..." asks as a question does, with no question mark (found 12-26
+  10:06 PM ET: three closing answers held).
 - HELP, CLERK and DO are not touched: those lines are answered.
 
 ### 2. Session zero is finished before the first scene (new `session_zero.py`)

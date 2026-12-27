@@ -644,6 +644,16 @@
    "note": "an answer to what the DM asked the table is never TALK"
   },
   {
+   "line": "the ferry in the fog, and more of the smith next time",
+   "door": "ooc",
+   "verdict": "DM",
+   "who": "Kim",
+   "pc": "Ysolde",
+   "owner": false,
+   "last_dm": "That is a good place to stop. Before you go, everyone: name the moment you liked best, and tell me one thing you want next time.",
+   "note": "asked with no question mark"
+  },
+  {
    "line": "no thats everything from me, all good",
    "door": "ooc",
    "verdict": "DM",

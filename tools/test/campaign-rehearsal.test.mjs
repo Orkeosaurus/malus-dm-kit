@@ -212,9 +212,13 @@ test("what is not coming is asked for once, in a player's words, then let go wit
   assert.ok(next(at("scene", { turns: 16, tests: 0, nudged: ["test"] })).note);
   const fight = next(at("fight", { turns: 0 }));
   assert.ok(fight.act.say);
-  assert.equal(next(at("fight", { turns: 11, nudged: [fight.nudge, "foe"] })).to, "close");
-  assert.ok(next(at("fight", { turns: 22, fight: "on", nudged: [fight.nudge] })).act.ooc);
-  assert.equal(next(at("fight", { turns: 30, fight: "on", nudged: [fight.nudge, "end"] })).to, "close");
+  assert.deepEqual(next(at("fight", { turns: 11, since: 6, nudged: [fight.nudge, "foe"] })), {}, "a quick table's replies are no time for a foe to come");
+  const again = next(at("fight", { turns: 13, since: 8, nudged: [fight.nudge, "foe"] }));
+  assert.deepEqual([again.nudge, !!again.act.ooc], ["foe now", true]);
+  assert.deepEqual(next(at("fight", { turns: 22, since: 9, nudged: [fight.nudge, "foe", "foe now"] })), {});
+  assert.equal(next(at("fight", { turns: 28, nudged: [fight.nudge, "foe", "foe now"] })).to, "close");
+  assert.ok(next(at("fight", { turns: 34, fight: "on", nudged: [fight.nudge] })).act.ooc);
+  assert.equal(next(at("fight", { turns: 45, fight: "on", nudged: [fight.nudge, "end"] })).to, "close");
   assert.ok(next(at("close", { turns: 4, rows: 0 })).act.ooc);
   assert.equal(next(at("close", { turns: 7, rows: 0, nudged: ["answered"] })).to, "records");
   assert.ok(next(at("records", { minutes: 5 })).act.ooc);
@@ -248,14 +252,14 @@ test("every part ends by itself however little happens", () => {
 test("the gatekeeper lets each scripted line through to the DM", () => {
   const lines = Object.values(ENTER).map((a) => a.ooc), ask = (part, f) => { const { act } = next(at(part, f)); lines.push(act.say ?? act.ooc); };
   ask("start", { turns: 8 }); ask("scene", { turns: 8 }); ask("fight"); ask("fight", { turns: 6, nudged: ["attack"] });
-  ask("fight", { turns: 22, fight: "on" }); ask("close", { turns: 4 }); ask("start", { quiet: 3 }); ask("records", { minutes: 5 });
+  ask("fight", { turns: 34, fight: "on" }); ask("fight", { turns: 13, since: 8, nudged: ["attack", "foe"] }); ask("close", { turns: 4 }); ask("start", { quiet: 3 }); ask("records", { minutes: 5 });
   for (const l of lines) assert.ok(/\bDM\b/.test(l) || (/^I (?!am|was|have)\w+/.test(l) && !l.includes("?")), l);
 });
 
 test("a gone table, a silent DM and a full evening stop the play", () => {
   const ok = { turns: 10, minutes: 20, silent: 1, errors: 0, strangers: [], windows: 3 };
   assert.equal(stopNow(ok), null);
-  assert.match(stopNow({ ...ok, turns: 95 }), /95 DM replies/);
+  assert.match(stopNow({ ...ok, turns: 140 }), /140 DM replies/);
   assert.match(stopNow({ ...ok, minutes: 151 }), /150 minutes/);
   assert.match(stopNow({ ...ok, silent: 11 }), /no answer/);
   assert.match(stopNow({ ...ok, errors: 3 }), /error/);
