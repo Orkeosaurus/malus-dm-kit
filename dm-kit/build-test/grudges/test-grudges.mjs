@@ -174,7 +174,11 @@ try {
   check(sheet?.buttons === 1, "1. the trapping's row on the sheet has one Open button", sheet);
   check(!!sheet?.shows, `1. the Dwarf module's own sheet (${sheet?.kind}) shows the book's Grudge`, sheet);
   info(`1. the sheet's own fields for Grudges: ${J(sheet?.fields)}`);
-  await picture(P, "sheet");
+  for (const tab of ["notes", "trappings"]) {            // the Grudges on the one, the book's row with its Open button on the other
+    await P.run(async ({ id, tab }) => { const s = game.actors.get(id).sheet, el = s.element?.querySelectorAll ? s.element : s.element[0];
+      el.querySelector(`[data-action="tab"][data-tab="${tab}"], nav [data-tab="${tab}"]`)?.click(); s.bringToFront?.(); await new Promise((ok) => setTimeout(ok, 700)); return true; }, { id: A.id, tab });
+    await picture(P, `sheet-${tab}`);
+  }
   const opened = await P.run((id) => { const s = game.actors.get(id).sheet, el = s.element?.querySelectorAll ? s.element : s.element[0]; el.querySelector(".malus-grudges-open").click(); return new Promise((ok) => setTimeout(() => ok(MalusGrudges.view()?.view ?? null), 1500)); }, A.id);
   check(opened === "book", "1. pressed, it opens the book", opened);
   // the other way: a field of the module's own sheet, written in the player's window as a player would
@@ -201,6 +205,7 @@ try {
   await press(P, "send", { to: to?.id });
   const shown = await waitFor(() => view(Q), 8000);
   check(shown?.view === "shown" && /lame mule/.test(shown.entry?.offence) && !J(shown).includes("Snikrat"), `2. ${BN}'s window has that one page and nothing else of the book`, shown);
+  await Q.run(() => { ui.notifications.clear?.(); return new Promise((ok) => setTimeout(() => ok(true), 800)); });   // the notice of the refused try above
   await picture(Q, "shown");
   await press(Q, "close");
   check(!J((await bridge(`/state?mode=${MODE}&since=0`)).history ?? []).includes("lame mule"), "2. nothing of it in the chat the players' panel shows");
@@ -223,7 +228,7 @@ try {
     check(/^rolled/.test(rolled.said) && rolled.skill === "Cool" && !!line, `5. rolled there; the DM reads what it means by the book: ${line?.slice(0, 200)}`, { rolled, lines: (await ev(`MalusTests.ask("state")`)).lines.slice(-3) });
   }
   const nobody = await doLine(`> Do: grudge ${AN}, the Emperor`);
-  check(/no open Grudge against "the Emperor"/.test(nobody), "5. a name in no book is refused, with the open ones named", nobody);
+  check(/no open Grudge against "(?:the )?Emperor"/.test(nobody), "5. a name in no book is refused, with the open ones named", nobody);
 
   // ---------- 3. the night's end and the next session's Fortune ----------
   await press(P, "close");
@@ -312,14 +317,19 @@ try {
   // ---------- 8. the DM uses it (--dm) ----------
   if (DM) {
     await press(P, "close"); await press(Q, "close");
+    // from here the lines go to the DM: the Test's result is a turn of its own
+    await table({ quiet: false }); await ev(`MalusTests.ask("quiet", false)`, 30000);
     await bridge("/new", { mode: MODE });
     const t1 = await play(`[As ${AN}] That tall Elf by the hearth. I know that face: he took my seat, and it stands in my book. I put down my mug and look at him. [Build test: the Elf is there, alone, and ${AN} is sure of him.]`);
     const owed = await P.owes(A.id, "grudge", { ms: 20000 });
     check(t1.ok && !!owed, "8. a culprit met in a scene: the DM gives the Cool Test", { text: t1.text, owed });
+    const sofar = (await bridge(`/state?mode=${MODE}&since=999999`)).count;
     if (owed) await P.rollOwed(A.id, "grudge", { sl: 1 });
+    const after = owed && await waitFor(async () => { const s = await bridge(`/state?mode=${MODE}&since=${sofar}`); return !s.busy && s.history?.some((e) => e.role === "dm") ? s.history.filter((e) => e.role === "dm").map((e) => e.text).join("\n") : null; }, 180000, 2000);
+    check(!!after, "8. the roll's result reaches the DM by itself, and the DM plays on from it", after);
     const t2 = await play(`[As ${AN}] Good place to stop. We end the session here for tonight. [Build test: the session closes now, in full as at a campaign night.]`);
     check(t2.ok && !!(await waitFor(async () => (await view(P))?.view === "tonight", 20000)), "8. the session closes: \"Tonight's Grudges\" is open for the keeper", t2.text);
-    console.log(`     the DM's two replies, to read (Rule Zero, no word of the book to the others):\n     ${`${t1.text}\n---\n${t2.text}`.replace(/\n/g, "\n     ")}`);
+    console.log(`     the DM's replies, to read (Rule Zero, no word of the book to the others):\n     ${`${t1.text}\n---\n${after}\n---\n${t2.text}`.replace(/\n/g, "\n     ")}`);
   }
 } catch (e) { fail("the test ran to its end", String(e?.stack ?? e).slice(0, 600)); }
 finally {

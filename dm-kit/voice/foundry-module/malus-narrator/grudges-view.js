@@ -111,15 +111,16 @@ export const CSS = `
   #malus-grudges h3{margin:0 0 6px;border:none;color:#3a2814;font-size:20px;font-weight:700}
   #malus-grudges p{margin:0 0 8px}
   #malus-grudges table{width:100%;margin:0 0 10px;border-collapse:collapse;background:none;border:none;color:inherit}
+  #malus-grudges thead,#malus-grudges tbody,#malus-grudges tr{background:none;border:none;color:inherit;text-shadow:none}
   #malus-grudges th{padding:3px 8px;text-align:left;font-size:13px;color:#5a4630;background:none;border-bottom:1px solid #7a6440;white-space:nowrap}
   #malus-grudges td{padding:6px 8px;vertical-align:top;border-bottom:1px solid #7a644055;background:none}
   #malus-grudges td small,#malus-grudges label small{display:block;font-size:13px;color:#5a4630}
   #malus-grudges .mg-settled .mg-words{text-decoration:line-through;text-decoration-color:#6b1e10;text-decoration-thickness:2px;opacity:.7}
   #malus-grudges .mg-blood{display:inline-block;padding:0 6px;border-radius:3px;background:#7a1610;color:#fbeee0;font-size:12px;line-height:18px;text-decoration:none}
-  #malus-grudges button{width:auto;height:auto;min-height:0;padding:3px 14px;border:1px solid #7a6440;border-radius:4px;background:#f6ecd2;color:#2a1f14;font:inherit;font-size:15px;line-height:1.5;cursor:pointer}
+  #malus-grudges button{display:inline-flex;align-items:center;justify-content:center;width:auto;height:auto;min-height:0;padding:3px 14px;border:1px solid #7a6440;border-radius:4px;background:#f6ecd2;color:#2a1f14;font:inherit;font-size:15px;line-height:1.5;cursor:pointer}
   #malus-grudges button:hover,#malus-grudges button:focus-visible{background:#fff8e4;box-shadow:0 0 0 2px #6b1e1088;outline:none}
   #malus-grudges button[disabled]{opacity:.45;cursor:default;box-shadow:none}
-  #malus-grudges .mg-press{margin-top:4px}#malus-grudges .mg-press button{padding:0 7px;margin-right:4px;font-size:13px}
+  #malus-grudges .mg-press{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#malus-grudges .mg-press button{padding:0 7px;font-size:13px}
   #malus-grudges thead th:first-child{width:36%}
   #malus-grudges .mg-one th{width:150px;vertical-align:top;padding-top:7px}
   #malus-grudges .mg-notes,#malus-grudges .mg-owed{border-top:1px dashed #7a6440;padding-top:8px}
@@ -134,8 +135,11 @@ export const CSS = `
   #malus-grudges label{display:block;margin:0 0 10px}#malus-grudges label>span{display:block;font-weight:700}
   #malus-grudges label.mg-tick{display:flex;gap:8px;align-items:flex-start}#malus-grudges label.mg-tick>span{font-weight:400}
   #malus-grudges input[type=text],#malus-grudges textarea{width:100%;height:auto;padding:5px 8px;border:1px solid #7a6440;border-radius:3px;background:#fbf4e0;color:#2a1f14;font:inherit}
-  #malus-grudges input[type=checkbox]{flex:none;width:18px;height:18px;margin:3px 0 0;accent-color:#6b1e10}
+  #malus-grudges input[type=checkbox]{appearance:none;position:relative;flex:none;width:18px;height:18px;margin:3px 0 0;border:1px solid #7a6440;border-radius:3px;background:#fbf4e0;opacity:1;cursor:pointer}
+  #malus-grudges input[type=checkbox]::before,#malus-grudges input[type=checkbox]::after{content:none}
+  #malus-grudges input[type=checkbox]:checked::after{content:"\\2713";position:absolute;inset:0;font:700 17px/16px Georgia,serif;text-align:center;color:#6b1e10}
+  #malus-grudges input[type=checkbox]:focus-visible{outline:2px solid #6b1e1088}
   #malus-grudges .mg-cost-fortune{display:inline;color:#7a1610;font-weight:700}#malus-grudges .mg-cost-free,#malus-grudges .mg-cost-starting{display:inline}
   #malus-grudges .mg-people{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
-  #malus-grudges footer{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+  #malus-grudges footer{position:sticky;bottom:-8px;display:flex;gap:8px;justify-content:flex-end;margin-top:8px;padding:6px 0;background:linear-gradient(90deg,#ead7b000,#ead7b0 40px,#ead7b0 calc(100% - 20px),#ead7b0aa)}
   .malus-grudges-open{width:auto;height:auto;min-height:0;margin-left:6px;padding:0 8px;line-height:20px;font-size:12px}`;
