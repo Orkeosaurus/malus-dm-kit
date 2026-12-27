@@ -8,7 +8,7 @@ import tracker as TR
 import watch as W
 from test_scene_view import SceneCase, setUpModule, tearDownModule  # noqa: F401  (its bridge with a faked Claude Code)
 
-FIGHT = {"round": 2, "turn": "Brakka", "pc": True, "next": "Goblin 1", "nextPC": False, "hidden": False}
+FIGHT = {"round": 2, "turn": "Brakka", "pc": True, "next": "Goblin 1", "nextPC": False, "hidden": False, "acted": False}
 
 
 def state(fight=FIGHT, ago=0.0):
@@ -23,6 +23,12 @@ class Pure(unittest.TestCase):
                       TR.line(state({"round": 3, "turn": "Goblin 1", "pc": False, "next": "Ysolde", "nextPC": True})))
         self.assertNotIn("then", TR.line(state(dict(FIGHT, next=None))))
 
+    def test_a_foe_that_has_acted_is_not_told_to_play_its_turn(self):
+        struck = dict(FIGHT, turn="Goblin 1", pc=False, acted=True)
+        self.assertIn("Goblin 1's turn (yours, its Action this Round made: once any Deathblow is done, end its turn with "
+                      "\"> Combat: next\")", TR.line(state(struck)))
+        self.assertIn("only their player ends it", TR.line(state(dict(FIGHT, acted=True))))
+
     def test_no_fight_or_an_old_report_says_nothing(self):
         for st in (None, {}, state(None), state(ago=TR.SECONDS + 1), {"t": time.time()}):
             self.assertEqual(TR.line(st), "")
@@ -33,10 +39,10 @@ class Pure(unittest.TestCase):
         self.assertEqual(line, "[Tracker now: round 2, Assassin's turn (yours to play; hidden: the table sees \"Someone unseen\", so "
                                "never name it); then Ysolde (a player character). Name no other turn or round.]")
 
-    def test_clean_keeps_six_facts_and_nothing_odd(self):
+    def test_clean_keeps_its_facts_and_nothing_odd(self):
         self.assertEqual(TR.clean(dict(FIGHT, more="x")), FIGHT)
         self.assertEqual(TR.clean({"turn": "A" * 90, "round": "x", "pc": "yes"}),
-                         {"round": 1, "turn": "A" * 60, "pc": False, "next": None, "nextPC": False, "hidden": False})
+                         {"round": 1, "turn": "A" * 60, "pc": False, "next": None, "nextPC": False, "hidden": False, "acted": False})
         for bad in (None, [], "x", {}, {"round": 2}):
             self.assertIsNone(TR.clean(bad))
 

@@ -2,11 +2,12 @@
 // fight.js holds the map of the parts and passes on what other files import.
 import { waitedLine, combatRefused, BEAT_MS, RUN_WAIT_MS } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 import { npcAttack } from "./fight-attack.js";
+import { secondAction } from "./fight-chain.js";
 import { namedDamage } from "./fight-harm.js";
 import { firstName, fightPart, attackTarget, tokenNamed, parseAttackLine, parseDamageLine } from "./fight-lines.js";
 import { testShotRefusal } from "./fight-odds.js";
 import { playersScene, want, tellDM, BRIDGE, isTableGM, engineOn, until, fightOn, sleep, RUN, wake } from "./fight-table.js";
-import { refusedLine, offLine } from "./fight-words.js";
+import { refusedLine, offLine, secondActionLine } from "./fight-words.js";
 import { bookmark } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 
 // "> Test for <PC>: Attack on <token>, ..., defend: <skill> | free | charge": remember the words for that attack
@@ -47,6 +48,13 @@ async function healLine(line, mode) {
   return null;
 }
 
+// a foe's second Action in one Round: refused, and the DM hears so (#141) -> whether it was
+async function onceARound(a, line, mode) {
+  const who = secondAction(a, playersScene());
+  if (who) await tellDM(mode, secondActionLine(line.trim().replace(/\*+/g, ""), who));
+  return !!who;
+}
+
 // how far the table has come in each mode's replies: the next table's window goes on from there (#135)
 const place = { campaign: bookmark("fight lines campaign"), tutorial: bookmark("fight lines tutorial") };
 let lines = 0;                       // replies whose lines are being played, or wait for the ones before them
@@ -85,7 +93,7 @@ async function playReplies(history, mode, on) {
         if ((a || d) && !on) { await tellDM(mode, offLine(line.trim().replace(/\*+/g, ""))); continue; }
         if (a && starting) { starting = false; await until(() => fightOn(playersScene()), 15000, 250); }
         if (a && !moved) { moved = true; try { await globalThis.MalusNPC?.ran?.(e.doSeq, 60000); } catch {} }
-        if (a) { await npcAttack(a, mode); continue; }
+        if (a) { if (!(await onceARound(a, line, mode))) await npcAttack(a, mode); continue; }
         if (d) { await namedDamage(d, mode, { began: e.began != null ? Number(e.began) * 1000 : null, line }); continue; }
         const shut = on ? testShotRefusal(line) : null;   // an Engaged PC's bow: told to the DM, nothing offered (#85)
         if (shut) { await tellDM(mode, shut); continue; }
@@ -148,6 +156,7 @@ export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_
           if (!a) continue;
           // a "> Combat: start" before it in the same reply: the fight is on first, so the round counts
           if (orders.slice(0, i).some((o) => o.k === "combat" && /Combat\s*:\s*(?:start|begin)\b/i.test(o.line))) await until(() => fightOn(playersScene()), 15000, 250);
+          if (await onceARound(a, line, mode)) continue;
           const n0 = RUN.n, told0 = RUN.told;
           await npcAttack(a, mode);
           if (!(await until(() => RUN.n > n0, wait, 200))) await tellDM(mode, waitedLine(line.replace(/\*+/g, ""), Math.round(wait / 60000)));

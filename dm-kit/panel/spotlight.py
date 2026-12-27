@@ -43,7 +43,7 @@ QUIET = ("[Spotlight, from the DM Helper. Yours alone. {who} {have} had little o
 JOINED = "[Spotlight, from the DM Helper. Yours alone. Joined since the night began: {who}. " + TAIL
 UNKNOWN = ("[Spotlight, from the DM Helper. Yours alone. Your mark named nobody at the table: {names}. At the table: "
            "{table}. Send the line again with one of those names.]")
-TALLY = "[Spotlight tally tonight, from the DM Helper. Yours alone: never read out or put in the campaign log. {body}]"
+TALLY = "[Spotlight tally tonight, from the DM Helper, which keeps it for the next night. Yours alone: never read out or put in the campaign log. {body}]"
 SPOT_LINE = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*Table[ \t]*:[ \t]*\**[ \t]*spotlight\b[ \t]*([^\n]*)$\n?", re.I | re.M)
 
 

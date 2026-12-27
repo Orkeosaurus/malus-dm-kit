@@ -179,7 +179,7 @@ def first_name(name):
 QUESTION = re.compile(r"\?\s*$|^\s*(how|what|where|why|when|who|which|whose|is|are|am|can|could|do|does|did|should|would|"
                       r"will|may|has|have)\b", re.I)
 # The campaign rehearsal of 2026-12-26 (project-files/briefs/rehearsal-fixes.md): the gate called eight lines table talk
-# that the DM should have had. A wish to stop and whose turn it is never wait for the gate; a question or an answer to the DM is
+# that the DM should have had. A wish to stop, whose turn it is and a Fate point never wait for the gate; a question or an answer to the DM is
 # never TALK (settle()). One line too many costs a DM turn; one held costs the table its evening.
 MUSIC = re.compile(r"\b(?:music|songs?|tracks?|tunes?|sounds?|playlist|volume)\b", re.I)
 STOP = re.compile(
@@ -205,6 +205,13 @@ TURN = re.compile(r"\bwho(?:se|['’]?s) (?:\w+ )?(?:turn|go)\b"
                   r"|\bwho(?:['’]?s| is)? ?(?:goes|acts|moves)? ?(?:next|up)\b(?! (?:to|on|at|in|against|there|the)\b)"
                   rf"|\bis it\b[^?]{{0,20}}\b{OWN_TURN}|\bam i (?:up|next)\b"
                   r"|^\W*(?:(?:ok|so|wait|and)\W+)*my (?:turn|go)(?: (?:now|yet|again))*\W*$", re.I)
+# A Fate point spent to live (Core p. 170) has no button: the DM alone can do it, and a life waits on it
+FATE = re.compile(r"\b(?:die )?another day\b\W*(?:please|pls|for me|then|it is)?\W*$|\bdie another day\b|\bhow did that miss\b"
+                  r"|\bfate points?\b|\b(?:spend|spending|use|using|burn|burning|choose|pick|any) (?:\w+ ){0,3}fate\b"
+                  r"|\b(?:which|what|where|no) (?:\w+ ){0,3}(?:button|card|note)\b[^.!?]{0,20}\bfate\b"
+                  r"|\bfate\b(?: \w+){0,2} (?:to live|to survive|now|please|pls)\b", re.I)
+WHAT_IS = re.compile(r"^\W*(?:(?:so|and|ok|wait|but)\W+)*(?:what(?:['’]?s| is| are| does| do)|how (?:does|do|many)) (?:an? |the |my )?\W*"
+                     r"(?:fate|die another day|how did that miss)\b", re.I)
 FILLER = re.compile(r"^\W*(?:(?:so|and|but|ok|okay|wait|um+|uh+|hm+|sorry|hey|well|oh|guys|everyone)\b\W*)+", re.I)
 ASKS = re.compile(r"^(?:how|what|where|why|who|which|whose)\b(?! (?:an?\b|the (?:hell|heck|fu)))"
                   r"|^(?:is|are|am|can|could|do|does|did|should|would|will|may|has|have|was|were) (?:i|we|you|he|she|it|they|the|"
@@ -229,6 +236,7 @@ def spoken_to(line, names):
                for n in (re.escape(str(x).strip()) for x in names if x and str(x).strip()))
 
 
+TO_THE_DM = "names the DM"
 BEGIN = re.compile(r"^let's begin the (session|sandbox)\.?$", re.I)    # the panel's Begin button
 
 
@@ -237,12 +245,14 @@ def straight(line, asked_first=False):
     if BEGIN.match(str(line or "").strip()):
         return "the session's start"
     if W.NAMES_DM.search(str(line or "")):
-        return "names the DM"
+        return TO_THE_DM
     stop = STOP.search(str(line or ""))
     if stop and not MUSIC.search(stop.group(0)) and not HOW_TO.search(line):
         return "asks to stop"
     if TURN.search(str(line or "")):
         return "asks whose turn it is"
+    if FATE.search(str(line or "")) and not WHAT_IS.search(line):      # ("what does die another day do?" is a rules question)
+        return "a Fate point"
     if on_its_face(line):
         return "speech or an action"
     if asked_first and not QUESTION.search(str(line or "")):

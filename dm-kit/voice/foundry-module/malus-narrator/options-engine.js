@@ -103,7 +103,7 @@ function timedLine(use, n, f) {
   return { key: `resolve-${use}`, text: `Resolve ${n}: ${what}.`, buttons: [{ action: `resolve-${use}`, label: TIMED_LABEL[use] }] };
 }
 const RESILIENCE = (n) => ({ key: "resilience", text: `Resilience ${n}: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM.` });
-const FATE = (n) => ({ key: "fate", text: `Fate ${n}: Die Another Day: alive, out of this encounter. How Did That Miss?: it never landed, you carry on. Burned for good. Tell the DM which.` });
+const FATE = (n) => ({ key: "fate", text: `Fate ${n}: Die Another Day: alive, out of this encounter. How Did That Miss?: it never landed, you carry on. Burned for good. No button for these: type to the DM which one.` });
 
 // The Fortune buttons a failed test allows: the system's own conditions (a failed test for the reroll, once each)
 function fortuneButtons(test, label = "") {

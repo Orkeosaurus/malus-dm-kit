@@ -17,11 +17,13 @@ def tastes_log(msg):
 
 
 def tastes_players(mode):
-    """The logins at the table that play a PC (hand.js), as {name: PC}; never the hidden Claude login."""
+    """The logins at the table that play a PC (hand.js), as {name: PC}; never the hidden Claude login, nor a Gamemaster
+    login whose character is played from a login of its own at the table (one player, not two)."""
     st = B.HAND_STATE.get(mode) or {}
-    at = {u["name"]: u["pc"] for u in st.get("users") or []
-          if isinstance(u, dict) and u.get("pc") and u.get("name") and u["name"] != TS.CLAUDE
-          and u.get("active", True)}
+    us = [u for u in st.get("users") or [] if isinstance(u, dict) and u.get("pc") and u.get("name")
+          and u["name"] != TS.CLAUDE and u.get("active", True)]
+    played = {u["pc"] for u in us if not u.get("gm")}
+    at = {u["name"]: u["pc"] for u in us if not (u.get("gm") and u["pc"] in played)}
     if mode == "tutorial" and B.practice_on():       # a practice table is the stand-ins alone: the Gamemaster window
         logins = set(PR.load_config()["logins"])   # that carries their lines plays nobody there (PC step 12-18)
         at = {n: pc for n, pc in at.items() if n in logins}

@@ -61,7 +61,7 @@ test("a name that opens on a letter English has not is a name like any other", (
 test("a hidden foe's turn: the bridge hears it is hidden, and no reply is faulted for not saying so", () => {
   const turns = TURNS.map((t, i) => ({ ...t, hidden: i === 0 || i === 2 }));
   assert.equal(wrong("It's Ysolde's turn.", fight({ turns, turn: 2 })), null);
-  assert.deepEqual(T.report(fight({ turns, turn: 1 })), { round: 2, turn: "Brakka Ironfist", pc: true, hidden: false, next: "Ysolde", nextPC: true });
+  assert.deepEqual(T.report(fight({ turns, turn: 1 })), { round: 2, turn: "Brakka Ironfist", pc: true, hidden: false, acted: false, next: "Ysolde", nextPC: true });
   assert.equal(T.report(fight({ turns, turn: 2 })).hidden, true);
 });
 
@@ -171,8 +171,11 @@ test("the tracker's facts from Foundry's combat: whose turn, a player's or not, 
     cb("Otto", pc("o"))] };
   const f = T.factsOf(c, { isPC: (a) => a?.type === "character", playersAt: (a) => (a.id === "y" ? [{ name: "Kim" }] : []) });
   assert.equal(f.key, "c1:2:1");
-  assert.deepEqual(f.turns[1], { name: "Ysolde", pc: true, players: ["Kim"], out: false, hidden: false });
-  assert.deepEqual(T.report(f), { round: 2, turn: "Ysolde", pc: true, hidden: false, next: "Otto", nextPC: true });
+  assert.deepEqual(f.turns[1], { name: "Ysolde", pc: true, players: ["Kim"], out: false, hidden: false, acted: false });
+  assert.deepEqual(T.report(f), { round: 2, turn: "Ysolde", pc: true, hidden: false, acted: false, next: "Otto", nextPC: true });
+  const struck = T.factsOf({ ...c, turn: 0, turns: c.turns.map((t, i) => ({ ...t, tokenId: `t${i}` })) }, { isPC: (a) => a?.type === "character", playersAt: () => [], acted: () => true });
+  assert.equal(T.report(struck).acted, true, "a foe that has had its Action this Round");
+  assert.equal(struck.turns[1].acted, false, "a PC's Action is their player's business");
   assert.equal(T.factsOf({ ...c, started: false }, {}), null);
   assert.equal(T.factsOf(null, {}), null);
 });

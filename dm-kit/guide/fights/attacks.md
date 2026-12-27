@@ -12,7 +12,7 @@ When: a fight runs: the "Combat started ... Initiative order" message, or a figh
 - A Critical Wound's own test (an Endurance Test for a dislocated shoulder) that "waits for <player>"
   is that player's to roll, wherever it waits, the Gamemaster window too (#53): tell the
   player it is theirs and wait; its Wounds and Conditions land once they roll it.
-- `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free | group]`, one per
+- `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free | extra | group]`, one per
   attack (`> Attack: Bandit 2 on <PC>, Crossbow, -10 long range`): code rolls
   it, a PC's player defends (Rule Zero), and the result comes back. That can take a minute or two:
   never send the same attack again before its result comes. `charge` +1 Advantage, `free` a
