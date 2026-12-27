@@ -84,7 +84,8 @@ opens the book only of the PC played there; the hidden login opens none.
 
 **Ink.** An entry needs its culprit and what would settle it (for a Blood Grudge, their death). While a book holds fewer
 than three Grudges it may be filled to three for nothing, one Blood Grudge at most among them. After that one new Grudge a
-session is free (a session: the last session-start ready check, or the last 12 hours without one) and each more costs 1
+evening is free (an evening: since the last session-start ready check, and never longer than 12 hours, so one played with
+no ready check has its own) and each more costs 1
 Fortune at the next session's start, up to the maximum that session would start with, less what is owed already. Ink is
 never taken out by code.
 
@@ -97,12 +98,13 @@ and the line to the DM says so by name.
 **What the DM sees.** One line when a Grudge is inked, settled or passed on, from the book or from the Dwarf sheet (a few
 seconds after the writing rests, with their next prompt, no turn of its own); the open ones in the DM Helper's status,
 which the DM reads as before; one line when a culprit's token stands in sight on the players' map with the dwarf's.
-Pencil is never told. DM Helper `ambitions` lists "settled, XP not given yet". No Grudge's text goes in `/state`, a log or
-another player's window; there is no new bridge code but the Do line.
+Pencil is never told. DM Helper `ambitions` lists "settled, XP not given yet". No Grudge's text goes in `/state`, the bridge's
+log or another player's window; the bridge learned the Do line and `private` on `/round-end`, nothing else.
 
 **Meeting a culprit.** `> Do: grudge <PC>, <culprit>[, <difficulty>]` finds the open Grudge, opens the Cool Test in the
 player's window through the test engine (#90, asker "grudge"), and answers the DM with the outcome in the book's terms:
-passed, -20 to Fellowship Tests toward them (Animosity); failed, what Animosity or Hatred asks, +1 SL where it applies,
+the card everyone sees says "a name in the Book of Grudges", not whose. Two open against one and the same: the Blood
+Grudge's Test. Passed, -20 to Fellowship Tests toward them (Animosity); failed, what Animosity or Hatred asks, +1 SL where it applies,
 and when it ends. It never picks an action. An NPC, or a culprit in no book, is refused in words.
 
 **Settled.** The player presses Settled and writes what was paid. The DM proposes the XP that night; an award whose reason
@@ -110,7 +112,7 @@ says "Grudge" and names the culprit marks the entry paid when it lands on the sh
 
 **Death.** `> Do: grudge legacy <dead PC>, for <new PC>` works out the XP and gives the DM the `xp` line or lines to write
 (1000 a row at most), which then wait on Dustin's card. The new character's player is asked whether the dead one was kin;
-Yes copies the open Grudges.
+Yes copies the open Grudges. What the dead one had from an earlier dwarf's legacy was not earned in play and is left out.
 
 **The DM's guide:** one Do-line row, one part `guide/session/grudges.md` with event `grudge`; `closing.md`, `xp.md`,
 `table-rules.md`, `players-guide.md` and `whos-at-the-table.md` changed where they name Grudges.
@@ -119,10 +121,18 @@ Yes copies the open Grudges.
 the module's own lines do it); the night's end is a Do line, not a `> Table:` one; the legacy is worked out by code but
 written by the DM, so it passes the same card as every award.
 
+**Code review, 2026-12-27 (Standards and Spec):** no breach of Rule Zero or of what is out of scope. Put right: a culprit who
+stood on the map already is told (the Grudge inked, the dwarf's player coming in, the table's window loading); words after
+`/grudges` survive the first press; two Grudges against one culprit; an award named as short as the DM names it; a page that
+arrives while the player writes waits; a name reworded on the Dwarf sheet is no "passed on"; "Otto's brother" is not Otto; the
+starting three count the same in one go or in two; the rounding is said wherever the sum is. Left on purpose: `ambitions` in
+`dm-helper.js` keeps its own two lines that tell a dwarf by the sheet (a macro cannot import the module's files).
+
 ## Touches
 
 New: the three `grudges*.js`, the guide part, their tests, `dm-kit/build-test/grudges/`. Changed: `narrator.js` (load), `do.js`,
-`ready.js`, `tests.js` (the PC step's look), `tests-engine.js` (the Fortune line), `do_lines.py`, `pages.py` (the guide part's
+`ready.js`, `tests.js` and `tests-engine.js` (the PC step's look, a card's own title, the Fortune line), `bridge_records.py`
+(a private line stays out of the log), `do_lines.py`, `pages.py` (the guide part's
 event), `dm-helper.js`, `parts.json`, the guide files above, the sandbox test card, `practice/not-practiced.json`, and two
 shared test files (`fight-lib.mjs`: a copy of a given species first; `player-window.mjs`: its page for a picture).
 

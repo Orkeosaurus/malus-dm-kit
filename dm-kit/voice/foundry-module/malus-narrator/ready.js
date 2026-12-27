@@ -13,7 +13,7 @@ import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { api } from "./panel.js";
 import { pcOf, pcNameOf, gmPC, gmPCPlayerOnline, isPC, inGame, isTutorialCopy, tutorialRunning, claimedCopies } from "./party.js";
 import * as TE from "./tests-engine.js";   // Fortune at a session's start (issue #90): the sums and the line
-import { bookOf, readBook, EXTRA } from "./grudges-engine.js";   // what a dwarf's extra Grudges cost of it
+import { bookOf, readBook, OWED } from "./grudges-engine.js";   // what a dwarf's extra Grudges cost of it
 
 const CHIME = "sounds/notify.wav";
 const RX = /^\/ready\b\s*/i;
@@ -148,7 +148,7 @@ const Fo = { last: null, lines: [], quiet: false };   // read by the PC step (Ma
 async function setFortune(people) {
   for (const p of people) {
     const a = game.actors.get(p.id);
-    const up = { ...(Number(a?.system?.status?.fortune?.value) !== p.max ? { "system.status.fortune.value": p.max } : {}), ...(p.owed ? { [`flags.world.${EXTRA}.owed`]: 0 } : {}) };
+    const up = { ...(Number(a?.system?.status?.fortune?.value) !== p.max ? { "system.status.fortune.value": p.max } : {}), ...(p.owed ? { [OWED]: 0 } : {}) };
     if (a && Object.keys(up).length) await a.update(up);
   }
 }

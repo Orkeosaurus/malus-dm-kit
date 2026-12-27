@@ -135,7 +135,7 @@ const forcedDie = () => (T.forced?.length ? T.forced.shift() : null);
 // reads them into the test's options (Corruption #92: the system then works out and writes the points itself)
 function context(spec, extra = {}) {
   return { fields: { difficulty: spec.difficulty, modifier: spec.modifier, ...(spec.slBonus ? { slBonus: spec.slBonus } : {}), ...(extra.fields ?? {}) },
-    skipTargets: true, malusOwed: true, ...(spec.why ? { appendTitle: ` - ${spec.why}` } : {}), ...(spec.options ?? {}), ...(extra.rest ?? {}) };
+    skipTargets: true, malusOwed: true, ...(spec.title || spec.why ? { appendTitle: ` - ${spec.title || spec.why}` } : {}), ...(spec.options ?? {}), ...(extra.rest ?? {}) };
 }
 async function setup(actor, spec, extra) {
   const ctx = context(spec, extra);

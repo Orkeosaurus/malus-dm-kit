@@ -5,7 +5,7 @@
 // model: {view, name (the character), book (grudges-engine.js readBook), error?} and, by view:
 //   book; jot {note?: the pencil note written over}; tonight {picked: [ids], quote}; settle {i}; pass {i}; show {i, people: [{id, name}]};
 //   shown {entry}: a page someone shows this window; first {ambitions}; kin {dead, count}
-import { START, first, missing } from "./grudges-engine.js";
+import { START, XP, BLOOD_XP, first, missing } from "./grudges-engine.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const btn = (act, label, { data = "", cls = "", title = "", off = false } = {}) =>
@@ -84,7 +84,7 @@ const VIEWS = {
       ${e.payment ? `<tr><th>What would settle it</th><td>${esc(e.payment)}</td></tr>` : ""}${e.date ? `<tr><th>Date of Grudge</th><td>${esc(e.date)}</td></tr>` : ""}
       ${e.settled ? `<tr><th>Date Satisfied</th><td>${esc(e.settledDate) || "settled"}${e.paid ? `: ${esc(e.paid)}` : ""}</td></tr>` : ""}</tbody></table>${foot(btn("close", "Close"))}`,
   first: ({ name, ambitions }) => `<h3>Keep a Book of Grudges?</h3><p>${esc(first(name))} may keep Grudges in place of personal Ambitions (Dwarf Player's Guide): one or the other, not both.
-      You write down who wronged you; settling a Grudge earns 25 XP, a Blood Grudge 50. Meeting someone you bear one against calls for a Cool Test.</p>
+      You write down who wronged you; settling a Grudge earns ${XP} XP, a Blood Grudge ${BLOOD_XP}. Meeting someone you bear one against calls for a Cool Test.</p>
       ${ambitions ? "<p>The Ambitions on your sheet stay as they are, but earn nothing while you keep the book.</p>" : ""}
       <p>Only you and the DM can read the book.</p>${foot(btn("keep", "Keep a book"), btn("close", "Not now"))}`,
   kin: ({ dead, name, count }) => `<h3>The dead leave their Grudges</h3><p>Was ${esc(first(dead))} kin to ${esc(first(name))}? Then ${count === 1 ? "the 1 open Grudge" : `the ${count} open Grudges`}

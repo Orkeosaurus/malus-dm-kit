@@ -207,7 +207,6 @@ try {
 
   // ---------- 4. what the DM hears ----------
   check(!!(await heard(/wrote a new Grudge: against Test Bandit, "Sold me a lame mule/)), "4. the DM hears of each new Grudge", (await table()).lines);
-  await inPage(async (id) => { const t = game.scenes.active.tokens.get(id); await t.update({ hidden: true }); await t.update({ hidden: false }); return true; }, setup.foe.token);
   const met = await heard(/Test Bandit" on this map answers to that name/);
   check(!!met && /> Do: grudge \S+, Test Bandit/.test(met), "4. a culprit in sight on the players' map: one line, with the Do line to write", met ?? (await table()).lines);
   const status = await helper({ action: "status", space: "sandbox" });
@@ -219,6 +218,8 @@ try {
     check(/^ok: the Cool Test is open/.test(said) && rx.test(said), `5. "> Do: grudge ${AN}, ${name}" opens the Cool Test in the player's window`, said);
     const rolled = await P.rollOwed(A.id, "grudge", { sl });
     const line = await testLine(want);
+    const cards = await inPage(() => Promise.all(game.messages.contents.slice(-4).map(async (m) => (await m.renderHTML()).textContent.replace(/\s+/g, " "))));
+    check(cards.some((c) => c.includes("a name in the Book of Grudges")) && !cards.some((c) => c.includes(`Grudge against ${name}`)), "5. the roll's card in the chat does not say whose name", cards);
     check(/^rolled/.test(rolled.said) && rolled.skill === "Cool" && !!line, `5. rolled there; the DM reads what it means by the book: ${line?.slice(0, 200)}`, { rolled, lines: (await ev(`MalusTests.ask("state")`)).lines.slice(-3) });
   }
   const nobody = await doLine(`> Do: grudge ${AN}, the Emperor`);

@@ -10,16 +10,19 @@
 //     notes: the pencil notes {id, offence, culprit, payment, blood, date}; more: per entry {i, key, payment, date, settled,
 //     paid, xp, from}; owed: Fortune to take at the next session's start; session: {id, at, n}, new Grudges this session.
 // Every function gives a new book back and leaves the one it was given alone; {error} is a sentence for the player.
+import { SESSION_HOURS } from "./tests-engine.js";   // with no ready check in between, an evening is another session after this
+
 export const MODULE = "wfrp4e-dwarfs", LIST = "grudges", EXTRA = "malusGrudges";
+export const OWED = `flags.world.${EXTRA}.owed`;   // set to 0 by the session's start that took it (ready.js)
 export const START = 3;              // Grudges a dwarf may start with, one of them a Blood Grudge at most
 export const XP = 25, BLOOD_XP = 50; // a satisfied Grudge, a satisfied Blood Grudge
-const SESSION_MS = 12 * 3600000;     // with no ready check in between, an evening is another session after this
 const ROW_MAX = 1000;                // the XP card's most in one row (panel/awards.py XP_MAX)
 
 const one = (s) => String(s ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 const cut = (s, n) => { const t = one(s); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t; };
 export const first = (name) => one(name).split(" ")[0] || "The dwarf";
-const norm = (s) => one(s).toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim().replace(/^(?:the|an?) /, "");
+// (an apostrophe inside a word stays: "Otto's brother" is not Otto)
+const norm = (s) => one(s).toLowerCase().replace(/’/g, "'").replace(/[^\p{L}\p{N}' ]/gu, " ").replace(/(^| )'+|'+(?= |$)/g, "$1").replace(/\s+/g, " ").trim().replace(/^(?:the|an?) /, "");
 const keyOf = (g) => `${norm(g?.offence)}|${norm(g?.perpetrator)}`;
 const copy = (b) => ({ grudges: Array.isArray(b?.grudges) ? structuredClone(b.grudges) : [], extra: structuredClone(b?.extra ?? {}) });
 const written = (g) => !!g && !!(one(g.offence) || one(g.perpetrator));
@@ -72,17 +75,17 @@ export const missing = (n) => [one(n?.culprit) ? "" : "who did it", one(n?.payme
 // How many went in ink this session: the same ready check (or none at all) and the same evening.
 function inkedNow(extra, { session = null, now }) {
   const s = extra?.session;
-  return s && (s.id ?? null) === session && now - Number(s.at) < SESSION_MS ? Number(s.n) || 0 : 0;
+  return s && (s.id ?? null) === session && now - Number(s.at) < SESSION_HOURS * 3600000 ? Number(s.n) || 0 : 0;
 }
 // What the picked notes would cost, in their order. ctx: {session: the ready check's id or null, now, fortune: the most
 // Fortune the character starts a session with}. plan: [{id, how: "starting" | "free" | "fortune"}].
 export function quote(b, ids, ctx) {
   const { entries, notes, owed } = readBook(b);
-  let start = Math.max(0, START - entries.length), n = inkedNow(b?.extra, ctx), blood = entries.some((e) => e.blood);
-  const plan = [];
+  const plan = [];                                       // each one fills the book: up to three there is a starting place
+  let n = inkedNow(b?.extra, ctx), blood = entries.some((e) => e.blood);
   for (const note of notes.filter((x) => ids.includes(x.id))) {
     let how;
-    if (start > 0 && !(note.blood && blood)) { how = "starting"; start -= 1; }
+    if (entries.length + plan.length < START && !(note.blood && blood)) how = "starting";
     else { how = n === 0 ? "free" : "fortune"; n += 1; }
     blood ||= note.blood;
     plan.push({ id: note.id, how });
@@ -144,25 +147,29 @@ export function passOn(b, i, heir) {
   out.grudges[i] = { ...out.grudges[i], perpetrator: one(heir) };
   return { raw: remember(out, i, { ...mine, from: e.culprit }) };
 }
-// An XP award went on the sheet: the settled Grudge its reason names is paid. null: it was about no Grudge, or it does
-// not say which of several.
+// An XP award went on the sheet: the settled Grudge its reason names is paid, as short as the DM's own line names it
+// ("a Grudge settled: Otto"). null: it was about no Grudge in this book, or it does not say which of several.
 export function markXp(b, reason) {
-  if (!/\bgrudge/i.test(String(reason ?? ""))) return null;
-  const due = readBook(b).entries.filter((e) => e.xpDue), words = ` ${norm(reason)} `;
-  const named = due.filter((e) => e.culprit && words.includes(` ${norm(e.culprit)} `));
-  const hit = named[0] ?? (due.length === 1 ? due[0] : null);
+  const r = one(reason);
+  if (!/\bgrudge/i.test(r) || /\bparty grudge/i.test(r)) return null;
+  const due = readBook(b).entries.filter((e) => e.xpDue), blood = /\bblood grudge/i.test(r), kind = due.filter((e) => e.blood === blood);
+  const words = ` ${norm(r)} `, whole = (e) => !!e.culprit && words.includes(` ${norm(e.culprit)} `);
+  const name = one(/(?::|\bagainst\b)\s*(?:against\s+)?([^,;(]+)/i.exec(r)?.[1]);
+  const hit = kind.find(whole) ?? due.find(whole) ?? (name ? culprit(kind, name).hit ?? culprit(due, name).hit : due.length === 1 ? due[0] : null);
   return hit ? remember(copy(b), hit.i, { xp: true }) : null;
 }
 
 // ---------------------------------------------------------------- whose name is it
-const list = (xs) => [...new Set(xs.filter(Boolean))].join(", ") || "none";
+const names = (xs) => [...new Set(xs.map((e) => e.culprit).filter(Boolean))].join(", ") || "none";
+const against = (e) => cut(e.culprit, 60) || "nobody named";
+// two open against one and the same: the Blood Grudge, since its Hatred goes before Animosity
+const gravest = (hits) => hits.find((e) => e.blood) ?? hits[0] ?? null;
 // The open Grudge a name on the DM's line means: exactly, else at the start, else whole words inside it.
 export function culprit(open, name) {
   const n = norm(name), of = (f) => open.filter((e) => n && f(` ${norm(e.culprit)} `));
   const hits = [of((c) => c.trim() === n), of((c) => c.startsWith(` ${n} `)), of((c) => c.includes(` ${n} `))].find((h) => h.length) ?? [];
-  if (hits.length === 1) return { hit: hits[0] };
-  if (hits.length > 1) return { error: `${hits.length} open Grudges that answer to "${one(name)}": ${list(hits.map((h) => h.culprit))}; name one in full` };
-  return { error: `no open Grudge against "${one(name)}" (open: ${list(open.map((h) => h.culprit))})` };
+  if (new Set(hits.map((h) => norm(h.culprit))).size > 1) return { error: `${hits.length} open Grudges that answer to "${one(name)}": ${names(hits)}; name one in full` };
+  return hits.length ? { hit: gravest(hits) } : { error: `no open Grudge against "${one(name)}" (open: ${names(open)})` };
 }
 // The open Grudge a figure on the map answers to, by its name without its number, or null. A name of one word must open
 // or close the culprit's own ("Goblin" in "a goblin from the Red Eye tribe"), never stand in the middle of it.
@@ -170,12 +177,12 @@ export function known(open, tokenName) {
   const t = norm(tokenName).replace(/ \d+$/, "");
   if (t.length < 3) return null;
   const same = (a, b) => a === b || `${a}s` === b || a === `${b}s`;
-  return open.find((e) => {
+  return gravest(open.filter((e) => {
     const c = norm(e.culprit), head = norm(one(e.culprit).split(/[,;(]| (?:from|of|who|with|in) /i)[0]).split(" ");
     if (!c) return false;
     if (same(c, t) || ` ${t} `.startsWith(` ${c} `)) return true;
     return t.includes(" ") ? ` ${c} `.includes(` ${t} `) : same(head[0], t) || same(head.at(-1), t);
-  }) ?? null;
+  }));
 }
 
 // ---------------------------------------------------------------- meeting a culprit (Core p. 190)
@@ -195,12 +202,13 @@ export function outcome({ name, culprit: c, blood, ok }) {
 }
 
 // ---------------------------------------------------------------- a dead dwarf's legacy
-// log: the sheet's experience log ({amount, reason, type}); what character creation gave was not earned in play.
+// log: the sheet's experience log ({amount, reason, type}); what character creation gave, or an earlier dwarf left, was
+// not earned in play. Rounded down to 5, the least the XP card gives (panel/awards.py): the book says nothing of it.
 export function legacy({ log, total, book: b }) {
   const rows = (Array.isArray(log) ? log : []).filter((r) => r?.type === "total" && Number.isFinite(Number(r.amount)));
   const guess = !rows.length;
   const earned = Math.max(0, guess ? Number(total) || 0
-    : rows.filter((r) => !/\b(?:character|char)[ -]?(?:creation|gen)/i.test(String(r.reason ?? ""))).reduce((s, r) => s + Number(r.amount), 0));
+    : rows.filter((r) => !/\b(?:character|char)[ -]?(?:creation|gen)|\blegacy \(Dwarf book/i.test(String(r.reason ?? ""))).reduce((s, r) => s + Number(r.amount), 0));
   const bad = readBook(b).open, blood = bad.filter((e) => e.blood).length, open = bad.length - blood;
   const less = open * XP + blood * BLOOD_XP;
   return { earned, guess, open, blood, less, xp: Math.max(0, Math.floor((Math.floor(earned / 2) - less) / 5) * 5) };
@@ -224,11 +232,11 @@ export function inherit(b, dead) {
 }
 
 // ---------------------------------------------------------------- the DM's lines
-const grudgeWords = (e) => `against ${cut(e.culprit, 60) || "nobody named"}, "${cut(e.offence, 90)}"${e.blood ? " (Blood Grudge)" : ""}` +
+const grudgeWords = (e) => `against ${against(e)}, "${cut(e.offence, 90)}"${e.blood ? " (Blood Grudge)" : ""}` +
   (e.payment && !e.settled ? ` (settled by: ${cut(e.payment, 60)})` : "");
 export function unpaidLine(b) {
   const due = readBook(b).entries.filter((e) => e.xpDue);
-  return due.length ? `Settled, XP not given yet: ${due.map((e) => `against ${cut(e.culprit, 60) || "nobody named"} (${e.xpDue})`).join("; ")}.` : null;
+  return due.length ? `Settled, XP not given yet: ${due.map((e) => `against ${against(e)} (${e.xpDue})`).join("; ")}.` : null;
 }
 // books: [{name, book}] of the dwarfs in the game. One line for the DM Helper's status, or null.
 export function statusLine(books) {
@@ -238,18 +246,19 @@ export function statusLine(books) {
   });
   return parts.length ? `Book of Grudges (yours alone): ${parts.join(" ")}` : null;
 }
-// What a change of the book means for the DM: [] or one sentence for each new, settled or passed on Grudge.
+// What a change of the book means for the DM: [] or one sentence for each new, settled, passed on or renamed Grudge.
 export function changes(name, before, after) {
   const was = new Map(readBook(before).entries.map((e) => [e.i, e])), who = `${first(name)}'s player`, out = [];
   for (const e of readBook(after).entries) {
-    const w = was.get(e.i);
-    if (!w) { if (e.offence && !e.settled) out.push(`${who} wrote a new Grudge: ${grudgeWords(e)}.`); continue; }
-    if (!w.settled && e.settled) {
-      out.push(`${who} settled the ${e.blood ? "Blood Grudge" : "Grudge"} against ${cut(e.culprit, 60) || "nobody named"}, "${cut(e.offence, 90)}"${e.paid ? `: ${cut(e.paid, 120)}` : ""}.` +
+    const w = was.get(e.i), what = `"${cut(e.offence, 90)}"`;
+    if (!w?.offence) {
+      if (e.offence && !e.settled) out.push(`${who} wrote a new Grudge: ${grudgeWords(e)}.`);
+    } else if (!w.settled && e.settled) {
+      out.push(`${who} settled the ${e.blood ? "Blood Grudge" : "Grudge"} against ${against(e)}, ${what}${e.paid ? `: ${cut(e.paid, 120)}` : ""}.` +
         (e.xpDue ? ` Propose its ${e.xpDue} XP at the night's end.` : ""));
-    } else if (!w.offence && e.offence && !e.settled) out.push(`${who} wrote a new Grudge: ${grudgeWords(e)}.`);
-    else if (!e.settled && norm(w.culprit) !== norm(e.culprit) && w.offence) {
-      out.push(`${first(name)}'s Grudge for "${cut(e.offence, 90)}" passed on from ${cut(w.culprit, 60) || "nobody named"} to ${cut(e.culprit, 60) || "nobody named"}.`);
+    } else if (!e.settled && norm(w.culprit) !== norm(e.culprit)) {
+      out.push(e.from && norm(e.from) === norm(w.culprit) ? `${first(name)}'s Grudge for ${what} passed on from ${against(w)} to ${against(e)}.`
+        : `${first(name)}'s Grudge for ${what} is now against ${against(e)} (it said ${against(w)}).`);
     }
   }
   return out;

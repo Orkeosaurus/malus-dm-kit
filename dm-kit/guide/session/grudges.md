@@ -29,5 +29,5 @@ kindly and ask. Propose the XP that night with the culprit's name in the reason:
 `> Do: xp Gundrik, +25, a Grudge settled: Otto` (a Blood Grudge 50).
 
 **A Dwarf PC died.** Once the player has a new character: `> Do: grudge legacy Gundrik, for Thorin`. Code works out half the
-XP earned in play, less 25 an open Grudge and 50 a Blood one, and gives you the xp line to write; it asks the player
+XP earned in play, less 25 an open Grudge and 50 a Blood one, rounded down to 5, and gives you the xp line to write; it asks the player
 whether the two were kin, and if so the open Grudges pass on.

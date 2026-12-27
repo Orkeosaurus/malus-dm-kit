@@ -10,10 +10,10 @@
 //     in ink. An extra one costs 1 Fortune, which ready.js takes off at the next session's start;
 //   - THE DM hears of each new, settled or passed on Grudge once (from the sheet or from the book), gets the open ones in
 //     the DM Helper's status, and a line when a culprit's token stands on the players' map with the dwarf's;
-//   - MEETING A CULPRIT: "> Do: grudge Gundrik, Otto[, Hard]" opens the Cool Test in the player's window through the test
+//   - MEETING A CULPRIT: "> Do: grudge <PC>, <culprit>[, Hard]" opens the Cool Test in the player's window through the test
 //     engine (tests.js, #90); the DM gets what the result means by the book;
 //   - THE XP for a settled Grudge is the DM's proposal on Dustin's card (#97): xpGiven marks the entry when it lands;
-//   - A DEAD DWARF: "> Do: grudge legacy Gundrik, for Thorin" works out what the new character starts with (the DM then
+//   - A DEAD DWARF: "> Do: grudge legacy <PC>, for <new PC>" works out what the new character starts with (the DM then
 //     writes the xp line), and asks the new one's player whether the two were kin.
 // What runs where: the book in its player's window; the DM's lines, the watch on the map and the Do line in the table's
 // window (table.js). Rule Zero: code never writes, rewords, settles or removes a Grudge, and never picks what a PC does.
@@ -25,7 +25,7 @@ import * as V from "./grudges-view.js";
 import { isPC, pcOf, sandboxPCOf, inGame } from "./party.js";
 import { isSandboxActor, sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { tableGM } from "./table.js";   // which window acts as the table (#135)
+import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 
 export const BUILD = "book of grudges 2026-12-27";
 const MOD = "malus-narrator", CHANNEL = `module.${MOD}`, BRIDGE = "http://127.0.0.1:30777";
@@ -58,8 +58,9 @@ function context(actor) {
 }
 
 // what the window shows: {view, actorId, and by view i, noteId, draft (a note's words as typed so far), picked, entry, name,
-// deadId; error}; null: closed
+// deadId, then: the page a note goes back to; error}; null: closed
 let at = null, box = null;
+const waits = [];                                       // pages that came while the player had one open, oldest first
 const actorNow = () => G().actors.get(at?.actorId) ?? null;
 function model() {
   const actor = actorNow(), raw = E.bookOf(actor);
@@ -98,7 +99,11 @@ function draw() {
   box.hidden = false;
   box.querySelector("textarea, input[type=text]")?.focus?.();
 }
-function go(next) { at = next; draw(); }
+function go(next) {
+  at = next;
+  draw();
+  if ((!at || at.view === "book") && waits.length) take(waits.shift());
+}
 // the pencil notes ticked on "Tonight's Grudges"
 export function pick(ids) { if (at) go({ ...at, picked: ids, error: undefined }); }
 const words = (name) => box?.querySelector?.(`[name="${name}"]`)?.value ?? "";
@@ -117,19 +122,19 @@ export async function press(act, d = {}, f = typed()) {
   if (act === "close") return go(null);
   const actor = actorNow(), book = { view: "book", actorId: at.actorId };
   if (!actor) return go(null);
-  if (act === "back") return go(book);
+  const home = at.then ? { ...book, view: at.then, picked: at.picked } : book;   // a note begun on "Tonight's Grudges" goes back there
+  if (act === "back") return go(home);
   const raw = E.bookOf(actor), i = Number(d.i), fail = (error) => go({ ...at, error, draft: { offence: f.offence, culprit: f.culprit, payment: f.payment, blood: f.blood } });
-  if (act === "jot") return go({ ...book, view: "jot" });
-  if (act === "edit") return go({ ...book, view: "jot", noteId: d.id });
+  if (act === "jot" || act === "edit") return go({ ...book, view: "jot", noteId: d.id, ...(at.view === "tonight" ? { then: "tonight", picked: at.picked } : {}) });
   if (["settle", "pass", "show"].includes(act)) return go({ ...book, view: act, i });
   if (act === "tonight") return go({ ...book, view: "tonight", picked: [] });
   if (act === "rub") { await save(actor, E.rubOut(raw, d.id)); return go(book); }
-  if (act === "keep") { await keep(actor); return go(book); }
+  if (act === "keep") { await keep(actor); return go(at.draft ? { ...book, view: "jot", draft: at.draft } : book); }
   if (act === "write") {
     const r = E.jot(raw, f, { date: today(), id: d.id });
     if (r.error) return fail(r.error);
     await save(actor, r);
-    return go(book);
+    return go(home);
   }
   if (act === "ink") {
     const r = E.ink(raw, at.picked ?? [], context(actor));
@@ -174,17 +179,17 @@ async function keep(actor) {
 
 // Opens the book of the character this login plays (or that one, from its sheet). say: words to start a pencil note with.
 export async function open(actor = mine(), say = "") {
-  const warn = (t) => globalThis.ui?.notifications?.info?.(t);
+  const warn = (t) => globalThis.ui?.notifications?.info?.(t), draft = say ? { offence: say } : undefined;
   if (claude()) return "not here";
   if (!actor) return warn("You play no character here."), "no character";
   if (!mayRead(actor)) return warn(`That book is ${E.first(actor.name)}'s: only their player and the DM read it.`), "not yours";
   if (!E.keepsBook(actor)) {
     if (!E.isDwarf(actor)) return warn("Only a dwarf keeps a Book of Grudges."), "no dwarf";
-    go({ view: "first", actorId: actor.id });
+    go({ view: "first", actorId: actor.id, draft });
     return "first";
   }
   await keep(actor);
-  go(say ? { view: "jot", actorId: actor.id, draft: { offence: say } } : { view: "book", actorId: actor.id });
+  go(draft ? { view: "jot", actorId: actor.id, draft } : { view: "book", actorId: actor.id });
   return at.view;
 }
 
@@ -210,7 +215,10 @@ function onSocket(msg) {
   const m = msg?.grudges;
   if (m && m.to === G().user?.id && !claude()) take(m);
 }
+// a page from another window: at once, or when the player is done with the one they have open (they may be writing)
 function take(m) {
+  if (at?.view === "tonight" && m.op === "tonight") return;
+  if (at && at.view !== "book") return void waits.push(m);
   if (m.op === "shown") return go({ view: "shown", name: m.name, entry: m.entry });
   const actor = G().actors.get(m.actorId);
   if (!mayRead(actor)) return;
@@ -232,7 +240,7 @@ async function tell(text, space) {
   S.lines = [...S.lines, { at: Date.now(), mode, text: line }].slice(-30);
   if (S.quiet) return;
   try {
-    await fetch(BRIDGE + "/round-end", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: line, mode, now: false }) });
+    await fetch(BRIDGE + "/round-end", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: line, mode, now: false, private: true }) });
   } catch (e) { console.warn("Malus grudges | couldn't reach the DM", e); }
 }
 const keepers = (space) => [...(G().actors ?? [])].filter((a) => a.type === "character" && isPC(a) && spaceOf(a) === space && E.keepsBook(a));
@@ -240,29 +248,30 @@ const keepers = (space) => [...(G().actors ?? [])].filter((a) => a.type === "cha
 // Every Gamemaster window remembers each book as it last read it, so whichever is the table can say what changed. The
 // Dwarf sheet writes at every field left, so the DM hears once the writing has rested.
 const seen = new Map(), resting = new Map();
-const remember = (a) => seen.set(a.id, structuredClone(E.bookOf(a)));
+const see = (a) => seen.set(a.id, structuredClone(E.bookOf(a)));
 function onUpdateActor(a, ch) {
   if (!G().user?.isGM || !(ch?.flags?.[E.MODULE]?.[E.LIST] || ch?.flags?.world?.[E.EXTRA])) return;
   clearTimeout(resting.get(a.id));
   resting.set(a.id, setTimeout(() => {
     resting.delete(a.id);
     const was = seen.get(a.id) ?? { grudges: [], extra: {} };
-    remember(a);
+    see(a);
     if (!tableGM() || !isPC(a)) return;
     const said = E.changes(a.name, was, E.bookOf(a));
     if (said.length) tell(said.join(" "), spaceOf(a));
+    look();                                              // the one it is against may stand there already
   }, S.settleMs));
 }
 
 // A culprit's token in sight on the players' map, with the dwarf's: once a map (until this window loads again)
 const met = new Set();
-function look(scene) {
+function look(scene = G().scenes?.active) {
   if (!tableGM() || !scene || scene.id !== G().scenes?.active?.id) return;
   const tokens = [...(scene.tokens ?? [])].filter((t) => !t.hidden && t.actor);
   for (const t of tokens.filter((x) => isPC(x.actor) && inGame(x.actor) && E.keepsBook(x.actor))) {
     const { open: grudges } = E.readBook(E.bookOf(t.actor));
     for (const o of tokens.filter((x) => !isPC(x.actor))) {
-      const plain = E.known(grudges, o.name), e = plain ?? E.known(grudges, o.actor.name), key = `${t.actor.id}|${e?.i}|${scene.id}`;
+      const plain = E.known(grudges, o.name), e = plain ?? E.known(grudges, o.actor.name), key = `${t.actor.id}|${e?.culprit}|${scene.id}`;
       if (!e || met.has(key)) continue;
       met.add(key);
       const who = E.first(t.actor.name);
@@ -286,7 +295,7 @@ export async function line(a = {}, { actor = null, heir = null, space = "campaig
   if (a.op === "meet") {
     const f = E.culprit(grudges, a.culprit);
     if (f.error) return `failed: ${E.first(actor.name)} has ${f.error}`;
-    const e = f.hit, r = await tests()?.giveTest?.(actor, { skill: "Cool", difficulty: a.difficulty ?? "challenging", why: E.whyText(e), asker: ASKER,
+    const e = f.hit, r = await tests()?.giveTest?.(actor, { skill: "Cool", difficulty: a.difficulty ?? "challenging", why: E.whyText(e), title: "a name in the Book of Grudges", asker: ASKER,
       data: { culprit: e.culprit, blood: e.blood } });
     if (r?.state === "owed") return `ok: the Cool Test is open for ${E.first(actor.name)} (${E.traitOf(e.blood)}, Core p. 190); its result comes to you by itself`;
     if (r?.state === "away") return `failed: ${E.first(actor.name)}'s player is away`;
@@ -297,7 +306,7 @@ export async function line(a = {}, { actor = null, heir = null, space = "campaig
     const dead = E.first(actor.name), rows = E.legacyRows(heir.name, dead, l.xp);
     const kin = grudges.length && E.isDwarf(heir) ? (toPlayer(heir, { op: "kin", deadId: actor.id }) ? `; ${E.first(heir.name)}'s player is asked whether ${dead} was kin (then the open Grudges pass on)` : `; ${E.first(heir.name)}'s player is away, so nobody was asked about kin: write this line again when they are in`) : "";
     return `ok: ${dead} earned ${l.earned} XP in play${l.guess ? " (the sheet has no log: its whole total)" : ""}; half of it, less ${l.less} for ${l.open} open Grudge${l.open === 1 ? "" : "s"} and ` +
-      `${l.blood} open Blood Grudge${l.blood === 1 ? "" : "s"}, is ${l.xp} for ${heir.name}. ${rows.length ? `Nothing is given yet, write: ${rows.join(" and ")}` : "So nothing passes on"}${kin}`;
+      `${l.blood} open Blood Grudge${l.blood === 1 ? "" : "s"}, rounded down to 5, is ${l.xp} for ${heir.name}. ${rows.length ? `Nothing is given yet, write: ${rows.join(" and ")}` : "So nothing passes on"}${kin}`;
   }
   return "failed: no such grudge line";
 }
@@ -325,22 +334,24 @@ export function initGrudges() {
     document.head.appendChild(css);
   }
   const H = globalThis.Hooks;
-  for (const a of G().actors ?? []) if (E.keepsBook(a)) remember(a);
+  for (const a of G().actors ?? []) if (E.keepsBook(a)) see(a);
   tests()?.onResult?.(ASKER, onRolled);
   G().socket?.on?.(CHANNEL, onSocket);
   H.on("updateActor", onUpdateActor);
-  H.on("createActor", remember);                         // made again under its old id too (the sandbox's reset)
+  H.on("createActor", see);                              // made again under its old id too (the sandbox's reset)
   H.on("renderStandardWFRP4eActorSheet", (app, html) => { try { onSheet(app, html); } catch (e) { console.warn("Malus grudges | the sheet", e); } });
   H.on("createToken", (td) => look(td?.parent));
   H.on("updateToken", (td, ch) => { if (ch && ("hidden" in ch || "name" in ch || "actorId" in ch)) look(td?.parent); });
   H.on("updateScene", (scene, ch) => { if (ch?.active) look(scene); });
+  H.on("userConnected", (u, there) => { if (there) look(); });   // the dwarf's player, with the culprit in sight already
+  onStart(() => look());
   H.on("chatMessage", (log, message) => {
     const m = String(message ?? "").trim();
     if (!CHAT.test(m)) return;
     open(undefined, m.replace(CHAT, "")).catch((e) => console.warn("Malus grudges | open", e));
     return false;
   });
-  globalThis.MalusGrudges = Object.assign(S, { open, press, pick, line, xpGiven, test, keepsBook: E.keepsBook, view: () => (at ? model() : null), text: () => (box && !box.hidden ? box.innerText : null),
+  globalThis.MalusGrudges = Object.assign(S, { open, press, pick, line, xpGiven, test, view: () => (at ? model() : null),
     unpaidLine: (actor) => E.unpaidLine(E.bookOf(actor)), statusLine: (space) => E.statusLine(keepers(space).filter(inGame).map((a) => ({ name: a.name, book: E.bookOf(a) }))) });
   console.log("Malus DM | the Book of Grudges ready");
 }

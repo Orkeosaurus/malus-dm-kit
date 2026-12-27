@@ -79,6 +79,15 @@ test("ink: one new Grudge a session is free, each more costs 1 Fortune, never mo
   assert.equal(E.quote(r.raw, [id[2]], ctx({ now: NOW + 13 * HOUR })).cost, 0, "and so has the next evening with no ready check");
 });
 
+test("ink: the book fills to three for nothing, in one go or in two; a longer one has only the night's free one", () => {
+  let raw = book([]);
+  for (const o of [{ blood: true }, { offence: "B", blood: true }, { offence: "C" }, { offence: "D" }]) raw = jotted(raw, o);
+  const id = E.readBook(raw).notes.map((n) => n.id);
+  assert.deepEqual(E.quote(raw, id, ctx()).plan.map((p) => p.how), ["starting", "free", "starting", "fortune"]);
+  const two = E.ink(raw, id.slice(0, 2), ctx()).raw;
+  assert.deepEqual(E.quote(two, id.slice(2), ctx()).plan.map((p) => p.how), ["starting", "fortune"]);
+});
+
 test("settled: struck with the date and what was paid, the XP it earns still to give; never removed", () => {
   const raw = E.settle(book(), 0, { paid: "gave the coin back twice over" }, ctx()).raw;
   assert.deepEqual(raw.grudges[0], { ...SHEET[0], resolved: true });
@@ -120,6 +129,14 @@ test("the XP for a settled Grudge is marked given by the award's own reason", ()
   assert.deepEqual(E.readBook(one).entries.map((e) => e.xpDue), [25, 0, 0]);
   assert.deepEqual(E.readBook(E.markXp(one, "a Grudge settled")).entries.map((e) => e.xpDue), [0, 0, 0], "no name, one left: that one");
   assert.equal(E.markXp(raw, "a Grudge settled"), null, "no name and two left: no guess");
+  assert.deepEqual(E.readBook(E.markXp(raw, "a Grudge settled: Otto")).entries.map((e) => e.xpDue), [0, 50, 0], "as short as on the DM's own line");
+  assert.equal(E.markXp(one, "a Grudge settled: Marta"), null, "a name that is not the one left");
+  assert.equal(E.markXp(one, "a Party Grudge settled: the Silver Shakes"), null, "a Party Grudge is not in the book");
+  // two against the same one, a Grudge and a Blood Grudge: the award says which
+  let both = book([{ offence: "a", perpetrator: "Otto" }, { offence: "b", perpetrator: "Otto", blood: true }]);
+  for (const i of [0, 1]) both = E.settle(both, i, { paid: "x" }, ctx()).raw;
+  assert.deepEqual(E.readBook(E.markXp(both, "a Blood Grudge settled: Otto")).entries.map((e) => e.xpDue), [25, 0]);
+  assert.deepEqual(E.readBook(E.markXp(both, "a Grudge settled: Otto")).entries.map((e) => e.xpDue), [0, 50]);
 });
 
 test("naming a culprit: exact, first name, inside a longer entry; more than one is asked back", () => {
@@ -130,6 +147,11 @@ test("naming a culprit: exact, first name, inside a longer entry; more than one 
   assert.match(E.culprit(open, "Otto").error, /2 .*Otto Kleist.*Otto Schmied/);
   assert.match(E.culprit(open, "Marta").error, /no open Grudge against "Marta".*Snikrat/);
   assert.match(E.culprit([], "Marta").error, /none/);
+  const twice = E.readBook(book([{ offence: "a", perpetrator: "Otto" }, { offence: "b", perpetrator: "Otto", blood: true }, { offence: "c", perpetrator: "Hilda's brother" }])).open;
+  assert.equal(E.culprit(twice, "Otto").hit.i, 1, "two against one and the same: the Blood Grudge, for its Hatred");
+  assert.equal(E.known(twice, "Otto").i, 1);
+  assert.match(E.culprit(twice, "Hilda").error, /no open Grudge/, "her brother is not her");
+  assert.equal(E.known(twice, "Hilda"), null);
 });
 
 test("who on the map is in the book: a token's name whole, its number and a bare common word left out", () => {
@@ -159,6 +181,8 @@ test("a dead dwarf's legacy: half the XP earned in play, less 25 an open Grudge 
   assert.deepEqual([l.earned, l.open, l.blood, l.less, l.xp], [620, 1, 1, 75, 235]);
   assert.equal(E.legacy({ log: [{ amount: 100, reason: "x", type: "total" }], total: 100, book: book() }).xp, 0, "never below nothing");
   assert.equal(E.legacy({ log: [{ amount: 75, reason: "x", type: "total" }], total: 75, book: book([]) }).xp, 35, "half of 75, down to the card's step of 5");
+  assert.equal(E.legacy({ log: [{ amount: 175, reason: "Borin's legacy (Dwarf book, Unresolved Grudges)", type: "total" }, { amount: 100, reason: "x", type: "total" }], total: 275, book: book([]) }).earned, 100,
+    "what the dead left this one was not earned in play");
   const bare = E.legacy({ log: [], total: 400, book: book([]) });
   assert.deepEqual([bare.earned, bare.guess], [400, true], "no log: the sheet's total, and it says so");
   assert.deepEqual(E.legacyRows("Thorin", "Gundrik", 235), ["> Do: xp Thorin, +235, Gundrik's legacy (Dwarf book, Unresolved Grudges)"]);
@@ -196,4 +220,8 @@ test("what changed in a book, told to the DM once: a new Grudge, one settled, on
   assert.match(tell(raw)[0], /Gundrik's player wrote a new Grudge: against Willi, "Spilled my ale" \(settled by: an apology\)/);
   assert.match(tell(E.settle(book(), 1, { paid: "my axe" }, ctx()).raw)[0], /settled the Blood Grudge against Snikrat, "Burned the forge": my axe\. Propose its 50 XP at the night's end/);
   assert.match(tell(E.passOn(book(), 0, "Hilda").raw)[0], /passed on from Otto Kleist to Hilda/);
+  // reworded on the Dwarf sheet: a name written later, a spelling put right
+  const reworded = (perpetrator) => book([{ ...SHEET[0], perpetrator }, ...SHEET.slice(1)]);
+  assert.match(tell(reworded("Otto Kleiste"))[0], /"Cheated at dice" is now against Otto Kleiste \(it said Otto Kleist\)/);
+  assert.match(E.changes("Gundrik", reworded(""), book())[0], /"Cheated at dice" is now against Otto Kleist \(it said nobody named\)/);
 });
