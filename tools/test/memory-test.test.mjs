@@ -369,3 +369,15 @@ test("what stays in place during the test is mended from its copy, and a new fil
     assert.deepEqual([cmp.missing, cmp.changed, cmp.extra], [[], [], ["handouts/a-new-paper.json"]]);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// The PC step's script sends code to Foundry as text, which `node --check` never reads: a bracket too many there
+// stopped the first PC run at its look (2026-12-27). Each such piece must at least parse.
+test("every piece of code test-memory.mjs sends to Foundry parses", () => {
+  const src = readFileSync(new URL("../../dm-kit/build-test/memory-test/test-memory.mjs", import.meta.url), "utf8");
+  const pieces = src.match(/`\((?:async )?\(\) => \{[\s\S]*?\}\)\(\)`/g) ?? [];
+  assert.ok(pieces.length >= 4, `found ${pieces.length} piece(s) of Foundry code`);
+  for (const p of pieces) {
+    const code = p.slice(1, -1).replace(/\$\{(?:[^{}]|\{[^{}]*\})*\}/g, "(0)");   // what the script fills in, a value
+    assert.doesNotThrow(() => new Function(`return ${code};`), `this piece does not parse: ${code.slice(0, 80)}...`);
+  }
+});

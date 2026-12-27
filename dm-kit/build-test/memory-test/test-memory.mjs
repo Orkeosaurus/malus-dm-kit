@@ -75,7 +75,7 @@ const WORLD = (back) => `(() => {
   let off = 0;
   if (CAL?.timestampToDate && CAL?.dateToTimestamp) {
     try { const n = CAL.timestampToDate(game.time.worldTime);
-      off = (((CAL.dateToTimestamp({ year: n.year, month: n.month, day: n.day, hour: 0, minute: 0 }) % S) + S) % S; } catch (e) { off = 0; }
+      off = ((CAL.dateToTimestamp({ year: n.year, month: n.month, day: n.day, hour: 0, minute: 0 }) % S) + S) % S; } catch (e) { off = 0; }
   }
   const today = Math.floor((game.time.worldTime - off) / S);
   const text = (n) => { try { return CAL.formatDate(CAL.timestampToDate(n * S + off + Math.floor(S / 2))) + " IC"; } catch (e) { return "day " + n; } };
