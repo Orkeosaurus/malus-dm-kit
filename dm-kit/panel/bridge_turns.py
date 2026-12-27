@@ -153,6 +153,10 @@ class TurnsPart:
             self.turn_seq += 1
         self.busy, self.status, self.turn_text = True, "thinking", []
         self.turn_began = time.time()
+        if self.stop_unheard:                    # a whispered stop: this turn knows of it only when it answers a whisper
+            self.stop_unheard = whisper_pc is None
+            if self.stop_unheard:
+                self.stop_at = self.turn_began + 0.001
         self.delivered, self.early_sent = 0, False
         self.turn_outcome = self.turn_limit = self.turn_error = None
         self.turn_public = []

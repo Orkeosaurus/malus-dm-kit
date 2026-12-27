@@ -22,9 +22,11 @@ test("a line that is only a turn-ending word ends the turn", () => {
 
 test("a longer line that says the turn ends is the player's word too; one that asks, denies or puts it off is not", () => {
   for (const s of ["Marten has moved up beside the troll. He has no weapon yet, so he ends his turn and plans to draw next turn.",
-    "I swing the timber, then I end my turn", "Ysolde passes her turn.", "I'll end my turn there"]) assert.equal(E.endsTurn(s), true, s);
+    "I swing the timber, then I end my turn", "Ysolde passes her turn.", "I'll end my turn there",
+    "I move behind the cart and end my turn", "He draws his knife and ends his turn.", "She can hardly stand, so she ends her turn."]) assert.equal(E.endsTurn(s), true, s);
   for (const s of ["Should I end my turn?", "I won't end my turn yet", "before I end my turn, what do I see", "if he moves I end my turn",
-    "I end his life", "Marten turns the wheel", "when does the troll end his turn", "the troll ends his turn here, I guess"]) assert.equal(E.endsTurn(s), false, s);
+    "I end his life", "Marten turns the wheel", "when does the troll end his turn", "the troll ends his turn here, I guess",
+    "Nobody ends their turn", "Ysolde passes her turn at the tiller to Marten.", "If he moves, I end my turn"]) assert.equal(E.endsTurn(s), false, s);
 });
 
 test("a move, talk, a question or an action never ends a turn", () => {

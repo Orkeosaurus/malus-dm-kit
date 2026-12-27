@@ -165,14 +165,21 @@ export function doubleOf(result) {
   return "";
 }
 
-// Does this sentence ask for the test it names, for a button read from the DM's words (no "> Test:" line)? A rule told about
-// somebody's result does not ("the wolves flee on a failed Challenging Willpower test": in a rehearsal it had every player roll),
-// unless it tells the players to roll, or says that one of their characters must.
-const ABOUT = /\b(?:on|after|with|from|by|if|once|when)\s+(?:an?|the|any|each|its|his|her|their)\s+(?:failed|passed|successful|missed|won|lost)\b|\b(?:fail|fails|failed|pass|passes|passed|succeeds?|succeeded)\s+(?:in |at )?(?:an?|the|any|its|his|her|their)\b/i;
-const CALLS = /\b(?:roll|click|make|give me|you(?:'ll| will)? need|you must|you have to)\b/i;
+// Does this sentence ask the players for the test it names, for a button read from the DM's words (no "> Test:" line)? A rule told
+// about others does not ("the wolves flee on a failed Challenging Willpower test", "the troll must pass a Hard Cool test": in a
+// rehearsal the first had every player roll). It does when it tells them to roll, speaks to them, or names one of their
+// characters; a sentence with nobody in it ("a Hard Climb test") counts too.
+const CALLS = /(?:^|[,:;.]\s*|\b(?:please|then|and|now)\s+)(?:roll|click|make|give me)\b/i;
+const RESULT = /\b(?:on|after|with|from|by|if|once|when)\s+(?:an?|the|any|each|its|his|her|their)\s+(?:failed|passed|successful|missed|won|lost)\b/i;
+const OWES = /\b(?:must|needs?|has to|have to)\b/i;
+const THIRD = /\b(?:must|has to|have to|needs? to|rolls|makes|pass|passes|passed|fail|fails|failed|succeeds?|succeeded)\b/i;
+const ANYONE = /\b(?:you|your|whoever|anyone|anybody|someone|somebody)\b/i;
 export function asksTest(sentence, pcNames) {
-  const s = String(sentence ?? "").replace(/[*_]/g, "");
-  return !ABOUT.test(s) || CALLS.test(s) || (/\b(?:must|needs?|has to)\b/i.test(s) && !!guessWho(s, pcNames));
+  const s = String(sentence ?? "").replace(/[*_]/g, "").trim();
+  if (CALLS.test(s)) return true;
+  const theirs = ANYONE.test(s) || GROUP_WORDS.test(s) || (pcNames ?? []).some((n) => !!guessWho(s, [n]));
+  if (RESULT.test(s)) return theirs && OWES.test(s);
+  return theirs || !THIRD.test(s);
 }
 
 // The DM's reading of a roll it did not call, or that came set at another difficulty (dm-kit/CLAUDE.md, "A roll you did

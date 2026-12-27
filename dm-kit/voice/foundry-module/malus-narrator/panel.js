@@ -1334,7 +1334,9 @@ export function initPanel() {
       if (kept) {
         kept.then((r) => {
           if (r?.carried) return engineHas();
-          if (r?.fact) try { ui.notifications?.warn?.("Your attack had no target, so it has hit nobody yet. Tell the DM whom you meant. Next time point at the foe and press T before you roll."); } catch {}
+          if (r?.untold) {   // it was at nobody: the player is told too
+            try { ui.notifications?.warn?.("Your attack had no target, so it has hit nobody yet. Tell the DM whom you meant. Next time point at the foe and press T before you roll."); } catch {}
+          }
           return send(text + (r?.fact ?? ""), "roll", fields);
         })
           .catch((e) => { console.warn("Malus DM | sheet roll", e); send(text, "roll", fields); });

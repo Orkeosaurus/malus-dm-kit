@@ -152,11 +152,22 @@ class TestStraightThrough(unittest.TestCase):
             self.assertNotEqual(G.straight(line), "asks to stop", line)
 
     def test_the_table_stops_and_a_character_does_not(self):
-        for line, door in (("can we stop here for tonight?", "ooc"), ("(need a minute, guys)", "ooc"), ("DM, let's call it a night", "ic"),
-                           ("Let us end the session here for tonight", "ic"), ("that is a good place to stop. Let us end the session here for tonight.", "ooc")):
+        for line, door in (
+                ("can we stop here for tonight?", "ooc"), ("Can we stop here for tonight?", "ic"), ("let's call it a night", "ic"),
+                ("that is a good place to stop. Let us end the session here for tonight.", "ooc"), ("I need to stop for tonight", "ooc"),
+                ("I want to stop here for tonight", "ooc"), ("I need a break", "ooc"), ("I need a break, DM", "ic"), ("can we pause", "ooc"),
+                ("pause please", "ooc"), ("DM, can we take a short break?", "ic"), ("good place to stop, guys", "ooc"),
+                ("sorry, gotta go", "ooc"), ("not feeling great, can we stop for tonight?", "ooc"), ("break?", "ooc"),
+                ("let's stop here", "ooc"), ("I'm done for tonight", "ooc")):
             self.assertTrue(G.stops_play(line, door), line)
-        for line, door in (("Stop!", "ic"), ('"Stop right there!"', "ooc"), ("I stop the cart here", "ooc"), ("we should stop here for tonight", "ic"), ("stop the music please", "ooc"),
-                           ("how do i log off", "ooc"), ("lol", "ooc")):
+        for line, door in (
+                ("Stop!", "ic"), ("Stop!", "ooc"), ('"Stop right there!"', "ooc"), ("I stop the cart here", "ooc"),
+                ("stop the music please", "ooc"), ("stop the music for tonight", "ooc"), ("how do i log off", "ooc"), ("lol", "ooc"),
+                ("DM, can I finish the troll here?", "ic"), ("DM, can I stop him here?", "ic"), ("can I finish him here?", "ooc"),
+                ("DM, do I need a second to draw my sword?", "ic"), ("DM, can we finish this fight tonight?", "ic"),
+                ("DM, can I stop the troll there with my spear?", "ic"), ("DM, let's not stop here", "ic"),
+                ("don't stop here, one more round!", "ooc"), ("Can I stop him there before he hits Kim?", "ooc"),
+                ('"We stop here for tonight," says Brakka.', "ic"), ("we stop here", "ic"), ("I need to break the door", "ooc")):
             self.assertFalse(G.stops_play(line, door), line)
 
     def test_whose_turn_is_never_asked(self):

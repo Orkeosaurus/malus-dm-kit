@@ -9,17 +9,18 @@ export const BUILD = "hands #110 2026-12-26 r6 (2026-12-27: 'she ends her turn' 
 
 // ---------------------------------------------------------------- a PC's turn (decision A)
 // A line that is ONLY a turn-ending word ("done", "pass", "end my turn", "that's it", "nothing else", "I wait"), in
-// character, after /ooc or in brackets, with an "ok" or "right" before it and a full stop after it. Anything more is
-// talk or an action, and the DM answers it as ever.
-// So does a line that says it in so many words after something else ("..., so she ends her turn and ..."), unless it asks,
-// denies it, or puts it off (SAYS, NOT_YET): in a rehearsal a foe struck in the turn its player had given up that way.
-const SAYS = /(?<![\p{L}'])(?:[Ii]|[Ii]'?(?:ll|m)|[Hh]e|[Ss]he|[Tt]hey|[A-Z][\p{L}'-]+)(?: (?:then|just|now|will|am|is|are|so))?\s+(?:end|ends|ending|pass|passes|passing|finish|finishes)\s+(?:my|his|her|their|the)\s+turn\b/u;
-const NOT_YET = /\?|\b(?:not|never|before|until|till|unless|if|when|once|can|could|should|may|might|would|wait)\b|n't\b/i;
+// character, after /ooc or in brackets, with an "ok" or "right" before it and a full stop after it.
+// So does a sentence of a longer line that says it in so many words ("..., so she ends her turn and ..."), unless it asks, denies
+// it, or puts it off: in a rehearsal a foe struck in the turn its player had given up that way.
+const SAYS = /(?<![\p{L}'])(?:(?:[Ii]|[Ii]'?(?:ll|m)|[Hh]e|[Ss]he|[Tt]hey|and|then|(?!(?:Nobody|Everyone|Who|When|Once|If|No)\b)\p{Lu}[\p{L}'-]+)(?: (?:then|just|now|will|am|is|are|so))*)\s+(?:end|ends|ending|pass|passes|passing|finish|finishes)\s+(?:my|his|her|their|the)\s+turn\b(?!\s+(?:at|of|to|on|with|in)\b)/u;
+const PUTS_OFF = /\?|\b(?:before|until|till|unless|if|when|once)\b/i;       // anywhere in the sentence
+const DENIES = /\b(?:not|never|can|could|should|may|might|would|wait)\b|n't\b/i;   // in the same clause
+const saysSo = (sentence) => !PUTS_OFF.test(sentence) && sentence.split(/[,;]\s*/).some((x) => SAYS.test(x) && !DENIES.test(x));
 const END = /^(?:(?:ok(?:ay)?|right|alright|so|yes|yeah)[,.!]?\s+)?(?:done|i'?m done|i am done|pass|i pass|i'?ll pass|pass my turn|skip(?: my turn)?|end(?: of)?(?: my)? turn|my turn is (?:done|over)|that'?s (?:it|all|me|my turn)|nothing (?:else|more)|i(?:'ll)? wait|i hold)$/i;
 export function endsTurn(text) {
   let s = String(text ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").trim();
   s = s.replace(/^\/ooc\s+/i, "").replace(/^[([{\s]+|[)\]}\s]+$/g, "").replace(/[.!\s]+$/, "").replace(/\s+/g, " ").trim();
-  return !!s && (END.test(s) || s.split(/(?<=[.!?;])\s+/).some((x) => SAYS.test(x) && !NOT_YET.test(x)));
+  return !!s && (END.test(s) || s.split(/(?<=[.!?])\s+/).some(saysSo));
 }
 
 // Unconscious or Surprised (Core pp. 169, 168) or marked defeated on the tracker: there is nothing for the player to do

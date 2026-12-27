@@ -255,7 +255,10 @@ test("a carried test ends 30 minutes after its reply, with no new reply to end i
 test("a button is read only from a sentence that asks for the test", () => {
   const pcs = ["Ysolde Brandt", "Marten"];
   for (const s of ["The wolves flee on a failed Challenging Willpower test once both riders are down.", "If it fails a Hard Cool test it runs.",
-    "After a passed Average Climb test the thief is over the wall."]) assert.equal(O.asksTest(s, pcs), false, s);
+    "After a passed Average Climb test the thief is over the wall.",
+    "The wolves must make a Challenging Willpower test or flee.", "The troll rolls a Hard Cool test."]) assert.equal(O.asksTest(s, pcs), false, s);
   for (const s of ["Make a Challenging (+0) Climb test.", "That is an Average Perception test.", "Ysolde must pass a Hard Cool test or drop the rope.",
-    "Roll a Hard Climb test: on a failed test you slip.", "You need a Hard Cool test; on a failed one you run.", "Perception, Average (+20)."]) assert.equal(O.asksTest(s, pcs), true, s);
+    "Roll a Hard Climb test: on a failed test you slip.", "You need a Hard Cool test; on a failed one you run.", "Perception, Average (+20).",
+    "Everyone must pass a Hard Cool test.", "Marten and Ysolde must each pass a Hard Cool test.", "Marten, pass a Hard Cool test or drop the rope.",
+    "Climbing it takes a Hard Climb test."]) assert.equal(O.asksTest(s, pcs), true, s);
 });

@@ -36,18 +36,24 @@ TAIL = ("Tell the table each award and its reason in one short reply, and write 
 
 
 _XP = re.compile(r"\bXP\b|\bexperience points?\b", re.I)
-_WITH_HIM = re.compile(r"\b(?:with|wait(?:s|ing)?(?: (?:for|on))?|await(?:s|ing)?|pending|for)\b[^.!?;\n]{0,40}?"
-                       r"\b(?:Dustin|okay|OK|approval|approves?|sign[- ]off)\b", re.I)
-_LATER = re.compile(r"\b(?:will|going to|next|after|once you|when you|tomorrow|later|no|not|nothing)\b|'ll\b", re.I)
+_HIS_OK = r"(?:Dustin|(?:his|the (?:GM|Gamemaster)(?:['’]s)?) (?:OK|okay|approval|sign[- ]off))\b"
+_WITH_HIM = re.compile(rf"\b(?:with|waits?|waiting|awaits?|awaiting|pending|gone to|went to|sent to|goes to)\b[^.!?;\n]{{0,40}}?\b{_HIS_OK}", re.I)
+_NOT_YET = re.compile(r"\b(?:will|going to|next|after|once|when|tomorrow|later|no|not|nothing|until)\b|['’]ll\b|n['’]t\b", re.I)
+_XP_LINE = re.compile(r"^\W*>\s*\W*Do\s*:\s*xp\b", re.I | re.M)
 UNWRITTEN = ("failed: you told the table that the XP is with Dustin, but you wrote no xp line, so nothing is on his card. Write the "
              "lines now, one for each award, by guide/session/xp.md (read it first if you have not)")
 
 
 def says_waiting(text):
-    """Does this reply tell the table that the night's XP is with Dustin already? (In a rehearsal it said so and had written
-    no line: his card stayed empty.) A sentence about later, or that denies it, is no such claim."""
-    for s in re.split(r"(?<=[.!?;])\s+|\n+", re.sub(r"[*_]", "", str(text or ""))):
-        if _XP.search(s) and not s.lstrip().startswith(">") and _WITH_HIM.search(s) and not _LATER.search(s):
+    """Does this reply tell the table that the night's XP is with Dustin already, with no xp line of its own? (In a rehearsal it
+    said so and had written none: his card stayed empty.) A sentence that puts it off or denies it is no such claim, and a line
+    that failed goes back to the DM by its own road."""
+    text = str(text or "")
+    if _XP_LINE.search(text):
+        return False
+    for s in re.split(r"(?<=[.!?;])\s+|\n+", re.sub(r"[*_]", "", text)):
+        m = _WITH_HIM.search(s) if _XP.search(s) else None
+        if m and not _NOT_YET.search(s[:m.end()]):
             return True
     return False
 

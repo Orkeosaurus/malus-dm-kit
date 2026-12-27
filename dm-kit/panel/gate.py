@@ -245,11 +245,35 @@ def _stops(line):
     return bool(stop) and not MUSIC.search(stop.group(0)) and not HOW_TO.search(line)
 
 
+# The table itself stops, so foes' moves not played yet wait too (stops_play). Much narrower than STOP, which only sends a line to
+# the DM: "can I stop him there?" and "can we finish this fight tonight?" drop nothing. TABLE_STOP says it by itself, however it
+# was typed; REST only out of character or to the DM by name, for a character may say it.
+_FOR_NOW = r"(?:tonight|for (?:tonight|today|now|the (?:night|evening)|an? (?:\w+ )?(?:bit|min|minutes?|moment|sec|seconds?|while)))"
+_TABLE = r"(?:we|us|guys|i|let'?s|place to|time to|(?:want|have|need|got|like|going) to|gotta|wanna)"
+TABLE_STOP = re.compile(
+    rf"\b(?:stop|pause|quit|break|leave it|end it)(?: (?:it|here|there|now|play|playing))? {_FOR_NOW}\b"
+    r"|\b(?:stop|pause|end|finish|quit|close)(?: \w+)? (?:the|this|our|tonight'?s) (?:session|game)\b"
+    r"|\bcall(?:ing)? it (?:a (?:night|day)|quits)\b|\bdone for (?:tonight|today|the (?:night|evening))\b"
+    r"|\bthat'?s (?:it|all|enough) for (?:tonight|today)\b", re.I)
+REST = re.compile(
+    rf"\b{_TABLE} (?:(?:please|just|really|all|to|should|could|can|must) )*(?:stop|pause|break|leave it|call it)(?: (?:it|here|there|now))?"
+    r"(?= please| guys| everyone|\W*$|[,.;!?)])"
+    r"|\b(?:take|need|have|get|want|grab) (?:an?|another|\d+|five|ten)(?: \w+)? ?break\b(?! (?:the|in|into|through|down)\b)"
+    r"|^\W*(?:(?:please|ok|okay|hey|guys|wait|sorry|can we|could we|quick|short)\W+)*(?:pause|time ?out|break(?: time)?)\b"
+    r"(?:\W+(?:please|pls|now|here|guys|everyone))*\W*$"
+    r"|\b(?:gotta|(?:have|need|got) to) (?:go|leave|run|log off|head (?:out|off))(?: (?:now|soon|guys|everyone|all|sorry))*\W*$"
+    r"|\bwrap(?: \w+)? up (?:here|now|soon)\b|\bstop (?:here|there) (?:please|guys|everyone)\b", re.I)
+_NO_STOP = re.compile(r"(?:\b(?:not|never|before|until|till|unless|without|don['’]?t|won['’]?t|can['’]t|cannot|shouldn['’]?t)\b)(?: \w+){0,2} ?$", re.I)
+_SPEECH = re.compile(r"[\"“][^\"”]*(?:[\"”]|$)")
+
+
 def stops_play(line, door):
-    """The player themselves asks to stop or pause, so foes' moves not played yet wait too (bridge_say.py): out of character,
-    or to the DM by name. A character who shouts "Stop!" stops nobody."""
-    ooc = door == "ooc" or W.NAMES_DM.search(str(line)) or re.search(r"\bsession\b", str(line), re.I)
-    return _stops(line) and bool(ooc) and not on_its_face(line)
+    """The player themselves asks to stop or pause play. A character's words in quotes, and a bare "Stop!", stop nobody."""
+    said = _SPEECH.sub(" ", str(line or ""))
+    if HOW_TO.search(said):
+        return False
+    m = TABLE_STOP.search(said) or (REST.search(said) if door == "ooc" or W.NAMES_DM.search(said) else None)
+    return bool(m) and not MUSIC.search(m.group(0)) and not _NO_STOP.search(said[:m.start()])
 
 
 def straight(line, asked_first=False):

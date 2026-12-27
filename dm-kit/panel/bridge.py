@@ -569,6 +569,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "told_place": lambda: None,        # the map the table was last told about
         "turn_began": float,
         "stop_at": float,                  # when a player asked to stop, or the DM's break began: fight lines of a reply begun earlier are dropped
+        "stop_unheard": bool,              # ... in a whisper the DM has not been given yet
         "arrivals": SC.Arrivals,           # players who joined mid-session: a private catch-up on the next turn
         # the gatekeeper (gate.py): the lines in order, who last typed when, watched lines waiting for the DM's reply
         "sorter": lambda: None,

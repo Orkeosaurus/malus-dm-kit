@@ -71,12 +71,14 @@ class TestWhatIsHeld(unittest.TestCase):
 class TestSaysWaiting(unittest.TestCase):
     def test_a_claim_that_the_xp_is_with_him(self):
         for t in ("**XP:** the three XP lines (+100 each) are with Dustin for his OK. Nothing has reached a sheet.",
-                  "The night's XP is waiting for Dustin's approval.", "Good night, all. Tonight's XP is with Dustin."):
+                  "The night's XP is waiting for Dustin's approval.", "Good night, all. Tonight's XP is with Dustin.",
+                  "The XP has gone to Dustin.", "The XP is waiting for Dustin's OK, so nothing is on your sheets yet."):
             self.assertTrue(AW.says_waiting(t), t)
 
     def test_a_word_about_later_or_about_something_else_is_none(self):
         for t in ("Once you have all answered, the XP goes to Dustin for his OK.", "The XP will go to Dustin.", "No XP is with Dustin yet.",
-                  "> Do: xp Kim, +100, the session, waiting for Dustin's OK", "The boat is with Dustin. XP comes at the end.", "", None):
+                  "XP is not with Dustin yet.", "Raising Climb costs 25 XP, pending your okay.",
+                  "The XP is with Dustin.\n> Do: xp Kim, +a lot, the session", "The boat is with Dustin. XP comes at the end.", "", None):
             self.assertFalse(AW.says_waiting(t), t)
 
 

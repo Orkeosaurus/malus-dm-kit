@@ -226,7 +226,7 @@ function foesAbout(td) {
   try {
     return [...(td.parent?.tokens ?? [])].filter((o) => o.id !== td.id && o.actor && !o.hidden && foeOf(td, o) && !N.isGone(o) && !N.isDown(o))
       .map((o) => ({ id: o.id, name: o.name, foe: true, td: o, ...N.apart(td, o) })).sort((a, b) => a.yards - b.yards);
-  } catch { return []; }
+  } catch (e) { console.warn("Malus fight | the foes about", e); return []; }
 }
 // -> {carried: the foe's name, by} when the test became the attack, else {fact}: the words to add to the roll's line
 // ("" when the system took the roll after all, or its card never came: the roll goes as it is)
@@ -241,7 +241,7 @@ export async function keepSheetAttack(test, td, { targeted = null } = {}) {
   const held = (targeted ?? [...(G().user?.targets ?? [])]).map((x) => x?.document ?? x).filter((o) => o?.id && o.id !== td.id && o.parent?.id === td.parent?.id);
   const about = foesAbout(td), melee = !isRanged(t.item);
   const f = sheetFoe({ targeted: held.map(side), engaged: engagedTokens(td).map(side), beside: melee ? about.filter((x) => x.reach) : [] });
-  if (!f.pick) return { fact: sheetFact({ pc: who, why: f.why, could: f.could, near: about.slice(0, 3).map((x) => `${x.name} ${Math.round(x.yards)} yd`) }) };
+  if (!f.pick) return { untold: f.why !== "targets", fact: sheetFact({ pc: who, why: f.why, could: f.could, near: about.slice(0, 3).map((x) => `${x.name} ${Math.round(x.yards)} yd`) }) };
   const foe = f.pick.td, at = foe.name;
   const shut = shotBlocked(td, t.item, t.actor);
   if (shut) return { fact: sheetFact({ pc: who, why: "refused", at, by: f.by, refusal: shotRefusal(who, shut) }) };

@@ -204,6 +204,10 @@ test("a walk that ends at the foe's Run was made: the run goes on, and the DM he
   await run("> Move: Troll to Gundrik, run", "> Attack: Troll on Gundrik", "> Combat: next");
   assert.equal(now(), "Troll");
   assert.match(said()[0], /"> Move: Troll to Gundrik, run" fell short: Troll walked 16 yards.*The run stopped here/s);
+  // (another foe's attack is none of its business)
+  yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
+  await run("> Move: Troll to Gundrik, run", "> Combat: next", "> Combat: next");
+  assert.equal(now(), "Gundrik");
   // stopped by a wall: a failure as ever
   yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
   globalThis.MalusNPC.runLine = async () => "failed: [Move] Troll walked 2 yards toward Gundrik and stopped 5 yards short, by the gate: Troll has no room that way.";

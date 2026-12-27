@@ -120,11 +120,11 @@ are the readings behind his "fix the issues", and the report told him the five i
 
 ### 7. What the fourth evening showed (it met the bar; these are new: issues #145, #146, #147)
 - **When the table stops, the fight stops** (worst: a run written before the DM closed the session played on for two minutes and
-  killed a PC). The bridge keeps when a player last asked to stop (out of character, to the DM by name, or naming the session:
-  `gate.py` stops_play) or the DM called a break (`> Table: break`), and says it in `/state` as `stopAt`. The fight engine drops
-  what is left of any reply begun before that; an attack under way is settled first. The DM hears once which lines were not
+  killed a PC). The bridge keeps when a player last asked to stop (`gate.py` stops_play: "stop here for tonight" however it was typed, "I need a break" out of character or to the DM by name) or the DM called a break (`> Table: break`), and says it in `/state` as `stopAt`. The fight engine drops
+  what is left of any reply begun before that; an attack under way is settled first. The DM hears once for each such reply which lines were not
   played, and is never told to write them again unless play goes on (`fight-run.js`, `fight-table.js` halted, `blows-engine.js`
-  stopNote). A character who shouts "Stop!" stops nothing.
+  stopNote). A bare "Stop!", a character's words in quotes and "can I stop him there?" stop nothing. A whispered stop holds for
+  every reply begun before the DM was given the whisper.
 - **XP said to be with Dustin is really there.** A reply that says so, in a mode where his OK is asked, on a night with no
   `> Do: xp` line, gets a fix turn that asks for the lines (`awards.py` says_waiting, `bridge_do.py` _xp_unwritten).
 - **A gold button is read only from a sentence that asks for the test** (`offers.js` asksTest): a rule told about the foes'
