@@ -153,6 +153,8 @@ Second full run, 6:30 PM ET (main c24357f): 53 of 53. The DM's replies named wha
 reads it, so the Do line's answer, the result line and the guide part now say to keep the book out of the story, and step 8
 checks it. Third run, 6:33 PM ET (main b9ef58a): 53 of 54; the first reply still said "a face from the book", so the DM
 Helper's status line, which the DM has before that reply, says it too.
+Fourth run, 6:39 PM ET (main 69f715d): the book, 52 of 52; the DM held the Test back because the scene put the Elf where the
+dwarf's token could not see him. Step 8 now sets a "Tall Elf" beside the dwarf, so the DM has code's own line for it.
 
 PC step: `node dm-kit/build-test/grudges/test-grudges.mjs`, in the sandbox, on the dwarf among the copies, after a world
 backup. It needs the bridge restarted (a new Do line) and every Gamemaster window reloaded.
