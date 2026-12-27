@@ -132,5 +132,8 @@ ask for `J:\Malus\repos\malus-dm-kit`. The two scheduled tasks keep naming the o
 
 **First PC step from the clone's J: folder, 12-26 7:10 PM ET:** the hidden login back, sync green (19 waiting commits, main
 7cc49a74), deploy clean with macros, the DM bridge restarted, the world check passed (3 actors and 4 scenes more than at
-midnight, from other threads). **Still owed:** `--clear` for `repos.old` (0.06 GB, 1,075 files, none changed since the copy), on
-Dustin's typed word: the PC session does not take a card's answer passed on for a delete that can't be undone.
+midnight, from other threads).
+
+**Done, 12-26 8:10 PM ET:** `--clear` took `repos.old` on Dustin's typed "delete repos.old for good" (the PC session does not take
+a card's answer passed on for a delete that can't be undone). File counts of the clone and both kits were the same before and
+after. All twelve folders are off C:, no old copy left.
