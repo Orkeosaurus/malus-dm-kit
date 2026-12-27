@@ -27,7 +27,7 @@ import { isSandboxActor, sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 
-export const BUILD = "book of grudges 2026-12-27";
+export const BUILD = "book of grudges 2026-12-27 b";
 const MOD = "malus-narrator", CHANNEL = `module.${MOD}`, BRIDGE = "http://127.0.0.1:30777";
 export const ASKER = "grudge";
 const TRAPPING = "Book of Grudges", ICON = "icons/sundries/books/book-red-exclamation.webp";
@@ -193,7 +193,8 @@ export async function open(actor = mine(), say = "") {
   return at.view;
 }
 
-// The Open button on the trapping's row, on the system's sheet and those built on it (the hook fires for each class)
+// The Open button on the trapping's row, on the system's sheet and those built on it (the hook fires for each class), and
+// the Dwarf sheet's Restitution button
 function onSheet(app, html) {
   const actor = app?.actor ?? app?.document, root = html?.querySelectorAll ? html : html?.[0];
   if (!root?.querySelectorAll || !mayRead(actor)) return;
@@ -206,6 +207,17 @@ function onSheet(app, html) {
     b.textContent = "Open";
     b.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); open(actor); });
     (el.querySelector(".list-name") ?? el).appendChild(b);
+  }
+  // The Dwarf sheet's Restitution button gives the XP at once and posts the Grudge in the chat for all to read. In its
+  // player's window it opens Settled in the book instead: what was paid, and the XP on Dustin's card.
+  for (const b of root.querySelectorAll('[data-action="resolveGrudge"]')) {
+    const i = b.closest("[data-index]")?.dataset.index;
+    if (i === undefined) continue;
+    delete b.dataset.action;                             // the module's own press is off
+    b.addEventListener("click", async (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      if ((await open(actor)) === "book") await press("settle", { i });
+    });
   }
 }
 
@@ -305,7 +317,7 @@ export async function line(a = {}, { actor = null, heir = null, space = "campaig
     const x = actor.system?.details?.experience ?? {}, l = E.legacy({ log: x.log, total: x.total, book });
     const dead = E.first(actor.name), rows = E.legacyRows(heir.name, dead, l.xp);
     const kin = grudges.length && E.isDwarf(heir) ? (toPlayer(heir, { op: "kin", deadId: actor.id }) ? `; ${E.first(heir.name)}'s player is asked whether ${dead} was kin (then the open Grudges pass on)` : `; ${E.first(heir.name)}'s player is away, so nobody was asked about kin: write this line again when they are in`) : "";
-    return `ok: ${dead} earned ${l.earned} XP in play${l.guess ? " (the sheet has no log: its whole total)" : ""}; half of it, less ${l.less} for ${l.open} open Grudge${l.open === 1 ? "" : "s"} and ` +
+    return `ok: ${dead} earned ${l.earned} XP in play${l.unlogged ? ` (nothing in the sheet's XP log: its ${l.unlogged} XP came with the character)` : ""}; half of it, less ${l.less} for ${l.open} open Grudge${l.open === 1 ? "" : "s"} and ` +
       `${l.blood} open Blood Grudge${l.blood === 1 ? "" : "s"}, rounded down to 5, is ${l.xp} for ${heir.name}. ${rows.length ? `Nothing is given yet, write: ${rows.join(" and ")}` : "So nothing passes on"}${kin}`;
   }
   return "failed: no such grudge line";

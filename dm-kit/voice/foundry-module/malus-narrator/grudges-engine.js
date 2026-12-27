@@ -202,16 +202,16 @@ export function outcome({ name, culprit: c, blood, ok }) {
 }
 
 // ---------------------------------------------------------------- a dead dwarf's legacy
-// log: the sheet's experience log ({amount, reason, type}); what character creation gave, or an earlier dwarf left, was
-// not earned in play. Rounded down to 5, the least the XP card gives (panel/awards.py): the book says nothing of it.
+// log: the sheet's experience log ({amount, reason, type}). Character creation's XP is on the sheet but not in the log
+// (read on the PC 2026-12-27), so an empty log means none was earned in play (unlogged: what the sheet has all the same);
+// nor was what an earlier dwarf left. Rounded down to 5, the least the XP card gives (panel/awards.py): the book says nothing of it.
 export function legacy({ log, total, book: b }) {
   const rows = (Array.isArray(log) ? log : []).filter((r) => r?.type === "total" && Number.isFinite(Number(r.amount)));
-  const guess = !rows.length;
-  const earned = Math.max(0, guess ? Number(total) || 0
-    : rows.filter((r) => !/\b(?:character|char)[ -]?(?:creation|gen)|\blegacy \(Dwarf book/i.test(String(r.reason ?? ""))).reduce((s, r) => s + Number(r.amount), 0));
+  const earned = Math.max(0, rows.filter((r) => !/\b(?:character|char)[ -]?(?:creation|gen)|\blegacy \(Dwarf book/i.test(String(r.reason ?? "")))
+    .reduce((s, r) => s + Number(r.amount), 0));
   const bad = readBook(b).open, blood = bad.filter((e) => e.blood).length, open = bad.length - blood;
   const less = open * XP + blood * BLOOD_XP;
-  return { earned, guess, open, blood, less, xp: Math.max(0, Math.floor((Math.floor(earned / 2) - less) / 5) * 5) };
+  return { earned, unlogged: rows.length ? 0 : Number(total) || 0, open, blood, less, xp: Math.max(0, Math.floor((Math.floor(earned / 2) - less) / 5) * 5) };
 }
 export function legacyRows(heir, dead, xp) {
   const parts = [];

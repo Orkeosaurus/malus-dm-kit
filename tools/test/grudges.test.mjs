@@ -112,6 +112,26 @@ test("jotted, inked, settled: on the Dwarf module's own list, with nothing of it
   assert.deepEqual([book(borin).entries[3].settled, book(borin).entries[3].settledDate], [true, "12 Vorhexen 2511"]);
 });
 
+// a row of the Dwarf module's sheet with its Restitution button, as the sheet draws it (dwarf-notes.hbs)
+function dwarfSheet(index) {
+  const heard = {}, b = { dataset: { action: "resolveGrudge" }, closest: () => ({ dataset: { index: String(index) } }), addEventListener: (k, f) => { heard[k] = f; } };
+  const root = { querySelectorAll: (q) => (q.includes("resolveGrudge") && b.dataset.action === "resolveGrudge" ? [b] : []) };
+  return { b, root, click: async () => { await heard.click?.({ preventDefault() {}, stopPropagation() {} }); await wait(5); } };
+}
+test("the Dwarf sheet's own Restitution button opens Settled in the book: no XP past the card, nothing in the chat", async () => {
+  borin.flags["wfrp4e-dwarfs"] = { grudges: [null, { offence: "Spilled my ale", perpetrator: "Otto" }] };
+  const s = dwarfSheet(1);
+  await fire("renderStandardWFRP4eActorSheet", { actor: borin }, s.root);
+  assert.equal(s.b.dataset.action, undefined, "the module's own press is off");
+  await s.click();
+  assert.deepEqual([K.view().view, K.view().i], ["settle", 1]);
+  assert.equal(book(borin).entries[0].settled, false, "nothing is settled before the player writes what was paid");
+  as(gm);
+  const g = dwarfSheet(1);
+  await fire("renderStandardWFRP4eActorSheet", { actor: borin }, g.root);
+  assert.equal(g.b.dataset.action, "resolveGrudge", "a Gamemaster window keeps the module's own button");
+});
+
 test("who may open it: not another player, not a Gamemaster window, never the hidden login; only a dwarf keeps one", async () => {
   await M.open(); await M.press("keep"); await M.press("close");
   as(riki);
@@ -258,6 +278,8 @@ test("> Do: grudge legacy: the sum and the xp line to write, nothing given; kin 
   await M.press("inherit");
   assert.deepEqual(book(heir).open.map((e) => e.offence), ["x"]);
   assert.match(await M.line({ op: "legacy" }, { actor: borin, heir: miri }), /^ok: (?!.*kin)/, "a human keeps no book");
+  borin.system.details.experience = { total: 100, log: [] };
+  assert.match(await M.line({ op: "legacy" }, { actor: borin, heir: miri }), /^ok: Borin earned 0 XP in play \(nothing in the sheet's XP log: its 100 XP came with the character\)/);
 });
 
 test("the status line reads the keepers in the game; an XP award marks the settled Grudge paid", async () => {

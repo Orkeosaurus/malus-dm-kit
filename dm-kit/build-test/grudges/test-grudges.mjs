@@ -250,8 +250,23 @@ try {
   check(!!f2, "3. and the one after with all of it: it is taken once", await fortune());
 
   // ---------- 6. settled ----------
-  await P.run(() => MalusGrudges.open());
-  await press(P, "settle", { i: "0" });
+  // by the Dwarf sheet's own Restitution button, which would give the XP at once and post the Grudge in the chat
+  await P.run(async (id) => { await MalusGrudges.press("close"); await game.actors.get(id).sheet.render(true); return true; }, A.id);
+  const chat0 = await inPage(() => game.messages.size), xp0 = await inPage((id) => game.actors.get(id).system.details.experience.total, A.id);
+  const rest = await waitFor(() => P.run(async (id) => {
+    const s = game.actors.get(id).sheet, el = s.element?.querySelectorAll ? s.element : s.element?.[0];
+    const b = [...(el?.querySelectorAll('[data-index="0"] button') ?? [])].find((x) => /restitution/i.test(x.textContent));
+    if (!b) return null;
+    b.click();
+    await new Promise((ok) => setTimeout(ok, 2500));
+    const v = MalusGrudges.view(), asks = [...document.querySelectorAll("dialog, .application.dialog")].filter((d) => /Resolve this Grudge/i.test(d.textContent)).length;
+    await game.actors.get(id).sheet.close();
+    return { view: v?.view ?? null, i: v?.i ?? null, asks };
+  }, A.id), 20000);
+  check(rest?.view === "settle" && String(rest.i) === "0" && !rest.asks, "6. the Dwarf sheet's Restitution button opens Settled in the book, and the module's own question does not come", rest);
+  check((await inPage(() => game.messages.size)) === chat0 && (await inPage((id) => game.actors.get(id).system.details.experience.total, A.id)) === xp0 && !(await entries())[0].settled,
+    "6. with nothing in the chat, no XP and nothing settled yet");
+  if (rest?.view !== "settle") { await P.run(() => MalusGrudges.open()); await press(P, "settle", { i: "0" }); }
   await press(P, "strike", { i: "0" }, { paid: "" });
   check(/what was paid/i.test((await view(P)).error ?? ""), "6. it asks what was paid", await view(P));
   await press(P, "strike", { i: "0" }, { paid: "The price, and he carried my pack to the inn" });
@@ -271,16 +286,18 @@ try {
   const total = () => inPage((id) => game.actors.get(id).system.details.experience.total, A.id), was = await total();
   const given = await doLine(xp);
   check((await waitFor(async () => (await entries())[0].xpDue === 0, 8000)) && (await total()) === was + 25, "6. given, the entry is marked paid", { given, entry: (await entries())[0] });
+  const logged = await inPage((id) => (game.actors.get(id).system.details.experience.log ?? []).at(-1) ?? null, A.id);
+  check(logged?.type === "total" && Number(logged.amount) === 25 && /Grudge settled/.test(logged.reason), "6. and the sheet's XP log has it: what the legacy counts by", logged);
 
   // ---------- 7. a dead dwarf's legacy ----------
   await inPage(async ({ a, b }) => {
-    const log = [{ amount: 50, reason: "Character Creation", spent: 0, total: 50, type: "total" }, { amount: 200, reason: "the session", spent: 0, total: 250, type: "total" }, { amount: 140, reason: "an adventure's end", spent: 0, total: 390, type: "total" }];
+    const log = [{ amount: 200, reason: "the session", spent: 0, total: 250, type: "total" }, { amount: 140, reason: "an adventure's end", spent: 0, total: 390, type: "total" }];
     await game.actors.get(a).update({ "system.details.experience": { total: 390, spent: 0, log } }, { skipExperienceChecks: true });
     const k = Object.keys(CONFIG.Actor.sheetClasses?.character ?? {}).find((x) => /dwarf/i.test(x));
     if (k) await game.actors.get(b).update({ "flags.core.sheetClass": k });
     return true;
   }, { a: A.id, b: B.id });
-  // earned in play 340, half of it 170; three open Grudges (75) and a Blood Grudge (50) off it: 45
+  // 390 on the sheet, 50 of it from character creation and so not in the log; earned in play 340, half of it 170; three open Grudges (75) and a Blood Grudge (50) off it: 45
   const leg = await doLine(`> Do: grudge legacy ${AN}, for ${BN}`);
   check(/earned 340 XP in play/.test(leg) && /is 45 for/.test(leg) && /> Do: xp .*\+45, /.test(leg), "7. the legacy: half of what was earned in play, less 25 an open Grudge and 50 a Blood one", leg);
   const kin = await waitFor(async () => { const v = await view(Q); return v?.view === "kin" ? v : null; }, 8000);

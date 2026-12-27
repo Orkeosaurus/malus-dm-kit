@@ -183,8 +183,8 @@ test("a dead dwarf's legacy: half the XP earned in play, less 25 an open Grudge 
   assert.equal(E.legacy({ log: [{ amount: 75, reason: "x", type: "total" }], total: 75, book: book([]) }).xp, 35, "half of 75, down to the card's step of 5");
   assert.equal(E.legacy({ log: [{ amount: 175, reason: "Borin's legacy (Dwarf book, Unresolved Grudges)", type: "total" }, { amount: 100, reason: "x", type: "total" }], total: 275, book: book([]) }).earned, 100,
     "what the dead left this one was not earned in play");
-  const bare = E.legacy({ log: [], total: 400, book: book([]) });
-  assert.deepEqual([bare.earned, bare.guess], [400, true], "no log: the sheet's total, and it says so");
+  const bare = E.legacy({ log: [], total: 100, book: book([]) });
+  assert.deepEqual([bare.earned, bare.unlogged, bare.xp], [0, 100, 0], "the system logs every XP but character creation's: with no log, none was earned in play");
   assert.deepEqual(E.legacyRows("Thorin", "Gundrik", 235), ["> Do: xp Thorin, +235, Gundrik's legacy (Dwarf book, Unresolved Grudges)"]);
   assert.deepEqual(E.legacyRows("Thorin", "Gundrik", 1400).map((x) => x.match(/\+(\d+), .*?(, part \d)?$/).slice(1)), [["1000", ", part 1"], ["400", ", part 2"]],
     "the card takes 1000 a row");

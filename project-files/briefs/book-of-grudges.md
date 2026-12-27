@@ -54,7 +54,8 @@ out when it is paid. The DM always knows what is open and who it is against, so 
 Told, no question: Party Grudges are out (the book means them for a mostly dwarf party).
 
 **My calls, to tell him in the build's reply:** the half XP is rounded down to 5 (the card's step; the book gives none).
-"Earned in play" leaves out what the log marks as character creation.
+"Earned in play" leaves out character creation's XP. The Dwarf sheet's Restitution button opens Settled in the book (it
+would give the XP past the card and post the Grudge in the chat for all).
 
 ## Out of scope
 
@@ -64,13 +65,16 @@ to the Dwarf module; code that settles, rewords or removes an entry; code that m
 ## How it works
 
 **The data.** The Dwarf module's list at the actor flag `wfrp4e-dwarfs.grudges`: `offence`, `perpetrator`, `restitution`,
-`date`, `blood`, `resolved` (`offence`, `perpetrator`, `blood` and `resolved` were read on the PC for #97; the names
-`restitution` and `date` are assumed until PC step 0 reads them). We write only these fields, keep every other field as found, and never reorder or
+`date`, `blood`, `resolved` (every name read in the module's own code, wfrp4e-dwarfs 7.2.0, PC step 0, 2026-12-27; no
+sheet in the world held a Grudge yet). We write only these fields, keep every other field as found, and never reorder or
 shorten the list. What the module has no field for goes in `flags.world.malusGrudges` on the same actor: the pencil
 notes, how many went in ink this session, the Fortune owed, what was paid and when, whether the XP was given, whether the
-trapping was made. **PC step 0 reads the module's own code before anything is written** (its fields, how its sheet writes
-the list back, what "Restitution" does); `bookOf` and `writeOf` in `grudges-engine.js` are the one way in and out, so a
-surprise there changes one place.
+trapping was made. PC step 0 read the module's own code before anything was written: each field of its sheet writes the
+list back through the system's list editor by `data-index`, and "Restitution" asks, sets `resolved`, gives the 25 or 50 XP at
+once and posts offence and payment in the public chat, so in its player's window that button opens Settled in the book
+(`onSheet`; a Gamemaster window keeps the module's own). The XP log of every sheet was empty with 25 to 100 XP on it:
+character creation's XP is not logged, so the legacy counts what the log holds. `bookOf` and `writeOf` in `grudges-engine.js` are
+the one way in and out.
 
 **The files** (`malus-narrator/`): `grudges-engine.js` (the rules, pure), `grudges-view.js` (the pages, pure HTML),
 `grudges.js` (the window, the sheet's button, the DM's lines, the Do line).
