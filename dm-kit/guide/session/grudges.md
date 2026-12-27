@@ -14,7 +14,8 @@ their liege or their master: when the player asks who, tell them, then log that 
 **Meeting a culprit.** Code tells you when one stands on the map; in a scene with no map you see it yourself. Once the
 Dwarf knows who it is:
 - `> Do: grudge Gundrik, Otto` (add `, Hard` or another difficulty: yours to set). The Cool Test opens in the player's
-  window and the result comes to you with what it means. A Grudge is Animosity, a Blood Grudge Hatred.
+  window and the result comes to you with what it means. A Grudge is Animosity, a Blood Grudge Hatred. Everyone reads your
+  reply, so it says that a Cool Test is open and no more: never what stands in the book, or that a book names anyone.
 - *Passed*: Animosity costs -20 on Fellowship Tests toward that culprit (put it on the test).
 - *Failed*: say in a `> ` line what the rule asks (go for them at once, with insults, fists or, for Hatred, to kill) and
   its +1 SL. Then stop: how the Dwarf does it is the player's (Rule Zero). At each Round's end they may test again.

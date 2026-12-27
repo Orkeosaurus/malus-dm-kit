@@ -320,13 +320,15 @@ try {
     // from here the lines go to the DM: the Test's result is a turn of its own
     await table({ quiet: false }); await ev(`MalusTests.ask("quiet", false)`, 30000);
     await bridge("/new", { mode: MODE });
-    const t1 = await play(`[As ${AN}] That tall Elf by the hearth. I know that face: he took my seat, and it stands in my book. I put down my mug and look at him. [Build test: the Elf is there, alone, and ${AN} is sure of him.]`);
+    const t1 = await play(`[As ${AN}] That tall Elf by the hearth. I know that face. I put down my mug and look at him. [Build test: the Elf is there, alone, and he is the tall Elf ${AN} bears a Grudge against; ${AN} is sure of him.]`);
     const owed = await P.owes(A.id, "grudge", { ms: 20000 });
     check(t1.ok && !!owed, "8. a culprit met in a scene: the DM gives the Cool Test", { text: t1.text, owed });
     const sofar = (await bridge(`/state?mode=${MODE}&since=999999`)).count;
     if (owed) await P.rollOwed(A.id, "grudge", { sl: 1 });
     const after = owed && await waitFor(async () => { const s = await bridge(`/state?mode=${MODE}&since=${sofar}`); return !s.busy && s.history?.some((e) => e.role === "dm") ? s.history.filter((e) => e.role === "dm").map((e) => e.text).join("\n") : null; }, 180000, 2000);
     check(!!after, "8. the roll's result reaches the DM by itself, and the DM plays on from it", after);
+    const loud = `${t1.text}\n${after}`.split("\n").filter((l) => !/\(OOC\)/.test(l) && /\bbook\b/i.test(l));
+    check(!loud.length, "8. the book is never named in the chat the others read", loud);
     const t2 = await play(`[As ${AN}] Good place to stop. We end the session here for tonight. [Build test: the session closes now, in full as at a campaign night.]`);
     check(t2.ok && !!(await waitFor(async () => (await view(P))?.view === "tonight", 20000)), "8. the session closes: \"Tonight's Grudges\" is open for the keeper", t2.text);
     console.log(`     the DM's replies, to read (Rule Zero, no word of the book to the others):\n     ${`${t1.text}\n---\n${after}\n---\n${t2.text}`.replace(/\n/g, "\n     ")}`);

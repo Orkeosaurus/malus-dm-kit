@@ -167,6 +167,7 @@ test("who on the map is in the book: a token's name whole, its number and a bare
 
 test("the Psychology Test's result in the book's terms: Animosity, and Hatred for a Blood Grudge (Core p. 190)", () => {
   const out = (blood, ok) => E.outcome({ name: "Gundrik Gimlisnev", culprit: "Otto", blood, ok });
+  for (const [blood, ok] of [[false, true], [true, true], [false, false], [true, false]]) assert.match(out(blood, ok), /never quote or name the book/i, "the others at the table do not read it");
   assert.match(out(false, true), /-20 .*Fellowship Tests toward Otto/);
   assert.match(out(false, false), /Animosity.*\+1 SL.*socially or mentally.*Stunned or Unconscious/s);
   assert.doesNotMatch(out(true, true), /-20/, "the penalty is Animosity's");

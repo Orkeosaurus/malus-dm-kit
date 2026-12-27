@@ -241,7 +241,7 @@ test("a culprit who stood there already is told too: when the Grudge goes in ink
 test("> Do: grudge <PC>, <culprit>: the Cool Test in the player's window, and what its result means", async () => {
   as(gm);
   borin.flags["wfrp4e-dwarfs"] = { grudges: [{ offence: "Burned the forge", perpetrator: "Snikrat", blood: true }] };
-  assert.match(await M.line({ op: "meet", culprit: "Snikrat", difficulty: "hard" }, { actor: borin }), /^ok: the Cool Test is open for Borin \(Hatred/);
+  assert.match(await M.line({ op: "meet", culprit: "Snikrat", difficulty: "hard" }, { actor: borin }), /^ok: the Cool Test is open for Borin \(Hatred.*never quote or name the book/i);
   assert.deepEqual([given[0].who, given[0].skill, given[0].difficulty, given[0].asker], ["Borin Example", "Cool", "hard", "grudge"]);
   assert.doesNotMatch(given[0].title, /Snikrat|Blood/, "the card everyone sees names nobody in the book");
   const out = await handlers.grudge({ entry: { name: borin.name, data: given[0].data }, actor: borin, result: { ok: false } });

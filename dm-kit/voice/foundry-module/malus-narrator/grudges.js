@@ -27,7 +27,7 @@ import { isSandboxActor, sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 
-export const BUILD = "book of grudges 2026-12-27 c";
+export const BUILD = "book of grudges 2026-12-27 d";
 const MOD = "malus-narrator", CHANNEL = `module.${MOD}`, BRIDGE = "http://127.0.0.1:30777";
 export const ASKER = "grudge";
 const TRAPPING = "Book of Grudges", ICON = "icons/sundries/books/book-red-exclamation.webp";
@@ -309,7 +309,7 @@ export async function line(a = {}, { actor = null, heir = null, space = "campaig
     if (f.error) return `failed: ${E.first(actor.name)} has ${f.error}`;
     const e = f.hit, r = await tests()?.giveTest?.(actor, { skill: "Cool", difficulty: a.difficulty ?? "challenging", why: E.whyText(e), title: "a name in the Book of Grudges", asker: ASKER,
       data: { culprit: e.culprit, blood: e.blood } });
-    if (r?.state === "owed") return `ok: the Cool Test is open for ${E.first(actor.name)} (${E.traitOf(e.blood)}, Core p. 190); its result comes to you by itself`;
+    if (r?.state === "owed") return `ok: the Cool Test is open for ${E.first(actor.name)} (${E.traitOf(e.blood)}, Core p. 190); its result comes to you by itself. ${E.HUSH}`;
     if (r?.state === "away") return `failed: ${E.first(actor.name)}'s player is away`;
     return `failed: ${r?.why ?? "the test engine is not loaded in the table's window (press F5 there)"}`;
   }

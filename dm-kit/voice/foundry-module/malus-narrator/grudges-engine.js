@@ -188,17 +188,18 @@ export function known(open, tokenName) {
 // ---------------------------------------------------------------- meeting a culprit (Core p. 190)
 export const traitOf = (blood) => (blood ? "Hatred" : "Animosity");
 export const whyText = ({ culprit: c, blood }) => `${blood ? "a Blood Grudge" : "a Grudge"} against ${cut(c, 60) || "them"} (${traitOf(blood)})`;
+export const HUSH = "In the story never quote or name the book: the others at the table do not read it.";
 export function outcome({ name, culprit: c, blood, ok }) {
   const who = first(name), them = cut(c, 60) || "the culprit";
   if (ok) {
-    return blood ? `${who} holds the Hatred down for this encounter, though they never deal with ${them} by choice. If things change, call the Test again.`
-      : `${who} holds it down for this encounter: grumbling and spitting at most, and -20 to their Fellowship Tests toward ${them}. If things change, call the Test again.`;
+    return (blood ? `${who} holds the Hatred down for this encounter, though they never deal with ${them} by choice. If things change, call the Test again.`
+      : `${who} holds it down for this encounter: grumbling and spitting at most, and -20 to their Fellowship Tests toward ${them}. If things change, call the Test again.`) + ` ${HUSH}`;
   }
   return (blood ? `${who} is subject to Hatred: the rule has them set about destroying ${them} at once, by the quickest and deadliest way there is; +1 SL on combat Tests against ${them}, ` +
       `and Fear and Intimidate from ${them} do nothing (not Terror). It ends when ${them} is dead or out of sight, or ${who} is Unconscious; `
     : `${who} is subject to Animosity: the rule has them go for ${them} at once, with insults or fists as fits; +1 SL on Tests to attack ${them} socially or mentally. ` +
       `It ends when ${them} is pacified or gone, ${who} is Stunned or Unconscious, or Fear, Terror or another Psychology takes over; `) +
-    "the player may Test again at each Round's end. Say what the rule asks, then stop: their player says what they do.";
+    "the player may Test again at each Round's end. Say what the rule asks, then stop: their player says what they do. " + HUSH;
 }
 
 // ---------------------------------------------------------------- a dead dwarf's legacy

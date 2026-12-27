@@ -149,6 +149,9 @@ PC step, first full run 2026-12-27 6:18 PM ET (main f2e5dcc): 51 of 52 checks pa
 wording ("the Emperor" reaches the macro as "Emperor"). Mended after it: Foundry's own style showed through (a dark bar on the
 table's head, a button a line, solid tick boxes), the bottom buttons stay in sight, and step 8 now lets the Test's result go
 to the DM (the test had held it back).
+Second full run, 6:30 PM ET (main c24357f): 53 of 53. The DM's replies named what stands in the book where the other player
+reads it, so the Do line's answer, the result line and the guide part now say to keep the book out of the story, and step 8
+checks it.
 
 PC step: `node dm-kit/build-test/grudges/test-grudges.mjs`, in the sandbox, on the dwarf among the copies, after a world
 backup. It needs the bridge restarted (a new Do line) and every Gamemaster window reloaded.
