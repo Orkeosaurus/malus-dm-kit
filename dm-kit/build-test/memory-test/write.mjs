@@ -190,6 +190,30 @@ export function foundryData(c, { at = 100 } = {}) {
   return { at, accounts, clocks };
 }
 
+// foundryData() as the DM Helper keeps it on its journal (flags world.dmHelperAccounts = {seq, list} and
+// world.dmHelperClocks), every "days ago" counted back from `today`, the table's own day number. `now` is the real
+// clock (ms): a closed entry's closedAt keeps the newest-closed-first order the helper lists by.
+export function stored(data, today, now = Date.now()) {
+  const list = data.accounts.map(({ sinceAgo, closedAgo, fact, ...e }) => ({ ...e, since: today - sinceAgo, added: now - sinceAgo * 86400000,
+    ...(e.state === "closed" ? { closed: today - closedAgo, closedAt: now - closedAgo * 86400000 } : {}) }));
+  const clocks = data.clocks.map(({ startAgo, finishedAgo, fact, steps, ...k }) => ({ ...k, start: today - startAgo, created: now - startAgo * 86400000,
+    ...(k.finished ? { finishedOn: today - finishedAgo } : {}),
+    steps: steps.map(({ reachedAgo, ...st }) => ({ ...st, ...(reachedAgo !== undefined ? { reached: today - reachedAgo } : {}) })) }));
+  return { accounts: { seq: list.length, list }, clocks };
+}
+
+// When each file of the record was last written, as a real campaign would have left it: relative path -> the real
+// date (YYYY-MM-DD) of the newest session at or before `at` that touched it. A card with no date here was written at
+// session `at`. The bridge lists the cards newest first, so the PC step sets each file's time from this.
+export function stamps(c, { at = 100 } = {}) {
+  const out = new Map(), dateOf = (n) => c.sessions[Math.min(n, at) - 1].date;
+  const last = (card) => Math.max(card.madeAt ?? 1, ...Object.values(card.sections ?? {}).flat().map((x) => x.s ?? 0).filter((n) => n <= at));
+  for (const [dir, cards] of [["npcs", c.npcs], ["world", c.world]])
+    for (const card of cards.values()) if ((card.madeAt ?? 1) <= at) out.set(`${dir}/${card.slug}.md`, dateOf(last(card)));
+  for (const s of c.sessions.slice(0, at)) { out.set(`scenes/${s.date}.md`, s.date); out.set(sessionFile(s), s.date); }
+  return out;
+}
+
 export function save(map, to) {
   for (const [rel, text] of map) {
     const p = path.join(to, rel);

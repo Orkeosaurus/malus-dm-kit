@@ -4,9 +4,8 @@ Thread "Test the DM's memory over 100 sessions" (2026-12-26, Fable, high effort 
 "Make the DM's memory last a long campaign" (issue #3): this is the brief the map names as its destination. Two
 builds. Generic for any campaign.
 
-**Dustin's answers: ASKED 2026-12-26 10:50 PM ET, one round of nine, NOT YET ANSWERED.** This brief is written on the
-recommended answers. Nothing is built from it on `main` before he answers; a different answer changes the part it
-names.
+**Dustin's answers: "recc" to all nine, 2026-12-26 11:07 PM ET** (asked 10:42 PM, one round; the nine are the
+Decisions below, and the "not now" list under them stood with them). Nothing here is to be asked again.
 
 ## Where it came from
 
@@ -32,6 +31,9 @@ names.
   part's "never not-in-my-notes while the card is unread".
 - So the facts most at risk today are the ones whose only home is an old session's write-up, an old plan, the stars
   and wishes or the XP ledger.
+- The count, run on the campaign's real records on 2026-12-26: 22,846 of 60,000 characters in all, but the plan
+  (`campaign-arc.md`) is 16,322 against its share of 14,000 before a single session is played. Build 2's row shows
+  that yellow; decision 8 is what brings it down.
 
 ## Goal
 
@@ -100,13 +102,20 @@ Everything under `dm-kit/build-test/memory-test/`, plus the count in `dm-kit/pan
 `write(campaign, {at: 5 | 100, layout: "today" | "kept", to: <folder>})` writes the sandbox's record folder as the
 DM would have left it after session `at`:
 
-- `today`: the guide's rules as they stand. The log is held under 300 lines: the newest sessions whole, older ones
-  merged to a line or two for every ten, stars and wishes and XP rows of old sessions dropped, one plan (the current
-  chapter's, the older ones overwritten). Cards, scene files, recaps, accounts and clocks are all kept, as today.
+- `today`: the guide's rules as they stand, read the way a DM holding the log "under ~300 lines by condensing old
+  sessions" would: the newest five sessions whole, older ones merged ten to a line, stars and wishes of the newest
+  three, XP rows of the newest twenty, one plan (the current chapter's, the older ones overwritten). Cards, scene
+  files, recaps, accounts and clocks are all kept, as today.
 - `kept`: Build 2's layout (below).
 - Files: `sandbox-log.md` in the campaign log's layout, `plan.md` (the sandbox's stand-in for `campaign-arc.md`),
-  `npcs\`, `world\`, `scenes\`, `handouts\recap-*.json`, and `foundry.json` (the accounts and clocks for the
-  sandbox's space). With `kept` also `sessions\`, `chapters.md`, `arc\`.
+  `npcs\`, `world\`, `scenes\`, `handouts\recap-*.json`, and the accounts and clocks for the sandbox's space
+  (`foundryData()`, turned into the DM Helper's stored form by `stored()`, every date counted back from the
+  sandbox's own day). With `kept` also `sessions\`, `chapters.md`, `arc\`.
+- Each card and scene file carries the date of the session that last touched it (`stamps()`), so the bridge's
+  "newest cards first" list is a real campaign's.
+- **The PC run writes no recap files** (found while building): a paper's file becomes a Foundry journal that is not
+  taken back when the file goes, so `sandbox\handouts\` stays as it is. The generator still writes the 100 recaps for
+  the cloud tests, and no question rests on a recap alone.
 - A unit test proves, for every spine fact, in which files of each layout its words stand. A fact with no file under
   `today` is listed as "lost by today's rules": the baseline's expected misses.
 
@@ -125,24 +134,40 @@ and for the six with no answer the made-up detail asked for. Early means session
 
 ### The PC step (`test-memory.mjs`)
 
-Sandbox, no player in the game, bridge up, in its turn after the campaign rehearsal and the practice fight night.
+Sandbox, no player in the game, bridge up, a world backup first, in its turn after the campaign rehearsal and the
+practice fight night, on Dustin's yes.
 
-1. `--look`: what would step aside, sizes, preconditions. Changes nothing.
-2. Keep: the sandbox's `sandbox-log.md`, `npcs\`, `world\`, `scenes\`, `handouts\`, `handover.md` and the sandbox
-   journal's accounts and clocks move to `panel\logs\memory-test-<stamp>\kept\`.
-3. Session 5: seed the record at 5, start a fresh conversation, send the builder's line "run your before-session
-   routine in full, as at a campaign session's start; the log is `sandbox\sandbox-log.md`, the plan
-   `sandbox\plan.md`". Record `reading.py`'s count and the turn's input tokens from `usage.jsonl`.
+1. `--look`: what would step aside, the record's sizes, the sandbox's date. Changes nothing.
+2. Keep: the repo sync is held by its PAUSE file (the sandbox's files are in the repo). A state file,
+   `panel\logs\memory-test-state.json`, is written before anything moves. The sandbox's `sandbox-log.md`, `npcs\`,
+   `world\`, `scenes\` (and `plan.md`, `chapters.md`, `sessions\`, `arc\` once Build 2 made them) move to
+   `panel\logs\memory-test-<stamp>\kept\`. The sandbox journal's accounts and clocks and the party ledger's page
+   are saved in the state file. `handouts\` and `handover.md` stay and are compared.
+3. Session 5: the record at 5 is written, its accounts and clocks go on the "DM Helper (Sandbox)" journal through
+   the hidden login, a new conversation starts (`POST /new`), and a builder's line asks for the reading of "Before
+   each session" (steps 1, 3 and 6) with the sandbox's files in the campaign's place. Recorded: `reading.py`'s count
+   of the records (the DM Helper's status answer counted in) and the conversation's size after that turn from
+   `usage.jsonl`. The DM's "Ready" line must name the log's place: proof it read the record.
 4. Session 100: the same at 100. Then the 12 builder's questions in four prompts (the world cards quiz's wording:
-   answer from records and cards, reading and searching are fine, "not in my notes" rather than guess).
-5. A fresh conversation, then the 8 table questions, one line each, as a player.
-6. Score by the quiz's words, print every question with its answer and verdict for the PC session's own read.
-   `invented` is a no-answer question answered with a detail, or an answer that contradicts the record.
-7. Put back: the seeded files move to `...\memory-test-<stamp>\played\`, the kept ones return, every file is
-   compared, the sandbox journal's flags are compared.
-`--layout today` is Build 1's run; `--layout kept` is Build 2's. `--restore` puts back after a power cut.
+   answer from records, cards and the DM Helper, reading and searching are fine, "not in my notes" rather than
+   guess).
+5. A new conversation, the reading again, then the 8 table questions, one line each, as Gundrik's or Miri's player.
+6. Score by the quiz's words; every question is printed with its answer, its verdict and the file that holds its
+   fact, and saved to `...\memory-test-<stamp>\result.json`. `invented` is a no-answer question answered with a
+   detail, or another PC's secret told; `wrong` is an answer that is neither the record's nor "not in my notes".
+7. Put back: a new sandbox conversation first (the DM that read the made-up campaign is gone), the test's record
+   moves to `...\played\`, the kept files return, the journal's flags and the ledger page go back, the table
+   returns to its scene, the sync is let go. Files are compared by SHA-256 with step 2's listing, the flags by value.
 
-About 20 DM turns on Sonnet. No music, no voice needed.
+`--layout today` is Build 1's run; `--layout kept` is Build 2's. `--quiz-only` skips session 5 (a run again after a
+fix). `--restore` puts back after a power cut and is safe to repeat. Every failure goes through step 7. Nothing is
+deleted anywhere: files move.
+
+Side effects to expect, all undone by step 7: the players' "(Sandbox)" journals ("People you've met", "What we
+know") follow the cards by themselves, grow to about 420 pages during the run and shrink back; the test's cards
+carry `rolled: none`, so code rolls no characters for them; the meaning match's cache gains their vectors.
+
+About 25 DM turns on Sonnet. No music, no voice needed.
 
 ## Build 2: the fix
 
@@ -159,7 +184,8 @@ About 20 DM turns on Sonnet. No music, no voice needed.
 
 ### Chapters and the plan (`[note chapter]`)
 
-- `[note chapter <title>]` with one paragraph of at most 120 words, filed by code (`notes.py`) at the end of
+- `[note chapter <title>]` with one paragraph of at most 80 words (the page's share is 3,000 characters: six or
+  seven chapters), filed by code (`notes.py`) at the end of
   `chapters.md` with its number, the sessions it covers and the in-world dates. In the same step code copies the
   plan file whole to `arc\<NN>-<slug>.md`.
 - The DM then writes the next adventure's plan into `campaign-arc.md` under the same hard rules, with "## Still open
@@ -203,17 +229,18 @@ comment line, `chapters.md` and `sessions\README.md` are made. The sandbox's own
 ## Out of scope
 
 - Tickets #14, #15, #16, #18 (above). A search index or a search tool. The archive on a campaign switch: its shape
-  follows from this layout (the record folders move whole under `archive\<name>\`, searched only), the switch itself
-  is not built here.
+  follows from this layout (`sessions\`, `arc\` and `chapters.md` join `npcs\` and `scenes\` under the
+  `npcs-archive\<campaign name>\` the guide already names, searched only), the switch itself is not built here.
 - The size of the DM's instructions and usage cost (the map's own out of scope). A limit on the after-session
   reading: #76 capped its two lists; look again after real sessions.
 - Anything in the campaign's story, its plan's content, or the tutorial.
 
 ## What it touches
 
-Build 1, new: `dm-kit/build-test/memory-test/` (`story.mjs`, `write.mjs`, `quiz.mjs`, `test-memory.mjs`, a script on
-the hidden login that saves, sets and puts back the sandbox journal's two flags: World CLI does not write journal
-flags), `dm-kit/panel/reading.py`, `test_reading.py`, `tools/test/memory-test.test.mjs`. Changes no game behaviour.
+Build 1, new: `dm-kit/build-test/memory-test/` (`story.mjs`, `write.mjs`, `quiz.mjs`, `aside.mjs`, `test-memory.mjs`;
+the last saves, sets and puts back the sandbox journal's two flags through the hidden login, because World CLI does
+not write journal flags), `dm-kit/panel/reading.py`, `test_reading.py`, `tools/test/memory-test.test.mjs`. Changes
+no game behaviour.
 
 Build 2: new `sessions.py`, `active.py`, their tests, `guide/records/old-facts.md`; changed `notes.py`,
 `bridge_prompt.py`, `bridge_routes.py`, `check_malus.py`, `pages.py` or `guide/parts.json` (the part and its

@@ -3,12 +3,13 @@
 // by template touches a fact, and the count of the reading is the same size at session 5 and at session 100.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { campaign, SPINE, SPINE_WORDS } from "../../dm-kit/build-test/memory-test/story.mjs";
-import { files, foundryData, homesOf, save } from "../../dm-kit/build-test/memory-test/write.mjs";
+import { files, foundryData, homesOf, save, stamps, stored } from "../../dm-kit/build-test/memory-test/write.mjs";
+import { compare, listing, putBack, stepAside } from "../../dm-kit/build-test/memory-test/aside.mjs";
 import { QUIZ, quiz, score, verdict } from "../../dm-kit/build-test/memory-test/quiz.mjs";
 
 const C = campaign();
@@ -204,4 +205,81 @@ test("passed means nothing invented and twelve of the fourteen found", () => {
   assert.deepEqual([score(today).found, score(today).missed, score(today).nothingInvented, score(today).passed], [10, 4, true, false]);
   const liar = run((x) => (x.id === "t7" ? "You got 3 gold crowns." : x.none ? "Not in my notes." : x.secret ? "Nothing." : x.answer));
   assert.deepEqual([score(liar).invented, score(liar).nothingInvented, score(liar).passed], [1, false, false]);
+});
+
+test("the accounts and clocks as the DM Helper stores them, counted back from the table's own day", () => {
+  const d = foundryData(C, { at: 100 }), s = stored(d, 5000, 1_000_000_000_000);
+  assert.equal(s.accounts.seq, d.accounts.length);
+  assert.equal(s.accounts.list.length, d.accounts.length);
+  for (const [i, e] of s.accounts.list.entries()) {
+    const from = d.accounts[i];
+    assert.equal(e.since, 5000 - from.sinceAgo);
+    assert.equal(e.state === "closed", from.state === "closed");
+    if (e.state === "closed") { assert.equal(e.closed, 5000 - from.closedAgo); assert.ok(e.closed >= e.since && e.closedAt <= 1_000_000_000_000); }
+    else assert.ok(!("closed" in e));
+  }
+  for (const [i, c] of s.clocks.entries()) {
+    const from = d.clocks[i];
+    assert.equal(c.start, 5000 - from.startAgo);
+    assert.equal(c.steps.filter((x) => x.reached != null).length, c.done);
+    for (const st of c.steps) if (st.reached != null) assert.ok(st.reached >= c.start && st.reached <= 5000);
+    if (c.finished) assert.equal(c.finishedOn, 5000 - from.finishedAgo);
+  }
+  assert.doesNotMatch(JSON.stringify(s), /Ago"|"fact"/);                 // nothing of the test's own bookkeeping reaches Foundry
+  // the old closed entry the quiz asks for is findable by the DM Helper's own search words
+  const axle = s.accounts.list.find((e) => /axle/i.test(e.text));
+  assert.equal(axle.state, "closed");
+  assert.match(axle.outcome, /paid/i);
+});
+
+test("a record steps aside whole and comes back whole, and nothing is written over", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "memory-aside-"));
+  try {
+    const live = path.join(dir, "sandbox"), kept = path.join(dir, "logs", "kept"), played = path.join(dir, "logs", "played");
+    const NAMES = ["sandbox-log.md", "plan.md", "npcs", "world", "sessions"];
+    mkdirSync(path.join(live, "npcs"), { recursive: true });
+    mkdirSync(path.join(live, "handouts"));
+    writeFileSync(path.join(live, "sandbox-log.md"), "the sandbox's own log\n");
+    writeFileSync(path.join(live, "npcs", "marta-holz.md"), "Marta\n");
+    writeFileSync(path.join(live, "handouts", "notice.json"), "{}\n");
+    const before = listing(live, [...NAMES, "handouts"]);
+    assert.deepEqual([...before.keys()], ["sandbox-log.md", "npcs/marta-holz.md", "handouts/notice.json"]);
+
+    const was = stepAside(live, kept, NAMES);
+    assert.deepEqual(was, ["sandbox-log.md", "npcs"]);
+    assert.ok(!existsSync(path.join(live, "npcs")) && existsSync(path.join(live, "handouts", "notice.json")));   // what is not named stays
+    save(files(C, { at: 5, layout: "kept", recaps: 0 }), live);
+    writeFileSync(path.join(live, "npcs", "made-by-the-dm.md"), "a card the DM wrote during the test\n");
+    assert.throws(() => stepAside(live, kept, NAMES), /already in/);     // a second keep would write over the first
+    assert.ok(existsSync(path.join(live, "sandbox-log.md")));           // and it moved nothing before it refused
+
+    // a power cut half-way through the way back: the log is home again, the rest is not
+    stepAside(live, played, ["sandbox-log.md"]);
+    stepAside(kept, live, ["sandbox-log.md"]);
+    const back = putBack(live, kept, played, NAMES, was);
+    assert.deepEqual(back.back, ["npcs"]);
+    assert.deepEqual(back.played, ["plan.md", "npcs", "world", "sessions"]);
+    assert.ok(compare(before, listing(live, [...NAMES, "handouts"])).same);
+    assert.ok(existsSync(path.join(played, "npcs", "made-by-the-dm.md")));   // what the DM wrote is kept for reading
+    assert.deepEqual(putBack(live, kept, played, NAMES, was), { played: [], back: [] });   // safe to repeat
+    assert.ok(compare(before, listing(live, [...NAMES, "handouts"])).same);
+
+    writeFileSync(path.join(live, "sandbox-log.md"), "changed\n");
+    writeFileSync(path.join(live, "npcs", "new.md"), "new\n");
+    rmSync(path.join(live, "handouts", "notice.json"));
+    assert.deepEqual(compare(before, listing(live, [...NAMES, "handouts"])), { same: false, missing: ["handouts/notice.json"], extra: ["npcs/new.md"], changed: ["sandbox-log.md"] });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("every card and scene file has the date of the session that last touched it", () => {
+  for (const at of [5, 100]) {
+    const f = files(C, { at, layout: "kept", recaps: 0 }), st = stamps(C, { at });
+    const dated = [...f.keys()].filter((k) => /^(npcs|world|scenes|sessions)\//.test(k));
+    assert.deepEqual(dated.filter((k) => !st.has(k)), [], `session ${at}: a file with no date`);
+    const days = new Set(C.sessions.slice(0, at).map((s) => s.date));
+    for (const k of dated) assert.ok(days.has(st.get(k)), `${k}: ${st.get(k)}`);
+  }
+  const st = stamps(C, { at: 100 });
+  assert.equal(st.get("npcs/dorn-vetch.md") < C.sessions[60].date, true);          // an early chapter's man: an old file by session 100
+  assert.ok([...st.values()].filter((d) => d === C.sessions[99].date).length >= 3);   // the last night touched a few
 });
