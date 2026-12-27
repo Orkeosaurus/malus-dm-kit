@@ -907,7 +907,8 @@ def questions(ps):
 
 # ---------- what code settles by itself ----------
 STANDS = re.compile(r"\b(?:(?:is|are|stays?|waits?|remains?)\b"
-                    r"(?!\s+(?:\w+\s+)?(?:\w+ing|gone|off|away|out|through|past|over|on (?:his|her|their|the|your) way)\b)|"
+                    r"(?!\s+(?:\w+\s+)?(?:\w+ing|gone|off|away|out(?! (?:here|there|(?:on|at|by|in) (?:the|an?)\b))|"
+                    r"through|past|over|on (?:his|her|their|the|your) way)\b)|"
                     r"(?:stands?|lies|lie|sits?)\b(?!\s+(?:up|down|back)\b))", re.I)
 STILL = re.compile(r"\b(?:silent|quiet|unmoving|motionless)\b", re.I)
 COMES = re.compile(r"\b(?:knows?|sees?|hears?|notices?|finds?|spots?)\b(?!\s+(?:to|out|off|(?:him|her|them|it) (?:out|off)|"

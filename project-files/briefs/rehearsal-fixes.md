@@ -79,6 +79,10 @@ are the readings behind his "fix the issues", and the report told him the five i
   that he owes"), "has a skill to pick", "she has to walk there first", "silent and unmoving", "so he knows it is there", and
   the way up that a passed Climb gave. And one more slip code sees for itself (`Facts.gesture()`): a turn of the head or a jaw
   that sets, when nothing that player said or did, no failed die, no blow and no line of code's came since the last reply.
+- The third round (5af02889, then 1af17611): the first evening passes in every reading, all three wrong cuts gone and both right
+  ones made. The practice nights: 39 of 47 slips caught, 6 of 557 clean replies cut, again one more than the bar allows. Four
+  of the six are other replies than the round before, so chance decides which side of the bar one run lands on (the runs of
+  12-23 went 2 to 7 of 498). Left at that: more rules did not move the number.
 - The slip "missed" at 01:42:17 is doubtful: read again, the player's own line almost says it (a hand on the thing, and "slow
   down"), and all three readers call it given each time. It counts neither way, and nothing was tuned on it.
 - `rule-zero.log` now keeps a reply's line breaks. Without them `--evening` had read other sentences than the check did that

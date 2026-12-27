@@ -577,6 +577,11 @@ class TestWhatCodeSettles(unittest.TestCase):
         long = typed("Marten", "Lee", "I look round the yard. " * 20 + "I will pay you double for it.")
         self.assertEqual(self.cuts('Marten says, "I will pay you double for it."', "1 | Marten | gets", entries=[long]), 0)
 
+    def test_out_on_the_track_is_a_place(self):
+        for t, asked in (("Marten is out on the track ahead.", 0), ("Marten is still out there.", 0), ("Marten is out in two strides.", 1)):
+            self.cuts(t, slip(1, "moves"))
+            self.assertEqual(self.asked(), asked, t)
+
     def test_what_looks_like_a_place_or_a_sight_and_is_a_deed(self):
         for t, kind in (("Marten stands up from the bench.", "moves"), ("Marten is out of the door in two strides.", "moves"),
                         ("Marten hates the man for what he knows.", "feels"), ("Marten sees to the horses.", "acts"),
