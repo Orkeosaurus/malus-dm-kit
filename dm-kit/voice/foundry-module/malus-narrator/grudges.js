@@ -36,7 +36,8 @@ const G = () => globalThis.game;
 const tests = () => globalThis.MalusTests ?? null;
 const spaceOf = (actor) => (isSandboxActor(actor) ? "sandbox" : "campaign");
 const claude = () => G().user?.name === "Claude";       // the hidden login: it reads for the DM, it keeps no book
-// read and set by the PC step (globalThis.MalusGrudges): quiet keeps the DM's lines here; the waits a test may shorten
+// read and set by the PC step (globalThis.MalusGrudges; the table's through MalusTests.ask("grudges", ...)): quiet keeps the
+// DM's lines here; settleMs is the wait a test may shorten
 const S = { build: BUILD, lines: [], quiet: false, settleMs: 5000 };
 
 // ---------------------------------------------------------------- the player's own window
@@ -310,6 +311,13 @@ export async function xpGiven(actor, reason) {
   return !!next;
 }
 
+// the PC step's look into this window; forget: the lines so far, and which culprits were met on which map
+function test({ quiet, forget } = {}) {
+  if (quiet !== undefined) S.quiet = !!quiet;
+  if (forget) { S.lines = []; met.clear(); }
+  return { build: BUILD, user: G().user?.name, table: tableGM(), quiet: S.quiet, lines: S.lines };
+}
+
 export function initGrudges() {
   if (typeof document !== "undefined" && document?.head) {
     const css = document.createElement("style");
@@ -321,6 +329,7 @@ export function initGrudges() {
   tests()?.onResult?.(ASKER, onRolled);
   G().socket?.on?.(CHANNEL, onSocket);
   H.on("updateActor", onUpdateActor);
+  H.on("createActor", remember);                         // made again under its old id too (the sandbox's reset)
   H.on("renderStandardWFRP4eActorSheet", (app, html) => { try { onSheet(app, html); } catch (e) { console.warn("Malus grudges | the sheet", e); } });
   H.on("createToken", (td) => look(td?.parent));
   H.on("updateToken", (td, ch) => { if (ch && ("hidden" in ch || "name" in ch || "actorId" in ch)) look(td?.parent); });
@@ -331,7 +340,7 @@ export function initGrudges() {
     open(undefined, m.replace(CHAT, "")).catch((e) => console.warn("Malus grudges | open", e));
     return false;
   });
-  globalThis.MalusGrudges = Object.assign(S, { open, press, pick, line, xpGiven, keepsBook: E.keepsBook, view: () => (at ? model() : null), text: () => (box && !box.hidden ? box.innerText : null),
+  globalThis.MalusGrudges = Object.assign(S, { open, press, pick, line, xpGiven, test, keepsBook: E.keepsBook, view: () => (at ? model() : null), text: () => (box && !box.hidden ? box.innerText : null),
     unpaidLine: (actor) => E.unpaidLine(E.bookOf(actor)), statusLine: (space) => E.statusLine(keepers(space).filter(inGame).map((a) => ({ name: a.name, book: E.bookOf(a) }))) });
   console.log("Malus DM | the Book of Grudges ready");
 }

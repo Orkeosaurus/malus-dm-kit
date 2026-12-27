@@ -131,6 +131,26 @@ test("the DM hears of ink and of a settled Grudge once, from the book or the Dwa
   assert.equal(sent.length, 2, "a player's window tells nobody");
 });
 
+test("a sheet made again under the same id, as a sandbox reset does it: its old book is forgotten", async () => {
+  as(gm);
+  borin.flags["wfrp4e-dwarfs"] = { grudges: [] };
+  await borin.update({ "flags.wfrp4e-dwarfs.grudges": [{ offence: "from the last test night", perpetrator: "Otto" }] });
+  await wait(30);
+  assert.equal(sent.length, 1);
+  borin.flags = {};
+  await fire("createActor", borin, {}, game.user.id);
+  await borin.update({ "flags.wfrp4e-dwarfs.grudges": [{ offence: "Spilled my ale", perpetrator: "Rolf" }] });
+  await wait(30);
+  assert.match(sent[1].text, /wrote a new Grudge: against Rolf/);
+});
+
+test("the PC step looks into the table's window, and can keep the DM's lines there", () => {
+  as(gm);
+  const seen = K.test({ quiet: true });
+  assert.deepEqual([seen.build, seen.table, seen.quiet], [M.BUILD, true, true]);
+  assert.equal(K.test({ quiet: false, forget: true }).lines.length, 0);
+});
+
 test("a culprit in sight on the players' map: one line to the DM, and whether the dwarf knows them", async () => {
   as(gm);
   borin.flags["wfrp4e-dwarfs"] = { grudges: [{ offence: "Spilled my ale", perpetrator: "Otto" }] };

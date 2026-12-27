@@ -2,8 +2,8 @@
 
 Thread "Build the Book of Grudges" (Opus 5.6, 2026-12-26 ET). One build in the cloud, then one PC step. Generic: any
 dwarf player character, any campaign.
-Status: **DRAFT, written on the recommended answers. Dustin has not answered round 1 yet; nothing below marked (R) is
-decided.**
+Status: **DECIDED (Dustin, 2026-12-26 11:02 PM ET: "recc" to all seven), CODED on the branch
+`claude/project-thread-5sbgjq`; the PC step is still to come.**
 
 ## Where it came from
 
@@ -38,7 +38,7 @@ out when it is paid. The DM always knows what is open and who it is against, so 
 **Settled by Dustin 2026-12-04:** any dwarf PC; the player writes; the DM only reads and brings culprits back.
 **Settled before (#97):** XP is the DM's proposal and waits on Dustin's card. The DM never words a Grudge.
 
-**Round 1 (asked 2026-12-26, all (R)):**
+**Round 1 (asked 2026-12-26 10:39 PM ET, answered "recc" to all seven at 11:02 PM ET):**
 1. A "Book of Grudges" trapping on the sheet opens the book. The entries are kept where the Dwarf module's own Dwarf
    Character Sheet keeps them, so sheet and book are one.
 2. Only its player and the DM read it, until the player shows a page to someone. Losing the book in the story erases no
@@ -63,62 +63,87 @@ to the Dwarf module; code that settles, rewords or removes an entry; code that m
 
 ## How it works
 
-**The data.** The module's array at the actor flag `wfrp4e-dwarfs.grudges`, objects with at least `offence`,
-`perpetrator`, `blood`, `resolved` (read on the PC for #97). We write only fields the module knows, keep every other field
-as found, and never reorder or shorten the array. What the module has no field for goes in `flags.world.malusGrudges` on
-the same actor: the pencil notes, the session count of new Grudges, the Fortune owed, what was paid, whether the XP was
-given. **PC step 0 reads the module's own code first** (its fields, how its sheet writes the array back, what "Restitution"
-does); the adapter in `grudges-engine.js` is one function each way, so a surprise there changes one place.
+**The data.** The Dwarf module's list at the actor flag `wfrp4e-dwarfs.grudges`: `offence`, `perpetrator`, `restitution`,
+`date`, `blood`, `resolved` (`offence`, `perpetrator`, `blood` and `resolved` were read on the PC for #97; the names
+`restitution` and `date` are assumed until PC step 0 reads them). We write only these fields, keep every other field as found, and never reorder or
+shorten the list. What the module has no field for goes in `flags.world.malusGrudges` on the same actor: the pencil
+notes, how many went in ink this session, the Fortune owed, what was paid and when, whether the XP was given, whether the
+trapping was made. **PC step 0 reads the module's own code before anything is written** (its fields, how its sheet writes
+the list back, what "Restitution" does); `bookOf` and `writeOf` in `grudges-engine.js` are the one way in and out, so a
+surprise there changes one place.
 
-**The window** (`malus-narrator/grudges.js`, pure part `grudges-engine.js`). A parchment book: Grudge, Grudge Against,
-What would settle it, Date, Date Satisfied; Blood Grudges marked; satisfied ones struck through. Buttons: Jot down,
-Settled, Show to... It opens from the trapping's row on the sheet (the `renderStandardWFRP4eActorSheet` hook, as
-`ranges.js` does) and by `/grudges`. The first time, `/grudges` on a dwarf's sheet asks whether to keep Grudges in place
-of Ambitions; Yes puts the trapping on the sheet. The Gamemaster window shows a book only for the PC played there.
+**The files** (`malus-narrator/`): `grudges-engine.js` (the rules, pure), `grudges-view.js` (the pages, pure HTML),
+`grudges.js` (the window, the sheet's button, the DM's lines, the Do line).
 
-**The session's end.** `> Table: grudges` in the DM's closing reply (or the player's own button) opens "Tonight's
-Grudges": the pencil notes, tick which go in ink, one free, "costs 1 Fortune next session" beside each more, no more
-than the character has. An old grievance can be written instead. Not ticked stays in pencil.
+**The book.** Parchment: Grudge, Grudge Against, What would settle it, Date of Grudge, Date Satisfied; Blood Grudges
+marked, satisfied ones struck through; below it the pencil notes, which the player may change or rub out. It opens from
+the trapping's row on the sheet (the `renderStandardWFRP4eActorSheet` hook) and by `/grudges`; `/grudges he spilled my ale`
+starts a note with those words. The first time it asks whether to keep Grudges in place of Ambitions; Yes puts the
+trapping on the sheet, once: a book lost in the story is not made again, and `/grudges` still opens it. A Gamemaster window
+opens the book only of the PC played there; the hidden login opens none.
 
-**The next session's start.** `ready.js` sets Fortune to its maximum less what is owed, once, and the line to the DM says
-so by name.
+**Ink.** An entry needs its culprit and what would settle it (for a Blood Grudge, their death). While a book holds fewer
+than three Grudges it may be filled to three for nothing, one Blood Grudge at most among them. After that one new Grudge a
+session is free (a session: the last session-start ready check, or the last 12 hours without one) and each more costs 1
+Fortune at the next session's start, up to the maximum that session would start with, less what is owed already. Ink is
+never taken out by code.
 
-**What the DM sees** (`panel/grudges.py`, `bridge_prompt.py`). The table's window tells the bridge each book in the game
-when it changes. The DM's first prompt of a conversation carries one short line for each open Grudge of a PC who is here;
-later a line comes only when a player inks or settles one, or when a prompt or an NPC card names a culprit. Nothing in
-`/state`, nothing to another player's window, no Grudge's text in a log. DM Helper `ambitions` also lists "settled, XP not
-given yet".
+**The night's end.** `> Do: grudge tonight` in the DM's closing reply, or the player's own "Write in ink" button, opens
+"Tonight's Grudges": the pencil notes with a tick each, "free" or "costs 1 Fortune" beside it. Not ticked stays in pencil.
+
+**The next session's start.** `ready.js` sets Fortune to its maximum less what is owed, clears the debt in the same write,
+and the line to the DM says so by name.
+
+**What the DM sees.** One line when a Grudge is inked, settled or passed on, from the book or from the Dwarf sheet (a few
+seconds after the writing rests, with their next prompt, no turn of its own); the open ones in the DM Helper's status,
+which the DM reads as before; one line when a culprit's token stands in sight on the players' map with the dwarf's.
+Pencil is never told. DM Helper `ambitions` lists "settled, XP not given yet". No Grudge's text goes in `/state`, a log or
+another player's window; there is no new bridge code but the Do line.
 
 **Meeting a culprit.** `> Do: grudge <PC>, <culprit>[, <difficulty>]` finds the open Grudge, opens the Cool Test in the
 player's window through the test engine (#90, asker "grudge"), and answers the DM with the outcome in the book's terms:
 passed, -20 to Fellowship Tests toward them (Animosity); failed, what Animosity or Hatred asks, +1 SL where it applies,
 and when it ends. It never picks an action. An NPC, or a culprit in no book, is refused in words.
 
-**Death.** `> Do: grudge legacy <dead PC>, for <new PC>` works out the XP and puts it on Dustin's card as an XP row. The
-new character's player is asked whether the dead one was kin; Yes copies the open Grudges.
+**Settled.** The player presses Settled and writes what was paid. The DM proposes the XP that night; an award whose reason
+says "Grudge" and names the culprit marks the entry paid when it lands on the sheet.
 
-**The DM's guide:** one row line, one part `guide/session/grudges.md` (3 KB at most) with event `grudge`; `closing.md`,
-`xp.md`, `table-rules.md` and `players-guide.md` changed where they name Grudges.
+**Death.** `> Do: grudge legacy <dead PC>, for <new PC>` works out the XP and gives the DM the `xp` line or lines to write
+(1000 a row at most), which then wait on Dustin's card. The new character's player is asked whether the dead one was kin;
+Yes copies the open Grudges.
+
+**The DM's guide:** one Do-line row, one part `guide/session/grudges.md` with event `grudge`; `closing.md`, `xp.md`,
+`table-rules.md`, `players-guide.md` and `whos-at-the-table.md` changed where they name Grudges.
+
+**Changed from the draft while building:** no `panel/grudges.py` and no change to `bridge_*.py` (the DM Helper's status and
+the module's own lines do it); the night's end is a Do line, not a `> Table:` one; the legacy is worked out by code but
+written by the DM, so it passes the same card as every award.
 
 ## Touches
 
-New: `grudges.js`, `grudges-engine.js`, `panel/grudges.py`, the guide part, tests. Changed: `narrator.js` (load),
-`ready.js`, `do.js`, `do_lines.py`, `bridge_prompt.py`, `bridge_routes.py`, `bridge_reader.py`, `dm-helper.js`,
-`parts.json`, the sandbox test card and `practice/not-practiced.json`. Shared with nothing running on 2026-12-26 but
-`bridge_*.py` (the rehearsal fixes #139 to #143, in main).
+New: the three `grudges*.js`, the guide part, their tests, `dm-kit/build-test/grudges/`. Changed: `narrator.js` (load), `do.js`,
+`ready.js`, `tests.js` (the PC step's look), `tests-engine.js` (the Fortune line), `do_lines.py`, `pages.py` (the guide part's
+event), `dm-helper.js`, `parts.json`, the guide files above, the sandbox test card, `practice/not-practiced.json`, and two
+shared test files (`fight-lib.mjs`: a copy of a given species first; `player-window.mjs`: its page for a picture).
 
 ## How to check it worked
 
-Cloud: engine tests (entry shape kept, one free, Fortune cap, half XP with 0 to 5 open Grudges, name matching), the window
-on a mock, the do line's parser, prompt lines, privacy (nothing in `/state` or a log), the full suites.
-PC step, on a sandbox copy of a dwarf made for the test:
-0. Read the Dwarf module's Grudge fields and its Restitution button; report before anything is written.
-1. `/grudges` puts the trapping on the sheet; the book opens from it; an entry shows on the module's own Dwarf sheet and
-   one written there shows in the book.
-2. Another player's login and the Gamemaster window cannot read it; Show opens one page there.
-3. Two new Grudges at a session's end; the next session starts with 1 Fortune less, once.
-4. The DM's next prompt names the new entry; naming the culprit brings its line.
-5. `> Do: grudge` opens the player's Cool Test, for a Grudge and a Blood Grudge.
-6. Settled: struck through with the date; `ambitions` lists it; the XP row waits on the card.
-7. The legacy sum on the card, with a known log.
+Cloud: the engine's, the pages' and the window's tests (`tools/test/grudges*.test.mjs`), the Do line's parser, the guide's
+tests, the full suites. `dm-kit/build-test/grudges/look.mjs <folder>` draws every page to look at.
+
+PC step: `node dm-kit/build-test/grudges/test-grudges.mjs`, in the sandbox, on the dwarf among the copies, after a world
+backup. It needs the bridge restarted (a new Do line) and every Gamemaster window reloaded.
+0. `--look` alone first, and back to the cloud thread: the Dwarf module's Grudge fields, how its sheet writes them back, its
+   Restitution button, any "Book of Grudges" item, the icon, what character creation is called in the XP log. It writes
+   nothing. What it finds is fixed here before the rest runs.
+1. The first press asks; Keep puts the trapping on the sheet; its Open button opens the book; an entry shows on the module's
+   own Dwarf sheet and one written there shows in the book.
+2. Another player's window and the hidden login do not open it; Show puts one page before one person.
+3. "Tonight's Grudges": two more, one free, one for 1 Fortune; the next session starts with 1 less, once.
+4. The DM's line for each new entry; one line for a culprit in sight on the map; the DM Helper's status.
+5. `> Do: grudge` opens the player's Cool Test, for a Grudge and a Blood Grudge, and the DM reads what the result means.
+6. Settled: struck through with the date; `ambitions` lists it; the XP waits on the card; given, the entry is marked.
+7. The legacy with a known log (340 earned in play, three Grudges and a Blood Grudge open: 45), and the kin's question.
+8. `--dm`: two real turns of the sandbox DM. A culprit met brings the Do line; the session's close opens the page.
+Then the sandbox's reset, and the campaign's characters compared before and after. The pictures it takes are looked at.
 Owed to Dustin: his look at the book at a sandbox night, on his own dwarf.

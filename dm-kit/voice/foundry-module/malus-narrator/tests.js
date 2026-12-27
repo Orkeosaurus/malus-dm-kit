@@ -795,6 +795,7 @@ const TEST_RUNS = {
   forget: () => { otherSides.clear(); return true; },   // a fresh Opposed Test: no other side kept from an earlier check
   force: (rolls) => { T.forced = [...(rolls ?? [])].map((r) => ({ roll: Number(r) })); return T.forced.length; },
   vehicles: (a) => globalThis.MalusVehicle?.test?.table?.(a ?? {}) ?? null,   // runaways and crashes (vehicle-wreck.js initWreck, #131)
+  grudges: (a) => globalThis.MalusGrudges?.test?.(a ?? {}) ?? null,           // the Book of Grudges' lines (grudges.js)
 };
 const asked = new Map();
 export async function ask(run, args) {

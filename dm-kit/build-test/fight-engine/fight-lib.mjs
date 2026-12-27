@@ -138,7 +138,8 @@ export const campaign = () => inPage(() => game.actors.filter((a) => a.type === 
 // PCs in the game on a scene join a "> Combat: start" (combat.js), so the other player-owned tokens on the hub (the other
 // sandbox copies, their players away) are hidden for it and listed in the hub's flag world.fightTestHid; backToStart
 // shows them again. (#33's first PC step, 2026-11-23: an away player's copy joined, and the desk rightly handed back.)
-export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, tracker }) => {
+// species: a copy of that species first, when one of the armed copies is ("dwarf": ../grudges).
+export const setupFight = ({ tracker = true, species = null } = {}) => inPage(async ({ FOE, tracker, species }) => {
   const ft = window.__ft, hub = ft.hub();
   if (!hub) return { error: "no sandbox hub (the Sandbox setup build makes it)" };
   // the round counter (#75 Build 2) opens nothing by itself in this window while the test runs: a Bleeding Bandit left
@@ -151,7 +152,8 @@ export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, trac
   }
   // a sandbox copy that a player owns (so the engine treats it as a PC: its player defends), with a melee weapon in hand
   const copies = game.actors.filter((a) => a.type === "character" && a.getFlag("world", "tutorialCopy") && a.hasPlayerOwner);
-  const C = copies.find((a) => (a.itemTypes?.weapon ?? []).some((w) => w.system?.isMelee && w.system?.isEquipped)) ?? null;
+  const armed = copies.filter((a) => (a.itemTypes?.weapon ?? []).some((w) => w.system?.isMelee && w.system?.isEquipped));
+  const C = (species && armed.find((a) => String(a.system?.details?.species?.value ?? "").toLowerCase().includes(species))) || (armed[0] ?? null);
   if (!C) return { error: `no sandbox copy owned by a player with a melee weapon in hand (copies: ${copies.map((a) => a.name).join(", ") || "none"})` };
   let ct = hub.tokens.find((t) => t.actorId === C.id);
   if (!ct) {
@@ -219,7 +221,7 @@ export const setupFight = ({ tracker = true } = {}) => inPage(async ({ FOE, trac
   const player = game.users.find((u) => !u.isGM && C.testUserPermission(u, "OWNER"))?.name ?? null;
   return { hub: hub.name, pc: { id: C.id, uuid: C.uuid, name: C.name, token: ct.name, weapon: w.id, weaponName: w.name, player },
     foe: { uuid: ft2.actor.uuid, token: ft2.id, name: ft2.name }, hid, idle };
-}, { FOE, tracker });
+}, { FOE, tracker, species });
 
 // ---------- the player's side: one sandbox copy's player (play-fight.mjs, ../fight-desk/test-desk.mjs) ----------
 // It reads the DM's "> Test for <PC>: Attack on <token>" offers and rolls them the way the panel's gold button does,
