@@ -233,6 +233,8 @@ card, Push it, My job aboard and the Endeavours.
   ship (`deckOf`, `sail-engine.js`, by her name or her sheet's in the book); a steamer and a ship of no known kind keep the barge.
   A map that is a picture alone brings its walls in its marks (`marks.walls`, `placement.js` `wallsOf`), and the Scene Maker makes the
   scene of it (`pictureScene`). No token walks between decks drawn side by side: a deck below is opened as a second place.
+  PASSED in Foundry the same night (main 323bf74, test-sea-map 68 of 68; the marks mended after the look, 67b57b7, 25 of 25). The last
+  few marks (5c6e2d2: the galley's outer stairs and side rails, the poop's guns) were measured there and tested in the cloud only.
   The fight's Rounds on the deck burn and fill both ships. The book has no boarding rule: the party's own foes are on the
   tracker, the rest of both crews are the DM's (one opposed Leadership test of the captains a Round, a ruling), losses by
   `sail {op: "crew", lost: N}`.

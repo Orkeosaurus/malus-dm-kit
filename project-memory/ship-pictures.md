@@ -8,7 +8,7 @@ metadata:
 Dustin 12-26 9:56 PM ET, thread "Build driven vehicles Build 3 (river boats)": "find ship pictures, base it off man o war" (Games
 Workshop's 1993 sea battle game).
 
-**1. Decks to fight on. LIVE 12-27 (main 323bf74, marks mended 67b57b7); test-sea-map 68/0 on the PC.** He typed "yes download the free
+**1. Decks to fight on. LIVE 12-27 (main 323bf74, marks mended 67b57b7, 5c6e2d2); test-sea-map 68/0 on the PC.** He typed "yes download the free
 ships" (don't re-ask), message `cmsg_01KARzM13gEMfH6PzGapfBBVFSBDNvZnURa7MkJ5xAgdz7`. Limithron's free galleon, galley, tartane, longship lie in
 `B:\Malus\FoundryVTT\Data\assets\ship-maps\limithron` (12 pictures, never in the repo). In `map-catalogue.json` as `ship-galleon`, `ship-galley`,
 `ship-tartane`, `ship-longship`: a map that is a picture alone, its walls and doors in its marks (`marks.walls`). `sail {op: "board"}`
