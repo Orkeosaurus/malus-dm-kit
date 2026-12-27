@@ -78,3 +78,4 @@
 - CAMPAIGN REHEARSAL (review item 13, 12-26): scripts on main, PC run on his card, after sailing's map half, the MAGI night and #135; its story is kept from Dustin (campaign-rehearsal-build.md).
 - DIE ANOTHER DAY and the practice night's slips #138 LIVE, PASSED 12-26 (main 7cc49a7, 2a96ab2); open until a practice night shows the stand-ins' hands (die-another-day-build.md).
 - THE TABLE TOLD WHEN THE DM STOPS #137 (review item 12) LIVE, PASSED 12-26 (main d57c150, 889dd84; closed); Check Malus shows the Claude plan's use, warns from 80% (dm-stopped-build.md).
+- MEMORY TEST over 100 sessions (map #3, #17; his pick 12-26): "recc" x9 12-26 (don't re-ask); brief campaign-memory.md, two builds (the test, then the fix); PC test after the campaign rehearsal and the practice fight night (memory-test-design.md).
