@@ -89,6 +89,12 @@ are the readings behind his "fix the issues", and the report told him the five i
   12-23 went 2 to 7 of 498). Left at that: more rules did not move the number.
 - The slip "missed" at 01:42:17 is doubtful: read again, the player's own line almost says it (a hand on the thing, and "slow
   down"), and all three readers call it given each time. It counts neither way, and nothing was tuned on it.
+- Found by the second evening (12-26 9:54 PM ET; 30 replies read, 5 sentences cut, 4 of them wrong) and fixed:
+  - The check now gets the game's own record (`campaign-log.md`, the sandbox's own log there). What it says a PC has, owes or
+    hopes for in nearly the same words is never cut; what comes near it goes to the second look, which reads the nearest four
+    lines, old lines of that player's too. The first look reads no more than before.
+  - What somebody else does to a PC without harm ("He slaps Marten on the back") comes to them, unless a die of theirs is to come.
+  - "Marten strains at the hedge a second time", right after a rerolled test, tells that reroll.
 - `rule-zero.log` now keeps a reply's line breaks. Without them `--evening` had read other sentences than the check did that
   night, so its first three runs count for nothing; it now puts the breaks of that evening back from the kept transcript.
 
@@ -108,7 +114,7 @@ Narrator module: `hand.js`, `hands.js`, `combat.js`, `fight.js`, `fight-table.js
 ## How to check it
 1. Cloud: the panel, timeline and adventure Python tests, the node tests and lint, `node --check`, the JSON files.
 2. PC, no Foundry, the real Haiku: `gate/test-gate.mjs --only 1` (the gate's case file), `rule-zero-check/trial.mjs` (its case
-   file), `trial.mjs --evening`: every reply the check read in the rehearsal, read again three times each (the three wrong cuts
+   file), `trial.mjs --evening`: every reply the check read in the rehearsals, read again three times each (the wrong cuts
    must be gone and the two right ones still made; it prints times and counts, no word of the story), and once `trial.mjs
    --nights`: every recorded practice night, against the bar of rule-zero-check.md.
 3. PC, in Foundry on the test sandbox: `rehearsal-fixes/test-fixes.mjs`. A reply that names the wrong turn gets its note at

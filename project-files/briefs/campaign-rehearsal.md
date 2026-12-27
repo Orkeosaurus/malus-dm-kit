@@ -128,3 +128,9 @@ stand-in never knew its login's name, so one did not answer when the DM called i
 of session zero, and played its scene in the middle of it (now: the agreement is written AND a session-start check closed, and no
 check is started before the first); a test rolled just after the scene part ended was not counted; `waits` in the facts says how
 often each looked up and passed.
+
+**The second evening** 2026-12-26, 9:54 to 10:13 PM ET (kit 4d24f67c), record `J:\Malus Backups\rehearsal-2026-12-26_215149`: 38 Sonnet
+replies, no error, 63 s at the longest, $1.76; everything put back and compared. Session zero was written down in 6 minutes, before
+the first scene; XP, log and recap right. **Not passed:** no fight came, for the script gave the fight up after 11 quick replies
+(3 minutes; now 28 replies or 25 minutes, and a second ask); the gatekeeper held 4 answers to a "name this, tell me that"; 4 of 5
+Rule Zero cuts were wrong. All three fixed (rehearsal-fixes.md, parts 1 and 5); one more evening is owed.

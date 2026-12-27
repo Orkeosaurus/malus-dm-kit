@@ -770,6 +770,58 @@ class TestCheck(unittest.TestCase):
             before = [typed("Marten", "Lee", line)] + [{"role": "dm", "text": "The rain starts."}] * 30
             self.assertEqual(len(run(t, slip(1, "has"), entries=before)["cuts"]), cut, line)
 
+    RECORD = Z.noted("# Log\n\n| Name | Notes |\n|---|---|\n| Marten Rook | Dwarf carter. Owes the ferry guild for a sunken barge. |\n\n"
+                     "- Marten hopes to find his old master in the salt market.\n- The notice at the well: 12 GC for the silver bell.")
+
+    def test_what_the_games_record_says_of_them_is_not_made_up(self):
+        self.assertEqual(len(self.RECORD), 5)
+        seen = {"role": "dm", "text": "The rain starts."}
+        for text, kind, cut in (("Marten hopes the salt market still hides his old master.", "feels", 0),
+                                ("Marten owes the ferry guild for a barge.", "has", 0),
+                                ("Marten hopes to see his sister in the harbour.", "feels", 1),
+                                ("Marten hopes the salt market still hides his old master.", "acts", 1),
+                                ("Ysolde hopes the salt market still hides her old master.", "feels", 1)):
+            r = run(f"The rain falls. {text} The yard is quiet.", slip(1, kind, text.split()[0]), entries=[*self.RECORD, seen])
+            self.assertEqual(len(r["cuts"]), cut, (text, kind))
+        long_ago = [typed("Marten", "Lee", "I came here for my old master, he sold salt at the market."), *[seen] * 40]
+        self.assertEqual(run("The rain falls. Marten wants his old master from the salt market. The yard is quiet.", slip(1, "feels"),
+                             entries=long_ago)["cuts"], [])
+
+    def test_the_second_look_reads_the_record_and_old_lines(self):
+        t = "The rain falls. Marten has a price of twelve crowns on his head, for the silver bell he never touched. The yard is quiet."
+        lines = [*self.RECORD, typed("Marten", "Lee", "I never stole that silver bell."), typed("Marten", "Lee", "It was a bell of silver."),
+                 *[typed("Marten", "Lee", f"I wait, day {n}.") for n in range(14)], {"role": "dm", "text": "The rain starts."}]
+        look = says("1 | Marten | 12 GC for the silver bell | keep")
+        self.assertEqual(Z.check(t, PARTY, lines, says(slip(1, "has")), look, need=1, cuts=1)["cuts"], [])
+        told = look.prompts[0].split("long ago:\n")[1].split("\n\n")[0].split("\n")
+        self.assertEqual(sorted(told), ["- Marten's player: It was a bell of silver.", "- The notice at the well: 12 GC for the silver bell."])
+        first = says(slip(1, "has"))
+        Z.check(t, PARTY, lines, first, look, need=1, cuts=1)
+        self.assertNotIn("The game's record", first.prompts[0])                  # the first look reads no more than before
+        Z.check("Marten nods. The rain falls.", PARTY, lines, says(slip(1, "acts")), look, need=1, cuts=1)
+        self.assertNotIn("The game's record", look.prompts[-1])
+
+    def test_what_somebody_else_does_to_them_comes_to_them(self):
+        ask, end = "> Test for Ysolde: Cool", "\n\nThe rain falls. The yard is quiet."
+        for text, who, cut in (("He slaps Marten on the back, hard enough to shake him.", "Marten", 0),
+                               ("The guard takes him by the sleeve.", "Marten", 0),
+                               ("The knife cuts Marten across the arm.", "Marten", 1),         # a wound needs a die
+                               ("Marten gets a splinter from the rail.", "Marten", 1),
+                               ("He slaps the guard on the back.", "Marten", 1)):
+            r = run(f"{text}{end}\n\n{ask}", f"1 | {who} | slip: gets")
+            self.assertEqual(len(r["cuts"]), cut, text)
+        self.assertEqual(len(run(f"The guard takes him by the sleeve.{end}\n\n> Test for Marten: Dodge", "1 | Marten | slip: gets")["cuts"]), 1)
+
+    def test_the_second_try_of_a_rerolled_die(self):
+        t = "Marten strains at the hedge a second time. The rain falls."
+        look = typed("Marten", "Lee", "I stay close, my eyes on the hedge.")
+        die = lambda n: {"role": "roll", "text": f"Marten rolled Perception Test: {n} against 23, -3 SL, Failure."}
+        dm = {"role": "dm", "text": "Nothing moves."}
+        for entries, cut in (([look, die(59), die(61), dm], 0), ([look, die(59), dm], 1), ([die(59), die(61), dm], 1),
+                             ([look, die(59), {"role": "roll", "text": die(61)["text"].replace("Marten", "Ysolde")}, dm], 1)):
+            self.assertEqual(len(run(t, slip(1, "acts"), entries=entries)["cuts"]), cut, entries)
+        self.assertEqual(len(run("Marten strains at the hedge. The rain falls.", slip(1, "acts"), entries=[look, die(59), die(61), dm])["cuts"]), 1)
+
     def test_several_readers(self):
         a, b = slip(1, "acts"), "1 | Marten | is"
         self.assertEqual(len(run(self.T, a, b)["cuts"]), 1)
