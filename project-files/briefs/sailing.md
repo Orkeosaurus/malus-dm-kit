@@ -227,6 +227,12 @@ card, Push it, My job aboard and the Endeavours.
 - **Boarding:** `sail {op: "board"}` at Distance 0 ends the chase, holds the two ships together and tells the DM both crews'
   numbers and how to open the deck: `open {map: "river-barge", boat: "<ship>"}`, where any ship's sheet may now stand as the
   marker. No sea ship's deck and no open sea is among the owned or installed maps, so the barge's deck stands in, told as hers.
+  **Changed 2026-12-27** (Dustin: "find ship pictures, base it off man o war", "yes download the free ships"): four free maps by
+  Limithron, fetched by `dm-kit/foundry/fetch-ship-maps.py` into Foundry's `assets/ship-maps/limithron` and never kept in the repo,
+  are ready maps now: `ship-galleon`, `ship-galley`, `ship-longship`, `ship-tartane`. The line of `board` names the one nearest to the
+  ship (`deckOf`, `sail-engine.js`, by her name or her sheet's in the book); a steamer and a ship of no known kind keep the barge.
+  A map that is a picture alone brings its walls in its marks (`marks.walls`, `placement.js` `wallsOf`), and the Scene Maker makes the
+  scene of it (`pictureScene`). No token walks between decks drawn side by side: a deck below is opened as a second place.
   The fight's Rounds on the deck burn and fill both ships. The book has no boarding rule: the party's own foes are on the
   tracker, the rest of both crews are the DM's (one opposed Leadership test of the captains a Round, a ruling), losses by
   `sail {op: "crew", lost: N}`.
@@ -237,7 +243,7 @@ card, Push it, My job aboard and the Endeavours.
 **Its PC step:** a test of its own, `dm-kit/build-test/sailing/test-sea-map.mjs` (it needs the vehicles tests' map and windows, not
 the two sailing tests' hub): a skiff at sea on a water map (wind before and against, a drag round a boat with a forced failure,
 a run down, a cast skiff put to sea); a fire and a hole through a chase's steps, a crew bailing, a boarding on the deck map with
-its Rounds; a list of any map with a deck or a ship in every installed pack. Then `test-sailing.mjs`, `test-big-ship.mjs`,
+its Rounds; each of the four ships' decks opened, with its walls over its picture (2026-12-27). Then `test-sailing.mjs`, `test-big-ship.mjs`,
 `test-boats.mjs` and the Sandbox check, as they stood.
 
 ### Build 3 as built (2026-12-26, branch claude/project-thread-p45e80)

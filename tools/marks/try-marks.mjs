@@ -5,7 +5,8 @@
 //
 //   node tools/marks/try-marks.mjs <scene.json> <map id>[:<floor> | @<variant>] [<out points.json>]
 //
-// <scene.json> is the pack scene as tools/marks/foundry_pack.py prints it (map art data: keep it out of the repo).
+// <scene.json> is the pack scene as tools/marks/foundry_pack.py prints it (map art data: keep it out of the repo); "-" for a map that
+// is a picture alone (source.img), whose size, squares and walls are in the entry.
 // The entry is read from dm-kit/foundry/map-catalogue.json. Exit code 1 when a mark is wrong. A CUT line names ground
 // the marks close off and what does it: right for a river's far bank, wrong for a ramp marked as furniture (#134).
 import { readFileSync, writeFileSync } from "node:fs";
@@ -32,6 +33,10 @@ export function entryFor(id, floor) {
   if (!f || (f.source?.pack === e.source?.pack && f.source?.id === e.source?.id)) return e;
   return { ...e, marks: f.marks ?? null, shift: f.shift ?? null, ways_in: f.ways_in ?? [], spots: f.spots ?? [] };
 }
+
+// a map that is a picture alone, as the Scene Maker makes its scene (scene-maker.js pictureScene)
+export const pictureScene = (entry) => ({ width: entry.source.width, height: entry.source.height, padding: 0, grid: { size: entry.source.grid },
+  walls: P.wallsOf(entry.marks).map(w => ({ c: w.c, move: w.feet ? 20 : 0, sight: w.eyes ? 20 : 0, door: w.door ? 1 : 0, ds: w.open ? 1 : 0 })) });
 
 export function layout(sc, entry) {
   const g = sc.grid, size = (typeof g === "object" ? g?.size : g) || 100, pad = sc.padding ?? 0.25;
@@ -116,10 +121,10 @@ export function tryCast(sc, entry, cast = CAST) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   const [scenePath, idf, outPath] = process.argv.slice(2);
   if (!scenePath || !idf) { console.log("node tools/marks/try-marks.mjs <scene.json> <map id>[:<floor> | @<variant>] [<out points.json>]"); process.exit(2); }
-  let sc = JSON.parse(readFileSync(scenePath, "utf8"));
-  if (!sc.walls && Object.keys(sc).length === 1) sc = Object.values(sc)[0];
   const [id, floor] = idf.split(":");
   const entry = entryFor(id, floor);
+  let sc = scenePath === "-" ? pictureScene(entry) : JSON.parse(readFileSync(scenePath, "utf8"));
+  if (!sc.walls && Object.keys(sc).length === 1) sc = Object.values(sc)[0];
   const lint = lintMarks(sc, entry);
   const res = tryCast(sc, entry);
   for (const p of lint.problems) console.log(`MARK  ${p}`);
