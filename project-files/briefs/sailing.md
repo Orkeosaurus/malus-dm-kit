@@ -325,7 +325,7 @@ Dustin, 2026-12-27 7:54 PM ET: "you also need deck plans for every ship so that 
 - **Which deck:** `deckOf` (`sail-engine.js`) names hers by her kind. Four kinds keep Limithron's free decks, live since 12-27: Longship,
   Greatship, Wargalley, Arabyan Xebec. The river barge stands for a ship whose kind nobody named.
 - **Every deck has the same ways in:** "over the port side", "over the starboard side", "down below". The deck below is opened as a second place.
-- **An airship** twice from one picture: 45 yards (large) and 30 yards (medium). Over her rail is a fall; the guide warns the DM.
+- **An airship** twice from one picture: 45 yards (large) and 30 yards (medium), the medium one drawn as big as the large. Over her rail is a fall; the guide warns the DM.
 - **Guide:** `guide/sailing/ship-maps.md`, brought with `sail board`. **Tests:** `tools/test/ship-decks.test.mjs`; on the PC `test-ship-pictures.mjs`, step 4 (`--only 4 --decks "<ship>"` for one).
 
 ## Build 1 as built (2026-12-23, branch claude/project-thread-p45e80)
