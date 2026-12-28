@@ -20,7 +20,8 @@ import net from "node:net";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { runAsMain } from "./run-as-main.mjs";
 import { findGamePage, evaluate, FOUNDRY } from "./claude-login.mjs";
 
 export const LAUNCH_MS = 8 * 60_000;
@@ -137,6 +138,6 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+if (runAsMain(import.meta.url)) {
   main().then((code) => process.exit(code), (e) => { console.log(`FAIL ${e?.message ?? e}`); process.exit(1); });
 }
