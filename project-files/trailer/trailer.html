@@ -4,64 +4,55 @@
 <meta charset="utf-8">
 <title>Malus trailer</title>
 <style>
-@font-face{font-family:Fell;src:url(fonts/im-fell-english-latin-400-normal.woff2)}
-@font-face{font-family:Fell;font-style:italic;src:url(fonts/im-fell-english-latin-400-italic.woff2)}
-@font-face{font-family:FellSC;src:url(fonts/im-fell-english-sc-latin-400-normal.woff2)}
-@font-face{font-family:Fraktur;font-weight:700;src:url(fonts/unifrakturcook-latin-700-normal.woff2)}
-@font-face{font-family:Pirata;src:url(fonts/pirata-one-latin-400-normal.woff2)}
+@font-face{font-family:Body;src:url(fonts/eb-garamond-latin-500-normal.woff2)}
+@font-face{font-family:Body;font-style:italic;src:url(fonts/eb-garamond-latin-500-italic.woff2)}
+@font-face{font-family:Disp;font-weight:700;src:url(fonts/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Disp;font-weight:900;src:url(fonts/cinzel-latin-900-normal.woff2)}
 :root{--ink:#0b0906;--cream:#ead9b0;--bone:#f3e7c6;--blood:#a3211a;--ember:#d98a2b}
 html,body{margin:0;background:#000;overflow:hidden}
-#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--ink);color:var(--cream);font-family:Fell,serif}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--ink);color:var(--cream);font-family:Body,serif}
 #stage *{animation-play-state:paused!important;box-sizing:border-box}
 .scene{position:absolute;inset:0;visibility:hidden;overflow:hidden;background:var(--ink)}
 .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 .line{font-size:76px;letter-spacing:.02em;opacity:0;margin:14px 0}
 .line.big{font-size:118px}
 .line.it{font-style:italic}
-.sc{font-family:FellSC,serif;letter-spacing:.06em}
-.frak{font-family:Fraktur,serif;font-weight:700}
-.pir{font-family:Pirata,serif}
+.sc{font-family:Disp,serif;font-weight:700;letter-spacing:.06em}
+.frak{font-family:Disp,serif;font-weight:900}
+.pir{font-family:Disp,serif;font-weight:900}
 .red{color:var(--blood)}
 .pan{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 .dim{position:absolute;inset:0;background:linear-gradient(20deg,rgba(6,4,2,.94) 0%,rgba(6,4,2,.62) 38%,rgba(6,4,2,.12) 70%,rgba(6,4,2,.3) 100%)}
 .dim.flat{background:rgba(6,4,2,.62)}
 .cap{position:absolute;left:120px;bottom:120px;right:120px;opacity:0}
 .cap .rule{width:220px;height:5px;background:var(--blood);margin-bottom:26px;transform-origin:0 50%}
-.cap h2{font-family:FellSC,serif;font-weight:400;font-size:104px;line-height:1.02;margin:0;letter-spacing:.03em;text-shadow:0 4px 24px #000,0 0 3px #000}
+.cap h2{font-family:Disp,serif;font-weight:700;font-size:104px;line-height:1.02;margin:0;letter-spacing:.03em;text-shadow:0 4px 24px #000,0 0 3px #000}
 .cap p{font-style:italic;font-size:50px;margin:18px 0 0;color:var(--bone);opacity:.92;text-shadow:0 3px 16px #000,0 0 3px #000}
-.tag{position:absolute;left:120px;bottom:110px;font-family:FellSC,serif;font-size:92px;letter-spacing:.04em;text-shadow:0 4px 24px #000,0 0 4px #000;opacity:0}
+.tag{position:absolute;left:120px;bottom:110px;font-family:Disp,serif;font-weight:700;font-size:92px;letter-spacing:.04em;text-shadow:0 4px 24px #000,0 0 4px #000;opacity:0}
 .tag .rule{width:160px;height:5px;background:var(--blood);margin-bottom:20px}
-.hero{position:absolute;inset:0;display:flex;align-items:center;gap:110px;padding:0 150px}
-.hero.rev{flex-direction:row-reverse}
-.hero img{width:800px;height:800px;border:12px solid #1c130a;box-shadow:0 30px 90px rgba(0,0,0,.85),0 0 0 2px #3b2a17;opacity:0}
-.hero .who{flex:1;opacity:0}
-.hero .who h1{font-family:Fraktur,serif;font-size:150px;line-height:.95;margin:0 0 26px;color:var(--bone)}
-.hero .who .role{font-family:FellSC,serif;font-size:62px;letter-spacing:.08em;color:var(--ember)}
-.hero .who .by{font-style:italic;font-size:50px;margin-top:34px;opacity:.85}
-.hero.rev .who{text-align:right}
 .paper{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#2a1d10 0%,#140d07 60%,#070503 100%)}
 .trio{position:absolute;left:0;right:0;top:150px;display:flex;justify-content:center;gap:70px}
-.trio img{width:480px;height:480px;border:9px solid #1c130a;box-shadow:0 24px 70px rgba(0,0,0,.85);opacity:0}
-.dice{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.dice .who{font-family:FellSC,serif;font-size:58px;letter-spacing:.1em;color:var(--ember);opacity:0;margin-bottom:10px}
+.seat{width:400px;height:400px;border:9px solid #1c130a;box-shadow:0 24px 70px rgba(0,0,0,.85);opacity:0;background:#0d0906;display:flex;align-items:center;justify-content:center;font-family:Disp,serif;font-weight:700;font-size:150px;color:#4a3520}
+.dice{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:170px}
+.dice .who{font-family:Disp,serif;font-weight:700;font-size:58px;letter-spacing:.1em;color:var(--ember);opacity:0;margin-bottom:10px}
 .dice .row{display:flex;align-items:flex-end;gap:170px}
 .dice .col{text-align:center;opacity:0}
-.dice .lab{font-family:FellSC,serif;font-size:44px;letter-spacing:.22em;opacity:.7}
-.dice .num{font-family:Pirata,serif;font-size:400px;line-height:.95;width:520px;font-variant-numeric:tabular-nums}
+.dice .lab{font-family:Disp,serif;font-weight:700;font-size:44px;letter-spacing:.22em;opacity:.7}
+.dice .num{font-family:Disp,serif;font-weight:900;font-size:330px;line-height:.95;width:520px;font-variant-numeric:tabular-nums}
 .dice .vs{font-style:italic;font-size:70px;opacity:0;padding-bottom:150px}
-.stampbox{position:absolute;left:1150px;top:640px;border:10px solid var(--blood);color:var(--blood);font-family:FellSC,serif;font-size:120px;letter-spacing:.12em;padding:6px 44px 14px;transform:rotate(-9deg);opacity:0;background:#120c07;box-shadow:0 18px 50px rgba(0,0,0,.8)}
-.stampbox small{display:block;font-size:56px;letter-spacing:.2em;text-align:center;color:var(--bone)}
-.slam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Pirata,serif;font-size:330px;letter-spacing:.03em;visibility:hidden}
+.stampbox{position:absolute;left:1230px;top:625px;border:10px solid var(--blood);color:var(--blood);font-family:Disp,serif;font-weight:700;font-size:84px;letter-spacing:.12em;padding:4px 40px 10px;transform:rotate(-9deg);opacity:0;background:#120c07;box-shadow:0 18px 50px rgba(0,0,0,.8)}
+.stampbox small{display:block;font-size:44px;letter-spacing:.2em;text-align:center;color:var(--bone)}
+.slam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Disp,serif;font-weight:900;font-size:240px;letter-spacing:.03em;visibility:hidden}
 .slam.inv{background:var(--blood);color:var(--ink)}
 .prop{position:absolute;box-shadow:0 40px 120px rgba(0,0,0,.9);opacity:0}
-.nums{position:absolute;left:0;right:0;top:400px;display:flex;justify-content:center;gap:130px}
-.nums .n{text-align:center;opacity:0;width:480px}
-.nums .n b{display:block;font-family:Pirata,serif;font-weight:400;font-size:210px;line-height:1;color:var(--bone);font-variant-numeric:tabular-nums}
-.nums .n span{font-family:FellSC,serif;font-size:56px;letter-spacing:.1em;color:var(--ember)}
+.nums{position:absolute;left:0;right:0;top:400px;display:flex;justify-content:center;gap:50px}
+.nums .n{text-align:center;opacity:0;width:570px}
+.nums .n b{display:block;font-family:Disp,serif;font-weight:900;font-size:170px;line-height:1.1;color:var(--bone);font-variant-numeric:tabular-nums}
+.nums .n span{font-family:Disp,serif;font-weight:700;font-size:44px;letter-spacing:.1em;color:var(--ember);white-space:nowrap}
 .head{position:absolute;left:0;right:0;top:170px;text-align:center;font-size:84px;font-style:italic;opacity:0}
-.title{font-family:Fraktur,serif;font-weight:700;font-size:470px;line-height:1;color:var(--bone);opacity:0;text-shadow:0 0 60px rgba(217,138,43,.55),0 0 160px rgba(163,33,26,.55),0 8px 0 #2a0b08}
+.title{font-family:Disp,serif;font-weight:900;font-size:430px;line-height:1;color:var(--bone);opacity:0;text-shadow:0 0 60px rgba(217,138,43,.55),0 0 160px rgba(163,33,26,.55),0 8px 0 #2a0b08}
 .trule{width:900px;height:6px;background:var(--blood);margin:6px 0 40px;transform:scaleX(0)}
-.tsub{font-family:FellSC,serif;font-size:66px;letter-spacing:.14em;opacity:0}
+.tsub{font-family:Disp,serif;font-weight:700;font-size:66px;letter-spacing:.14em;opacity:0}
 .tsoon{font-style:italic;font-size:62px;margin-top:46px;color:var(--ember);opacity:0}
 #world{position:absolute;inset:0}
 #flash{position:absolute;inset:0;background:var(--bone);opacity:0;pointer-events:none}
@@ -121,25 +112,15 @@ scene(4.6, `<div class="center">
   <div class="line it" style="${A(['fadeIn', 2.2, 1.0], ['fadeOut', 4.1, 0.4, 'ease-in', 'forwards'])}">Neither is its Dungeon Master.</div>
 </div>`, 'low');
 
-// 2. The party
-function hero(img, name, role, by, rev) {
-  const r = rev ? ['4deg', '1.6deg'] : ['-5deg', '-1.6deg'];
-  scene(1.9, `<div class="paper"></div><div class="hero ${rev ? 'rev' : ''}">
-    <img src="img/${img}" style="--r0:${r[0]};--r1:${r[1]};${A(['stamp', 0, 0.32, 'cubic-bezier(.3,1.4,.5,1)'], ['drift', 0.32, 1.7, 'linear', 'forwards'])}">
-    <div class="who" style="${A(['rise', 0.22, 0.45])}"><h1>${name}</h1><div class="role">${role}</div><div class="by">played by ${by}</div></div>
-  </div>`, 'hit');
-}
-hero('gundrik.jpg', 'Gundrik<br>Gimlisnev', 'Dwarf &middot; Fence', 'Dustin', false);
-hero('miri.jpg', 'Miri<br>Starling', 'Wood Elf &middot; Runner', 'Sable', true);
-hero('lambert.jpg', 'Lambert<br>Georgroch', 'Human &middot; Student', 'Riki', false);
-scene(2.6, `<div class="paper"></div><div class="trio">
-  ${['gundrik', 'miri', 'lambert'].map((n, i) => `<img src="img/${n}.jpg" style="--r0:0deg;--r1:${[-2, 1, -1][i]}deg;${A(['stamp', 0.08 + i * 0.14, 0.3, 'cubic-bezier(.3,1.4,.5,1)'])}">`).join('')}
-  </div><div class="center" style="top:640px"><div class="line big sc" style="${A(['rise', 0.5, 0.5])}">Three seats at the table.</div></div>`, 'hit');
+// 2. Three seats (no characters are shown: Dustin, 2026-12-27)
+scene(2.8, `<div class="paper"></div><div class="trio">
+  ${['I', 'II', 'III'].map((n, i) => `<div class="seat" style="--r0:0deg;--r1:${[-2, 1, -1][i]}deg;${A(['stamp', 0.08 + i * 0.14, 0.3, 'cubic-bezier(.3,1.4,.5,1)'])}">${n}</div>`).join('')}
+  </div><div class="center" style="top:560px"><div class="line big sc" style="${A(['rise', 0.5, 0.5])}">Three seats at the table.</div></div>`, 'hit');
 
 // 3. The pitch
 scene(4.2, `<div class="center">
   <div class="line big" style="${A(['fadeIn', 0.3, 0.7])}">No one behind the screen.</div>
-  <div class="line big frak red" style="font-size:112px;white-space:nowrap;${A(['slamIn', 1.9, 0.3])}">The Dungeon Master is a machine.</div>
+  <div class="line big frak red" style="font-size:84px;white-space:nowrap;${A(['slamIn', 1.9, 0.3])}">The Dungeon Master is a machine.</div>
 </div>`, 'low');
 cues.push({ t: cur - 4.2 + 1.9, k: 'big' });
 
@@ -151,14 +132,14 @@ scene(4.4, `${pan('dwarfhold.jpg', [150, 260, 1700], [330, 520, 1380], 4.4)}<div
 (function () {
   const s = cur;
   scene(4.6, `<div class="paper"></div><div class="dice">
-    <div class="who" style="${A(['fadeIn', 0.15, 0.4])}">Gundrik &middot; Melee (Basic)</div>
+    <div class="who" style="${A(['fadeIn', 0.15, 0.4])}">Melee (Basic)</div>
     <div class="row">
       <div class="col" style="${A(['fadeIn', 0.15, 0.4])}"><div class="num" style="color:var(--ember)">47</div><div class="lab">or less to hit</div></div>
       <div class="vs" style="${A(['fadeIn', 0.3, 0.4])}">against</div>
       <div class="col" style="${A(['fadeIn', 0.45, 0.2])}"><div class="num" id="roll">00</div><div class="lab">rolled</div></div>
     </div></div>
     <div class="stampbox" style="${A(['boxStamp', 2.55, 0.22, 'cubic-bezier(.3,1.5,.5,1)'])}">Failed<small>&minus;4 SL</small></div>
-    <div class="tag" style="left:0;right:0;text-align:center;bottom:96px;font-size:80px;${A(['fadeIn', 3.0, 0.5])}">It rolls in the open.</div>`, 'tick');
+    <div class="tag" style="left:0;right:0;text-align:center;bottom:84px;font-size:76px;${A(['fadeIn', 3.0, 0.5])}">It rolls in the open.</div>`, 'tick');
   const land = 2.1;
   hooks.push((t) => {
     const el = document.getElementById('roll'); const lt = t - s;
@@ -171,12 +152,12 @@ scene(4.4, `${pan('dwarfhold.jpg', [150, 260, 1700], [330, 520, 1380], 4.4)}<div
 })();
 
 // 6. Rule Zero
-scene(4.4, `${pan('market.jpg', [40, 60, 1000], [120, 130, 860], 4.4)}<div class="dim"></div>
+scene(4.4, `${pan('stable.jpg', [0, 0, 990], [90, 50, 880], 4.4)}<div class="dim"></div>
   ${cap('It never plays your character.', 'Your words. Your choices. Your funeral.')}`, 'hit');
 
 // 7. Lethality
 scene(4.4, `<div class="center">
-  <div class="line frak red" style="font-size:230px;margin:0;${A(['slamIn', 0.1, 0.28])}">It will kill you.</div>
+  <div class="line frak red" style="font-size:176px;white-space:nowrap;margin:0 0 30px;${A(['slamIn', 0.1, 0.28])}">It will kill you.</div>
   <div class="line it" style="font-size:84px;${A(['fadeIn', 2.2, 0.8])}">It will warn you first.</div>
 </div>`, 'big');
 
@@ -184,7 +165,7 @@ scene(4.4, `<div class="center">
 scene(1.7, `${pan('dungeons9.jpg', [60, 40, 1500], [520, 420, 1500], 1.7)}<div class="dim"></div>${tag('Dungeons, made on the spot')}`, 'hit');
 scene(1.5, `${pan('villages.jpg', [0, 20, 1600], [500, 120, 1600], 1.5)}<div class="dim"></div>${tag('Villages')}`, 'hit');
 scene(1.5, `${pan('tuskcamp.jpg', [60, 120, 900], [20, 60, 1000], 1.5)}<div class="dim"></div>${tag('Greenskin camps')}`, 'hit');
-scene(1.5, `${pan('cellar.jpg', [0, 80, 900], [100, 110, 900], 1.5)}<div class="dim"></div>${tag('Cellars with the lights out')}`, 'hit');
+scene(1.5, `${pan('cellar.jpg', [290, 235, 754], [330, 280, 714], 1.5)}<div class="dim"></div>${tag('Cellars with the lights out')}`, 'hit');
 scene(1.9, `${pan('ships.jpg', [0, 0, 2000], [200, 330, 2000], 1.9)}<div class="dim flat" style="background:linear-gradient(0deg,rgba(6,4,2,.9) 0%,rgba(6,4,2,0) 45%)"></div>${tag('Ships for the Sea of Claws')}`, 'hit');
 (function () {
   const words = ['Fear', 'Corruption', 'Disease', 'Mutation', 'Hunger'];
@@ -196,9 +177,10 @@ scene(1.9, `${pan('ships.jpg', [0, 0, 2000], [200, 330, 2000], 1.9)}<div class="
 scene(3.4, `<div class="paper"></div>
   <img class="prop" src="img/grudges.jpg" style="left:120px;top:130px;width:1080px;--r0:4deg;--r1:-2.5deg;${A(['propIn', 0.05, 0.5, 'cubic-bezier(.2,.8,.2,1)'], ['propDrift', 0.55, 2.9, 'linear', 'forwards'])}">
   <div class="cap" style="left:1290px;right:90px;bottom:330px;${A(['rise', 0.5, 0.6])}"><div class="rule"></div><h2 style="font-size:92px">A Book of Grudges for every dwarf.</h2></div>`, 'hit');
-scene(3.6, `<div class="paper"></div>
-  <img class="prop" src="img/wanted.jpg" style="right:210px;top:70px;width:630px;--r0:-5deg;--r1:3deg;${A(['propIn', 0.05, 0.5, 'cubic-bezier(.2,.8,.2,1)'], ['propDrift', 0.55, 3.1, 'linear', 'forwards'])}">
-  <div class="cap" style="left:120px;right:980px;bottom:360px;${A(['rise', 0.6, 0.6])}"><div class="rule"></div><h2 style="font-size:100px">One of you is already wanted.</h2></div>`, 'hit');
+scene(3.6, `<div class="center">
+  <div class="line big sc" style="${A(['slamIn', 0.1, 0.28])}">It forgets nothing.</div>
+  <div class="line it" style="${A(['fadeIn', 1.3, 0.7])}">Every name. Every debt. Every grudge.</div>
+</div>`, 'hit');
 
 // 9. The numbers
 (function () {
@@ -227,7 +209,7 @@ scene(9.0, `<div class="center" style="background:radial-gradient(ellipse at 50%
 // 11. The joke
 scene(5.4, `<div class="center">
   <div class="line" style="font-size:62px;${A(['fadeIn', 0.6, 0.6])}">Campaign sessions played so far: none.</div>
-  <div class="line it" style="font-size:62px;color:var(--ember);${A(['fadeIn', 2.6, 0.6])}">The dwarf has written that down.</div>
+  <div class="line it" style="font-size:62px;color:var(--ember);${A(['fadeIn', 2.6, 0.6])}">It has written that down.</div>
 </div>`);
 const TOTAL = cur;
 

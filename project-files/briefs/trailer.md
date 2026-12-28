@@ -20,6 +20,13 @@ the book. An mp4 Dustin sends them himself.
 6. 60 to 75 seconds.
 7. Last card: "MALUS. Three seats. Real rules. Open dice." then "Session one: soon."
 
+Later the same evening, after the first cut:
+
+8. No characters in the trailer ("dont include the characters in the trailer"): no portrait, name or player of the
+   three, no wanted poster, no map view with their tokens on it. Footage is filmed without them too.
+9. Clear letters ("the font is confusing", "it looks like it will fill you instead of it will kill you"): no
+   blackletter and no old-print type. Headlines are Cinzel capitals, sentences EB Garamond.
+
 Music (project chat, same evening): the Shadow of the Horned Rat intro theme, https://youtu.be/KT-GKRxNRk0.
 
 ## How it is made
@@ -40,8 +47,9 @@ Music (project chat, same evening): the Shadow of the Horned Rat intro theme, ht
 ## Out of scope
 
 - Anything from the tutorial's story or the campaign rehearsal's story (both are kept from Dustin and the players).
-- Official book and module art. The cut shows his own woodcuts, maps the kit made, his ship pictures, the Book of
-  Grudges and Miri's wanted poster.
+- Official book and module art. The cut shows maps the kit made, his ship pictures and the Book of Grudges (an
+  example dwarf's, not Gundrik's).
+- The three player characters (decision 8).
 - A public version. It would need other music and his word.
 - Any change to the game, the DM kit's rules or the world.
 
