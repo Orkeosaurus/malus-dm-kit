@@ -11,7 +11,7 @@ import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync,
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { madeAt, prove, stamp } from "./copy.mjs";
+import { COPY, madeAt, prove, stamp } from "./copy.mjs";
 
 // { state: "ready" | "done" | "refused" | "failed", lines: [...] }. `running` says whether Foundry is up.
 export function putBack({ world, copy, aside, running = false, go = false, now = Date.now(), copyTree = (a, b) => cpSync(a, b, { recursive: true }) }) {
@@ -43,9 +43,16 @@ export function putBack({ world, copy, aside, running = false, go = false, now =
     if (!after.ok || after.docs !== p.docs) throw new Error(after.ok ? `${after.docs} documents arrived, the copy holds ${p.docs}` : after.problems.join("; "));
   } catch (e) {
     // back to how it was: what arrived goes beside the set-aside database, the old one returns
-    if (existsSync(live)) renameSync(live, path.join(to, "data-that-did-not-arrive"));
-    if (had) renameSync(path.join(to, "data"), live);
-    copyFileSync(path.join(to, "world.json"), path.join(world, "world.json"));
+    try {
+      if (existsSync(live)) renameSync(live, path.join(to, "data-that-did-not-arrive"));
+      if (had) renameSync(path.join(to, "data"), live);
+      copyFileSync(path.join(to, "world.json"), path.join(world, "world.json"));
+    } catch (e2) {
+      lines.push(`it did not arrive whole (${e.message}), and the way back stopped too (${e2.code ?? e2.message}).`,
+        `DO NOT START FOUNDRY. Nothing is lost: the world's database as it was is ${path.join(to, "data")}, its world.json beside it.`,
+        `Close what holds ${world} open, then: node tools/world-copy/put-back.mjs "${to}" --go`);
+      return end("failed");
+    }
     lines.push(`it did not arrive whole (${e.message}); the live world is back as it was`);
     return end("failed");
   }
@@ -54,7 +61,7 @@ export function putBack({ world, copy, aside, running = false, go = false, now =
   return end("done");
 }
 
-function foundryUp(port = 30000) {
+function foundryUp(port) {
   return new Promise((resolve) => {
     const s = net.connect({ host: "127.0.0.1", port });
     const done = (v) => { s.destroy(); resolve(v); };
@@ -68,21 +75,22 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
   const c = JSON.parse(readFileSync(path.join(REPO, "dm-kit", "panel", "check-config.json"), "utf8"));
   const args = process.argv.slice(2), opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
-  const world = path.resolve(opt("--world") ?? path.join(c.foundry_data, "worlds", c.world));
+  const liveWorld = path.resolve(c.foundry_data, "worlds", c.world), world = path.resolve(opt("--world") ?? liveWorld);
   const aside = path.resolve(opt("--aside") ?? path.join(c.foundry_data, "..", "set-aside"));
   const which = args.find((a, i) => !a.startsWith("--") && !["--world", "--aside"].includes(args[i - 1]));
   const sets = [c.play_backups, c.backups];
   if (!which) {
     for (const dir of sets) {
-      const names = existsSync(dir) ? readdirSync(dir).filter((n) => /^malus-\d{4}-\d\d-\d\d_\d{6}$/.test(n)).sort().reverse() : [];
+      const names = existsSync(dir) ? readdirSync(dir).filter((n) => COPY.test(n)).sort().reverse() : [];
       console.log(`${dir}: ${names.length}`);
       for (const n of names.slice(0, 12)) console.log(`  ${n}  ${((Date.now() - madeAt(n)) / 3600000).toFixed(1)} h ago`);
     }
     console.log("name one to see what putting it back would do");
   } else {
     const copy = [which, ...sets.map((d) => path.join(d, which))].map((p) => path.resolve(p)).find((p) => existsSync(p)) ?? path.resolve(which);
-    // a throwaway world has no Foundry on it; the live one is asked
-    const running = opt("--world") ? false : await foundryUp();
+    // a throwaway world elsewhere has no Foundry on it; anything inside Foundry's own folder is asked
+    const inFoundry = !path.relative(path.resolve(c.foundry_data), world).startsWith("..");
+    const running = inFoundry || world === liveWorld ? await foundryUp(Number(new URL(c.foundry_url).port) || 80) : false;
     const r = putBack({ world, copy, aside, running, go: args.includes("--go") });
     for (const l of r.lines) console.log(l);
     console.log(r.state === "done" ? "PASS" : r.state === "ready" ? "READY" : r.state.toUpperCase());

@@ -8,7 +8,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const tool = (p) => import(pathToFileURL(path.resolve("tools", p)).href);
-const { playCopy, prove, proved, signature } = await tool("world-copy/copy.mjs");
+const { COPY, playCopy, prove, proved, signature } = await tool("world-copy/copy.mjs");
 const { openDb } = await tool("world-copy/leveldb.mjs");
 const { putBack } = await tool("world-copy/put-back.mjs");
 const { findGamePage, evaluate } = await tool("claude-login.mjs");
@@ -19,7 +19,7 @@ const say = (ok, what, more = "") => { if (!ok) fails++; console.log(`${ok ? "PA
 const holds = (r) => `${r.docs} documents in ${Object.keys(r.collections).length} databases`;
 
 // ---- 1. the copies ----
-const start = existsSync(c.backups) ? readdirSync(c.backups).filter((n) => /^malus-\d{4}-\d\d-\d\d_\d{6}$/.test(n)).sort().at(-1) : null;
+const start = existsSync(c.backups) ? readdirSync(c.backups).filter((n) => COPY.test(n)).sort().at(-1) : null;
 if (start) {
   const r = prove(path.join(c.backups, start));
   say(r.ok, `Start Malus's newest backup (${start}) opens`, r.ok ? holds(r) : r.problems.join("; "));
@@ -30,7 +30,7 @@ const made = playCopy({ world, backups: c.play_backups, force: true });
 say(made.state === "copied", "a copy of the running world is made and opens", `${made.words} (${(before / 1e6).toFixed(1)} MB read, ${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 const copy = made.name ? path.join(c.play_backups, made.name) : null;
 if (copy) {
-  say(path.parse(copy).root.toUpperCase() === "J:\\" && !/^[bc]:/i.test(copy), "it is on J:, not on the world's disk and not on C:", copy);
+  say(!/^c:/i.test(copy) && path.parse(copy).root.toLowerCase() !== path.parse(world).root.toLowerCase(), "it is not on the world's disk and not on C:", copy);
   const again = prove(copy), live = JSON.parse(readFileSync(path.join(copy, "copy.json"), "utf8"));
   say(again.ok && again.docs === live.docs, "opened a second time it holds the same", holds(again));
   for (const k of ["actors", "scenes", "users", "journal", "settings"]) say((again.collections[k] ?? 0) > 0, `it holds ${k}`, String(again.collections[k] ?? 0));
@@ -50,7 +50,7 @@ say(proved(c.play_backups).length >= 1, "the copies are listed", proved(c.play_b
 
 // ---- 2. putting one back, on a throwaway world ----
 if (copy) {
-  const root = path.join("J:\\Malus\\Temp", `put-back-test-${process.pid}`), fake = path.join(root, "worlds", c.world), aside = path.join(root, "set-aside");
+  const root = path.join(path.dirname(c.play_status), "..", "Temp", `put-back-test-${process.pid}`), fake = path.join(root, "worlds", c.world), aside = path.join(root, "set-aside");
   mkdirSync(fake, { recursive: true });
   cpSync(path.join(c.backups, start, "data"), path.join(fake, "data"), { recursive: true });       // "live": the older state
   cpSync(path.join(c.backups, start, "world.json"), path.join(fake, "world.json"));
@@ -61,7 +61,7 @@ if (copy) {
   const kept = existsSync(aside) ? readdirSync(aside) : [];
   say(kept.length === 1 && prove(path.join(aside, kept[0])).ok, "what was live is set aside whole and opens", kept.join(", "));
   say(prove(fake).docs === prove(copy).docs, "the throwaway world now holds the copy");
-  const stop = putBack({ world, copy, aside, running: true, go: true });
+  const stop = putBack({ world: fake, copy, aside, running: true, go: true });
   say(stop.state === "refused", "with Foundry running it refuses", stop.lines.at(-1));
   rmSync(root, { recursive: true, force: true });                                   // this test's own folder under Temp
 }

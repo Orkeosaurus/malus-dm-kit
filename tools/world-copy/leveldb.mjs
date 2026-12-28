@@ -97,8 +97,15 @@ export function readTable(file) {
   const data = readFileSync(file), name = path.basename(file);
   if (data.length < 48 || !data.subarray(data.length - 8).equals(MAGIC)) throw new Error(`${name}: not a whole LevelDB table`);
   const foot = data.subarray(data.length - 48);
-  let j = 0, ioff, isize;
-  [, j] = varint(foot, j); [, j] = varint(foot, j); [ioff, j] = varint(foot, j); [isize, j] = varint(foot, j);
+  let j = 0, moff, msize, ioff, isize;
+  [moff, j] = varint(foot, j); [msize, j] = varint(foot, j); [ioff, j] = varint(foot, j); [isize, j] = varint(foot, j);
+  // the table's side blocks (its list of them, and the key filter it names), by their checksums
+  for (const [, handle] of block(data, moff, msize, name)) {
+    const [foff, k] = varint(handle, 0), [fsize] = varint(handle, k);
+    if (foff + fsize + 5 > data.length || masked(crc32c(data.subarray(foff, foff + fsize + 1))) !== data.readUInt32LE(foff + fsize + 1)) {
+      throw new Error(`${name}: a side block at byte ${foff} fails its checksum`);
+    }
+  }
   const rows = [];
   for (const [, handle] of block(data, ioff, isize, name)) {
     const [boff, k] = varint(handle, 0), [bsize] = varint(handle, k);
@@ -110,30 +117,21 @@ export function readTable(file) {
   return rows;
 }
 
-// The records of a journal-format file (a .log, a MANIFEST), each checked. A record cut off at the very end is what a
-// copy of a file still being written looks like, and what LevelDB itself drops when it opens: `torn` says so. A bad
-// record with good ones after it is damage: that throws.
+// The records of a journal-format file (a .log, a MANIFEST), each checked. A last record that runs past the end of the
+// file is what a copy of a file still being written looks like, and what LevelDB itself drops when it opens: `torn`
+// says so. A record that is all there and fails its checksum is damage, wherever it stands: that throws.
 export function readRecords(file) {
   const data = readFileSync(file), name = path.basename(file), BLOCK = 32768, recs = [];
   let i = 0, part = null, torn = false;
-  const good = (at) => {                                    // a whole record with a right checksum starts here
-    if (at + 7 > data.length) return false;
-    const len = data.readUInt16LE(at + 4), kind = data[at + 6];
-    return kind >= 1 && kind <= 4 && at + 7 + len <= data.length
-      && masked(crc32c(data.subarray(at + 6, at + 7 + len))) === data.readUInt32LE(at);
-  };
   while (i < data.length) {
     const left = BLOCK - (i % BLOCK);
     if (left < 7) { i += left; continue; }
     if (i + 7 > data.length) { torn = true; break; }
     const len = data.readUInt16LE(i + 4), kind = data[i + 6];
     if (kind === 0 && len === 0) { i += left; continue; }                       // padding to the block's end
-    if (!good(i)) {
-      for (let at = (Math.floor(i / BLOCK) + 1) * BLOCK; at < data.length; at += BLOCK) {
-        if (good(at)) throw new Error(`${name}: a record at byte ${i} fails its checksum, with good records after it`);
-      }
-      torn = true;
-      break;
+    if (i + 7 + len > data.length) { torn = true; break; }
+    if (kind > 4 || len > left - 7 || masked(crc32c(data.subarray(i + 6, i + 7 + len))) !== data.readUInt32LE(i)) {
+      throw new Error(`${name}: the record at byte ${i} fails its checksum`);
     }
     const chunk = data.subarray(i + 7, i + 7 + len);
     i += 7 + len;

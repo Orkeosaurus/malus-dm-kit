@@ -56,7 +56,7 @@ Made by the build, from his rules:
    No package is needed on the PC, and Foundry's own files are not leaned on.
 9. **A copy taken while Foundry writes.** The files that name the rest are copied first, then the tables, the journal
    last; if LevelDB reorganised the database meanwhile, that folder is copied again. Tried in the cloud against a real
-   LevelDB being written and compacted as fast as it goes: 492 copies, every one opened (by this reader, and 213 of them
+   LevelDB being written and compacted as fast as it goes: 683 copies, every one opened (by this reader, and 404 of them
    by LevelDB itself with the same count); about one in five needed its second try.
 10. **Room.** A copy is not started when J: has less than three times the database's size plus 256 MB free; that is a
     red row, not a silent skip.
@@ -95,6 +95,21 @@ Changed: `dm-kit/panel/bridge.py`, `bridge_routes.py` (every answer goes through
 Panel tests, node tests (the code checker among them), `node --check` on each new script. The stress run of decision 9.
 Not proved in the cloud: anything on Windows (the scheduled start, NTFS file dates of an open file, a move of a folder
 Foundry had open), and the game's real windows against the new rule.
+
+## Review
+
+Two-axis code review before the push (2026-12-28). Fixed: a damaged journal line that was all there passed as "cut
+off" and its writes were dropped without a word (now only a line that runs past the file's end is cut off); a folder
+reorganised during all three tries could pass on what the last try left; a copy needed the journal its MANIFEST names
+"or a later one" (now that very one); a slow copy could be removed as a leftover by the next run; the put-back's way
+back could stop half-way without saying where the database was; `--world` pointed at the live world skipped the
+"Foundry closed" check; a new rename gets a few tries (virus scans); a table's side blocks are checksummed too; the red
+row could hide behind a yellow one, and now comes first; Check Malus names a copy job that has not run for an hour; a
+bridge page can no longer be opened in another site's frame; the refusal log stops at 1 MB.
+Left as they are: copies are named `malus-...` like Start Malus's own, whatever the world's id; a browser too old to say
+where a request came from (no `Sec-Fetch-Site`) can still send a GET it cannot read the answer to.
+For the PC step to show: that Foundry lets its open database files be read at all (Start Malus and World CLI copy them
+the same way, so it should).
 
 ## How to check it worked (the PC step)
 

@@ -59,6 +59,8 @@ class TheRule(unittest.TestCase):
         self.assertFalse(verdict("POST", "/sandbox-check-page", **nav)[0])
         self.assertFalse(verdict("GET", "/sandbox-check", **nav)[0])
         self.assertFalse(verdict("GET", "/sandbox-check-page", Sec_Fetch_Site="cross-site", Sec_Fetch_Mode="no-cors")[0])
+        self.assertFalse(verdict("GET", "/practice-page", Sec_Fetch_Site="cross-site", Sec_Fetch_Mode="navigate",
+                                 Sec_Fetch_Dest="iframe")[0], "not inside another site's frame")
 
     def test_a_name_that_only_points_at_this_pc_is_refused(self):
         # DNS rebinding: another site's name made to resolve to 127.0.0.1 passes the browser's same-origin rule

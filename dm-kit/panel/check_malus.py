@@ -165,7 +165,11 @@ def play_state(c, now=None):
     if not good:
         return "no copy made in play yet", None
     n = len(good)
-    return f"{n} cop{'y' if n == 1 else 'ies'} made in play, the newest {ago(now - made_at(good[-1]))}, each opened", None
+    words = f"{n} cop{'y' if n == 1 else 'ies'} made in play, the newest {ago(now - made_at(good[-1]))}, each opened"
+    ran = last.get("ran")
+    if isinstance(ran, (int, float)) and now - ran > 3600:      # it runs every 15 minutes while the PC is on
+        words += f" (the copy job last ran {ago(now - ran)})"
+    return words, None
 
 
 def check_backup(c, st):
@@ -180,6 +184,9 @@ def check_backup(c, st):
     if not newest:
         return result("backup", "World backup", "fail", "There is no backup of the world.", 'Double-click "Start Malus": it makes one each time.')
     name = os.path.basename(newest)
+    play, play_fix = play_state(c) if c.get("play_backups") else ("", None)
+    if play_fix:                      # red before any yellow below: the row stays red until a copy opens
+        return result("backup", "World backup", "fail", f"{play[0].upper()}{play[1:]}.", play_fix)
     if n == 0:
         return result("backup", "World backup", "fail", f"The newest backup ({name}) is empty.", 'Run "Start Malus" again.')
     if "had errors" in last:
@@ -187,10 +194,7 @@ def check_backup(c, st):
     if hours > c["backup_max_hours"]:
         return result("backup", "World backup", "warn", f"The newest backup is {hours:.0f} hours old ({name}).", 'Run "Start Malus" again before you play.')
     words, fix = offsite_state(c) if c.get("offsite") else ("", None)
-    play, play_fix = play_state(c) if c.get("play_backups") else ("", None)
     made = f"Made {ago(hours * 3600)}, {n} files ({name})" + "".join(f"; {w}" for w in (words, play) if w) + "."
-    if play_fix:
-        return result("backup", "World backup", "fail", made, play_fix)
     return result("backup", "World backup", "warn" if fix else "ok", made, fix or "")
 
 

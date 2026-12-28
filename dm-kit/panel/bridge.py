@@ -454,6 +454,11 @@ REFUSED_LOG = os.path.join(LOGDIR, "refused-origins.log")
 
 
 def origin_refused(msg):
+    try:
+        if os.path.getsize(REFUSED_LOG) > 1_000_000:      # a page that keeps asking does not fill the disk
+            return
+    except OSError:
+        pass
     _append(REFUSED_LOG, msg)
 
 

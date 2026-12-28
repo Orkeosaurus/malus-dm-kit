@@ -199,6 +199,21 @@ class Backup(unittest.TestCase):
             with open(c["play_status"], "w") as f:
                 json.dump({"state": "fail", "at": time.time(), "why": "x"}, f)
             self.assertEqual(cm.check_backup(c, {})["state"], "fail")
+            os.rename(new, os.path.join(c["backups"], "malus-2026-01-01_000000"))      # an old backup's yellow does not hide it
+            self.assertEqual(cm.check_backup(c, {})["state"], "fail")
+
+    def test_a_copy_job_that_stopped_is_named(self):
+        now = time.mktime((2026, 12, 28, 22, 0, 0, 0, 0, -1))
+        with tempfile.TemporaryDirectory() as d:
+            c = dict(C, play_backups=os.path.join(d, "play"), play_status=os.path.join(d, "s.json"))
+            os.makedirs(os.path.join(c["play_backups"], "malus-2026-12-28_210000"))
+            open(os.path.join(c["play_backups"], "malus-2026-12-28_210000", "copy.json"), "w").close()
+            with open(c["play_status"], "w") as f:
+                json.dump({"state": "copied", "at": now - 3600, "ran": now - 600}, f)
+            self.assertNotIn("last ran", cm.play_state(c, now)[0])
+            with open(c["play_status"], "w") as f:
+                json.dump({"state": "copied", "at": now - 3600, "ran": now - 3 * 3600}, f)
+            self.assertIn("(the copy job last ran 3.0 hours ago)", cm.play_state(c, now)[0])
 
     def test_words_after_the_date_do_not_make_an_old_backup_new(self):
         """The move to J: (2026-12-23) gave every old copy a new creation time."""

@@ -79,7 +79,13 @@ test("a journal cut off at its end is read up to the cut, as LevelDB does; damag
   appendFileSync(log, Buffer.alloc(32768 - first.length));       // LevelDB pads to a block; then a good record follows
   appendFileSync(log, first);
   flip(log, 20);
-  assert.throws(() => openDb(d), /fails its checksum, with good records after it/);
+  assert.throws(() => openDb(d), /the record at byte 0 fails its checksum/);
+  d = db(tmp());
+  flip(path.join(d, LOG), 10);                                   // a short journal, its first write damaged, all of it there
+  assert.throws(() => openDb(d), /fails its checksum/, "never read as merely cut off");
+  d = db(tmp());
+  flip(path.join(d, TABLE), -60);                                // in the table's side blocks, before its footer
+  assert.throws(() => openDb(d), /checksum|past|snappy/);
 });
 
 test("a document that is not JSON fails the proof", () => {
@@ -87,8 +93,7 @@ test("a document that is not JSON fails the proof", () => {
   db(path.join(d, "x"));
   // the journal's last write, its value's first byte changed, with the record's checksum left wrong: caught either way
   flip(path.join(d, "x", LOG), -3);
-  const r = (() => { try { return openDocuments(path.join(d, "x")); } catch (e) { return e.message; } })();
-  assert.ok(typeof r === "string" || r.torn, "never a clean pass");
+  assert.throws(() => openDocuments(path.join(d, "x")), /checksum/);
 });
 
 test("a copy holds the database and world.json, opens, and says what it holds", () => {
@@ -132,6 +137,17 @@ test("a database reorganised while it was copied is copied again", () => {
     }
   };
   assert.equal(copyWorld(w, path.join(root, "copy"), { copyFile }).tries, 2);
+});
+
+test("a database that is reorganised during every try never passes, though what the last try left opens", () => {
+  const { w, root } = world();
+  const copyFile = (a, b) => {
+    copyFileSync(a, b);
+    if (a.endsWith(LOG) && a.includes("scenes")) appendFileSync(path.join(path.dirname(a), readdirSync(path.dirname(a)).find((n) => n.startsWith("MANIFEST"))), Buffer.alloc(3));
+  };
+  const r = copyWorld(w, path.join(root, "copy"), { copyFile });
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.problems, ["scenes: the database was reorganised while it was copied"]);
 });
 
 test("a copy without the journal its MANIFEST counts on does not pass", () => {

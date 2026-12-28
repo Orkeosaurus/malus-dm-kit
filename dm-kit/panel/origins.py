@@ -51,7 +51,9 @@ class Rule:
         site = (headers.get("Sec-Fetch-Site") or "").lower()
         if site in ("", "same-origin", "none"):
             return True, None
+        # a link clicked or an address opened, never a frame inside another site's page
         opens_a_page = (method == "GET" and (headers.get("Sec-Fetch-Mode") or "").lower() == "navigate"
+                        and (headers.get("Sec-Fetch-Dest") or "document").lower() == "document"
                         and path.split("?", 1)[0] in PAGES)
         if opens_a_page:
             return True, None

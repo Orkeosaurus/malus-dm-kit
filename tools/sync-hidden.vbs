@@ -1,4 +1,4 @@
-' Runs sync-to-repo.ps1 -Auto, play-copy.mjs and weekly-copy.mjs with no window, so neither pops up during play.
+' Runs sync-to-repo.ps1 -Auto, play-copy.mjs and weekly-copy.mjs with no window, so none pops up during play.
 ' Started every 15 minutes by the Windows scheduled task "Malus repo sync".
 Set fso = CreateObject("Scripting.FileSystemObject")
 here = fso.GetParentFolderName(WScript.ScriptFullName)

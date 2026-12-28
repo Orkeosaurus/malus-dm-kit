@@ -35,12 +35,15 @@ if (args[0] === "--prove") {
   try { r = playCopy({ world, backups, force: args.includes("--now") }); }
   catch (e) { r = { state: "fail", why: e.message, words: `fail: ${e.message}` }; }
   console.log(r.words);
-  if (r.state !== "idle") {
-    try {
-      mkdirSync(path.dirname(c.play_status), { recursive: true });
-      writeFileSync(c.play_status, JSON.stringify({ state: r.state, at: Math.floor(Date.now() / 1000), name: r.name ?? null, docs: r.docs ?? null, why: r.why ?? null }));
-      appendFileSync(path.join(path.dirname(c.play_status), "play-copy.log"), `${new Date().toISOString()} ${r.words}\n`);
-    } catch (e) { console.log(`the state could not be written: ${e.message}`); }
-  }
+  // `ran` on every run, so Check Malus can tell a job that has stopped from a world that has not changed
+  const at = Math.floor(Date.now() / 1000);
+  try {
+    mkdirSync(path.dirname(c.play_status), { recursive: true });
+    let was = {};
+    try { was = JSON.parse(readFileSync(c.play_status, "utf8")); } catch { /* the first run */ }
+    writeFileSync(c.play_status, JSON.stringify(r.state === "idle" ? { ...was, ran: at }
+      : { state: r.state, at, ran: at, name: r.name ?? null, docs: r.docs ?? null, why: r.why ?? null }));
+    if (r.state !== "idle") appendFileSync(path.join(path.dirname(c.play_status), "play-copy.log"), `${new Date().toISOString()} ${r.words}\n`);
+  } catch (e) { console.log(`the state could not be written: ${e.message}`); }
   process.exitCode = r.state === "fail" ? 1 : 0;
 }

@@ -5,7 +5,8 @@
 // A copy is the world's database (data\, one LevelDB folder per kind of document) and world.json: what play changes.
 // Foundry is writing while it is copied, so a copy counts only once every database in it has been opened the way
 // LevelDB opens it and every document read back (leveldb.mjs). One that does not open is copied again, three tries in
-// all; a copy never gets its final name before it is proved. Generic: any Foundry world, nothing of one campaign.
+// all; a copy never gets its final name before it is proved. It knows nothing of one campaign; a copy's name is the one
+// Start Malus gives its own (malus-<date>_<time>), which Check Malus and the weekly copy read.
 import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, statfsSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -64,11 +65,12 @@ export function prune(names, keep = KEEP, days = KEEP_DAYS) {
 }
 
 // One database folder opened as LevelDB opens it, every document read. Besides what leveldb.mjs checks, a copy must
-// hold the journal its MANIFEST counts on: one taken while LevelDB moved the journal into a table could lack both.
+// hold the very journal its MANIFEST counts on: one taken while LevelDB moved that journal into a table would lack it,
+// and the table too.
 function proveDb(dir) {
   const m = readManifest(dir);
-  if (!readdirSync(dir).some((n) => /^\d+\.log$/.test(n) && parseInt(n, 10) >= m.log)) {
-    throw new Error(`the journal ${m.manifest} counts on (${String(m.log).padStart(6, "0")}.log or later) is not there`);
+  if (!readdirSync(dir).some((n) => /^\d+\.log$/.test(n) && parseInt(n, 10) === m.log)) {
+    throw new Error(`the journal ${m.manifest} counts on (${String(m.log).padStart(6, "0")}.log) is not there`);
   }
   return openDocuments(dir);
 }
@@ -119,6 +121,7 @@ export function copyWorld(world, dest, { tries = TRIES, copyFile = copyFileSync 
   mkdirSync(path.join(dest, "data"), { recursive: true });
   copyFile(path.join(world, "world.json"), path.join(dest, "world.json"));
   let most = 1;
+  const stuck = [];
   for (const e of readdirSync(path.join(world, "data"), { withFileTypes: true })) {
     const from = path.join(world, "data", e.name), to = path.join(dest, "data", e.name);
     if (!e.isDirectory()) { if (e.isFile() && !SKIP.has(e.name)) copyFile(from, to); continue; }
@@ -128,10 +131,29 @@ export function copyWorld(world, dest, { tries = TRIES, copyFile = copyFileSync 
         copyDb(from, to, copyFile);
         if (readdirSync(to).length) proveDb(to);
         break;
-      } catch { /* copied again; after the last try prove() below names what is wrong */ }
+      } catch (err) {                                       // copied again; the last try's reason is kept
+        if (t === tries) stuck.push(`${e.name}: ${err.message}`);
+      }
     }
   }
-  return { ...prove(dest), tries: most };
+  const r = prove(dest);
+  // a folder whose last try still failed never passes, even if what that try left happens to open
+  const problems = [...r.problems, ...stuck.filter((s) => !r.problems.some((p) => p.startsWith(`${s.split(":")[0]}:`)))];
+  return { ...r, ok: !problems.length, problems, tries: most };
+}
+
+// Windows can hold a new folder for a moment (a virus scan, the search index): a rename gets a few tries.
+function rename(from, to) {
+  for (let t = 1; ; t++) {
+    try { return renameSync(from, to); }
+    catch (e) { if (t === 5 || !["EPERM", "EBUSY", "EACCES"].includes(e.code)) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 400); }
+  }
+}
+// When anything was last written in a half-made copy: the newest date among it and its database folders.
+function touched(part) {
+  const dirs = [part, path.join(part, "data")];
+  if (existsSync(dirs[1])) for (const e of readdirSync(dirs[1], { withFileTypes: true })) if (e.isDirectory()) dirs.push(path.join(dirs[1], e.name));
+  return Math.max(...dirs.filter((d) => existsSync(d)).map((d) => statSync(d).mtimeMs));
 }
 
 const readJson = (f) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
@@ -151,7 +173,7 @@ export function playCopy({ world, backups, now = Date.now(), everyMin = EVERY_MI
   mkdirSync(backups, { recursive: true });
   const at = (n) => path.join(backups, n);
   for (const n of readdirSync(backups).filter((x) => x.endsWith(".part"))) {
-    if (now - statSync(at(n)).mtimeMs < 10 * 60000) return say({ state: "idle", why: "another copy is being made" });
+    if (now - touched(at(n)) < 10 * 60000) return say({ state: "idle", why: "another copy is being made" });
     rmSync(at(n), { recursive: true, force: true });                             // a run that was cut off
   }
   let sig;
@@ -169,12 +191,12 @@ export function playCopy({ world, backups, now = Date.now(), everyMin = EVERY_MI
   if (!r.ok) {
     // kept for a look, one at most, under a name nothing takes for a copy
     for (const n of readdirSync(backups).filter((x) => x.endsWith(".failed"))) rmSync(at(n), { recursive: true, force: true });
-    try { renameSync(part, at(`${name}.failed`)); } catch { rmSync(part, { recursive: true, force: true }); }
+    try { rename(part, at(`${name}.failed`)); } catch { rmSync(part, { recursive: true, force: true }); }
     return say({ state: "fail", name, why: `the copy would not open after ${r.tries} tries (${r.problems.slice(0, 3).join("; ")})`, problems: r.problems });
   }
   writeFileSync(path.join(part, "copy.json"), JSON.stringify({ ok: true, made: new Date(now).toISOString(), source: sig, docs: r.docs,
     collections: r.collections, torn: r.torn, tries: r.tries }, null, 1));
-  renameSync(part, at(name));
+  rename(part, at(name));
   const pruned = prune(proved(backups), keep, days);
   for (const n of pruned) rmSync(at(n), { recursive: true, force: true });
   return say({ state: "copied", name, docs: r.docs, collections: r.collections, torn: r.torn, tries: r.tries, pruned });
