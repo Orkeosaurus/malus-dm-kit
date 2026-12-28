@@ -289,6 +289,17 @@ test("mending: a pass gives back 1d10 + SL Wounds; a broken one is made whole fi
   assert.ok(f);
 });
 
+test("a test whose reason only sounds like work on a vehicle says nothing where there is none to mean (#161)", async () => {
+  reset();
+  // no vehicle is known in the sandbox here: "mending her cloak" is a cloak, and the DM is told nothing about vehicles
+  assert.equal(await V.mend({ who: "Gundrik", vehicle: "her cloak", ok: true, sl: 1, space: "tutorial" }), "");
+  // the campaign has a wagon and no boat: "pulling the grate loose" and "patching up Miri" are no river boat's
+  assert.equal(await V.mend({ who: "Gundrik", op: "pull", vehicle: "grate", ok: true, sl: 1 }), "");
+  assert.equal(await V.mend({ who: "Lambert", op: "patch", vehicle: "Miri", ok: true, sl: 1 }), "");
+  // where there is a vehicle, a name that finds none is still told: the DM may have misnamed it
+  assert.match(await V.mend({ who: "Gundrik", vehicle: "her cloak", ok: true, sl: 1 }), /No vehicle called "her cloak" was found to mend/);
+});
+
 test("in harness a horse stays a square wide, whatever the system writes from its sheet; out of it, it has the sheet's size", async () => {
   reset();
   const f = scene("Ford"); canvas.scene = f;
