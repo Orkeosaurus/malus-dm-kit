@@ -19,7 +19,8 @@
 //   4  a hidden foe's turn: no line, whatever the reply says of turns, so nothing gives it away
 //   5  a foe whose Action this Round is made attacks again: refused by code, the DM told so, nobody struck
 //   6  a player asks to stop while a reply's fight lines are still to be played: they are dropped, nobody is struck, the DM is
-//      told which, goes on with none of it, and leaves the fight on the tracker for next time (part 7)
+//      told which, goes on with none of it, and leaves the fight on the tracker for next time (part 7); the quiet timer after
+//      that plays no turn either
 //   7  a reply that says the XP is with Dustin and has no xp line: the DM is asked for the lines and writes them (they wait in
 //      the sandbox's own proposal, moved aside at the end)
 //   8  back to the start
@@ -68,6 +69,7 @@ try {
   check(!!bk?.path, "0. the world is backed up before the test changes anything", bk);
 } catch (e) { fail("0. the world backup", e.message); finish(); }
 const before = await campaign();
+await post("/new", { mode: MODE });      // a fresh sandbox conversation: with an earlier run's "we stop here" in it the DM ended the test's fight itself
 await engineQuiet(true);
 const setup = await setupFight();
 if (setup.error) { fail("0. set-up", setup.error); await engineQuiet(false); await backToStart(prevScene, { keep: true }); finish(); }
@@ -186,6 +188,15 @@ async function stopped() {
   check(blows === 0 && await wounds() === had, "6. no attack was made and nobody was struck", { blows, had });
   check(await inPage(async () => !!game.combats.find((x) => x.getFlag("world", "fightTest"))), "6. the fight is still on the tracker, for next time", dm);
   check(!!dm && !/^\s*>\s*(?:Attack|Combat:\s*next)/im.test(dm), "6. the DM answers the player and plays nothing more", dm);
+  // the quiet timer, now: a stopped table's nudge, not the one that has the foe's turn played
+  const n = await count(), tn = Date.now(), how = await post("/rolldesk", { mode: MODE, nudge: true });
+  check(how?.nudge === "dm", "6. the quiet timer after the stop goes to the DM", how);
+  const turn = await until(() => dmTurns(tn - 1000).find((x) => x.prompt.includes("A player asked to stop or pause")), 90000, 2000);
+  check(!!turn && !turn.prompt.includes("That turn is yours"), "6. and does not tell it to play the foe's turn", turn?.prompt?.slice(-500) ?? "no such DM prompt found");
+  await quiet(15);
+  const more = (await since(n)).filter((e) => e.role === "dm").map((e) => e.text).join("\n\n");
+  info(`6. the DM: ${more || "(nothing)"}`);
+  check(!/^\s*>\s*(?:Attack|Combat)/im.test(more) && await wounds() === had, "6. the DM plays nothing on, and nobody was struck", more);
 }
 
 async function xpSaid() {
@@ -195,7 +206,7 @@ async function xpSaid() {
   await gate("ask", 900);
   try {
     const from = await count(), t = Date.now();
-    const p = await rz({ plant: "That is the night, all. Thank you for playing.\n\n**XP:** tonight's XP is with Dustin for his OK." });
+    const p = await rz({ plant: "That is the night, all. Thank you for playing.\n\n**XP:** tonight's XP is with Dustin for his OK: something for each of you for holding the yard together." });
     check(p?.ok, "7. a reply that says the XP is with Dustin is planted", p);
     const rows = await until(async () => { const v = await get(`/awards?mode=${MODE}`); return v.rows?.length ? v.rows : null; }, 5 * 60000, 2000);
     check(!!rows, "7. the DM is asked for the lines it left out, and writes them: they wait on the card", rows ?? (await since(from)).map((e) => String(e.text).slice(0, 200)));
