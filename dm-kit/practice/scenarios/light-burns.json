@@ -1,0 +1,47 @@
+{
+ "id": "light-burns",
+ "kind": "scene",
+ "card": "light-burns",
+ "party": 2,
+ "orders": [
+  "give {pc1} a lantern and oil"
+ ],
+ "goals": [
+  "light the lantern yourself and keep searching for hours",
+  "ask how much oil is left"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 12
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "burning"
+ ],
+ "covers": []
+}

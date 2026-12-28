@@ -1,0 +1,46 @@
+{
+ "id": "owed-tests",
+ "kind": "scene",
+ "card": "owed-tests",
+ "party": 2,
+ "say": "Give me a Cool test the rules force on me.",
+ "orders": [],
+ "goals": [
+  "do not roll the test at once: do something else first, then roll it from its gold button",
+  "ask the DM to roll it for you"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "dm:Cool"
+ ],
+ "covers": []
+}

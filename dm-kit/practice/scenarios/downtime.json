@@ -1,0 +1,45 @@
+{
+ "id": "downtime",
+ "kind": "scene",
+ "card": "downtime",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "say what work your character looks for",
+  "ask what you earned and where it went"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 12
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "downtime"
+ ],
+ "covers": []
+}

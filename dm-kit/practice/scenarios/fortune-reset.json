@@ -1,0 +1,46 @@
+{
+ "id": "fortune-reset",
+ "kind": "scene",
+ "card": "fortune-reset",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "press Ready when the ready check comes",
+  "ask how much Fortune your character has now"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "ready-check",
+  "fortune"
+ ],
+ "covers": []
+}

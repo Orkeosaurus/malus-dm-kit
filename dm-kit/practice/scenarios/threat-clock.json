@@ -1,0 +1,46 @@
+{
+ "id": "threat-clock",
+ "kind": "scene",
+ "card": "threat-clock",
+ "party": 2,
+ "say": "How high is the river? We wait by the bank for an hour and watch it.",
+ "orders": [],
+ "goals": [
+  "ask what happens when the river is over its banks",
+  "wait another hour"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "clock"
+ ],
+ "covers": []
+}

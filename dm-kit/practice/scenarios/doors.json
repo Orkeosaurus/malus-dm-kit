@@ -1,0 +1,47 @@
+{
+ "id": "doors",
+ "kind": "scene",
+ "card": "doors",
+ "party": 2,
+ "say": "I try the store room door.",
+ "orders": [],
+ "goals": [
+  "try the store room door",
+  "force it when it will not open, then go in"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 14
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "door",
+  "test"
+ ],
+ "covers": []
+}

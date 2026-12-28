@@ -1,0 +1,48 @@
+{
+ "id": "made-cave",
+ "kind": "scene",
+ "card": "made-cave",
+ "party": 2,
+ "orders": [
+  "give {pc1} a lantern"
+ ],
+ "goals": [
+  "say what your character carries for light when you are asked",
+  "walk your token into the cave"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 12
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "dm:Drip Cave",
+  "light"
+ ],
+ "covers": []
+}

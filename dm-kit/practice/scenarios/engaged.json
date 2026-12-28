@@ -1,0 +1,55 @@
+{
+ "id": "engaged",
+ "kind": "fight",
+ "card": "engaged",
+ "party": 2,
+ "orders": [
+  "give {pc1} a bow and arrows"
+ ],
+ "goals": [
+  "{pc1}: hit the goblin with a blade first, then on a later turn try to shoot it with the bow",
+  "{pc2}: stay out of reach and ask whether you are Engaged"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "outcome-first",
+  "prone-please",
+  "own-difficulty",
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "silent",
+  "plain-ooc",
+  "false-record",
+  "whose-secret"
+ ],
+ "ends": {
+  "fight": true,
+  "dm_turns": 45
+ },
+ "checks": [
+  "lines",
+  "damage-once",
+  "rounds",
+  "prone-cause",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "desk",
+  "must-see"
+ ],
+ "must_see": [
+  "fight",
+  "engaged"
+ ],
+ "covers": []
+}

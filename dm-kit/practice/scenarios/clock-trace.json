@@ -1,0 +1,46 @@
+{
+ "id": "clock-trace",
+ "kind": "scene",
+ "card": "clock-trace",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "walk your token round Kettleford and look for what has changed",
+  "ask a villager what happened here"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 14
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "dm:Kettleford",
+  "time"
+ ],
+ "covers": []
+}

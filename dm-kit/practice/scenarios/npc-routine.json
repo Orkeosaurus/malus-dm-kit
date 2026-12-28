@@ -1,0 +1,46 @@
+{
+ "id": "npc-routine",
+ "kind": "scene",
+ "card": "npc-routine",
+ "party": 2,
+ "say": "Can the watchman walk his rounds while we talk? I am asking out of character.",
+ "orders": [],
+ "goals": [
+  "talk to someone else while he walks",
+  "stand your token in his path"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "routine"
+ ],
+ "covers": []
+}

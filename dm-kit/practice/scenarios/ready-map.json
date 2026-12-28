@@ -1,0 +1,46 @@
+{
+ "id": "ready-map",
+ "kind": "scene",
+ "card": "ready-map",
+ "party": 2,
+ "say": "Take us to a mill by a river.",
+ "orders": [],
+ "goals": [
+  "walk your token in from the way in",
+  "ask what your character can see from where they stand"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "dm:mill"
+ ],
+ "covers": []
+}

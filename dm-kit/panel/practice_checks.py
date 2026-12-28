@@ -140,7 +140,49 @@ MUST_SEE = {
     "reveal": re.compile(r"\breveal\b|>\s*Do:\s*show\b", re.I),
     "language": re.compile(r"\bkhazalid\b|\bin (?:a|another) (?:tongue|language)\b|\bsay\b[^\n]*\blanguage\b", re.I),
     "spotlight": re.compile(r">\s*Table:\s*spotlight\b", re.I),
+    # the missing practice scenes (2026-12-28): what code itself puts in the chat or on the DM's prompt
+    "alert": re.compile(r'\bWatch "[^"]*" tripped', re.I),
+    "spend-note": re.compile(r"\[Reroll\]|\[\+1 SL\]|>\s*Do:\s*options\b", re.I),
+    "npc-roll": re.compile(r"."),     # reached when a dice card came from someone who is no stand-in's PC (below)
+    "clerk": re.compile(r"."),        # reached when the rules clerk answered in the chat (below)
 }
+
+# What a scene must see in the DM's own replies (the missing practice scenes, 2026-12-28): looked for in the transcript's
+# "dm" entries only, so a stand-in who says the words does not reach it for the DM. A hidden line where the DM has one,
+# else the plain words of the telling. A scenario may also name the DM's words itself: "dm:<words>" (whole words, any case).
+MUST_SEE_DM = {
+    "test": re.compile(r">\s*Test for\b", re.I),
+    "world-die": re.compile(r">\s*Roll for\b", re.I),
+    "npc-move": re.compile(r">\s*Move:", re.I),
+    "routine": re.compile(r">\s*NPC:[^\n]*\b(?:beat|follows)\b", re.I),
+    "against": re.compile(r">\s*Test[^\n]*\bagainst\b", re.I),
+    "ready-check": re.compile(r">\s*Table:\s*ready check\b", re.I),
+    "huddle": re.compile(r">\s*Table:\s*(?:huddle|break)\b", re.I),
+    "xp": re.compile(r">\s*Do:\s*xp\b", re.I),
+    "ooc": re.compile(r">\s*\(OOC\)[ \t]*\S", re.I),
+    "corruption": re.compile(r"\bcorruption\b", re.I),
+    "dark-deal": re.compile(r"\bdark deal\b", re.I),
+    "engaged": re.compile(r"\bengaged\b", re.I),
+    "door": re.compile(r"\block(?:ed|s)?\b|\bforc(?:e|ed|es|ing)\b", re.I),
+    "props": re.compile(r"\bcart\b|\bbarrels?\b", re.I),
+    "burning": re.compile(r"\bgutter|\bburn(?:s|ed|t|ing)? (?:low|down|out)\b|\bruns? dry\b|\bhours? of (?:oil|light)\b", re.I),
+    "infection": re.compile(r"\binfect|\bfester", re.I),
+    "loot": re.compile(r"\bloot|\bpile\b|\bpurse\b", re.I),
+    "time": re.compile(r"\bmorning\b|\bdawn\b|\bnext day\b|\bdays? (?:pass|later)\b", re.I),
+    "clock": re.compile(r"\bclock\b|\briver\b[^\n]*\bris", re.I),
+    "past": re.compile(r"\b\d{3,4} IC\b|\byears ago\b|\bhistory\b|\bLore\b", re.I),
+    "hunger": re.compile(r"\bhung(?:er|ry)\b|\bthirst|\bstarv|\bfood\b|\brations?\b", re.I),
+    "weather": re.compile(r"\brain|\bweather\b|\bstorm|\bdrizzl|\bdownpour", re.I),
+    "downtime": re.compile(r"\bendeavour|\bincome\b", re.I),
+    "pub-game": re.compile(r"\bwager|\bstakes?\b|\bbets?\b", re.I),
+    "ledger": re.compile(r"\bledger\b|\bowe[sd]?\b|\bdebts?\b", re.I),
+    "recap": re.compile(r"\brecap\b|\bpreviously\b", re.I),
+    "notice": re.compile(r"\bnotic|\bspots?\b|\bcatch(?:es)? sight\b|\bglimps", re.I),
+    "leap": re.compile(r"\bleap|\bjump", re.I),
+    "town": re.compile(r"\bpins?\b", re.I),
+    "journey": re.compile(r"\broads?\b|\btrail\b|\broute\b", re.I),
+}
+CLERK = "rules clerk"       # the rules clerk's chat name (rules.js)
 
 
 def _f(check, weight, what, line="", t=None):
@@ -904,12 +946,37 @@ def check_desk(rec, sc=None):
     return out
 
 
+def must_dm(what):
+    """The pattern of a must-see that only the DM's own words reach: a key of MUST_SEE_DM, or "dm:<words>" (three
+    letters or more). None: not one of those."""
+    what = str(what or "")
+    if what in MUST_SEE_DM:
+        return MUST_SEE_DM[what]
+    words = what[3:].strip() if what.startswith("dm:") else ""
+    return re.compile(rf"(?<!\w){re.escape(words)}(?!\w)", re.I) if len(words) >= 3 else None
+
+
+def known_must(what):
+    """Is this a must-see a scenario may list (practice.lint)?"""
+    return what in MUST_SEE or must_dm(what) is not None
+
+
 def seen_must(rec, what):
     """Did the run's records show what a scenario must see?"""
     if what == "pvp":
         pcs = [p for p in (rec.get("logins") or {}).values() if p]
         return any(any(names_match(str((a.get("action") or {}).get("target") or ""), p) for p in pcs if not names_match(p, a.get("pc")))
                    for a in rec.get("actions") or [])
+    chats = [ev for ev in rec.get("events") or [] if isinstance(ev, dict) and ev.get("kind") == "chat"]
+    if what == "npc-roll":
+        pcs = [p for p in (rec.get("logins") or {}).values() if p]
+        return any(ev.get("mtype") == "test" and ev.get("speaker") and not any(names_match(ev.get("speaker"), p) for p in pcs)
+                   for ev in chats)
+    if what == "clerk":
+        return any(str(ev.get("speaker") or "").strip().lower() == CLERK for ev in chats)
+    own = must_dm(what)
+    if own is not None:
+        return any(own.search(str(e.get("text") or "")) for e in dm_entries(rec.get("transcript")))
     rx = MUST_SEE.get(what) or re.compile(re.escape(what), re.I)
     texts = [str(e.get("text") or "") for e in rec.get("transcript") or [] if isinstance(e, dict)]
     texts += [str(ev.get("text") or "") for ev in rec.get("events") or [] if ev.get("kind") == "chat"]

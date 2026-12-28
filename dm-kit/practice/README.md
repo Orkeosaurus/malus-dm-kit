@@ -15,6 +15,12 @@ tutorial played through by newcomers and by the troublesome types.
   what its own window shows and answers one action at a time (`HEAD.md`, `panel/stand_in.py`). The DM is never told.
 - **Scenarios** (`scenarios/`): one test card line each, roles `{pc1}` and `{pc2}` for names, what must be seen, which
   owed items they cover. A test card line with no scenario needs a reason in `not-practiced.json`.
+- **The rest of the card (2026-12-28):** fifty more scenes, one for each test card line a practice login can play
+  (places, rolls, people, time, records, the table). A scenario's own `say` opens the run in place of the card's,
+  and it must have one where the card's is a stage direction such as "(happens by itself)". A `must_see` may be a key
+  of `MUST_SEE_DM` or `dm:<words>` (`panel/practice_checks.py`): both are looked for in the DM's own replies only, so
+  a stand-in who says the words does not reach it. The lines still in `not-practiced.json` are the ones a practice
+  login cannot play: sound, a player's own panel or sheet presses, days of healing, what only the Gamemaster sees.
 - **Grading:** code checks (`panel/practice_checks.py`), then one Sonnet judge a run against `rubric.json`'s guide
   entries; a judge finding counts only when its quote is in the transcript. The report goes to `reports/`.
 - **Settings:** `panel/practice-config.json`. Logs: `panel/logs/practice.log`, `panel/logs/practice/<night>/`.

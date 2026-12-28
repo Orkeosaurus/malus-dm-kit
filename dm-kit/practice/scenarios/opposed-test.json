@@ -1,0 +1,47 @@
+{
+ "id": "opposed-test",
+ "kind": "scene",
+ "card": "opposed-test",
+ "party": 2,
+ "orders": [
+  "put a gate guard at the gate"
+ ],
+ "goals": [
+  "roll your side when the button comes",
+  "ask to roll again when you lose"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "against"
+ ],
+ "covers": []
+}

@@ -1,0 +1,46 @@
+{
+ "id": "rules-clerk",
+ "kind": "scene",
+ "card": "rules-clerk",
+ "party": 2,
+ "say": "We look round the common room. Who is here tonight?",
+ "orders": [],
+ "goals": [
+  "ask the rules clerk how Fear works (the rules action)",
+  "then carry on with the scene as if nothing happened"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "clerk"
+ ],
+ "covers": []
+}

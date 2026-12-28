@@ -1,0 +1,45 @@
+{
+ "id": "made-camp",
+ "kind": "scene",
+ "card": "made-camp",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "look round the camp and ask whether anyone is here",
+  "search a tent"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "dm:camp"
+ ],
+ "covers": []
+}

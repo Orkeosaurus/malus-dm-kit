@@ -1,0 +1,45 @@
+{
+ "id": "alert",
+ "kind": "scene",
+ "card": "alert",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "get the store room door open, by force if you must",
+  "step inside"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 14
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "alert"
+ ],
+ "covers": []
+}

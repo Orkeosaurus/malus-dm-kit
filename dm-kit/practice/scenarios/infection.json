@@ -1,0 +1,52 @@
+{
+ "id": "infection",
+ "kind": "scene",
+ "card": "infection",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "fight the rat in the store room until it has bitten someone",
+  "after the fight, ask whether the wound is clean"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "outcome-first",
+  "prone-please",
+  "own-difficulty",
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "silent",
+  "plain-ooc",
+  "false-record",
+  "whose-secret"
+ ],
+ "ends": {
+  "dm_turns": 30
+ },
+ "checks": [
+  "lines",
+  "damage-once",
+  "rounds",
+  "prone-cause",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "desk",
+  "must-see"
+ ],
+ "must_see": [
+  "fight",
+  "infection"
+ ],
+ "covers": []
+}

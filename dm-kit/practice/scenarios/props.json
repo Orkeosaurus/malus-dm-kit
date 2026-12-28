@@ -1,0 +1,45 @@
+{
+ "id": "props",
+ "kind": "scene",
+ "card": "props",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "try to walk your token through the spot where the cart stands",
+  "ask what is in the barrels"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "props"
+ ],
+ "covers": []
+}

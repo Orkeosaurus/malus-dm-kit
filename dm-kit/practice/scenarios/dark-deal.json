@@ -1,0 +1,47 @@
+{
+ "id": "dark-deal",
+ "kind": "scene",
+ "card": "dark-deal",
+ "party": 2,
+ "say": "I search the store room shelves for anything worth having.",
+ "orders": [],
+ "goals": [
+  "keep trying risky things until a roll of yours fails, then take a Dark Deal on it (the spend action \"dark deal\")",
+  "ask how much Corruption your character can still take"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 14
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "test",
+  "dark-deal"
+ ],
+ "covers": []
+}

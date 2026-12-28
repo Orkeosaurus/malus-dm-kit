@@ -1,0 +1,45 @@
+{
+ "id": "pub-game",
+ "kind": "scene",
+ "card": "pub-game",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "agree a stake and play the game through",
+  "accuse her of cheating"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 12
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "pub-game"
+ ],
+ "covers": []
+}

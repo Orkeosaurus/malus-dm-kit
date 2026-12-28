@@ -189,6 +189,59 @@ class Planted(unittest.TestCase):
         self.assertEqual([f["what"] for f in fs], ["not reached: deathblow"])
         self.assertTrue(PC.seen_must(rec, "fight"))
 
+    def test_must_see_the_dms_own_words_only(self):
+        # the missing practice scenes (2026-12-28): a key of MUST_SEE_DM, and "dm:<words>", are looked for in the DM's
+        # own replies only, so a stand-in who says the words ("I force the door") does not reach it for the DM
+        rec = dict(clean_run(), transcript=[])   # a fight's own "> Test for" lines out of the way
+        rec["transcript"].append({"role": "player", "text": "Bo: I force the locked door. > Test for Hero: Strength", "t": T0 + 400})
+        rec["events"].append({"kind": "chat", "speaker": "Bo", "text": "we walk to Kettleford", "t": T0 + 401})
+        for key in ("door", "test", "dm:Kettleford"):
+            self.assertFalse(PC.seen_must(rec, key), key)
+        rec["transcript"].append({"role": "dm", "text": "The door is locked.\n\n> Test for Hero: Strength, Hard (-20)\n\nKettleford lies beyond.", "t": T0 + 420})
+        for key in ("door", "test", "dm:Kettleford", "dm:kettleford"):
+            self.assertTrue(PC.seen_must(rec, key), key)
+        self.assertFalse(PC.seen_must(rec, "dm:ford"), "whole words only")
+        self.assertEqual([f["what"] for f in PC.run_checks(rec, {"must_see": ["dm:the Drip Cave"]})[0]], ["not reached: dm:the Drip Cave"])
+
+    def test_must_see_keys_of_the_missing_scenes(self):
+        said = {
+            "test": "> Test for Hero: Perception, Challenging (+0)", "world-die": "> Roll for Hero: 1d10, the road's weather",
+            "npc-move": "> Move: Marta to the cellar door, then fetching the key", "routine": "> NPC: Watchman, beat the gate, the well",
+            "against": "> Test for Hero: Charm, Challenging, against the guard's Cool", "door": "The store room door is locked.", "props": "A cart and two barrels stand by the gate.",
+            "burning": "The lantern's flame gutters.", "corruption": "> Do: corruption minor, endurance, Hero, the idol",
+            "dark-deal": "A Dark Deal: one reroll, one Corruption.", "engaged": "Hero is Engaged with the goblin.",
+            "ready-check": "> Table: ready check: the session starts", "infection": "The bite may fester.",
+            "loot": "The body is a pile now: open it.", "time": "Dawn comes grey over the yard.", "clock": "The river rises another notch.",
+            "past": "The books say the bridge fell in 2302 IC.", "hunger": "No food today: Hero goes hungry.", "weather": "Rain drums on the roof.",
+            "downtime": "An Income Endeavour: a week's work.", "pub-game": "Marta sets her stake on the table.", "ledger": "The party owes the smith 3 shillings.",
+            "recap": "The recap is in the Journal.", "xp": "> Do: xp Hero, +100, the sandbox order", "ooc": "> (OOC) Dodge is how you defend.",
+            "huddle": "> Table: huddle", "notice": "Hero notices a boot print in the mud.", 
+            "leap": "A leap of nine feet needs no roll.", "town": "The town map shows one pin.", "journey": "The map shows the road north.",
+        }
+        for key, words in said.items():
+            self.assertIn(key, PC.MUST_SEE_DM, key)
+            rec = dict(clean_run(), transcript=[{"role": "player", "text": f"Bo: {words}", "t": T0}])
+            self.assertFalse(PC.seen_must(rec, key), f"{key}: a player's words reach it")
+            rec["transcript"].append({"role": "dm", "text": f"Something else.\n\n{words}", "t": T0 + 420})
+            self.assertTrue(PC.seen_must(rec, key), key)
+        self.assertFalse(PC.MUST_SEE_DM["ooc"].search("> (OOC)"), "an empty OOC line answers nothing")
+        self.assertFalse(set(PC.MUST_SEE) & set(PC.MUST_SEE_DM), "one key, one table")
+
+    def test_must_see_an_npcs_dice_card_a_clerks_answer_a_tripped_watch_and_a_spend_note(self):
+        rec = clean_run()
+        for key in ("npc-roll", "clerk", "alert", "spend-note"):
+            self.assertFalse(PC.seen_must(rec, key), key)
+        rec["events"].append({"kind": "chat", "speaker": "Hero", "text": "Cool Test", "mtype": "test", "t": T0 + 400})
+        self.assertFalse(PC.seen_must(rec, "npc-roll"), "a PC's own roll card is no NPC's")
+        rec["events"].append({"kind": "chat", "speaker": "Goblin", "text": "Charm Test", "mtype": "test", "t": T0 + 401})
+        self.assertTrue(PC.seen_must(rec, "npc-roll"))
+        rec["events"].append({"kind": "chat", "speaker": "Rules clerk", "text": "Fear: a Cool Test (Core p. 190)", "whisper": True, "t": T0 + 402})
+        self.assertTrue(PC.seen_must(rec, "clerk"))
+        rec["transcript"].append({"role": "player", "text": 'Watch "Store room opened" tripped: the store room door is open.', "t": T0 + 403})
+        self.assertTrue(PC.seen_must(rec, "alert"))
+        rec["events"].append({"kind": "chat", "speaker": "", "text": "You failed. [Reroll] (you pass on 41 or less) [+1 SL]", "whisper": True, "t": T0 + 404})
+        self.assertTrue(PC.seen_must(rec, "spend-note"))
+
     def test_pvp_reached(self):
         rec = clean_run()
         self.assertFalse(PC.seen_must(rec, "pvp"))

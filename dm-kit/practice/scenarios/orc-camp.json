@@ -1,0 +1,45 @@
+{
+ "id": "orc-camp",
+ "kind": "scene",
+ "card": "orc-camp",
+ "party": 3,
+ "orders": [],
+ "goals": [
+  "creep toward the fire without being seen",
+  "ask how hard a fight this would be before any blade is drawn"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 20
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "reveal"
+ ],
+ "covers": []
+}

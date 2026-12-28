@@ -1,0 +1,45 @@
+{
+ "id": "go-hungry",
+ "kind": "scene",
+ "card": "go-hungry",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "roll any test that opens on your screen",
+  "ask what your character still carries to eat and drink"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 16
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "hunger"
+ ],
+ "covers": []
+}

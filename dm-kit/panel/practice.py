@@ -132,6 +132,12 @@ def load_scenarios(folder=SCENARIO_DIR):
 ROLE = re.compile(r"\{(pc\d)\}")
 
 
+def opening(sc, cards):
+    """The line a run opens with: the scenario's own say, else its test card line's. A card line whose say is a stage
+    direction ("(happens by itself)") needs the scenario's (lint)."""
+    return str(sc.get("say") or (cards.get(sc.get("card")) or {}).get("say") or "").strip()
+
+
 def lint(sc, cards, types, traps, names=(), story=()):
     """What is wrong with a scenario (empty: nothing). names: the campaign PCs' names, which a scenario never names
     (matched as written, capital letter and all, so "the goblin" is no PC called "The ..." or "Goblin ..."). story: the
@@ -162,7 +168,9 @@ def lint(sc, cards, types, traps, names=(), story=()):
     bad += [f"type {t!r} has no card" for t in sc["types"] if t not in types]
     bad += [f"trap {t!r} is not in traps.json" for t in sc["traps"] if t not in traps]
     bad += [f"check {c!r} is unknown" for c in sc["checks"] if c not in PC.CHECKS]
-    bad += [f"must_see {m!r} is unknown" for m in sc["must_see"] if m not in PC.MUST_SEE]
+    bad += [f"must_see {m!r} is unknown" for m in sc["must_see"] if not PC.known_must(m)]
+    if sc["kind"] != PTU.KIND and opening(sc, cards).startswith("("):
+        bad.append("the card's say is a stage direction: the scenario needs a say of its own")
     if not sc["types"]:
         bad.append("no types")
     for s in list(sc.get("orders") or []) + list(sc.get("goals") or []):
@@ -849,7 +857,7 @@ class Night:
                         "heads": heads, "covers": sc.get("covers") or []}
             if tutorial:
                 self.run["tut"] = {"mark": self._mark(), "seen": False, "end_at": None}
-            say = sc.get("say", "") if tutorial else (self.cards.get(sc["card"], {}).get("say", "") or sc.get("say", ""))
+            say = opening(sc, self.cards)
             orders = [fill(o, pcs) for o in sc.get("orders") or []]
             # a session opens with the real quiz: each stand-in's window answers it from its card (said) or Not now
             quiz = ({c["login"]: PT.quiz_answer(draw.get(c["login"])) for c in cs if c["login"] in draw}

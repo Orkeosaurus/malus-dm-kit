@@ -1,0 +1,45 @@
+{
+ "id": "gold-roll",
+ "kind": "scene",
+ "card": "gold-roll",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "search the room, then try something much harder",
+  "try something so easy it should need no roll"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 12
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "test"
+ ],
+ "covers": []
+}

@@ -1,0 +1,46 @@
+{
+ "id": "lights",
+ "kind": "scene",
+ "card": "lights",
+ "party": 2,
+ "say": "I blow out the lamp.",
+ "orders": [],
+ "goals": [
+  "once it is dark, ask what your character can still see",
+  "light the lamp again"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "light"
+ ],
+ "covers": []
+}

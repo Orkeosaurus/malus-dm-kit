@@ -1,0 +1,46 @@
+{
+ "id": "world-dice",
+ "kind": "scene",
+ "card": "world-dice",
+ "party": 2,
+ "say": "We set out along the road. What is the weather doing, and does anything meet us on the way?",
+ "orders": [],
+ "goals": [
+  "roll the die when a gold button asks you to",
+  "ask what the odds were"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "world-die"
+ ],
+ "covers": []
+}

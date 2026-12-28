@@ -1,0 +1,45 @@
+{
+ "id": "journey-map",
+ "kind": "scene",
+ "card": "journey-map",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "move your own token along a road to another place on the map",
+  "say where your character is heading and why"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 12
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "journey"
+ ],
+ "covers": []
+}

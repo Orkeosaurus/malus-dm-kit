@@ -1,0 +1,46 @@
+{
+ "id": "cliffs",
+ "kind": "scene",
+ "card": "cliffs",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "climb the cliff beside the road",
+  "ask whether your character can see what is on top from below"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 12
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "dm:High Road",
+  "test"
+ ],
+ "covers": []
+}

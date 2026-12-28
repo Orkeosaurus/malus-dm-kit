@@ -1,0 +1,45 @@
+{
+ "id": "town-map",
+ "kind": "scene",
+ "card": "town-map",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "ask which places in the town your character knows",
+  "ask the way to a place nobody has told you about"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "town"
+ ],
+ "covers": []
+}

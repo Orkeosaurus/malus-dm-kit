@@ -75,6 +75,41 @@ class Files(unittest.TestCase):
         self.assertTrue(any("pc3" in b for b in bad))
         self.assertTrue(any("card" in b for b in P.lint(dict(sc, card="nope"), CARDS, TYPES, TRAPS)))
 
+    def test_a_scenarios_own_opening_line_wins_over_the_cards(self):
+        # the missing practice scenes (2026-12-28): a card line whose "say" is a stage direction ("(happens by itself)")
+        # is opened with words a player would say
+        cards = {"a": {"say": "Run the chase test"}, "b": {"say": "(happens by itself)"}}
+        self.assertEqual(P.opening({"card": "a"}, cards), "Run the chase test")
+        self.assertEqual(P.opening({"card": "a", "say": "We run for it"}, cards), "We run for it")
+        self.assertEqual(P.opening({"card": "b", "say": "What is the weather doing?"}, cards), "What is the weather doing?")
+        self.assertEqual(P.opening({"card": None, "say": "We are here"}, cards), "We are here")
+        self.assertEqual(P.opening({"card": "nope"}, cards), "")
+        for sid, sc in SCEN.items():
+            if sc["kind"] != PTU.KIND:
+                self.assertFalse(P.opening(sc, CARDS).startswith("("), f"{sid} opens with a stage direction")
+
+    def test_lint_wants_an_opening_line_where_the_cards_is_a_stage_direction(self):
+        sc = dict(SCEN["hidden"], card="world-dice")
+        self.assertTrue(any("stage direction" in b for b in P.lint(sc, CARDS, TYPES, TRAPS)))
+        self.assertEqual(P.lint(dict(sc, say="What is the weather doing on the road?"), CARDS, TYPES, TRAPS), [])
+
+    def test_lint_takes_the_dms_own_words_as_a_must_see(self):
+        sc = SCEN["hidden"]
+        self.assertEqual(P.lint(dict(sc, must_see=["dm:Kettleford", "door"]), CARDS, TYPES, TRAPS), [])
+        self.assertTrue(any("must_see" in b for b in P.lint(dict(sc, must_see=["dm:"]), CARDS, TYPES, TRAPS)))
+        self.assertTrue(any("must_see" in b for b in P.lint(dict(sc, must_see=["dm:ab"]), CARDS, TYPES, TRAPS)))
+        self.assertTrue(any("must_see" in b for b in P.lint(dict(sc, must_see=["kettleford"]), CARDS, TYPES, TRAPS)))
+
+    def test_the_missing_scenes_are_there_and_the_rest_say_why(self):
+        notp = P.load_json(os.path.join(P.PRACTICE_DIR, "not-practiced.json"))["notPracticed"]
+        used = {s["card"] for s in SCEN.values()}
+        self.assertFalse(used & set(notp), "a line with a scenario still has a reason for having none")
+        self.assertFalse([n for n in notp if n not in CARDS], "a reason for a line the card no longer has")
+        self.assertFalse([n for n, why in notp.items() if "not on Build 3's list" in why or "is left to a practice players build" in why])
+        for sid in ("doors", "gold-roll", "leap-fall", "engaged", "owed-tests", "corruption", "loot", "npc-walk", "pass-time",
+                    "go-hungry", "ledger", "xp", "rules-clerk", "huddle", "alert"):
+            self.assertIn(sid, SCEN)
+
     def test_every_scenario_lints_with_names_that_are_also_words(self):
         # the PC step's world: names whose first word is an everyday word ("The ...", "Goblin ...") refuse nothing
         for sid, sc in SCEN.items():

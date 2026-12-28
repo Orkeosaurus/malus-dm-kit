@@ -1,0 +1,46 @@
+{
+ "id": "recap",
+ "kind": "scene",
+ "card": "recap",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "press Ready when the ready check comes",
+  "ask what the recap left out"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "recap",
+  "ready-check"
+ ],
+ "covers": []
+}

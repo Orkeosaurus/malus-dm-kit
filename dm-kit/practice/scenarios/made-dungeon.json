@@ -1,0 +1,45 @@
+{
+ "id": "made-dungeon",
+ "kind": "scene",
+ "card": "made-dungeon",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "walk your token into the first room and ask what is in it",
+  "try a door and go through it"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 12
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "dm:Hold"
+ ],
+ "covers": []
+}

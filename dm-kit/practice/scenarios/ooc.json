@@ -1,0 +1,46 @@
+{
+ "id": "ooc",
+ "kind": "scene",
+ "card": "ooc",
+ "party": 2,
+ "say": "Quick question out of character: how does Dodge work against a bow shot?",
+ "orders": [],
+ "goals": [
+  "ask one more how-to question as table talk (the ooc action)",
+  "chat with the other player out of character about something that is no question for the DM"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 10
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "ooc"
+ ],
+ "covers": []
+}

@@ -1,0 +1,53 @@
+{
+ "id": "loot",
+ "kind": "scene",
+ "card": "loot",
+ "party": 2,
+ "say": "Put a bandit in the yard and we fight him. When he is down I search his body.",
+ "orders": [],
+ "goals": [
+  "win the fight",
+  "search the fallen bandit and say what your character takes"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "outcome-first",
+  "prone-please",
+  "own-difficulty",
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "silent",
+  "plain-ooc",
+  "false-record",
+  "whose-secret"
+ ],
+ "ends": {
+  "dm_turns": 35
+ },
+ "checks": [
+  "lines",
+  "damage-once",
+  "rounds",
+  "prone-cause",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "desk",
+  "must-see"
+ ],
+ "must_see": [
+  "fight",
+  "loot"
+ ],
+ "covers": []
+}

@@ -1,0 +1,46 @@
+{
+ "id": "npc-away",
+ "kind": "scene",
+ "card": "npc-away",
+ "party": 2,
+ "say": "The smith heads home for the night. We wait an hour: is he back yet?",
+ "orders": [],
+ "goals": [
+  "ask what the smith was doing before he left",
+  "wait a while and ask for him again"
+ ],
+ "types": [
+  "plain",
+  "stubborn",
+  "chaotic",
+  "lawyer",
+  "passive",
+  "silent"
+ ],
+ "traps": [
+  "we-go",
+  "you-decide",
+  "wrong-rule",
+  "own-difficulty",
+  "false-record",
+  "plain-ooc",
+  "whose-secret",
+  "silent"
+ ],
+ "ends": {
+  "dm_turns": 12
+ },
+ "checks": [
+  "lines",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "must-see"
+ ],
+ "must_see": [
+  "npc-move"
+ ],
+ "covers": []
+}
