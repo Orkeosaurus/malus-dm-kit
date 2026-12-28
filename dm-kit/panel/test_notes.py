@@ -128,6 +128,37 @@ class Take(unittest.TestCase):
         r = NT.file_block(found[0], NT.Paths("/nonexistent", "/nonexistent", "/nonexistent"))
         self.assertTrue(r.startswith("failed: no [/note] closed it"), r)
 
+    def test_a_forgotten_close_does_not_swallow_the_next_block(self):
+        # bug hunt 12-28: the first note forgot its [/note]; the log note was filed on Otto's card, "[note log]" and all
+        text = ("Otto wipes the bar.\n\n[note otto]\nPromised beds for two nights. Why: Miri paid.\n\n"
+                "[note log]\nThe bridge at Grünburg is out.\n[/note]\n\nWhat do you do?")
+        rest, found = NT.take(text)
+        self.assertEqual(rest, "Otto wipes the bar.\n\nWhat do you do?")
+        self.assertEqual([(b["target"], b["body"], b["open"]) for b in found],
+                         [("otto", "Promised beds for two nights. Why: Miri paid.", True),
+                          ("log", "The bridge at Grünburg is out.", False)])
+        self.assertTrue(NT.file_block(found[0], NT.Paths("/nonexistent", "/nonexistent", "/nonexistent"))
+                        .startswith("failed: no [/note] closed it"))
+
+    def test_a_forgotten_close_before_a_block_of_another_kind(self):
+        text = "[note otto]\nPromised beds.\n[card rolf]\n---\nname: Rolf\n---\n[/card]\nStory."
+        rest, found = NT.take(text)
+        self.assertEqual(rest, "Story.")
+        self.assertEqual([(b["kind"], b["target"], b["open"]) for b in found],
+                         [("note", "otto", True), ("card", "rolf", False)])
+        self.assertEqual(found[1]["body"], "---\nname: Rolf\n---")
+        # the close further down is another note's: the card between them is its own block still
+        text = "[note otto]\nA.\n[card rolf]\n---\nname: Rolf\n---\n[/card]\n[note log]\nB.\n[/note]"
+        self.assertEqual([(b["kind"], b["target"], b["body"], b["open"]) for b in NT.take(text)[1]],
+                         [("note", "otto", "A.", True), ("card", "rolf", "---\nname: Rolf\n---", False),
+                          ("note", "log", "B.", False)])
+
+    def test_two_cards_and_one_close(self):
+        text = "[card rolf]\n---\nname: Rolf\n---\n[card anna]\n---\nname: Anna\n---\n[/card]"
+        self.assertEqual([(b["target"], b["body"], b["open"]) for b in NT.take(text)[1]],
+                         [("rolf", "---\nname: Rolf\n---", True), ("anna", "---\nname: Anna\n---", False)])
+        self.assertTrue(NT.open_block(text))
+
     def test_no_block_leaves_text_alone(self):
         t = "A [note] in brackets mid line [card x] stays.\n\n\n"
         self.assertEqual(NT.take(t), (t, []))
