@@ -425,9 +425,10 @@ WORLD_HANDOUTS_URL = "worlds/malus/handouts/"
 ACTION_LOG_DIR = os.path.join(FOUNDRY_DATA, "malus-log")     # log.js's files: the record a bug report points at
 
 # Private whispers to one player (see bridge_routes.py's docstring). An unclosed block runs to the end of the
-# reply, so a forgotten [/whisper] never leaks a secret to the table.
+# reply, so a forgotten [/whisper] never leaks a secret to the table; or to the next [whisper ...], so the next
+# player's secret never goes to this one (test_whisper_blocks.py; roll_desk.WHISPER is the same pattern).
 WHISPER_FILE = os.path.join(HERE, "whispers.json")
-WHISPER_BLOCK = re.compile(r"\[whisper\s*(?:to\s+)?([^\]]*)\]\s*(.*?)\s*(?:\[/whisper\]|$)", re.S | re.I)
+WHISPER_BLOCK = re.compile(r"\[whisper\s*(?:to\s+)?([^\]]*)\]\s*(.*?)\s*(?:\[/whisper\]|(?=\[whisper\b)|$)", re.S | re.I)
 WHISPER_LOCK = threading.Lock()
 WHISPER_PROMPT = ("[Private whisper from {who}. Only you and {pc}'s player can see it; the other players "
                   "must not learn it. Answer {pc} inside a [whisper {pc}] ... [/whisper] block. Everything "

@@ -502,7 +502,7 @@ SL_TOLD = re.compile(r"^(?![ \t]*>).*?(\bSLs?\b|\b[Ss]uccess[ \t]+[Ll]evels?\b)"
 MACHINE = re.compile(r"^[ \t]*>[ \t]*\**[ \t]*(Test\b|Roll[ \t]+for\b|Combat\b|Attack\b|Damage\b|Heal\b|Cast\b|Channel\b|Pray\b|Table\b|Do\b|Fight[ \t]*:)",
                      re.I | re.M)
 ANY_BRIEF = re.compile(r"\[\s*/?\s*(?:roll|fight)\s+brief\s*\]|\[\s*/?\s*if\s+quiet\s*\]", re.I)
-WHISPER = re.compile(r"\[whisper\s*(?:to\s+)?([^\]]*)\]\s*(.*?)\s*(?:\[/whisper\]|$)", re.S | re.I)   # bridge.WHISPER_BLOCK
+WHISPER = re.compile(r"\[whisper\s*(?:to\s+)?([^\]]*)\]\s*(.*?)\s*(?:\[/whisper\]|(?=\[whisper\b)|$)", re.S | re.I)   # bridge.WHISPER_BLOCK
 TAG = re.compile(r"\{\s*([^}/]+?)\s*(?:/[mf])?\s*\}")
 
 
