@@ -301,7 +301,28 @@ ChatGPT in the look of Warhammer Man O' War. They are his art: they lie on B:, `
 - **The tool:** `dm-kit/build-test/sailing/ship-pictures.mjs` (`--take`, `--move`, `--cut`): downloads to B:, each cut to her outline.
 - **Its PC step:** the tool, its widths into `SHIPS`, a push, then `dm-kit/build-test/sailing/test-ship-pictures.mjs`, whose screenshots
   a person looks at (does every bow point the way her line says?), then test-sea-map, test-big-ship and test-boats as they stood.
-- **Not in it:** moving a ship by her Crew Test on a map, and pictures for Elf, Orc, Chaos, Skaven or Undead ships, which have no sheet.
+- **Fleets the books have no sheets for** (Dustin, 2026-12-28: "you still need orc, vampire coast, bretonnian, skaven"): Bretonnian Buccaneer
+  and Corsair; Orc Hulk, Drillakilla, Bigchukka; Doombringer, Warp-raider, Deathburner; Bloody Reaver, Vampire Coast Galleon, Shadewraith. No
+  numbers are made up for them: `like` in `ship-token.js` names the Sea of Claws' hull nearest to each. Cast by her own name she gets that
+  hull's sheet under her name, her own picture at that hull's length, and the DM's answer says whose sheet it is. What she shoots is the DM's.
+- **Bretonnian warships** are "floating wooden castles and use catapults" (Dustin, the same evening). Sea of Claws gives its galleon
+  cannon; his word goes, and the guide says to give her Up in Arms' catapults.
+- **Not in it:** moving a ship by her Crew Test on a map; ships of the Elves and of Chaos.
+
+### A deck for every ship (2026-12-28, the same branch)
+
+Dustin, 2026-12-27 7:54 PM ET: "you also need deck plans for every ship so that they can be a map", and "an airship deck plan could be cool".
+
+- **The drawings:** ChatGPT's again, in his chat, one picture a ship: the bow to the right, the open deck above, the deck below it under
+  that, no sails, no people, no grid. His art, on B: in `Data\assets\ship-maps\malus-decks`, never in the repo.
+- **From drawing to map:** `tools/marks/ship_decks.py` lays the open deck on water (an airship's on sky) and the one below in the dark, 100
+  pixels a square of 2 yards by her length in the books, and writes `deck-<ship>` into `map-catalogue.json` from `tools/marks/ship-decks.json`, where
+  a person has written down what the drawing shows, in the drawing's own pixels. `proof` draws the marks over the picture to be looked at.
+- **Which deck:** `deckOf` (`sail-engine.js`) names hers by her kind. Four kinds keep Limithron's free decks, live since 12-27: Longship,
+  Greatship, Wargalley, Arabyan Xebec. The river barge stands for a ship whose kind nobody named.
+- **Every deck has the same ways in:** "over the port side", "over the starboard side", "down below". The deck below is opened as a second place.
+- **An airship** twice from one picture: 45 yards (large) and 30 yards (medium). Over her rail is a fall; the guide warns the DM.
+- **Guide:** `guide/sailing/ship-maps.md`, brought with `sail board`. **Tests:** `tools/test/ship-decks.test.mjs`; on the PC `test-ship-decks.mjs`.
 
 ## Build 1 as built (2026-12-23, branch claude/project-thread-p45e80)
 
