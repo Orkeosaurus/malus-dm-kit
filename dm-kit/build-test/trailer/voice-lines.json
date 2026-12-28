@@ -13,6 +13,7 @@
     { "id": "05-zero", "text": "And it never plays your character." },
     { "id": "06-kill", "text": "It will kill you." },
     { "id": "07-warn", "text": "It will warn you first." },
+    { "id": "07b-timeline", "text": "The world keeps its own timeline. What you change stays changed." },
     { "id": "08-title", "text": "Malus." },
     { "id": "09-soon", "text": "Session one. Soon." },
     { "id": "10-none", "text": "Campaign sessions played so far: none." },

@@ -39,6 +39,12 @@ Later the same evening, after the first cut:
     stamp, and the line under the title is "Every death is earned." (this replaces the rest of decision 7 and the
     title line of decision 10).
 
+13. The world timeline gets a shot ("talk about the timeline in the trailer too"): "The world keeps its own
+    timeline." over a strip of days sliding past today's line, "Seven hundred events from the books, each on its
+    own day.", then "What you change stays changed." as a later event vanishes. Nothing that is on the timeline is
+    shown or named: its events are kept from the players. To stay under 75 seconds the numbers, title and last
+    shots are a little shorter.
+
 Music (project chat, same evening): the Shadow of the Horned Rat intro theme, https://youtu.be/KT-GKRxNRk0.
 
 ## How it is made
