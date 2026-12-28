@@ -23,7 +23,9 @@ const flag = (a) => air.stateOf(a);
 const coal = (a) => air.coalOn(a);
 const throws = (...d) => V.test.throws(d);
 const at = (hour, day = 3) => { game.time.worldTime = day * DAY + hour * H; };
-const by = (a, o = {}) => air.stage(a.name, { pcs: [gundrik, lambert], space: "campaign", ...o });
+// the pilot is named, as their player said (a flight with nobody named is asked about: its own test below)
+// and fins, unless the call says steam, as their player said too
+const by = (a, o = {}) => air.stage(a.name, { pcs: [gundrik, lambert], space: "campaign", driver: "Gundrik", ...(o.hours ? { power: "fins" } : {}), ...o });
 const text = async (a, o) => (await by(a, o)).join("\n");
 // the pilot's player rolls an owed test: its result comes back to the table's window
 const answer = async (ok, sl = ok ? 1 : -1) => { const g = given.at(-1); return handlers.air_sail({ entry: { data: g.data }, actor: game.actors.find((a) => a.name === g.who), result: { ok, sl } }); };
@@ -114,7 +116,7 @@ test("the wind: both dice at the start, then a d10 at dusk only, and a new direc
 test("a second pilot aboard flies the night watch with no stop", async () => {
   const a = craft("Airship (Medium)", { coal: 90 });
   await aloft(a, { hour: 18 });
-  const out = await air.stage(a.name, { pcs: [gundrik, lambert], aboard: "Gundrik, Lambert, Dwarf Mate", space: "campaign", hours: 4 });
+  const out = await air.stage(a.name, { pcs: [gundrik, lambert], aboard: "Gundrik, Lambert, Dwarf Mate", driver: "Gundrik", power: "fins", space: "campaign", hours: 4 });
   assert.match(out.join("\n"), /flies 4 hours/);
   assert.doesNotMatch(out.join("\n"), /table rule/);
 });
@@ -231,7 +233,55 @@ test("a gale, run: no Test; a head wind adds to the way left, a side wind carrie
   throws(8);
   const side = await text(a, { gale: "run", hours: 6 });
   assert.match(side, /15 miles off to starboard, 25 miles now lie between her and where she was going/);
-  assert.deepEqual([flag(a).left, flag(a).off], [25, { miles: 15, side: "starboard" }]);
+  assert.deepEqual([flag(a).left, flag(a).off], [25, { miles: 15, side: "starboard", base: 20 }]);
+  // the gale's answer when the wind has dropped: nothing flown, no miles made
+  await aloft(a, { more: { left: 20 } });
+  const none = await text(a, { gale: "ride" });
+  assert.match(none, /There is no gale on Craft \d+ now/);
+  assert.doesNotMatch(none, /flies/);
+});
+
+test("Rule Zero: who has the controls and fins or steam are asked, never taken; an NPC pilot needs no asking", async () => {
+  const a = craft("Airship (Medium)", { coal: 90 });
+  await aloft(a);
+  const who = (await air.stage(a.name, { pcs: [gundrik, lambert], space: "campaign", hours: 6, power: "fins" })).join("\n");
+  assert.match(who, /^Who has the controls of Craft \d+\? Gundrik could .* Never choose for them\.$/);
+  assert.equal(flag(a).at, 0, "nothing flown");
+  const power = (await air.stage(a.name, { pcs: [gundrik, lambert], space: "campaign", driver: "Gundrik", hours: 6 })).join("\n");
+  assert.match(power, /^Fins or steam\? Ask Gundrik's player for this watch/);
+  assert.doesNotMatch(power, /flies/);
+  // once named, the pilot stays hers; the power is asked again each call
+  assert.match(await text(a, { hours: 2, driver: null }), /flies 2 hours on vanes and fins/);
+  assert.match((await air.stage(a.name, { pcs: [gundrik, lambert], space: "campaign", hours: 2 })).join("\n"), /^Fins or steam\?/);
+  assert.match((await air.stage(a.name, { pcs: [gundrik, lambert], space: "campaign", gale: "steam" })).join("\n"), /no gale|How many minutes/);
+});
+
+test("landing in a gale is the gale's own Challenging test, and a landing on a map is known to the journey", async () => {
+  const a = craft("Airship (Medium)", { coal: 90 });
+  await aloft(a, { wind: { strength: "very strong", direction: "head" } });
+  assert.match(await text(a, { land: true }), /owes a Challenging \(\+0\) Sail \(Skycraft\) to land before the gale harms her/);
+  assert.equal(given.at(-1).difficulty, "challenging");
+  await aloft(a);
+  await air.landed({ actor: a });
+  assert.deepEqual([flag(a).up, flag(a).feet], [false, 0]);
+});
+
+test("riding a gale out high up still burns the coal her height costs; hours told once across an owed test", async () => {
+  const a = craft("Airship (Medium)", { coal: 90 });
+  await aloft(a, { wind: { strength: "very strong", direction: "head" }, more: { feet: 1600 } });
+  assert.match(await text(a, { gale: "ride" }), /owes a Difficult \(-10\)/);
+  const held = await answer(true);
+  assert.match(held, /held Craft \d+ in the gale for 6 hours: no miles made, no harm\. Coal burned for her height: 36 Enc, 54 Enc left\./);
+  assert.equal(coal(a), 54);
+  // a tack owed in the second watch of a call: the first six hours were told already, the answer tells only the next six
+  await aloft(a, { hour: 6 });
+  throws(1, 8, 5);   // midday: the wind changes, stronger, from the side: a bracing side wind
+  const first = await text(a, { hours: 12 });
+  assert.match(first, /owes a Challenging \(\+0\) Sail \(Skycraft\) to tack/);
+  assert.match(first, /Flown in this call: 6 hours\./);
+  const then = await answer(true);
+  assert.match(then, /Flown in this call: 6 hours\./);
+  assert.doesNotMatch(then, /12 hours/);
 });
 
 test("a gale, steam: a forced engine burns 6 Enc a minute and holds her place", async () => {
@@ -329,11 +379,11 @@ test("a gyrocopter goes in hops of its eight hours, with no wind; each take-off 
 test("a War Balloon with a strong head wind: Move 4 less 20%, and a gale is hers too", async () => {
   const a = craft("War Balloon", { move: 4, carries: 60 });
   await aloft(a, { wind: { strength: "strong", direction: "head" } });
-  const out = await air.stage(a.name, { pcs: [gundrik], space: "campaign", hours: 5 });
+  const out = await air.stage(a.name, { pcs: [gundrik], driver: "Gundrik", space: "campaign", hours: 5 });
   assert.match(out.join("\n"), /flies 5 hours under her engine at 100 feet: 3\.2 miles an hour \(a strong head wind: -20% for the wind\), 16 miles\./);
   assert.doesNotMatch(out.join("\n"), /Coal burned|No coal burned/);
   await aloft(a, { wind: { strength: "very strong", direction: "side" } });
-  assert.match((await air.stage(a.name, { pcs: [gundrik], space: "campaign", hours: 5 })).join("\n"), /^A gale/);
+  assert.match((await air.stage(a.name, { pcs: [gundrik], driver: "Gundrik", space: "campaign", hours: 5 })).join("\n"), /^A gale/);
 });
 
 test("an NPC pilot: every Test is rolled by code, none owed", async () => {

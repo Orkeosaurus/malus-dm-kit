@@ -40,7 +40,8 @@ const rulesOf = (x) => E.journeyOf({ names: namesOf(x), motive: x.a?.system?.det
 // the skycraft of this space: those on the players' map, then the sheets kept in the world (a bought one; one the DM cast)
 function crafts(space) {
   const here = [...(G().scenes.active?.tokens ?? [])].filter((t) => t.actor?.type === "vehicle" && !K.gone(t)).map((t) => ({ a: t.actor, v: t, name: t.name }));
-  const kept = G().actors.filter((a) => a.type === "vehicle" && !a.getFlag?.("world", "buildBin") && !here.some((h) => h.a?.id === a.id)).map((a) => ({ a, v: null, name: a.name }));
+  const own = (a) => !!a.flags?.world?.malusSky || !!flagOf(a) || /\bcast$/i.test(String(a.folder?.name ?? ""));
+  const kept = G().actors.filter((a) => a.type === "vehicle" && own(a) && !a.getFlag?.("world", "buildBin") && !here.some((h) => h.a?.id === a.id)).map((a) => ({ a, v: null, name: a.name }));
   return [...here, ...kept].filter((x) => K.spaceOf(x.a) === space && rulesOf(x));
 }
 // the things ({name}) a name means: that very name, else those that start with it, else those that hold it
@@ -50,7 +51,8 @@ function byName(things, name) {
   return [];
 }
 // is this journey by air? (the DM Helper asks before it takes the road or the river)
-export const takes = (by, space = "campaign") => { try { return !!by && byName(crafts(space), by).length > 0; } catch { return false; } };
+// exact: only her very name (the DM Helper asks so when a river boat answers to the same words)
+export const takes = (by, space = "campaign", exact = false) => { try { return !!by && (exact ? crafts(space).some((x) => lc(x.name) === lc(by)) : byName(crafts(space), by).length > 0); } catch { return false; } };
 
 // ---------------------------------------------------------------- who is aboard, her coal, her load
 const skillsOf = (a) => [...(a?.itemTypes?.skill ?? [...(a?.items ?? [])].filter((i) => i.type === "skill"))].map((s) => ({ name: s.name, adv: num(s.system?.advances) }));
@@ -87,7 +89,8 @@ function rigFor(x, { pcs = [], aboard = null, driver = null, folk: given = null 
   if (named && !folk.includes(named)) folk = [named, ...folk];
   const can = folk.filter((p) => sailOf(p) > 0).sort((p, q) => sailOf(q) - sailOf(p));
   const at = named ?? (v ? Aboard.driver(v)?.actor : null) ?? G().actors.get(st.pilot) ?? null, pilot = at && can.includes(at) ? at : can[0] ?? null;
-  return { a, v, name, rules, st, folk, pilot, pilots: pilot ? [pilot, ...can.filter((p) => p !== pilot)] : [], load: loadOf(a, folk.length) };
+  // picked: nobody was named or sits at her controls, so code took the best: a plan may show them, a flight may not (Rule Zero)
+  return { a, v, name, rules, st, folk, pilot, picked: !!pilot && pilot !== at, pilots: pilot ? [pilot, ...can.filter((p) => p !== pilot)] : [], load: loadOf(a, folk.length) };
 }
 function rig(by, o = {}) {
   const all = crafts(o.space ?? "campaign"), hits = byName(all, by);
@@ -200,6 +203,7 @@ async function flyLeg(t, w, tacked) {
   st.at = Math.round(w.at + h * H);
   t.flown = r2(t.flown + h);
   if (st.left !== null) st.left = Math.max(0, r1(st.left - miles));
+  if (h > 0) st.off = null;   // the way left is the straight line from where she is: the gale's drift is told once
   const bits = [wind ? `${E.windWords(wind)}: ${S.pct(pct)}` : "", st.crits.engine ? `${st.crits.engine} Engine Critical${st.crits.engine === 1 ? "" : "s"}` : ""].filter(Boolean);
   if (h > 0) t.lines.push(S.leg({ v: r.name, power: st.power, rules: r.rules, feet: st.feet, hours: h, miles, speed: L.mph, bits, used, coal: weighs(r) ? coalLeft(r) : null }));
   if (there) return true;
@@ -224,7 +228,11 @@ async function rideSays(t, w, who, ok) {
   const { r } = t, st = r.st;
   st.at = Math.round(w.at + w.hours * H);
   t.flown = r2(t.flown + w.hours);
-  if (ok) { t.lines.push(S.held(who, r.name, w.hours)); return true; }
+  const high = E.heightCoal(st.feet) * w.hours, had = coalLeft(r), out = weighs(r) && high > 0 && had > 0 ? await burnCoal(r, high) : false;
+  const burned = weighs(r) && high > 0 && had > 0 ? S.heightCoal(r1(Math.min(high, had)), coalLeft(r)) : "";
+  if (out) st.feet = Math.min(st.feet, E.CRUISE);
+  if (ok) { t.lines.push(`${S.held(who, r.name, w.hours)}${burned}`); if (out) t.lines.push(S.out(r.name, true)); return true; }
+  if (burned) t.lines.push(burned.trim());
   const d100 = await throwOpen("1d100", "The location chart", r.name), feet = await throwOpen("2d10", "Height lost", r.name);
   const R = E.rideOut({ ok: false, d100, feet, wind: st.wind, height: st.feet });
   st.feet = R.feet;
@@ -239,11 +247,11 @@ async function galeWatch(t, w) {
   const { r } = t, st = r.st, who = nameOf(r.pilot);
   if (!t.choice) { t.lines.push(S.gale(r.name, st.wind, who, weighs(r) && coalLeft(r) > 0)); return false; }
   if (t.choice === "run") {
-    if (st.wind.direction === "side") t.side ??= await d10(r, "Carried off to port (1 to 5) or starboard");
-    const R = E.runBefore({ rules: r.rules, power: st.power, engine: st.crits.engine, hours: w.hours, wind: st.wind, left: st.left, die: t.side ?? 1 });
+    if (st.wind.direction === "side" && !st.off) t.side ??= await d10(r, "Carried off to port (1 to 5) or starboard");
+    const R = E.runBefore({ rules: r.rules, power: st.power, engine: st.crits.engine, hours: w.hours, wind: st.wind, left: st.left, die: t.side ?? 1, off: st.off });
     const out = await burnCoal(r, E.coalRate({ power: st.power, feet: st.feet }) * w.hours);
     if (r.rules.coal === "clock") st.steamed = r2(st.steamed + w.hours);
-    Object.assign(st, { left: R.left, at: Math.round(w.at + w.hours * H), ...(R.side ? { off: { miles: r1((st.off?.side === R.side ? st.off.miles : 0) + R.miles), side: R.side } } : {}) });
+    Object.assign(st, { left: R.left, at: Math.round(w.at + w.hours * H), ...(R.off ? { off: R.off } : {}) });
     t.flown = r2(t.flown + w.hours);
     t.lines.push(S.ran({ v: r.name, hours: w.hours, miles: R.miles, wind: st.wind, side: R.side, left: R.left }));
     if (out) { Object.assign(st, { power: "fins", feet: Math.min(st.feet, E.CRUISE) }); t.lines.push(S.out(r.name, true)); return false; }
@@ -263,11 +271,11 @@ async function galeWatch(t, w) {
   return rideSays(t, w, who, got.result.ok);
 }
 // on the ground through a gale: the wind checked watch by watch until it drops
-async function waitOut(t, clock, hours) {
+async function waitOut(t, watches, hours) {
   const { r } = t, st = r.st;
   if (!(hours > 0)) { t.lines.push(S.onGround(r.name, "gale")); return; }
   let waited = 0;
-  for (const w of E.watchesIn(clock, hours)) {
+  for (const w of watches) {
     await windFor(t, w);
     if (!E.isGale(st.wind)) { st.down = null; t.lines.push(S.dropped(r.name, st.wind)); return; }
     st.at = Math.round(w.at + w.hours * H);
@@ -296,29 +304,34 @@ async function nightSays(p, ok) {
 // ---------------------------------------------------------------- the flight, watch by watch
 // t: {r, o, lines, flown, choice, data}
 async function fly(t, hours) {
-  const { r, o } = t, st = r.st, clock = Math.max(now(), st.at);
-  if (!st.up) { if (st.down === "gale") await waitOut(t, clock, hours); else t.lines.push(S.onGround(r.name, st.down)); return; }
+  const { r, o } = t, st = r.st, clock = Math.max(now(), st.at), off = t.off;
+  const watches = (from, h) => E.watchesIn(from - off, h).map((w) => ({ ...w, at: w.at + off }));
+  if (!st.up) { if (st.down === "gale") await waitOut(t, watches(clock, hours), hours); else t.lines.push(S.onGround(r.name, st.down)); return; }
   if (weighs(r)) {
     const h = E.heightFor(o.feet ?? st.feet, { balloon: st.crits.balloon, coal: coalLeft(r) });
     if (h.why === "ceiling") t.lines.push(S.ceiling(r.name, h.feet, st.crits.balloon));
     if (h.why === "coal") t.lines.push(S.noClimb(r.name));
     st.feet = h.feet;
+    // fins or steam is the pilot's player's, each call (an NPC pilot keeps what she flew on)
+    if (!o.power && hours > 0 && t.choice !== "steam" && K.playsPC(r.pilot)) { t.lines.push(S.askPower(r.name, nameOf(r.pilot))); return; }
     st.power = o.power ? (lc(o.power) === "steam" ? "steam" : "fins") : st.power;
     if (st.power === "steam" && !(coalLeft(r) > 0)) { st.power = "fins"; t.lines.push(S.out(r.name, true)); return; }
   } else Object.assign(st, { power: "steam", feet: Math.max(1, Math.round(num(o.feet) || st.feet)) });
   if (t.choice === "steam") {
     if (!E.isGale(st.wind) || !weighs(r)) { t.lines.push(S.noGale(r.name)); return; }
-    const minutes = Math.max(1, Math.round(num(o.minutes) || 1)), want = E.forcedCoal(minutes), had = coalLeft(r), out = await burnCoal(r, Math.min(want, had)) || want > had;
+    if (!(num(o.minutes) > 0)) { t.lines.push(S.askMinutes(r.name)); return; }
+    const minutes = Math.max(1, Math.round(num(o.minutes))), want = E.forcedCoal(minutes), had = coalLeft(r), out = await burnCoal(r, Math.min(want, had)) || want > had;
     st.at = clock + minutes * 60;
     t.lines.push(S.steamed(r.name, minutes, r1(Math.min(want, had)), coalLeft(r)));
     if (out) { Object.assign(st, { power: "fins", feet: Math.min(st.feet, E.CRUISE) }); t.lines.push(S.out(r.name, true)); }
     return;
   }
   // a gale's answer with no hours: the watch she is in
-  const far = hours > 0 ? hours : t.choice ? r2((E.watchAt(clock) + 1) * E.WATCH - clock / H) : 0;
-  for (const w of E.watchesIn(clock, far)) {
+  const far = hours > 0 ? hours : t.choice ? r2((E.watchAt(clock - off) + 1) * E.WATCH - (clock - off) / H) : 0;
+  for (const w of watches(clock, far)) {
     if (r.rules.wind) await windFor(t, w);
     const wind = r.rules.wind ? st.wind : null;
+    if (t.choice && !E.isGale(wind)) { t.lines.push(S.noGale(r.name)); break; }
     if (E.isGale(wind)) { if (await galeWatch(t, w)) continue; break; }
     if (E.needsRelief(w.night, r.pilots.length) && !(await nightWatch(t, w))) break;
     let tacked = false;
@@ -335,13 +348,14 @@ async function fly(t, hours) {
 }
 function closing(t, hours) {
   const st = t.r.st;
-  if (t.flown > 0) t.lines.push(S.flown(t.flown, st.up && !(st.left !== null && st.left <= 0) ? Math.max(0, r2(hours - t.flown)) : 0));
+  if (t.flown > t.told) t.lines.push(S.flown(r2(t.flown - t.told), st.up && !(st.left !== null && st.left <= 0) ? Math.max(0, r2(hours - t.flown)) : 0));
   if (st.left !== null && st.up) t.lines.push(S.left(t.r.name, st.left, st.off));
 }
 const tripOf = (r, o, flown = 0) => {
-  const t = { r, o, lines: [], flown, choice: ["land", "ride", "run", "steam"].includes(lc(o.gale)) ? lc(o.gale) : null, side: null };
+  // told: the hours an earlier answer already gave the DM to `pass`; off: the calendar's midnight in the game clock's seconds
+  const t = { r, o, lines: [], flown, told: flown, off: num(o.off), choice: ["land", "ride", "run", "steam"].includes(lc(o.gale)) ? lc(o.gale) : null, side: null };
   // what an owed test carries to its result: the call, the watch it waits in, the hours flown before it
-  t.data = (w = null) => ({ w, flown: t.flown, o: { hours: num(o.hours), power: o.power ?? null, feet: o.feet ?? null, night: o.night ?? null, gale: t.choice } });
+  t.data = (w = null) => ({ w, flown: t.flown, o: { hours: num(o.hours), power: o.power ?? null, feet: o.feet ?? null, night: o.night ?? null, gale: t.choice, off: t.off } });
   return t;
 };
 
@@ -394,6 +408,8 @@ export async function stage(by, o = {}) {
     if (o.spill) await spillSays(t);
     else if (o.deck) await deckSays(t, o.deck);
     else if (!r.pilot) t.lines.push(S.noPilot(r.name));
+    else if (r.picked && K.playsPC(r.pilot) && (hours > 0 || o.takeoff || o.land || t.choice)) t.lines.push(S.askPilot(r.name, r.pilots.map(nameOf)));
+    else if (o.land && !t.choice && r.st.up && r.rules.wind && E.isGale(r.st.wind)) { t.choice = "land"; await fly(t, 0); }
     else if (o.land && !t.choice) await landNow(t);
     else if ((!o.takeoff || (await takeoffNow(t))) && (hours > 0 || t.choice || !t.lines.length)) await fly(t, hours);
   } finally { await save(r); }
@@ -439,7 +455,7 @@ export const hazard = async (by) => [S.noHazard(by)];
 // "mending <craft>, <part>": a passed test undoes one Critical's effect, with one repair's worth of her material; with no
 // part broken it is the live temporary repair, 1d10 + SL Wounds back (Dwarfs, Vehicle Rules). -> null: no skycraft is meant
 const mends = new Map();             // the mender -> what their last test did, for a Fortune reroll of it
-export async function mend({ who, id = who, vehicle = "", ok, sl = 0, space = "campaign", again = false } = {}) {
+export async function mend({ who, id = who, vehicle = "", ok, sl = 0, space = "campaign", again = false, notes = [] } = {}) {
   const words = lc(vehicle), x = crafts(space).filter((c) => words.startsWith(lc(c.name)) || lc(c.name).startsWith(words.split(",")[0].trim())).sort((p, q) => q.name.length - p.name.length)[0];
   if (!x || !words) return null;
   const r = rigFor(x, { folk: [] }), st = r.st, last = again ? mends.get(id) : null, bad = E.broken(st.crits);
@@ -451,7 +467,7 @@ export async function mend({ who, id = who, vehicle = "", ok, sl = 0, space = "c
     await x.a.update({ "system.status.wounds.value": left });
     return S.wounds(who, r.name, left - was, left, max);
   }
-  const part = E.partOf(words.includes(",") ? words.slice(words.indexOf(",")) : words.slice(lc(r.name).length)) ?? (bad.length === 1 ? bad[0] : null);
+  const part = E.partOf(words.includes(",") ? words.slice(words.indexOf(",")) : words.slice(lc(r.name).length)) ?? [].concat(notes ?? []).map(E.partOf).find(Boolean) ?? (bad.length === 1 ? bad[0] : null);
   if (!part) return S.mendWhich(r.name, st.crits);
   if (!st.crits[part]) return S.mendNone(r.name, part);
   if (st.kit.repairs <= 0) return S.noMaterial(r.name);
@@ -474,6 +490,12 @@ async function onCanvas() {
   }
 }
 
+// she was landed on a map (sky.js fall: a player's Land button, a DM's Move line): her journey's state says so too
+export async function landed(c) {
+  try { const f = flagOf(c?.actor); if (f?.up) await c.actor.update({ [`flags.world.${E.FLAG}.up`]: false, [`flags.world.${E.FLAG}.feet`]: 0, [`flags.world.${E.FLAG}.down`]: null }); }
+  catch (e) { console.warn("Malus air | landed on a map", e); }
+}
+
 // an airship's take-off on a map: her coal by weight, for the pilot's line (sky.js rise)
 export function coalLine(c) {
   try { const x = { a: c.actor, v: c, name: c.name }; return rulesOf(x)?.coal === "weight" ? S.coalAboard(E.coalLeft({ coal: coalOn(c.actor), burned: E.stateOf(flagOf(c.actor)).burned })) : ""; } catch { return ""; }
@@ -486,5 +508,5 @@ export function initAir(kit, hands) {
   Sky = hands;
   try { tests()?.onResult?.(ASKER, onSail); } catch (e) { console.warn("Malus air | the journey's tests", e); }
   if (!initAir.done) { initAir.done = true; globalThis.Hooks?.on?.("canvasReady", () => { onCanvas().catch((e) => console.warn("Malus air | canvas", e)); }); }
-  return { build: E.BUILD, engine: E, takes, plan, stage, pace, run, hazard, mend, stateOf: (a) => E.stateOf(flagOf(a)), coalOn };
+  return { build: E.BUILD, engine: E, takes, plan, stage, pace, run, hazard, mend, landed, stateOf: (a) => E.stateOf(flagOf(a)), coalOn };
 }

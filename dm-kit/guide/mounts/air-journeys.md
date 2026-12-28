@@ -1,11 +1,11 @@
 When: the party goes somewhere by skycraft (an airship, a War Balloon, a gyrocopter): its plan, a Stage in the air, the wind, coal, height, a gale, something broken.
 # Journeys by air (Dwarfs; Empire in Ruins pp. 37-39; #148)
-Code flies it, counts it and throws the dice in the open. Never add a die or a mile.
+Code flies it and throws its dice in the open: never add one.
 - **The pilot's player decides; you ask by name and wait (Rule Zero):** fins or steam for each watch, how high, who takes
-  the wheel, when to land, what to do in a gale. Then put their answer in the call.
+  the wheel, when to land, what to do in a gale. Their answer goes in the call (`driver`, `power` too): code asks for one left out.
 - **Plan:** `travel {miles: 80, by: "<craft>"}` (or `{stages, days, miles, by}`): who has the controls, the load, hours and
   coal on fins (Move 2, no coal) and on steam (Move 6, 10 Enc for six hours). A gyrocopter goes in
-  hops of 8 hours; a War Balloon has Move 4 and a week of coal. Code keeps the miles left.
+  hops of 8 hours; a War Balloon has Move 4 and a week of coal.
 - **Coal** is the item "Coal" on her sheet. You say how much is aboard: `travel {by, coal: 90}` (`"+30"` adds). Its price
   is your story: a pay card. Above 500 feet she burns 2 Enc an hour more for each 500 feet begun.
 - **Fly:** `travel {stage: 1, of: N, by, hours: 6, power: "fins" | "steam", feet: 100, takeoff: true}`; on the way the same

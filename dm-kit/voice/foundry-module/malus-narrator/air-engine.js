@@ -16,7 +16,7 @@ import { strengthAt, directionAt, windAt, windShift, windWords, STRENGTHS } from
 import { journeyOf, SAIL, first } from "./sky-engine.js";
 export { strengthAt, directionAt, windAt, windShift, windWords, journeyOf, SAIL };
 
-export const BUILD = "air journeys #148 B1 2026-12-28 a";
+export const BUILD = "air journeys #148 B1 2026-12-28 b";
 export const FLAG = "malusAir";      // on the craft's ACTOR: see stateOf
 const H = 3600;
 const num = (x) => Number(x?.value ?? x) || 0;
@@ -59,7 +59,7 @@ export function stateOf(flag) {
     up: !!f.up, down: f.down ?? null, feet: f.up ? Math.max(0, num(f.feet) || CRUISE) : 0, power: f.power === "steam" ? "steam" : "fins",
     wind: f.wind?.strength ? { strength: f.wind.strength, direction: f.wind.direction ?? "tail", at: Number.isFinite(Number(f.wind.at)) ? Number(f.wind.at) : null } : null,
     crits: Object.fromEntries(PARTS.map((p) => [p, Math.max(0, num(c[p]))])),
-    left: f.left === null || f.left === undefined ? null : Math.max(0, num(f.left)), off: f.off?.miles ? { miles: num(f.off.miles), side: f.off.side === "port" ? "port" : "starboard" } : null,
+    left: f.left === null || f.left === undefined ? null : Math.max(0, num(f.left)), off: f.off?.miles ? { miles: num(f.off.miles), side: f.off.side === "port" ? "port" : "starboard", base: f.off.base === null || f.off.base === undefined ? null : num(f.off.base) } : null,
     kit: { ...KIT, ...(f.kit ?? {}) }, burned: Math.max(0, num(f.burned)), at: num(f.at), steamed: Math.max(0, num(f.steamed)), said: f.said ?? null,
     night: Number.isFinite(Number(f.night)) ? Number(f.night) : null, pilot: f.pilot ?? null, crew: [...(f.crew ?? [])],
   };
@@ -174,9 +174,13 @@ export const rideOut = ({ ok, d100 = 0, feet = 0, wind, height = CRUISE } = {}) 
 // running before it: her speed plus 25%, wherever the wind goes. A head wind carries her back the way she came; a side wind
 // carries her off to one side (die: 1 to 5 port), and the way left is the straight line from there.
 export const RUN_PCT = 25;
-export function runBefore({ rules, power = "fins", engine = 0, hours = 0, wind, left = null, die = 1 } = {}) {
+// off: {miles, side, base} of this gale so far (a side wind carries her the same way while it lasts)
+export function runBefore({ rules, power = "fins", engine = 0, hours = 0, wind, left = null, die = 1, off = null } = {}) {
   const miles = r1(mph({ rules, power, engine, pct: RUN_PCT }) * Math.max(0, num(hours)));
-  if (wind?.direction === "side") { const side = num(die) <= 5 ? "port" : "starboard"; return { miles, side, left: left === null ? null : r1(Math.hypot(num(left), miles)) }; }
+  if (wind?.direction === "side") {
+    const side = off?.side ?? (num(die) <= 5 ? "port" : "starboard"), base = off?.base ?? left, all = r1(num(off?.miles) + miles);
+    return { miles, side, off: { miles: all, side, base }, left: left === null ? null : r1(Math.hypot(num(base), all)) };
+  }
   return { miles, side: null, left: left === null ? null : r1(num(left) + miles) };
 }
 // steaming on into it, by the minute: 1 Enc a Round
@@ -218,7 +222,7 @@ export const S = {
     ...plan.rows.map((r) => `${rules.fins ? `${powerWords[r.power][0].toUpperCase()}${powerWords[r.power].slice(1)}` : "Under her engine"}: ${r.mph} miles an hour in still air (Move is miles an hour)${miles > 0 && r.hours !== null ? `, ${miles} miles in ${hrs(r.hours)}: ${s(r.watches, "watch", "watches")}, ${s(r.days2, "day")} flying dawn to dusk or ${s(r.days4, "day")} round the clock` : ""}${r.power === "steam" && rules.coal === "weight" ? `; coal ${miles > 0 ? `${enc(r.coal)} at ${feetWords(CRUISE)}` : `${COAL_6H} Enc for six hours`}` : r.power === "fins" && rules.fins ? "; no coal" : ""}.`),
     rules.coal === "weight" ? `Coal aboard: ${enc(coal)}${coal > 0 ? `, ${hrs(plan.steam)} of steam at ${feetWords(CRUISE)}` : `: say how much she carries with ${call(v, "coal: <Enc>")} (its price is your story, on a pay card)`}. Above ${feetWords(FREE_FEET)} she burns ${STEP_ENC} Enc an hour more for each ${STEP_FEET} feet begun, on fins too.` : "",
     rules.kind === "gyro" ? `Her coal lasts ${rules.clock} hours from each take-off: ${miles > 0 ? `${s(plan.hops, "hop")} for this way` : `${r1(rules.steam * rules.clock)} miles a hop`}; each landing and take-off is an Average (+20) Sail (Skycraft) Test. No wind table for her.` : "",
-    rules.kind === "balloon" ? `Her coal lasts a week (${rules.clock} hours) from when she takes it on; the wind table is hers too.` : "",
+    rules.kind === "balloon" ? `Her coal lasts a week (${rules.clock} hours) from her take-off; the wind table is hers too.` : "",
     broken(crits).length ? `Not yet mended: ${partList(crits)}. Material for ${s(kit.repairs, "repair")} aboard.` : "",
     rules.wind ? "The wind is rolled at the start and checked at dawn, midday, dusk and midnight; a gale stops the flight for the pilot's player to choose." : "",
     `Ask the pilot's player: ${rules.fins ? "fins or steam for each watch, and " : ""}how high (she cruises at ${feetWords(CRUISE)}). Then ${call(v, `stage: 1, of: N, hours: <under way>${rules.fins ? ', power: "fins" | "steam"' : ""}, feet: ${CRUISE}, takeoff: true`)}.`,
@@ -252,6 +256,10 @@ export const S = {
   steamed: (v, minutes, used, coal) => `${v} steams into the gale under a forced engine for ${s(minutes, "minute")} and holds her place: ${enc(used)} of coal burned, ${enc(coal)} left.`,
   waited: (v, hours, w) => `${v} waits on the ground for ${hrs(hours)}; the wind is still ${windWords(w)}.`,
   dropped: (v, w) => `The gale has dropped to ${windWords(w)}. ${v} may fly: ${call(v, "hours: <under way>, takeoff: true")}.`,
+  askPower: (v, pilot) => `Fins or steam? Ask ${pilot}'s player for this watch, then put it in the call: ${call(v, 'hours: <under way>, power: "fins" | "steam"')}. Never choose for them.`,
+  askMinutes: (v) => `How many minutes under the forced engine? ${call(v, 'gale: "steam", minutes: N')}, ${FORCED_ENC * ROUNDS_A_MINUTE} Enc a minute.`,
+  askPilot: (v, can) => `Who has the controls of ${v}? ${can.join(", ")} could (Sail (Skycraft)). Ask the players, then name them: ${call(v, 'driver: "<name>"')}. Never choose for them.`,
+  heightCoal: (used, coal) => ` Coal burned for her height: ${enc(used)}, ${enc(coal)} left.`,
   noGale: (v) => `There is no gale on ${v} now: the gale's choices wait for one.`,
   crit: {
     hull: (v, n) => `Hull (${n} now): her cargo spills, ${s(n, "Enc")} a Round until it is mended; a repair takes ${REPAIR_MINUTES} minutes, so ${n * REPAIR_ROUNDS} Enc go first. People do not spill. Ask what the players hold on to, then ${call(v, `spill: ${REPAIR_ROUNDS}, hold: <Enc held>`)}.`,
