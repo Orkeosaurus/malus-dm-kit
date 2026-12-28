@@ -4,7 +4,7 @@ Status: **DRAFT, not READY.** Round 1 (eight questions, each with a recommended 
 about 10:05 PM ET. He has answered one: on question 3, at 11:20 PM ET, "Get the whfrp sounds anyway". The other seven are
 open. Everything else under "Decisions" is the RECOMMENDED answer, written down so the brief can be finished fast; none
 of it is his decision until his answer is noted beside it. Do not build from this draft.
-Open card (2026-12-27, 11:35 PM ET): who plays the pack's sounds, our code (recommended) or the pack's own Tools module.
+His card, 2026-12-28, 12:51 AM ET: "Our code plays the pack's sounds". The pack's Tools module stays out. Do not re-ask.
 The PC has no power until about 2026-12-30 (`project-memory/pc-unclean-restarts.md`): nothing here reaches the PC before then.
 Spec issue: none yet (filed when the brief is READY).
 Asked for by Dustin, 2026-12-27, 9:53 PM ET, in the project chat: "lets add background sounds", "like nature, sounds of
@@ -78,8 +78,9 @@ Generic: any map, any campaign, no campaign names.
    Do not re-ask. Public-domain (CC0) files for nature, weather, travel and anything the pack lacks. Nothing paid,
    nothing from YouTube, nothing generated. PSFX, recommended before his answer, is not needed now and is left out.
    *(his answer on the rest: )*
-   - **Open, on his card:** who plays the pack's files. Recommended: our own code (Build 2 below) and the pack's
-     "WFRP4e - Tools" module stays out. The other option: both modules on for a sandbox trial.
+   - **Who plays the pack's files: HIS DECISION** (card, 2026-12-28, 12:51 AM ET: "Our code plays the pack's sounds";
+     the other option was both modules on for a sandbox trial). Our own code plays them (Build 2 below). The pack's
+     module is never switched on and "WFRP4e - Tools" is not installed.
 4. **The game picks.** From the kind of place, indoors or out, the hour, the weather, a lit fire, a cart on the road, a
    boat, the sea, an airship. The DM only overrides, with a line, and never announces it. *(his answer: )*
 5. **A sound a player could take for a clue plays only when the DM puts it in the story.** By itself the game plays only
@@ -152,8 +153,7 @@ Still to ask (round 2, with his round 1 answers): where the three builds go in t
 ### Build 2: sounds of a fight
 
 - **The pack's files are put on the PC in the PC step:** `node tools/wfrp-sounds/install.mjs files`, then `check`.
-  No module is switched on and the world is not changed. (Written on the recommended answer to the open card. If he
-  picks the Tools trial instead, this build becomes that trial and this section is rewritten.)
+  No module is switched on and the world is not changed (his card of 2026-12-28).
 - **One sound plan per attack**, made where the picture's plan is made (`effects.js` `planFor`, data in
   `effects-data.js`): the swing or the shot by weapon group and name words (`weapon/`), then by the result: a hit by
   what it landed on (`hit/` flesh, leather, mail or plate at the location struck; soaked when no Wounds are lost; a
@@ -206,7 +206,7 @@ asked to pick sounds.
 - Music of any kind, the score's rules, character themes.
 - A voice for NPCs or monsters (growls, war cries), footsteps, sounds for skill tests.
 - Any paid pack, any generated audio, PSFX, and switching on any module (the pack's files are played by our code;
-  WFRP4e - Tools stays out unless he picks its trial on the card).
+  WFRP4e - Tools stays out, his card of 2026-12-28).
 - Spot sounds on owned pre-made maps, travel maps, town maps and the GM screen.
 - Changing a player's volume for them.
 

@@ -37,7 +37,7 @@
 - BUG HUNT 12-28 (cloud, last two weeks' code): fixes wait on branch claude/project-thread-23att7, NOT on main, each needs a PC test; issues #150-#152, #161-#163; what was checked clean (bug-hunt-dec28.md).
 - RULES AUDIT 12-28 (cloud, code vs his books): eight slips filed #153-#160, needs-triage, nothing fixed, not placed; what matched and what could not be checked (rules-audit.md).
 - OPEN, cloud: airship journeys #148, two builds at the END after the airship deck plan (airship-journeys-design.md); trailer, asked for again 12-27, first cut made (trailer.md).
-- BACKGROUND SOUNDS (Dustin 12-27): eight questions asked; ONE answered, "Get the whfrp sounds anyway" = the WFRP4e Sounds pack is IN (don't re-ask); card open on who plays it; brief not READY (background-sounds-design.md).
+- BACKGROUND SOUNDS (Dustin 12-27): eight questions asked; ONE answered, "Get the whfrp sounds anyway" = the WFRP4e Sounds pack is IN, played by OUR code, its Tools module OUT (his card 12-28; don't re-ask); seven questions open, brief not READY (background-sounds-design.md).
 - ON HOLD: local AI DM #104, all six builds, "until i get a hard drive" (12-23); offload, NOT replace; KoboldCpp gone, Gemma scribe can't start (local-ai-dm-build.md, local-dm-offload-design.md). PARKED: tightened English #117 (guide-tightening-design.md). DROPPED: rules index (rules-index-eval.md).
 - NOT PLACED: #149 Malus did not open at sign-in; #84 walk-in; #58 clerk idea; memory tickets #14, #15, #16, #18 set aside 12-26.
 - OWED BY DUSTIN: real-fight checks #40, #52, #33 (fight desk stays sandbox only until he plays a fight); #43 music tracks; #59 effects; a look at a sandbox night for most builds since 12-04; a MAGI vote seen before the campaign switch goes on. Each build file says what.

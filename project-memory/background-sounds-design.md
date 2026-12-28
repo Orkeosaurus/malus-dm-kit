@@ -10,8 +10,9 @@ background sounds", "like nature, sounds of battle, etc", "i mean to the game it
 
 **STATE: round 1 (eight questions, each with a recommended answer) asked 12-27 about 10:05 PM ET. ONE answered:**
 **Q3, 11:20 PM ET, "Get the whfrp sounds anyway": the WFRP4e - Sounds pack is IN (his decision, don't re-ask).** The
-other seven are open. OPEN CARD (11:35 PM): who plays the pack's files, our own code (recommended; Tools stays out) or
-the pack's WFRP4e - Tools module in a sandbox trial. Draft brief `project-files/briefs/background-sounds.md`, not READY.
+other seven are open. **CARD ANSWERED 12-28 12:51 AM ET: "Our code plays the pack's sounds" (his decision, don't
+re-ask): our effects code plays the files when a blow is settled, only for players who see it; WFRP4e - Tools stays
+OUT and the pack's module stays off.** Draft brief `project-files/briefs/background-sounds.md`, not READY.
 
 **The pack, done in the cloud 12-27:** both zips downloaded and all code read. Pin and installer on main:
 `tools/wfrp-sounds/pin.json`, `install.mjs` (`check`, `files`, `remove`; unpacks 291 .ogg into
