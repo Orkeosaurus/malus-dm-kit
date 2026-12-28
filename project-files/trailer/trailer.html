@@ -30,9 +30,16 @@ html,body{margin:0;background:#000;overflow:hidden}
 .cap p{font-style:italic;font-size:50px;margin:18px 0 0;color:var(--bone);opacity:.92;text-shadow:0 3px 16px #000,0 0 3px #000}
 .tag{position:absolute;left:120px;bottom:110px;font-family:Disp,serif;font-weight:700;font-size:92px;letter-spacing:.04em;text-shadow:0 4px 24px #000,0 0 4px #000;opacity:0}
 .tag .rule{width:160px;height:5px;background:var(--blood);margin-bottom:20px}
+.magi{position:absolute;left:0;right:0;top:262px;display:flex;justify-content:center;gap:56px}
+.mind{position:relative;width:520px;height:370px;border:6px solid #57402a;background:#1b130c;box-shadow:0 24px 70px rgba(0,0,0,.85);opacity:0;text-align:center;padding-top:26px}
+.mind small{display:block;font-family:Disp,serif;font-weight:700;font-size:40px;letter-spacing:.2em;color:var(--ember)}
+.mind b{display:block;font-family:Disp,serif;font-weight:900;font-size:70px;letter-spacing:.04em;color:var(--bone);margin-top:6px}
+.mind i{display:block;font-size:44px;margin-top:8px;opacity:.9}
+.verdict{position:absolute;left:70px;right:70px;bottom:26px;border:5px solid var(--cream);color:var(--cream);font-family:Disp,serif;font-weight:700;font-size:46px;letter-spacing:.16em;padding:2px 0 6px;opacity:0}
+.verdict.no{border-color:var(--blood);color:var(--blood)}
 .paper{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#2a1d10 0%,#140d07 60%,#070503 100%)}
-.trio{position:absolute;left:0;right:0;top:150px;display:flex;justify-content:center;gap:70px}
-.seat{width:400px;height:400px;border:9px solid #1c130a;box-shadow:0 24px 70px rgba(0,0,0,.85);opacity:0;background:#0d0906;display:flex;align-items:center;justify-content:center;font-family:Disp,serif;font-weight:700;font-size:150px;color:#4a3520}
+.trio{position:absolute;left:-600px;right:-600px;top:170px;display:flex;justify-content:center;gap:60px}
+.seat{flex:none;width:360px;height:360px;border:9px solid #57402a;box-shadow:0 24px 70px rgba(0,0,0,.85);opacity:0;background:#1b130c;display:flex;align-items:center;justify-content:center;font-family:Disp,serif;font-weight:700;font-size:150px;color:#4a3520}
 .dice{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:170px}
 .dice .who{font-family:Disp,serif;font-weight:700;font-size:58px;letter-spacing:.1em;color:var(--ember);opacity:0;margin-bottom:10px}
 .dice .row{display:flex;align-items:flex-end;gap:170px}
@@ -112,10 +119,10 @@ scene(4.6, `<div class="center">
   <div class="line it" style="${A(['fadeIn', 2.2, 1.0], ['fadeOut', 4.1, 0.4, 'ease-in', 'forwards'])}">Neither is its Dungeon Master.</div>
 </div>`, 'low');
 
-// 2. Three seats (no characters are shown: Dustin, 2026-12-27)
+// 2. A seat for every player (no characters are shown, and no count of seats: Dustin, 2026-12-27)
 scene(2.8, `<div class="paper"></div><div class="trio">
-  ${['I', 'II', 'III'].map((n, i) => `<div class="seat" style="--r0:0deg;--r1:${[-2, 1, -1][i]}deg;${A(['stamp', 0.08 + i * 0.14, 0.3, 'cubic-bezier(.3,1.4,.5,1)'])}">${n}</div>`).join('')}
-  </div><div class="center" style="top:560px"><div class="line big sc" style="${A(['rise', 0.5, 0.5])}">Three seats at the table.</div></div>`, 'hit');
+  ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<div class="seat" style="--r0:0deg;--r1:${[-2, 1, -1, 2, -1, 1, -2][i]}deg;${A(['stamp', 0.06 + Math.abs(i - 3) * 0.1, 0.3, 'cubic-bezier(.3,1.4,.5,1)'])}"></div>`).join('')}
+  </div><div class="center" style="top:560px"><div class="line big sc" style="${A(['rise', 0.5, 0.5])}">Take a seat at the table.</div></div>`, 'hit');
 
 // 3. The pitch
 scene(4.2, `<div class="center">
@@ -123,6 +130,23 @@ scene(4.2, `<div class="center">
   <div class="line big frak red" style="font-size:84px;white-space:nowrap;${A(['slamIn', 1.9, 0.3])}">The Dungeon Master is a machine.</div>
 </div>`, 'low');
 cues.push({ t: cur - 4.2 + 1.9, k: 'big' });
+
+// 3b. The MAGI: three minds and their vote (Dustin, 2026-12-27: "include a description of the magi brain")
+(function () {
+  const s = cur;
+  const minds = [['Melchior', 'I', 'the judge', 'Agrees', false], ['Balthasar', 'II', 'the keeper of the rules', 'Agrees', false], ['Casper', 'III', 'the teller of the story', 'Dissents', true]];
+  scene(7.0, `<div class="paper"></div>
+    <div class="head" style="top:118px;${A(['fadeIn', 0.15, 0.5])}">It has three minds. They are called the MAGI.</div>
+    <div class="magi">${minds.map(([name, n, role, verdict, no], i) => `<div class="mind" style="--r0:0deg;--r1:0deg;${A(['stamp', 0.6 + i * 0.4, 0.3, 'cubic-bezier(.3,1.4,.5,1)'])}">
+      <small>${n}</small><b>${name}</b><i>${role}</i>
+      <div class="verdict ${no ? 'no' : ''}" style="${A(['slamIn', 3.7 + i * 0.3, 0.2])}">${verdict}</div></div>`).join('')}</div>
+    <div class="center" style="top:690px;bottom:64px">
+      <div class="line" style="font-size:62px;margin:0;${A(['fadeIn', 2.3, 0.6])}">When a life hangs on its choice, the three vote.</div>
+      <div class="line sc red" style="font-size:92px;margin:14px 0 0;${A(['slamIn', 5.0, 0.28])}">Two of three decides.</div>
+    </div>`, 'low');
+  minds.forEach((m, i) => cues.push({ t: s + 0.6 + i * 0.4, k: 'hit' }, { t: s + 3.7 + i * 0.3, k: 'tick' }));
+  cues.push({ t: s + 5.0, k: 'big' });
+})();
 
 // 4. Real rules
 scene(4.4, `${pan('dwarfhold.jpg', [150, 260, 1700], [330, 520, 1380], 4.4)}<div class="dim"></div>
@@ -202,7 +226,7 @@ scene(3.6, `<div class="center">
 scene(9.0, `<div class="center" style="background:radial-gradient(ellipse at 50% 45%,#2b0f0a 0%,#0f0705 55%,#050302 100%)">
   <div class="title" style="${A(['titleIn', 0.05, 0.9, 'cubic-bezier(.2,.8,.2,1)'], ['titleDrift', 0.95, 8.05, 'linear', 'forwards'])}">Malus</div>
   <div class="trule" style="${A(['ruleIn', 0.9, 0.8])}"></div>
-  <div class="tsub" style="${A(['fadeIn', 1.8, 0.8])}">Three seats &middot; Real rules &middot; Open dice</div>
+  <div class="tsub" style="${A(['fadeIn', 1.8, 0.8])}">Real rules &middot; Open dice &middot; No mercy</div>
   <div class="tsoon" style="${A(['fadeIn', 4.6, 1.0])}">Session one: soon.</div>
 </div>`, 'big');
 

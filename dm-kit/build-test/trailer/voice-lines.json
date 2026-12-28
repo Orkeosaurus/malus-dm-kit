@@ -5,8 +5,10 @@
   "pitch": "-8Hz",
   "lines": [
     { "id": "01-open", "text": "The Old World is not kind. Neither is its Dungeon Master." },
-    { "id": "02-seats", "text": "Three seats at the table. And no one behind the screen." },
+    { "id": "02-seats", "text": "Take a seat at the table. There is no one behind the screen." },
     { "id": "03-machine", "text": "The Dungeon Master is a machine." },
+    { "id": "03b-magi", "text": "It has three minds. They are called the MAGI." },
+    { "id": "03c-vote", "text": "When a life hangs on its choice, the three vote. Two of three decides." },
     { "id": "04-rules", "text": "It runs the real rules. It rolls in the open." },
     { "id": "05-zero", "text": "And it never plays your character." },
     { "id": "06-kill", "text": "It will kill you." },

@@ -27,6 +27,13 @@ Later the same evening, after the first cut:
 9. Clear letters ("the font is confusing", "it looks like it will fill you instead of it will kill you"): no
    blackletter and no old-print type. Headlines are Cinzel capitals, sentences EB Garamond.
 
+10. No count of seats ("change the part about 3 seats thats awkward because theres like no limit on the number of
+    players"): the early shot says "Take a seat at the table." over a row of empty seats, and the line under the
+    title is "Real rules. Open dice. No mercy." (this replaces the first half of decision 7).
+11. The MAGI are described ("include a description of the magi brain"): one shot after "The Dungeon Master is a
+    machine.": three minds, Melchior the judge, Balthasar the keeper of the rules, Casper the teller of the story;
+    when a life hangs on its choice the three vote, two of three decides. In the trailer's own look, not the board's.
+
 Music (project chat, same evening): the Shadow of the Horned Rat intro theme, https://youtu.be/KT-GKRxNRk0.
 
 ## How it is made
