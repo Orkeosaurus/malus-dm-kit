@@ -26,7 +26,8 @@ test("no mark of a deck is wrong, and she can be boarded over either side and en
     const e = entryFor(d.id);
     assert.deepEqual(lintMarks(pictureScene(e), e).problems, [], d.id);
     assert.ok(["over the port side", "over the starboard side"].every((n) => e.ways_in.some((w) => w.name === n)), d.id);
-    if (SPEC[d.id.slice(5)].low) assert.ok(e.ways_in.some((w) => w.name === "down below"), d.id);
+    const own = SPEC[d.id.slice(5)];
+    if ((own.of ? SPEC[own.of] : own).low) assert.ok(e.ways_in.some((w) => w.name === "down below"), d.id);
   }
 });
 

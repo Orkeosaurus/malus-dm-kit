@@ -1,0 +1,164 @@
+{
+ "knarr": {
+  "title": "Deck of a knarr",
+  "yards": 15,
+  "tags": ["knarr", "norse", "norscan", "trader"],
+  "says": "A stout Norse trader: benches, a mast and a tent over the cargo on the open deck, shields along the rail, a steering oar at the stern; below, a shallow hold with the cargo, a goat pen and furs to sleep in."
+ },
+ "cog": {
+  "title": "Deck of a cog",
+  "yards": 25,
+  "tags": ["cog", "empire", "trader", "merchant", "hold", "cabin"],
+  "says": "A round merchant ship of the Old World: a small castle with the tiller at the stern, another at the bow, one mast, a cargo hatch with its crane; below, the master's cabin, the crew's room, the hold, a galley and the rope store."
+ },
+ "carrack": {
+  "title": "Deck of a carrack",
+  "yards": 35,
+  "tags": ["carrack", "empire", "trader", "warship", "guns", "hold", "cabin"],
+  "says": "A big armed merchant: a high aft castle with the wheel, a forecastle, three masts and a few guns a side; below, the captain's and the officers' cabins, the guns and hammocks, the cargo, the powder store and the galley."
+ },
+ "wolfship": {
+  "title": "Deck of a Wolfship",
+  "yards": 55,
+  "tags": ["wolfship", "empire", "imperial", "navy", "warship", "guns", "ram", "shrine", "cabin"],
+  "says": "A lean warship of the Imperial fleet: a gilded wolf's head for a ram with a great cannon behind it, guns along the sides, the wheel on the aft castle; below, the captain's cabin, a shrine of Sigmar, the marines' armoury, the crew's hold, the powder store, a galley."
+ },
+ "bretonnian-galleon": {
+  "title": "Deck of a Bretonnian galleon",
+  "yards": 60,
+  "tags": ["bretonnian", "galleon", "castle", "catapult", "knights", "chapel"],
+  "says": "A floating wooden castle: battlements all round, a keep at the stern and a gatehouse tower at the bow, catapults with their stones between, no cannon; below, the knights' hall, a grail chapel, cabins and stores."
+ },
+ "bretonnian-buccaneer": {
+  "title": "Deck of a Bretonnian buccaneer",
+  "yards": 35,
+  "tags": ["bretonnian", "buccaneer", "castle", "catapult", "chapel"],
+  "says": "A small floating wooden castle: battlements all round, a square keep at the stern, a tower at the bow, one great catapult with its stones, no cannon; below, the captain's cabin, a small grail chapel, the crew's room, a galley, the stones and the bows."
+ },
+ "bretonnian-corsair": {
+  "title": "Deck of a Bretonnian corsair",
+  "yards": 35,
+  "tags": ["bretonnian", "corsair", "galley", "oars", "castle", "catapult"],
+  "says": "A long low wooden castle with oars: rowing benches a side with a gangway between, battlements along the rails, a tower at the stern, a catapult on a platform at the bow; below, the captain's cabin, a shrine, the rowers' hold and the stores."
+ },
+ "tilean-caravel": {
+  "title": "Deck of a Tilean caravel",
+  "yards": 40,
+  "tags": ["caravel", "tilean", "trader", "merchant", "hold", "cabin", "smuggler"],
+  "says": "A quick, elegant trader: a raised aft deck with the wheel and carved rails, two masts, a cargo hatch; below, a fine captain's cabin, a passenger's cabin, the crew's room, wine and cloth in the hold, a galley, a smuggler's closet, the rope store."
+ },
+ "indic-dhow": {
+  "title": "Deck of an Indic dhow",
+  "yards": 25,
+  "tags": ["dhow", "ind", "indic", "trader", "spices", "hold", "cabin"],
+  "says": "A teak trader from Ind: carpets and cushions under an awning, a tiller behind a painted rail, an elephant's head at the bow; below, a rich merchant's cabin, a small shrine, spice sacks and silk, a crew room with mats, a kitchen."
+ },
+ "cathayan-gem-ship": {
+  "title": "Deck of a Cathayan gem ship",
+  "yards": 130,
+  "tags": ["cathay", "cathayan", "junk", "gem ship", "treasure", "guns", "shrine", "cabin"],
+  "says": "A huge treasure junk in red and gold: a pagoda deckhouse, four masts, bronze guns along the sides, the wheel on the raised stern; below, a throne room of a cabin, an incense shrine, guests' cabins, tea, silk and porcelain, the crew's mats, a powder store, a kitchen."
+ },
+ "steam-barge": {
+  "title": "Deck of a Dwarf steam barge",
+  "yards": 30,
+  "tags": ["dwarf", "steam", "barge", "trader", "engine", "hold"],
+  "says": "A Dwarf cargo steamer: a wheelhouse, a funnel and paddles, crates and a crane on the open deck; below, the boiler room, the coal, bunks for the crew and a hold of crates and ale."
+ },
+ "gunboat": {
+  "title": "Deck of a Dwarf gunboat",
+  "yards": 25,
+  "tags": ["dwarf", "steam", "gunboat", "warship", "guns", "engine"],
+  "says": "A small Dwarf warship of iron: a turret at the bow, a funnel, a wheelhouse; below, the engine room, the coal, the powder and shot, and bunks."
+ },
+ "monitor": {
+  "title": "Deck of a Dwarf monitor",
+  "yards": 35,
+  "tags": ["dwarf", "steam", "monitor", "warship", "guns", "engine", "turret"],
+  "says": "A low armoured Dwarf warship with one great turret; below, the engine room, the coal, the turret's ring with its shells, and the crew's bunks."
+ },
+ "ironclad": {
+  "title": "Deck of a Dwarf ironclad",
+  "yards": 50,
+  "tags": ["dwarf", "steam", "ironclad", "warship", "guns", "engine"],
+  "says": "A Dwarf warship plated in iron: turrets fore and aft, funnels and a wheelhouse between, a ram; below, boilers and engine, coal, guns and shells, a mess hall, bunks and the captain's cabin."
+ },
+ "dreadnought": {
+  "title": "Deck of a Dwarf dreadnought",
+  "yards": 70,
+  "tags": ["dwarf", "steam", "dreadnought", "warship", "guns", "engine", "shrine"],
+  "says": "The greatest of the Dwarf steamers: heavy turrets, funnels, a bridge like a small keep; below, the great engine hall, coal, magazines, a feast hall, a shrine, a forge and cabins."
+ },
+ "nautilus": {
+  "title": "Deck of a Dwarf nautilus",
+  "yards": 40,
+  "tags": ["dwarf", "steam", "nautilus", "submersible", "submarine", "engine", "torpedoes"],
+  "says": "A Dwarf boat that goes under water: a narrow walk along her rounded iron back, a conning tower with a hatch, a torpedo gun; inside, the boiler room, the coal, the control room with wheel and periscope, bunks, the torpedo room."
+ },
+ "orc-hulk": {
+  "title": "Deck of an Orc hulk",
+  "yards": 60,
+  "tags": ["orc", "ork", "goblin", "hulk", "greenskin", "raider", "catapult"],
+  "says": "A heap of looted hulls with an iron jaw for a bow: a great rock lobber amidships, lookout towers, cook fires, a wheel with skulls, treadwheels at the sides; below, the warboss's cabin with its throne, the orcs' hall with a fire pit, goblin straw, loot, cages."
+ },
+ "orc-drillakilla": {
+  "title": "Deck of an Orc drillakilla",
+  "yards": 35,
+  "tags": ["orc", "ork", "goblin", "drillakilla", "greenskin", "raider", "drill"],
+  "says": "A narrow Orc raider with a giant iron drill for a bow: cogs and treadwheels on the foredeck, a crude wheel at the stern; below, the machine room with the drill's shaft, the goblins' treadwheels, a sleeping den, loot, the boss's cabin."
+ },
+ "orc-bigchukka": {
+  "title": "Deck of an Orc bigchukka",
+  "yards": 55,
+  "tags": ["orc", "ork", "goblin", "bigchukka", "greenskin", "raider", "bolt thrower"],
+  "says": "A broad Orc ship built round one enormous bolt thrower at the bow: spare bolts, a cook fire, a crude wheel at the stern; below, the bolt store, the orcs' den with a fire pit, a goblin hole, the boss's cabin with a loot chest."
+ },
+ "skaven-doombringer": {
+  "title": "Deck of a Skaven doombringer",
+  "yards": 60,
+  "tags": ["skaven", "ratmen", "doombringer", "warpstone", "warship", "bell", "guns"],
+  "says": "A rotting Skaven warship: a great iron bell in its frame amidships, a warp lightning cannon at the bow, pipes and green coils, a crooked wheel; below, the warlord's den, the warpstone engine, a warlock's workshop, clanrat straw, cages, a powder store."
+ },
+ "skaven-warp-raider": {
+  "title": "Deck of a Skaven warp-raider",
+  "yards": 35,
+  "tags": ["skaven", "ratmen", "warp-raider", "warpstone", "galley", "oars", "raider"],
+  "says": "A long rotting Skaven galley: rowing benches with a gangway between, a warpfire thrower at the bow, a green lantern and a tiller at the stern; below, the chieftain's den, a warlock's workshop, straw nests, a slave pen, warpstone and powder."
+ },
+ "skaven-deathburner": {
+  "title": "Deck of a Skaven deathburner",
+  "yards": 35,
+  "tags": ["skaven", "ratmen", "deathburner", "warpfire", "warpstone", "fire"],
+  "says": "A low Skaven fire ship: a huge warpfire projector at the bow, round fuel vats joined by pipes amidships, a crooked wheel; below, the pump room, barrels and glass globes of warpfire, straw nests, a workshop, the warlock engineer's den."
+ },
+ "bloody-reaver": {
+  "title": "Deck of the Bloody Reaver",
+  "yards": 130,
+  "tags": ["undead", "vampire coast", "pirates", "bloody reaver", "vampire", "crypt", "coffins", "guns", "treasure"],
+  "says": "The flagship of the undead pirates, black and huge: guns along both sides, three masts, a wheel of bones on the aft castle, a forecastle; below, the vampire captain's cabin with throne and coffin, a crypt, the gun hold, powder, treasure and a brig."
+ },
+ "vampire-coast-galleon": {
+  "title": "Deck of a Vampire Coast galleon",
+  "yards": 60,
+  "tags": ["undead", "vampire coast", "pirates", "galleon", "wreck", "coffin", "guns"],
+  "says": "An old wreck raised from the sea: rotten planks with weed and holes, rusty guns, the wheel on the aft castle; below, the captain's cabin with a coffin, a flooded hold, old hammocks, a powder store, a necromancer's cell."
+ },
+ "shadewraith": {
+  "title": "Deck of the Shadewraith",
+  "yards": 55,
+  "tags": ["undead", "vampire coast", "pirates", "shadewraith", "ghost ship", "coffins"],
+  "says": "A slim black ghost of a ship with bone inlays and blue lights: a few black guns, two masts, a small aft deck with the wheel; below, the captain's cabin with coffin and mirror, a shrine ringed with candles, coffins and chests, a brig."
+ },
+ "airship": {
+  "title": "Deck of a large Dwarf airship",
+  "yards": 45,
+  "tags": ["airship", "dwarf", "zeppelin", "flying", "gondola", "engine"],
+  "says": "The gondola of an airship high in the open sky: a railed deck with the wheel, engines and propellers at the stern; below, cabins, the boiler room, coal and cargo. Over the rail is a long fall.",
+  "back": "sky"
+ },
+ "airship-small": {
+  "of": "airship",
+  "title": "Deck of a small Dwarf airship",
+  "yards": 30
+ }
+}

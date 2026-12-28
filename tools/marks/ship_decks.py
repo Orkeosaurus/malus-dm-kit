@@ -14,7 +14,7 @@ what tools/marks/ship-decks.json says of the drawing into the marks and walls of
 
 The pictures are his own art: neither the drawings nor what comes out goes into the repo. Every number in ship-decks.json is a pixel of the drawing:
 
-    "ironclad": {"title", "yards": her length, "names": what the DM calls her, "says", "tags"?, "back"?: "sky" | "mood"?,
+    "ironclad": {"title", "yards": her length, "says", "tags"?, "back"?: "sky", "mood"?, "of"?: the ship whose drawing and numbers she has,
       "split": the row between the two plans (none: one deck alone),
       "top": {"y": her middle line, "side": [[x, half her width there], ...] from the stern to the bow, inside her rail,
               "solid"?: [[name, x, y, radius] | [name, x0, y0, x1, y1]], "spots"?: [[name, x, y, kind | null, how many]], "areas"?: [[name, from x, to x]],
@@ -37,10 +37,15 @@ SQ, EDGE = 100, 3 * 100          # a square, and the open water round her
 
 
 def read():
-    return json.loads(SPEC.read_text(encoding="utf-8"))
+    """Every ship's own lines, one drawn from another's picture ("of") with that one's numbers under hers."""
+    spec = json.loads(SPEC.read_text(encoding="utf-8"))
+    return {k: {**(spec[s["of"]] if "of" in s else {}), **s} for k, s in spec.items()}
 
 
-def keep(spec):
+def keep(cuts):
+    spec = json.loads(SPEC.read_text(encoding="utf-8"))
+    for ship, cut in cuts.items():
+        spec[ship]["cut"] = cut
     lines = [f" {json.dumps(k, ensure_ascii=False)}: " + "{\n" + ",\n".join(f"  {json.dumps(a, ensure_ascii=False)}: {json.dumps(b, ensure_ascii=False)}" for a, b in v.items()) + "\n }" for k, v in spec.items()]
     SPEC.write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8")
 
@@ -117,7 +122,7 @@ def entry(ship, s):
     m = {"rooms": [], "areas": [], "solid": [], "walls": [], "spots": []}
     for key in ("top", "low"):
         d = s.get(key)
-        if not d:
+        if not d or key not in s["cut"]:
             continue
         box = (0, 0, lay.w, lay.sea) if key == "top" else (0, lay.sea, lay.w, lay.h)
         m["solid"].append({"name": ("the open sky" if s.get("back") == "sky" else "the sea") if key == "top" else "outside the ship", "poly": outside(*box, line(hull(d)))})
@@ -148,7 +153,7 @@ def entry(ship, s):
         for name, a, b in d.get("doors", []):
             m["walls"].append({"door": True, "name": name, "line": line([a, b])})
     return {"id": f"deck-{ship}", "title": s["title"], "source": {"img": f"{DIR}{ship}.webp", "width": lay.w, "height": lay.h, "grid": SQ, "lines": True}, "kind": "battle", "indoor": False,
-            "tags": s.get("tags", []) + ["ship", "deck", "sea"], "says": s["says"], "by": "Dustin's own, drawn in ChatGPT", "mood": s.get("mood", "river"),
+            "tags": s.get("tags", []) + ["ship", "deck", s.get("back", "sea")], "says": s["says"], "by": "Dustin's own, drawn in ChatGPT", "mood": s.get("mood", "river"),
             "ways_in": [{"name": n, "at": at([x, y])} for n, x, y in s["ways"]],
             "spots": [{"name": p["name"], "at": p["at"]} for p in m["spots"]], "marks": m}
 
@@ -196,16 +201,18 @@ def look(raw, out, ships):
 def draw(raw, out, ships):
     from PIL import Image, ImageFilter
     import numpy as np
-    spec, raw, out = read(), Path(raw), Path(out)
+    spec, raw, out, cuts = read(), Path(raw), Path(out), {}
     out.mkdir(parents=True, exist_ok=True)
-    for ship in ships or [k for k in spec if (raw / f"{k}.png").exists()]:
-        s, im = spec[ship], Image.open(raw / f"{ship}.png").convert("RGBA")
+    file = lambda k: raw / f"{spec[k].get('of', k)}.png"
+    for ship in ships or [k for k in spec if file(k).exists()]:
+        s, im = spec[ship], Image.open(file(ship)).convert("RGBA")
         solid = np.asarray(im)[:, :, 3] >= 48
 
         def box(y0, y1):
             ys, xs = np.nonzero(solid[y0:y1])
             return [int(xs.min()), int(ys.min()) + y0, int(xs.max()) + 1, int(ys.max()) + 1 + y0]
         s["cut"] = {"top": box(0, s.get("split", im.height)), **({"low": box(s["split"], im.height)} if s.get("split") else {})}
+        cuts[ship] = s["cut"]
         lay = Lay(s)
         back = Image.open(raw / f"_{s.get('back', 'sea')}.png").convert("RGB")
         page = Image.new("RGB", (lay.w, lay.h), (17, 14, 11))
@@ -229,7 +236,7 @@ def draw(raw, out, ships):
             page.paste(piece, (x, y), piece)
         page.save(out / f"{ship}.webp", quality=88, method=4)
         print(f"{ship}: {im.width}x{im.height}, {s['yards']} yards, scale {lay.k:.2f}, map {lay.w}x{lay.h}")
-    keep(spec)
+    keep(cuts)
 
 
 def proof(pics, out, ships):
