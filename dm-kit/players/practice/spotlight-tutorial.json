@@ -2,7 +2,7 @@
  "night": {
   "date": "2026-12-27",
   "started": 1798419443.6408727,
-  "last": 1798419663.9387345,
+  "last": 1798420558.8850229,
   "told": true,
   "players": {
    "Ansel": {
@@ -21,9 +21,10 @@
     "kind": null,
     "arrived": 1798419443.6408727,
     "given": null,
-    "lines": 1,
+    "lines": 5,
     "recent": [
-     1798419422.0
+     1798420364.8,
+     1798420529.1
     ],
     "reminded": 0,
     "quiet": false,
