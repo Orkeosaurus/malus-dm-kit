@@ -10,6 +10,7 @@ import json
 import os
 import tempfile
 import threading
+import time
 import unittest
 import urllib.request
 from unittest import mock
@@ -215,6 +216,23 @@ class Endpoint(Base):
             st = json.loads(r.read())
         e = st["history"][-1]
         self.assertEqual((e["private"], e["by"], e["who"]), (True, "uSable", "Sable (Miri)"))
+
+    def test_the_table_hears_when_play_was_asked_to_stop(self):
+        def at():
+            with urllib.request.urlopen(self.url + "/state?since=0&mode=campaign", timeout=5) as r:
+                return json.loads(r.read())["stopAt"]
+        self.assertEqual(at(), 0)
+        self.dm.say("DM, can we stop here for tonight?", "whisper", who="Sable (Miri)", pc="Miri")
+        asked = at()
+        self.assertGreater(asked, 0)
+        self.dm._begin_turn("roll", None)                 # a roll that waited already: the DM has not read the whisper
+        self.assertGreater(at(), self.dm.turn_began)
+        time.sleep(0.01)
+        self.dm._begin_turn("player", "Miri")             # now it has
+        self.assertLess(at(), self.dm.turn_began)
+        self.dm._begin_turn("player", None)
+        self.dm._take_table("The fight waits.\n\n> Table: break")
+        self.assertEqual(at(), self.dm.turn_began)        # (this reply's own lines began no earlier: they play)
 
 
 if __name__ == "__main__":

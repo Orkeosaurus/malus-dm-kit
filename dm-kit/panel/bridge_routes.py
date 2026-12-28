@@ -3,7 +3,8 @@
 A part of bridge.py, which holds the map and the rules of the parts.
 
 The panel talks to http://127.0.0.1:30777:
-  GET  /state        history, busy flag, status line
+  GET  /state        history, busy flag, status line; "stopAt": when a player last asked to stop or the DM called a break
+                     (the fight engine drops what is left of a reply begun before it: rehearsal-fixes.md, part 7)
   POST /say          {"text": "...", "kind": "player" | "roll"}
   POST /new          start a fresh DM session
   GET  /events       server-sent events for the Gamemaster window: "reply" as each DM reply is in the history

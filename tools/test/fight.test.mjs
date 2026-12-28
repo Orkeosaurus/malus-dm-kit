@@ -592,6 +592,18 @@ test("keepSheetAttack: the one foe gets the same test by the system's own route;
   assert.deepEqual(opened, [], "a bow from a melee (#85): nothing opened");
   ({ test } = sheetWorld({ engaged: ["b1"], system: false, opened }));
   assert.match((await F.sheetRoll(test)).fact, /but code could not set the attack up \(the system opened no attack\)/);
+  // nobody Engaged yet (the first blow): a melee attack goes to the one foe in reach; a bow never, and the DM hears who is near
+  const near = (yards) => Object.assign(globalThis.MalusNPC, { isGone: () => false, isDown: () => false, apart: (a, b) => ({ reach: yards[b.id] <= 2, yards: yards[b.id] }) });
+  opened = [];
+  ({ test } = sheetWorld({ opened })); near({ b1: 2, b2: 8 });
+  assert.deepEqual(await F.sheetRoll(test), { carried: "Bandit 1", by: "beside" });
+  assert.deepEqual(opened, ["Bandit 1"]);
+  opened = [];
+  ({ test } = sheetWorld({ opened })); near({ b1: 2, b2: 2 });
+  assert.match((await F.sheetRoll(test)).fact, /Could be meant: Bandit 1 or Bandit 2, each in Gundrik's reach\./);
+  ({ test } = sheetWorld({ ranged: true, opened })); near({ b1: 2, b2: 8 });
+  assert.match((await F.sheetRoll(test)).fact, /no foe, as Gundrik is Engaged with none and targets none \(nearest: Bandit 1 2 yd, Bandit 2 8 yd\)\./);
+  assert.deepEqual(opened, []);
   ({ test, onCard } = sheetWorld({ engaged: ["b1"], opened }));
   onCard.context.opposedMessageIds = ["h-x"];
   assert.deepEqual(await F.sheetRoll(test), { fact: "" }, "the system opened an attack itself after all: the roll goes as it is");

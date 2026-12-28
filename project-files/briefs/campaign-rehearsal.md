@@ -142,3 +142,12 @@ owed to it), and the gatekeeper held two of the seven lines it judged. One Rule 
 die or token gave the step. Also seen: private notes late and voice clips missing, a Gamemaster login counted as a player, the DM
 reading the spotlight tally out once. Fixed (rehearsal-fixes.md, parts 1, 3 and 6). The check `pc-hands-off` gave a false alarm (code
 placed the party on a new map). A Gamemaster login came in from the PC at 10:51 PM and saw part of it.
+
+**The fourth evening** 2026-12-27, 5:18 to 6:06 PM ET (kit 947f2cda), record `J:\Malus Backups\rehearsal-2026-12-27_171901`: **passed on
+the five first problems** (#139 to #143 closed). 77 Sonnet replies, no error, 181 s the longest silence, $2.43; 35 player lines and none
+held; no foe struck twice; one slip of the turn, put right in 18 s; 40 replies read by the Rule Zero check and none cut; 171 voice
+clips, none missing. Everything put back and compared (1,168 files). The script's own FAIL lines for the fight, the close and the
+records came from the fight not ending in its 22 minutes; `pc-hands-off` x2 was a false alarm. **New slips**, the worst first: a run of
+fight lines went on after the session was closed and killed a PC; the DM said the XP was with Dustin and had written no line, and
+wrote no recap; and five small ones. Fixed in rehearsal-fixes.md, part 7. Someone joined as Gamemaster by hand in the Foundry
+app's own window at 5:48 PM.

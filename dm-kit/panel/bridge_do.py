@@ -154,6 +154,17 @@ class DoPart:
         B.log(f"awards ({self.mode}): {how} {AW.show(row)} (held for Dustin's card)")
         return AW.HELD
 
+    def _xp_unwritten(self, kind):
+        """The turn that ends told the table its XP is with Dustin, and no xp line of this night was ever written: that goes the
+        way of a failed line (a fix turn). Never of a fix turn itself. -> [item]"""
+        dc = B.do_cfg(self.mode)
+        if kind == "fix" or kind in RF.KINDS or dc["lines"] == "off" or AW.gate(dc, self.mode) != "ask":
+            return []
+        if not AW.says_waiting("\n".join(self.turn_text or [])) or not B.awards_book(self.mode).none_since(float(dc["session_gap_hours"])):
+            return []
+        B._append(B.AWARDS_LOG, f"{self.mode}: the DM said the XP is with Dustin and wrote no line: it is asked to")
+        return [{"n": 1, "text": "> Do: xp", "result": AW.UNWRITTEN, "why": None}]
+
     def _awards_block(self, now=None):
         """What this prompt carries about XP (an "ask" mode only): what Dustin approved while no session was live,
         and at a session's start or a new conversation's, the proposal still waiting or a session with none."""

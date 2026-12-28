@@ -114,6 +114,14 @@ test("sheetFoe: one foe the player targets, else the only foe Engaged with the P
   assert.deepEqual(B.sheetFoe({ engaged: [lambert, thug] }), { pick: thug, by: "engaged" });   // a PC Engaged too is no foe
 });
 
+test("sheetFoe: nobody Engaged yet, the one foe in reach of a melee attack", () => {
+  assert.deepEqual(B.sheetFoe({ beside: [thug] }), { pick: thug, by: "beside" });
+  assert.deepEqual(B.sheetFoe({ beside: [bandit, thug] }), { could: ["Bandit 1", "Thug"], why: "beside" });
+  assert.deepEqual(B.sheetFoe({ engaged: [bandit, thug], beside: [thug] }).why, "many", "the Engaged ones come first");
+  assert.match(B.sheetFact({ pc: "Miri", why: "beside", could: ["Bandit 1", "Thug"] }), /Could be meant: Bandit 1 or Thug, each in Miri's reach\./);
+  assert.match(B.sheetFact({ pc: "Miri", why: "none", near: ["Thug 6 yd"] }), /targets none \(nearest: Thug 6 yd\)\. Code resolved/);
+});
+
 test("sheetFoe: none or more than one, and who could be meant", () => {
   assert.deepEqual(B.sheetFoe({ engaged: [bandit, thug] }), { could: ["Bandit 1", "Thug"], why: "many" });
   assert.deepEqual(B.sheetFoe({ engaged: [] }), { could: [], why: "none" });
