@@ -35,7 +35,8 @@ journeys #148 Build 1 (Build 2 follows by his placing).
 10. Design: play as a player without two Foundry windows (his 11-20 idea). ASKED 12-28: eight questions, not answered;
     draft brief `project-files/briefs/one-window-player.md` (one-window-player-design.md).
 11. Design: the DM asks a clerk for rules and lore (#58); its usage count waits for the PC.
-12. Port list for WFRP4e 10.2.1 (18 files lean on 10.1.2); the hold stays.
+12. Port list for WFRP4e 10.2.1: DONE 12-28, on main, `project-files/briefs/wfrp4e-10-2-port-list.md` (31 files name
+    10.1.2; 3 must change, plus two breaks in files that name no version); the hold stays (wfrp4e-10-2-port-list.md).
 
 Left out on purpose: local AI (hold), rules index (dropped), tightened English #117 (parked), memory tickets #14, #15,
 #16, #18 (set aside 12-26), things only he or the PC can do. Background sounds waits on its eight questions.

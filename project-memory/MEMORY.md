@@ -18,7 +18,7 @@
 - Goal: Claude is DM for his WFRP4e game on his own books. Three players, real rules, open dice, full lethality with warning (dm-play-setup.md).
 - DM MODEL (11-18): DM Sonnet 5.5, rules clerk Haiku 5.5.
 - Foundry "Claude" GM user, blank password (don't re-ask); NEVER use or raise Dustin's own GM password. Start Foundry: `node tools/start-foundry.mjs` (start-foundry.md).
-- PC: Foundry v14.370, DESKTOP-OSK6B1M, RC env env_01Nm7os6PWDnwa69S1u8dVUq, WFRP4e 10.1.2, core 8.0.1, world "Malus", Group Advantage OFF, 96 GB RAM (foundry-setup.md). HOLD WFRP4e at 10.1.2 (Dustin 12-22); Foundry 14.371 waits on his installer (foundry-14371-update.md).
+- PC: Foundry v14.370, DESKTOP-OSK6B1M, RC env env_01Nm7os6PWDnwa69S1u8dVUq, WFRP4e 10.1.2, core 8.0.1, world "Malus", Group Advantage OFF, 96 GB RAM (foundry-setup.md). HOLD WFRP4e at 10.1.2 (Dustin 12-22; what 10.2.1 would need: wfrp4e-10-2-port-list.md); Foundry 14.371 waits on his installer (foundry-14371-update.md).
 - NOTHING ON C: (Dustin 12-25): Foundry data B:\Malus\FoundryVTT, the rest J:\Malus, backups J:\Malus Backups, links at the old C: paths; new code names B:/J: (off-c.md, world-backups.md).
 - PC SESSION needs Dustin's TYPED words for a lasting Windows change, card taps don't reach it (pc-session-approval.md). PC stops and power cuts: read pc-unclean-restarts.md before a long PC run.
 - Don't ask for screen control again. "Start the adventure" = build maps/setup, not narrate.
