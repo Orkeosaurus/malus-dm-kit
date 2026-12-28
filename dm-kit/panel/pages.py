@@ -39,6 +39,8 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
      back_to_play), Build 3. A check's close says "play on" itself and brings nothing: every session starts with one.
    - skycraft: sky-engine.js's lines for a skycraft bought, flown, hit or out of coal, or a crew cast (mounts #111 B3).
    - air_journey: air-engine.js's lines for a journey by skycraft planned or flown, its gale, its coal (#148 B1).
+   - air_fight: air-fight-engine.js's lines for an airship or a War Balloon in a fight: the part a hit strikes, a
+     Critical on it, a fire, a Blast on her deck, a crash (#148 B2).
    - wreck: a cart, wagon or coach in a fight as vehicle-wreck.js tells it: a runaway, a mishap, a crash, one run at someone, a
      part hit; a shot its cover took or its wood stopped (#131 Build 2).
    - vehicle_blow: fight-words.js's line for a blow at a vehicle: how the books resolve it, or its driver's defence (#129).
@@ -82,7 +84,7 @@ EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "w
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
           "magic_cast", "pc_cast", "pc_pray", "dispel", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
-          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "air_journey", "vehicle", "wreck", "vehicle_blow",
+          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "air_journey", "air_fight", "vehicle", "wreck", "vehicle_blow",
           "boat", "boat_trouble",
           "world_card", "scene_seam",
           "adventure_list", "adventure_scene", "door_failed", "surprise", "grudge", "at_sea", "sea_chase", "big_ship", "magi_vote")
@@ -187,6 +189,15 @@ TRIGGERS = {
                               r"|\bTest to take off in [^\n]+: the flight waits\b| up: [\d,]+ feet\b"
                               r"|\bis out of coal: the steam and the heat are gone\b|\bnobody aboard can relieve them \(table rule\b"
                               r"|\bAt the controls: [^\n]+\. Aboard: "),
+    # air-fight-engine.js S.at, S.crit, S.atZero, S.kindled, S.fireSet, S.burned, S.fireRoll, S.dodgeOwed, S.crashHead: an
+    # airship or a War Balloon in a fight (airship journeys #148 Build 2)
+    "air_fight": re.compile(r"\bIt strikes [^\n]+'s (?:hull|deck|engine|balloon) \((?:1d100 = |the dice reversed, )\d+, from the "
+                            r"|\bA Critical on [^\n]+'s (?:Hull|Deck|Engine|Balloon)\b"
+                            r"|\bis at 0 Wounds: every hit on her from now on is a Critical\b"
+                            r"|\bthe coal in [^\n]+'s hull alight: \d+ Ablaze\b|'s (?:hull|deck|balloon) burns: \d+ Ablaze\b"
+                            r"| burns: \d+ Wounds? off her \(|\bFire Intensity, (?:hull|deck|balloon) \("
+                            r"|\bDodge Test to get clear of the Blast on the deck\b"
+                            r"| strikes: everyone aboard[^\n]* takes a Challenging \(\+0\) Dexterity Test or goes overboard\b"),
     # vehicle-drive.js S.paid, S.digestLeft, S.reins, S.hitched, S.crew, S.drove and S.driveFailed, vehicle-road.js plan: a
     # cart, wagon or coach bought, hitched, driven, cast with its people or on a journey (driven vehicles #131 Build 1)
     "vehicle": re.compile(r"\bThe player hitches led animals, boards and takes the reins on their panel\b"

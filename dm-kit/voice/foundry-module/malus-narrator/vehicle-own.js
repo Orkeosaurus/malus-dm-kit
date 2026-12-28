@@ -425,10 +425,15 @@ function toMend(name, space) {
   return hits.length === 1 ? hits[0] : null;
 }
 const mends = new Map();   // the mender's actor id -> what their last test did, for a Fortune reroll of it
+const AIR_OPS = new Set(["canister", "cloth", "rigging", "evasive"]);
 // A test's result on a vehicle: a Damaged, Broken or Crashed state is mended by a test of its own (a spare wheel by Drive);
 // else 1d10 + SL Wounds back. A river boat's: mendBoat. -> the DM's line
 export async function mend({ who, id = who, op = "mend", vehicle, skill = "", ok, sl = 0, space = "campaign", again = false, notes = [] }) {
   const at = dryWord(vehicle), x = toMend(at.what, space) ?? toMend(vehicle, space), hand = G().actors.get(id) ?? G().actors.find((a) => a.name === who), name = hand && !K.playsPC(hand) ? who : first(who);
+  if (AIR_OPS.has(op)) {   // aboard an airship in a fight: her fire fought, her rigging climbed, her engine forced (#148 Build 2: air-fight.js)
+    const air = globalThis.MalusSky?.journey?.fight;
+    return air?.work ? air.work({ who: name, id: hand?.id ?? id, op, vehicle, ok, sl, space, again, notes }) : `Fights in the air are not loaded in the table's window (press F5 there): nothing changed aboard.`;
+  }
   if (op !== "mend") {   // a boat patched, bailed, or pulled off the ground
     if (!x || !isHull(x.a)) return `No river boat called "${vehicle || "that"}" was found: nothing changed on a sheet.`;
     if (op === "bail") return Hull.bailedOut(x.a, { who: name, id: hand?.id ?? who, ok, sl, again });

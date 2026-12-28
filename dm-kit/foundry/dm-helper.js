@@ -1344,7 +1344,7 @@ const onRiver = a => { try { return a.by && globalThis.MalusBoat?.river?.takes(a
 // by: a skycraft (airship journeys #148): the same questions, to MalusSky.journey, which flies the hours watch by watch.
 // (a river boat that answers to the same words keeps them, unless they are a skycraft's very name)
 const onAir = a => { try { const J = globalThis.MalusSky?.journey; return a.by && J?.takes(a.by, SPACE) && (J.takes(a.by, SPACE, true) || !onRiver(a)) ? J : null; } catch (e) { return null; } };
-const AIR_KEYS = ["hours", "miles", "power", "feet", "takeoff", "land", "gale", "minutes", "night", "coal", "spill", "hold", "deck", "repairs"];
+const AIR_KEYS = ["hours", "miles", "power", "feet", "takeoff", "land", "gale", "minutes", "night", "coal", "spill", "hold", "deck", "repairs", "fire", "crit", "rounds"];
 const roadOf = a => (a ? onAir(a) ?? onRiver(a) : null) ?? globalThis.MalusVehicle?.road ?? null;
 const NO_ROAD = "travel by: the vehicles code (malus-narrator) is not loaded in this window: press F5, or run it by the book (Core p. 122 and 262; Enemy in Shadows, Vehicle Speeds).";
 const byWhom = (a, pcs) => ({ pcs, space: SPACE, aboard: a.aboard ?? null, driver: a.driver ?? null,

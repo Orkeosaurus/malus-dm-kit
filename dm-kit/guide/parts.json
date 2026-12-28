@@ -478,6 +478,13 @@
    "words": ["by airship", "fly to", "flying to", "fly there", "set a course", "coal", "how high"]
   },
   {
+   "file": "guide/mounts/air-fights.md",
+   "when": "an airship or a War Balloon is in a fight: she is hit, a part is broken, she burns, a Blast lands on her deck, her pilot dodges, or she strikes something.",
+   "event": ["air_fight"],
+   "tool": [],
+   "words": ["airship is hit", "shoots at the airship", "the balloon burns", "canister", "fire aboard"]
+  },
+  {
    "file": "guide/mounts/vehicle-blows.md",
    "when": "an NPC or a PC strikes a vehicle (a skycraft, coach, cart, wagon or boat) in melee, or its driver opposes the blow (code brings this).",
    "event": ["vehicle_blow"],
