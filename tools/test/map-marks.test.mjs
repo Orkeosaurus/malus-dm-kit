@@ -103,13 +103,13 @@ test("no stand spot or seat lies inside the map's own furniture (a bed or stall 
   assert.deepEqual(bad, []);
 });
 
-// A map that is a picture alone (source.img: the four ships' decks) has no scene to bring its walls: they stand in its marks
-// (placement.js wallsOf), and these decks are walked here on the scene the Scene Maker makes of them.
+// A map that is a picture alone (source.img: the ships' decks) has no scene to bring its walls: they stand in its marks
+// (placement.js wallsOf), and the four free decks are walked here on the scene the Scene Maker makes of them (his own: ship-decks.test.mjs).
 const J = JSON.stringify, PICTURES = CAT.maps.filter(m => m.kind === "battle" && m.source.img);
 
 test("a battle map that is a picture alone gives its size, its squares and its walls, all on the picture", () => {
   const bad = [];
-  assert.deepEqual(PICTURES.map(e => e.id), ["ship-galleon", "ship-galley", "ship-tartane", "ship-longship"]);
+  assert.deepEqual(PICTURES.map(e => e.id).filter(id => !id.startsWith("deck-")), ["ship-galleon", "ship-galley", "ship-tartane", "ship-longship"]);
   for (const { id, source: s, marks: m, ways_in } of PICTURES) {
     if (![s.width, s.height, s.grid].every(v => num(v) && v > 0) || s.width % s.grid || s.height % s.grid) bad.push(`${id}: ${s.width} x ${s.height} is no whole number of ${s.grid} px squares`);
     const on = ([x, y]) => x >= 0 && y >= 0 && x <= s.width && y <= s.height;
@@ -134,7 +134,7 @@ test("each deck of the ships can be walked from end to end, and the sea holds no
     "ship-longship": [["the bow", "the stern"]]
   };
   const bad = [];
-  for (const e of PICTURES) {
+  for (const e of PICTURES.filter(e => WALKS[e.id])) {
     const sc = pictureScene(e), { map, size: S } = layout(sc, e), on = P.prepare({ ...map, grid: { square: true, x: 0, y: 0 } });
     const place = (name) => {
       const room = map.rooms.find(r => r.name === name), area = map.areas.find(a => a.name === name);
