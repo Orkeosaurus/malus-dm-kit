@@ -298,8 +298,10 @@ ChatGPT in the look of Warhammer Man O' War. They are his art: they lie on B:, `
   30, a Cathayan Gem Ship 65), bow the way `facing` says, and one too long for the map is refused with the numbers. Dragged, she turns
   the way she went, about her middle. Her sheet keeps the round badge, and so does her marker on a deck.
 - **Lengths** are the books' own Size and Length columns, not the crew's. The width follows the picture (`wide`, printed by the tool).
-- **The tool:** `dm-kit/build-test/sailing/ship-pictures.mjs` (`--take`, `--move`, `--cut`): downloads to B:, each cut to her outline.
-- **Its PC step:** the tool, its widths into `SHIPS`, a push, then `dm-kit/build-test/sailing/test-ship-pictures.mjs`, whose screenshots
+- **The tool:** `dm-kit/build-test/sailing/ship-pictures.mjs`: `--find` looks for the saved files by their names (`malus-ship-<ship>.png`,
+  `malus-deck-<ship>.png`) wherever Chrome put them, `--find --move` moves them to B:, `--cut` cuts each ship to her outline and checks her width
+  against `SHIPS`, `--decks` draws the deck maps, each with a proof beside it: the same with its marks over it.
+- **Its PC step:** the push, `--find --move`, `--cut`, `--decks`, the sheet and the proofs looked at, then `dm-kit/build-test/sailing/test-ship-pictures.mjs`, whose screenshots
   a person looks at (does every bow point the way her line says?), then test-sea-map, test-big-ship and test-boats as they stood.
 - **Fleets the books have no sheets for** (Dustin, 2026-12-28: "you still need orc, vampire coast, bretonnian, skaven"): Bretonnian Buccaneer
   and Corsair; Orc Hulk, Drillakilla, Bigchukka; Doombringer, Warp-raider, Deathburner; Bloody Reaver, Vampire Coast Galleon, Shadewraith. No
@@ -317,7 +319,9 @@ Dustin, 2026-12-27 7:54 PM ET: "you also need deck plans for every ship so that 
   that, no sails, no people, no grid. His art, on B: in `Data\assets\ship-maps\malus-decks`, never in the repo.
 - **From drawing to map:** `tools/marks/ship_decks.py` lays the open deck on water (an airship's on sky) and the one below in the dark, 100
   pixels a square of 2 yards by her length in the books, and writes `deck-<ship>` into `map-catalogue.json` from `tools/marks/ship-decks.json`, where
-  a person has written down what the drawing shows, in the drawing's own pixels. `proof` draws the marks over the picture to be looked at.
+  a person has written down what the drawing shows, in the drawing's own pixels. `ship-pictures.mjs --decks` draws the maps by the same
+  numbers (`ship_decks.py lay`) and says when a drawing is not the one its numbers were read from. A ship too small for people to pass on
+  is drawn longer than she is (`drawn`): eleven of them, the Knarr 28 yards for 15, a Bretonnian Corsair 56 for 35.
 - **Which deck:** `deckOf` (`sail-engine.js`) names hers by her kind. Four kinds keep Limithron's free decks, live since 12-27: Longship,
   Greatship, Wargalley, Arabyan Xebec. The river barge stands for a ship whose kind nobody named.
 - **Every deck has the same ways in:** "over the port side", "over the starboard side", "down below". The deck below is opened as a second place.

@@ -1,5 +1,5 @@
 // The big ships drawn from above, on a map (sailing, "The big ships' pictures", 2026-12-27; brief project-files/briefs/sailing.md): the
-// real test in Foundry, for the PC step. First their pictures lie on B: (ship-pictures.mjs --take ... --move, then --cut). Run it from the
+// real test in Foundry, for the PC step. First their pictures lie on B: (ship-pictures.mjs --find --move, --cut, --decks). Run it from the
 // clone's top folder with Foundry up, no player in the game and no music, the push deployed (tools/deploy.ps1: scene-maker.js) and every GM
 // window reloaded (reload-gm.mjs --if-stale):
 //   node dm-kit/build-test/sailing/test-ship-pictures.mjs            every ship cast on open water, one turned and dragged, and every deck

@@ -5,17 +5,16 @@ what tools/marks/ship-decks.json says of the drawing into the marks and walls of
 
     python3 tools/marks/ship_decks.py look <folder of the drawings> <folder for the sheets> [<ship> ...]
         each drawing in four pieces with its pixels ruled over it, to read the numbers off, and each plan's edges printed
-    python3 tools/marks/ship_decks.py draw <folder of the drawings> <out folder> [<ship> ...]
-        <ship>.png becomes <ship>.webp as the game shows it, and what was cut off is kept in ship-decks.json ("cut")
     python3 tools/marks/ship_decks.py write
         every ship of ship-decks.json that was drawn goes into dm-kit/foundry/map-catalogue.json as deck-<ship>
-    python3 tools/marks/ship_decks.py proof <out folder> <folder for the proofs> [<ship> ...]
-        the picture with its marks over it: red walls, green doors, blue ground closed off, yellow spots. A person looks at it
+    python3 tools/marks/ship_decks.py lay
+        prints where each plan goes on its map. On the PC "node dm-kit/build-test/sailing/ship-pictures.mjs --decks" draws the maps by it, and
+        beside them the same with their marks over them for a person to look at
 
 The pictures are his own art: neither the drawings nor what comes out goes into the repo. Every number in ship-decks.json is a pixel of the drawing:
 
     "ironclad": {"title", "yards": her length, "drawn"?: the length she is drawn at when the true one leaves no room to stand below, "says", "tags"?, "back"?: "sky", "mood"?, "of"?: the ship whose drawing and numbers she has,
-      "split": the row between the two plans (none: one deck alone),
+      "split": the row between the two plans (none: one deck alone), "cut": each plan's own box in the drawing [x0, y0, x1, y1],
       "top": {"side": [[x, y of the port rail, y of the starboard rail], ...] from the stern to the bow, inside her rail,
               "solid"?: [[name, x, y, radius] | [name, x0, y0, x1, y1]], "spots"?: [[name, x, y, kind | null, how many]], "areas"?: [[name, from x, to x]],
               "walls"?: [[name | null, [[x, y], ...]]], "low"?: the same, a rail one sees over, "doors"?: [[name, [x, y], [x, y]]]},
@@ -198,73 +197,16 @@ def look(raw, out, ships):
             big.crop((x0, y0, x0 + im.width, y0 + (2 * split if y0 == 0 else big.height - 2 * split))).save(out / f"{ship}-{'abcd'[k]}.jpg", quality=85)
 
 
-def draw(raw, out, ships):
-    from PIL import Image, ImageFilter
-    import numpy as np
-    spec, raw, out, cuts = read(), Path(raw), Path(out), {}
-    out.mkdir(parents=True, exist_ok=True)
-    file = lambda k: raw / f"{spec[k].get('of', k)}.png"
-    for ship in ships or [k for k in spec if file(k).exists()]:
-        s, im = spec[ship], Image.open(file(ship)).convert("RGBA")
-        solid = np.asarray(im)[:, :, 3] >= 48
-
-        def box(y0, y1):
-            ys, xs = np.nonzero(solid[y0:y1])
-            return [int(xs.min()), int(ys.min()) + y0, int(xs.max()) + 1, int(ys.max()) + 1 + y0]
-        s["cut"] = {"top": box(0, s.get("split", im.height)), **({"low": box(s["split"], im.height)} if s.get("split") else {})}
-        cuts[ship] = s["cut"]
-        lay = Lay(s)
-        back = Image.open(raw / f"_{s.get('back', 'sea')}.png").convert("RGB")
-        page = Image.new("RGB", (lay.w, lay.h), (17, 14, 11))
-        for y in range(0, lay.sea, back.height):                       # laid mirrored, so no seam shows
-            for x in range(0, lay.w, back.width):
-                b = back.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if (x // back.width) % 2 else back
-                b = b.transpose(Image.Transpose.FLIP_TOP_BOTTOM) if (y // back.height) % 2 else b
-                page.paste(b.crop((0, 0, min(b.width, lay.w - x), min(b.height, lay.sea - y))), (x, y))
-        for key in ("top", "low"):
-            c = s["cut"].get(key)
-            if not c:
-                continue
-            piece = im.crop(c)
-            piece = piece.resize((round(piece.width * lay.k), round(piece.height * lay.k)), Image.Resampling.LANCZOS)
-            x, y = lay.at([c[0], c[1]])
-            if key == "top":                                             # her shadow on the water
-                shade = Image.new("L", (piece.width + 120, piece.height + 120))
-                shade.paste(piece.getchannel("A").point(lambda a: a * 5 // 9), (60, 60))
-                shade = shade.filter(ImageFilter.GaussianBlur(18))
-                page.paste((4, 14, 22), (x - 60 + 14, y - 60 + 18), shade)
-            page.paste(piece, (x, y), piece)
-        page.save(out / f"{ship}.webp", quality=88, method=4)
-        print(f"{ship}: {im.width}x{im.height}, {s.get('drawn', s['yards'])} yards, scale {lay.k:.2f}, map {lay.w}x{lay.h}")
-    keep(cuts)
-
-
-def proof(pics, out, ships):
-    from PIL import Image, ImageDraw
-    spec, out = read(), Path(out)
-    out.mkdir(parents=True, exist_ok=True)
-    for ship in ships or [k for k, s in spec.items() if s.get("cut")]:
-        e = entry(ship, spec[ship])
-        im = Image.open(Path(pics) / f"{ship}.webp").convert("RGBA")
-        over = Image.new("RGBA", im.size)
-        g = ImageDraw.Draw(over)
-        for x in range(0, im.width, SQ):
-            g.line([(x, 0), (x, im.height)], fill=(255, 255, 255, 40))
-        for y in range(0, im.height, SQ):
-            g.line([(0, y), (im.width, y)], fill=(255, 255, 255, 40))
-        for q in e["marks"]["solid"]:
-            g.polygon([tuple(p) for p in q["poly"]], fill=(40, 90, 255, 90))
-        for q in e["marks"]["areas"]:
-            g.polygon([tuple(p) for p in q["poly"]], outline=(255, 255, 255, 255), width=4)
-        for w in e["marks"]["walls"]:
-            g.line([tuple(p) for p in w["line"]], fill=(0, 255, 60, 255) if w.get("door") else (255, 190, 0, 255) if w.get("low") else (255, 0, 0, 255), width=9)
-        for p, c in [(q, (255, 235, 0, 255)) for q in e["marks"]["spots"]] + [(q, (255, 0, 255, 255)) for q in e["ways_in"]] + [(q, (255, 255, 255, 255)) for q in e["marks"]["rooms"]]:
-            x, y = p["at"]
-            g.ellipse([x - 16, y - 16, x + 16, y + 16], fill=c)
-            g.text((x + 20, y - 14), p["name"], fill=c, font_size=30, stroke_width=3, stroke_fill=(0, 0, 0, 255))
-        im = Image.alpha_composite(im, over).convert("RGB")
-        im.thumbnail((2000, 2000))
-        im.save(out / f"{ship}.jpg", quality=88)
+def lay():
+    """What dm-kit/build-test/sailing/ship-pictures.mjs --decks draws: for each deck the drawing it is of, the map's size, and where each plan goes."""
+    out = {}
+    for ship, s in read().items():
+        if not s.get("cut"):
+            continue
+        a = Lay(s)
+        out[ship] = {"file": s.get("of", ship), "back": s.get("back", "sea"), "split": s.get("split"), "w": a.w, "h": a.h, "sea": a.sea,
+                     "pieces": [{"cut": c, "at": a.at(c[:2]), "size": [round((c[2] - c[0]) * a.k), round((c[3] - c[1]) * a.k)]} for c in (s["cut"].get("top"), s["cut"].get("low")) if c]}
+    print(json.dumps(out))
 
 
 def main(argv):
@@ -272,10 +214,8 @@ def main(argv):
         write()
     elif argv[:1] == ["look"] and len(argv) >= 3:
         look(argv[1], argv[2], argv[3:])
-    elif argv[:1] == ["draw"] and len(argv) >= 3:
-        draw(argv[1], argv[2], argv[3:])
-    elif argv[:1] == ["proof"] and len(argv) >= 3:
-        proof(argv[1], argv[2], argv[3:])
+    elif argv == ["lay"]:
+        lay()
     else:
         print(__doc__)
         return 2

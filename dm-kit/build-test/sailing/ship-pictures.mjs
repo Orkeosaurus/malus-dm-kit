@@ -1,31 +1,52 @@
-// The big ships' pictures, from Dustin's ChatGPT to their tokens (sailing, "The big ships' pictures", 2026-12-27). On the PC, from the
-// clone's top folder:
-//   node dm-kit/build-test/sailing/ship-pictures.mjs --take greatship,wolfship,...   which download is which ship, the newest so many of
-//                                             his downloads "ChatGPT Image ....png" in the order they were saved: a list, nothing moved
-//                                             his downloads "-" for one that is none of them (saved twice): it stays
-//   ... --take greatship,wolfship,... --move  moves them to B:, Data\assets\ship-maps\malus-man-o-war\raw\<ship>.png (his "Yes, save the
-//                                             ship pictures and move them to B"): copied, compared byte for byte, then taken out of Downloads
-//   ... --cut                                 each raw picture is cut to its ship's outline beside raw\ as <ship>.webp, what ship-token.js SHIPS
-//                                             names, its width by its height is printed (SHIPS' wide), and all lie on one sheet in the temp
-//                                             folder to look at: is every bow up? In a hidden Edge of its own: no Foundry, nobody's window
-// A ship's name is her picture's in SHIPS (greatship, bretonnian-galleon, nautilus). One there already is written over only with --again.
+// The big ships' pictures and their decks, from Dustin's ChatGPT to B: (sailing, "The big ships' pictures" and "A deck for every ship",
+// 2026-12-27/28; his "Yes, save the ship pictures and move them to B"). They were saved in his Chrome as malus-ship-<ship>.png and
+// malus-deck-<ship>.png (malus-deck-_sea.png and _sky.png: the water and the sky the decks lie on). On the PC, from the clone's top folder:
+//   node dm-kit/build-test/sailing/ship-pictures.mjs --find          looks for them by these names on the PC's drives (two minutes at most) and
+//                                             says where they lie and what is missing: a list, nothing moved
+//   ... --find --move                         moves them into raw\ of Data\assets\ship-maps\malus-man-o-war and ...\malus-decks: copied, compared
+//                                             byte for byte, then taken out of the folder they lay in. One there already stays (--again: written over)
+//   ... --cut                                 each raw ship is cut to her outline beside raw\ as <ship>.webp, what ship-token.js SHIPS names, and
+//                                             measured against SHIPS' wide; all lie on raw\_sheet.jpg to look at: is every bow up?
+//   ... --decks [<ship>,<ship>]               each raw deck becomes the map <ship>.webp by the numbers of tools/marks/ship_decks.py, and
+//                                             proofs\<ship>.jpg, the same with its marks over it: red walls, green doors, blue ground closed off
+// The drawing is done in a hidden Edge of its own: no Foundry, nobody's window. A ship's name is her picture's in SHIPS (greatship, nautilus).
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const MODULE = "dm-kit/voice/foundry-module/malus-narrator/ship-token.js";
 export const DIR = "assets/ship-maps/malus-man-o-war";
-// downloads: [{name, at: when it was saved}] ; ships: the names asked for, in the order they were saved -> [{ship, name}] | {error}
-export function pair(downloads, ships, known) {
-  const odd = ships.filter((s) => s !== "-" && !known.includes(s)), named = ships.filter((s) => s !== "-");
-  if (odd.length) return { error: `no such ship: ${odd.join(", ")} (${known.join(", ")})` };
-  if (new Set(named).size !== named.length) return { error: "a ship is named twice" };
-  const mine = downloads.filter((d) => /^ChatGPT Image .*\.png$/i.test(d.name)).sort((a, b) => a.at - b.at).slice(-ships.length);
-  if (mine.length < ships.length) return { error: `${ships.length} ships named, ${mine.length} pictures by ChatGPT in Downloads` };
-  return ships.map((ship, i) => ({ ship, name: mine[i].name })).filter((x) => x.ship !== "-");
+export const DECKS = "assets/ship-maps/malus-decks";
+const NAME = /^malus-(ship|deck)-([a-z_][a-z-]*)(?: \(\d+\))?\.png$/;
+const SKIP = /^(?:windows|\$.*|program files.*|programdata|system volume information|node_modules|\.git|appdata|recovery|perflogs|msocache)$/i;
+// roots: folders looked through, the shallow ones first, for ms at most; done(found): enough of them -> [{kind, ship, file, at}], names alone read
+export async function find(roots, { ms = 120000, done = () => false } = {}) {
+  const found = [], stop = Date.now() + ms;
+  let level = roots, folders = 0;
+  while (level.length && Date.now() < stop && !done(found)) {
+    const next = [];
+    for (let i = 0; i < level.length && Date.now() < stop && !done(found); i += 64) {
+      const some = level.slice(i, i + 64), lists = await Promise.all(some.map((d) => fs.promises.readdir(d, { withFileTypes: true }).catch(() => [])));
+      folders += some.length;
+      lists.forEach((l, k) => { for (const e of l) {
+        const file = path.join(some[k], e.name);
+        if (e.isDirectory() && !SKIP.test(e.name)) next.push(file);        // a link is no directory here: nothing is walked twice
+        const m = e.isFile() && NAME.exec(e.name);
+        if (m) found.push({ kind: m[1], ship: m[2], file, at: fs.statSync(file).mtimeMs });
+      } });
+    }
+    level = next;
+  }
+  return { found, folders, whole: !level.length };
+}
+// found, against the names there should be -> {take: the newest of each, missing: ["ship-cog"], odd: files under no known name}
+export function sort(found, ships, decks) {
+  const want = [...ships.map((s) => `ship-${s}`), ...decks.map((d) => `deck-${d}`)], by = new Map();
+  for (const f of [...found].sort((a, b) => a.at - b.at)) by.set(`${f.kind}-${f.ship}`, f);
+  return { take: want.filter((w) => by.has(w)).map((w) => by.get(w)), missing: want.filter((w) => !by.has(w)), odd: [...by.keys()].filter((k) => !want.includes(k)) };
 }
 const sum = (file) => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
 export function carry(from, to, again = false) {
@@ -56,6 +77,36 @@ async function cut({ ship, src, solid = 48 }) {
   d.getContext("2d").drawImage(im, x0, y0, w, h, 0, 0, w, h);
   (window.ships ??= []).push({ ship, d });
   return { ship, W, H, w, h, wide: Math.round((w / h) * 1000) / 1000, clear: Math.round((100 * clear) / (W * H)), webp: d.toDataURL("image/webp", 0.92) };
+}
+// a deck's map: her two plans out of the drawing, the open one on water or sky with her shadow, the other in the dark; and the proof with marks
+async function deck({ ship, src, back, d, marks, solid = 48 }) {
+  const load = async (s) => { const im = new Image(); im.src = s; await im.decode(); return im; }, canvas = (w, h) => { const c = document.createElement("canvas"); [c.width, c.height] = [w, h]; return c; };
+  const im = await load(src), W = im.naturalWidth, H = im.naturalHeight, look = canvas(W, H), lg = look.getContext("2d", { willReadFrequently: true });
+  if (back) (window.backs ??= {})[d.back] = await load(back);
+  lg.drawImage(im, 0, 0);
+  const px = lg.getImageData(0, 0, W, H).data, box = (a, b) => { let x0 = W, x1 = -1, y0 = H, y1 = -1; for (let y = a; y < b; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] >= solid) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [x0, y0, x1 + 1, y1 + 1]; };
+  const seen = d.pieces.map((_, i) => (i ? box(d.split, H) : box(0, d.split ?? H))), off = Math.max(...seen.flatMap((s, i) => s.map((v, k) => Math.abs(v - d.pieces[i].cut[k]))));
+  const c = canvas(d.w, d.h), g = c.getContext("2d"), b = window.backs[d.back], bw = b.naturalWidth, bh = b.naturalHeight;
+  g.imageSmoothingQuality = "high";
+  g.fillStyle = "rgb(17,14,11)"; g.fillRect(0, 0, d.w, d.h);
+  g.save(); g.beginPath(); g.rect(0, 0, d.w, d.sea); g.clip();                    // laid mirrored, so no seam shows
+  for (let r = 0; r * bh < d.sea; r++) for (let q = 0; q * bw < d.w; q++) { g.save(); g.translate(q * bw + (q % 2 ? bw : 0), r * bh + (r % 2 ? bh : 0)); g.scale(q % 2 ? -1 : 1, r % 2 ? -1 : 1); g.drawImage(b, 0, 0); g.restore(); }
+  g.restore();
+  d.pieces.forEach(({ cut: [x0, y0, x1, y1], at: [x, y], size: [w, h] }, i) => { g.save(); if (!i) { g.shadowColor = "rgba(4,14,22,0.6)"; g.shadowBlur = 36; g.shadowOffsetX = 14; g.shadowOffsetY = 18; } g.drawImage(im, x0, y0, x1 - x0, y1 - y0, x, y, w, h); g.restore(); });
+  const webp = c.toDataURL("image/webp", 0.88);
+  const lines = (ps, close) => { g.beginPath(); ps.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (close) g.closePath(); };
+  g.lineWidth = 1; g.strokeStyle = "rgba(255,255,255,.3)";
+  for (let x = 0; x <= d.w; x += 100) { lines([[x, 0], [x, d.h]]); g.stroke(); }
+  for (let y = 0; y <= d.h; y += 100) { lines([[0, y], [d.w, y]]); g.stroke(); }
+  g.fillStyle = "rgba(40,90,255,.4)";
+  for (const q of marks.solid) { lines(q.poly, true); g.fill(); }
+  g.lineWidth = 9;
+  for (const w of marks.walls) { g.strokeStyle = w.door ? "#00ff3c" : w.low ? "#ffbe00" : "#f00"; lines(w.line); g.stroke(); }
+  g.font = "bold 30px sans-serif"; g.lineWidth = 5; g.strokeStyle = "#000";
+  for (const [l, colour] of [[marks.spots, "#ffeb00"], [marks.ways, "#f0f"], [marks.rooms, "#fff"]]) for (const { name, at: [x, y] } of l) { g.fillStyle = colour; g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill(); g.strokeText(name, x + 18, y + 10); g.fillText(name, x + 18, y + 10); }
+  const k = Math.min(1, 2200 / d.w), s = canvas(Math.round(d.w * k), Math.round(d.h * k)), sg = s.getContext("2d");
+  sg.imageSmoothingQuality = "high"; sg.drawImage(c, 0, 0, s.width, s.height);
+  return { ship, W, H, off, webp, proof: s.toDataURL("image/jpeg", 0.85) };
 }
 // all of them on one sheet, each with her name
 function sheet() {
@@ -94,33 +145,64 @@ export async function cutAll(home, ships, o = {}) {
       if (webp) fs.writeFileSync(path.join(home, `${ship}.webp`), Buffer.from(webp.split(",")[1], "base64"));
       out.push(p);
     }
-    const all = await inPage(sheet), file = all && path.join(os.tmpdir(), "malus-big-ships.jpg");
+    const all = await inPage(sheet), file = all && path.join(home, "raw", "_sheet.jpg");
     if (file) fs.writeFileSync(file, Buffer.from(all.split(",")[1], "base64"));
     return { out, sheet: file };
   }, o);
 }
 
+const bytes = (url) => Buffer.from(url.split(",")[1], "base64"), png = (file) => `data:image/png;base64,${fs.readFileSync(file).toString("base64")}`;
+// lay: what "ship_decks.py lay" prints; maps: the catalogue's -> [{ship, W, H, off: how many pixels the drawing's outline is off its numbers} | {ship, error}]
+export async function drawDecks(home, lay, maps, o = {}) {
+  return withPage(async (inPage) => {
+    const out = [], had = new Set();
+    fs.mkdirSync(path.join(home, "proofs"), { recursive: true });
+    for (const [ship, d] of Object.entries(lay)) {
+      const raw = path.join(home, "raw", `${d.file}.png`), e = maps.find((m) => m.id === `deck-${ship}`);
+      if (!fs.existsSync(raw) || !e) { out.push({ ship, error: e ? "has no drawing in raw" : "is not in the catalogue" }); continue; }
+      const { webp, proof, ...p } = await inPage(deck, { ship, src: png(raw), back: had.has(d.back) ? null : png(path.join(home, "raw", `_${d.back}.png`)), d, marks: { ...e.marks, ways: e.ways_in } });
+      had.add(d.back);
+      if (e.source.width !== d.w || e.source.height !== d.h) p.error = `is ${d.w}x${d.h}, the catalogue says ${e.source.width}x${e.source.height}`;
+      fs.writeFileSync(path.join(home, `${ship}.webp`), bytes(webp));
+      fs.writeFileSync(path.join(home, "proofs", `${ship}.jpg`), bytes(proof));
+      out.push(p);
+    }
+    return out;
+  }, o);
+}
+
 async function run(argv) {
-  const DATA = "B:\\Malus\\FoundryVTT\\Data", home = path.join(DATA, ...DIR.split("/")), raw = path.join(home, "raw");
+  const DATA = "B:\\Malus\\FoundryVTT\\Data", home = path.join(DATA, ...DIR.split("/")), decks = path.join(DATA, ...DECKS.split("/")), raw = path.join(home, "raw");
   const { SHIPS } = await import(pathToFileURL(path.resolve(MODULE)).href), known = SHIPS.map((s) => path.basename(s.pic.img, ".webp"));
-  const after = (flag) => (argv.includes(flag) ? String(argv[argv.indexOf(flag) + 1] ?? "") : null);
+  const lay = JSON.parse(execFileSync("python", ["tools/marks/ship_decks.py", "lay"], { encoding: "utf8", maxBuffer: 1 << 24 }));
   let bad = 0;
   const say = (ok, text) => { if (!ok) bad++; console.log(`${ok ? "PASS" : "FAIL"} ${text}`); };
-  if (after("--take")) {
-    const from = path.join(os.homedir(), "Downloads"), list = fs.readdirSync(from).map((name) => ({ name, at: fs.statSync(path.join(from, name)).mtimeMs }));
-    const pairs = pair(list, after("--take").split(",").map((s) => s.trim()).filter(Boolean), known);
-    if (pairs.error) say(false, pairs.error);
-    else for (const { ship, name } of pairs) {
-      if (!argv.includes("--move")) { console.log(`     ${name} is ${ship}`); continue; }
-      const r = carry(path.join(from, name), path.join(raw, `${ship}.png`), argv.includes("--again"));
-      say(!r.error, r.error ?? `${name} is raw\\${ship}.png on B:`);
+  if (argv.includes("--find")) {
+    const plans = [...new Set(Object.values(lay).map((d) => d.file)), "_sea", "_sky"], all = (f) => !sort(f, known, plans).missing.length;
+    const drives = [..."CDEFGHIJ"].map((d) => `${d}:\\`).filter((d) => fs.existsSync(d)), me = os.homedir();
+    const near = await find([path.join(me, "Downloads"), me], { ms: 30000, done: all }), far = all(near.found) ? null : await find(drives, { ms: 90000, done: all });
+    const { take, missing, odd } = sort([...near.found, ...(far?.found ?? [])].filter((f) => !f.file.startsWith(DATA)), known, plans);
+    for (const dir of new Set(take.map((f) => path.dirname(f.file)))) console.log(`INFO ${dir}: ${take.filter((f) => path.dirname(f.file) === dir).length} of them, and ${fs.readdirSync(dir).filter((n) => /^ChatGPT Image .*\.png$/i.test(n)).length} named "ChatGPT Image"`);
+    say(!missing.length, missing.length ? `${missing.length} not found${far && !far.whole ? " (the drives were not looked through to the end)" : ""}: ${missing.join(", ")}` : `all ${take.length} found`);
+    if (odd.length) console.log(`INFO under no ship's name: ${odd.join(", ")}`);
+    if (argv.includes("--move")) for (const f of take) {
+      const to = path.join(f.kind === "ship" ? raw : path.join(decks, "raw"), `${f.ship}.png`), r = carry(f.file, to, argv.includes("--again"));
+      say(!r.error, r.error ?? `${path.basename(f.file)} is ${path.relative(DATA, to)}`);
     }
   }
   if (argv.includes("--cut")) {
     const ships = known.filter((k) => fs.existsSync(path.join(raw, `${k}.png`))), none = known.filter((k) => !ships.includes(k)), got = await cutAll(home, ships);
-    for (const p of got.out) say(!p.error && p.clear > 5, p.error ? `${p.ship} ${p.error}` : `${p.ship}: ${p.W}x${p.H} cut to ${p.w}x${p.h}, wide ${p.wide}, ${p.clear}% of the picture clear`);
-    if (none.length) console.log(`INFO no picture yet of ${none.join(", ")}`);
+    for (const p of got.out) {
+      const at = SHIPS.find((s) => path.basename(s.pic.img, ".webp") === p.ship)?.pic.at, wide = at && at[0] / at[1];
+      say(!p.error && p.clear > 5 && Math.abs(p.wide - wide) < 0.01, p.error ? `${p.ship} ${p.error}` : `${p.ship}: ${p.W}x${p.H} cut to ${p.w}x${p.h}, wide ${p.wide} (SHIPS ${wide?.toFixed(3)}), ${p.clear}% of the picture clear`);
+    }
+    say(!none.length, none.length ? `no picture of ${none.join(", ")}` : `every ship of SHIPS has her picture`);
     if (got.sheet) console.log(`INFO all of them on one sheet: ${got.sheet}`);
+  }
+  if (argv.includes("--decks")) {
+    const only = argv[argv.indexOf("--decks") + 1], some = only && !only.startsWith("--") ? only.split(",") : null, maps = JSON.parse(fs.readFileSync("dm-kit/foundry/map-catalogue.json", "utf8")).maps;
+    for (const p of await drawDecks(decks, Object.fromEntries(Object.entries(lay).filter(([k]) => !some || some.includes(k))), maps)) say(!p.error && p.off <= 2, p.error ? `deck ${p.ship} ${p.error}` : `deck ${p.ship}: drawn, her outline ${p.off} px off her numbers`);
+    console.log(`INFO each with its marks over it: ${path.join(decks, "proofs")}`);
   }
   process.exit(bad ? 1 : 0);
 }

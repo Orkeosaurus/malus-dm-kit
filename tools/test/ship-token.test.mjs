@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { carry, pair } from "../../dm-kit/build-test/sailing/ship-pictures.mjs";
+import { carry, find, sort } from "../../dm-kit/build-test/sailing/ship-pictures.mjs";
 import { actor, scene, token, reset, wait, load } from "./small-foundry.mjs";
 
 const ML = await load("move-limit.js");
@@ -116,16 +116,20 @@ test("the marker on a deck map wears the badge upright on one square, and is no 
   assert.deepEqual(Ship.badge(actor("Knarr", { type: "vehicle" })), {}, "a sheet never dressed keeps what it wears");
 });
 
-test("the pictures' tool: his newest downloads by ChatGPT go to the ships named, in the order they were saved, and a file is gone only once its copy is the same", () => {
-  const known = Ship.SHIPS.map((s) => path.basename(s.pic.img, ".webp"));
-  const list = [{ name: "ChatGPT Image Dec 26, 2026, 10_40_00 PM.png", at: 1 }, { name: "ChatGPT Image Dec 26, 2026, 10_50_00 PM (1).png", at: 5 }, { name: "holiday.png", at: 9 }, { name: "ChatGPT Image Dec 26, 2026, 10_50_00 PM.png", at: 4 }];
-  assert.deepEqual(pair(list, ["cog", "knarr"], known), [{ ship: "cog", name: list[3].name }, { ship: "knarr", name: list[1].name }]);
-  assert.deepEqual(pair(list, ["cog", "-", "knarr"], known), [{ ship: "cog", name: list[0].name }, { ship: "knarr", name: list[1].name }]);
-  assert.match(pair(list, ["cog", "yacht"], known).error, /no such ship: yacht/);
-  assert.match(pair(list, ["cog", "cog"], known).error, /twice/);
-  assert.match(pair(list.slice(2, 3), ["cog"], known).error, /1 ships named, 0 pictures/);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ships-")), from = path.join(dir, "a.png"), to = path.join(dir, "raw", "cog.png");
+test("the pictures are found by their names wherever Chrome put them, the newest of each, and moved only when the copy is whole", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ships-")), lay = (name, text, at) => { const f = path.join(dir, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, text); fs.utimesSync(f, at, at); return f; };
   try {
+    const cog = lay("saved/malus-ship-cog (1).png", "new", 2000), sea = lay("saved/here/malus-deck-_sea.png", "sea", 1000);
+    lay("saved/malus-ship-cog.png", "old", 1000);
+    lay("saved/malus-ship-yacht.png", "x", 1000);
+    lay("saved/malus-trailer-cut1.mp4", "x", 1000);
+    lay("node_modules/malus-ship-knarr.png", "x", 1000);
+    const { found, whole } = await find([dir]), got = sort(found, ["cog", "knarr"], ["_sea"]);
+    assert.ok(whole);
+    assert.deepEqual(got.take.map((f) => [f.kind, f.ship, f.file]), [["ship", "cog", cog], ["deck", "_sea", sea]]);
+    assert.deepEqual([got.missing, got.odd], [["ship-knarr"], ["ship-yacht"]]);
+    assert.equal((await find([dir], { ms: 0 })).found.length, 0, "it stops when its time is up");
+    const from = path.join(dir, "a.png"), to = path.join(dir, "raw", "cog.png");
     fs.writeFileSync(from, "one");
     assert.deepEqual([carry(from, to), fs.existsSync(from), fs.readFileSync(to, "utf8")], [{ ok: true }, false, "one"]);
     fs.writeFileSync(from, "two");
