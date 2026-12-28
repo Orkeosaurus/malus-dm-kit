@@ -28,7 +28,7 @@ beforeEach(() => { reset(); game.actors.length = 0; game.scenes.length = 0; });
 test("every ship of the two books is known by her sheet's name, as long as the book has her at 2 yards a square", () => {
   const long = { "Knarr": 15, "Longship": 25, "Cog": 25, "Carrack": 35, "Wargalley": 35, "Wolfship": 55, "Greatship": 60, "Bretonnian Galleon": 60, "Tilean Caravel": 40, "Arabyan Xebec": 40,
     "Indic Dhow": 25, "Cathayan Gem Ship": 130, "Steam Barge": 30, "Gunboat": 25, "Monitor": 35, "Ironclad": 50, "Dreadnought": 70, "Nautilus Submersible": 40 };
-  assert.deepEqual(Object.fromEntries(Ship.SHIPS.map((s) => [s.sheet, s.yards])), long);
+  assert.deepEqual(Object.fromEntries(Ship.SHIPS.filter((s) => !s.hull).map((s) => [s.sheet, s.yards])), long);
   for (const [name, yards] of Object.entries(long)) {
     const s = Ship.shipOf(name);
     assert.equal(s.sheet, name);
@@ -39,6 +39,17 @@ test("every ship of the two books is known by her sheet's name, as long as the b
   assert.equal(new Set(Ship.SHIPS.map((s) => s.pic.img)).size, Ship.SHIPS.length);
   assert.equal(Ship.shipOf("The Gull", "Wolfship").sheet, "Wolfship", "renamed, by the name her token has from the book");
   for (const n of ["Row Boat", "Typical Barge", "Cogwheel", "Gunboat captain", "", null]) assert.equal(Ship.shipOf(n), null, String(n));
+});
+
+test("a ship of a fleet the books have no sheets for is cast on the nearest hull's, as long as that one, in her own picture", () => {
+  const fleet = Object.fromEntries(Ship.SHIPS.filter((s) => s.hull).map((s) => [s.sheet, s.hull]));
+  assert.deepEqual(fleet, { "Bretonnian Buccaneer": "Carrack", "Bretonnian Corsair": "Wargalley", "Orc Hulk": "Greatship", "Drillakilla": "Wargalley", "Bigchukka": "Wolfship",
+    "Doombringer": "Greatship", "Warp-raider": "Wargalley", "Deathburner": "Wargalley", "Bloody Reaver": "Cathayan Gem Ship", "Vampire Coast Galleon": "Greatship", "Shadewraith": "Wolfship" });
+  for (const [name, hull] of Object.entries(fleet)) assert.deepEqual([Ship.hullFor(name), Ship.shipOf(name).yards], [hull, Ship.shipOf(hull).yards], name);
+  for (const n of ["Orc Drillakilla", "Skaven Warp Raider", "the Black Tusk, an orc hulk"]) assert.ok(Ship.hullFor(n), n);
+  for (const n of ["Greatship", "Bretonnian Galleon", "Corsair", "Buccaneer", "Hulk", "Cart"]) assert.equal(Ship.hullFor(n), null, n);
+  assert.equal(Ship.shipOf("Vampire Coast Galleon").sheet, "Vampire Coast Galleon");
+  assert.match(Vehicle.dress(book("Orc Hulk")).prototypeToken.texture.src, /malus-man-o-war\/orc-hulk\.webp$/);
 });
 
 test("a cast ship's token wears her picture at her length; her sheet's badge stays on the sheet; a cart is dressed as before", () => {

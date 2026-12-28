@@ -18,6 +18,9 @@ const ship = (sheet, file, yards, wide) => {
   const l = Math.max(1, Math.round(yards / 2)), w = Math.max(1, Math.round(l * wide));
   return { sheet, yards, w, l, pic: { img: `${DIR}${file}.webp`, points: "n", at: [l * wide, l], wide: 1, long: 1, mid: 0.5 } };
 };
+// A fleet the books have no sheets for (Dustin, 2026-12-28: "you still need orc, vampire coast, bretonnian, skaven"). No numbers are made up
+// for her: she is cast on the sheet of the Sea of Claws' ship nearest to her, under her own name, as long as that one is.
+const like = (hull, sheet, file, wide) => ({ ...ship(sheet, file, SHIPS.find((s) => s.sheet === hull).yards, wide), hull });
 export const SHIPS = [
   ship("Knarr", "knarr", 15, 0.4), ship("Longship", "longship", 25, 0.35), ship("Cog", "cog", 25, 0.45), ship("Carrack", "carrack", 35, 0.45),
   ship("Wargalley", "wargalley", 35, 0.5), ship("Wolfship", "wolfship", 55, 0.45), ship("Greatship", "greatship", 60, 0.45),
@@ -26,10 +29,18 @@ export const SHIPS = [
   ship("Steam Barge", "steam-barge", 30, 0.45), ship("Gunboat", "gunboat", 25, 0.45), ship("Monitor", "monitor", 35, 0.4), ship("Ironclad", "ironclad", 50, 0.4),
   ship("Dreadnought", "dreadnought", 70, 0.4), ship("Nautilus Submersible", "nautilus", 40, 0.35),
 ];
+SHIPS.push(
+  like("Carrack", "Bretonnian Buccaneer", "bretonnian-buccaneer", 0.4), like("Wargalley", "Bretonnian Corsair", "bretonnian-corsair", 0.35),
+  like("Greatship", "Orc Hulk", "orc-hulk", 0.55), like("Wargalley", "Drillakilla", "orc-drillakilla", 0.45), like("Wolfship", "Bigchukka", "orc-bigchukka", 0.5),
+  like("Greatship", "Doombringer", "skaven-doombringer", 0.5), like("Wargalley", "Warp-raider", "skaven-warp-raider", 0.45), like("Wargalley", "Deathburner", "skaven-deathburner", 0.5),
+  like("Cathayan Gem Ship", "Bloody Reaver", "bloody-reaver", 0.6), like("Greatship", "Vampire Coast Galleon", "vampire-coast-galleon", 0.4), like("Wolfship", "Shadewraith", "shadewraith", 0.4),
+);
 const text = (s) => String(s ?? "").trim();
-const NAMED = SHIPS.map((s) => ({ s, ends: new RegExp(`\\b${s.sheet}$`, "i") }));
+const NAMED = SHIPS.map((s) => ({ s, ends: new RegExp(`\\b${s.sheet.replace(/[ -]/g, "[ -]?")}$`, "i") }));   // "Warp Raider" is the Warp-raider
 // the ship a sheet is, by the end of its name, its token's or the one it was made from | null: "Carrack", "The Gull, a Wolfship"
 export const shipOf = (...names) => names.map((n) => NAMED.find((x) => x.ends.test(text(n)))?.s).find(Boolean) ?? null;
+// the sheet of the books a ship without one is cast on | null: she has her own, or is no ship
+export const hullFor = (name) => shipOf(name)?.hull ?? null;
 export const specOf = (actor) => (actor?.type === "vehicle" ? shipOf(actor.name, actor.prototypeToken?.name) : null);
 const flagOf = (x) => x?.flags?.world?.[FLAG] ?? null;
 export const isShip = (td) => !!flagOf(td) && !td.flags?.world?.[V.FLAG]?.deck && !!specOf(td.actor);
@@ -98,5 +109,5 @@ export function initShips(K) {
     const face = V.headingAlong([point(m.origin), ...(m.passed?.waypoints ?? []).filter((p) => !p.intermediate).map(point), last], faceOf(td));
     if (face !== faceOf(td)) turn(td, face, K.S_OF(td.parent), K.boxOf(td)).catch((e) => console.warn("Malus ships | a turn", e));
   });
-  globalThis.MalusShips = { shipOf, specOf, isShip, faceOf, berth, lay };
+  globalThis.MalusShips = { shipOf, hullFor, specOf, isShip, faceOf, berth, lay };
 }

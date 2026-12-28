@@ -490,6 +490,7 @@ async function castActor(name, packId = null, { on = null } = {}) {
   const castFolder = await folder(CAST, "Actor");
   // a river boat goes by the Death on the Reik Companion's name for it too: "Row Boat" is the sheet "Rowboat" (#131 Build 3)
   const sheet = lc(globalThis.MalusVehicle?.engine?.craftNamed?.(name)?.sheet ?? name);
+  const hull = globalThis.MalusShips?.hullFor?.(name) ?? null;   // an orc's, a Skaven's or an undead ship: no book of ours has her sheet, she takes the nearest hull's (ship-token.js)
   // a boat on a voyage is one boat with one sheet: cast by her name she is herself, so what the map does to her goes back to sea with her,
   // and any other of her kind gets another sheet, or it would show her Wounds (sailing #132 Build 3)
   const atSea = x => !!x.flags?.world?.malusVoyage, hers = on && game.actors.find(x => atSea(x) && [lc(name), sheet].includes(lc(x.name)) && isSandboxActor(x) === !!SANDBOX), here = !!hers && on.tokens.some(t => t.actorLink && t.actorId === hers.id);
@@ -504,7 +505,7 @@ async function castActor(name, packId = null, { on = null } = {}) {
   for (const pid of order) {
     const pack = game.packs.get(pid); if (!pack) continue;
     const idx = await pack.getIndex();
-    const e = idx.find(e => lc(e.name) === lc(name)) ?? idx.find(e => lc(e.name) === sheet);
+    const e = idx.find(e => lc(e.name) === lc(name)) ?? idx.find(e => lc(e.name) === lc(hull ?? sheet));
     if (e) { hit = { pack, e }; break; }
     for (const x of idx) if (lc(x.name).includes(lc(name)) && near.length < 8) near.push(`${x.name} (${pack.metadata.label})`);
   }
@@ -512,6 +513,7 @@ async function castActor(name, packId = null, { on = null } = {}) {
   if (!hit) return { error: `"${name}": not found, nothing placed.` + (near.length ? ` Did you mean: ${near.join("; ")}?` : "") };
   const doc = await hit.pack.getDocument(hit.e._id);
   const data = game.actors.fromCompendium(doc);
+  if (hull) { data.name = name; data.prototypeToken = { ...(data.prototypeToken ?? {}), name }; }
   globalThis.MalusVehicle?.dress?.(data);   // a cart, a wagon, a coach: its picture, its squares, its one role, before the sheet is made (#131)
   data.folder = castFolder.id;
   data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: doc.uuid }, ...(SANDBOX ? { sandbox: true } : {}) } });
@@ -2125,7 +2127,7 @@ switch (act) {
         berth = globalThis.MalusShips.berth(hull, r?.p ?? r?.spot?.at ?? namedPoint(scene, rec, "centre").p, { S: d.size, bounds: { x: d.sceneX, y: d.sceneY, w: d.sceneWidth, h: d.sceneHeight }, facing: w.facing, name: w.name });
         if (berth.error) { out.push(`${berth.error}.`); continue; }
         count = 1;
-        const there = `${r?.name ?? "the centre of the map"}, bow to the ${{ n: "north", e: "east", s: "south", w: "west" }[berth.face]}, ${hull.yards} yards long`;
+        const there = `${r?.name ?? "the centre of the map"}, bow to the ${{ n: "north", e: "east", s: "south", w: "west" }[berth.face]}, ${hull.yards} yards long${hull.hull ? ` (no book of yours has a sheet for her: she has the ${hull.hull}'s)` : ""}`;
         pts = [{ x: berth.x + berth.w / 2, y: berth.y + berth.h / 2, words: there }];
         pt = { name: there };
       } else if (eng) {
