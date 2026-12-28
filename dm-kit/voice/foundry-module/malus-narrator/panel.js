@@ -19,7 +19,7 @@ import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
-import { label as owedLabel, lineEnds, sameExtended, extendedText } from "./tests-engine.js";
+import { label as owedLabel, lineEnds, lineDifficulty, isDifficulty, sameExtended, extendedText } from "./tests-engine.js";
 import { healEnds } from "./sick-engine.js";   // disease and healing (#94): a Heal line's endings   // Build 2: against, extended N
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, statusLine } from "./typing.js";
@@ -448,13 +448,15 @@ function parseTests(text) {
     }
     // #94: a Heal test's own endings: "on <patient>", staunch, dressed, tend, what was used (sick-engine.js healEnds)
     if (!t.on && norm(t.name) === "heal") { const h = healEnds(ends.rest); if (h) { t.heal = { on: h.on, mode: h.mode, used: h.used, ...(h.what ? { what: h.what } : {}) }; ends.rest = h.rest; } }
-    for (let p of ends.rest) {
+    // the difficulty the line names by itself; a reason that only opens with such a word stays a note (#162)
+    const set = lineDifficulty(ends.rest.map((p) => (t.on && fightPart(p.replace(/[−–]/g, "-").trim()) ? "" : p)));
+    t.difficulty = set.difficulty;
+    for (let [i, p] of ends.rest.entries()) {
       p = p.replace(/[−–]/g, "-").trim();
       const fp = t.on ? fightPart(p) : null;   // defend: <skill> (the engine reads it), free, charge
       if (fp) { Object.assign(t, fp); t.modifier += fp.called ?? 0; continue; }
-      const d = Object.keys(DIFFICULTY).sort((a, b) => b.length - a.length).find((k) => p.toLowerCase().startsWith(k));
       let mm;
-      if (d) t.difficulty = DIFFICULTY[d];
+      if (i === set.at || isDifficulty(p)) continue;
       else if ((mm = p.match(/^([+-]\s*\d+)\s*SB\b\s*(.*)$/i))) { t.successBonus = (t.successBonus ?? 0) + Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
       else if ((mm = p.match(/^([+-]\s*\d+)\s*SL\b\s*(.*)$/i))) { t.slBonus += Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
       else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { t.modifier += Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
