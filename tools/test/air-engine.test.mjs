@@ -130,7 +130,10 @@ test("running before a gale: the way left grows by a head wind, and is the strai
   const head = E.runBefore({ rules: ship, power: "steam", hours: 6, wind: wind("very strong", "head"), left: 40 });
   assert.deepEqual(head, { miles: 45, side: null, left: 85 });
   const side = E.runBefore({ rules: ship, power: "fins", hours: 6, wind: wind("very strong", "side"), left: 20, die: 7 });
-  assert.deepEqual(side, { miles: 15, side: "starboard", left: 25 });
+  assert.deepEqual(side, { miles: 15, side: "starboard", off: { miles: 15, side: "starboard", base: 20 }, left: 25 });
+  // a second watch of the same gale: the same side, and the way left from the straight way she had, not from the bent one
+  const more = E.runBefore({ rules: ship, power: "fins", hours: 6, wind: wind("very strong", "side"), left: side.left, die: 2, off: side.off });
+  assert.deepEqual(more, { miles: 15, side: "starboard", off: { miles: 30, side: "starboard", base: 20 }, left: 36.1 });
   assert.equal(E.runBefore({ rules: ship, hours: 2, wind: wind("very strong", "side"), die: 2 }).side, "port");
   assert.equal(E.runBefore({ rules: ship, hours: 2, wind: wind("very strong", "head") }).left, null, "no miles were given: none kept");
 });

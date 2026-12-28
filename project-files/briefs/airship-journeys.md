@@ -347,3 +347,40 @@ hold.
 - By the book a Hull Critical can empty about 90 Enc before one repair is done.
 - The kit of the book's craft (two canisters, two cloths, material for three repairs) is taken as any Dwarf airship's
   unless the DM says otherwise.
+
+## Build 1 as built (cloud, 2026-12-28; not yet proved on the PC)
+Thread "Build airship journeys Build 1", branch `claude/project-thread-0fi58j`, NOT on main. Cloud checks pass; the PC step
+is `node dm-kit/build-test/mounts/test-air-journey.mjs` (after `test-skycraft.mjs` as it stood), then the Sandbox check.
+New: `air-engine.js`, `air.js` (handed over as `MalusSky.journey`), their tests, the guide part
+`dm-kit/guide/mounts/air-journeys.md` (event `air_journey`), the table rule. Changed: `sky.js`, `sky-engine.js`
+(`journeyOf`), `vehicle-own.js` (mend), `dm-helper.js` (travel), `pages.py`, `parts.json`. `tests.js` was not needed.
+
+Readings and deviations (Dustin may change any of them):
+- **A call names the pilot and fins or steam.** With no `driver` and nobody at her controls, or no `power` for a PC
+  pilot's hours, code asks instead of flying (Rule Zero). A pilot once named stays; the power is asked each call. An NPC
+  pilot keeps what she flew on.
+- **Mending does not move the clock.** The line says "`pass` them" (15 minutes), as every other stop of the flight does.
+- **A hull spill** takes the coal's share off her sheet; the goods' share is told for the DM to take off.
+- **Each Engine Critical** takes a quarter of her full speed (two = half, four = none).
+- **The wind's per cent counts on fins too** (the book's table is for the craft, not the engine).
+- **Both wind dice again** when more than a watch passed since the last check (a night on the ground, a gale waited out
+  with no calls): the checks in between were never rolled.
+- **Her clock** runs from the later of the game clock and where her last flight ended, so a flight called before its hours
+  are `pass`ed still goes on from where it stopped. The watches are cut at the calendar's own midnight.
+- **Riding a gale out** still burns what her height costs; waiting on the ground burns nothing.
+- **Running before a side wind** keeps one side while the gale lasts; the way left is the straight line from where she is.
+- **`land: true` in a gale** is the gale's own landing (Challenging), not the ordinary one.
+- **A gyrocopter's eight hours and a War Balloon's week** start at each journey take-off, as the skycraft code has it on a map.
+- **The guide part** comes by its event and words and is named in the guide's table; the `travel` tool key brings the
+  road's part as before.
+- **A kept sheet** is a journey's only when it is the table's own (bought, cast, or flown before): a pack's template lying
+  in the world is not taken.
+
+Known limits:
+- A Fortune reroll of a failed ride-out Test does not undo the Critical the first roll gave: the DM puts it right
+  (`> Test` again is not needed; the craft's flag holds the count).
+- A second pilot aboard counts as the night's relief without a word from their player (the table rule asks only that one
+  is aboard).
+- A craft in the air whose map is opened is lifted by the skycraft code, which primes a gyrocopter's map coal clock anew.
+- To prove on the PC (the test prints them): the Coal item's type (`trapping`) and that the system weighs it; the
+  sheet's `details.motivePower`; `status.encumbrance`.

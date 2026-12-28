@@ -105,6 +105,7 @@ async function fall(c, { pilot, fight = false } = {}) {
   await put(c, { elevation: 0 });
   await Aboard.carry(c);
   if (skyOf(c).coal) await setSky(c, { coal: undefined });
+  await Air.landed(c);   // a journey's own state (#148)
   return E.S.landed({ pilot, craft: c.name, fight });
 }
 const testFor = (op, c) => ({ ...E.TESTS[op], why: `${E.TESTS[op].why} in ${c.name}` });
