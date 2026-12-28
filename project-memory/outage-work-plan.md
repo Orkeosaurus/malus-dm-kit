@@ -28,7 +28,9 @@ journeys #148 Build 1 (Build 2 follows by his placing).
 7. Adventure packs for owned 4e adventures not loaded: If Looks Could Kill, Rough Nights and Hard Days, One Shots of
    the Reikland (only enemy-in-shadows and night-of-blood have packs). Stories kept from Dustin.
 8. Second bug hunt: bridge and records code, after the first.
-9. One page for his sandbox night: every look he owes (~14), ordered for one evening. Review 15.
+9. One page for his sandbox night: DONE 12-28, on main, `project-files/playtest/sandbox-night.md` (five stops, about
+   three hours, stops 1 and 2 first; ends in his calls on ranges #81, fight desk #33, roll desk #54, MAGI vote #113;
+   a later build's owed look is added to that page). Review 15.
 10. Design: play as a player without two Foundry windows (his 11-20 idea).
 11. Design: the DM asks a clerk for rules and lore (#58); its usage count waits for the PC.
 12. Port list for WFRP4e 10.2.1 (18 files lean on 10.1.2); the hold stays.
