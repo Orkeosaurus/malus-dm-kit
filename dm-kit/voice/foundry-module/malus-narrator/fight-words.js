@@ -124,7 +124,7 @@ export const secondActionLine = (what, who) => refusedLine(what, `${who}'s Actio
   `Its turn ends with "> Combat: next". Only if a rule gives it one more attack this Round (a trait, Frenzy), write the line again with ", extra".`);
 
 // a run left where it stood because the table asked to stop (the lines dropped follow: blows-engine.js stopNote)
-export const haltedLine = (turn) => `${TAG} The fight stands still${turn ? ` on ${turn}'s turn` : ""}.`;
+export const haltedLine = (turn) => `${TAG} The fight stands still${turn ? ` on ${turn}'s turn` : ""}, and the tracker keeps it so for next time.`;
 
 // what runLine says of a "> Move:" that ended where the mover's Walk or Run ends (npc.js planMove): it was made, as far as
 // the rules let it, so a run goes on past it (panel/do_lines.py SHORT_WALK reads the same) -> the fact, or ""

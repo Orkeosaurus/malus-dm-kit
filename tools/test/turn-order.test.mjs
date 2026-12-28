@@ -173,7 +173,7 @@ test("once the table asks to stop, what an earlier reply still has to play is dr
   await run(90, "> Attack: Troll on Gundrik", "> Combat: next");
   assert.equal(now(), "Troll");
   assert.equal(said().length, 1);
-  assert.match(said()[0], /The fight stands still on Troll's turn\. The table asked to stop, so these lines of yours were not played.*: > Attack: Troll on Gundrik \| > Combat: next$/);
+  assert.match(said()[0], /The fight stands still on Troll's turn, and the tracker keeps it so for next time\. The table asked to stop, so these lines of yours were not played.*: > Attack: Troll on Gundrik \| > Combat: next$/);
   await run(110, "> Combat: next");                     // written after it: play goes on
   assert.equal(now(), "Gundrik");
   // asked while an attack is under way: it is settled, the rest is not played
@@ -183,7 +183,7 @@ test("once the table asks to stop, what an earlier reply still has to play is dr
   globalThis.MalusCombat.line = async (cmd) => { await asked(200); return line(cmd); };
   await run(150, "> Combat: next", "> Attack: Wolf on Gundrik", "> Combat: next");
   assert.equal(now(), "Wolf");
-  assert.match(said().at(-1), /stands still on Wolf's turn\..*> Attack: Wolf on Gundrik \| > Combat: next$/);
+  assert.match(said().at(-1), /stands still on Wolf's turn, .*> Attack: Wolf on Gundrik \| > Combat: next$/);
   yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
   await run(150, "> Combat: next");
   assert.deepEqual(said().length, 1, "dropped");

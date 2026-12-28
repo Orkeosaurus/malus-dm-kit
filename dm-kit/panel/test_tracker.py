@@ -66,6 +66,13 @@ class OnThePrompt(SceneCase):
         self.assertIn("[Tracker now: round 2, Brakka's turn", p)
         self.assertLess(p.index("[Tracker now:"), p.index("[As Ysolde, played by Kim]"))
 
+    def test_a_stop_tells_the_dm_to_leave_the_fight_on_the_tracker(self):
+        B.HAND_STATE["campaign"] = state()
+        p = self.prompt("[As Ysolde, played by Kim] (DM, can we stop here for tonight?)")
+        self.assertIn("leave the fight on the tracker", p)
+        B.HAND_STATE["campaign"] = state()
+        self.assertNotIn("leave the fight", self.prompt("[As Ysolde, played by Kim] One more thing: I swing at it."))      # once
+
     def test_no_line_without_a_fight(self):
         B.HAND_STATE["campaign"] = state(None)
         self.assertNotIn("[Tracker now:", self.prompt())
