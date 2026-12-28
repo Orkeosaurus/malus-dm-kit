@@ -14,9 +14,9 @@ what tools/marks/ship-decks.json says of the drawing into the marks and walls of
 
 The pictures are his own art: neither the drawings nor what comes out goes into the repo. Every number in ship-decks.json is a pixel of the drawing:
 
-    "ironclad": {"title", "yards": her length, "says", "tags"?, "back"?: "sky", "mood"?, "of"?: the ship whose drawing and numbers she has,
+    "ironclad": {"title", "yards": her length, "drawn"?: the length she is drawn at when the true one leaves no room to stand below, "says", "tags"?, "back"?: "sky", "mood"?, "of"?: the ship whose drawing and numbers she has,
       "split": the row between the two plans (none: one deck alone),
-      "top": {"y": her middle line, "side": [[x, half her width there], ...] from the stern to the bow, inside her rail,
+      "top": {"side": [[x, y of the port rail, y of the starboard rail], ...] from the stern to the bow, inside her rail,
               "solid"?: [[name, x, y, radius] | [name, x0, y0, x1, y1]], "spots"?: [[name, x, y, kind | null, how many]], "areas"?: [[name, from x, to x]],
               "walls"?: [[name | null, [[x, y], ...]]], "low"?: the same, a rail one sees over, "doors"?: [[name, [x, y], [x, y]]]},
       "low": the same for the deck below, and "across"?: [[x, [[name, from y, to y], ...]]] a wall from side to side with its doors,
@@ -54,12 +54,13 @@ class Lay:
     """Where a pixel of the drawing lies on the map: the scale by her length, each plan with its own water round it."""
 
     def __init__(self, s):
+        long = s.get("drawn", s["yards"])
         top, low = s["cut"]["top"], s["cut"].get("low")
         self.s, self.top, self.low = s, top, low
-        self.k = SQ * s["yards"] / 2 / (max(top[2], low[2] if low else 0) - min(top[0], low[0] if low else top[0]))
+        self.k = SQ * long / 2 / (max(top[2], low[2] if low else 0) - min(top[0], low[0] if low else top[0]))
         self.x0 = min(top[0], low[0] if low else top[0])
-        self.w = SQ * math.ceil((s["yards"] / 2 * SQ + 2 * EDGE) / SQ)
-        self.dx = (self.w - s["yards"] / 2 * SQ) / 2
+        self.w = SQ * math.ceil((long / 2 * SQ + 2 * EDGE) / SQ)
+        self.dx = (self.w - long / 2 * SQ) / 2
         self.sea = SQ * math.ceil(((top[3] - top[1]) * self.k + 2 * EDGE) / SQ)         # where the water ends and the dark begins
         self.dy = self.rows("top", top, 0, self.sea)
         self.h = self.sea
@@ -72,16 +73,17 @@ class Lay:
         """Where the plan's top edge goes, in the middle of its room and with the squares lying along her: her middle line on a line between
         two squares when an even number of rows fits her beam, else through the middle of a row."""
         d, y = self.s[key], y0 + (room - (cut[3] - cut[1]) * self.k) / 2
-        n = max(1, math.floor(2 * max(h for _, h in d["side"]) * self.k / SQ + 0.3))
-        off, mid = 0 if n % 2 == 0 else SQ / 2, (d["y"] - cut[1]) * self.k
+        _, port, star = max(d["side"], key=lambda q: q[2] - q[1])
+        n = max(1, math.floor((star - port) * self.k / SQ + 0.3))
+        off, mid = 0 if n % 2 == 0 else SQ / 2, ((port + star) / 2 - cut[1]) * self.k
         return round((y + mid - off) / SQ) * SQ + off - mid
 
-    def door(self, a, b, y):
+    def door(self, a, b):
         """A door across her, no narrower than a person's square: a row's middle lies in it, or nobody on squares could go through."""
         ya, yb = self.at([0, a])[1], self.at([0, b])[1]
         row = min((r * SQ + SQ / 2 for r in range(self.h // SQ)), key=lambda r: abs(r - (ya + yb) / 2))
-        top = self.low and y >= self.s["split"]
-        back = lambda v: (v - (self.dl if top else self.dy)) / self.k + (self.low if top else self.top)[1]
+        below = self.low and a >= self.s["split"]
+        back = lambda v: (v - (self.dl if below else self.dy)) / self.k + (self.low if below else self.top)[1]
         return back(min(ya, row - 0.35 * SQ)), back(max(yb, row + 0.35 * SQ))
 
     def at(self, p):
@@ -90,10 +92,11 @@ class Lay:
         return [round((x - self.x0) * self.k + self.dx), round((y - (self.low if below else self.top)[1]) * self.k + (self.dl if below else self.dy))]
 
 
-def half(side, x):
-    for (a, ha), (b, hb) in zip(side, side[1:]):
+def beam(side, x):
+    """Where her rails are at x: [port y, starboard y]."""
+    for (a, *p), (b, *q) in zip(side, side[1:]):
         if a <= x <= b:
-            return ha + (hb - ha) * (x - a) / (b - a) if b > a else max(ha, hb)
+            return [u + (v - u) * (x - a) / (b - a) if b > a else u for u, v in zip(p, q)]
     raise SystemExit(f"x {x} is not aboard ({side[0][0]} to {side[-1][0]})")
 
 
@@ -101,11 +104,8 @@ def hull(d, x0=None, x1=None):
     """Her deck's outline, or the part of it from x0 to x1: along the port rail to the bow and back."""
     side = d["side"]
     x0, x1 = side[0][0] if x0 is None else x0, side[-1][0] if x1 is None else x1
-    pts = [[x0, half(side, x0)]] + [p for p in side if x0 < p[0] < x1] + [[x1, half(side, x1)]]
-    if x0 == side[0][0]:
-        pts[0] = side[0]
-    port, star = [[x, d["y"] - h] for x, h in pts], [[x, d["y"] + h] for x, h in reversed(pts)]
-    out = port + star
+    pts = [[x0, *beam(side, x0)]] + [p for p in side if x0 < p[0] < x1] + [[x1, *beam(side, x1)]]
+    out = [[x, p] for x, p, _ in pts] + [[x, q] for x, _, q in reversed(pts)]
     return [p for i, p in enumerate(out) if p != out[i - 1]]
 
 
@@ -139,13 +139,13 @@ def entry(ship, s):
             ring = line(hull(d))
             m["walls"].append({"line": ring + [ring[0]]})
         for x, doors in d.get("across", []):
-            h, y = half(d["side"], x), d["y"] - half(d["side"], x)
-            for name, a, b in sorted([[n, *lay.door(a, b, d["y"])] for n, a, b in doors], key=lambda q: q[1]):
+            y, end = beam(d["side"], x)
+            for name, a, b in sorted([[n, *lay.door(a, b)] for n, a, b in doors], key=lambda q: q[1]):
                 if a > y:
                     m["walls"].append({"line": line([[x, y], [x, a]])})
                 m["walls"].append({"door": True, "name": name, "line": line([[x, a], [x, b]])})
                 y = b
-            m["walls"].append({"line": line([[x, y], [x, d["y"] + h]])})
+            m["walls"].append({"line": line([[x, y], [x, end]])})
         for name, ps in d.get("walls", []):
             m["walls"].append({**({"name": name} if name else {}), "line": line(ps)})
         for name, ps in d.get("low", []):
@@ -235,7 +235,7 @@ def draw(raw, out, ships):
                 page.paste((4, 14, 22), (x - 60 + 14, y - 60 + 18), shade)
             page.paste(piece, (x, y), piece)
         page.save(out / f"{ship}.webp", quality=88, method=4)
-        print(f"{ship}: {im.width}x{im.height}, {s['yards']} yards, scale {lay.k:.2f}, map {lay.w}x{lay.h}")
+        print(f"{ship}: {im.width}x{im.height}, {s.get('drawn', s['yards'])} yards, scale {lay.k:.2f}, map {lay.w}x{lay.h}")
     keep(cuts)
 
 
