@@ -22,18 +22,18 @@ const ship = (sheet, file, yards, wide) => {
 // for her: she is cast on the sheet of the Sea of Claws' ship nearest to her, under her own name, as long as that one is.
 const like = (hull, sheet, file, wide) => ({ ...ship(sheet, file, SHIPS.find((s) => s.sheet === hull).yards, wide), hull });
 export const SHIPS = [
-  ship("Knarr", "knarr", 15, 0.4), ship("Longship", "longship", 25, 0.35), ship("Cog", "cog", 25, 0.45), ship("Carrack", "carrack", 35, 0.45),
-  ship("Wargalley", "wargalley", 35, 0.5), ship("Wolfship", "wolfship", 55, 0.45), ship("Greatship", "greatship", 60, 0.45),
-  ship("Bretonnian Galleon", "bretonnian-galleon", 60, 0.45), ship("Tilean Caravel", "tilean-caravel", 40, 0.45), ship("Arabyan Xebec", "arabyan-xebec", 40, 0.45),
-  ship("Indic Dhow", "indic-dhow", 25, 0.45), ship("Cathayan Gem Ship", "cathayan-gem-ship", 130, 0.4),
-  ship("Steam Barge", "steam-barge", 30, 0.45), ship("Gunboat", "gunboat", 25, 0.45), ship("Monitor", "monitor", 35, 0.4), ship("Ironclad", "ironclad", 50, 0.4),
-  ship("Dreadnought", "dreadnought", 70, 0.4), ship("Nautilus Submersible", "nautilus", 40, 0.35),
+  ship("Knarr", "knarr", 15, 0.537), ship("Longship", "longship", 25, 0.467), ship("Cog", "cog", 25, 0.52), ship("Carrack", "carrack", 35, 0.393),
+  ship("Wargalley", "wargalley", 35, 0.439), ship("Wolfship", "wolfship", 55, 0.426), ship("Greatship", "greatship", 60, 0.406),
+  ship("Bretonnian Galleon", "bretonnian-galleon", 60, 0.452), ship("Tilean Caravel", "tilean-caravel", 40, 0.331), ship("Arabyan Xebec", "arabyan-xebec", 40, 0.386),
+  ship("Indic Dhow", "indic-dhow", 25, 0.462), ship("Cathayan Gem Ship", "cathayan-gem-ship", 130, 0.475),
+  ship("Steam Barge", "steam-barge", 30, 0.504), ship("Gunboat", "gunboat", 25, 0.396), ship("Monitor", "monitor", 35, 0.365), ship("Ironclad", "ironclad", 50, 0.503),
+  ship("Dreadnought", "dreadnought", 70, 0.454), ship("Nautilus Submersible", "nautilus", 40, 0.419),
 ];
 SHIPS.push(
-  like("Carrack", "Bretonnian Buccaneer", "bretonnian-buccaneer", 0.4), like("Wargalley", "Bretonnian Corsair", "bretonnian-corsair", 0.35),
-  like("Greatship", "Orc Hulk", "orc-hulk", 0.55), like("Wargalley", "Drillakilla", "orc-drillakilla", 0.45), like("Wolfship", "Bigchukka", "orc-bigchukka", 0.5),
-  like("Greatship", "Doombringer", "skaven-doombringer", 0.5), like("Wargalley", "Warp-raider", "skaven-warp-raider", 0.45), like("Wargalley", "Deathburner", "skaven-deathburner", 0.5),
-  like("Cathayan Gem Ship", "Bloody Reaver", "bloody-reaver", 0.6), like("Greatship", "Vampire Coast Galleon", "vampire-coast-galleon", 0.4), like("Wolfship", "Shadewraith", "shadewraith", 0.4),
+  like("Carrack", "Bretonnian Buccaneer", "bretonnian-buccaneer", 0.404), like("Wargalley", "Bretonnian Corsair", "bretonnian-corsair", 0.37),
+  like("Greatship", "Orc Hulk", "orc-hulk", 0.575), like("Wargalley", "Drillakilla", "orc-drillakilla", 0.462), like("Wolfship", "Bigchukka", "orc-bigchukka", 0.538),
+  like("Greatship", "Doombringer", "skaven-doombringer", 0.497), like("Wargalley", "Warp-raider", "skaven-warp-raider", 0.449), like("Wargalley", "Deathburner", "skaven-deathburner", 0.516),
+  like("Cathayan Gem Ship", "Bloody Reaver", "bloody-reaver", 0.607), like("Greatship", "Vampire Coast Galleon", "vampire-coast-galleon", 0.416), like("Wolfship", "Shadewraith", "shadewraith", 0.361),
 );
 const text = (s) => String(s ?? "").trim();
 const NAMED = SHIPS.map((s) => ({ s, ends: new RegExp(`\\b${s.sheet.replace(/[ -]/g, "[ -]?")}$`, "i") }));   // "Warp Raider" is the Warp-raider
