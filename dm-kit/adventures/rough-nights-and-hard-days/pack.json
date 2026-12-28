@@ -1,0 +1,91 @@
+{
+ "version": 1,
+ "slug": "rough-nights-and-hard-days",
+ "title": "Rough Nights and Hard Days",
+ "edition": "4e",
+ "kind": "book",
+ "loader": "1",
+ "source": {
+  "file": "warhammerfantasyroleplayfourtheditionroughnightsandharddays.txt",
+  "sha256": "efa251fe935943a63a1cea2e4be785caf66cab4b454a72dcd4a10e8e4270292b",
+  "lines": 4990,
+  "pages": 98
+ },
+ "parts": [
+  {
+   "n": 1,
+   "title": "A Rough Night at the Three Feathers",
+   "file": "parts/01-a-rough-night-at-the-three-feathers.md",
+   "loaded": true,
+   "lines": [
+    281,
+    1079
+   ],
+   "pages": [
+    8,
+    23
+   ],
+   "loadedAt": "2026-12-28",
+   "thread": "Load the unloaded 4e adventures"
+  },
+  {
+   "n": 2,
+   "title": "A Day at the Trials",
+   "file": "parts/02-a-day-at-the-trials.md",
+   "loaded": false,
+   "lines": [
+    1080,
+    1764
+   ],
+   "pages": [
+    24,
+    36
+   ]
+  },
+  {
+   "n": 3,
+   "title": "A Night at the Opera",
+   "file": "parts/03-a-night-at-the-opera.md",
+   "loaded": false,
+   "lines": [
+    1765,
+    2669
+   ],
+   "pages": [
+    37,
+    54
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Nastassia's Wedding",
+   "file": "parts/04-nastassias-wedding.md",
+   "loaded": false,
+   "lines": [
+    2670,
+    3414
+   ],
+   "pages": [
+    55,
+    68
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Lord of Ubersreik",
+   "file": "parts/05-lord-of-ubersreik.md",
+   "loaded": false,
+   "lines": [
+    3415,
+    4352
+   ],
+   "pages": [
+    69,
+    86
+   ]
+  }
+ ],
+ "notUsed": [],
+ "thread": "Load the unloaded 4e adventures",
+ "loadedAt": "2026-12-28"
+}

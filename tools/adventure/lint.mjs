@@ -66,6 +66,11 @@ export function bookGrams(bookText, n = 5) {
   return grams;
 }
 
+// The pack's own slug is its name, not a passage: every card carries it ("adventure: <slug>"), and where the book's
+// title has five words the slug reads as a copied run of them. It is swapped for a word no book holds, so the words
+// either side of it are not joined into a run of their own.
+export const lessSlug = (s, slug) => (typeof slug === "string" && slug.trim() ? String(s ?? "").split(slug).join(" xqzpackslug ") : String(s ?? ""));
+
 export function sharedRuns(field, grams, n = 5, need = 3) {
   const w = toks(field), wl = w.map((x) => x.toLowerCase()), out = [];
   let i = 0;
@@ -493,11 +498,11 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     const grams = bookGrams(book);
     const texts = [["outline.md", p.outline], ...p.parts.map((f) => [f.path, f.text]), ...p.scenes.map((f) => [f.path, parseHead(f.text).body]),
       ...Object.entries(p.cards).map(([s, t]) => [`npcs/${s}.md`, t])];
-    for (const [where, t] of texts) for (const run of sharedRuns(t, grams)) err(where)(`shares a run of words with the book: "${run.slice(0, 70)}"`);
+    for (const [where, t] of texts) for (const run of sharedRuns(lessSlug(t, pk.slug), grams)) err(where)(`shares a run of words with the book: "${run.slice(0, 70)}"`);
     for (const k of ["cast", "clues", "clocks", "maps", "handouts", "gaps", "quiz"]) {
       for (const [at, s] of strings(p[k], k)) {
         if (/\.(printed|name|n|id)$/.test(at) || /\.(from|world|book)\./.test(at)) continue;      // names of game items and people are data
-        for (const run of sharedRuns(s, grams)) err(`${k}.json`)(`${at} shares a run of words with the book: "${run.slice(0, 70)}"`);
+        for (const run of sharedRuns(lessSlug(s, pk.slug), grams)) err(`${k}.json`)(`${at} shares a run of words with the book: "${run.slice(0, 70)}"`);
       }
     }
   }

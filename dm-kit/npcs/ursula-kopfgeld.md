@@ -1,0 +1,41 @@
+---
+name: Ursula Kopfgeld
+aliases: []
+role: bounty hunter
+place: the Three Feathers
+status: alive
+met: false
+source: Rough Nights and Hard Days, pp. 10, 12-16, 19 (block p. 19)
+adventure: rough-nights-and-hard-days
+voice:
+actor: Ursula Kopfgeld (Rough Nights and Hard Days)
+group:
+seen_as: Hard-looking rider
+seen_token: hunter
+token:
+---
+## At the table
+- Spelled and addressed as: Ursula Kopfgeld
+- Tell: intimidating to look at, friendly to talk to (p. 12)
+- First line: says she carries a town council's private message, and no more (p. 12)
+
+## How they talk
+- Speech: deep Ostland accent; pauses before a word she stresses; often taken for a Kislevite (p. 19)
+
+## Wants
+- The wanted man in the coffin (p. 10).
+
+## Knows
+- That the 'dead' man was alive days ago (p. 10).
+
+## Secrets
+- Over ten years in the trade, proud of it (p. 19).
+- Flattens anyone who insults her, without a weapon (p. 12).
+
+## Feels about each PC
+
+## Promises, debts and grudges
+
+## What happened
+
+## Players know

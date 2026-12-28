@@ -1,0 +1,92 @@
+[
+ {
+  "scene": "the-inn-at-dusk",
+  "needs": [
+   "taproom",
+   "numbered guest rooms",
+   "dormitory",
+   "linen cupboard"
+  ],
+  "choice": "ready",
+  "catalogue": "timber-inn",
+  "place": "The Three Feathers",
+  "why": "The night is played across a taproom and many numbered guest rooms at once; the ready timber inn shows both floors side by side with a taproom, fourteen numbered rooms and a linen room. The book's twenty rooms, yard, stables and landing stage do not all fit: the notes say which room stands for which."
+ },
+ {
+  "scene": "the-guests-arrive",
+  "needs": [
+   "taproom",
+   "numbered guest rooms"
+  ],
+  "choice": "ready",
+  "catalogue": "timber-inn",
+  "place": "The Three Feathers",
+  "why": "The same inn as the-inn-at-dusk."
+ },
+ {
+  "scene": "last-orders",
+  "needs": [
+   "taproom",
+   "numbered guest rooms"
+  ],
+  "choice": "ready",
+  "catalogue": "timber-inn",
+  "place": "The Three Feathers",
+  "why": "The same inn as the-inn-at-dusk."
+ },
+ {
+  "scene": "bodies-upstairs",
+  "needs": [
+   "taproom",
+   "numbered guest rooms"
+  ],
+  "choice": "ready",
+  "catalogue": "timber-inn",
+  "place": "The Three Feathers",
+  "why": "The same inn as the-inn-at-dusk."
+ },
+ {
+  "scene": "the-door-comes-down",
+  "needs": [
+   "taproom",
+   "numbered guest rooms"
+  ],
+  "choice": "ready",
+  "catalogue": "timber-inn",
+  "place": "The Three Feathers",
+  "why": "The same inn as the-inn-at-dusk."
+ },
+ {
+  "scene": "murder",
+  "needs": [
+   "taproom",
+   "numbered guest rooms"
+  ],
+  "choice": "ready",
+  "catalogue": "timber-inn",
+  "place": "The Three Feathers",
+  "why": "The same inn as the-inn-at-dusk."
+ },
+ {
+  "scene": "the-bait",
+  "needs": [
+   "taproom",
+   "numbered guest rooms"
+  ],
+  "choice": "ready",
+  "catalogue": "timber-inn",
+  "place": "The Three Feathers",
+  "why": "The same inn as the-inn-at-dusk."
+ },
+ {
+  "scene": "dawn",
+  "needs": [
+   "taproom",
+   "numbered guest rooms"
+  ],
+  "choice": "ready",
+  "catalogue": "timber-inn",
+  "place": "The Three Feathers",
+  "why": "The same inn as the-inn-at-dusk."
+ }
+]

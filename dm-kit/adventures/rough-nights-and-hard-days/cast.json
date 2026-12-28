@@ -1,0 +1,751 @@
+[
+ {
+  "name": "Maria-Ulrike von Liebwitz",
+  "card": "maria-ulrike-von-liebwitz",
+  "count": 1,
+  "block": {
+   "lines": [
+    752,
+    770
+   ],
+   "page": 18
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 43,
+    "bs": 31,
+    "s": 28,
+    "t": 28,
+    "i": 47,
+    "ag": 34,
+    "dex": 47,
+    "int": 54,
+    "wp": 50,
+    "fel": 66,
+    "w": 11
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Gustaf Rechtshandler",
+  "card": "gustaf-rechtshandler",
+  "count": 1,
+  "block": {
+   "lines": [
+    784,
+    789
+   ],
+   "page": 18
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 26,
+    "bs": 26,
+    "s": 28,
+    "t": 29,
+    "i": 64,
+    "ag": 31,
+    "dex": 48,
+    "int": 62,
+    "wp": 51,
+    "fel": 42,
+    "w": 11
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Bruno Franke",
+  "card": "bruno-franke",
+  "count": 1,
+  "block": {
+   "lines": [
+    790,
+    799
+   ],
+   "page": 18
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 68,
+    "bs": 47,
+    "s": 69,
+    "t": 42,
+    "i": 53,
+    "ag": 63,
+    "dex": 31,
+    "int": 25,
+    "wp": 50,
+    "fel": 29,
+    "w": 19
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Dominique Herveaux",
+  "card": "eliza",
+  "count": 1,
+  "block": {
+   "lines": [
+    819,
+    835
+   ],
+   "page": 19
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 60,
+    "bs": 56,
+    "s": 38,
+    "t": 55,
+    "i": 60,
+    "ag": 55,
+    "dex": 34,
+    "int": 37,
+    "wp": 34,
+    "fel": 58,
+    "w": 16
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Bodyguards and Men-at-Arms",
+  "card": null,
+  "count": 6,
+  "block": {
+   "lines": [
+    832,
+    838
+   ],
+   "page": 19
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 51,
+    "bs": 35,
+    "s": 43,
+    "t": 62,
+    "i": 44,
+    "ag": 46,
+    "dex": 28,
+    "int": 26,
+    "wp": 44,
+    "fel": 28,
+    "w": 20
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Handmaids and Servants",
+  "card": null,
+  "count": 6,
+  "block": {
+   "lines": [
+    843,
+    848
+   ],
+   "page": 19
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 28,
+    "bs": 32,
+    "s": 40,
+    "t": 39,
+    "i": 37,
+    "ag": 40,
+    "dex": 31,
+    "int": 28,
+    "wp": 25,
+    "fel": 43,
+    "w": 12
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Hans Erpresser",
+  "card": "hans-erpresser",
+  "count": 1,
+  "block": {
+   "lines": [
+    843,
+    848
+   ],
+   "page": 19
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 28,
+    "bs": 32,
+    "s": 40,
+    "t": 39,
+    "i": 37,
+    "ag": 40,
+    "dex": 31,
+    "int": 28,
+    "wp": 25,
+    "fel": 43,
+    "w": 12
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Handmaids and Servants (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Gunni, Bart and Hans-Frederick",
+  "card": null,
+  "count": 3,
+  "block": {
+   "lines": [
+    853,
+    859
+   ],
+   "page": 19
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 34,
+    "bs": 31,
+    "s": 43,
+    "t": 45,
+    "i": 44,
+    "ag": 38,
+    "dex": 36,
+    "int": 28,
+    "wp": 45,
+    "fel": 28,
+    "w": 16
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Ursula Kopfgeld",
+  "card": "ursula-kopfgeld",
+  "count": 1,
+  "block": {
+   "lines": [
+    868,
+    882
+   ],
+   "page": 20
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 47,
+    "bs": 48,
+    "s": 59,
+    "t": 50,
+    "i": 36,
+    "ag": 46,
+    "dex": 31,
+    "int": 32,
+    "wp": 46,
+    "fel": 27,
+    "w": 19
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Josef Aufwiegler",
+  "card": "josef-aufwiegler",
+  "count": 1,
+  "block": {
+   "lines": [
+    895,
+    898
+   ],
+   "page": 20
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 45,
+    "bs": 40,
+    "s": 31,
+    "t": 28,
+    "i": 38,
+    "ag": 37,
+    "dex": 25,
+    "int": 46,
+    "wp": 33,
+    "fel": 73,
+    "w": 10
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Friedrich von Pfeifraucher",
+  "card": "friedrich-von-pfeifraucher",
+  "count": 1,
+  "block": {
+   "lines": [
+    920,
+    924
+   ],
+   "page": 21
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 46,
+    "bs": 38,
+    "s": 27,
+    "t": 25,
+    "i": 43,
+    "ag": 27,
+    "dex": 38,
+    "int": 46,
+    "wp": 33,
+    "fel": 52,
+    "w": 9
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Hanna Lastkahn",
+  "card": "hanna-lastkahn",
+  "count": 1,
+  "block": {
+   "lines": [
+    930,
+    934
+   ],
+   "page": 21
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 31,
+    "bs": 33,
+    "s": 31,
+    "t": 31,
+    "i": 41,
+    "ag": 36,
+    "dex": 32,
+    "int": 46,
+    "wp": 36,
+    "fel": 40,
+    "w": 12
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Mho, Larz and Curls",
+  "card": null,
+  "count": 3,
+  "block": {
+   "lines": [
+    935,
+    940
+   ],
+   "page": 21
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 50,
+    "bs": 33,
+    "s": 53,
+    "t": 43,
+    "i": 42,
+    "ag": 41,
+    "dex": 29,
+    "int": 27,
+    "wp": 43,
+    "fel": 28,
+    "w": 17
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Thomas Prahmhandler",
+  "card": "thomas-prahmhandler",
+  "count": 1,
+  "block": {
+   "lines": [
+    958,
+    963
+   ],
+   "page": 21
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 37,
+    "bs": 38,
+    "s": 39,
+    "t": 42,
+    "i": 42,
+    "ag": 46,
+    "dex": 35,
+    "int": 50,
+    "wp": 44,
+    "fel": 50,
+    "w": 15
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Allrella, Elphoise and Helga",
+  "card": null,
+  "count": 3,
+  "block": {
+   "lines": [
+    973,
+    976
+   ],
+   "page": 22
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 34,
+    "bs": 31,
+    "s": 39,
+    "t": 51,
+    "i": 25,
+    "ag": 32,
+    "dex": 43,
+    "int": 45,
+    "wp": 41,
+    "fel": 43,
+    "w": 17
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Glimbrin Oddsocks",
+  "card": "glimbrin-oddsocks",
+  "count": 1,
+  "block": {
+   "lines": [
+    991,
+    1006
+   ],
+   "page": 22
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Halfling"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 33,
+    "bs": 23,
+    "s": 35,
+    "t": 24,
+    "i": 60,
+    "ag": 61,
+    "dex": 69,
+    "int": 40,
+    "wp": 65,
+    "fel": 27,
+    "w": 10
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Coachmen",
+  "card": null,
+  "count": 2,
+  "block": {
+   "lines": [
+    992,
+    996
+   ],
+   "page": 22
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 33,
+    "bs": 54,
+    "s": 31,
+    "t": 45,
+    "i": 36,
+    "ag": 50,
+    "dex": 38,
+    "int": 29,
+    "wp": 55,
+    "fel": 29,
+    "w": 16
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Boatmen",
+  "card": null,
+  "count": 2,
+  "block": {
+   "lines": [
+    1002,
+    1006
+   ],
+   "page": 22
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 32,
+    "bs": 37,
+    "s": 52,
+    "t": 54,
+    "i": 51,
+    "ag": 47,
+    "dex": 32,
+    "int": 33,
+    "wp": 28,
+    "fel": 35,
+    "w": 17
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Hans Orf",
+  "card": "hans-orf",
+  "count": 1,
+  "block": {
+   "lines": [
+    1018,
+    1022
+   ],
+   "page": 23
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 34,
+    "bs": 35,
+    "s": 36,
+    "t": 38,
+    "i": 52,
+    "ag": 43,
+    "dex": 37,
+    "int": 42,
+    "wp": 54,
+    "fel": 52,
+    "w": 14
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Seedling Thorncobble",
+  "card": "seedling-thorncobble",
+  "count": 1,
+  "block": {
+   "lines": [
+    1029,
+    1042
+   ],
+   "page": 23
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Halfling"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 25,
+    "bs": 37,
+    "s": 14,
+    "t": 34,
+    "i": 37,
+    "ag": 28,
+    "dex": 45,
+    "int": 35,
+    "wp": 39,
+    "fel": 46,
+    "w": 9
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Servants, Cleaners and Similar",
+  "card": null,
+  "count": 4,
+  "block": {
+   "lines": [
+    1030,
+    1034
+   ],
+   "page": 23
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 31,
+    "bs": 32,
+    "s": 32,
+    "t": 39,
+    "i": 32,
+    "ag": 43,
+    "dex": 31,
+    "int": 34,
+    "wp": 37,
+    "fel": 34,
+    "w": 12
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ },
+ {
+  "name": "Ol' Bess",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    1041,
+    1044
+   ],
+   "page": 23
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 35,
+    "s": 53,
+    "t": 45,
+    "i": 31,
+    "ag": 32,
+    "dex": 48,
+    "int": 28,
+    "wp": 39,
+    "fel": 28,
+    "w": 16
+   }
+  },
+  "folder": "Adventures/Rough Nights and Hard Days"
+ }
+]
