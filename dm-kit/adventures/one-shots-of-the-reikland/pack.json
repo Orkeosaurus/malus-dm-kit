@@ -1,0 +1,99 @@
+{
+ "version": 1,
+ "slug": "one-shots-of-the-reikland",
+ "title": "One Shots of the Reikland",
+ "edition": "4e",
+ "kind": "book",
+ "loader": "1",
+ "source": {
+  "file": "wfrp_oneshotsofthereikland.txt",
+  "sha256": "498de907de0a4212c8d6ee6777de0b543dc6443bc5513cb700a33eb5b2bd492e",
+  "lines": 1901,
+  "pages": 38
+ },
+ "parts": [
+  {
+   "n": 1,
+   "title": "Come Drown With Me",
+   "file": "parts/01-come-drown-with-me.md",
+   "loaded": true,
+   "lines": [
+    103,
+    432
+   ],
+   "pages": [
+    4,
+    9
+   ],
+   "loadedAt": "2026-12-28",
+   "thread": "Load the unloaded 4e adventures"
+  },
+  {
+   "n": 2,
+   "title": "The Lock-In",
+   "file": "parts/02-the-lock-in.md",
+   "loaded": true,
+   "lines": [
+    433,
+    805
+   ],
+   "pages": [
+    10,
+    16
+   ],
+   "loadedAt": "2026-12-28",
+   "thread": "Load the unloaded 4e adventures"
+  },
+  {
+   "n": 3,
+   "title": "The Siege of Walen Temple",
+   "file": "parts/03-the-siege-of-walen-temple.md",
+   "loaded": true,
+   "lines": [
+    806,
+    1186
+   ],
+   "pages": [
+    17,
+    23
+   ],
+   "loadedAt": "2026-12-28",
+   "thread": "Load the unloaded 4e adventures"
+  },
+  {
+   "n": 4,
+   "title": "Curd Your Enthusiasm",
+   "file": "parts/04-curd-your-enthusiasm.md",
+   "loaded": true,
+   "lines": [
+    1187,
+    1516
+   ],
+   "pages": [
+    24,
+    29
+   ],
+   "loadedAt": "2026-12-28",
+   "thread": "Load the unloaded 4e adventures"
+  },
+  {
+   "n": 5,
+   "title": "A Sheep in Wolf's Clothing",
+   "file": "parts/05-a-sheep-in-wolfs-clothing.md",
+   "loaded": true,
+   "lines": [
+    1517,
+    1875
+   ],
+   "pages": [
+    30,
+    36
+   ],
+   "loadedAt": "2026-12-28",
+   "thread": "Load the unloaded 4e adventures"
+  }
+ ],
+ "notUsed": [],
+ "thread": "Load the unloaded 4e adventures",
+ "loadedAt": "2026-12-28"
+}
