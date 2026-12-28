@@ -4,7 +4,7 @@ Dustin's decisions 8, 9 and 10, 2026-12-04).
 Each player at the table gets one small moment a session of a kind of play they love. Code picks the kind from their
 note (tastes.py), tells the DM on a night's first prompt, takes the DM's mark ("> Table: spotlight <player>"), reminds
 the DM privately of who has not had theirs (45 minutes in, and 30 minutes after that; brief spotlight-sooner.md), sooner
-for a player who has had little of the table (30 minutes in), and keeps the tally from night to night so a missed
+for a player who has had little of the table (30 minutes in, and again each 30 minutes they stay quiet), and keeps the tally from night to night so a missed
 player comes first next time.
 
   Sheet            dm-kit/players/spotlight-<mode>.json: tonight's plan and marks, and what each player had before
@@ -304,7 +304,8 @@ class Sheet:
         """The private lines the next player's prompt carries, each told once: a player who joined after tonight's
         block, the reminders (remind_minutes after the night's first story reply, or after a late joiner came; once
         more again_minutes after that one was due, or was told if a fight held it) and the quiet player (under quiet_share of an even share of the last quiet_window
-        minutes' lines and rolls, no moment yet). Nothing during a fight, and nothing before the night has begun."""
+        minutes' lines and rolls, no moment yet; told again each quiet_window minutes they stay so). Nothing during a
+        fight, and nothing before the night has begun."""
         c = self.cfg()
         if not c.get("spotlight", True) or fight or not players:
             return []
@@ -335,9 +336,10 @@ class Sheet:
                     stage == 1 and now - max(base + remind, float(p.get("reminded_at") or 0)) >= again):
                 p["reminded"], p["reminded_at"] = stage + 1, round(now, 1)
                 late.append(name)
-            elif (not p.get("quiet") and len(here) > 1 and now - base >= window and total >= QUIET_MIN_LINES
+            elif ((not p.get("quiet") or now - float(p.get("quiet_at") or 0) >= window) and len(here) > 1
+                  and now - base >= window and total >= QUIET_MIN_LINES
                   and counts[name] < float(c["quiet_share"]) * total / len(here)):
-                p["quiet"] = True
+                p["quiet"], p["quiet_at"] = True, round(now, 1)
                 quiet.append(name)
         for names, form in ((late, REMIND), (quiet, QUIET)):
             if names:
@@ -390,7 +392,8 @@ class Sheet:
             p["recent"] = [t - d for t in p.get("recent", [])]
             if p.get("given"):
                 p["given"]["t"] = p["given"]["t"] - d
-            if p.get("reminded_at"):
-                p["reminded_at"] = p["reminded_at"] - d
+            for k in ("reminded_at", "quiet_at"):
+                if p.get(k):
+                    p[k] = p[k] - d
         self.save(s)
         return True
