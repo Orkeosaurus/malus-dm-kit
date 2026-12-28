@@ -34,6 +34,11 @@ Later the same evening, after the first cut:
     machine.": three minds, Melchior the judge, Balthasar the keeper of the rules, Casper the teller of the story;
     when a life hangs on its choice the three vote, two of three decides. In the trailer's own look, not the board's.
 
+12. No "open dice" ("wtf does open dice mean", "thats obvious", "dont include that line", "come up with something
+    more cool"; then "the dice do not care is stupid"): the dice shot has no line, only the roll and the Failed
+    stamp, and the line under the title is "Every death is earned." (this replaces the rest of decision 7 and the
+    title line of decision 10).
+
 Music (project chat, same evening): the Shadow of the Horned Rat intro theme, https://youtu.be/KT-GKRxNRk0.
 
 ## How it is made

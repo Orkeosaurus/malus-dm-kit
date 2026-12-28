@@ -40,14 +40,14 @@ html,body{margin:0;background:#000;overflow:hidden}
 .paper{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#2a1d10 0%,#140d07 60%,#070503 100%)}
 .trio{position:absolute;left:-600px;right:-600px;top:170px;display:flex;justify-content:center;gap:60px}
 .seat{flex:none;width:360px;height:360px;border:9px solid #57402a;box-shadow:0 24px 70px rgba(0,0,0,.85);opacity:0;background:#1b130c;display:flex;align-items:center;justify-content:center;font-family:Disp,serif;font-weight:700;font-size:150px;color:#4a3520}
-.dice{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:170px}
+.dice{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:60px}
 .dice .who{font-family:Disp,serif;font-weight:700;font-size:58px;letter-spacing:.1em;color:var(--ember);opacity:0;margin-bottom:10px}
 .dice .row{display:flex;align-items:flex-end;gap:170px}
 .dice .col{text-align:center;opacity:0}
 .dice .lab{font-family:Disp,serif;font-weight:700;font-size:44px;letter-spacing:.22em;opacity:.7}
 .dice .num{font-family:Disp,serif;font-weight:900;font-size:330px;line-height:.95;width:520px;font-variant-numeric:tabular-nums}
 .dice .vs{font-style:italic;font-size:70px;opacity:0;padding-bottom:150px}
-.stampbox{position:absolute;left:1230px;top:625px;border:10px solid var(--blood);color:var(--blood);font-family:Disp,serif;font-weight:700;font-size:84px;letter-spacing:.12em;padding:4px 40px 10px;transform:rotate(-9deg);opacity:0;background:#120c07;box-shadow:0 18px 50px rgba(0,0,0,.8)}
+.stampbox{position:absolute;left:1230px;top:680px;border:10px solid var(--blood);color:var(--blood);font-family:Disp,serif;font-weight:700;font-size:84px;letter-spacing:.12em;padding:4px 40px 10px;transform:rotate(-9deg);opacity:0;background:#120c07;box-shadow:0 18px 50px rgba(0,0,0,.8)}
 .stampbox small{display:block;font-size:44px;letter-spacing:.2em;text-align:center;color:var(--bone)}
 .slam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Disp,serif;font-weight:900;font-size:240px;letter-spacing:.03em;visibility:hidden}
 .slam.inv{background:var(--blood);color:var(--ink)}
@@ -152,7 +152,7 @@ cues.push({ t: cur - 4.2 + 1.9, k: 'big' });
 scene(4.4, `${pan('dwarfhold.jpg', [150, 260, 1700], [330, 520, 1380], 4.4)}<div class="dim"></div>
   ${cap('It runs the real rules.', 'Warhammer Fantasy Roleplay, fourth edition. By the book.')}`, 'hit');
 
-// 5. Open dice
+// 5. The dice (no line under them: Dustin, 2026-12-27)
 (function () {
   const s = cur;
   scene(4.6, `<div class="paper"></div><div class="dice">
@@ -162,8 +162,7 @@ scene(4.4, `${pan('dwarfhold.jpg', [150, 260, 1700], [330, 520, 1380], 4.4)}<div
       <div class="vs" style="${A(['fadeIn', 0.3, 0.4])}">against</div>
       <div class="col" style="${A(['fadeIn', 0.45, 0.2])}"><div class="num" id="roll">00</div><div class="lab">rolled</div></div>
     </div></div>
-    <div class="stampbox" style="${A(['boxStamp', 2.55, 0.22, 'cubic-bezier(.3,1.5,.5,1)'])}">Failed<small>&minus;4 SL</small></div>
-    <div class="tag" style="left:0;right:0;text-align:center;bottom:84px;font-size:76px;${A(['fadeIn', 3.0, 0.5])}">It rolls in the open.</div>`, 'tick');
+    <div class="stampbox" style="${A(['boxStamp', 2.55, 0.22, 'cubic-bezier(.3,1.5,.5,1)'])}">Failed<small>&minus;4 SL</small></div>`, 'tick');
   const land = 2.1;
   hooks.push((t) => {
     const el = document.getElementById('roll'); const lt = t - s;
@@ -226,7 +225,7 @@ scene(3.6, `<div class="center">
 scene(9.0, `<div class="center" style="background:radial-gradient(ellipse at 50% 45%,#2b0f0a 0%,#0f0705 55%,#050302 100%)">
   <div class="title" style="${A(['titleIn', 0.05, 0.9, 'cubic-bezier(.2,.8,.2,1)'], ['titleDrift', 0.95, 8.05, 'linear', 'forwards'])}">Malus</div>
   <div class="trule" style="${A(['ruleIn', 0.9, 0.8])}"></div>
-  <div class="tsub" style="${A(['fadeIn', 1.8, 0.8])}">Real rules &middot; Open dice &middot; No mercy</div>
+  <div class="tsub" style="${A(['fadeIn', 1.8, 0.8])}">Every death is earned.</div>
   <div class="tsoon" style="${A(['fadeIn', 4.6, 1.0])}">Session one: soon.</div>
 </div>`, 'big');
 
