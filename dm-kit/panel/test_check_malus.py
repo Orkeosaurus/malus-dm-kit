@@ -165,6 +165,41 @@ class Backup(unittest.TestCase):
             self.assertEqual(os.path.basename(path), name)
             self.assertLess(hours, 0.5)
 
+    def test_copies_made_in_play(self):
+        """tools/play-copy.mjs: a copy counts once it has opened (its copy.json); a last try that failed is red."""
+        now = time.mktime((2026, 12, 28, 22, 0, 0, 0, 0, -1))
+        with tempfile.TemporaryDirectory() as d:
+            c = dict(C, play_backups=os.path.join(d, "play"), play_status=os.path.join(d, "play-copy.json"))
+            self.assertEqual(cm.play_state(c, now), ("no copy made in play yet", None))
+            for name, ok in (("malus-2026-12-28_210000", True), ("malus-2026-12-28_213000", True),
+                             ("malus-2026-12-28_215500.failed", False), ("malus-2026-12-28_215900", False)):
+                os.makedirs(os.path.join(c["play_backups"], name))
+                if ok:
+                    open(os.path.join(c["play_backups"], name, "copy.json"), "w").close()
+            self.assertEqual(cm.play_state(c, now), ("2 copies made in play, the newest 30 minutes ago, each opened", None))
+            with open(c["play_status"], "w") as f:
+                json.dump({"state": "copied", "at": now - 1800}, f)
+            self.assertIsNone(cm.play_state(c, now)[1])
+            with open(c["play_status"], "w") as f:
+                json.dump({"state": "fail", "at": now - 300, "why": "the copy would not open after 3 tries (actors: ...)"}, f)
+            words, fix = cm.play_state(c, now)
+            self.assertIn("did not open 5 minutes ago (the copy would not open after 3 tries", words)
+            self.assertIn("Tell Claude", fix)
+
+    def test_a_play_copy_that_did_not_open_turns_the_row_red(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = dict(C, backups=os.path.join(d, "start"), play_backups=os.path.join(d, "play"), play_status=os.path.join(d, "s.json"))
+            c.pop("offsite", None)
+            new = os.path.join(c["backups"], "malus-" + time.strftime("%Y-%m-%d_%H%M%S"))
+            os.makedirs(new)
+            open(os.path.join(new, "world.json"), "w").close()
+            r = cm.check_backup(c, {})
+            self.assertEqual(r["state"], "ok")
+            self.assertIn("no copy made in play yet.", r["detail"])
+            with open(c["play_status"], "w") as f:
+                json.dump({"state": "fail", "at": time.time(), "why": "x"}, f)
+            self.assertEqual(cm.check_backup(c, {})["state"], "fail")
+
     def test_words_after_the_date_do_not_make_an_old_backup_new(self):
         """The move to J: (2026-12-23) gave every old copy a new creation time."""
         with tempfile.TemporaryDirectory() as d:

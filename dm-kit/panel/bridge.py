@@ -112,6 +112,7 @@ import magi as MG  # noqa: E402
 import magi_vote as V  # noqa: E402
 import awake as AK  # noqa: E402
 import dm_stopped as DS  # noqa: E402
+import origins as OG  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -445,6 +446,15 @@ def log(msg):
             f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
     except Exception:
         pass
+
+
+# Who the bridge answers: the game's own pages and programs on this PC, no other web page (origins.py, review item 24).
+ORIGINS = OG.from_config(os.path.join(HERE, "check-config.json"), PORT)
+REFUSED_LOG = os.path.join(LOGDIR, "refused-origins.log")
+
+
+def origin_refused(msg):
+    _append(REFUSED_LOG, msg)
 
 
 def claude_exe():

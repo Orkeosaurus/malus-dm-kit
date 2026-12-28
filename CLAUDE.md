@@ -83,6 +83,8 @@ commits what the DM writes, takes in outside commits only when no player is in t
 what they bring, pushes, and writes `J:\Malus\MalusRepoSync\status.json` (green, yellow,
 red; Check Malus shows it). Log: `sync.log` beside it. A `PAUSE` file beside them holds it off.
 The same task starts `tools/weekly-copy.mjs`: once a week a zip of the newest world backup goes into OneDrive.
+It also starts `tools/play-copy.mjs`: while the world changes, a copy of its database every 30 minutes, opened before it counts
+(`J:\Malus Backups\malus-world-play`); putting one back is `docs/agents/world-put-back.md`, only on Dustin's typed word.
 
 ## Committing
 
