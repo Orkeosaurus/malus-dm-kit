@@ -207,3 +207,9 @@ Related: [[sandbox-design]], [[pc-step]]
 28. 12-18 practice slips #116 (Dustin 12-19 "1"; brief practice-slips-dec18.md): one build. DONE, PASSED 12-19 (pass 2
     at 5a3b2ac; main 503a001, a7cdeac, 5a3b2ac); #116 closed; PC free from ~19:25Z 12-19, mounts B3 (skycraft) thread
     told ([[practice-slips-dec18]]).
+32. Airship journeys #148 (Dustin 12-27 8:34 PM ET, "recc" to all 14: two builds at the END, in order; brief
+    briefs/airship-journeys.md READY, [[airship-journeys-design]]): B1 journeys (wind, fins or steam, coal by weight and
+    height, gales, Criticals by part; new air.js + air-engine.js; shares dm-helper.js, sky.js, tests.js, the guide parts);
+    B2 air fights (fight-vehicle.js, fight-blast.js, round-end.js, do.js, vehicle-wreck.js). NOT started. Needs first: the
+    airship deck plan from the thread "Build driven vehicles Build 3 (river boats)" on main; until then stay out of
+    ship-token.js, vehicle.js, boat.js, mount.js, scene-maker.js, map-catalogue.json.

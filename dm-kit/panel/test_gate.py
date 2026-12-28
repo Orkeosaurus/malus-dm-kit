@@ -151,11 +151,40 @@ class TestStraightThrough(unittest.TestCase):
                      "I want to break the door", "that took 5 minutes", "i call it the Beast"]:
             self.assertNotEqual(G.straight(line), "asks to stop", line)
 
+    def test_the_table_stops_and_a_character_does_not(self):
+        for line, door in (
+                ("can we stop here for tonight?", "ooc"), ("Can we stop here for tonight?", "ic"), ("let's call it a night", "ic"),
+                ("that is a good place to stop. Let us end the session here for tonight.", "ooc"), ("I need to stop for tonight", "ooc"),
+                ("I want to stop here for tonight", "ooc"), ("I need a break", "ooc"), ("I need a break, DM", "ic"), ("can we pause", "ooc"),
+                ("pause please", "ooc"), ("DM, can we take a short break?", "ic"), ("good place to stop, guys", "ooc"),
+                ("sorry, gotta go", "ooc"), ("not feeling great, can we stop for tonight?", "ooc"), ("break?", "ooc"),
+                ("let's stop here", "ooc"), ("I'm done for tonight", "ooc")):
+            self.assertTrue(G.stops_play(line, door), line)
+        for line, door in (
+                ("Stop!", "ic"), ("Stop!", "ooc"), ('"Stop right there!"', "ooc"), ("I stop the cart here", "ooc"),
+                ("stop the music please", "ooc"), ("stop the music for tonight", "ooc"), ("how do i log off", "ooc"), ("lol", "ooc"),
+                ("DM, can I finish the troll here?", "ic"), ("DM, can I stop him here?", "ic"), ("can I finish him here?", "ooc"),
+                ("DM, do I need a second to draw my sword?", "ic"), ("DM, can we finish this fight tonight?", "ic"),
+                ("DM, can I stop the troll there with my spear?", "ic"), ("DM, let's not stop here", "ic"),
+                ("don't stop here, one more round!", "ooc"), ("Can I stop him there before he hits Kim?", "ooc"),
+                ('"We stop here for tonight," says Brakka.', "ic"), ("we stop here", "ic"), ("I need to break the door", "ooc")):
+            self.assertFalse(G.stops_play(line, door), line)
+
     def test_whose_turn_is_never_asked(self):
         for line in ["whose turn is it", "who's turn is it now", "wait is it my turn?", "am i up?", "who goes next", "who's up",
                      "ok whos next", "my turn?", "is it still Ysolde's turn?"]:
             self.assertEqual(G.straight(line), "asks whose turn it is", line)
         for line in ["what can i do on my turn", "how do i end my turn", "how many attacks do i get in a turn?", "nice turn"]:
+            self.assertIsNone(G.straight(line), line)
+
+    def test_a_fate_point_is_never_asked(self):
+        for line in ("die another day", "ok Die Another Day for me", "how did that miss!", "how did that miss? that one please",
+                     "i'll spend a fate point", "burn my fate", "can i use a fate point here", "what do i press for die another day",
+                     "do i have any fate left?", "fate to live", "another day please", "fate point!", "which button is fate?",
+                     "what do you mean i'm dead? i spend a fate point", "what do you mean dead, die another day!"):
+            self.assertEqual(G.straight(line), "a Fate point", line)
+        for line in ("what does die another day do", "how does fate work?", "what's fate for", "what does a fate point do", "that was fate lol", "fate is cruel",
+                     "how did it miss me", "he got a cruel fate", "i don't want to tempt fate", "we can do that another day, no?"):
             self.assertIsNone(G.straight(line), line)
 
     def test_the_dm_asked_the_table(self):
@@ -647,6 +676,7 @@ class Routing(unittest.TestCase):
             self.dm.say(f"[As {pc}, played by {who}] {line}", "player", user_id=uid)
         else:
             self.dm.say(f"[OOC chat] {who}: {line}", "chat", chat=line, author=who, user_id=uid)
+        time.sleep(0.005)               # the DM's next words come later than this line, on a PC whose clock steps in ms too
 
     def queued(self):
         out = []
@@ -764,6 +794,23 @@ class Routing(unittest.TestCase):
             self.dm.add("dm", "Kim, what does Ysolde do?")
         self.say_as("lol", kind="chat")                                     # too long ago
         self.assertEqual(self.queued(), [])
+
+    def test_a_word_to_the_dm_leaves_its_question_open(self):
+        # the third campaign rehearsal: "DM, we're short of time", then the answer itself, held as table talk
+        self.dm.add("dm", "Dana, anything to add to the list, or does that cover it?")
+        self.say_as("DM, we have little time tonight", kind="chat")
+        self.say_as("(Dana here: that suits me fine, and Brakka would bring rope)", kind="chat")
+        self.assertEqual((len(self.queued()), self.asked()), (2, []))
+        self.say_as("lol", kind="chat")
+        self.assertEqual(self.queued(), [])
+
+    def test_a_player_who_asks_to_stop_stops_the_fight_lines(self):
+        self.assertEqual(self.dm.stop_at, 0)
+        self.say_as("Stop!")                                                # the character's word
+        self.assertEqual(self.dm.stop_at, 0)
+        t = time.time()
+        self.say_as("guys, can we stop here for tonight?", kind="chat")
+        self.assertGreaterEqual(self.dm.stop_at, t)
 
     def test_talk_in_character_goes_to_the_dm(self):
         self.say_as("lol")

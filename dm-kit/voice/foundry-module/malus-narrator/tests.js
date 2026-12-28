@@ -135,7 +135,7 @@ const forcedDie = () => (T.forced?.length ? T.forced.shift() : null);
 // reads them into the test's options (Corruption #92: the system then works out and writes the points itself)
 function context(spec, extra = {}) {
   return { fields: { difficulty: spec.difficulty, modifier: spec.modifier, ...(spec.slBonus ? { slBonus: spec.slBonus } : {}), ...(extra.fields ?? {}) },
-    skipTargets: true, malusOwed: true, ...(spec.why ? { appendTitle: ` - ${spec.why}` } : {}), ...(spec.options ?? {}), ...(extra.rest ?? {}) };
+    skipTargets: true, malusOwed: true, ...(spec.title || spec.why ? { appendTitle: ` - ${spec.title || spec.why}` } : {}), ...(spec.options ?? {}), ...(extra.rest ?? {}) };
 }
 async function setup(actor, spec, extra) {
   const ctx = context(spec, extra);
@@ -795,6 +795,7 @@ const TEST_RUNS = {
   forget: () => { otherSides.clear(); return true; },   // a fresh Opposed Test: no other side kept from an earlier check
   force: (rolls) => { T.forced = [...(rolls ?? [])].map((r) => ({ roll: Number(r) })); return T.forced.length; },
   vehicles: (a) => globalThis.MalusVehicle?.test?.table?.(a ?? {}) ?? null,   // runaways and crashes (vehicle-wreck.js initWreck, #131)
+  grudges: (a) => globalThis.MalusGrudges?.test?.(a ?? {}) ?? null,           // the Book of Grudges' lines (grudges.js)
 };
 const asked = new Map();
 export async function ask(run, args) {

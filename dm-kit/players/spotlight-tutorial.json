@@ -1,24 +1,42 @@
 {
  "night": {
-  "date": "2026-12-26",
-  "started": 1798327035.5000534,
-  "last": 1798327468.098547,
+  "date": "2026-12-27",
+  "started": 1798413607.4295895,
+  "last": 1798419190.3295405,
   "told": true,
   "players": {
    "Dustin (Player)": {
     "pc": "Gundrik Gimlisnev",
     "kind": null,
-    "arrived": 1798327035.5000534,
+    "arrived": 1798413607.4295895,
     "given": null,
-    "lines": 3,
-    "recent": [
-     1798327021.2,
-     1798327196.4,
-     1798327463.9
-    ],
+    "lines": 0,
+    "recent": [],
     "reminded": 0,
     "quiet": false,
     "told": true
+   },
+   "Riki": {
+    "pc": "Lambert Georgroch",
+    "kind": null,
+    "arrived": 1798413607.4295895,
+    "given": null,
+    "lines": 0,
+    "recent": [],
+    "reminded": 0,
+    "quiet": false,
+    "told": true
+   },
+   "Gamemaster": {
+    "pc": "Gundrik Gimlisnev",
+    "kind": null,
+    "arrived": 1798418698.4363294,
+    "given": null,
+    "lines": 0,
+    "recent": [],
+    "reminded": 0,
+    "quiet": false,
+    "told": false
    }
   }
  },
@@ -37,7 +55,7 @@
     "date": "2026-12-25"
    },
    "kinds": {},
-   "missed": false
+   "missed": true
   },
   "Riki": {
    "last": {
@@ -45,7 +63,7 @@
     "date": "2026-12-25"
    },
    "kinds": {},
-   "missed": false
+   "missed": true
   },
   "Sable": {
    "last": null,
@@ -103,6 +121,16 @@
    "date": "2026-12-25",
    "planned": 3,
    "given": 2
+  },
+  {
+   "date": "2026-12-26",
+   "planned": 1,
+   "given": 0
+  },
+  {
+   "date": "2026-12-26",
+   "planned": 2,
+   "given": 0
   }
  ]
 }

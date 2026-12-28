@@ -14,8 +14,12 @@ Warn first: a ship can burn or sink with all hands. Each player says what their 
   fewer, `fire: 0` for out. `fire: 3` sets one, `hole: 2` holes her, where your story does.
 - **To board:** first alongside: a chase at distance 0, or a ship that lets them. `{op: "board", by: "<ship>", into: "<ship>"}` tells both
   crews' numbers.
-- **Her deck:** `open {place, map: "river-barge", boat: "<ship>"}`. We own no map of a sea ship's deck, so a barge's stands for hers: say it as
-  hers. The marker there is the ship. Cast only the foes the party meets; put the two sides with water or a rail between them.
+- **Her deck:** the answer to `board` names it: `open {place, map: "ship-galleon", boat: "<ship>"}`. A great ship has `ship-galleon`, a
+  galley or wolfship `ship-galley`, a longship `ship-longship`, a smaller sailing ship `ship-tartane`, a steamer `river-barge`: the nearest
+  we have, so say it as hers. The marker there is the ship. Cast only the foes the party meets; put the two sides with water or a rail
+  between them.
+- **Below decks:** the galleon's and the tartane's decks are drawn side by side, and no token walks from one to the other. When the party
+  goes down, open the same map as a second place: `{place: "<her gun deck>", map: "ship-galleon", at: "down on the gun deck"}`.
 - **The two crews around them:** a ruling, one opposed Leadership Test of the captains a Round. The side that loses is short a few hands,
   `{op: "crew", boat, lost: N}`. Say how it goes by what the party sees. A crew that has had enough strikes its flag.
 - **After:** `{op: "board", end: "<why>"}`. Prisoners, cargo, and a prize to sail are the players' word.

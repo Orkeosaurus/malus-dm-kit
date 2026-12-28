@@ -275,6 +275,15 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in([line]), ["tainted"])
         self.assertEqual(P.events_in(["[Corruption, from the DM Helper: Minor, the shard (Endurance): Miri passed (+1 SL), none."]), [])
 
+    def test_grudge_lines_as_grudges_writes_them(self):
+        """A Dwarf's Book of Grudges: grudges.js's line, and what is open in the DM Helper's status."""
+        js = [source("voice", "foundry-module", "malus-narrator", f) for f in ("grudges.js", "grudges-engine.js")]
+        self.assertIn("`[Book of Grudges, from the DM Helper: ${text}", js[0], "grudges.js changed: update pages.TRIGGERS")
+        self.assertIn("`Book of Grudges (yours alone): ${", js[1], "grudges-engine.js changed: update pages.TRIGGERS")
+        self.assertEqual(P.events_in(["[Book of Grudges, from the DM Helper: Gundrik's player wrote a new Grudge: against Otto, \"x\"."]), ["grudge"])
+        self.assertEqual(P.events_in(["Combat: none.\nBook of Grudges (yours alone): Gundrik bears 1: against Otto, \"x\"."]), ["grudge"])
+        self.assertEqual(P.events_in(["He opens his Book of Grudges (yours alone): and writes."]), [])
+
     def test_infection_and_sickness_lines_as_sick_writes_them(self):
         """sick-engine.js fightEndText and sick.js's dawn lines (#94 B2; tools/test/sick-*.test.mjs hold the words)."""
         js = source("voice", "foundry-module", "malus-narrator", "sick-engine.js")

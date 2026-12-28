@@ -136,7 +136,21 @@ async function sourceScene(src) {
     if (!pack) return null;
     return await pack.getDocument(src.id);
   }
+  if (src.img && src.grid) return await pictureScene(src);
   return game.scenes.get(src.id) ?? game.scenes.getName(src.name ?? "") ?? null;
+}
+// a battle map that is a picture alone (map-catalogue.json source {img, width, height, grid: a square's pixels, lines: true where the
+// picture has no squares drawn on it}; Limithron's free ships, 2026-12-27): what a pack's scene would bring, its walls from the marks
+// (placement.js wallsOf) | null: no such file
+async function pictureScene(src) {
+  const there = await fetch(foundry.utils.getRoute(src.img), { method: "HEAD" }).then(r => r.ok, () => false);
+  if (!there) return null;
+  const rec = (await catalogue()).find(e => e.source?.img === src.img), P = await placementEngine();
+  const NONE = CONST.WALL_SENSE_TYPES?.NONE ?? 0, SEE = CONST.WALL_SENSE_TYPES?.NORMAL ?? 20, MOVE = CONST.WALL_MOVEMENT_TYPES?.NORMAL ?? 20, OPEN = CONST.WALL_DOOR_STATES?.OPEN ?? 1;
+  const walls = P.wallsOf(rec?.marks).map(w => ({ c: w.c, move: w.feet ? MOVE : NONE, sight: w.eyes ? SEE : NONE, light: w.eyes ? SEE : NONE, sound: w.eyes ? SEE : NONE,
+    ...(w.door ? { door: 1, ds: w.open ? OPEN : 0 } : {}), ...(w.name ? { flags: { world: { dmHelperName: w.name } } } : {}) }));
+  return { uuid: src.img, img: src.img, toObject: () => ({ width: src.width, height: src.height, padding: 0, backgroundColor: "#000000", background: { src: src.img },
+    grid: { ...squareGrid({ size: src.grid, units: "yd" }, { built: true }), ...(src.lines ? {} : { alpha: 0 }) }, walls, lights: [], tiles: [], fog: {} }) };
 }
 
 // The ambience mood of a place made with make when the DM passes none: soundscape-moods.json "made" (who holds
@@ -1895,7 +1909,7 @@ switch (act) {
       }
       rec = pictureView(rec, src);           // a night picture that is another picture has its own ways in and marks
       const doc = await sourceScene(src);
-      if (!doc) return `The map ${rec.id} could not be loaded (pack ${src.pack} missing?).`;
+      if (!doc) return `The map ${rec.id} could not be loaded (${src.pack ? `pack ${src.pack}` : `its picture ${src.img}`} missing?).`;
       const data = doc.toObject();
       delete data._id;
       data.name = name;
@@ -1928,6 +1942,7 @@ switch (act) {
         place: name, map: rec.id, floor: a.floor ?? null, source: doc.uuid, made: Date.now(), dateMade: now.month || null,
         indoor: !!rec.indoor, underground: !!rec.underground } } });   // a map indoors or underground takes no mount (#111)
       scene = await Scene.create(marked(data));
+      if (doc.img) await setBackground(scene, doc.img);   // as makePlace: v14 keeps the picture on the scene's level
       made = true;
     }
 

@@ -452,3 +452,13 @@ _Avoid_: objection, minority report
 How a finished job counts there: approval (done), opposite (failed or refused), reservation (kept for later),
 discussion (passed to another mind).
 _Avoid_: result, status
+
+**Book of Grudges**:
+The entries a dwarf PC keeps in place of personal Ambitions, written by its player and by nobody else, read by them and the DM
+(`malus-narrator/grudges.js`, 2026-12-27). An entry is a **Grudge** or a **Blood Grudge**; who it is against is the **culprit**.
+_Avoid_: grudge list, enemies, perpetrator (the Dwarf module's field name)
+
+**Pencil** and **ink**:
+In pencil: a note in the Book of Grudges that costs nothing, is told to nobody and can be rubbed out. In ink: a Grudge by the
+book's rules, which leaves only by being settled.
+_Avoid_: draft, pending

@@ -107,6 +107,7 @@ hear the DM" at the top of the screen means your browser is holding the sound ba
 | `/map back` | Back to the scene the table is on | Only you |
 | `/rules <question>` | Asks the rules clerk, which reads the rulebooks and the table rules. `/rules` alone, or the "Rules" button beside the chat, opens its window | Only you; the DM isn't told |
 | `/papers` | Lists the papers your character holds or has read | Only you |
+| `/grudges` | A dwarf's Book of Grudges; `/grudges he spilled my ale` starts a pencil note | Only you; the DM reads the book |
 | `/bug <what went wrong>` | Saves a bug report for fixing later. Costs no turn | Only you; the DM isn't told |
 | `/w gm <text>` | A private line to the DM | You and the DM |
 | `/ooc <text>` | Table talk | Everyone |
@@ -389,6 +390,10 @@ These are Dustin's decisions for this table. Where they differ from the book, th
   the end of an adventure, plus 25 to 50 for fine roleplaying or teamwork, and Ambitions or Grudges
   settled. The DM proposes it with a reason for each award, Dustin approves it, then it is on your sheet
   and the DM tells you why. If the night ends first, you hear it at the next session's start.
+- **Dwarfs may keep a Book of Grudges** in place of Ambitions. Type `/grudges`, or press Open on the book on your sheet.
+  Jot down who wronged you as it happens; when the session ends you choose what goes in ink (one is free, each more costs
+  a Fortune next time). When a Grudge is paid, press Settled and write what was paid: the DM proposes 25 XP, or 50 for a
+  Blood Grudge. Only you and the DM read the book, unless you press Show.
 - **Missed a night?** Your character gets half that night's XP if the story keeps them with the party,
   a quarter if they are elsewhere.
 - **If your character would die** and you have Fate, spending it is your choice. **If your character

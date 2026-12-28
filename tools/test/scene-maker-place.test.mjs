@@ -784,6 +784,45 @@ test("cast: a boat on a voyage is put on the map as herself, by her own sheet; a
   } finally { noBoats(); }
 });
 
+test("open: a map that is a picture alone becomes a scene of its size and squares, walls and doors from its marks; no picture, no scene", async () => {
+  const old = makeScene(); world(old);
+  const DECK = { id: "test-deck", title: "Test deck", kind: "battle", indoor: false, says: "a test deck", source: { img: "assets/ship-maps/deck.jpg", width: 1400, height: 700, grid: 70 },
+    ways_in: [{ name: "over the rail", at: [385, 385] }],
+    marks: { rooms: [{ name: "the cabin", at: [1085, 385] }], areas: [], solid: [], spots: [],
+      walls: [{ line: [[700, 70], [700, 210], [1260, 210]] }, { line: [[700, 300], [700, 370]], door: true, name: "the cabin door" }, { line: [[700, 370], [700, 440]], door: true, open: true, name: "the arch" },
+        { line: [[70, 500], [630, 500]], low: true, name: "the rail" }, { line: [[70, 600], [630, 600]], curtain: true }] } };
+  const files = globalThis.fetch, made = [], asked = [];
+  let there = false;
+  globalThis.fetch = async (url, o) => (o?.method === "HEAD" ? (asked.push(url), { ok: there }) : files(url, o));
+  foundry.utils.getRoute = (p) => `/${p}`;
+  const deep = (a, b) => { const o = { ...(a ?? {}) }; for (const [k, v] of Object.entries(b ?? {})) o[k] = v && typeof v === "object" && !Array.isArray(v) ? deep(o[k], v) : v; return o; };
+  foundry.utils.mergeObject = deep;
+  globalThis.Folder = { create: async (d) => { const f = doc(d); game.folders.push(f); return f; } };
+  globalThis.Scene = { create: async (d) => {
+    const s = doc({ ...structuredClone(d), id: "deck1" });
+    s.dimensions = { size: d.grid.size, sceneX: 0, sceneY: 0, sceneWidth: d.width, sceneHeight: d.height };
+    s.walls = coll(d.walls.map(w => doc(w, s))); s.tiles = coll([]); s.tokens = coll([]); s.lights = coll([]); s.environment ??= {};
+    s.createEmbeddedDocuments = async () => []; s.updateEmbeddedDocuments = async () => {}; s.activate = async () => {}; s.view = async () => {};
+    made.push(s); game.scenes.push(s);
+    return s;
+  } };
+  CATALOGUE.maps.push(DECK);
+  try {
+    const open = () => SM({ action: "open", place: "Her deck", map: "test-deck", party: [], go: false, card: false, mood: false });
+    assert.match(await open(), /The map test-deck could not be loaded \(its picture assets\/ship-maps\/deck\.jpg missing\?\)/);
+    assert.deepEqual([made.length, asked], [0, ["/assets/ship-maps/deck.jpg"]]);
+    there = true;
+    const said = await open(), s = made[0];
+    assert.equal(made.length, 1, said);
+    assert.deepEqual([s.width, s.height, s.padding, s.grid.size, s.grid.distance, s.grid.units, s.grid.type, s.grid.alpha], [1400, 700, 0, 70, 2, "yd", 1, 0], "its squares are drawn on it already");
+    assert.equal(getPath(s, "background.src") ?? s["background.src"], "assets/ship-maps/deck.jpg");
+    assert.deepEqual([s.flags.world.sceneMaker.map, s.flags.world.sceneMaker.source], ["test-deck", "assets/ship-maps/deck.jpg"]);
+    assert.deepEqual(s.walls.map(w => [w.c.join(), w.move, w.sight, w.light, w.sound, w.door ?? 0, w.ds ?? 0, w.flags?.world?.dmHelperName ?? null]), [
+      ["700,70,700,210", 20, 20, 20, 20, 0, 0, null], ["700,210,1260,210", 20, 20, 20, 20, 0, 0, null], ["700,300,700,370", 20, 20, 20, 20, 1, 0, "the cabin door"],
+      ["700,370,700,440", 20, 20, 20, 20, 1, 1, "the arch"], ["70,500,630,500", 20, 0, 0, 0, 0, 0, "the rail"], ["70,600,630,600", 0, 20, 20, 20, 0, 0, null]]);
+  } finally { CATALOGUE.maps.pop(); delete globalThis.Scene; delete globalThis.Folder; }
+});
+
 test("open: boat makes the map her deck with her marker at the tiller, and current is the way the river runs (#131 Build 3)", async () => {
   const scene = makeScene(); scene.walls = coll([]); world(scene);
   const calls = [];

@@ -13,7 +13,7 @@ reason that names what happened:
 - 25 to 50 to one player for fine roleplaying or teamwork;
 - a published adventure's listed awards, one line per deed done, in the book's words (they win over the table);
 - an Ambition that looks settled: short-term 50, long-term 500 (or the player retires the PC: theirs to choose); a
-  party one to each member. A Grudge satisfied: 25, a Blood Grudge 50; a Party Grudge to every PC;
+  party one to each member. A Grudge settled: 25, a Blood Grudge 50, its culprit named in the reason; a Party Grudge to every PC;
 - away with the party: half the table's award, away elsewhere a quarter, rounded up to 5 (away = missed the play; leaving before the Check-In is not away)
   (`procedures/whos-at-the-table.md`).
 ```

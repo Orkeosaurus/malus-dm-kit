@@ -297,8 +297,9 @@ class RuleZeroPart:
     def _rz_plant(self, text):
         c = B.cfg()
         self._begin_turn("raw", None)
+        self.turn_text = [text]
         try:
-            public = self._take_whispers(text)
+            public = self._take_whispers(self._take_do(text))    # (its fight lines are played in order, as any reply's)
             if public:
                 self._deliver(public)
             self.turn_outcome = "spoke" if self.turn_public or self.turn_whispers else "nothing"

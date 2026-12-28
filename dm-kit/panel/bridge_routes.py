@@ -3,7 +3,8 @@
 A part of bridge.py, which holds the map and the rules of the parts.
 
 The panel talks to http://127.0.0.1:30777:
-  GET  /state        history, busy flag, status line
+  GET  /state        history, busy flag, status line; "stopAt": when a player last asked to stop or the DM called a break
+                     (the fight engine drops what is left of a reply begun before it: rehearsal-fixes.md, part 7)
   POST /say          {"text": "...", "kind": "player" | "roll"}
   POST /new          start a fresh DM session
   GET  /events       server-sent events for the Gamemaster window: "reply" as each DM reply is in the history
@@ -106,7 +107,7 @@ DM Helper eyes (2026-11-17, see watch.py):
   POST /digest       {"mode": "campaign", "clear": bool}  what the next prompt's digest would say
                      right now, without using it up (for tests; "clear" drops the held events)
   POST /say kind "chat"  table chat; held for the digest unless it's for the DM (the chat screen)
-  POST /round-end    {mode, text, now?}  the round end's line from round-end.js (issue #75): it rides on the DM's
+  POST /round-end    {mode, text, now?, private?}  the round end's line from round-end.js (issue #75): it rides on the DM's
                      next prompt with the Do lines' facts and costs no turn; now (someone fell Unconscious or died): a
                      turn at once, as a fight line
 Settings: watch-config.json. Alert turns are logged in logs\\alerts.log.

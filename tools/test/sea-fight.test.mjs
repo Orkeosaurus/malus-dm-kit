@@ -5,6 +5,7 @@
 // ship-foundry.test.mjs; the real Foundry is the PC step's (dm-kit/build-test/sailing/test-sea-map.mjs).
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { Coll, actor, scene, token, combat, fire, reset, wait, said, handlers, load } from "./small-foundry.mjs";
 
 globalThis.Roll = class { constructor(f) { this.f = String(f); } async evaluate() { this.total = /d/.test(this.f) ? 5 : Number(this.f); return this; } };
@@ -16,7 +17,7 @@ game.journal = Object.assign(Coll.from([journal]), { getName: (n) => (n === "DM 
 let npc = [];
 const PASS = { roll: 21, target: 45, sl: 2, ok: true };
 Object.assign(globalThis.MalusTests, { playerAway: () => false, owed: () => [], dropOwed: async () => [], rollNPC: async () => ({ state: "rolled", result: npc.length ? npc.shift() : PASS }) });
-const { initSail } = await load("sail.js"), api = initSail(), V = globalThis.MalusVehicle, Boat = globalThis.MalusBoat;
+const E = await load("sail-engine.js"), { initSail } = await load("sail.js"), api = initSail(), V = globalThis.MalusVehicle, Boat = globalThis.MalusBoat;
 const act = (a) => api.act("campaign", a, { now: 9 * 3600, S: 86400, sph: 3600, off: 0, season: "summer", pcs: [] });
 const sheet = (name, { t = 40, w = 90, sail = 7, flags = {} } = {}) => {
   const a = actor(name, { type: "vehicle", vehicle: { type: "water" }, proto: { width: 5, height: 3 }, flags, status: { wounds: { value: w, max: w }, carries: { value: 1000, max: 1000 }, encumbrance: { current: 0 } } });
@@ -236,17 +237,30 @@ test("guns fired from a ship half full let 1 more in", async () => {
   assert.equal(await Boat.ports(o.ours), "");
 });
 
-test("alongside, she is boarded: both crews told, the barge's deck for hers, her own linked sheet as its marker of one square", async () => {
+test("each ship of the Sea of Claws has the ready deck nearest to hers, by her own name or her sheet's in the book", () => {
+  const of = (...names) => E.deckOf(...names);
+  for (const n of ["Greatship", "Bretonnian Galleon", "Cathayan Gem Ship"]) assert.equal(of(n), "ship-galleon", n);
+  for (const n of ["Wargalley", "Wolfship"]) assert.equal(of(n), "ship-galley", n);
+  for (const n of ["Norse Longship", "Knarr"]) assert.equal(of(n), "ship-longship", n);
+  for (const n of ["Cog", "Carrack", "Tilean Caravel", "Arabyan Xebec", "Indic Dhow"]) assert.equal(of(n), "ship-tartane", n);
+  for (const n of ["Ironclad", "Dreadnought", "Steam Barge", "The Grey Gull", "The Cogwheel", ""]) assert.equal(of(n), "river-barge", n);
+  assert.equal(of("The Grey Gull", "Wolfship"), "ship-galley", "renamed, she keeps her deck");
+  assert.equal(of("Reaver", undefined), "river-barge");
+  const maps = JSON.parse(readFileSync(new URL("../../dm-kit/foundry/map-catalogue.json", import.meta.url), "utf8")).maps.map((m) => m.id);
+  for (const id of ["ship-galleon", "ship-galley", "ship-longship", "ship-tartane", "river-barge"]) assert.ok(maps.includes(id), id);
+});
+
+test("alongside, she is boarded: both crews told, the ready deck nearest to hers, her own linked sheet as its marker of one square", async () => {
   const o = await two();
   assert.match(await act({ op: "board" }), /Refused: sail board needs by and into/);
   const line = await act({ op: "board", by: o.theirs.name, into: o.ours.name });
-  assert.match(line, /Reaver \d+ lies alongside Wave Cog \d+.*Reaver \d+: 20 hands \(20 Sailor\); Wave Cog \d+: 20 hands \(20 Sailor\)\. The deck: open \{place: "<her deck>", map: "river-barge", boat: "Wave Cog \d+"\}/);
+  assert.match(line, /Reaver \d+ lies alongside Wave Cog \d+.*Reaver \d+: 20 hands \(20 Sailor\); Wave Cog \d+: 20 hands \(20 Sailor\)\. The deck: open \{place: "<her deck>", map: "ship-tartane", boat: "Wave Cog \d+"\}/);
   assert.match(api.line("campaign"), /At sea, Reaver \d+ lies alongside Wave Cog \d+, boarded/);
   assert.match(await act({ op: "board", by: o.ours.name, into: o.theirs.name }), /Refused: Reaver \d+ lies alongside/);
   const deck = scene("Her deck");
   game.scenes.active = deck;
   const got = await Boat.moor(deck.id, o.ours, { x: 500, y: 500 }), v = deck.tokens.get(got.id);
-  assert.match(got.line, /"Her deck" stands for the deck of Wave Cog \d+ .*steered by sail/);
+  assert.match(got.line, /"Her deck" stands for the deck of Wave Cog \d+: tell it as hers.*steered by sail/);
   assert.deepEqual([v.width, v.height, v.actorLink, V.isDeck(v), V.isBoat(v)], [1, 1, true, true, false]);
   await v.update({ width: 5, height: 3 });   // the system writes a sheet's size back to its tokens
   assert.deepEqual([v.width, v.height], [1, 1]);

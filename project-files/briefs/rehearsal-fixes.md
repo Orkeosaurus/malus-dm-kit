@@ -25,7 +25,10 @@ are the readings behind his "fix the issues", and the report told him the five i
   player last wrote count, not its newest alone (found in the second evening's first 33 minutes, 20:02:37).
 - "Everyone: name the moment you liked best, and tell me ..." asks as a question does, with no question mark (found 12-26
   10:06 PM ET: three closing answers held).
-- HELP, CLERK and DO are not touched: those lines are answered.
+- HELP, CLERK and DO are not touched: those lines are answered. But a line about a Fate point spent to live goes straight to the
+  DM: it has no button, a life waits on it, and table help sent a player to a choice that does not exist (third evening,
+  23:04:03). The note that offers Fate says so now: no button, type to the DM.
+- A line that names the DM leaves the DM's question open: an answer came three seconds after one and was held (22:42:49).
 
 ### 2. Session zero is finished before the first scene (new `session_zero.py`)
 - The campaign log's "Table agreement" section is the only record of it. It is owed while that section still holds its
@@ -50,6 +53,16 @@ are the readings behind his "fix the issues", and the report told him the five i
 - A reply that is right when written is not faulted for a turn a player ended since.
 - The look runs in the window that is the table (`table.js` tableGM): a Gamemaster's, and the hidden login when nobody sits at
   one, as in the rehearsal.
+- **A foe has one Action a Round, and code holds to it** (third evening: both foes struck twice in round 2). A deadly Critical
+  stopped a run and dropped its "> Combat: next", so the tracker stood still on a foe that had struck; the DM's next answer went to
+  one player alone, and its fight lines were played in front of the reply after it. Now: a foe's second `> Attack:` in a Round is
+  refused with why, late ones too, unless it is free, a Deathblow still open on somebody new, a second strike, or ends with
+  `, extra` (a rule gives it one more). A `> Cast:` after an attack is not refused, only told on the tracker line;
+  the tracker line on the DM's prompt says when a foe's Action is made; and lines of a reply that never reached the table are
+  not played with the next one's (`fight-chain.js` secondAction, `tracker.py`, `bridge_turns.py`).
+- An answer to a private line with no `[whisper]` block still goes to that player alone, but its fight lines are the table's and are
+  played at once, and the DM is told that nobody else read its words. When it spends a Fate point the whole answer is the
+  table's: everyone saw the death. Outside a fight a PC's own attack test stays private with the rest (`bridge_whispers.py`).
 - "Next: X's turn" on an attack result was read from the tracker already (`fight-rules.js` nextIndex): nothing to change.
 - The guide gets no new line: its fight parts are at their size limit, and the tracker line says it on every prompt.
 
@@ -98,6 +111,35 @@ are the readings behind his "fix the issues", and the report told him the five i
 - `rule-zero.log` now keeps a reply's line breaks. Without them `--evening` had read other sentences than the check did that
   night, so its first three runs count for nothing; it now puts the breaks of that evening back from the kept transcript.
 
+### 6. Smaller things of the third evening
+- A private note waits 30 seconds for its voice, not 90; three came late for a clip that was never made.
+- The free voice service sent no sound for 74 of 171 clips that evening, and for none in the first 176 of the day. Each is asked
+  for again twice, after 1.5 and 4 seconds (`voice.py`). Whether that is enough shows in the next long evening.
+- A Gamemaster login whose character is played from a login of its own is no second player of it (the spotlight counted it).
+- The spotlight tally says that the DM Helper keeps it for the next night: the DM had written it into the campaign log.
+
+### 7. What the fourth evening showed (it met the bar; these are new: issues #145, #146, #147)
+- **When the table stops, the fight stops** (worst: a run written before the DM closed the session played on for two minutes and
+  killed a PC). The bridge keeps when a player last asked to stop (`gate.py` stops_play: "stop here for tonight" however it was typed, "I need a break" out of character or to the DM by name) or the DM called a break (`> Table: break`), and says it in `/state` as `stopAt`. The fight engine drops
+  what is left of any reply begun before that; an attack under way is settled first. The DM hears once for each such reply which lines were not
+  played, and is never told to write them again unless play goes on (`fight-run.js`, `fight-table.js` halted, `blows-engine.js`
+  stopNote). A bare "Stop!", a character's words in quotes and "can I stop him there?" stop nothing. A whispered stop holds for
+  every reply begun before the DM was given the whisper.
+- **XP said to be with Dustin is really there.** A reply that says so, in a mode where his OK is asked, on a night with no
+  `> Do: xp` line, gets a fix turn that asks for the lines (`awards.py` says_waiting, `bridge_do.py` _xp_unwritten).
+- **A gold button is read only from a sentence that asks for the test** (`offers.js` asksTest): a rule told about the foes'
+  Willpower had all three players roll.
+- **A melee attack rolled at no target** goes to the one foe in the PC's reach when nobody is Engaged yet. Otherwise the DM hears
+  who is near and how far, and the player that the attack had no target (`fight-attack.js`, `blows-engine.js`, `panel.js`).
+- **"..., so she ends her turn and ..."** in a longer line is the player's word that the turn is over, unless it asks, denies it
+  or puts it off (`hands-engine.js` endsTurn).
+- The note after End my turn no longer says "play it" of a foe whose Action is made (`hands-engine.js` endedNote).
+- **A walk that ends at the mover's Walk or Run was made**: it stops no run and asks for no fix turn; the DM hears where it ended
+  (`fight-run.js`, `do_lines.py` SHORT_WALK). When that foe's attack comes next the run still stops, for it lacks the reach.
+
+- **A stopped fight stays on the tracker** for next time, with its round and turns: in the PC test the DM ended it. The prompt that
+  carries a player's word to stop says so, and `closing.md` (`tracker.py` STOPPING).
+
 ## Out of scope
 - The tracker moving on by itself, and "End my turn" for another player's PC.
 - The guide's missing line on the free attack at someone who leaves a melee (a rule, not one of the five).
@@ -105,9 +147,10 @@ are the readings behind his "fix the issues", and the report told him the five i
 
 ## What it touches
 `dm-kit/panel/`: `gate.py`, `bridge_gate.py`, `session_zero.py` (new), `bridge_prompt.py`, `bridge_opening.py`, `ready.py`,
-`watch.py`, `bridge_eyes.py`, `bridge_nudges.py`, `bridge_turns.py`, `table_hand.py`, `bridge_routes.py`, `rule_zero.py`, their tests and case files.
+`watch.py`, `bridge_eyes.py`, `bridge_nudges.py`, `bridge_turns.py`, `bridge_whispers.py`, `bridge_tastes.py`, `blows.py`, `table_hand.py`, `bridge_say.py`, `bridge_do.py`, `awards.py`, `do_lines.py`, `bridge_routes.py`, `rule_zero.py`, their tests and case files.
 `dm-kit/hand/`: `gate.md`, `quiet.md`, `rule-zero.md`, `rule-zero-again.md`.
-Narrator module: `hand.js`, `hands.js`, `combat.js`, `fight.js`, `fight-table.js`, and `turn-check.js` (new). Bridge:
+Narrator module: `hand.js`, `hands.js`, `combat.js`, `fight.js`, `fight-table.js`, `fight-chain.js`, `fight-run.js`, `fight-lines.js`, `fight-words.js`,
+`options-engine.js`, `fight-attack.js`, `blows-engine.js`, `hands-engine.js`, `offers.js`, `panel.js`, and `turn-check.js` (new). Voice: `voice.py`. Bridge:
 `tracker.py` (new).
 `dm-kit/guide/`: the session zero part. Nothing new in the guide itself.
 
@@ -119,7 +162,7 @@ Narrator module: `hand.js`, `hands.js`, `combat.js`, `fight.js`, `fight-table.js
    --nights`: every recorded practice night, against the bar of rule-zero-check.md.
 3. PC, in Foundry on the test sandbox: `rehearsal-fixes/test-fixes.mjs`. A reply that names the wrong turn gets its note at
    once and the DM corrects it, a right one none; a silent fight's nudge names the player it waits for; a hidden foe's turn
-   is never told. That a silent table is looked at again needs somebody logged in who plays: step 4 shows it.
+   is never told; a foe whose Action is made attacks again and is refused; a player asks to stop and what is left of the reply is dropped (`--stop` runs that alone); a reply that says the XP is with Dustin gets its lines (`--xp`). `blows/test-blows.mjs --only run,stop,short,sheet`. That a silent table is looked at again needs somebody logged in who plays: step 4 shows it.
 4. PC: a second rehearsal (`campaign-rehearsal/rehearse.mjs --run`, about two hours, everything put back). Passed when the
    agreement is written before the first scene, no question was held, no turn drift stands longer than one reply, no
    silence is longer than the ten minutes after which code puts the DM's question again, and no cut of the Rule Zero check is wrong.

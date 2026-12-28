@@ -475,7 +475,7 @@ from bridge_blows import blows_status, blows_hold, BlowsPart  # noqa: E402
 from bridge_rolls import roll_system, roll_build, roll_ok, roll_status, roll_hold, RollsPart  # noqa: E402
 from bridge_nudges import NudgesPart  # noqa: E402
 from bridge_whispers import (_load_whispers, _save_whispers, add_whisper, list_whispers, write_whisper_status,
-    WhispersPart)  # noqa: E402
+    CLIP_WAIT, WhispersPart)  # noqa: E402
 from bridge_handouts import (poster_module, SANDBOX_PREFIX, sandbox_folder, LIST_LOCK, _papers, _papers_unlocked,
     PAPER_WHERE, carry_handouts, list_handouts, _list_handouts, BOOK_HANDOUTS, book_handout, handout_move,
     _paper_files, handout_read, VOICE_RENDERS, VOICE_WAIT, VOICE_LOCK, paper_voice_text, handout_voice,
@@ -568,6 +568,8 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "story_at": float,                 # when a reply with story in it last went out (scene.py)
         "told_place": lambda: None,        # the map the table was last told about
         "turn_began": float,
+        "stop_at": float,                  # when a player asked to stop, or the DM's break began: fight lines of a reply begun earlier are dropped
+        "stop_unheard": bool,              # ... in a whisper the DM has not been given yet
         "arrivals": SC.Arrivals,           # players who joined mid-session: a private catch-up on the next turn
         # the gatekeeper (gate.py): the lines in order, who last typed when, watched lines waiting for the DM's reply
         "sorter": lambda: None,
@@ -784,7 +786,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
             waiting = (self.gather.waiting(time.time(), self.gather_cfg()["typing_fresh_seconds"])   # gather.py
                        or self._roll_wait_view())                       # the roll desk's wait for a test's rollers
             return {"busy": busy, "status": status if busy else "ready", "waiting": waiting, "stopped": self._stop_view(),
-                    "count": len(h), "history": h[since:], "session": self.state.get("session_id"),
+                    "count": len(h), "history": h[since:], "session": self.state.get("session_id"), "stopAt": self.stop_at,
                     "alerts_on": cfg()["alerts_on"], "scribe_on": lcfg()["enabled"],
                     "local": ENGINE.status() if ENGINE else {"state": "off", "reason": ""},
                     "table": {"seen_ago": round(time.time() - TABLE["seen"], 1), "paused": TABLE["paused"],

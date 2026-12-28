@@ -123,7 +123,8 @@ def part_get(q):
 def round_end_line(data):
     """POST /round-end (round-end.js, issue #75): one round's end as code did it. It rides on the next prompt in the
     digest block, as a Do line's fact does, so it costs no turn; with now (someone fell) it is a turn at once, as a
-    fight line is. (status, body)"""
+    fight line is. private: its words are one player's and the DM's (the Book of Grudges), so the log leaves them out.
+    (status, body)"""
     text = re.sub(r"\s+", " ", str(data.get("text") or "")).strip()[:2000]
     if not text:
         return 400, {"ok": False, "why": "text is the round's line"}
@@ -133,7 +134,7 @@ def round_end_line(data):
         return 200, {"ok": True, "turn": True}
     with d.lock:
         d.do_facts.append(text)
-    B.log(f"round end ({d.mode}): rides on the next prompt: {text[:400]}")
+    B.log(f"round end ({d.mode}): rides on the next prompt: {'(a private line)' if data.get('private') else text[:400]}")
     return 200, {"ok": True, "rides": True}
 
 

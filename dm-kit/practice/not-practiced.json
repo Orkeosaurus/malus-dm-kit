@@ -1,6 +1,7 @@
 {
  "about": "Test card lines no practice scenario plays yet, each with why (tools/test/practice.test.mjs: every line of dm-kit/sandbox/test-card.json has a scenario or an entry here).",
  "notPracticed": {
+  "grudges": "a Dwarf's Book of Grudges: writing, inking and settling are the Grudges PC step's (dm-kit/build-test/grudges); a practice login writes in no window yet",
   "driving": "a cart, wagon or coach (driven vehicles #131): buying, hitching and dragging it are the vehicles PC step's (dm-kit/build-test/vehicles); a practice login presses no Hitch or Load yet",
   "wrecks": "a fight on wheels (driven vehicles #131 Build 2): rams, runaways, tips and crashes are the vehicles PC step's (dm-kit/build-test/vehicles/test-wrecks.mjs), with their dice forced",
   "river-boats": "a boat on a river (driven vehicles #131 Build 3): rowing, sailing, holes, sinking and river journeys are the boats PC step's (dm-kit/build-test/vehicles/test-boats.mjs), with their dice forced",

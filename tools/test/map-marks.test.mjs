@@ -12,6 +12,7 @@ import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { layout, pictureScene } from "../marks/try-marks.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const CAT = JSON.parse(readFileSync(path.join(ROOT, "dm-kit/foundry/map-catalogue.json"), "utf8"));
@@ -98,6 +99,58 @@ test("no stand spot or seat lies inside the map's own furniture (a bed or stall 
       const hit = mk.solids.find(x => !x.walk && P.inPoly(r.at, x.poly));
       if (hit) bad.push(`${id}: room "${r.name}" point is inside ${hit.name ?? "a solid"}`);
     }
+  }
+  assert.deepEqual(bad, []);
+});
+
+// A map that is a picture alone (source.img: the four ships' decks) has no scene to bring its walls: they stand in its marks
+// (placement.js wallsOf), and these decks are walked here on the scene the Scene Maker makes of them.
+const J = JSON.stringify, PICTURES = CAT.maps.filter(m => m.kind === "battle" && m.source.img);
+
+test("a battle map that is a picture alone gives its size, its squares and its walls, all on the picture", () => {
+  const bad = [];
+  assert.deepEqual(PICTURES.map(e => e.id), ["ship-galleon", "ship-galley", "ship-tartane", "ship-longship"]);
+  for (const { id, source: s, marks: m, ways_in } of PICTURES) {
+    if (![s.width, s.height, s.grid].every(v => num(v) && v > 0) || s.width % s.grid || s.height % s.grid) bad.push(`${id}: ${s.width} x ${s.height} is no whole number of ${s.grid} px squares`);
+    const on = ([x, y]) => x >= 0 && y >= 0 && x <= s.width && y <= s.height;
+    for (const w of m.walls) {
+      if (!Array.isArray(w.line) || w.line.length < 2 || !w.line.every(p => pt(p) && on(p))) bad.push(`${id}: wall ${JSON.stringify(w)}`);
+      if (w.door && (w.line.length !== 2 || !w.name)) bad.push(`${id}: a door is two points and a name: ${JSON.stringify(w)}`);
+      if (w.low && w.curtain) bad.push(`${id}: a wall that stops neither feet nor eyes: ${JSON.stringify(w)}`);
+      for (const k of Object.keys(w)) if (!["line", "name", "door", "open", "low", "curtain"].includes(k)) bad.push(`${id}: a wall's "${k}" is not known`);
+    }
+    if (!m.spots.some(x => x.kind === "tiller")) bad.push(`${id}: no tiller for the ship's marker`);
+    if (!ways_in.length) bad.push(`${id}: no way in`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test("each deck of the ships can be walked from end to end, and the sea holds nobody", () => {
+  const WALKS = {
+    "ship-galleon": [["the waist", "the forecastle"], ["the waist", "the quarterdeck"], ["the quarterdeck", "the upper poop"], ["the gun deck", "the carpenter's room"], ["the hold", "the powder room"],
+      ["the hold", "the port cell"], ["the hold", "the sack store"], ["the officers' cabins", "the balcony"], ["the passage to the aft cabins", "the chart room"], ["the passage to the aft cabins", "the port aft cabin"]],
+    "ship-galley": [["the main deck", "the bow deck"], ["the port rowing benches", "the well"], ["the well", "the starboard rowing benches"], ["the main deck", "the stern deck"]],
+    "ship-tartane": [["the foredeck", "the stern"], ["the hold", "the stern cabin"]],
+    "ship-longship": [["the bow", "the stern"]]
+  };
+  const bad = [];
+  for (const e of PICTURES) {
+    const sc = pictureScene(e), { map, size: S } = layout(sc, e), on = P.prepare({ ...map, grid: { square: true, x: 0, y: 0 } });
+    const place = (name) => {
+      const room = map.rooms.find(r => r.name === name), area = map.areas.find(a => a.name === name);
+      if (room) return on.nearestFree(room.at, 1, 1, { maxSq: 2 })[0];
+      for (let y = S / 2; y < sc.height; y += S) for (let x = S / 2; x < sc.width; x += S) if (P.inPoly({ x, y }, area.poly) && !on.free({ x, y }, 1).length) return { x, y };
+      return null;
+    };
+    for (const [a, b] of WALKS[e.id]) {
+      const [p, q] = [place(a), place(b)], r = p && q ? on.route(p, q, 1, { throughClosed: true, key: true }) : { ok: false, why: `no room to stand in ${p ? b : a}` };
+      if (!r.ok) bad.push(`${e.id}: ${a} to ${b}: ${r.why}`);
+    }
+    for (const w of [...e.ways_in, ...e.spots]) if (P.inPoly({ x: w.at[0], y: w.at[1] }, map.solids.find(x => x.name === "the sea").poly)) bad.push(`${e.id}: "${w.name}" is in the sea`);
+    const helm = e.marks.spots.find(x => x.kind === "tiller").at, square = { x: (Math.floor(helm[0] / S) + 0.5) * S, y: (Math.floor(helm[1] / S) + 0.5) * S };
+    if (on.free(square, 1).length) bad.push(`${e.id}: the square of ${J(square)} at the tiller is not free: ${J(on.free(square, 1))}`);
+    if (!on.free({ x: S / 2, y: S / 2 }, 1).length) bad.push(`${e.id}: the corner of the picture is open sea, and somebody can stand there`);
+    for (const w of e.ways_in) if (on.nearestFree({ x: w.at[0], y: w.at[1] }, 3, 1, { maxSq: 3 }).length < 3) bad.push(`${e.id}: no room for three at "${w.name}"`);
   }
   assert.deepEqual(bad, []);
 });

@@ -36,6 +36,17 @@ The PC run writes no recap files (a paper's journal stays when its file goes): `
 A verdict is a first sorting by words; an unsure one is "look" and counts for nothing until the PC session has read
 it against its record line. The scribe's sandbox notes keep the test's turns (as after any sandbox build test).
 
-**State 12-27 ~12:30 AM ET:** Build 1's kit is on main (f48d538 to 4f11ca8), cloud-tested and reviewed, NOT yet run
-on the PC (inert until run: nothing in the game loads it). Its PC run waits its turn and Dustin's yes. Build 2 not
-started.
+**Build 2 (the fix), in `dm-kit/panel/`:** `sessions.py` (before a session's first prompt, code moves every session
+but the newest three whole into `sessions\<NNN>-<date>.md`; switch `session_files`), `chapters.py` (`[note chapter
+<title>]`, 80 words at most, onto `chapters.md`; the plan copied whole to `arc\`), `active.py` (the `[Active cards
+...]` list, 60 lines / 3,000 chars, in place of the lists of card names; switch `active_list`), `GET /reading` and
+the Check Malus row "Start-of-session reading" (green or yellow; YELLOW from day one: the plan is over its share),
+guide part `guide/records/old-facts.md`. A session head's real date must be `YYYY-MM-DD`. What was settled while
+building is in the brief ("Settled while building").
+
+**State 12-27:** Build 1's kit is on main (f48d538 to 4f11ca8), cloud-tested and reviewed, NOT yet run on the PC
+(inert until run). Build 2 is coded, reviewed (two readers) and cloud-tested on branch
+`claude/project-thread-b02w9f` (8d2e00a, 58692d6), NOT on main: it changes game files, so it is pushed only when
+its PC step can follow. Dustin's card "Run the memory test's first pass on the PC when its turn comes?" is open.
+Order on the PC: Build 1's run (`--layout today`), then push Build 2 (rebase on main first), deploy, restart the
+bridge, the memory test again with `--layout kept`. #9, #11, #12, #17 are closed as answered (12-27, each with the settled answer); map #3 stays open until the test has passed after the fix.

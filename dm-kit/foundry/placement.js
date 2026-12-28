@@ -1291,7 +1291,19 @@ function fromMarks(marks, off = { x: 0, y: 0 }, k = 1) {
   };
 }
 
-const api = { prepare, fromMarks, boxPoly, segDist, segCross, inPoly, polyDist, polyHitsSeg, compass, OPEN, LOCKED, version: 2,
+// The walls of a map that is a picture alone (a ship's decks, source.img): marks.walls, in picture pixels, one entry a line of points:
+// {line: [[x, y], ...], name?, door?: a door's two ends, open?: it stands open, low?: stops feet, not eyes (a rail, bars, a deck's edge), curtain?: eyes, not feet}
+//   -> [{c: [x1, y1, x2, y2], feet, eyes, door, open, name}]
+function wallsOf(marks, off = { x: 0, y: 0 }) {
+  const out = [];
+  for (const w of marks?.walls ?? []) for (let i = 1; i < w.line.length; i++) {
+    const [a, b] = [w.line[i - 1], w.line[i]];
+    out.push({ c: [off.x + a[0], off.y + a[1], off.x + b[0], off.y + b[1]].map(Math.round), feet: !w.curtain, eyes: !w.low, door: !!w.door, open: !!w.open, name: w.name ?? null });
+  }
+  return out;
+}
+
+const api = { prepare, fromMarks, wallsOf, boxPoly, segDist, segCross, inPoly, polyDist, polyHitsSeg, compass, OPEN, LOCKED, version: 2,
   takesSquare, mayShare, squaresOf, stacked, stackPlan, pairUp };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 root.MalusPlacement = api;

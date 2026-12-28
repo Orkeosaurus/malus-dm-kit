@@ -235,6 +235,19 @@ def segments(text, cfg):
     return out
 
 
+async def patiently(make, waits=(1.5, 4)):
+    """What make() renders, asked again after each wait when the free voice service sends no sound: after some hundred clips
+    in an evening it leaves out more and more of them (74 of 171 in the third campaign rehearsal, 2026-12-26)."""
+    import asyncio
+    for wait in waits:
+        try:
+            return await make()
+        except Exception as e:
+            log(f"no sound from the voice service, asked again in {wait} s: {e!r}")
+            await asyncio.sleep(wait)
+    return await make()
+
+
 def synth(parts, mp3):
     """Render each part with its voice and join the MP3s into one clip.
     ElevenLabs when a key is set up (voice-config "engine": auto/elevenlabs), else free edge-tts."""
@@ -261,7 +274,7 @@ def synth(parts, mp3):
         return bytes(audio)
 
     async def run():
-        return await asyncio.gather(*(one(v, w) for v, w in parts))
+        return await asyncio.gather(*(patiently(lambda v=v, w=w: one(v, w)) for v, w in parts))
 
     with open(mp3, "wb") as f:
         for audio in asyncio.run(run()):

@@ -108,3 +108,110 @@ test("with nobody of the party standing, a moved tracker alone wakes nobody", as
   assert.equal(now(), "Troll");
   assert.deepEqual(said(), []);
 });
+
+// Issue #141: in the campaign rehearsal of 2026-12-26 both foes of a fight struck twice in one Round.
+test("a foe's second attack in one Round is refused, and the DM hears how its turn ends", async () => {
+  yard({ order: ["Troll", "Gundrik", "Lambert"] });
+  await run("> Attack: Troll on Gundrik, free");
+  await run("> Attack: Troll on Gundrik");
+  assert.doesNotMatch(said().at(-1), /did nothing/);
+  await run("> Attack: Troll on Lambert", "> Combat: next");
+  assert.equal(now(), "Troll", "the run stopped at the refused line");
+  assert.match(said().at(-1), /"> Attack: Troll on Lambert" did nothing: Troll's Action this Round is made.*ends with "> Combat: next".*", extra"/);
+  assert.match(said().at(-1), /not played and are dropped \(write the rest again\): > Combat: next/);
+  await run("> Combat: next");
+  assert.equal(now(), "Gundrik");
+  const before = said().length;
+  await run("> Attack: Troll on Gundrik");
+  assert.match(said().at(-1), /did nothing: Troll's Action this Round is made/, "its turn has gone by");
+  assert.equal(said().length, before + 1);
+  for (let i = 0; i < 2; i++) await W.combat.nextTurn();
+  await run("> Attack: Troll on Gundrik");
+  assert.doesNotMatch(said().at(-1), /Action this Round is made/, "a new Round, a new Action");
+});
+
+test("a foe that strikes late, its turn gone by, has had its Action too", async () => {
+  yard({ order: ["Troll", "Gundrik", "Lambert"] });
+  await run("> Combat: next");
+  await run("> Attack: Troll on Gundrik");
+  assert.doesNotMatch(said().at(-1), /did nothing/);
+  await run("> Attack: Troll on Gundrik");
+  assert.match(said().at(-1), /did nothing: Troll's Action this Round is made/);
+});
+
+test("a Deathblow still open is no second Action", async () => {
+  const a = yard({ order: ["Troll", "Gundrik", "Lambert"] });
+  await run("> Attack: Troll on Gundrik");
+  const id = (n) => W.combat.turns.find((t) => t.name === n).tokenId, line = F.parseAttackLine("> Attack: Troll on Lambert");
+  assert.equal(F.secondAction(line, W.game.scenes.active), "Troll");
+  a.Gundrik.system.status.wounds.value = 0;
+  a.Troll.system.characteristics.ws.bonus = 3;
+  F.deathblow({ scene: W.game.scenes.active, atk: a.Troll, def: a.Gundrik, attackerTokenId: id("Troll"), defenderTokenId: id("Gundrik"),
+    f: { winner: "attacker", attacker: "Troll", defender: "Gundrik", hit: { before: a.Gundrik.system.status.wounds.max } } });
+  assert.equal(F.secondAction(line, W.game.scenes.active), null);
+  assert.equal(F.secondAction(F.parseAttackLine("> Attack: Troll on Gundrik"), W.game.scenes.active), "Troll", "never the same one twice");
+});
+
+test("a free attack, one a rule gives it, and the PCs' own are no second Action", async () => {
+  yard({ order: ["Troll", "Gundrik", "Lambert"] });
+  await run("> Attack: Troll on Gundrik");
+  await run("> Attack: Troll on Gundrik, free");
+  await run("> Attack: Troll on Gundrik, extra");
+  assert.ok(!said().some((l) => /Action this Round is made, and it has only the one/.test(l)));
+});
+
+// Fourth campaign rehearsal, 2026-12-27: the DM had closed the session, and the run written before it played on and killed a PC.
+test("once the table asks to stop, what an earlier reply still has to play is dropped, and the DM hears it", async () => {
+  const fetch = globalThis.fetch;
+  const asked = async (stopAt) => {
+    globalThis.fetch = async () => ({ json: async () => ({ count: 0, history: [], stopAt }) });
+    try { await F.pollDM(); } finally { globalThis.fetch = fetch; }
+  };
+  const run = (began, ...lines) => F.playOrders({ text: "", began, orders: lines.map((line) => ({ k: line.match(/> (\w+)/)[1].toLowerCase(), line })) }, "tutorial", true, { beat: 0, wait: 300 });
+  yard({ order: ["Troll", "Gundrik", "Lambert"] });
+  await asked(100);
+  await run(90, "> Attack: Troll on Gundrik", "> Combat: next");
+  assert.equal(now(), "Troll");
+  assert.equal(said().length, 1);
+  assert.match(said()[0], /The fight stands still on Troll's turn, and the tracker keeps it so for next time\. The table asked to stop, so these lines of yours were not played.*: > Attack: Troll on Gundrik \| > Combat: next$/);
+  await run(110, "> Combat: next");                     // written after it: play goes on
+  assert.equal(now(), "Gundrik");
+  // asked while an attack is under way: it is settled, the rest is not played
+  yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
+  await asked(0);
+  const line = globalThis.MalusCombat.line;
+  globalThis.MalusCombat.line = async (cmd) => { await asked(200); return line(cmd); };
+  await run(150, "> Combat: next", "> Attack: Wolf on Gundrik", "> Combat: next");
+  assert.equal(now(), "Wolf");
+  assert.match(said().at(-1), /stands still on Wolf's turn, .*> Attack: Wolf on Gundrik \| > Combat: next$/);
+  yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
+  await run(150, "> Combat: next");
+  assert.deepEqual(said().length, 1, "dropped");
+  await asked(0);
+});
+
+test("a walk that ends at the foe's Run was made: the run goes on, and the DM hears it once at the end", async () => {
+  const short = "failed: [Move] Troll walked 16 yards toward Gundrik and stopped 12 yards short, by the gate: its Run is 16 yd (Core p. 165).";
+  yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
+  globalThis.MalusNPC = { ...(globalThis.MalusNPC ?? {}), runLine: async () => short };
+  await run("> Move: Troll to Gundrik, run", "> Combat: next", "> Move: Wolf to Gundrik, run", "> Combat: next");
+  assert.equal(now(), "Gundrik");
+  assert.equal(said().length, 1);
+  assert.match(said()[0], /Troll walked 16 yards toward Gundrik and stopped 12 yards short/);
+  assert.doesNotMatch(said()[0], /did nothing|run stopped/);
+  // its own attack is next: it has not the reach, so the run stops there
+  yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
+  await run("> Move: Troll to Gundrik, run", "> Attack: Troll on Gundrik", "> Combat: next");
+  assert.equal(now(), "Troll");
+  assert.match(said()[0], /"> Move: Troll to Gundrik, run" fell short: Troll walked 16 yards.*The run stopped here/s);
+  // (another foe's attack is none of its business)
+  yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
+  await run("> Move: Troll to Gundrik, run", "> Combat: next", "> Combat: next");
+  assert.equal(now(), "Gundrik");
+  // stopped by a wall: a failure as ever
+  yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
+  globalThis.MalusNPC.runLine = async () => "failed: [Move] Troll walked 2 yards toward Gundrik and stopped 5 yards short, by the gate: Troll has no room that way.";
+  await run("> Move: Troll to Gundrik", "> Combat: next");
+  assert.match(said()[0], /did nothing: \[Move\] Troll walked 2 yards/);
+  delete globalThis.MalusNPC.runLine;
+});

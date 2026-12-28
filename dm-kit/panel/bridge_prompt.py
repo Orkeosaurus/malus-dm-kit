@@ -319,7 +319,7 @@ class PromptPart:
                 B.log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
             who = self._roster_block() if desk is None else ""
             prompt = "\n\n".join(x for x in (block, looks_up, state, who, npc, views, self._table_lines(), remind,
-                                           TR.line(B.HAND_STATE.get(self.mode)), base)
+                                           TR.line(B.HAND_STATE.get(self.mode), stopping=self.stop_at > self.turn_began), base)
                                  if x)
         if kind in ("alert", "quiet"):
             who = self._roster_block()
@@ -331,7 +331,7 @@ class PromptPart:
                 prompt = npc + "\n\n" + prompt
             if remind:
                 prompt = remind + "\n\n" + prompt
-            lines = "\n".join(x for x in (self._table_lines(), TR.line(B.HAND_STATE.get(self.mode))) if x)
+            lines = "\n".join(x for x in (self._table_lines(), TR.line(B.HAND_STATE.get(self.mode), stopping=self.stop_at > self.turn_began)) if x)
             if lines:
                 prompt = lines + "\n\n" + prompt
             if state:

@@ -63,7 +63,8 @@ export function cleanOptions(o) {
   return Object.keys(out).length ? out : undefined;
 }
 // What a caller hands giveTest, made plain: {skill | characteristic | extended | target, difficulty, modifier, slBonus,
-// why, asker, data, scope, hidden, turn, options}, or {error}. Exactly one of the four says what is rolled.
+// why, title, asker, data, scope, hidden, turn, options}, or {error}. Exactly one of the four says what is rolled. title:
+// what the test's card says in the why's place, when the why is for its player and the DM alone (the Book of Grudges).
 export function cleanSpec(spec) {
   const s = spec ?? {};
   const what = ["skill", "characteristic", "extended", "target"].filter((k) => s[k] !== undefined && s[k] !== null && s[k] !== "");
@@ -77,6 +78,7 @@ export function cleanSpec(spec) {
   out.slBonus = Math.trunc(Number(s.slBonus) || 0);
   const options = cleanOptions(s.options);
   if (options) out.options = options;
+  if (one(s.title)) out.title = one(s.title).slice(0, 80);
   if (what[0] === "skill") {
     const key = charKey(s.skill);
     if (key) out.characteristic = key; else out.skill = one(s.skill).replace(/\s+test$/i, "");
@@ -126,6 +128,7 @@ export function entryOf({ id, actor, spec, space = "campaign", at = 0, extendedN
   const test = { difficulty: spec.difficulty, modifier: spec.modifier, slBonus: spec.slBonus };
   for (const k of ["skill", "characteristic", "extended"]) if (spec[k] != null) test[k] = spec[k];
   if (spec.options) test.options = { ...spec.options };
+  if (spec.title) test.title = spec.title;
   test.name = testName(test, extendedName);
   return { id: String(id), actorId: actor.id, actorUuid: actor.uuid ?? null, name: one(actor.name), space, test, why: spec.why ?? "",
     asker: spec.asker ?? null, data: spec.data ?? null, scope: spec.scope ?? null, turn: spec.turn !== false, at: Number(at) || 0 };
@@ -277,7 +280,7 @@ export function fortuneMax({ fate, luck = 0, max = null }) {
 export function fortuneLine(people, late = false) {
   const all = [...(people ?? [])].filter((p) => p?.name);
   if (!all.length) return null;
-  return `Fortune reset by code${late ? " (joined after the session's start)" : ""}: ${all.map((p) => `${first(p.name)} ${Number(p.max) || 0}`).join(", ")}.`;
+  return `Fortune reset by code${late ? " (joined after the session's start)" : ""}: ${all.map((p) => `${first(p.name)} ${Number(p.max) || 0}${p.owed ? ` (${p.owed} less, for extra Grudges)` : ""}`).join(", ")}.`;
 }
 export const SESSION_HOURS = 12;   // a session's Fortune reset stands for a late joiner this long
 // The PCs a session still owes its reset: in the game now, not yet done, while the session's record stands.
