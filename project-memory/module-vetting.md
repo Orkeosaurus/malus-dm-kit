@@ -31,6 +31,10 @@ enabled and how the tests went: [[module-vetting-installed]].
 - Add XP Macro 1.0.5: max Foundry 13. Skip (GM Toolkit has one).
 - [WFRP4e] Pursuits 1.0.1: v14, /pursuit simple or complex. RECOMMENDED (enabled).
 - Judged earlier, skip: AI Actors, Backstory Generator, Gimme a Hook. Ninjo MCP bridge: own thread.
+- Sound packs, looked at 2026-12-27 for [[background-sounds-design]] (nothing installed): PSFX 0.20.0 (JimHPerry),
+  free blow and spell sounds, verified Foundry 14, in Sequencer's database: the pick, on his word. WFRP4e - Sounds
+  13.2.2 needs WFRP4e - Tools, verified 13.351, system 10.2.1: skip. Michael Ghelfi 1.4 (old), Soundfx Library
+  1.0.3 (verified 11), gAudioBundle 3.8 (733 MB, source unstated), Ambience Forge 0.4.1 (no sounds of its own): skip.
 
 Dev and modding tools (linter, types, Quench, fvtt CLI), vetted 2026-12-17: [[dev-tools-vetting]].
 
