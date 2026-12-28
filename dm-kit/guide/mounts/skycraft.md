@@ -16,8 +16,8 @@ When: a skycraft (gyrocopter, gyrobomber, war balloon, airship) is bought, board
   shot is -20. Never add them again.
 - **Burst (gyrocopters):** the pilot's panel Burst gives a Challenging (+0) Sail Test: up to 5 times its Move this
   turn. A failure is yours: reduced speed or lost height.
-- **Coal:** 8 hours from take-off, 4 if its steam gun fires more than once; a War Balloon a week. Code tells you at an hour
-  left and when it is out: it must come down; how is yours.
+- **Coal:** 8 hours from take-off, 4 if the steam gun fires twice; a War Balloon a week; airships `air-journeys.md`.
+  Code tells you an hour before and when it is out: she comes down.
 - **A Critical in the air:** it drops suddenly, how far is yours; set it with a no-test Move line above.
 - **Repair:** a character with Trade Tools, a Difficult (-10) Trade (Engineering) Test: 1d10+SL Wounds back or a
   Critical undone, until the adventure's end. Lasting repair needs a workshop.

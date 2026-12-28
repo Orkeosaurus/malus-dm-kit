@@ -38,6 +38,7 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
      two-minute word to the DM, a player's line while it is open), or the table back from a huddle (bridge._ready_events,
      back_to_play), Build 3. A check's close says "play on" itself and brings nothing: every session starts with one.
    - skycraft: sky-engine.js's lines for a skycraft bought, flown, hit or out of coal, or a crew cast (mounts #111 B3).
+   - air_journey: air-engine.js's lines for a journey by skycraft planned or flown, its gale, its coal (#148 B1).
    - wreck: a cart, wagon or coach in a fight as vehicle-wreck.js tells it: a runaway, a mishap, a crash, one run at someone, a
      part hit; a shot its cover took or its wood stopped (#131 Build 2).
    - vehicle_blow: fight-words.js's line for a blow at a vehicle: how the books resolve it, or its driver's defence (#129).
@@ -81,7 +82,7 @@ EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "w
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
           "magic_cast", "pc_cast", "pc_pray", "dispel", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
-          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "vehicle", "wreck", "vehicle_blow",
+          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "air_journey", "vehicle", "wreck", "vehicle_blow",
           "boat", "boat_trouble",
           "world_card", "scene_seam",
           "adventure_list", "adventure_scene", "door_failed", "surprise", "grudge", "at_sea", "sea_chase", "big_ship", "magi_vote")
@@ -179,6 +180,13 @@ TRIGGERS = {
                            r"| failed the (?:take-off|landing|burst) Test for |\bAboard [^\n]+ its pilot\)"
                            r"|\bNobody aboard has advances in Sail \(Skycraft\)|\bA Critical on [^\n]+ while it flies "
                            r"| has about an hour of coal left| is out of coal: it must come down"),
+    # air-engine.js S.plan, S.leg, S.gale, S.owed, S.takeoffOwed, S.tookOff, S.out, S.night: a journey by skycraft planned
+    # or flown, its gale, its coal (airship journeys #148)
+    "air_journey": re.compile(r"\bflies [\d.]+ hours? (?:on vanes and fins|on steam|under her engine) at [\d,]+ feet\b"
+                              r"|\bA gale: a very strong (?:side|head) wind on |\bSail \(Skycraft\) to [^\n]+: the flight waits\b"
+                              r"|\bTest to take off in [^\n]+: the flight waits\b| up: [\d,]+ feet\b"
+                              r"|\bis out of coal: the steam and the heat are gone\b|\bnobody aboard can relieve them \(table rule\b"
+                              r"|\bAt the controls: [^\n]+\. Aboard: "),
     # vehicle-drive.js S.paid, S.digestLeft, S.reins, S.hitched, S.crew, S.drove and S.driveFailed, vehicle-road.js plan: a
     # cart, wagon or coach bought, hitched, driven, cast with its people or on a journey (driven vehicles #131 Build 1)
     "vehicle": re.compile(r"\bThe player hitches led animals, boards and takes the reins on their panel\b"
