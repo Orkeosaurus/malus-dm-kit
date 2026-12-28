@@ -1,14 +1,15 @@
 # Brief: airship journeys (wind, coal and height by the book; then air fights)
 
-Status: **DRAFT, not READY.** Round 1 (14 numbered questions, each with a recommended answer) went to Dustin on
-2026-12-27, about 8:15 PM ET. Until he answers, everything under "Decisions" is the recommended answer, not his
-decision. Do not build from this file while it says DRAFT.
+Status: **READY.** Dustin answered "recc" to all 14 round 1 questions (2026-12-27, 8:34 PM ET; asked about 8:15 PM ET,
+each with a recommended answer). Every answer under "Decisions" is his decision: do not re-ask.
+Spec issue: #148.
 Asked for by Dustin, 2026-12-27, 7:52 and 7:56 PM ET, in the thread "Build driven vehicles Build 3 (river boats)" (now drawing boats
 and ships from above): "are there rules
 for airship travel?", then "add wind and coal. does sailing journeys use those things too?" (the second half was answered
 there: on rivers and at sea the wind is rolled, and no owned book counts a ship's coal).
 Thread: "Add airship journeys with wind and coal" (design, Fable 5.2 at high effort).
 Builds: two, each a cloud thread and then its PC step (workflow rules 1, 5, 8 and 9).
+QUEUED at the END of the build queue, both, in order (his answer 14).
 Needs first: the airship deck plan from the thread "Build driven vehicles Build 3 (river boats)" on `main`. Until then a build
 stays out of `ship-token.js`, `vehicle.js`, `boat.js`, `mount.js`, `scene-maker.js` and `map-catalogue.json`.
 **The source's story is kept from Dustin.** The rules below come from an adventure chapter. Nothing in this brief, the
@@ -109,7 +110,7 @@ War Balloon. Wind rules for gyrocopters. An encounter table for the air.
 
 ## Decisions
 
-### Round 1, asked 2026-12-27 (each line is the RECOMMENDED answer until Dustin answers)
+### Dustin's answers, round 1 (2026-12-27, 8:34 PM ET; all 14 as recommended)
 
 1. **Which craft.** Journeys for all six Dwarf skycraft. The wind table for the four whose sheets say "Wind" (War
    Balloon, the three airships). Gyrocopters and gyrobombers fly in hops of their 8 hours of coal, with no wind table.
