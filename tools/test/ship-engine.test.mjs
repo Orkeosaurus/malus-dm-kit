@@ -288,6 +288,17 @@ test("range counts by the gun's own reach, and what it fires shortens it", () =>
   assert.deepEqual([S.firesShot("Cannon (small)", "bomb"), S.firesShot("Mortar", "bomb")], [false, true]);
 });
 
+test("a shot named in more words is the kind those words mean: the rarer word wins", () => {
+  // "incendiary bomb" is the mortar's Incendiary, never its Bomb; "a round of grapeshot" sweeps the deck, it is no ball
+  for (const [gun, word, want] of [["Mortar", "incendiary bomb", "incendiary"], ["Mortar", "incendiary bombs", "incendiary"], ["Mortar", "fire bomb", "incendiary"],
+    ["Mortar", "Bomb", "bomb"], ["Cannon", "a round of grapeshot", "grape"], ["Great Cannon", "grapeshot rounds", "grape"], ["Cannon", "Grapeshot and Powder", "grape"],
+    ["Cannon", "round shot", "ball"], ["Cannon", "Ball and Powder", "ball"], ["Swivel Gun", "a round of small shot", "small"], ["Swivel Gun", "Small Shot and Powder", "small"],
+    ["Swivel Gun", "Bullets and Powder", "bullets"], ["Ballista", "bolts", "bolt"]]) {
+    assert.equal(S.shotOf(word), want, word);
+    assert.equal(S.loadOf(gun, word), want, `${gun}: ${word}`);
+  }
+});
+
 test("the shot brings its own Qualities: a ball bursts and strikes harder, small shot spreads, a bolt impales", () => {
   const lay = (name, o, more = {}) => S.layGuns([{ at: 0, name, range: 50, damage: 14, need: 2, powder: true, ...more }], { yards: 40, ...o }).shots[0];
   assert.deepEqual([lay("Cannon (medium)", {})].map((x) => [x.shot, x.blast, x.impact, x.impale, x.dangerous, x.hits]), [["ball", 2, true, false, true, 1]]);
