@@ -1,0 +1,31 @@
+[
+ {
+  "id": "handout-maps",
+  "kind": "handout",
+  "where": [
+   "map-of-grausee",
+   "map-of-the-camp",
+   "the-camp",
+   "grausee-village"
+  ],
+  "fills": null,
+  "page": 25,
+  "instead": "The book's two maps are pictures on a page with no text, so no paper can be made from them. The DM says where things lie in words; the prepared camp map stands in for the second."
+ },
+ {
+  "id": "sheets-not-matched",
+  "kind": "hand",
+  "where": [
+   "Young Stirpike",
+   "The Beast of the Ortschlamm",
+   "Hans Strahnig",
+   "Gurdt",
+   "Frederick Hynckel",
+   "foundering",
+   "the-tarn"
+  ],
+  "fills": null,
+  "page": 19,
+  "instead": "This pack was written while the PC was off: the sheets are not matched against the owned compendia or made yet (match.mjs and build-change.mjs need a file only the PC has). Until that load step is done, the DM runs each creature from the block the cast record cites (cast.json block lines)."
+ }
+]

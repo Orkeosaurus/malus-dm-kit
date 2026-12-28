@@ -1,0 +1,96 @@
+{
+ "version": 1,
+ "slug": "if-looks-could-kill",
+ "title": "If Looks Could Kill",
+ "edition": "4e",
+ "kind": "book",
+ "loader": "1",
+ "source": {
+  "file": "wfrp_iflookscouldkill.txt",
+  "sha256": "8606c8e5a56ed0fe58b95ce64674c0b1b1464d8c2e9811913efc8b239ea1c84b",
+  "lines": 1400,
+  "pages": 30
+ },
+ "parts": [
+  {
+   "n": 1,
+   "title": "If Looks Could Kill",
+   "file": "parts/01-if-looks-could-kill.md",
+   "loaded": true
+  }
+ ],
+ "notUsed": [
+  {
+   "kind": "test",
+   "line": 1357,
+   "why": "the book's reference page restates the Beast's trait rules; the tarn scene's notes carry them"
+  },
+  {
+   "kind": "test",
+   "line": 1369,
+   "why": "the book's reference page restates the Beast's trait rules; the tarn scene's notes carry them"
+  },
+  {
+   "kind": "test",
+   "line": 1375,
+   "why": "the book's reference page restates the Beast's trait rules; the tarn scene's notes carry them"
+  },
+  {
+   "kind": "test",
+   "line": 1379,
+   "why": "the book's reference page restates the Beast's trait rules; the tarn scene's notes carry them"
+  },
+  {
+   "kind": "test",
+   "line": 1384,
+   "why": "the book's reference page restates the Beast's trait rules; the tarn scene's notes carry them"
+  },
+  {
+   "kind": "test",
+   "line": 1386,
+   "why": "the book's reference page restates the Beast's trait rules; the tarn scene's notes carry them"
+  },
+  {
+   "kind": "handout",
+   "line": 51,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1273,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1274,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1275,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1276,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1276,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1291,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1291,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  }
+ ],
+ "thread": "Load the unloaded 4e adventures",
+ "loadedAt": "2026-12-28"
+}

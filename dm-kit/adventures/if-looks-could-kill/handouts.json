@@ -1,0 +1,68 @@
+[
+ {
+  "id": "map-of-grausee",
+  "lines": [
+   1274,
+   1274
+  ],
+  "page": 25,
+  "scene": "grausee-village",
+  "how": "none",
+  "for": "the players"
+ },
+ {
+  "id": "map-of-the-camp",
+  "lines": [
+   1275,
+   1275
+  ],
+  "page": 25,
+  "scene": "the-camp",
+  "how": "none",
+  "for": "the players"
+ },
+ {
+  "id": "the-nightmare",
+  "lines": [
+   612,
+   623
+  ],
+  "page": 13,
+  "scene": "the-camp",
+  "how": "text",
+  "for": "each PC who fails the Cool test that night"
+ },
+ {
+  "id": "history-of-the-stones",
+  "lines": [
+   720,
+   735
+  ],
+  "page": 15,
+  "scene": "the-stones",
+  "how": "text",
+  "for": "a PC who passes the Lore (History) test"
+ },
+ {
+  "id": "carvings-on-the-stones",
+  "lines": [
+   742,
+   755
+  ],
+  "page": 15,
+  "scene": "the-stones",
+  "how": "text",
+  "for": "a PC who passes the Art or Trade test"
+ },
+ {
+  "id": "witchsight-and-the-stones",
+  "lines": [
+   763,
+   774
+  ],
+  "page": 15,
+  "scene": "the-stones",
+  "how": "text",
+  "for": "a PC with magical ability who passes the Intuition test"
+ }
+]

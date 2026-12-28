@@ -177,6 +177,25 @@ class FindAdventure(unittest.TestCase):
         self.assertEqual(b["lists"], {})
         self.assertTrue(any("run on" in p for p in b["problems"]), b["problems"])
 
+    def test_footnote_mark_and_bracketed_move_in_the_number_row(self):
+        # a row whose Wounds is a footnote mark ("*": each of several people has their own, in a note below) and a
+        # row whose Move carries a second speed in brackets ("1(50)") are still rows of twelve
+        page = ["Made-up Three Brothers", "  " + HEAD, "  4    35 30 35 35 30 35 30 30 35 25 *", "  Traits: Weapon +7", "",
+                "Made-up Floater", "  " + HEAD, "  1(50) 40 — 51 56 55 44 25 44 58 — 20", "  Traits: Flight 50"]
+        path = os.path.join(self.dir.name, "marks.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(page) + "\n\f")
+        res = fa.find(path)
+        a, b = res["blocks"]
+        self.assertEqual(a["problems"], [])
+        self.assertEqual(a["numbers"]["fel"], 25)
+        self.assertIsNone(a["numbers"]["w"])
+        self.assertEqual(a["marked"], ["w"], "the footnote mark says which number is given elsewhere")
+        self.assertEqual(b["problems"], [])
+        self.assertEqual(b["numbers"]["m"], 1)
+        self.assertEqual(b["numbers"]["w"], 20)
+        self.assertNotIn("marked", b)
+
     def test_lines_range(self):
         part = fa.find(self.path, (1, len(page_one())))
         self.assertEqual([b["name"] for b in part["blocks"]], ["Made-up Wolfmen"])

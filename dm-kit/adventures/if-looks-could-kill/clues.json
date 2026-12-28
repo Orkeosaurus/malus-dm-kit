@@ -1,0 +1,602 @@
+{
+ "conclusions": [
+  {
+   "id": "venture-is-rotten",
+   "what": "The mill venture is badly run and the three in charge are at odds",
+   "must": false,
+   "clues": [
+    {
+     "id": "badly-loaded-barge",
+     "where": "the barge's deck",
+     "shows": "a careless outfit: the load unbalanced and loosely tied",
+     "page": 5,
+     "lines": [
+      196,
+      204
+     ],
+     "routes": [
+      {
+       "by": "Lore (Riverways), Challenging (+0), or Sail, Average (+20)",
+       "gives": "the barge is loaded so that it rocks, and the cargo may shift"
+      }
+     ]
+    },
+    {
+     "id": "partners-background",
+     "where": "talk aboard the barge",
+     "shows": "who the two merchant families and the fallen noble house are, and that the partner's family is said to cut corners",
+     "page": 4,
+     "lines": [
+      140,
+      160
+     ],
+     "routes": [
+      {
+       "by": "Lore (Ubersreik), Easy (+40), or Lore (the Empire), Challenging (+0)",
+       "gives": "the families, the town's crisis, the rumours"
+      },
+      {
+       "by": "get the people aboard talking",
+       "gives": "the same"
+      }
+     ]
+    },
+    {
+     "id": "reuter-on-his-partners",
+     "where": "the road to camp",
+     "shows": "the employer praises partner and foreman far beyond what the camp then shows",
+     "page": 9,
+     "lines": [
+      399,
+      455
+     ],
+     "routes": [
+      {
+       "by": "ask him on the road",
+       "gives": "glowing answers on every point"
+      }
+     ]
+    },
+    {
+     "id": "crew-gossip",
+     "where": "the road to camp, or any time with the crew",
+     "shows": "the bosses pay but give clashing orders; the crew are no builders",
+     "page": 10,
+     "lines": [
+      458,
+      496
+     ],
+     "routes": [
+      {
+       "by": "Gossip, Hard (-20), with polite questions",
+       "gives": "short guarded answers"
+      },
+      {
+       "by": "save the old woman, or win over the barge master",
+       "gives": "the same with no roll"
+      }
+     ]
+    },
+    {
+     "id": "slapdash-site",
+     "where": "the building site",
+     "shows": "unsafe scaffolding, flooded diggings, cheap tools, materials in heaps",
+     "page": 11,
+     "lines": [
+      504,
+      510
+     ],
+     "routes": [
+      {
+       "by": "Perception, Difficult (-10), or Lore (Engineering), Easy (+40)",
+       "gives": "the works are slapdash"
+      }
+     ]
+    },
+    {
+     "id": "two-keys",
+     "where": "the chest",
+     "shows": "no one partner can open the chest alone",
+     "page": 8,
+     "lines": [
+      353,
+      362
+     ],
+     "routes": [
+      {
+       "by": "ask to be paid at the wreck",
+       "gives": "he shows the two padlocks"
+      },
+      {
+       "by": "watch him hand his key over at camp",
+       "gives": "the second key is his partner's"
+      }
+     ]
+    },
+    {
+     "id": "partners-quarrel-over-key",
+     "where": "beside the body",
+     "shows": "the partner despises the dead man; the foreman resents her holding the money",
+     "page": 18,
+     "lines": [
+      877,
+      930
+     ],
+     "routes": [
+      {
+       "by": "be there when both arrive",
+       "gives": "their quarrel over the key"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "site-is-cursed",
+   "what": "The centre stone is the source of the dreams, the mist and the dread, and taking it down ends them",
+   "must": false,
+   "clues": [
+    {
+     "id": "vadoma-warnings",
+     "where": "the barge's prow, later her tent",
+     "shows": "the old woman is sure the swamp holds a Beast and the waters are cursed",
+     "page": 6,
+     "lines": [
+      221,
+      254
+     ],
+     "routes": [
+      {
+       "by": "talk to her",
+       "gives": "every answer returns to the Beast"
+      },
+      {
+       "by": "visit her tent after the stone falls",
+       "gives": "she ties the lighter mood to the stone"
+      }
+     ]
+    },
+    {
+     "id": "reiko-on-the-lake",
+     "where": "the barge",
+     "shows": "the lake has a foul name and his grandmother spoke of beasts in the marshes",
+     "page": 6,
+     "lines": [
+      217,
+      227
+     ],
+     "routes": [
+      {
+       "by": "lend a hand or be friendly, then ask",
+       "gives": "why he took the job, and what she said"
+      }
+     ]
+    },
+    {
+     "id": "cursed-land-history",
+     "where": "a learned PC's memory",
+     "shows": "the old noble house would not build near Grausee, holding the land cursed",
+     "page": 4,
+     "lines": [
+      141,
+      143
+     ],
+     "routes": [
+      {
+       "by": "Lore (History), Hard (-20)",
+       "gives": "that house's long refusal"
+      }
+     ]
+    },
+    {
+     "id": "village-on-the-curse",
+     "where": "the village",
+     "shows": "the locals also think the site cursed and keep away",
+     "page": 13,
+     "lines": [
+      652,
+      656
+     ],
+     "routes": [
+      {
+       "by": "ask in the village",
+       "gives": "nobody will come near the site"
+      }
+     ]
+    },
+    {
+     "id": "stone-carvings",
+     "where": "the buried foot of the centre stone",
+     "shows": "one-eyed lake-dwellers, their witch-mother, an eight-legged beast with killing eyes, and her burial under this stone",
+     "page": 15,
+     "lines": [
+      721,
+      772
+     ],
+     "routes": [
+      {
+       "by": "dig round the centre stone",
+       "gives": "the pictures the chisel missed"
+      }
+     ]
+    },
+    {
+     "id": "history-of-the-stones-clue",
+     "where": "the carvings",
+     "shows": "who raised the stones, when, and that the buried witch dealt with Daemons and had a Basilisk",
+     "page": 15,
+     "lines": [
+      715,
+      735
+     ],
+     "routes": [
+      {
+       "by": "Lore (History), Hard (-20)",
+       "gives": "the handout"
+      }
+     ]
+    },
+    {
+     "id": "carvings-age",
+     "where": "the carvings",
+     "shows": "the stones are very old, the defacing only two or three centuries old",
+     "page": 15,
+     "lines": [
+      737,
+      755
+     ],
+     "routes": [
+      {
+       "by": "Art (Sculpture) or Trade (Masonry), Challenging (+0)",
+       "gives": "the handout"
+      }
+     ]
+    },
+    {
+     "id": "dhar-on-the-stone",
+     "where": "the centre stone",
+     "shows": "a smear of dark magic holds some old spell in the ground",
+     "page": 15,
+     "lines": [
+      758,
+      774
+     ],
+     "routes": [
+      {
+       "by": "Intuition, Average (+20), by a PC with magical ability",
+       "gives": "the handout"
+      }
+     ]
+    },
+    {
+     "id": "curse-lifts",
+     "where": "the camp, once the centre stone is down",
+     "shows": "the unease goes, the mist thins, the dreams stop",
+     "page": 17,
+     "lines": [
+      790,
+      853
+     ],
+     "routes": [
+      {
+       "by": "topple the centre stone",
+       "gives": "the change is felt by everyone"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "men-killed-reuter",
+   "what": "The employer was killed by men who faked a monster's trail, not by the Beast",
+   "must": false,
+   "why": "the book lets the party miss this with no further consequence (p. 22)",
+   "clues": [
+    {
+     "id": "no-defensive-wounds",
+     "where": "the body",
+     "shows": "he did not fight, and nothing bit, crushed or bruised him apart from the missing arm",
+     "page": 17,
+     "lines": [
+      869,
+      874
+     ],
+     "routes": [
+      {
+       "by": "Perception, Hard (-20), or Heal, Easy (+40), on the wounds",
+       "gives": "what the wounds lack"
+      }
+     ]
+    },
+    {
+     "id": "three-toed-trail",
+     "where": "from his tent to the riverbank",
+     "shows": "he was dragged from his tent; huge three-toed prints",
+     "page": 17,
+     "lines": [
+      895,
+      902
+     ],
+     "routes": [
+      {
+       "by": "go to his tent once the mist has drawn back",
+       "gives": "the trail is plain"
+      },
+      {
+       "by": "Perception, Challenging (+0), in the haze",
+       "gives": "the trail and prints"
+      }
+     ]
+    },
+    {
+     "id": "key-on-the-body",
+     "where": "the body",
+     "shows": "whatever killed him left the chest key on its chain",
+     "page": 17,
+     "lines": [
+      869,
+      870
+     ],
+     "routes": [
+      {
+       "by": "search the body",
+       "gives": "the key"
+      }
+     ]
+    },
+    {
+     "id": "deliberate-tracks",
+     "where": "the west bank",
+     "shows": "the prints were made on purpose",
+     "page": 18,
+     "lines": [
+      966,
+      970
+     ],
+     "routes": [
+      {
+       "by": "Track, Challenging (+0)",
+       "gives": "something unnatural; with 3 SL, a trick"
+      }
+     ]
+    },
+    {
+     "id": "four-toes-not-three",
+     "where": "the tarn",
+     "shows": "the real Beast leaves four-toed prints",
+     "page": 21,
+     "lines": [
+      1078,
+      1083
+     ],
+     "routes": [
+      {
+       "by": "compare its feet or prints with the trail",
+       "gives": "they do not match"
+      }
+     ]
+    },
+    {
+     "id": "track-staffs",
+     "where": "dropped by the tarn",
+     "shows": "staffs rigged to stamp the three-toed prints",
+     "page": 21,
+     "lines": [
+      1085,
+      1095
+     ],
+     "routes": [
+      {
+       "by": "look at the staffs",
+       "gives": "they fit the trail"
+      },
+      {
+       "by": "Intuition, Easy (+40), on the men's excuse",
+       "gives": "it is a lie"
+      }
+     ]
+    },
+    {
+     "id": "bloody-knife",
+     "where": "in a dropped pack",
+     "shows": "a butcher's knife red with fresh blood",
+     "page": 21,
+     "lines": [
+      1095,
+      1098
+     ],
+     "routes": [
+      {
+       "by": "insist on searching the packs",
+       "gives": "the knife"
+      }
+     ]
+    },
+    {
+     "id": "fur-boots",
+     "where": "the three men",
+     "shows": "boots wrapped so as to leave no clear print",
+     "page": 21,
+     "lines": [
+      1100,
+      1105
+     ],
+     "routes": [
+      {
+       "by": "Perception, Average (+20), or Track, Easy (+40)",
+       "gives": "what the wrappings are for"
+      }
+     ]
+    },
+    {
+     "id": "too-little-gear",
+     "where": "the three men",
+     "shows": "far too little tackle for eel fishers",
+     "page": 21,
+     "lines": [
+      1105,
+      1108
+     ],
+     "routes": [
+      {
+       "by": "count their creels and nets",
+       "gives": "three small of each"
+      }
+     ]
+    },
+    {
+     "id": "brigands-confess",
+     "where": "the tarn",
+     "shows": "they smothered him on the partner's orders",
+     "page": 22,
+     "lines": [
+      1122,
+      1148
+     ],
+     "routes": [
+      {
+       "by": "accuse them and beat them, sparing their lives",
+       "gives": "the confession"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "stiegler-ordered-it",
+   "what": "The partner hired the killers",
+   "must": false,
+   "why": "the ending is the party's own call and the book lets it go unsolved (pp. 3, 22)",
+   "clues": [
+    {
+     "id": "hans-at-the-wagon",
+     "where": "the great wagon, on arrival",
+     "shows": "a scarred man in green and brown leaves her wagon as the party comes",
+     "page": 12,
+     "lines": [
+      591,
+      598
+     ],
+     "routes": [
+      {
+       "by": "Perception, Hard (-20)",
+       "gives": "a good look at him"
+      }
+     ]
+    },
+    {
+     "id": "village-knows-hans",
+     "where": "the village",
+     "shows": "the scarred man is a known thug",
+     "page": 13,
+     "lines": [
+      656,
+      659
+     ],
+     "routes": [
+      {
+       "by": "describe him in the village",
+       "gives": "they name him and warn against him"
+      }
+     ]
+    },
+    {
+     "id": "stiegler-confesses",
+     "where": "the great wagon, after the swamp",
+     "shows": "she used the monster story as cover and expected the Beast to kill everyone involved",
+     "page": 23,
+     "lines": [
+      1193,
+      1204
+     ],
+     "routes": [
+      {
+       "by": "accuse her",
+       "gives": "a tearful confession"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "thulgrim-took-the-chest",
+   "what": "The foreman has taken the chest to Ubersreik's Dwarf quarter",
+   "must": false,
+   "why": "chasing him is optional (p. 23)",
+   "clues": [
+    {
+     "id": "thulgrim-gone-with-chest",
+     "where": "the emptying camp",
+     "shows": "he left with the chest while the party was in the swamp, likely in a crew wagon for Ubersreik",
+     "page": 22,
+     "lines": [
+      1133,
+      1162
+     ],
+     "routes": [
+      {
+       "by": "Gossip, Difficult (-10), with those still packing",
+       "gives": "when and how he left"
+      },
+      {
+       "by": "the boy the old woman left, if she is a friend",
+       "gives": "the same, freely"
+      }
+     ]
+    },
+    {
+     "id": "debt-left-behind",
+     "where": "where the party slept",
+     "shows": "he paid what he personally owed before going",
+     "page": 22,
+     "lines": [
+      1164,
+      1167
+     ],
+     "routes": [
+      {
+       "by": "return to the bedrolls",
+       "gives": "the coins"
+      }
+     ]
+    },
+    {
+     "id": "dwarf-quarter",
+     "where": "Ubersreik",
+     "shows": "he would feel safest among Dwarfs",
+     "page": 23,
+     "lines": [
+      1199,
+      1214
+     ],
+     "routes": [
+      {
+       "by": "think of it unprompted",
+       "gives": "the quarter"
+      },
+      {
+       "by": "Intuition, Challenging (+0)",
+       "gives": "a feeling he is there"
+      }
+     ]
+    },
+    {
+     "id": "thulgrims-tale",
+     "where": "Ubersreik, once he is caught",
+     "shows": "the money was his clan's, taken from it by the two merchants through a legal trick",
+     "page": 24,
+     "lines": [
+      1243,
+      1267
+     ],
+     "routes": [
+      {
+       "by": "run him down",
+       "gives": "he tells it and asks to go"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

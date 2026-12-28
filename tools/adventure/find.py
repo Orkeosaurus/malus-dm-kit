@@ -38,7 +38,10 @@ split_columns = _fd.split_columns              # the timeline's gutter cutter: o
 VERSION = 1
 KEYS = ["m", "ws", "bs", "s", "t", "i", "ag", "dex", "int", "wp", "fel", "w"]
 HEADER = re.compile(r"\bM\s+WS\s+BS\s+S\s+T\s+I\s+Agi?\s+Dex\s+Int\s+WP\s+Fel\s+W\b")
-NUMBER = re.compile(r"\s*(\d+|[–—−-])(?=\s|$)")
+# one number of the row: digits (a second speed in brackets after them, "1(50)", is dropped: a Flight trait carries
+# it), a dash for none, or a footnote mark ("*": the note below gives each creature its own)
+NUMBER = re.compile(r"\s*(\d+(?=\(\d+\)(?:\s|$)|\s|$)|[–—−-](?=\s|$)|[*†‡](?=\s|$))(?:\(\d+\))?")
+MARKS = "*†‡"
 LABEL = re.compile(r"^(Skills|Traits|Talents|Trappings|Optional|Mutations|Spells(?:\s*\([^)]*\))?|Prayers|Blessings|"
                    r"Miracles|Petty Magic|Arcane Magic|Lore)\s*:\s*(.*)$")
 LIST_KEYS = {"skills": "skills", "traits": "traits", "talents": "talents", "trappings": "trappings",
@@ -149,7 +152,7 @@ def join_wrapped(parts):
 
 
 def read_numbers(line, hstart):
-    """Twelve numbers starting under the header's M, or None."""
+    """Twelve numbers starting under the header's M (a footnote mark kept as itself), or None."""
     for m in re.finditer(r"(\d+|[–—−-])", line):
         if hstart - 3 <= m.start() <= hstart + 6:
             vals, pos = [], m.start()
@@ -159,9 +162,7 @@ def read_numbers(line, hstart):
                     break
                 vals.append(n.group(1))
                 pos = n.end()
-            if len(vals) == 12:
-                return [None if not v.isdigit() else int(v) for v in vals]
-            return None
+            return vals if len(vals) == 12 else None
     return None
 
 
@@ -178,7 +179,10 @@ def stat_blocks(lines, pages):
             for j in range(i + 1, min(i + 4, len(lines))):
                 vals = read_numbers(lines[j], hs)
                 if vals:
-                    blk["numbers"] = dict(zip(KEYS, vals))
+                    blk["numbers"] = dict(zip(KEYS, [int(v) if v.isdigit() else None for v in vals]))
+                    marked = [k for k, v in zip(KEYS, vals) if v in MARKS]
+                    if marked:
+                        blk["marked"] = marked
                     num_line = j
                     break
             if num_line is None:
