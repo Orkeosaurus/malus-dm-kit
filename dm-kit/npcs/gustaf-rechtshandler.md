@@ -23,7 +23,7 @@ token:
 - Speech: droning and polished; in a panic it drops to the street speech of Nuln (p. 17)
 
 ## Wants
-- The three scholars gone: 20 GC for it (p. 14).
+- The two scholars who are left gone: 20 GC for it (p. 14).
 
 ## Knows
 - The law; the case.

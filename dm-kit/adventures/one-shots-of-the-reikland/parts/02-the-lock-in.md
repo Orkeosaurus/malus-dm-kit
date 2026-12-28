@@ -18,7 +18,7 @@ None.
 ## Who matters and what they do
 
 - `malthus-brunner`: tall, gaunt, scarred, cold-eyed. A gifted rabble-rouser, cool in planning, savage in a fight, close to mad (p. 16).
-- `sebastien-lang`, `harald`, `maria-bauer`: the three cultists, well disguised as pious travellers (p. 16). The coachman, the proud guest, the quiet rider.
+- `sebastien-lang`, `harald`, `maria-bauer`: the three cultists, well disguised as pious travellers (p. 16). The coachman, the proud guest, the rider.
 - `felda-gretsch`, `joli-gretsch`: the innkeepers; one shrewd, one warm; liked by all (p. 16).
 - `helga-schauer`, `helga-brun`: the inn's two guards, able; hired as a private joke about their names (p. 16).
 - `hilde`: travelling singer; knows history, folklore and religion well enough to help read strange tattoos (p. 16).

@@ -10,7 +10,7 @@ mood: campfire
 
 - Evening, deep blue dusk. A slow line of crew wagons rolls north on the Ubersreik road; a few remain, their owners packing. Burnt pits where the cook fires were (p. 22).
 - `heraldic tent` and `great wagon`: the only two dwellings unchanged (p. 22).
-- `foreman's tent`: empty. The chest is gone (p. 22).
+- `foreman's tent`: empty (p. 22). The chest, last set down in the partner's wagon (p. 12), is gone.
 
 ## Who is here at the start
 

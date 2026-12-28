@@ -7,7 +7,7 @@ The party has just taken work with a merchant and is aboard his hired barge on t
 ## If the party does nothing
 
 - The barge wrecks whatever anyone does; left alone, the pike eats the old seer in 5 Rounds (p. 7).
-- At camp everyone sleeps badly. In the night after the first day's work the hired men smother the employer and fake the trail; he is found at dusk (pp. 17, 22). Clock "The killing at the work camp".
+- At camp everyone sleeps badly. On the first night, the night of arrival, the hired men smother the employer and fake the trail; he is missing all next day and found at dusk (pp. 17, 22). Clock "The killing at the work camp".
 - If the party will not dig up the stones, village labourers do it (p. 14).
 - While the party is in the swamp the foreman leaves with the chest and most of the crew go (p. 22). Clocks "The foreman and the chest", "The crew pack up".
 - If the Beast is killed with the centre stone still up, it comes back (p. 20). Clock "The Beast rises again".
@@ -54,6 +54,10 @@ One of the last of a noble clan of Karak Azgaraz. Short of money, the clan dealt
 ## Rewards
 
 Experience: the outline. Coin on offer: a gold coin promised at the wreck (p. 8); up to 1 gold crown each from the partner (p. 12); a shilling each per stone, seven stones (p. 14); the grave's six torcs or a finder's fee (p. 16); ten gold crowns for the Beast's head (p. 18); the carcass (p. 20); 10% of what is recovered from the foreman (p. 23).
+
+## Buyers for the carcass (p. 20)
+
+Organs: Cordelia's Apothecary. Steaks: the chef Johann Zustrass at the Wings of the Pegasus, whose liking for strange meat is little known. Ogres would take all the flesh for a little silver.
 
 ## Gaps
 

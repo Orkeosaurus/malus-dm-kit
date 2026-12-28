@@ -38,7 +38,7 @@ mood: temple
 1. The captain: praise and her backing if the party saved the family; if not, she understands the choice but warns that the village will not (p. 19).
 2. The wounded (tests below). If the family died the villagers refuse the party's help, and the gutted man would rather die. If saved, the farmer has a dislocated knee (Core p. 178); treat it and the family is grateful for life (p. 19).
 3. The priest, in his office, lets his worry show: a third of the village is missing; tell nobody what follows for fear of a panic (p. 20).
-4. He shows a pigeon note from a fellow priest in Auerswald. Patrols lately put the nearest herds a week's ride south. Yet six days ago the council sent the Graf's army north after Beastmen with the same totems as those outside. A PC with military training sees the feint. A pigeon back? The coop is out among them (p. 20).
+4. He shows a pigeon note from Father Benjamin Holtz of Auerswald. Patrols lately put the nearest herds a week's ride south. Yet six days ago the council sent the Graf's army north after Beastmen with the same totems as those outside. A PC with military training sees the feint. A pigeon back? The coop is out among them (p. 20).
 5. The doors are struck and burst on a great pair of horns. A Minotaur wades into the militia; some run though the captain screams at them (tests below). Being Large it causes Fear 1 in Human-sized folk (p. 20).
 6. Beat it and the doors are shut and barred again; the Beastmen draw back, shaken (p. 20).
 

@@ -5,7 +5,7 @@ role: new maid in the gravin's household
 place: the Three Feathers
 status: alive
 met: false
-source: Rough Nights and Hard Days, pp. 13-16, 18 (block p. 19)
+source: Rough Nights and Hard Days, pp. 13-16, 18 (block p. 18)
 adventure: rough-nights-and-hard-days
 voice:
 actor: Dominique Herveaux (Rough Nights and Hard Days)
@@ -31,7 +31,7 @@ token:
 ## Secrets
 - Dominique Herveaux, an assassin hired by the rival baron (p. 18).
 - Drugged the ale, took the dagger, killed the champion, comes down the chimney at 2:00 (pp. 13-15).
-- Her dagger is coated with Heartkill (p. 19).
+- Her dagger is coated with Heartkill (p. 18).
 
 ## Feels about each PC
 

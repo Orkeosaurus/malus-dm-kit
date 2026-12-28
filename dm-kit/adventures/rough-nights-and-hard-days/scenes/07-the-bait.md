@@ -51,7 +51,7 @@ None.
 
 ## Fights
 
-- `eliza`, 1, the book's numbers (p. 19). Her dagger carries Heartkill (p. 19).
+- `eliza`, 1, the book's numbers (p. 18). Her dagger carries Heartkill (p. 18).
 
 ## Ways on
 

@@ -26,7 +26,7 @@ token:
 - The wanted man in the coffin (p. 10).
 
 ## Knows
-- That the 'dead' man was alive days ago (p. 10).
+- That she had nearly caught the man when he 'died' (p. 10).
 
 ## Secrets
 - Over ten years in the trade, proud of it (p. 19).

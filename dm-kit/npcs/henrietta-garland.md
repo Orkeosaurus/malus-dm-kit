@@ -20,7 +20,7 @@ token:
 - First line: hurries the party indoors and bars the door (p. 5)
 
 ## How they talk
-- Speech: brisk and practical (p. 9)
+- Speech: chatty to a fault, warm, and a good listener (p. 5)
 
 ## Wants
 - To live, and to keep her garden, her pies and her pipe (p. 9).

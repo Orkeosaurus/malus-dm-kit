@@ -10,7 +10,7 @@ mood: river
 
 - `the wreck`: the barge on the rocks, breaking up (pp. 7-8).
 - The river: cold, fast, but shallow here; a person can stand and wade (p. 7).
-- `the north bank`, `the south bank`: where the crew heap what they save, and where the employer waits with his chest (p. 8).
+- `the north bank`, `the south bank`: the map's names for the two banks (the book's river runs north); where the crew heap what they save, and where the employer waits with his chest (p. 8).
 
 ## Who is here at the start
 

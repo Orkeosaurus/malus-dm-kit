@@ -22,8 +22,8 @@
     1079
    ],
    "pages": [
-    8,
-    23
+    7,
+    22
    ],
    "loadedAt": "2026-12-28",
    "thread": "Load the unloaded 4e adventures"
@@ -38,8 +38,8 @@
     1764
    ],
    "pages": [
-    24,
-    36
+    23,
+    35
    ]
   },
   {
@@ -52,8 +52,8 @@
     2669
    ],
    "pages": [
-    37,
-    54
+    36,
+    53
    ]
   },
   {
@@ -66,8 +66,8 @@
     3414
    ],
    "pages": [
-    55,
-    68
+    54,
+    67
    ]
   },
   {
@@ -80,12 +80,46 @@
     4352
    ],
    "pages": [
-    69,
-    86
+    68,
+    85
    ]
   }
  ],
  "notUsed": [],
  "thread": "Load the unloaded 4e adventures",
- "loadedAt": "2026-12-28"
+ "loadedAt": "2026-12-28",
+ "files": {
+  "outline.md": "a4aea199ebe6d03c398e37a94bc65c1ba8d0288e7a5d91a190649cebd459c863",
+  "parts/01-a-rough-night-at-the-three-feathers.md": "84f5bdc3d60f824d487cd6a019dec98f37d03748be2e96d1e8b711cb4303a9a4",
+  "scenes/01-the-inn-at-dusk.md": "7a2ea833218f7f5be6f0615b20a5022c54f5189ee4cc003331055f08f0ada5c5",
+  "scenes/02-the-guests-arrive.md": "a245a86c57541c370aa8ddd6e2a5217229c396eed8e7500d3cfc9857d0749d6a",
+  "scenes/03-last-orders.md": "880c043f2b8523f09ae55c7a3bbc361e5a9dd1226e5f9325edc3993bc2a7b5db",
+  "scenes/04-bodies-upstairs.md": "fc6e903689dbeff5e54ff1b19bb69ede41de5476f158db96f58884508a6aa560",
+  "scenes/05-the-door-comes-down.md": "e376bb9fb839807ea81a55511552407e3a5762cdf70e53b476def0c1cc928418",
+  "scenes/06-murder.md": "a5b2a02f43f821da6767166cbf869b4f2b6e48e0a2732f854011cbefc6e74711",
+  "scenes/07-the-bait.md": "3dfcd569c1218898e989821751ed6fda73fb4db432410bb38317ac73bb704283",
+  "scenes/08-dawn.md": "893a49213aab43c77f68d72cdf531de176c3fca5907e065919e44681e5741046",
+  "cast.json": "df54781007c7d5343398cf294ddf0760c47d83f1f69652a12ef1d7757b8eb50f",
+  "clues.json": "5a9db85ac4d5b553ee6fd9b2ab91ae33ded77bafb9f21167cfe753eff4b1b90a",
+  "clocks.json": "f0512efeffb0592147543a77cdca1ee16291585b05abd4fa0037a699e9281504",
+  "maps.json": "f30ae121f6f1612e44aaf8085ef48ab32ce36db2319a544b84959ae7449d453c",
+  "prepare-maps.json": "58be2270a3b58d5aa114b5be9a3c390c64909939adc76a897bef891c23b52632",
+  "handouts.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+  "gaps.json": "a9b71a9a8ffeaa70fcf1d20dc477382d2e71d1b7bd88194ac7fb9054db880b62",
+  "quiz.json": "c9b474b5d36121dd3747fa9f74e1db45a10272614e383355abf94fc69785cb8e",
+  "report.json": "4e3c9e618a592acd5fa6ad8c11455e48d5436d5eeed6574d085c586971b2e1d9",
+  "npcs/maria-ulrike-von-liebwitz.md": "a6ec7fb492c1e5cc8d1da2dd07922ef8066bc393f96a369d8787f77e37c49f09",
+  "npcs/gustaf-rechtshandler.md": "7bc7797b351b4dd0dd6cda549f5acbc5f97d6cfbb423f981f061000e927b44a5",
+  "npcs/bruno-franke.md": "f955a19ab3128ed77057a97d98f320c42283f91acf2f8dd8a8b21527fc3b370d",
+  "npcs/eliza.md": "ec7299746a61064a260c4eadd22eb34c46688dfe4cdd6a6855740425ed411946",
+  "npcs/hans-erpresser.md": "4d0aa2180e78e86fe29922b67a93369a4e32b93273178368d51de72f2765fdb2",
+  "npcs/ursula-kopfgeld.md": "d4b6a7a45ca889ca2978ce2a6090165d0c23af950bfd2f1ad4cbadebde334b10",
+  "npcs/josef-aufwiegler.md": "7a911f40c40b7eed2f0d6ab2686f9a1ae060a4a962ae8419370a14bfbe660300",
+  "npcs/friedrich-von-pfeifraucher.md": "e3d6baa4e3b7a2da31da2c8a5eda7a2e41f12d5649bdac8c47eb638594a79cd8",
+  "npcs/hanna-lastkahn.md": "f53593463240941492842a6cd7d76bc7332156c1bdec6b379458ecac729b9ad6",
+  "npcs/thomas-prahmhandler.md": "3cd2979bed8f1637ac4d641cc8a8036b98452bd71d9dc8099fc9df0325e50a5d",
+  "npcs/glimbrin-oddsocks.md": "1c7e4d0922cdd146f132dad0c409e057f591a3bb2a0239cf76715f2677f3bf79",
+  "npcs/hans-orf.md": "501bcca63af4780af77d0fa05dc9cd6afd07995cb5766abf429426afeb4d6273",
+  "npcs/seedling-thorncobble.md": "789e5c4a8b18804993e1639cd4664400ac664759bdc4416d1845317bda2b589e"
+ }
 }

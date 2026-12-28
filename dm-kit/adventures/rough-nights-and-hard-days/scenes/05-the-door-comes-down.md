@@ -52,7 +52,7 @@ None.
 
 ## Fights
 
-- `thomas-prahmhandler` and `Mho, Larz and Curls`, the book's numbers (p. 21): a brawl; staff and patrons join against them.
+- `thomas-prahmhandler` and `Mho, Larz and Curls`, the book's numbers (p. 20): a brawl; staff and patrons join against them.
 
 ## Ways on
 

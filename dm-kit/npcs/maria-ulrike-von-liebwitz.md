@@ -27,7 +27,7 @@ token:
 - Whoever killed her champion, by dawn (p. 15).
 
 ## Knows
-- The feud and the charge against her: tells the party at 1:20 (p. 15).
+- The feud with the Dammenblatz house and the charge against her: tells the party at 1:20 (p. 15).
 
 ## Secrets
 - Believes the party innocent while she has them locked up (p. 15).

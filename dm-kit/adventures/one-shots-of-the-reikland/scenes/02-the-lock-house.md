@@ -52,7 +52,7 @@ Upstairs: `parlour` (10), with a comic clock; `bedroom` (11), stinking like a st
 
 ## What can be found
 
-- `old-tribe-dead`, `graves-rumour`, `wall-writing`, `garden-vision`, `buried-dream`.
+- `old-tribe-dead`, `graves-rumour`, `moans-stop`, `wall-writing`, `garden-vision`, `buried-dream`.
 
 ## Handouts
 

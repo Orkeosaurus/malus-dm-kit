@@ -29,7 +29,7 @@ token:
 - Cheese, better than anyone in town (p. 29).
 
 ## Secrets
-- Widowed a year; keeps a shrine with a cheese bust in the cellar; four months ago it spoke (p. 29).
+- His wife was Klara. Widowed a year; keeps a shrine with a cheese bust in the cellar; four months ago it spoke (p. 29).
 - Lets nobody else go down (p. 26).
 - Does not know customers have died (p. 29).
 

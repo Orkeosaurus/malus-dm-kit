@@ -311,7 +311,7 @@
     {
      "id": "three-toed-trail",
      "where": "from his tent to the riverbank",
-     "shows": "he was dragged from his tent; huge three-toed prints",
+     "shows": "flattened grass and huge three-toed prints lead from his tent to the riverbank",
      "page": 17,
      "lines": [
       895,
@@ -350,8 +350,8 @@
      "shows": "the prints were made on purpose",
      "page": 18,
      "lines": [
-      966,
-      970
+      911,
+      916
      ],
      "routes": [
       {
@@ -399,7 +399,7 @@
     {
      "id": "bloody-knife",
      "where": "in a dropped pack",
-     "shows": "a butcher's knife red with fresh blood",
+     "shows": "a butcher's knife stained with the employer's blood",
      "page": 21,
      "lines": [
       1095,

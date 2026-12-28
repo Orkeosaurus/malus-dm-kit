@@ -1,6 +1,6 @@
 # One Shots of the Reikland: the whole book (38 pages, five parts)
 
-Five short adventures, each for one evening, with no link between them: no person, place or thread carries from one to the next. Each is a part of this pack and can be started alone, in any order. Four of the five lean on a building plan printed in Buildings of the Reikland; the book says that plan is not needed (pp. 4, 10, 17, 24, 30).
+Five short adventures, each for one evening, with no link between them: no person, place or thread carries from one to the next. Each is a part of this pack and can be started alone, in any order. Each leans on a building plan printed in Buildings of the Reikland; the book says that plan is not needed (pp. 4, 10, 17, 24, 30).
 
 ## Part 1: Come Drown With Me (pp. 4-9)
 
@@ -32,7 +32,7 @@ Comedy of manners. A farming family cannot get rid of a "noble" they nursed afte
 
 ## Experience, as the book gives it
 
-- Part 1 (p. 9): 50 good roleplay; 50 persuading the chieftain back to rest; 25 digging out the stair before the last dream; 25 saving the keeper; 25 destroying him; 15 for his crown.
+- Part 1 (p. 9): 50 good roleplay; 50 persuading the chieftain back to rest; 25 digging out the stair before the nightmare visions come; 25 saving the keeper; 25 destroying him; 15 for his crown.
 - Part 2 (p. 15): 50 good roleplay; 15 surviving; 15 no innocent handed over; 15 exposing either hidden cultist; 25 stopping the ritual; 15 beating the Disc; 5 per Daemonette.
 - Part 3 (p. 23): 50 fun; 15 saving the family; 15 saving the gutted man; 15 healing the others; 50 beating the shaman; 25 keeping him from killing his father.
 - Part 4 (p. 29): 50 fun; 50 if owner and clerk both keep their living; 25 the amulet; 25 fooling the voice at the shrine; 25 beating the Skaven; 15 telling the artist his nightmares are solved.

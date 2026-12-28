@@ -29,7 +29,7 @@ token:
 - Who is threatening him (p. 13).
 
 ## Secrets
-- Heir to a count; this is the ninth unavailable woman he has loved (pp. 9, 19).
+- Heir to Count Bruno of Grissenwald; this is the ninth unavailable woman he has loved (pp. 9, 19).
 - Kills the blackmailer in his room (p. 13).
 
 ## Feels about each PC

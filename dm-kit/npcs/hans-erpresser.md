@@ -5,7 +5,7 @@ role: servant in the gravin's household
 place: the Three Feathers
 status: alive
 met: false
-source: Rough Nights and Hard Days, pp. 9, 13, 18 (shared block p. 19)
+source: Rough Nights and Hard Days, pp. 9, 13, 18 (shared block p. 18)
 adventure: rough-nights-and-hard-days
 voice:
 actor: Handmaids and Servants (Rough Nights and Hard Days)

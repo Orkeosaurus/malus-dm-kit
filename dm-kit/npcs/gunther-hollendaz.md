@@ -16,7 +16,7 @@ token:
 ---
 ## At the table
 - Spelled and addressed as: Gunther Hollendaz
-- Tell: pleads his children and his rank (p. 13)
+- Tell: pleads that he sells warm clothes, is rich and may be a mayor one day (p. 13)
 - First line: none given in the book
 
 ## How they talk

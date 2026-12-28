@@ -36,7 +36,7 @@ Midnight:
 3. 12:10. The Gnome, then the Halfling, then boatmen and coachmen go to the dormitory (p. 14).
 4. 12:20. A woman screams in the noble wing. A small crowd at room 4: the champion is dead, a dagger between his shoulders. All are roused and called to the taproom; it is soon plain others are dead or missing (p. 14).
 5. The landlord says a murderer is loose and all should lock their doors till it is light and he can fetch the river patrol, the road wardens, or both. First the noblewoman holds up the dagger: the one a PC lost in the brawl. If its owner keeps quiet, one of her staff (the thief) recalls seeing just such a dagger on that PC, who cannot produce it (test below) (p. 14).
-6. She rules, by her right as a noble to give common justice: the party is locked in its room till morning, weapons and gear taken, two guards at the door and two under the window. The strongest-looking fighter among them she sentences to replace her champion until she decides otherwise. Nobody objects (p. 15).
+6. She rules, by her right as a noble to give common justice: the party is locked in its room till morning, weapons and gear taken, two guards at the door and two under the window. The strongest-looking Warrior Class PC, or the nearest to one, she sentences to replace her champion until she decides otherwise. Nobody objects (p. 15).
 7. All bodies found so far go, in blankets, to the robed men to keep till dawn. Escape is as good as impossible. The new champion is locked in room 4. In half an hour the inn is in bed (p. 15).
 
 ## Tests the book names

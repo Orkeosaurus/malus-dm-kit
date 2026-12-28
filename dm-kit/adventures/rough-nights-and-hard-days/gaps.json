@@ -8,7 +8,7 @@
    "the-bait"
   ],
   "fills": null,
-  "page": 19,
+  "page": 18,
   "instead": "This pack was written while the PC was off: the sheets are not matched against the owned compendia or made yet (match.mjs and build-change.mjs need a file only the PC has). Until that load step is done, the DM runs each person from the block the cast record cites."
  },
  {
@@ -18,7 +18,7 @@
    "the-inn-at-dusk"
   ],
   "fills": null,
-  "page": 11,
+  "page": 10,
   "instead": "The book's plan of the inn is a picture, so a ready inn stands for it: fourteen numbered rooms for the book's twenty, a back bedroom for the dormitory, a linen room for the landing cupboard. The wall, yard, stables, smithy, outhouse and landing stage are told in words."
  },
  {
@@ -39,7 +39,7 @@
    "the-guests-arrive"
   ],
   "fills": null,
-  "page": 22,
-  "instead": "The Gnome's species is from this book's own appendix (p. 87 on) and no owned bestiary has a Gnome sheet to build on. His record is based on the Core's Halfling with the book's numbers; his species and his appendix talent are set by hand in Foundry."
+  "page": 21,
+  "instead": "The Gnome's species is from this book's own appendix (p. 86 on) and no owned bestiary has a Gnome sheet to build on. His record is based on the Core's Halfling with the book's numbers; his species and his appendix talent are set by hand in Foundry."
  }
 ]

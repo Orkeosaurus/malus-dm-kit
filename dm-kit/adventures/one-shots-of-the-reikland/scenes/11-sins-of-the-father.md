@@ -29,7 +29,7 @@ mood: village
 ## What happens
 
 1. He speaks for his gods: enough blood for the whole herd, save one man's. Send out the beadle and the rest live (p. 21).
-2. The herd moves on to other prey; he stays with seven. While the torch burns they breathe: one life for many (p. 21). Villagers start to whisper that he should go (p. 21).
+2. The herd, the Kurr-Gra'ak, moves on to other prey; he stays with seven. While the torch burns they breathe: one life for many (p. 21). Villagers start to whisper that he should go (p. 21).
 3. The amulet (test below). Asked, the priest calls the beadle and takes him, the party and the militia to his office. Poker in hand, he tells him his son is outside and that he was lied to (p. 22).
 4. The beadle breaks: his only child was born with hooves, fur and horns. He could neither kill it nor fetch the priest to; he left it deep in the forest with a hammer amulet, hoping Sigmar would do what he could not (p. 22).
 5. The party's call. He is willing to die for the village. The priest is furious but puts the village first (p. 22).

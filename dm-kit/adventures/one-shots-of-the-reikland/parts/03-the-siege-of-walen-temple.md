@@ -23,7 +23,7 @@ None.
 - `klaus-bahlk`: the beadle. Grumbling, guilty, ready to die for what he did (pp. 19, 22-23).
 - `artur-tanner`, with wife and daughter: kind, pious, loved; their deaths would wound the village (p. 23).
 - `old-hob`: not old, only grumpy in a way people love (p. 23).
-- `krezok-soulflayer`: the shaman. Born in this village twenty years ago, left in the woods, raised by the herd, shamed with his birth by its old chief, whom he flayed with a roar and ate. Swore to kill his old family (p. 23).
+- `krezok-soulflayer`: the shaman. Born in this village twenty years ago, left in the woods, raised by the Kurr-Gra'ak herd, shamed with his birth by its old chief, whom he flayed with a roar and ate. Swore to kill his old family (p. 23).
 
 ## The scenes, in the book's order
 

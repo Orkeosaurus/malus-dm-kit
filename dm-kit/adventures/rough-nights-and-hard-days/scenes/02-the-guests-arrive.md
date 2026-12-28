@@ -34,12 +34,12 @@ mood: tavern
 
 ## What happens
 
-1. 9:10. Out of the rain come three scholars on the road. They take a double room (`room 11`), eat in the middle booth and keep apart (p. 12).
+1. 9:10. Out of the rain come three scholars on the road. They take a double room (`room 11`; the book says room 10), eat in the middle booth and keep apart (p. 12).
 2. 9:15. A Gnome takes a dormitory bed and sits down to cards with the Halfling. Non-Halflings will likely take him for one (p. 12).
-3. 9:20. A servant tells the champion to stop before he hurts himself; he looms and says no. 9:25: his mistress comes down and sends him to `room 4`; he goes, sulking. Supper is sent up (p. 12).
-4. 9:30. A small boat: a well-dressed couple and two boatmen. `room 10` is taken under a plain name; they go straight up without supper. The boatmen drink at the tables and call them newlyweds (test below) (p. 12).
+3. 9:20. A servant tells the champion to stop before he hurts himself; he looms and says no (heard at his table or the next; Lip Reading in sight). 9:25: his mistress comes down and sends him to `room 4`; he goes, sulking. Supper is sent up (p. 12).
+4. 9:30. A small boat: a well-dressed couple and two boatmen. `room 10` is taken under a plain name; they go straight up without supper. The boatmen drink at the tables and call them newlyweds from Grissenwald (test below) (p. 12).
 5. 9:35. Three in ornate black robes of Morr arrive by cart with a coffin and ask to keep the body in their room. Coin changes hands; they get `room 9`. The "priest" warns of prayers from midnight to dawn (p. 12).
-6. 9:50. A hard-looking woman rides in and takes a single (`room 12`). Friendly; says only that she carries a town council's message. A man who makes her a crude offer is flattened, with no weapon drawn; so is a PC who insults her. A fight with weapons, or over 2 Rounds, is stopped by landlord, staff and patrons (pp. 12-13).
+6. 9:50. A hard-looking woman rides in and takes a single (`room 12`; the book's room 18). Friendly; says only that she carries a private message from Kemperbad's council to Nuln. A man who makes her a crude offer is flattened, with no weapon drawn; so is a PC who insults her. A fight with weapons, or over 2 Rounds, is stopped by landlord, staff and patrons (pp. 12-13).
 
 
 ## Tests the book names
@@ -48,7 +48,7 @@ mood: tavern
 
 ## What can be found
 
-- `boatmen-know`, `gnome-not-halfling`.
+- `boatmen-know`, `rider-claims`.
 
 ## Handouts
 

@@ -32,6 +32,8 @@ None.
 6. Asked anything, she answers gladly and every answer comes back to the Beast (p. 6).
 7. Soon after: `02-foundering.md`.
 
+Asked about the building, the employer may name his foreman; nobody has heard of him (p. 4).
+
 ## Tests the book names
 
 - Lore (Ubersreik), Easy (+40), or Lore (the Empire), Challenging (+0), or getting the people aboard talking: the background on the three partners and the trouble in Ubersreik (p. 4, lines 140-160).

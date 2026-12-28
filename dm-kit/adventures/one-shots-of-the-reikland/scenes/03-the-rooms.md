@@ -31,7 +31,7 @@ Each room acts on whoever enters, by the tests below. Garden: the ravens attack.
 - Storeroom: Endurance to stay: Average (+20), then Challenging (+0), then Hard (-20) (p. 7).
 - Parlour: the ceiling is water seen from below, hulls passing. Cool, Average (+20), on first sight: fail, drowning until they leave, then Fatigued. One who dies so floats up and away: Terror 1 (p. 7).
 - Bedroom: Toughness, Challenging (+0), or Nausea (Core p. 189) and a chance of Galloping Trots (Core p. 187) (p. 7).
-- Kitchen: a dreadful choir. The same Lore test, or a raven wound: a battle song of a far-seeing chief who fought Sigmar and then beside him. In spoons and ladles the room is full of dead warriors: Cool as against Terror 2 (p. 8).
+- Kitchen: a dreadful choir. Lore (History, Theology or Reikland), Difficult (-10), or a raven wound: a battle song of a far-seeing chief who fought Sigmar and then beside him. In spoons and ladles the room is full of dead warriors: Cool as against Terror 2 (p. 8).
 
 ## What can be found
 

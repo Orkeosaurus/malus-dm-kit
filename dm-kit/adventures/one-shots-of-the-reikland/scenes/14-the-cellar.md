@@ -9,7 +9,7 @@ mood: cellar or dungeon
 ## What is here
 
 - `down in the cellar`: dark, cool, reeking. Shelves the length of the room; every cheese labelled, numbered and sorted, some with notes naming the customer they are kept for. A small desk of shipping papers by the way in (p. 27).
-- `the cellar passage`: the far end, under a dirty street grating. A shrine: two paintings, a small wooden altar, a life-sized bust of the late wife cut from rock-hard cheese, and more of his verse (p. 28).
+- `the cellar passage`: the far end, under a dirty street grating. A shrine: two paintings, a small wooden altar, a life-sized bust of the late wife, Klara, cut from rock-hard cheese, and more of his verse (p. 28).
 - Behind the altar: a hole a grown Human can crawl through, into the sewers (p. 28).
 
 ## Who is here at the start

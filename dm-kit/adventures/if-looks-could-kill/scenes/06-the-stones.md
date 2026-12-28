@@ -26,7 +26,7 @@ None.
 1. The foreman's offer, in his own name so it will be paid: dig the stones out and tip them over, a shilling each per stone, seven stones. The order is the partner's, he says. No haggling; refused, he hires villagers (p. 14).
 2. Digging at the centre stone bares carvings the chisel missed: one-eyed, barrel-bodied brutes in rough towers round a lake, one of them a huge braided female; raids on round huts, heads held over the water under a horned shape; an eight-legged lizard four times their size whose eyes strike people down; her burial by the lake under this pillar (p. 15).
 3. Reading the carvings: three tests, each with its handout (below). The book says a fail gives misleading information (p. 15).
-4. The outer ring down: nothing. The centre stone down: its power drains away, felt by anyone who sensed it; the camp's unease lifts, the mist thins, the bad dreams end for everyone near Grausee (pp. 16-17). Digging these up does only good, the book stresses (p. 14).
+4. The outer ring down: nothing. The centre stone down: its power drains away, felt by anyone who sensed it; the camp's unease lifts, the mist thins (more with all seven down), the bad dreams end for everyone near Grausee (pp. 16-17). Digging does only good (p. 14).
 5. The grave under the centre stone: one test to find it, then the table (below) (p. 16).
 6. Stones only: done by noon. The grave too: mid-afternoon or later. Asked for pay, the foreman says this evening with the day's wages (p. 16).
 

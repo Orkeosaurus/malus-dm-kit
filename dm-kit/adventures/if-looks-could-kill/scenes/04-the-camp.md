@@ -40,7 +40,7 @@ mood: campfire
 3. The foreman leads the party and the chest to the great wagon, answering in single words. Told the work is poor, he barely holds his temper: with Dwarf hands and money it would be sound (p. 12).
 4. The scarred man leaves the wagon before they reach it (test below) (p. 12).
 5. The partner opens, red-eyed and hissing with tiredness. Told of the salvage she rages at her partner's waste, has the chest put on her floor, and will pay nothing until she sees progress (p. 12).
-6. Argued with, she pays to be rid of them (test below). Then she softens, asks pardon, and offers to double her partner's promise in the morning (p. 12).
+6. Argued with, she pays to be rid of them (test below). Paid or not, she then softens, asks pardon, and offers to double her partner's promise in the morning (p. 12).
 7. Night. Beds: 1 shilling a head with the crew, free if they saved the old woman or the barge master likes them; or a lean-to (test below). Several tries, or no shelter: Fatigued at dawn (p. 13).
 8. Bad dreams for all (test below) (p. 13).
 

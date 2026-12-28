@@ -1,8 +1,10 @@
-# Part 1: A Rough Night at the Three Feathers (pp. 8-23)
+# Part 1: A Rough Night at the Three Feathers (pp. 7-22)
+
+Page numbers are the book's printed ones.
 
 ## As it opens
 
-At sunset, after a long day's travel, the party reaches a riverside inn that is unusually busy: a great coach outside, liveried guards, servants with trunks (p. 8). It is 9 p.m. Once the doors are locked the inn is a closed world (p. 8).
+At sunset, after a long day's travel, the party reaches a riverside inn that is unusually busy: a great coach outside, liveried guards, servants with trunks (p. 8). It is 9 p.m. Once the doors are locked the inn is a closed world (p. 7).
 
 ## If the party does nothing
 
@@ -16,7 +18,7 @@ Everything on the seven clocks happens at its printed time (pp. 10-16):
 
 ## Who matters and what they do
 
-- `maria-ulrike-von-liebwitz`: the gravin. Calm, sure, in her 30s. Judges the party quickly and uses them (pp. 15-16).
+- `maria-ulrike-von-liebwitz`: the gravin of Ambosstein, on her way to trial at Kemperbad, accused by Baron Eberhardt von Dammenblatz over his father Otto's death. Calm, sure, in her 30s. Judges the party quickly and uses them (pp. 15-16).
 - `bruno-franke`: her champion. Huge, cheerful, cannot resist a challenge. Dead by 12:20 (pp. 10, 14, 17).
 - `gustaf-rechtshandler`: her lawyer. Pompous. Kills his blackmailer, hides the body, tries to hire the party, dies at 11:50 (pp. 13-14, 17).
 - `eliza`: a new maid in the household; the rival's assassin (p. 18).
@@ -37,7 +39,7 @@ Everything on the seven clocks happens at its printed time (pp. 10-16):
 3. 10:00 to 10:40, the taproom: `scenes/03-last-orders.md`
 4. 10:45 to 11:15, upstairs: `scenes/04-bodies-upstairs.md`
 5. 11:30 to 11:50, the brawl: `scenes/05-the-door-comes-down.md`
-6. Midnight to 12:50, the killing and the ruling: `scenes/06-murder.md`
+6. Midnight to 12:20, the killing and the ruling: `scenes/06-murder.md`
 7. 1:20 to 2:00, the trap: `scenes/07-the-bait.md`
 8. 4:30, morning: `scenes/08-dawn.md`
 

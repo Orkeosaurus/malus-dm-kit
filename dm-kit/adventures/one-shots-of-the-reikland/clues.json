@@ -60,17 +60,21 @@
     },
     {
      "id": "wall-writing",
-     "where": "the house walls",
-     "shows": "the house itself is changing",
-     "page": 6,
+     "where": "the hallway walls and mirrors",
+     "shows": "threats written in Classical",
+     "page": 8,
      "lines": [
-      230,
-      240
+      326,
+      332
      ],
      "routes": [
       {
-       "by": "Perception, Challenging (+0)",
-       "gives": "the change"
+       "by": "read Classical",
+       "gives": "the threats"
+      },
+      {
+       "by": "ask the keeper, or have a raven wound",
+       "gives": "the same"
       }
      ]
     },
@@ -85,7 +89,7 @@
      ],
      "routes": [
       {
-       "by": "listen in the garden",
+       "by": "lose at least 1 Wound to the ravens, then listen",
        "gives": "part of the story"
       }
      ]
@@ -101,7 +105,7 @@
      ],
      "routes": [
       {
-       "by": "the same Lore test, or a raven wound",
+       "by": "Lore (History, Theology or Reikland), Difficult (-10), or a raven wound",
        "gives": "the song's meaning"
       }
      ]
@@ -115,18 +119,34 @@
    "why": "the book forces the meeting if the party does not dig (p. 8)",
    "clues": [
     {
+     "id": "moans-stop",
+     "where": "the house, some time after the door is barred",
+     "shows": "the dead outside fall silent and ravens start up",
+     "page": 6,
+     "lines": [
+      247,
+      252
+     ],
+     "routes": [
+      {
+       "by": "Perception, Challenging (+0)",
+       "gives": "the change"
+      }
+     ]
+    },
+    {
      "id": "garden-vision",
      "where": "the garden",
-     "shows": "a vision of the burial",
-     "page": 7,
+     "shows": "a vision of a man of the old tribe killing a rival against the house wall and crying the chief's name",
+     "page": 8,
      "lines": [
-      283,
-      300
+      336,
+      345
      ],
      "routes": [
       {
        "by": "be in the garden when it comes",
-       "gives": "where the burial was"
+       "gives": "the chief's name"
       }
      ]
     },
@@ -170,14 +190,14 @@
   },
   {
    "id": "three-cultists",
-   "what": "Three of the guests are cultists, and they are the ones the hunter wants",
+   "what": "Three of the guests really are cultists; handing them over could save the rest",
    "must": false,
    "why": "the book lets the night end badly without it (p. 15)",
    "clues": [
     {
      "id": "dawn-deadline",
      "where": "the inn's front door",
-     "shows": "the hunter wants the cultists handed over by dawn, or all burn",
+     "shows": "the hunter wants everyone inside to give themselves up to his judgement by dawn, or all burn; he knows of no cultists",
      "page": 11,
      "lines": [
       482,
@@ -205,7 +225,7 @@
        "gives": "the tattoos"
       },
       {
-       "by": "Lore (Magick or Religion) or Secret Signs (Forbidden Cults), Hard",
+       "by": "Lore (Magick or Religion) or Secret Signs (Forbidden Cults); the book says Hard and prints -10",
        "gives": "what they mean"
       }
      ]
@@ -221,7 +241,7 @@
      ],
      "routes": [
       {
-       "by": "Animal Care, Hard (-20), then Perception, Difficult (-10)",
+       "by": "Perception, Difficult (-10), by anyone working with the horses",
        "gives": "the tongue"
       },
       {

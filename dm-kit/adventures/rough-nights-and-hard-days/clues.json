@@ -53,8 +53,8 @@
        "gives": "it was his table"
       },
       {
-       "by": "identify the drug on the victim",
-       "gives": "a sleeping poison"
+       "by": "look up the poison the book names for it (Core p. 306)",
+       "gives": "what it does"
       }
      ]
     },
@@ -447,6 +447,22 @@
      ]
     },
     {
+     "id": "rider-claims",
+     "where": "the taproom",
+     "shows": "the rider says she carries a message from Kemperbad's council to Nuln",
+     "page": 12,
+     "lines": [
+      503,
+      508
+     ],
+     "routes": [
+      {
+       "by": "ask her business",
+       "gives": "her story, and no more"
+      }
+     ]
+    },
+    {
      "id": "rider-gone",
      "where": "the stables",
      "shows": "the rider and her horse left in the night",
@@ -459,22 +475,6 @@
       {
        "by": "look for her",
        "gives": "gone"
-      }
-     ]
-    },
-    {
-     "id": "gnome-not-halfling",
-     "where": "the card table",
-     "shows": "the small card player is no Halfling",
-     "page": 12,
-     "lines": [
-      490,
-      494
-     ],
-     "routes": [
-      {
-       "by": "be a Halfling, or look closely",
-       "gives": "a Gnome"
       }
      ]
     }

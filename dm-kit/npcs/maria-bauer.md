@@ -10,17 +10,17 @@ adventure: one-shots-of-the-reikland
 voice:
 actor: Cultist of the Pouncing Pegasus (One Shots of the Reikland)
 group:
-seen_as: Quiet traveller
+seen_as: Traveller
 seen_token: traveller
 token:
 ---
 ## At the table
 - Spelled and addressed as: Maria Bauer
-- Tell: keeps to herself (p. 14)
+- Tell: the book gives none
 - First line: none given in the book
 
 ## How they talk
-- Speech: few words
+- Speech: the book gives none
 
 ## Wants
 - The amulet, and escape (p. 15).

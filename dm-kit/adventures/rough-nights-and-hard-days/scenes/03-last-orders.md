@@ -39,7 +39,7 @@ mood: tavern
 2. The "husband" fetches a bottle. On his way back a servant of the household stops him; a low, heated exchange; he goes up angry, the servant to the dormitory. Lip Reading gives only that the servant threatens to tell someone something (p. 13).
 3. 10:10. The champion sneaks back, checks that none of his own people remain, orders ale to "keep coming" and joins the boatmen. The rider lays down ten shillings. He goes easy, nearly loses, then uses all he has; a long dead-even strain, and he wins. After that they drink and talk, and he takes no more challenges tonight (p. 13).
 4. A fresh tray comes. One mug, meant for him, is laced with Heartkill (Core p. 306). The book wants someone else to drink it: a bystander or a PC. When that person drops: test below (p. 13).
-5. 10:15. One of the robed "initiates" wants word from the landlord as soon as a boat ties up tonight (Lip Reading). When he has gone the rider asks the landlord about them and pays for the answer (Lip Reading), then returns to her table (p. 13).
+5. 10:15. One of the robed "initiates" wants word from the landlord as soon as a boat ties up tonight (Lip Reading). When he has gone the rider asks the landlord about them and pays for the answer (Lip Reading), then goes back to the champion's table (p. 13).
 6. 10:25. A servant fetches the champion again: his mistress found his bed empty. He goes up, sheepish (p. 13).
 7. 10:40. The lawyer comes down in nightshirt and silk gown for a brandy. As he walks in, one scholar rises and goes upstairs. He takes the glass to `room 3`; the remaining pair follow a little after (p. 13).
 

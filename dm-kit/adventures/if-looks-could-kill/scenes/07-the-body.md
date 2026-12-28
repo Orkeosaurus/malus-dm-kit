@@ -14,7 +14,7 @@ mood: campfire
 
 ## Who is here at the start
 
-- `reiko`, 1, at the workers' wagons; with the stones toppled the crew feed the party a peppery stew, light a big fire, sing and dance, and he asks the party to join (p. 17).
+- `reiko`, 1, at the workers' wagons; if the party dug up any stone the crew feed them a peppery stew; with the stones down they also light a big fire, sing and dance, and he asks the party to join (p. 17).
 - `thulgrim`, 1, comes at dusk: he needs the employer to open the chest for the pay and cannot find him (p. 17).
 - `johanna-stiegler`, 1, in the great wagon until the alarm (p. 17).
 - `vadoma`, 1, in her tent; alone in linking the lighter mood to the fallen stone, and says so only if visited (p. 17).
@@ -34,9 +34,9 @@ mood: campfire
 1. If the party goes to the tent: with the stones down and the mist drawn back the trail is plain; otherwise a test (below). If they do nothing, crewmen sent by the foreman find it and raise the alarm (p. 17).
 2. The body lies in the bulrushes in a blood-soaked white smock, the right arm gone, the shoulder a mass of sharp cuts, the face calm with closed eyes. Big three-toed prints all round. His key is still on its chain (p. 17).
 3. The crew gather in rising panic. The barge master says the curse is real and the swamp's Beast has come, as his grandmother warned; time to go. Some head for their wagons (p. 17).
-4. Both partners' people arrive. She sneers at the dead man; the foreman tells her to show respect. She holds up a purse: ten gold crowns for the monster's head. Then she reaches for the key to repay herself from the chest (pp. 17-18).
+4. The partner and the foreman arrive. She sneers at the dead man; the foreman tells her to show respect. She holds up a purse: ten gold crowns for the monster's head. Then she reaches for the key to repay herself from the chest (pp. 17-18).
 5. The foreman says he should hold the key for the dead man's family, with a hard look she ignores. She answers that she alone is in charge until that family sends someone (p. 18).
-6. The party can swing it either way. If they stay out, he gives way to her, muttering (p. 18). Where the key ends up matters in `10-back-at-camp.md`.
+6. The party can swing it either way. If they stay out, he gives way to her, muttering (p. 18).
 7. No worker will hunt the thing. Both urge the party to: it is what they were hired for. A small rowing boat takes them to the west bank (p. 18).
 
 ## Tests the book names

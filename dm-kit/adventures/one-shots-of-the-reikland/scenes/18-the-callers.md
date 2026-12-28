@@ -38,7 +38,7 @@ This can be short. The party may simply kill him, the more so if that was talked
 6. The party sides with him: the two will fight. Able men, but too few, so they will hear other offers. The price on him, from several agencies, comes to one gold crown, and he has that and more hidden round the farm: a deal can be struck. Either hunter attacks if he looks about to bolt, though he is worth more alive (pp. 34, 36).
 7. Saved, he thanks the party, swears to pay them back (lessons in a Charlatan's skills would do) and flees on a stolen, bad-tempered horse at the first chance. The family pays 20 shillings and a week of good farm food. What becomes of him is the DM's to decide (p. 34).
 
-The youngest child, 3, has the second sight and uses his true first name, which rattles him: he claps his hands and pretends it is a game (p. 35).
+The youngest child, 3, has the second sight and calls him Hans, his true name, which rattles him: he claps his hands and pretends it is a game (p. 35).
 
 ## Tests the book names
 
