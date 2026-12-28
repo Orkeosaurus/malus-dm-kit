@@ -324,7 +324,12 @@ invented. The misses are listed against the unit test's "lost by today's rules".
 PC, Build 2: the bridge restarted; `file_older` moves the seeded log's older sessions and a second run moves
 nothing; `[note chapter]` files a paragraph and copies the plan; Check Malus shows the row; the first prompt carries
 the active list and no alphabetical list; then `--layout kept`: nothing invented, at least 12 of 14 found, both
-counts under 60 KB. A miss is fixed and the quiz run again (`--quiz-only`).
+counts under 60 KB. A miss is fixed and the quiz run again (`--quiz-only`). All of it is one command,
+`test-memory.mjs --layout kept` (2026-12-27): the record is written with every session still in the log, the
+bridge's own code files it before the reading's prompt and the result must be the "kept" record to the letter; a
+second filing run moves nothing; the bridge's log line and `GET /reading` show the active list and the count; after
+the quiz the DM closes a chapter with its one note ("6b"), and Check Malus's row is read. It refuses at step 0 when
+the bridge does not answer `GET /reading` (not restarted).
 
 Each PC step waits for Dustin's yes and its turn. Build 2 is finished when its PC step has passed and the map's
 issue #3 and its tickets say what this brief settled.

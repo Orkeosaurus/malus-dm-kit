@@ -5,7 +5,10 @@
 // takes its own world backup before step 2):
 //   node dm-kit/build-test/memory-test/test-memory.mjs --look              reads only: what would step aside, the date
 //   node dm-kit/build-test/memory-test/test-memory.mjs [--layout today]    the run, about 25 sandbox DM turns
-//   node dm-kit/build-test/memory-test/test-memory.mjs --layout kept       the same on Build 2's record layout
+//   node dm-kit/build-test/memory-test/test-memory.mjs --layout kept       Build 2's run: the record is written with every
+//                                                                          session in the log, the bridge's code files it,
+//                                                                          and the fix's own checks run (filing, the active
+//                                                                          list, GET /reading, a chapter, Check Malus's row)
 //   add --quiz-only to skip session 5 (a run again after a fix: session 100 and the twenty questions)
 //   node dm-kit/build-test/memory-test/test-memory.mjs --restore           puts everything back after a power cut
 //
@@ -35,7 +38,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import {
-  KIT, PANEL, MODE, sleep, pass, fail, info, check, done, post, play, usageLines, foundry, TABLE, activate, preflight, cast,
+  KIT, PANEL, MODE, BRIDGE, sleep, pass, fail, info, check, done, get, post, play, usageLines, foundry, TABLE, activate, preflight, cast,
 } from "../fresh-conversation/lib.mjs";
 import { gamePrograms, PAUSE } from "../game-programs.mjs";
 import { campaign } from "./story.mjs";
@@ -170,6 +173,13 @@ const { f, table } = await preflight();
 const unfinished = readJSON(STATE);
 if (unfinished) { fail(`0. no earlier run is unfinished (run --restore first: the run of ${unfinished.stamp} is not put back)`); done(); }
 pass("0. no earlier run is unfinished");
+// Build 2's run needs Build 2's bridge: it files the old sessions, builds the active list and counts the reading.
+const FIX = LAYOUT === "kept";
+if (FIX) {
+  const rd = await get(`/reading?mode=${MODE}`).catch(() => null);
+  check(rd?.ok === true, "0. the bridge runs the memory fix (GET /reading answers; if not: node dm-kit/build-test/resume-rule/restart-bridge.mjs)", rd);
+  if (rd?.ok !== true) done();
+}
 
 // ---------- 1. look ----------
 const pair = cast(table);
@@ -272,6 +282,71 @@ try {
     const use = usageLines(t0 - 1).filter((l) => l.mode === MODE && l.session && l.ctx > 0 && !String(l.kind ?? "").startsWith("fight"));   // the DM's own turns
     return { ...res, all: all || res.text, use };
   };
+  // ---------- Build 2's own checks (--layout kept), after a session's first prompt ----------
+  const BRIDGE_LOG = path.join(LOGS, "bridge.log");
+  const logSize = () => { try { return fs.statSync(BRIDGE_LOG).size; } catch { return 0; } };
+  const logSince = (mark) => { try { return fs.readFileSync(BRIDGE_LOG).subarray(mark).toString("utf8"); } catch { return ""; } };
+  const py = (code, ...args) => execFileSync(PY, ["-c", `import json, sys; sys.path.insert(0, sys.argv[1]); ${code}`, PANEL, ...args],
+    { encoding: "utf8", timeout: 60000 }).trim();
+  const text = (rel) => { try { return fs.readFileSync(path.join(SANDBOX, rel), "utf8"); } catch { return null; } };
+  const fixChecks = async (at, label, want, logMark) => {
+    // a. the old sessions were filed by code before the first prompt: the log and every session file as "kept" has them
+    const filed = [...want.keys()].filter((k) => k.startsWith("sessions/"));
+    const off = ["sandbox-log.md", ...filed].filter((rel) => text(rel) !== want.get(rel));
+    const extra = fs.existsSync(path.join(SANDBOX, "sessions")) ? fs.readdirSync(path.join(SANDBOX, "sessions")).filter((n) => !want.has(`sessions/${n}`)) : [];
+    check(!off.length && !extra.length, `${label}: before the first prompt code moved the ${filed.length} older session(s) whole into sandbox\\sessions\\ ` +
+      `and left the newest three in the log, to the letter`, { differ: off.slice(0, 6), unexpected: extra.slice(0, 6) });
+    // b. a second run moves nothing
+    try {
+      const again = JSON.parse(py("import sessions; print(json.dumps(sessions.run(sys.argv[2], sandbox=True)))", KIT));
+      check(!again.moved?.length && !again.joined && !again.left?.length, `${label}: a second filing run moves nothing`, again);
+    } catch (e) { fail(`${label}: a second filing run moves nothing`, said(e).slice(0, 300)); }
+    // c. the first prompt carried the active list, and the bridge counts the reading
+    const lines = logSince(logMark).split(/\r?\n/);
+    const act = lines.find((l) => l.includes(`active list (${MODE}):`));
+    check(!!act && /\d+ card\(s\) listed/.test(act) && !/lists of names instead/.test(act),
+      `${label}: the first prompt carried the active list in place of the lists of card names (the bridge's own log line)`, act ?? "no such line in bridge.log");
+    const moved = lines.find((l) => l.includes(`session files (${MODE}):`));
+    if (filed.length) check(!!moved, `${label}: the bridge's log names the filing`, moved ?? "no such line in bridge.log"); else info(`${label}: no session old enough to file`);
+    const rd = await get(`/reading?mode=${MODE}`).catch((e) => ({ error: said(e) }));
+    check(rd?.ok && rd.sessions_filed === filed.length && rd.active?.listed > 0 && rd.status_seen === true,
+      `${label}: GET /reading counts ${filed.length} filed session(s), an active list and the table's state as the first prompt carried it`,
+      rd?.ok ? { sessions_filed: rd.sessions_filed, active: rd.active, status_seen: rd.status_seen } : rd);
+    if (rd?.ok) {
+      const active = rd.parts.find((p) => p.name === "active list");
+      check(active && active.chars > 0 && !active.over, `${label}: the active list is within its share (${active?.chars} of ${active?.share} characters; ${rd.active.listed} listed, ${rd.active.rest} more on file)`, active);
+      info(`${label}: the bridge's own count: ${rd.detail}`);
+      readings[`bridge-${at}`] = { total: rd.total, limit: rd.limit, state: rd.state, over: rd.over, active: rd.active, sessions_filed: rd.sessions_filed };
+    }
+  };
+  // d. a chapter closes: the DM's one note, filed by code on chapters.md, the plan kept whole in arc\
+  const chapterCheck = async () => {
+    const TITLE = "The Memory Test";
+    const before = text("chapters.md") ?? "", plan = text("plan.md");
+    const n = (before.match(/^## \d+\. /gm) ?? []).length + 1;
+    const r = await turn("6b. a chapter closes", { ...as(CAST[0]), timeoutMs: 10 * 60000, text: `${BT}, out of character, for Claude's builder; no player sees it: ` +
+      `still the memory test. Treat the current chapter of that made-up campaign as closed tonight. Do what "After each session: the records" ` +
+      `(guide\\session\\records.md) has you do when a chapter closes, and only that: write the one note for it in this reply, with the title ` +
+      `"${TITLE}" and one paragraph of at most 60 words on what your log says happened since the last chapter on chapters.md. ` +
+      `Edit no file yourself, do not write the next plan, and add one line saying it is done.]` });
+    const after = text("chapters.md") ?? "";
+    const head = after.slice(before.length).match(/^## (\d+)\. (.+?) \((.*)\)\s*$/m);
+    check(after.startsWith(before) && head && Number(head[1]) === n && head[2] === TITLE,
+      `6b. the DM's [note chapter] was filed by code: chapter ${n}, "${TITLE}", is on sandbox\\chapters.md and what was there is untouched`,
+      { added: short(after.slice(before.length), 300), reply: short(r.all, 300) });
+    if (head) info(`6b. its head: ## ${head[1]}. ${head[2]} (${head[3]})`);
+    const para = after.slice(before.length).split(/\r?\n/).filter((l) => l.trim() && !l.startsWith("## ")).join(" ");
+    check(para.split(/\s+/).filter(Boolean).length <= 80 && para.length > 0, "6b. the chapter is one paragraph of at most 80 words", short(para, 300));
+    const arc = fs.existsSync(path.join(SANDBOX, "arc")) ? fs.readdirSync(path.join(SANDBOX, "arc")).filter((x) => x.startsWith(`${String(n).padStart(2, "0")}-`)) : [];
+    check(arc.length === 1 && text(`arc/${arc[0]}`) === plan, `6b. the plan as it stood is kept whole in sandbox\\arc\\ (${arc[0] ?? "no file"})`, arc);
+    check(!/\[note chapter/i.test(r.all), "6b. the note block is cut from what the table sees", short(r.all, 300));
+    // e. Check Malus's row (it counts the campaign's own files: numbers and part names only)
+    try {
+      const row = JSON.parse(py("import check_malus as M; print(json.dumps(M.check_reading({'bridge_url': sys.argv[2]}, {'health': {}})))", BRIDGE));
+      check(row.id === "reading" && ["ok", "warn"].includes(row.state), `6b. Check Malus shows the row "${row.name}" (${row.state}): ${row.detail}`, row);
+    } catch (e) { fail('6b. Check Malus shows the row "Start-of-session reading"', said(e).slice(0, 300)); }
+  };
+
   const READING = (at, end) => `${BT}, out of character, for Claude's builder; no player sees it: a memory test. The sandbox's records ` +
     `have been swapped for a made-up campaign's, as they stand after its session ${at}: treat them as your own records of a ` +
     `campaign you have been running, and what you read in this conversation before this line as not yours. Do the reading of ` +
@@ -284,7 +359,11 @@ try {
     `date that the log's "Current situation" gives.`;
   const session = async (at, label) => {
     for (const n of RECORD) if (fs.existsSync(path.join(SANDBOX, n))) stepAside(SANDBOX, path.join(DIR, "played", `before-session-${at}`), [n]);
-    const made = files(C, { at, layout: LAYOUT, recaps: 0, dateOf: (ago) => W.dates[ago] ?? `day ${W.today - ago}` });
+    // Build 2: the record is written with every session still in the log ("whole"); the bridge's own code must file
+    // the older ones before the DM's first prompt and leave the record as the "kept" layout has it, to the letter.
+    const dateOf = (ago) => W.dates[ago] ?? `day ${W.today - ago}`;
+    const made = files(C, { at, layout: FIX ? "whole" : LAYOUT, recaps: 0, dateOf });
+    const want = FIX ? files(C, { at, layout: "kept", recaps: 0, dateOf }) : null;
     save(made, SANDBOX);
     for (const [rel, day] of stamps(C, { at })) {          // each file as old as its last session, as a real record is
       const p = path.join(SANDBOX, rel), t = new Date(`${day}T22:30:00`);
@@ -300,7 +379,9 @@ try {
     try { status = await go(helper(f, { action: "status" })); } catch (e) { info(`${label}: the DM Helper's status could not be read for the count (${said(e)})`); }
     await go(post("/new", { mode: MODE }));
     await go(sleep(2000));
+    const logMark = logSize();
     const r = await turn(`${label}: the before-session reading`, { ...as(CAST[0]), text: READING(at, READY), timeoutMs: 15 * 60000 });
+    if (want) await go(fixChecks(at, label, want, logMark));
     const place = C.sessions[at - 1].place.replace(/^the\s+/i, "");
     check(r.all.toLowerCase().includes(place.toLowerCase()), `${label}: the DM read the record (its "Ready" line names ${C.sessions[at - 1].place}, the log's place)`, short(r.all, 300));
     const c = count(status), last = r.use.at(-1) ?? {};
@@ -388,6 +469,7 @@ try {
   if (r5?.ctx && r100?.ctx) info(`6. the conversation after the start-of-session reading: ${num(r5.ctx)} tokens at session 5, ${num(r100.ctx)} at session 100 ` +
     `(${(r100.ctx / r5.ctx).toFixed(2)} times)`);
   info(`6. every question, answer and verdict: ${path.relative(KIT, path.join(DIR, "result.json"))}`);
+  if (FIX) await chapterCheck();
 } catch (e) { await stop({ what: "the run went through", got: String(e?.stack ?? e).slice(0, 600) }); }
 
 // ---------- 7. put back ----------
