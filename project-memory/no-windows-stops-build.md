@@ -20,6 +20,9 @@ Brief `project-files/briefs/no-windows-stops.md`. **LIVE, PASSED 12-26 1:05 AM E
 
 **ACTIVE HOURS (Dustin 12-25 11:12 PM ET, "i dont want to do that"): stay 8 AM to 5 PM; never ask or nag, no reminder anywhere.**
 
+**FAILED at its first real sign-in, 12-27 8:23 PM ET:** the task ran (result 0) but nothing opened and sign-in.log stayed empty.
+Issue #149, not placed.
+
 **Owed:** the start from nothing at one real sign-in to Windows (sign-in.log ends in PASS). Not shown: the PC really going to
 sleep; another program (unknown, administrator rights needed to see it) also held it awake during the test.
 
