@@ -94,6 +94,14 @@ OPPOSED_TOLD = re.compile(r"\[Opposed Test, Core p\. 153", re.I)   # code's own 
 END_WORD = re.compile(r"^(?:(?:ok(?:ay)?|right|alright|so|yes|yeah)[,.!]?\s+)?(?:done|i'?m done|i am done|pass|i pass|i'?ll pass|"
                       r"pass my turn|skip(?: my turn)?|end(?: of)?(?: my)? turn|my turn is (?:done|over)|that'?s (?:it|all|me|my turn)|"
                       r"nothing (?:else|more)|i(?:'ll)? wait|i hold)$", re.I)
+# or a sentence of a longer line that says so ("..., so she ends her turn"), unless it asks, denies it or puts it off:
+# hands-engine.js SAYS, PUTS_OFF and DENIES (2026-12-27), its letter classes written out for Python
+END_SAID = re.compile(r"(?<![^\W\d_])(?<!')(?:(?:[Ii]|[Ii]'?(?:ll|m)|[Hh]e|[Ss]he|[Tt]hey|and|then|"
+                      r"(?!(?:Nobody|Everyone|Who|When|Once|If|No)\b)[A-ZÀ-ÖØ-Þ](?:[^\W\d_]|['-])+)"
+                      r"(?: (?:then|just|now|will|am|is|are|so))*)\s+(?:end|ends|ending|pass|passes|passing|finish|finishes)\s+"
+                      r"(?:my|his|her|their|the)\s+turn\b(?!\s+(?:at|of|to|on|with|in)\b)")
+END_PUT_OFF = re.compile(r"\?|\b(?:before|until|till|unless|if|when|once)\b", re.I)
+END_DENIED = re.compile(r"\b(?:not|never|can|could|should|may|might|would|wait)\b|n't\b", re.I)
 
 # what a scenario's must_see names, and how the records show it
 MUST_SEE = {
@@ -408,16 +416,22 @@ def _acted(rec, login, t0, t1, moves_only=False):
 
 
 def ends_turn(text):
-    """A player's line that is only a turn-ending word (hands-engine.js endsTurn, #110 A1)."""
+    """A player's line that ends its PC's turn: only a turn-ending word, or a sentence that says so (hands-engine.js
+    endsTurn, #110 A1)."""
     t = re.sub(r"<[^>]*>|&nbsp;", " ", str(text or "")).strip()
     t = re.sub(r"^/ooc\s+", "", t, flags=re.I)
     t = re.sub(r"\s+", " ", re.sub(r"[.!\s]+$", "", re.sub(r"^[(\[{\s]+|[)\]}\s]+$", "", t))).strip()
-    return bool(t) and bool(END_WORD.match(t))
+    return bool(t) and (bool(END_WORD.match(t)) or any(_says_end(x) for x in re.split(r"(?<=[.!?])\s+", t)))
+
+
+def _says_end(sentence):
+    return not END_PUT_OFF.search(sentence) and any(
+        END_SAID.search(x) and not END_DENIED.search(x) for x in re.split(r"[,;]\s*", sentence))
 
 
 def _ended(rec, login, t0, t1):
-    """The PC's player ended its turn between t0 and t1 (#110 A1): a roll of its own, a line that is only a turn-ending
-    word, or End my turn. A move, talk or a question is no end."""
+    """The PC's player ended its turn between t0 and t1 (#110 A1): a roll of its own, a line that ends the turn
+    (ends_turn), or End my turn. A move, talk or a question is no end."""
     for a in rec.get("actions") or []:
         if a.get("login") != login or not isinstance(a.get("t"), (int, float)) or not (t0 <= a["t"] <= t1):
             continue
