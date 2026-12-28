@@ -298,7 +298,7 @@ async function run() {
     await fresh({ turn: "foe" });
     T = await targets();
     const since = (await state(MODE)).count, t0 = Date.now() - 300, m0 = ((await blows()).muted ?? []).length;
-    const atk = `> Attack: ${setup.foe.name} on ${setup.pc.token}`;
+    const atk = `> Attack: ${setup.foe.name} on ${setup.pc.token}, extra`;   // (one foe, so each past its one Action a Round is an extra one: #141)
     await ev(`MalusFight.ask("force", ${JSON.stringify([{ roll: missRoll(T.foeAttack), hitloc: 50 }, { roll: hitRoll(T.foeAttack), hitloc: 50 }, { roll: missRoll(T.foeAttack), hitloc: 50 }])})`, 15000);
     const st0 = await ev(`MalusFight.ask("runState")`, 15000);
     await ev(`MalusFight.ask("run", ${JSON.stringify({ mode: MODE, orders: [{ k: "attack", line: atk }, { k: "attack", line: atk }, { k: "attack", line: atk }, { k: "combat", line: "> Combat: next" }] })})`, 15000);
@@ -329,7 +329,7 @@ async function run() {
     await fresh({ turn: "foe" });
     T = await targets();
     const since = (await state(MODE)).count, m0 = ((await blows()).muted ?? []).length;
-    const atk = `> Attack: ${setup.foe.name} on ${setup.pc.token}`;
+    const atk = `> Attack: ${setup.foe.name} on ${setup.pc.token}, extra`;   // (one foe, so each past its one Action a Round is an extra one: #141)
     await ev(`MalusFight.ask("force", ${JSON.stringify([{ roll: missRoll(T.foeAttack), hitloc: 50 }, { roll: lowDouble(T.foeAttack), hitloc: 50 }, { roll: missRoll(T.foeAttack), hitloc: 50 }])})`, 15000);
     const st0 = await ev(`MalusFight.ask("runState")`, 15000);
     await ev(`MalusFight.ask("run", ${JSON.stringify({ mode: MODE, orders: [{ k: "attack", line: atk }, { k: "attack", line: atk }, { k: "attack", line: atk }, { k: "combat", line: "> Combat: next" }] })})`, 15000);
@@ -375,6 +375,16 @@ async function run() {
     check(a.hids.length === 1 && a.attackerOf === a.aid && a.on === setup.foe.name, "12. one attack opened, on the sheet roll's own card: the same die, no second roll", a);
     let res = await after(m0);
     check(!!res?.res?.blow && res.res.blow.attacker?.name && res.res.blow.defender?.name === setup.foe.name, "12. the engine settled it like any attack, with its facts", res?.res ?? null);
+    // none targeted and nobody Engaged yet, the Bandit the only foe in reach (#147)
+    await fresh({ turn: "pc" });
+    T = await targets();
+    await engage([]);
+    m0 = await mark();
+    await ev(`MalusFight.ask("force", ${JSON.stringify([{ roll: missRoll(T.foeDefence) }])})`, 15000);
+    const near = await sheetAttack(hitRoll(T.pcAttack));
+    check(near.r?.case === true && near.r.carried === setup.foe.name && near.r.by === "beside", "12b. a sheet roll at no target, nobody Engaged: kept as the attack on the only foe in reach", near);
+    res = await after(m0);
+    check(!!res?.res?.blow, "12b. the engine settled it like any attack", res?.res ?? null);
     // b. none targeted, the Bandit the only foe Engaged
     await fresh({ turn: "pc" });
     T = await targets();

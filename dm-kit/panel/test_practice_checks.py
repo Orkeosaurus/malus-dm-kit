@@ -512,6 +512,19 @@ class RuleZeroSlips(unittest.TestCase):
         for line in ("Done.", "ok, done", "I pass", "End my turn!", "nothing else", "<p>done</p>", "((pass))"):
             self.assertTrue(PC.ends_turn(line), line)
 
+    def test_a_longer_line_that_says_the_turn_ends_is_an_end(self):
+        """The lines of tools/test/hands.test.mjs: the night's check and the fight (hands-engine.js) must agree."""
+        for line in ("Marten has moved up beside the troll. He has no weapon yet, so he ends his turn and plans to draw next turn.",
+                     "I swing the timber, then I end my turn", "Ysolde passes her turn.", "I'll end my turn there",
+                     "I move behind the cart and end my turn", "He draws his knife and ends his turn.",
+                     "She can hardly stand, so she ends her turn."):
+            self.assertTrue(PC.ends_turn(line), line)
+        for line in ("Should I end my turn?", "I won't end my turn yet", "before I end my turn, what do I see",
+                     "if he moves I end my turn", "I end his life", "Marten turns the wheel", "when does the troll end his turn",
+                     "the troll ends his turn here, I guess", "Nobody ends their turn",
+                     "Ysolde passes her turn at the tiller to Marten.", "If he moves, I end my turn"):
+            self.assertFalse(PC.ends_turn(line), line)
+
     def test_held_and_refused_events_are_recorded(self):
         self.r["events"].append({"t": T0 + 700, "kind": "hands", "what": "held", "who": "Runner (Tutorial)", "cmd": "next",
                                  "user": "system", "gm": False})

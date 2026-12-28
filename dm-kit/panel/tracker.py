@@ -32,7 +32,12 @@ def now_on(state, now=None):
     return st.get("fight") if now - float(st.get("t") or 0) <= SECONDS else None
 
 
-def line(state, now=None):
+STOPPING = (" A player asked to stop. If the table stops here, leave the fight on the tracker: it keeps the round and the turns for "
+            "next time (no \"> Combat: end\").")
+
+
+def line(state, now=None, stopping=False):
+    """stopping: a player asked to stop since the DM's last prompt. (In the PC test the DM then ended the fight itself.)"""
     f = now_on(state, now)
     if not f:
         return ""
@@ -43,4 +48,4 @@ def line(state, now=None):
         whose += "; hidden: the table sees \"Someone unseen\", so never name it"
     then = f"; then {f['next']}{' (a player character)' if f['nextPC'] else ''}" if f.get("next") else ""
     only = "Name" if f.get("hidden") else "The table sees this: name"
-    return f"[Tracker now: round {f['round']}, {f['turn']}'s turn ({whose}){then}. {only} no other turn or round.]"
+    return f"[Tracker now: round {f['round']}, {f['turn']}'s turn ({whose}){then}. {only} no other turn or round.{STOPPING if stopping else ''}]"

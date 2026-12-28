@@ -143,6 +143,8 @@ if (!night) {
     const { backupWorld } = await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href);
     pass(`0. the world is backed up first (${backupWorld().path})`);
   } catch (e) { console.log(`FAIL 0. the world is backed up first\n     got: ${e.message}`); process.exit(1); }
+  // a conversation of its own: what the last test told the sandbox DM ("we stop here") would sit in the night
+  check((await post("new", { mode: "tutorial" }).catch((e) => ({ error: String(e) })))?.ok, "0. a fresh sandbox conversation (POST /new)");
   if (!DESK) {
     const held = await post("fight", { mode: "tutorial", set: "sonnet", seconds: Math.min(4 * 3600, LIMIT / 1000 + 1800) });
     check(held?.ok && held.held, "0. sandbox fights held with the DM for the night (the PC test's own switch)", held);

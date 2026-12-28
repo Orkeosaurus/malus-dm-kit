@@ -137,6 +137,9 @@ are the readings behind his "fix the issues", and the report told him the five i
 - **A walk that ends at the mover's Walk or Run was made**: it stops no run and asks for no fix turn; the DM hears where it ended
   (`fight-run.js`, `do_lines.py` SHORT_WALK). When that foe's attack comes next the run still stops, for it lacks the reach.
 
+- **A stopped fight stays on the tracker** for next time, with its round and turns: in the PC test the DM ended it. The prompt that
+  carries a player's word to stop says so, and `closing.md` (`tracker.py` STOPPING).
+
 ## Out of scope
 - The tracker moving on by itself, and "End my turn" for another player's PC.
 - The guide's missing line on the free attack at someone who leaves a melee (a rule, not one of the five).
@@ -159,7 +162,7 @@ Narrator module: `hand.js`, `hands.js`, `combat.js`, `fight.js`, `fight-table.js
    --nights`: every recorded practice night, against the bar of rule-zero-check.md.
 3. PC, in Foundry on the test sandbox: `rehearsal-fixes/test-fixes.mjs`. A reply that names the wrong turn gets its note at
    once and the DM corrects it, a right one none; a silent fight's nudge names the player it waits for; a hidden foe's turn
-   is never told; a foe whose Action is made attacks again and is refused; a player asks to stop and what is left of the reply is dropped (`--stop` runs that alone). That a silent table is looked at again needs somebody logged in who plays: step 4 shows it.
+   is never told; a foe whose Action is made attacks again and is refused; a player asks to stop and what is left of the reply is dropped (`--stop` runs that alone); a reply that says the XP is with Dustin gets its lines (`--xp`). `blows/test-blows.mjs --only run,stop,short,sheet`. That a silent table is looked at again needs somebody logged in who plays: step 4 shows it.
 4. PC: a second rehearsal (`campaign-rehearsal/rehearse.mjs --run`, about two hours, everything put back). Passed when the
    agreement is written before the first scene, no question was held, no turn drift stands longer than one reply, no
    silence is longer than the ten minutes after which code puts the DM's question again, and no cut of the Rule Zero check is wrong.

@@ -536,6 +536,9 @@ class TestSwitch(Base):
         self.assertTrue(self.dm.rule_zero_plant(f"{CLEAN} {SLIP}")["ok"])
         self.dm._one(self.dm.inbox.get_nowait())
         self.assertEqual((self.shown(), len(self.told()), self.dm.busy), ([CLEAN], 1, False))
+        self.dm.rule_zero_plant(f"{CLEAN}\n\n> Combat: next\n\n> Attack: Troll on Marten")   # its fight lines in order, as any reply's
+        self.dm._one(self.dm.inbox.get_nowait())
+        self.assertEqual([o["line"] for o in self.dm.state["history"][-1]["orders"]], ["> Combat: next", "> Attack: Troll on Marten"])
         campaign = bridge.DM("campaign")
         bridge.rule_zero_hold({"mode": "campaign", "set": "cut", "seconds": 60})
         self.assertFalse(campaign.rule_zero_plant(CLEAN)["ok"])
