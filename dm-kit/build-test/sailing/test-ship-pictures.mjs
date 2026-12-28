@@ -2,23 +2,29 @@
 // real test in Foundry, for the PC step. First their pictures lie on B: (ship-pictures.mjs --take ... --move, then --cut). Run it from the
 // clone's top folder with Foundry up, no player in the game and no music, the push deployed (tools/deploy.ps1: scene-maker.js) and every GM
 // window reloaded (reload-gm.mjs --if-stale):
-//   node dm-kit/build-test/sailing/test-ship-pictures.mjs            every ship cast on open water, one turned and dragged, one with a deck
+//   node dm-kit/build-test/sailing/test-ship-pictures.mjs            every ship cast on open water, one turned and dragged, and every deck
+//   node dm-kit/build-test/sailing/test-ship-pictures.mjs --only 4 --decks "airship|orc-.*"    those decks alone (all: about 6 minutes)
 //   node dm-kit/build-test/sailing/test-ship-pictures.mjs --keep     leaves the water and the ships as they end
 //   node dm-kit/build-test/sailing/test-ship-pictures.mjs --cleanup  bins the scenes (nothing deleted)
 //   then, as they stood before: test-sea-map.mjs, test-big-ship.mjs, ../vehicles/test-boats.mjs and the Sandbox check
 // It backs the world up first and works in the sandbox only. Prints PASS / FAIL / INFO lines; exits 1 on a FAIL. Its screenshots in the
-// temp folder (malus-ships-*.png) are for a person: is every ship whole, as long as she should be, and does her bow point the way it says?
+// temp folder (malus-ships-*.png, malus-deck-*.png) are for a person: is every ship whole, as long as she should be, and does her bow point
+// the way it says; does every wall and door of a deck lie on the one in the picture?
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { fail, info, check, inPage } from "../fight-engine/fight-lib.mjs";
 import { cdp, screenFor, SHOT_CSS, SHOT_CSS_LIST } from "../effects/fx-lib.mjs";
+import { lookAtDecks } from "./decks-lib.mjs";
 import { onTheWater } from "../vehicles/boat-lib.mjs";
 import { argv, at, begin, clearDigest, end, J, MODULE, quiet, S, V, waitFor } from "../vehicles/vehicle-lib.mjs";
 
 const BY = "the big ships' pictures test (#132)", KEY = "ships", DECK = "shipdeck", PLACE = "zz Ship pictures deck", COLS = 140, ROWS = 80;
 const { SHIPS } = await import(pathToFileURL(path.join(MODULE, "ship-token.js")).href);
+const { deckOf } = await import(pathToFileURL(path.join(MODULE, "sail-engine.js")).href);
+const ONLY = argv.includes("--only") ? String(argv[argv.indexOf("--only") + 1] ?? "").split(",").map(Number) : null;
+const DECKS = new RegExp(`^deck-(?:${argv.includes("--decks") ? argv[argv.indexOf("--decks") + 1] : ".*"})$`);
 const nameOf = (s) => `zz Test ${s.sheet}`, FACES = { n: "north", e: "east", s: "south", w: "west" };
 // the longest lies along the water, the others beside each other with a square between, row under row -> [{s, face, c, r, w, h}]
 const lying = [];
@@ -33,7 +39,7 @@ const lying = [];
 }
 
 const T = await begin({ by: BY, D: [2, ROWS - 2], H: [4, ROWS - 2], scenes: [{ key: KEY, name: "zz Ship pictures water", cols: COLS, rows: ROWS, more: { sceneMaker: { water: [[[0, 0], [COLS * S, 0], [COLS * S, (ROWS - 4) * S], [0, (ROWS - 4) * S]]] } } }] });
-const { onWater, step, failures, cast, openDeck, marker } = onTheWater({ T, KEY, DECK, PLACE, everyone: () => [T.D.token, T.H.token] });
+const { onWater, step, failures, cast, openDeck, marker } = onTheWater({ T, KEY, DECK, PLACE, only: ONLY, everyone: () => [T.D.token, T.H.token] });
 // how she lies by the map's own record, and how this window draws her
 const see = (name) => onWater(async ({ key, name }) => {
   const t = window.__vt.tok(window.__vt.scene(key), name), tex = t && await foundry.canvas.loadTexture(t.texture.src).catch(() => null), m = canvas.tokens.get(t?.id)?.mesh;
@@ -95,13 +101,15 @@ try {
   });
 
   await step(3, "on her own deck her marker is her badge, one square and upright", async () => {
-    const o = await openDeck(nameOf(hers.s), { map: "ship-galley" }), m = o && await marker(HAND);
+    const o = await openDeck(nameOf(hers.s), { map: deckOf(HAND) }), m = o && await marker(HAND);
     if (!m) { fail("3. her marker is on the deck", o); return; }
     const got = await inPage(({ key, id }) => { const t = window.__vt.scene(key).tokens.get(id); return { src: t.texture.src, turn: t._source.rotation, size: [t._source.width, t._source.height], scale: [t.texture.scaleX, t.texture.scaleY], ship: MalusShips.isShip(t) }; }, { key: DECK, id: m.id });
     check(!got.ship && got.src !== hers.s.pic.img && /wfrp4e/.test(got.src) && got.turn === 0 && J(got.size) === "[1,1]" && J(got.scale) === "[1,1]", "3. the Wolfship's marker at her helm wears the book's round badge", got);
   });
 
-  await step(4, "nothing of the ships' code failed in the table's window", async () => { const bad = await failures(/ship|boat/i); check(!bad.length, "4. nothing threw there", bad); });
+  await step(4, "every ship's own deck, the open one and the one below", async () => { await lookAtDecks({ n: 4, re: DECKS, openDeck, below: true }); });
+
+  await step(5, "nothing of the ships' code failed in the table's window", async () => { const bad = await failures(/ship|boat/i); check(!bad.length, "5. nothing threw there", bad); });
 } catch (e) {
   fail("the run stopped", String(e?.stack ?? e).slice(0, 900));
 } finally {

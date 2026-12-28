@@ -3,6 +3,8 @@ project-files/briefs/sailing.md, "A deck for every ship"). Each is one picture h
 above, the deck below it under that, nothing round them. This lays the two on open water and in the dark, a square of 2 yards 100 pixels wide, and turns
 what tools/marks/ship-decks.json says of the drawing into the marks and walls of a ready map.
 
+    python3 tools/marks/ship_decks.py look <folder of the drawings> <folder for the sheets> [<ship> ...]
+        each drawing in four pieces with its pixels ruled over it, to read the numbers off, and each plan's edges printed
     python3 tools/marks/ship_decks.py draw <folder of the drawings> <out folder> [<ship> ...]
         <ship>.png becomes <ship>.webp as the game shows it, and what was cut off is kept in ship-decks.json ("cut")
     python3 tools/marks/ship_decks.py write
@@ -54,12 +56,28 @@ class Lay:
         self.w = SQ * math.ceil((s["yards"] / 2 * SQ + 2 * EDGE) / SQ)
         self.dx = (self.w - s["yards"] / 2 * SQ) / 2
         self.sea = SQ * math.ceil(((top[3] - top[1]) * self.k + 2 * EDGE) / SQ)         # where the water ends and the dark begins
-        self.dy = (self.sea - (top[3] - top[1]) * self.k) / 2
+        self.dy = self.rows("top", top, 0, self.sea)
         self.h = self.sea
         if low:
             under = SQ * math.ceil(((low[3] - low[1]) * self.k + 2 * SQ) / SQ)
-            self.dl = self.sea + (under - (low[3] - low[1]) * self.k) / 2
+            self.dl = self.rows("low", low, self.sea, under)
             self.h += under
+
+    def rows(self, key, cut, y0, room):
+        """Where the plan's top edge goes, in the middle of its room and with the squares lying along her: her middle line on a line between
+        two squares when an even number of rows fits her beam, else through the middle of a row."""
+        d, y = self.s[key], y0 + (room - (cut[3] - cut[1]) * self.k) / 2
+        n = max(1, math.floor(2 * max(h for _, h in d["side"]) * self.k / SQ + 0.3))
+        off, mid = 0 if n % 2 == 0 else SQ / 2, (d["y"] - cut[1]) * self.k
+        return round((y + mid - off) / SQ) * SQ + off - mid
+
+    def door(self, a, b, y):
+        """A door across her, no narrower than a person's square: a row's middle lies in it, or nobody on squares could go through."""
+        ya, yb = self.at([0, a])[1], self.at([0, b])[1]
+        row = min((r * SQ + SQ / 2 for r in range(self.h // SQ)), key=lambda r: abs(r - (ya + yb) / 2))
+        top = self.low and y >= self.s["split"]
+        back = lambda v: (v - (self.dl if top else self.dy)) / self.k + (self.low if top else self.top)[1]
+        return back(min(ya, row - 0.35 * SQ)), back(max(yb, row + 0.35 * SQ))
 
     def at(self, p):
         x, y = p
@@ -117,7 +135,7 @@ def entry(ship, s):
             m["walls"].append({"line": ring + [ring[0]]})
         for x, doors in d.get("across", []):
             h, y = half(d["side"], x), d["y"] - half(d["side"], x)
-            for name, a, b in sorted(doors, key=lambda q: q[1]):
+            for name, a, b in sorted([[n, *lay.door(a, b, d["y"])] for n, a, b in doors], key=lambda q: q[1]):
                 if a > y:
                     m["walls"].append({"line": line([[x, y], [x, a]])})
                 m["walls"].append({"door": True, "name": name, "line": line([[x, a], [x, b]])})
@@ -140,6 +158,39 @@ def write():
     cat["maps"] = [e for e in cat["maps"] if not e["id"].startswith("deck-")] + [entry(k, s) for k, s in spec.items() if s.get("cut")]
     C.write(cat)
     print(f"{sum(e['id'].startswith('deck-') for e in cat['maps'])} decks in the catalogue")
+
+
+def look(raw, out, ships):
+    from PIL import Image, ImageDraw
+    import numpy as np
+    raw, out = Path(raw), Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    for ship in ships or sorted(p.stem for p in raw.glob("[!_]*.png")):
+        im = Image.open(raw / f"{ship}.png").convert("RGBA")
+        solid = np.asarray(im)[:, :, 3] >= 48
+        empty = np.flatnonzero(solid[im.height // 4:im.height * 3 // 4].sum(axis=1) == solid[im.height // 4:im.height * 3 // 4].sum(axis=1).min())
+        split = int(empty[len(empty) // 2]) + im.height // 4
+        print(f"{ship}: {im.width}x{im.height}, split {split}")
+        for name, y0, y1 in (("top", 0, split), ("low", split, im.height)):
+            ys, xs = np.nonzero(solid[y0:y1])
+            print(f"  {name}: x {xs.min()} to {xs.max()}, y {ys.min() + y0} to {ys.max() + y0}; edges", " ".join(
+                f"{x}:{q.min() + y0}-{q.max() + y0}" for x in range(int(xs.min()) + 4, int(xs.max()), max(20, im.width // 24)) if len(q := np.flatnonzero(solid[y0:y1, x]))))
+        page = Image.new("RGB", im.size, (40, 60, 80))
+        page.paste(im, (0, 0), im)
+        big = page.resize((im.width * 2, im.height * 2), Image.Resampling.LANCZOS)
+        g = ImageDraw.Draw(big, "RGBA")
+        for v in range(0, im.width, 50):
+            g.line([(2 * v, 0), (2 * v, big.height)], fill=(255, 255, 255, 110 if v % 100 == 0 else 45), width=2 if v % 100 == 0 else 1)
+        for v in range(0, im.height, 50):
+            g.line([(0, 2 * v), (big.width, 2 * v)], fill=(255, 255, 0, 110 if v % 100 == 0 else 45), width=2 if v % 100 == 0 else 1)
+        for v in range(0, im.width, 100):
+            for y in range(4, big.height, 400):
+                g.text((2 * v + 4, y), str(v), fill=(255, 255, 255, 255), font_size=26, stroke_width=3, stroke_fill=(0, 0, 0, 255))
+        for v in range(100, im.height, 100):
+            for x in range(4, big.width, 800):
+                g.text((x, 2 * v + 2), str(v), fill=(255, 255, 0, 255), font_size=26, stroke_width=3, stroke_fill=(0, 0, 0, 255))
+        for k, (x0, y0) in enumerate(((0, 0), (im.width, 0), (0, 2 * split), (im.width, 2 * split))):
+            big.crop((x0, y0, x0 + im.width, y0 + (2 * split if y0 == 0 else big.height - 2 * split))).save(out / f"{ship}-{'abcd'[k]}.jpg", quality=85)
 
 
 def draw(raw, out, ships):
@@ -212,6 +263,8 @@ def proof(pics, out, ships):
 def main(argv):
     if argv[:1] == ["write"] and len(argv) == 1:
         write()
+    elif argv[:1] == ["look"] and len(argv) >= 3:
+        look(argv[1], argv[2], argv[3:])
     elif argv[:1] == ["draw"] and len(argv) >= 3:
         draw(argv[1], argv[2], argv[3:])
     elif argv[:1] == ["proof"] and len(argv) >= 3:
