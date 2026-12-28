@@ -343,6 +343,31 @@ class Handing(unittest.TestCase):
         self.assertIn("Card: npcs\\n3.md", b2)
         self.assertNotIn(N.ALSO_LEAD, b2)
 
+    def test_the_sandbox_recall_names_the_sandbox_folder(self):
+        # bug hunt 12-28: the sandbox DM was pointed at npcs\ (the campaign's cards, which it must never touch)
+        f = Folder({f"n{i:02d}.md": card(f"Name{i:02d} X", [f"Name{i:02d}"]) for i in range(N.MAX_NAMES + 2)})
+        for i in range(N.MAX_NAMES + 2):
+            age(f, f"n{i:02d}", i)
+        b = N.Recall(f.dir, rel="sandbox\\npcs\\").block(["Name00 Name01 Name02 Name03"], first=True)
+        self.assertIn("| Card: sandbox\\npcs\\n00.md", b)
+        self.assertIn(N.ALSO_LEAD + "Name03 X (sandbox\\npcs\\n03.md)", b)
+        self.assertIn("[NPC cards on file (sandbox\\npcs\\). ", b)
+        self.assertIn("Grep sandbox\\npcs\\ by name or place", b)
+        self.assertEqual(b.replace("sandbox\\npcs\\", "npcs\\"),          # and nothing else differs from the campaign's
+                         N.Recall(f.dir).block(["Name00 Name01 Name02 Name03"], first=True))
+        many = Folder({f"m{i:02d}.md": card(f"Many{i:02d} X", [f"Many{i:02d}"]) for i in range(N.MAX_CARDS + N.MAX_ALSO + 2)})
+        b = N.Recall(many.dir, rel="sandbox\\npcs\\").block([" ".join(f"Many{i:02d}" for i in range(N.MAX_CARDS + N.MAX_ALSO + 2))])
+        self.assertIn("more: Grep sandbox\\npcs\\ by name", b)
+        self.assertNotIn(" npcs\\", b.replace("sandbox\\npcs\\", ""))
+
+    def test_the_bridge_gives_the_sandbox_its_own_folder_name(self):
+        import inspect
+        import bridge
+        self.assertEqual(bridge.NPC_REL["tutorial"], "sandbox\\npcs\\")
+        self.assertIn('NPCS_SANDBOX = N.Recall(SANDBOX_NPC_DIR, log=log, rel=NPC_REL["tutorial"])', inspect.getsource(bridge.main))
+        with open(os.path.join(os.path.dirname(os.path.abspath(bridge.__file__)), "bridge_fight.py"), encoding="utf-8") as f:
+            self.assertIn("N.Recall(base.folder, B.log, rel=B.NPC_REL[self.mode])", f.read())      # the fight desk's own recall
+
     def test_three_or_fewer_have_no_also_line(self):
         f = Folder({f"n{i}.md": card(f"Name{i} X", [f"Name{i}"]) for i in range(3)})
         self.assertNotIn(N.ALSO_LEAD, N.Recall(f.dir).block(["Name0 Name1 Name2"]))

@@ -897,7 +897,7 @@ def main():
     SCRIBE = S.Scribe(SCRIBE_DIR, call=scribe_model, log=log,   # the local model, or the table hand standing in
                       scenes=lambda mode, date: WC.read_scenes(WC.scene_file(scene_folder(mode), date)))
     NPCS = N.Recall(NPC_DIR, log=log)
-    NPCS_SANDBOX = N.Recall(SANDBOX_NPC_DIR, log=log)
+    NPCS_SANDBOX = N.Recall(SANDBOX_NPC_DIR, log=log, rel=NPC_REL["tutorial"])
     adventures_load_state()                       # which adventures are started, as the DM Helper last said
     nemeses_load_state()                          # the living nemeses' lines, as the DM Helper last said
     CLERK = R.Clerk(RULES_STORE, log=lambda m: _append(RULES_LOG, m), table_rules_src=TABLE_RULES, gaps=RULES_GAPS)
