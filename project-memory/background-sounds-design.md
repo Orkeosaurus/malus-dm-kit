@@ -8,8 +8,18 @@ metadata:
 Design thread "Add background sounds to the game" (2026-12-27 ET, Fable 5.2 high). Dustin, 9:53 PM ET: "lets add
 background sounds", "like nature, sounds of battle, etc", "i mean to the game itself" (the game, not the trailer).
 
-**STATE: round 1 (eight questions, each with a recommended answer) asked 12-27 about 10:05 PM ET; NOT yet answered.**
-A draft brief on the recommended answers is `project-files/briefs/background-sounds.md` (not READY until he answers).
+**STATE: round 1 (eight questions, each with a recommended answer) asked 12-27 about 10:05 PM ET. ONE answered:**
+**Q3, 11:20 PM ET, "Get the whfrp sounds anyway": the WFRP4e - Sounds pack is IN (his decision, don't re-ask).** The
+other seven are open. OPEN CARD (11:35 PM): who plays the pack's files, our own code (recommended; Tools stays out) or
+the pack's WFRP4e - Tools module in a sandbox trial. Draft brief `project-files/briefs/background-sounds.md`, not READY.
+
+**The pack, done in the cloud 12-27:** both zips downloaded and all code read. Pin and installer on main:
+`tools/wfrp-sounds/pin.json`, `install.mjs` (`check`, `files`, `remove`; unpacks 291 .ogg into
+`Data\modules\wfrp4e-sounds`, switches nothing on), test `tools/test/wfrp-sounds.test.mjs`. NOT yet on the PC: no power
+until about 12-30 ([[pc-unclean-restarts]]); then `node tools/wfrp-sounds/install.mjs files` in a PC step (asks him once).
+Why Tools is not recommended (13.1.2, read in full): the rolling window sends a sound for every roll to EVERY window (a
+hidden NPC's Stealth too), at the roll; it wraps useFortune/reroll/useDarkDeal, swaps five system scripts by id (for
+system 9.6.4), replaces ItemDialog and notifications, writes a user flag for every actor/item change. PSFX is dropped.
 
 **The eight questions and the recommended answers (his answer goes beside each when it comes):**
 1. What to add: three builds in order: nature and weather beds from real sound files with no music; sounds of a fight;

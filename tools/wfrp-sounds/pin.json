@@ -1,0 +1,18 @@
+{
+  "about": "The one release of the WFRP4e - Sounds pack Malus uses (background sounds, brief project-files/briefs/background-sounds.md; Dustin 2026-12-27: \"Get the whfrp sounds anyway\"): pinned, never updated by itself. A newer version goes in only through a new pin, after the same read. The pack is sound files; its module is never switched on (it needs WFRP4e - Tools, which stays out unless Dustin says otherwise).",
+  "id": "wfrp4e-sounds",
+  "version": "13.2.2",
+  "zip": "https://github.com/nPocToI4eJI/wfrp4e-sounds/releases/download/13.2.2/wfrp4e-sounds.zip",
+  "zipSha256": "ba35cf4b92684c0d0a454dc737b672dc08d4669b99ec2e385f450186630b4104",
+  "moduleJsonSha256": "0485b3af23f19263198d32af66d4f3a5cf828649d78101524ba8a79c299f44e8",
+  "soundsJsSha256": "78758cc1c97c01e9660a5e3eba0e4a4969c5a2c50b6fa75cb6a07d88241f8d71",
+  "files": 295,
+  "oggFiles": 291,
+  "compatibility": { "minimum": "13", "verified": "13.351" },
+  "system": { "minimum": "9", "verified": "9.6.4" },
+  "requires": "wfrp4e-tools 13.1.1 or later (only to switch the module on; not needed to play its files)",
+  "foundry": "14.370",
+  "license": "none stated for the module; its page says the sounds are from Freesound (CC0) and Pixabay (Pixabay License). The files stay on the PC, never in the repo.",
+  "readFrom": "all of the 13.2.2 zip read in a cloud thread 2026-12-27 (thread: Add background sounds to the game): 291 .ogg files (every one starts OggS) in sounds/<combat|hit|item|magic|opposed|prayer|skill|weapon>/ with a funny/ folder in each, two language files, module.json, and one script, sounds.js (1,641 bytes), which only offers a Gamemaster a dialog to point the Tools module's soundsPath setting at this folder. It runs only when the module is on, and the module is left off.",
+  "toolsRead": "WFRP4e - Tools 13.1.2 (zip sha256 4d5625447ca21e6282ec7d7ceebaf436a6e978a46818fc19d4fc88e037941971) read the same day, all 4,808 lines of tools.js: no network call outside its own folder. Not installed, because of what it does when on: the rolling window picks a sound for every weapon, trait, skill, cast, prayer and channel test, opposed result, applied damage, item equip, reload, coin change, new Critical Wound, fight start and round start and sends it to every window (a hidden NPC's Stealth test too); it wraps TestWFRP's useFortune, reroll and useDarkDeal; swaps five system effect scripts by id (written for system 9.6.4); replaces the system's ItemDialog and (by default) Foundry's notifications; writes a user flag and a socket message for every actor and item change (its changelog); adds a scene-controls tab, a Defensive status and a flag on every test message."
+}

@@ -1,8 +1,11 @@
 # Brief: background sounds (nature and weather beds, sounds of a fight, sounds at a spot on the map)
 
 Status: **DRAFT, not READY.** Round 1 (eight questions, each with a recommended answer) was put to Dustin on 2026-12-27,
-about 10:05 PM ET. He has not answered yet. Everything under "Decisions" is the RECOMMENDED answer, written down so the
-brief can be finished fast; none of it is his decision until his answer is noted beside it. Do not build from this draft.
+about 10:05 PM ET. He has answered one: on question 3, at 11:20 PM ET, "Get the whfrp sounds anyway". The other seven are
+open. Everything else under "Decisions" is the RECOMMENDED answer, written down so the brief can be finished fast; none
+of it is his decision until his answer is noted beside it. Do not build from this draft.
+Open card (2026-12-27, 11:35 PM ET): who plays the pack's sounds, our code (recommended) or the pack's own Tools module.
+The PC has no power until about 2026-12-30 (`project-memory/pc-unclean-restarts.md`): nothing here reaches the PC before then.
 Spec issue: none yet (filed when the brief is READY).
 Asked for by Dustin, 2026-12-27, 9:53 PM ET, in the project chat: "lets add background sounds", "like nature, sounds of
 battle, etc", "i mean to the game itself".
@@ -36,6 +39,32 @@ Generic: any map, any campaign, no campaign names.
 - WFRP4e has a `soundPath` setting (default `systems/wfrp4e/sounds/`). Whether that folder holds files on the PC has
   not been read.
 
+## The WFRP4e - Sounds pack (read in the cloud on 2026-12-27, both zips, all of the code)
+
+- **WFRP4e - Sounds 13.2.2** (nPocTo_4eJI): 291 `.ogg` files, 8 MB, and one 1.6 KB script that only offers to point a
+  Tools setting at the folder. Folders: `weapon` (swings by kind, bow, crossbow, gun, misfire, reload, throw, bite,
+  claw, breath), `hit` (flesh, leather, mail, plate, blunt, slash, pierce, bullet, soaked, Critical), `opposed` (parry
+  on metal, wood, unarmed, heavy; shield block; dodge; a melee miss), `magic` (a cast by lore, channelling, three
+  miscasts), `prayer`, `skill`, `item` (equip, coins), `combat` (fight start, round start). Each has a `funny` folder,
+  which is not used. Manifest: Foundry 13 or later (verified 13.351, no upper limit), system 9 or later (verified
+  9.6.4), requires `wfrp4e-tools`. Its page: sounds from Freesound (CC0) and Pixabay (Pixabay License).
+- **Pinned and ready:** `tools/wfrp-sounds/pin.json` (zip sha256, what was read) and `tools/wfrp-sounds/install.mjs`
+  (`check`, `files`, `remove`). `files` unpacks the pack into `Data\modules\wfrp4e-sounds` and switches nothing on.
+  Foundry serves the files from there whether the module is on or off.
+- **WFRP4e - Tools 13.1.2** is the module that plays them (4,808 lines, no network call outside its own folder). What
+  it does when on, and why the recommendation is to leave it out:
+  - The window that rolls picks a sound and sends it to **every** window: for every weapon, trait, skill, cast, prayer
+    and channel test, every opposed result, damage, an item equipped, a reload, coins changing, a new Critical Wound,
+    a fight's start and every round. A hidden NPC's failed Stealth test sounds at the whole table. The DM's rolls run in
+    the hidden login, so nearly all of these would come from there. It plays at the roll, not when a blow is settled.
+  - It wraps the system's `useFortune`, `reroll` and `useDarkDeal` (the kit's held hits, late spends and Fortune
+    refusals sit on the same calls), swaps five system effect scripts by id (written for system 9.6.4), replaces the
+    system's ItemDialog and, by default, Foundry's notifications.
+  - Its changelog writes a user flag and a socket message for every actor and item change, and the kit changes sheets
+    by code all night.
+  - It adds a scene-controls tab for every player (roll statistics, macros), a Defensive status, a hint in the roll
+    dialog and a flag on every test message.
+
 ## Decisions (RECOMMENDED; his answer goes beside each)
 
 1. **Three builds, in this order.** Build 1: nature and weather beds from real sound files with no music in them, and
@@ -43,11 +72,14 @@ Generic: any map, any campaign, no campaign names.
 2. **Sounds of battle.** Every blow gets a sound with the effect it already shows: a swing, steel on steel on a parry,
    the thud of a hit, a bowstring, a gunshot, a spell, a prayer, a miscast. This replaces his 11-23 "no sounds" answer.
    The din of a wider battle plays only when the DM says one rages around the party. *(his answer: )*
-3. **Where the sounds come from.** Foundry's own first: its built-in door sounds for doors. The free PSFX module
-   (JimHPerry, 0.20.0, verified on Foundry 14, in Sequencer's database, made to line up with JB2A's animations) for
-   blows and spells. Public-domain (CC0) files for nature, weather, travel and anything PSFX lacks. Nothing paid, nothing
-   from YouTube, nothing generated. Not the "WFRP4e - Sounds" pack (needs "WFRP4e - Tools", verified on Foundry 13.351
-   only, built for system 10.2.1; he holds 10.1.2). *(his answer: )*
+3. **Where the sounds come from.** Foundry's own first: its built-in door sounds for doors. **The "WFRP4e - Sounds"
+   pack for blows, spells and prayers: HIS DECISION** (2026-12-27, 11:20 PM ET: "Get the whfrp sounds anyway", after
+   being told it needs a second module, is verified on Foundry 13 only and is built for another WFRP4e than his 10.1.2).
+   Do not re-ask. Public-domain (CC0) files for nature, weather, travel and anything the pack lacks. Nothing paid,
+   nothing from YouTube, nothing generated. PSFX, recommended before his answer, is not needed now and is left out.
+   *(his answer on the rest: )*
+   - **Open, on his card:** who plays the pack's files. Recommended: our own code (Build 2 below) and the pack's
+     "WFRP4e - Tools" module stays out. The other option: both modules on for a sandbox trial.
 4. **The game picks.** From the kind of place, indoors or out, the hour, the weather, a lit fire, a cart on the road, a
    boat, the sea, an airship. The DM only overrides, with a line, and never announces it. *(his answer: )*
 5. **A sound a player could take for a clue plays only when the DM puts it in the story.** By itself the game plays only
@@ -119,19 +151,27 @@ Still to ask (round 2, with his round 1 answers): where the three builds go in t
 
 ### Build 2: sounds of a fight
 
-- **PSFX is installed and switched on in the PC step**, after its page is read again for Foundry 14. A script on the
-  hidden login does it (a module switch is code, not a world change file), after a world backup.
+- **The pack's files are put on the PC in the PC step:** `node tools/wfrp-sounds/install.mjs files`, then `check`.
+  No module is switched on and the world is not changed. (Written on the recommended answer to the open card. If he
+  picks the Tools trial instead, this build becomes that trial and this section is rewritten.)
 - **One sound plan per attack**, made where the picture's plan is made (`effects.js` `planFor`, data in
-  `effects-data.js`): the swing or the shot by weapon group and name words, then by the result: a hit (flesh, or armour
-  where the location is armoured), a parry (steel on steel, when the defender won with a weapon), a block with a
-  shield, a dodge or a plain miss (the swing only), a misfire. Spells get a cast sound by lore, prayers one soft sound,
-  a miscast an ugly one. Names from Sequencer's database, never file paths; a missing name is silence, never an error.
+  `effects-data.js`): the swing or the shot by weapon group and name words (`weapon/`), then by the result: a hit by
+  what it landed on (`hit/` flesh, leather, mail or plate at the location struck; soaked when no Wounds are lost; a
+  Critical), a parry (`opposed/parry_*` by the defender's weapon), a block with a shield, a dodge, a plain miss, a
+  misfire. Spells get the cast sound of their lore, prayers theirs, a miscast its own by size. The table from the
+  kit's facts to the pack's file names is data; a name the pack lacks is silence, never an error. Where a name has
+  numbered variants, one is picked by the sequence's seed, so every window plays the same file.
+- **Loudness.** The pack's files differ a lot in level (its own player evens them out as it plays). The PC step
+  measures each file once and writes the levels into the data, as `build-ambience.js` did for the beds.
+- **Not used from the pack:** the `funny` folders, `skill/` (a sound for a skill test would tell the table about a
+  roll it should not know of), `item/` and `combat/` (the kit changes sheets by code too often for an equip or coin
+  sound to mean anything). Any of these can be asked for later.
 - **Same moment, same people.** The sound is a `.sound()` piece of the same Sequencer sequence, so it plays when
   `settle()` is final, never at the roll, and only for the players who get the picture. Nothing sounds for a hidden
   token. A rerolled result plays its second sound with its second picture.
 - **Switches.** Client setting "Play fight sounds on my screen", on by default, beside the effects switches. The world
   switch "Effects on the map" off means no fight sounds either. Sounds play on the environment channel.
-- **Where PSFX has nothing** (a whip, a sling, a blackpowder misfire), a CC0 file fetched as in Build 1, or silence.
+- **Where the pack has nothing** (a sling, a net), a CC0 file fetched as in Build 1, or silence.
 - Routine blows told by code (#88) and fights by the fight desk get the same sounds: the plan hangs on the settled
   attack, not on who told it.
 
@@ -165,7 +205,8 @@ asked to pick sounds.
 
 - Music of any kind, the score's rules, character themes.
 - A voice for NPCs or monsters (growls, war cries), footsteps, sounds for skill tests.
-- Any paid pack, any generated audio, any other module than PSFX.
+- Any paid pack, any generated audio, PSFX, and switching on any module (the pack's files are played by our code;
+  WFRP4e - Tools stays out unless he picks its trial on the card).
 - Spot sounds on owned pre-made maps, travel maps, town maps and the GM screen.
 - Changing a player's volume for them.
 
@@ -175,7 +216,8 @@ asked to pick sounds.
   a "Sounds" macro, `dm-kit/guide/music/sounds.md` and `parts.json`; changes in `soundscape.js`, `do.js`,
   `soundscape-moods.json`, `scene-maker.js` (door sounds), `tools/deploy-map.json`, `foundry-macros/macros.json`,
   `foundry-assets/malus-ambient/CREDITS.md`, one line of `dm-kit/CLAUDE.md`; one world change file for old doors.
-- Build 2: `effects.js`, `effects-data.js`, their node tests; a module-switch script for PSFX.
+- Build 2: `effects.js`, `effects-data.js`, their node tests; `tools/wfrp-sounds/` (pin, installer, already on `main`
+  with `tools/test/wfrp-sounds.test.mjs`). On the PC: one new folder, `Data\modules\wfrp4e-sounds`. Nothing in the world.
 - Build 3: `scene-maker.js`, `scene-maker-themes.json`, map rebuild and the sandbox reset, `lights.js`, `beds-engine.js`.
 
 ## How to check it worked
@@ -191,8 +233,9 @@ the lint, the guide's size test.
 5. A made door has a door sound; the world change gave one to every old door and changed nothing else.
 6. Each file decodes in the hidden login. The Sandbox check is green.
 
-**Build 2's PC step:** forced dice, sounds off: a hit, a parry, a miss, a shot, a misfire, a spell, a prayer and a
-miscast each carry the planned sound name, every name is in Sequencer's database, a hidden attacker's blow carries none,
+**Build 2's PC step:** `install.mjs check` says the pack is there as pinned and Tools is not. Then, forced dice,
+sounds off: a hit, a parry, a miss, a shot, a misfire, a spell, a prayer and a miscast each carry the planned file,
+every planned file is on the disk and decodes in the hidden login, a hidden attacker's blow carries none,
 a player with the switch off is not in the sound's audience. `test-effects` and `test-fight` still pass.
 
 **Build 3's PC step:** a made camp, inn, smithy and riverbank each hold the planned AmbientSounds, flagged; a fire put
