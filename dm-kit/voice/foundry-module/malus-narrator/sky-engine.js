@@ -209,6 +209,22 @@ export function vehicleSize(name) {
   }
   return { ...SIZES.find((x) => x.key === "lrg"), yards: null, sheet: null, why: "most vehicles are Large targets (Enemy in Shadows Companion)" };
 }
+// ---------------------------------------------------------------- which craft take which rule on a journey (#148)
+// By the sheet's motive power and the book's name (Dwarfs, "Skycraft"; Dustin 2026-12-27: the medium airship's numbers serve
+// the small and the large one; a War Balloon keeps its own). names: as bookCraft; motive: the sheet's words; move: the
+// sheet's Move. -> null (no skycraft of the book) | {kind: "airship" | "balloon" | "gyro", sheet, wind: the wind table is
+// hers, fins: her Move on vanes and fins | null, steam: her Move under her engine, coal: "weight" (the Coal item on her
+// sheet) | "clock" (hours from when she takes it on), clock: those hours | null, parts: she takes Criticals part by part}
+const BOOK_MOVE = { "Gyrocopter": 20, "Gyrobomber": 15, "War Balloon": 4, "Airship (Small)": 6, "Airship (Medium)": 6, "Airship (Large)": 6 };
+export function journeyOf({ names, motive = "", move = 0 } = {}) {
+  const sheet = bookCraft(names)?.[2];
+  if (!(sheet in BOOK_MOVE)) return null;
+  const steam = Number(move) > 0 ? Number(move) : BOOK_MOVE[sheet], said = String(motive ?? "").trim();
+  if (GYRO.test(sheet)) return { kind: "gyro", sheet, wind: false, fins: null, steam, coal: "clock", clock: COAL_HOURS, parts: false };
+  const wind = said ? /\bwind\b/i.test(said) : true;   // the book's War Balloon and airships: "Steam Engine, Wind"
+  if (/balloon/i.test(sheet)) return { kind: "balloon", sheet, wind, fins: null, steam, coal: "clock", clock: BALLOON_HOURS, parts: false };
+  return { kind: "airship", sheet, wind, fins: 2, steam, coal: "weight", clock: null, parts: true };
+}
 const an = (w) => (/^[aeiou]/i.test(String(w)) ? "an" : "a");
 // a shot at a vehicle: the size the books give it -> {...vehicleSize, label}
 export function vehicleShot({ name } = {}) {
