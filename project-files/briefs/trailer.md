@@ -1,0 +1,64 @@
+# Brief: the Malus trailer
+
+Thread "Make a video trailer of the project", 2026-12-27. Dustin: "generate a video trailer of the project so far and
+ask me questions". This replaces the trailer plan he dropped on 2026-11-23.
+
+## The goal
+
+One video of 60 to 75 seconds that shows Sable and Riki what the game is: an AI Dungeon Master that runs real WFRP by
+the book. An mp4 Dustin sends them himself.
+
+## Decisions (Dustin, 2026-12-27, "recc" to all seven)
+
+1. For Sable and Riki first. Not for public sites: the music is a published game's score.
+2. Grim and straight-faced like an old Warhammer intro, one joke at the very end.
+3. The pitch is the Dungeon Master (never plays your character, open dice, full lethality, maps on the spot, a
+   voice, a memory), not a tour of what was built.
+4. The DM's narrator voice reads four or five lines, made on the PC with the free voice (edge-tts).
+5. Real footage from Foundry in the second cut, filmed in the test sandbox with no player in: a short fight, a map,
+   doors and lights.
+6. 60 to 75 seconds.
+7. Last card: "MALUS. Three seats. Real rules. Open dice." then "Session one: soon."
+
+Music (project chat, same evening): the Shadow of the Horned Rat intro theme, https://youtu.be/KT-GKRxNRk0.
+
+## How it is made
+
+- **The picture** is one web page, `project-files/trailer/trailer.html`: every shot is a CSS animation with an
+  absolute start time and `window.setTime(t)` steps the page. `film.mjs` (Playwright, in the cloud) films it frame by
+  frame; ffmpeg joins picture and sound. The pictures and fonts it uses stay in the project's shared files
+  (`/mnt/project-files/trailer/source/`), not in the repo.
+- **Footage** comes from the PC: `dm-kit/build-test/trailer/record.mjs` records the hidden Claude login's map while a
+  command runs. The commands are `tour.mjs` beside it (slow moves over the sandbox's fixed maps, changes nothing) and
+  the tests that already play a fight, the spells and the ships (`effects/test-effects.mjs`, `effects/test-magic.mjs`,
+  `sailing/test-sea-map.mjs`). Nothing new touches the world.
+- **The voice** is `dm-kit/build-test/trailer/voice.mjs`: the lines in `voice-lines.json`, each made with edge-tts
+  off the game (never `voice.py --say`, which plays at the table).
+- Footage, voice and music are written to `J:\warhammer fantasy roleplay\Malus trailer\` on the PC and brought to
+  the cloud thread with the folder tools. None of it goes in the repo (audio and video stay out).
+
+## Out of scope
+
+- Anything from the tutorial's story or the campaign rehearsal's story (both are kept from Dustin and the players).
+- Official book and module art. The cut shows his own woodcuts, maps the kit made, his ship pictures, the Book of
+  Grudges and Miri's wanted poster.
+- A public version. It would need other music and his word.
+- Any change to the game, the DM kit's rules or the world.
+
+## What it touches
+
+`project-files/trailer/`, `dm-kit/build-test/trailer/`, `tools/test/trailer-record.test.mjs`. No game file.
+
+## How to check it worked
+
+In the cloud: `node --test tools/test/trailer-record.test.mjs`, `node tools/lint/lint.mjs` on the new scripts.
+
+In the PC step (Foundry up, no player in, no music):
+1. `node dm-kit/build-test/trailer/record.mjs --name tour --size 1920x1080 -- node dm-kit/build-test/trailer/tour.mjs`
+   ends with `PASS recorded` lines and a file over 1 MB for each part. The tour leaves out the tutorial's maps.
+2. The same with `--name fight -- node dm-kit/build-test/effects/test-effects.mjs`, and with the magic and sea tests
+   when the fight's file plays.
+3. `node dm-kit/build-test/trailer/voice.mjs` ends with one `PASS` line per clip.
+4. The cloud thread opens each file with ffprobe, looks at stills, and cuts the second version.
+
+The trailer is done when Dustin says the cut is good.
