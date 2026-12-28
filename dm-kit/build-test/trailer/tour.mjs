@@ -2,6 +2,7 @@
 // sandbox's fixed maps in turn and moves slowly over it, for record.mjs to film:
 //   node dm-kit/build-test/trailer/record.mjs --name tour --size 1920x1080 -- node dm-kit/build-test/trailer/tour.mjs
 //   node dm-kit/build-test/trailer/tour.mjs --only hub,cave      those maps alone (their sandboxFixed keys)
+// No player character is filmed: their tokens are left undrawn in this window while it looks.
 // It only looks: a scene is viewed in this login alone (never activated), nothing is written to the world, and the
 // login goes back to the scene it was on. Left out: the Journey map (a travel map is a book's own picture) and the
 // guided tutorial's maps (its story is kept from the players, so not even their names are printed).
@@ -37,6 +38,15 @@ try {
       for (let i = 0; i < 80 && !(canvas.ready && canvas.scene?.id === id); i++) await sleep(250);
       if (!(canvas.ready && canvas.scene?.id === id)) return { error: "the map did not come up" };
       canvas.tokens.releaseAll();
+      // no player character is filmed (brief, decision 8): their tokens are left undrawn in this window alone, until
+      // the map is drawn again; nothing is written
+      let hid = 0;
+      for (const t of canvas.tokens.placeables) {
+        if (!(t.actor?.type === "character" || t.actor?.hasPlayerOwner)) continue;
+        t.renderable = false;
+        if (t.mesh) t.mesh.renderable = false;
+        hid++;
+      }
       const r = canvas.dimensions.sceneRect, W = window.innerWidth, H = window.innerHeight;
       const cx = r.x + r.width / 2, cy = r.y + r.height / 2;
       const whole = Math.min(W / r.width, H / r.height);
@@ -47,10 +57,10 @@ try {
       await canvas.animatePan({ x: r.x + r.width * 0.66, y: r.y + r.height * 0.6, scale: near, duration: 7000 });
       await canvas.animatePan({ x: cx, y: cy, scale: whole, duration: 4000 });
       await sleep(1000);
-      return { tokens: s.tokens.size, lights: s.lights.size, size: [Math.round(r.width), Math.round(r.height)] };
+      return { tokens: s.tokens.size, hid, lights: s.lights.size, size: [Math.round(r.width), Math.round(r.height)] };
     }, { id: m.id }, 120000).catch((e) => ({ error: e.message }));
     if (r.error) { fails++; console.log(`FAIL ${m.key} ("${m.name}"): ${r.error}`); }
-    else console.log(`PASS shown: ${m.key} ("${m.name}"), ${r.size[0]}x${r.size[1]}, ${r.tokens} tokens, ${r.lights} lights`);
+    else console.log(`PASS shown: ${m.key} ("${m.name}"), ${r.size[0]}x${r.size[1]}, ${r.tokens} tokens (${r.hid} player characters left undrawn), ${r.lights} lights`);
   }
 } finally {
   if (table.was) await run(async ({ id }) => { const s = game.scenes.get(id); if (s && canvas.scene?.id !== id) await s.view(); return true; }, { id: table.was }).catch((e) => console.log(`INFO could not go back to the scene it was on (${e.message})`));
