@@ -97,3 +97,38 @@ test("a journey by river boat goes to the boats' code: its Stages keep their num
     assert.equal(asked.at(-1)[2].river, undefined, "a cart goes by road as before");
   } finally { delete globalThis.MalusBoat; }
 });
+
+// a stand-in for MalusSky.journey (airship journeys #148), which is proved in air-foundry.test.mjs
+test("a journey by skycraft goes to the air's code: the plan, a Stage's flight, and calls on the way with no Stage card", async () => {
+  setup();
+  const say = (op) => async (by, o) => { asked.push([op, by, o]); return [`${op} in the air`]; };
+  globalThis.MalusSky = { journey: { takes: (by) => /^thunderer$/i.test(by), plan: async (by, o) => { asked.push(["plan", by, o]); return { air: true, line: "By Thunderer." }; }, stage: say("stage"), pace: say("pace"), run: say("run"), hazard: say("hazard") } };
+  try {
+    const plan = await travel({ stages: 2, days: 3, by: "Thunderer", miles: 80 });
+    assert.match(plan, /^Journey: 2 Stages\..*by air, so nobody's own Move counts: the miles and the hours decide the days\.\nBy Thunderer\./);
+    assert.match(plan, /travel \{stage: 1, of: 2, by: "Thunderer", hours: <under way>, power: "fins" \| "steam" \(an airship\), takeoff: true\}/);
+    assert.equal(asked.at(-1)[2].miles, 80);
+    assert.equal(await travel({ miles: 80, by: "Thunderer" }), "By Thunderer.");
+    const st = await travel({ stage: 1, of: 2, by: "Thunderer", hours: 6, power: "steam", feet: 800, takeoff: true, driver: "Miri", season: "Autumn", roll: 40 });
+    assert.match(st, /^Stage 1 of 2\. Weather[^]*stage in the air\n[^]*travel \{stage: 2, of: 2, by: "Thunderer", hours: <under way>, power: "fins" \| "steam" \(an airship\)\}/);
+    const o = asked.at(-1)[2];
+    assert.deepEqual([o.hours, o.power, o.feet, o.takeoff, o.driver, o.space, o.river], [6, "steam", 800, true, "Miri", "campaign", undefined]);
+    assert.equal(await travel({ by: "Thunderer", gale: "run", hours: 4 }), "stage in the air");
+    assert.deepEqual([asked.at(-1)[0], asked.at(-1)[2].gale, asked.at(-1)[2].hours], ["stage", "run", 4]);
+    assert.equal(await travel({ by: "Thunderer", coal: 90 }), "stage in the air");
+    assert.equal(asked.at(-1)[2].coal, 90);
+    assert.equal(await travel({ by: "Thunderer", land: true }), "stage in the air");
+    assert.match(await travel({ pace: "walk", hours: 3, by: "Thunderer" }), /pace in the air/);
+    assert.equal(typeof asked.at(-2)[2].off, "number", "the calendar's midnight goes with the call, for the watches");
+    await travel({ stage: 1, of: 2, by: "Cart", season: "Autumn", roll: 40 });
+    assert.equal(asked.at(-1)[2].hours, undefined, "a cart goes by road as before");
+    // a river boat that answers to words a skycraft's name only holds keeps them; her very name is the air's
+    const had = globalThis.MalusBoat;
+    globalThis.MalusSky.journey.takes = (by, space, exact) => (exact ? /^thunderer$/i.test(by) : /thunder/i.test(by));
+    globalThis.MalusBoat = { river: { takes: (by) => /^thunder$/i.test(by), plan: async () => ({ water: true, line: "By the boat Thunder." }) } };
+    try {
+      assert.equal(await travel({ miles: 10, by: "Thunder", river: "down" }), "By the boat Thunder.");
+      assert.equal(await travel({ miles: 10, by: "Thunderer" }), "By Thunderer.");
+    } finally { globalThis.MalusBoat = had; }
+  } finally { delete globalThis.MalusSky; }
+});
