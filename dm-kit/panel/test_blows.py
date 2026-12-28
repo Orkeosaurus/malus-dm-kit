@@ -241,6 +241,11 @@ class TestTheBridge(BridgeBase):
         e = [x for x in self.dm.state["history"] if x["role"] == "dm"][-1]
         self.assertNotIn("orders", e)
 
+    def test_fight_lines_never_delivered_are_not_the_next_replys(self):
+        self.dm.turn_orders = [{"k": "attack", "line": "> Attack: Bandit 1 on Miri"}]
+        self.dm._begin_turn("player", None)
+        self.assertIsNone(self.dm.turn_orders)
+
     def test_a_fight_with_no_lines_asks_for_some_once(self):
         self.dm.say("Combat started. Round 1.", kind="roll")
         self.queued()

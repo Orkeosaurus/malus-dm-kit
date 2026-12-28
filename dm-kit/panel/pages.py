@@ -47,6 +47,8 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
    - door_failed: do_lines.fail_line for a "> Do: door", "light", "hide" or "show" line that did not happen (Build 4).
    - surprise: someone is Surprised (issue #124): do_lines' fact for the DM's "> Do: condition <token>, Surprised" (do.js),
      a foe's turn sheet (npc-rules.js allowance), or the digest's line for the Condition set by another hand (watch.py).
+   - grudge: a Dwarf's Book of Grudges: grudges.js's line (one inked, settled or passed on, a culprit in sight) or the DM
+     Helper's status of what is open.
    - at_sea, sea_chase, big_ship: the voyage's line, a chase's, or a crewed ship's own (ship-lines.js), from sail.js
      (sailing #132), on the bridge's block or in the DM Helper's status.
    - magi_vote: fight-words.js's line for a foe's blow that waited for code's own MAGI vote (#113).
@@ -82,7 +84,7 @@ EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "w
           "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "vehicle", "wreck", "vehicle_blow",
           "boat", "boat_trouble",
           "world_card", "scene_seam",
-          "adventure_list", "adventure_scene", "door_failed", "surprise", "at_sea", "sea_chase", "big_ship", "magi_vote")
+          "adventure_list", "adventure_scene", "door_failed", "surprise", "grudge", "at_sea", "sea_chase", "big_ship", "magi_vote")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
           "It is the guide's own text: follow it for what has just happened.]")
@@ -202,6 +204,8 @@ TRIGGERS = {
                                r"|(?:^|[ \]-])\S[^\n]* goes down\.(?: In the water: [^\n]+\.)? What was in her | is in the water and (?:owes a Swim Test|cannot swim)"
                                r"| heels over and takes on water: | Ablaze in the [^\n]+\. Each Round's end she takes | A Critical on [^\n]+ on her sheet with its own words\."
                                r"|^A Critical on [^\n]+ on her sheet with its own words\.", re.M),
+    # grudges.js tell, and grudges-engine.js statusLine in the DM Helper's status
+    "grudge": re.compile(r"\[Book of Grudges, from the DM Helper: |^(?:- )?Book of Grudges \(yours alone\): ", re.M),
     # sail-lines.js statusLine and sail-boats.js chaseLine: a boat at sea, a chase there (sailing #132)
     "at_sea": re.compile(r"^At sea: ", re.M),
     "sea_chase": re.compile(r"^At sea, a chase: ", re.M),

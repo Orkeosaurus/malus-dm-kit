@@ -134,3 +134,20 @@ replies, no error, 63 s at the longest, $1.76; everything put back and compared.
 the first scene; XP, log and recap right. **Not passed:** no fight came, for the script gave the fight up after 11 quick replies
 (3 minutes; now 28 replies or 25 minutes, and a second ask); the gatekeeper held 4 answers to a "name this, tell me that"; 4 of 5
 Rule Zero cuts were wrong. All three fixed (rehearsal-fixes.md, parts 1 and 5); one more evening is owed.
+
+**The third evening** 2026-12-26, 10:39 to 11:10 PM ET (kit 5dc6ffa7), record `J:\Malus Backups\rehearsal-2026-12-26_223711`: played
+whole, with a fight of 18 minutes. 49 Sonnet replies, no error, 183 s the longest silence, $1.71; everything put back and compared.
+Session zero, XP, log and recap right. **Not passed:** both foes struck twice in round 2 (two Fate points of the three it cost were
+owed to it), and the gatekeeper held two of the seven lines it judged. One Rule Zero cut of 39 replies, doubtful: "moves", where no
+die or token gave the step. Also seen: private notes late and voice clips missing, a Gamemaster login counted as a player, the DM
+reading the spotlight tally out once. Fixed (rehearsal-fixes.md, parts 1, 3 and 6). The check `pc-hands-off` gave a false alarm (code
+placed the party on a new map). A Gamemaster login came in from the PC at 10:51 PM and saw part of it.
+
+**The fourth evening** 2026-12-27, 5:18 to 6:06 PM ET (kit 947f2cda), record `J:\Malus Backups\rehearsal-2026-12-27_171901`: **passed on
+the five first problems** (#139 to #143 closed). 77 Sonnet replies, no error, 181 s the longest silence, $2.43; 35 player lines and none
+held; no foe struck twice; one slip of the turn, put right in 18 s; 40 replies read by the Rule Zero check and none cut; 171 voice
+clips, none missing. Everything put back and compared (1,168 files). The script's own FAIL lines for the fight, the close and the
+records came from the fight not ending in its 22 minutes; `pc-hands-off` x2 was a false alarm. **New slips**, the worst first: a run of
+fight lines went on after the session was closed and killed a PC; the DM said the XP was with Dustin and had written no line, and
+wrote no recap; and five small ones. Fixed in rehearsal-fixes.md, part 7. Someone joined as Gamemaster by hand in the Foundry
+app's own window at 5:48 PM.

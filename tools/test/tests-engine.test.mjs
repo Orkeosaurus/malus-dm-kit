@@ -125,6 +125,7 @@ test("Fortune at a session's start: Fate plus Luck, the line, who joined late", 
   assert.equal(E.fortuneMax({ fate: 2, luck: 1, max: 4 }), 4, "the system's own maximum where it keeps one");
   assert.equal(E.fortuneMax({ fate: 2, luck: 1, max: 0 }), 3);
   assert.equal(E.fortuneLine([{ name: "Miri Starling", max: 3 }, { name: "Gundrik (Tutorial)", max: 2 }]), "Fortune reset by code: Miri 3, Gundrik 2.");
+  assert.equal(E.fortuneLine([{ name: "Gundrik", max: 1, owed: 1 }]), "Fortune reset by code: Gundrik 1 (1 less, for extra Grudges).", "the Book of Grudges");
   assert.equal(E.fortuneLine([]), null);
   assert.match(E.fortuneLine([{ name: "Lambert", max: 3 }], true), /joined after the session's start\): Lambert 3\./);
   const s = { id: "rc1", at: 1000, done: ["aM"] };

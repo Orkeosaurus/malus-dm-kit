@@ -29,6 +29,7 @@ export function playerWindow({ port, ready = "true", before = null }) {
   let child = null, dir = null, page = null;
   const me = { name: null };
   me.pv = (expr, ms = 30000) => evaluate(page, expr, ms);
+  me.page = () => page;                                  // for one DevTools call on it (a picture: ../effects/fx-lib.mjs cdp)
   me.run = (fn, arg = null, ms = 60000) => me.pv(`(${fn.toString()})(${JSON.stringify(arg)})`, ms);
   const pageAt = async (prefix) => {
     for (let i = 0; i < 60; i++) {

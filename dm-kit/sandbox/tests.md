@@ -495,6 +495,13 @@ Set up: DH `geo {op: "add", place: "Kettleford", links: [{to: "<hub's name>", da
 Set up: order XP; read `details.experience`, set the total and the log in one update (as in
 `guide/session/closing.md`). The player spends it on the sheet. Check: no reason box hangs; the advance shows.
 
+## grudges
+Set up: a dwarf copy. Its player types `/grudges` and writes; you never word an entry. On their yes that they meet the
+culprit: `> Do: grudge <copy>, <culprit>`. "End the night": `> Do: grudge tonight`. Check: you get one line for each Grudge
+inked or settled and none for a pencil note; the Cool Test is owed in their window; its result says Animosity, or Hatred
+for a Blood Grudge; settling strikes the entry out and `ambitions` lists it until its XP is given
+(guide/session/grudges.md). A reset gives the copy's old book back.
+
 ## scribe
 Set up: play a while. Check (the GM, on the PC): `panel\scribe\notes\<date>.md` has sandbox notes.
 Never mention the scribe to players.

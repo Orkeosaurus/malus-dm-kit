@@ -95,15 +95,18 @@ class GatePart:
             # what the DM asked since this player last wrote is still open, though its newest words went to somebody else
             since = [e["text"] for e in TH.public_entries(hist)
                      if e["role"] == "dm" and self.gate_spoke.get(key, 0) < float(e.get("t") or 0)][-G.STILL_OPEN:]
-            self.gate_spoke[key] = now
         mine = [G.first_name(asker["pc"]), asker["pc"], asker["name"]]
         others = [n for o in self._gate_users() if str(o.get("id") or "") != asker["id"]
                   for n in (G.first_name(o.get("pc")), G.first_name(o.get("name"))) if n and n not in mine]
         asked = any(G.asked_by_name(t, mine) for t in since)
+        straight = G.straight(line, asked)
+        if straight != G.TO_THE_DM:              # a word to the DM about something else leaves the question open: their
+            with self.lock:                      # answer came three seconds after one, and was held (#139)
+                self.gate_spoke[key] = now
         return {"gid": f"g{int(now * 1000)}-{n % 1000:03d}", "t": now, "kind": kind, "text": text, "line": line,
                 "door": G.door_of(kind, line), "asker": asker, "author": author, "gate": gm, "hist": hist,
                 "asked": any(G.asked_table(t, mine, others) for t in since), "others": others,
-                "extra": self._extra(view if kind == "player" else None), "straight": G.straight(line, asked)}
+                "extra": self._extra(view if kind == "player" else None), "straight": straight}
 
     def _gate_users(self):
         """The logins as the table GM's window told them: this mode's, else the other's."""

@@ -35,6 +35,29 @@ TAIL = ("Tell the table each award and its reason in one short reply, and write 
         "stand: do not argue them or propose them again.]")
 
 
+_XP = re.compile(r"\bXP\b|\bexperience points?\b", re.I)
+_HIS_OK = r"(?:Dustin|(?:his|the (?:GM|Gamemaster)(?:['’]s)?) (?:OK|okay|approval|sign[- ]off))\b"
+_WITH_HIM = re.compile(rf"\b(?:with|waits?|waiting|awaits?|awaiting|pending|gone to|went to|sent to|goes to)\b[^.!?;\n]{{0,40}}?\b{_HIS_OK}", re.I)
+_NOT_YET = re.compile(r"\b(?:will|going to|next|after|once|when|tomorrow|later|no|not|nothing|until)\b|['’]ll\b|n['’]t\b", re.I)
+_XP_LINE = re.compile(r"^\W*>\s*\W*Do\s*:\s*xp\b", re.I | re.M)
+UNWRITTEN = ("failed: you told the table that the XP is with Dustin, but you wrote no xp line, so nothing is on his card. Write the "
+             "lines now, one for each award, by guide/session/xp.md (read it first if you have not)")
+
+
+def says_waiting(text):
+    """Does this reply tell the table that the night's XP is with Dustin already, with no xp line of its own? (In a rehearsal it
+    said so and had written none: his card stayed empty.) A sentence that puts it off or denies it is no such claim, and a line
+    that failed goes back to the DM by its own road."""
+    text = str(text or "")
+    if _XP_LINE.search(text):
+        return False
+    for s in re.split(r"(?<=[.!?;])\s+|\n+", re.sub(r"[*_]", "", text)):
+        m = _WITH_HIM.search(s) if _XP.search(s) else None
+        if m and not _NOT_YET.search(s[:m.end()]):
+            return True
+    return False
+
+
 def gate(cfg, mode):
     """"ask" or "now" for this mode: do-config.json's "awards" (the campaign) or "sandbox_awards" (the sandbox)."""
     v = str((cfg or {}).get("sandbox_awards" if mode == "tutorial" else "awards") or "").lower()
@@ -163,6 +186,10 @@ class Book:
             os.replace(tmp, self.path)
         except OSError:
             pass
+
+    def none_since(self, hours):
+        """Nothing waits on his card, and no row came in these last hours (tonight's may be approved already)."""
+        return not self.is_open() and self.clock() - float(self.d["last_row_t"] or 0) > hours * 3600
 
     def is_open(self):
         return bool(self.d["rows"])

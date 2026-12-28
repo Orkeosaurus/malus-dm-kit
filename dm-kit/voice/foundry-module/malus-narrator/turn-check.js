@@ -13,14 +13,14 @@ const plain = (name) => String(name ?? "").replace(/\s*\(Tutorial\)\s*$/i, "").t
 const quote = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // ---------------------------------------------------------------- the tracker's facts
-// c: Foundry's combat (a fight, not the round counter) -> {key, round, turn, turns: [{name, pc, players, out, hidden}]}, or null
-// hidden: the players' tracker shows "Someone unseen" there
-export function factsOf(c, { isPC, playersAt }) {
+// c: Foundry's combat (a fight, not the round counter) -> {key, round, turn, turns: [{name, pc, players, out, hidden, acted}]}, or null
+// hidden: the players' tracker shows "Someone unseen" there; acted: a foe whose Action this Round is made
+export function factsOf(c, { isPC, playersAt, acted = () => false }) {
   if (!c?.started || !c.turns?.length) return null;
   const turns = [...c.turns].map((cb) => {
     const pc = !!cb.actor && !!isPC(cb.actor);
     return { name: cb.name, pc, players: pc ? playersAt(cb.actor).map((u) => u.name) : [], out: !!(cb.isDefeated ?? cb.defeated),
-      hidden: !!cb.hidden };
+      hidden: !!cb.hidden, acted: !pc && !!acted(cb.tokenId) };
   });
   const turn = Math.min(Math.max(Number(c.turn) || 0, 0), turns.length - 1);
   return { key: `${c.id}:${c.round}:${c.turn}`, round: c.round || 1, turn, turns };
@@ -34,7 +34,7 @@ export function report(f) {
     const t = f.turns[(f.turn + s) % n];
     if (!t.out && !t.hidden) next = t;
   }
-  return { round: f.round, turn: plain(now.name), pc: now.pc, hidden: !!now.hidden, next: next ? plain(next.name) : null, nextPC: !!next?.pc };
+  return { round: f.round, turn: plain(now.name), pc: now.pc, hidden: !!now.hidden, acted: !!now.acted, next: next ? plain(next.name) : null, nextPC: !!next?.pc };
 }
 
 // ---------------------------------------------------------------- the turn a reply gives

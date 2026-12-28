@@ -57,10 +57,12 @@ export function blowData({ attacker = {}, defender = {}, hit = false, part = "",
 // The lines of a run that were not played, word for word. orders: [{k, line}], i: the one that stopped it.
 export const unplayed = (orders, i) => (orders ?? []).slice(Number(i) + 1).map((o) => String(o.line ?? "").trim()).filter(Boolean);
 
-// What a line that stops a run adds for the holder: the lines dropped, to be written again.
-export function stopNote(orders, i) {
+// What a line that stops a run adds for the holder: the lines dropped, to be written again. halted: the table asked to stop
+// meanwhile, so they wait for its word.
+export function stopNote(orders, i, halted = false) {
   const left = unplayed(orders, i);
   if (!left.length) return "";
+  if (halted) return ` The table asked to stop, so these lines of yours were not played and are dropped (nothing of them happened; write them again only when play goes on): ${left.join(" | ")}`;
   return ` The run stopped here. These lines of it were not played and are dropped (write the rest again): ${left.join(" | ")}`;
 }
 
@@ -113,28 +115,34 @@ export function sheetCase(f) {
 }
 
 // Which foe it was at: the one the player targets, else the only foe Engaged with the PC. targeted, engaged:
-// [{id, name, foe}] (foe: on the other side from the PC). What the player targets wins even when it is not one foe:
-// their pointing is the fact, and the DM gets it. -> {pick, by: "target" | "engaged"} or {could: [names], why}
-export function sheetFoe({ targeted = [], engaged = [] } = {}) {
+// [{id, name, foe}] (foe: on the other side from the PC). beside: for a melee attack, the foes standing in its reach (nobody is
+// Engaged before the first blow: in a rehearsal three rolls at the one foe beside a PC went to nobody). What the player targets wins even when it is not one foe:
+// their pointing is the fact, and the DM gets it. -> {pick, by: "target" | "engaged" | "beside"} or {could: [names], why}
+export function sheetFoe({ targeted = [], engaged = [], beside = [] } = {}) {
   const t = (targeted ?? []).filter((x) => x?.id);
   if (t.length === 1 && t[0].foe) return { pick: t[0], by: "target" };
   if (t.length) return { could: t.map((x) => String(x.name ?? "")), why: "targets" };
   const e = (engaged ?? []).filter((x) => x?.id && x.foe);
   if (e.length === 1) return { pick: e[0], by: "engaged" };
-  return { could: e.map((x) => String(x.name ?? "")), why: e.length ? "many" : "none" };
+  if (e.length) return { could: e.map((x) => String(x.name ?? "")), why: "many" };
+  const b = (beside ?? []).filter((x) => x?.id && x.foe);
+  if (b.length === 1) return { pick: b[0], by: "beside" };
+  return { could: b.map((x) => String(x.name ?? "")), why: b.length ? "beside" : "none" };
 }
 
 const orList = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names[names.length - 1]}`);
 
-// The one fact added to the roll's line when code keeps nothing (why: many, none, targets, refused, failed). It says who
+// The one fact added to the roll's line when code keeps nothing (why: many, beside, none, targets, refused, failed; near: the
+// foes nearest to the PC, "Troll 6 yd"). It says who
 // could be meant and never what the PC does (Rule Zero). at, by: the foe code meant, and how it was found.
-export function sheetFact({ pc = "", why = "", could = [], at = "", by = "engaged", refusal = "", error = "" } = {}) {
+export function sheetFact({ pc = "", why = "", could = [], at = "", by = "engaged", refusal = "", error = "", near = [] } = {}) {
   const head = ` (From the sheet on ${pc}'s turn, at no target.`;
   const tail = " Code resolved nothing: read the roll as one you did not call.)";
-  const found = by === "target" ? `the foe ${pc}'s player targets` : `the only foe Engaged with ${pc}`;
+  const found = by === "target" ? `the foe ${pc}'s player targets` : by === "beside" ? `the only foe in ${pc}'s reach` : `the only foe Engaged with ${pc}`;
   if (why === "many") return `${head} Could be meant: ${orList(could)}, each Engaged with ${pc}.${tail}`;
+  if (why === "beside") return `${head} Could be meant: ${orList(could)}, each in ${pc}'s reach.${tail}`;
   if (why === "targets") return `${head} Could be meant: ${orList(could)}, whom ${pc}'s player targets now (code takes only one foe targeted).${tail}`;
   if (why === "refused") return `${head} At ${at}, ${found}, but ${String(refusal).trim()}${tail}`;
   if (why === "failed") return `${head} At ${at}, ${found}, but code could not set the attack up (${error}).${tail}`;
-  return `${head} Could be meant: no foe, as ${pc} is Engaged with none and targets none.${tail}`;
+  return `${head} Could be meant: no foe, as ${pc} is Engaged with none and targets none${near.length ? ` (nearest: ${near.join(", ")})` : ""}.${tail}`;
 }

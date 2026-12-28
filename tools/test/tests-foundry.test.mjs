@@ -91,6 +91,20 @@ test("a PC whose player is in: owed, opened in their window by socket, never rol
   assert.equal((await T.giveTest(miri, { target: 35 })).state, "refused");
 });
 
+test("a test whose reason is its player's and the DM's alone: the owed list has it, the card everyone sees has other words", async () => {
+  const gm = await world();
+  await gm.T.giveTest(gm.miri, { skill: "Cool", why: "a Grudge against Otto", title: "a name in the book", asker: "grudge" });
+  const [entry] = gm.T.owed();
+  assert.equal(entry.why, "a Grudge against Otto");
+  const { T } = await world({ me: "uS" });
+  game.user.isGM = false;
+  SETTINGS["malus-narrator.owedTests"] = [entry];
+  let title = null;
+  Hooks.on("wfrp4e:rollTest", (t) => { title = t.context.title; });
+  await T.openOwed(entry.id);
+  assert.equal(title, "Cool Test - a name in the book");
+});
+
 test("the player's window: closing leaves it owed; rolling it reports once; the table's window lands it", async () => {
   const { T, miri } = await world({ me: "uS" });
   game.user.isGM = false;

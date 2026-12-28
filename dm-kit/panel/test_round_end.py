@@ -51,6 +51,18 @@ class RoundEndLine(unittest.TestCase):
         self.assertEqual(B.DMS["campaign"].said, [("roll", LINE)], "a turn at once, as a fight line")
         self.assertEqual(B.DMS["campaign"].do_facts, [])
 
+    def test_a_private_line_reaches_the_DM_and_not_the_log(self):
+        said, log = [], B.log
+        B.log = said.append
+        try:
+            B.round_end_line({"mode": "campaign", "text": "[Book of Grudges: against Otto]", "private": True})
+            B.round_end_line({"mode": "campaign", "text": LINE})
+        finally:
+            B.log = log
+        self.assertEqual(B.DMS["campaign"].do_facts, ["[Book of Grudges: against Otto]", LINE])
+        self.assertNotIn("Otto", said[0])
+        self.assertIn("round 2 over", said[1])
+
     def test_no_text_is_refused(self):
         code, body = B.round_end_line({"mode": "campaign", "text": "  "})
         self.assertEqual((code, body["ok"]), (400, False))

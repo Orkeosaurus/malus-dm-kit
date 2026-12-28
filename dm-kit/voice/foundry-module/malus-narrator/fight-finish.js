@@ -3,7 +3,7 @@
 import { clearTimeout, setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { shortName } from "./fight-lines.js";
 import { fightSettled, settledInfo } from "./fight-settle.js";
-import { BRIDGE, combatantOf, engagedTokens, fightOn, isDown, isOut, isPCActor, roundAndNext, tellDM, tokenFacts, withSheets, wounds } from "./fight-table.js";
+import { BRIDGE, combatantOf, engagedTokens, fightOn, isDown, isOut, isPCActor, noteActed, roundAndNext, tellDM, tokenFacts, withSheets, wounds } from "./fight-table.js";
 import { blowDecided, blowHeld, blowLands, blowOff, blowWaits, refusedLine } from "./fight-words.js";
 import { tellPlayer } from "./options.js";                 // the spend reminders (#99): a PC's death to its player's window
 import { inGame } from "./party.js";
@@ -82,6 +82,7 @@ async function finish({ what, at, tt, scene, mode, item, ranged, kept, holders }
   if (far?.near) return tellDM(mode, refusedLine(what, `${pc} is ${far.yards} yd out of reach. Put ${at.name} next to them with a "> Move:" line, then write this line again: the blow lands.`));
   if (far) { await forget(at); return tellDM(mode, blowOff({ what, pc, why: `${pc} is ${far.yards} yd out of ${at.name}'s reach, further than it can walk this Turn` })); }
   await forget(at);
+  noteActed(scene, at.id);
   tellPlayer({ actorUuid: tt.actor.uuid, kind: "death", why: `${at.name} kills them where they lie` });
   fightSettled(() => settledInfo({ sceneId: scene.id, attacker: tokenFacts(scene, at.id), defender: tokenFacts(scene, tt.id), item, winner: "attacker", crits: [{ side: "defender", death: true }], down: true }));
   return tellDM(mode, withSheets(blowLands({ foe: at.name, pc, weapon: item?.name, ...next }), next));

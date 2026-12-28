@@ -15,7 +15,7 @@ const F = await import(MOD("fight.js"));
 // ---------- the DM's lines ----------
 test("parseAttackLine: attacker, target, weapon, modifier with its reason, free and charge", () => {
   assert.deepEqual(F.parseAttackLine("> Attack: Bandit 2 on Gundrik"),
-    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, moving: null, called: null, part: null, ram: false });
+    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, extra: false, moving: null, called: null, part: null, ram: false });
   const a = F.parseAttackLine("> **Attack:** Bandit Leader on Miri, Crossbow, -10 long range, +20 aimed, charge");
   assert.equal(a.attacker, "Bandit Leader");
   assert.equal(a.target, "Miri");
@@ -25,6 +25,7 @@ test("parseAttackLine: attacker, target, weapon, modifier with its reason, free 
   assert.equal(a.charge, true);
   assert.equal(F.parseAttackLine("> Attack: Wolf on the Hooded man, with its Bite, free").weapon, "Bite");
   assert.equal(F.parseAttackLine("> Attack: Wolf on Lambert, free").free, true);
+  for (const w of ["extra", "an extra attack", "one more attack"]) assert.deepEqual([w, F.parseAttackLine(`> Attack: Wolf on Lambert, Bite, ${w}`)].map((x) => x.extra ?? x), [w, true]);
   assert.equal(F.parseAttackLine("> Attack: Orc on Lambert, Hand Weapon (Axe), −20 darkness").modifier, -20, "a typographic minus");
   assert.equal(F.parseAttackLine("> Attack: Orc on Lambert, Hand Weapon (Axe, old)").weapon, "Hand Weapon (Axe, old)", "a comma inside brackets");
   assert.equal(F.parseAttackLine("> Test for Gundrik: Attack on Bandit"), null);
@@ -591,6 +592,18 @@ test("keepSheetAttack: the one foe gets the same test by the system's own route;
   assert.deepEqual(opened, [], "a bow from a melee (#85): nothing opened");
   ({ test } = sheetWorld({ engaged: ["b1"], system: false, opened }));
   assert.match((await F.sheetRoll(test)).fact, /but code could not set the attack up \(the system opened no attack\)/);
+  // nobody Engaged yet (the first blow): a melee attack goes to the one foe in reach; a bow never, and the DM hears who is near
+  const near = (yards) => Object.assign(globalThis.MalusNPC, { isGone: () => false, isDown: () => false, apart: (a, b) => ({ reach: yards[b.id] <= 2, yards: yards[b.id] }) });
+  opened = [];
+  ({ test } = sheetWorld({ opened })); near({ b1: 2, b2: 8 });
+  assert.deepEqual(await F.sheetRoll(test), { carried: "Bandit 1", by: "beside" });
+  assert.deepEqual(opened, ["Bandit 1"]);
+  opened = [];
+  ({ test } = sheetWorld({ opened })); near({ b1: 2, b2: 2 });
+  assert.match((await F.sheetRoll(test)).fact, /Could be meant: Bandit 1 or Bandit 2, each in Gundrik's reach\./);
+  ({ test } = sheetWorld({ ranged: true, opened })); near({ b1: 2, b2: 8 });
+  assert.match((await F.sheetRoll(test)).fact, /no foe, as Gundrik is Engaged with none and targets none \(nearest: Bandit 1 2 yd, Bandit 2 8 yd\)\./);
+  assert.deepEqual(opened, []);
   ({ test, onCard } = sheetWorld({ engaged: ["b1"], opened }));
   onCard.context.opposedMessageIds = ["h-x"];
   assert.deepEqual(await F.sheetRoll(test), { fact: "" }, "the system opened an attack itself after all: the roll goes as it is");

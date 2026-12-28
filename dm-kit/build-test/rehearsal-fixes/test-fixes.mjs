@@ -3,7 +3,10 @@
 // clone's top folder with Foundry up, no player in the game and no music, no guided tutorial and no practice night on, the
 // push deployed, the bridge restarted (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and every Gamemaster window
 // and the hidden login reloaded (reload-gm.mjs --if-stale; node dm-kit/panel/claude-login.mjs):
-//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs           about ten minutes, three sandbox DM turns
+//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs           about twelve minutes, four sandbox DM turns
+//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --second  number 5 alone, about three minutes
+//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --stop    number 6 alone, about four minutes, two or three DM turns
+//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --xp      number 7 alone, about three minutes, one or two DM turns
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --keep    no sandbox reset at the end
 // The other three fixes are tested by the case files on the real Haiku (../gate/test-gate.mjs --only 1 and
 // ../rule-zero-check/trial.mjs, with --evening too) and by a second rehearsal (../campaign-rehearsal/rehearse.mjs).
@@ -14,7 +17,12 @@
 //   2  a reply that is right: no line
 //   3  the quiet timer in a fight: the DM is told who the table waits for, and asks that player
 //   4  a hidden foe's turn: no line, whatever the reply says of turns, so nothing gives it away
-//   5  back to the start
+//   5  a foe whose Action this Round is made attacks again: refused by code, the DM told so, nobody struck
+//   6  a player asks to stop while a reply's fight lines are still to be played: they are dropped, nobody is struck, the DM is
+//      told which, goes on with none of it, and leaves the fight on the tracker for next time (part 7)
+//   7  a reply that says the XP is with Dustin and has no xp line: the DM is asked for the lines and writes them (they wait in
+//      the sandbox's own proposal, moved aside at the end)
+//   8  back to the start
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -134,17 +142,92 @@ async function checks() {
   check(!p.error && !p.note, "4. on a hidden foe's turn the DM is told nothing of turns", p);
 }
 
+async function secondAction() {
+  // 5. the foe's Action this Round is made: its second "> Attack:" is refused, and the DM's prompt has the tracker's word for it
+  await quiet();
+  await engineQuiet(false);      // the engine's own line to the DM is what this one is about
+  await turnTo("foe");
+  await inPage(async ({ foe }) => (await import("/modules/malus-narrator/fight.js")).noteActed(game.scenes.active, foe), { foe: setup.foe.token });
+  await sleep(3000);
+  const wounds = () => inPage((id) => game.scenes.active.tokens.find((t) => t.actorId === id)?.actor?.system.status.wounds.value ?? null, setup.pc.id);
+  const had = await wounds(), from5 = await count(), t5 = Date.now();
+  const p = await rz({ plant: `The yard goes quiet for a breath.\n\n> Attack: ${FOE} on ${PC}` });
+  check(p?.ok, "5. the second attack is planted", p);
+  const no = await until(async () => (await since(from5)).find((e) => String(e.text).includes("it has only the one")), 30000);
+  check(!!no, "5. a foe's second Action in the Round is refused, and the DM hears why", (await since(from5)).map((e) => String(e.text).slice(0, 160)));
+  const b = await answer(from5 + 1, t5, "it has only the one");
+  info(`5. ${(b.prompt.match(/\[Tracker now: [^\]]*\]/) ?? [])[0] ?? "no tracker line"}`);
+  check(b.prompt.includes("its Action this Round made"), "5. the DM's prompt says its Action is made", b.prompt.slice(-400) || "no DM prompt found");
+  info(`5. the DM: ${b.text}`);
+  check(await wounds() === had, "5. nobody was struck");
+}
+
+async function stopped() {
+  await quiet();
+  await engineQuiet(false);
+  await turnTo("foe");
+  await inPage(async () => { const c = game.combats.find((x) => x.getFlag("world", "fightTest")); await c.update({ round: c.round + 1 }); await window.__ft.sleep(1500); });
+  await turnTo("foe");           // a new Round: its Action is there to be made
+  const wounds = () => inPage((id) => game.scenes.active.tokens.find((t) => t.actorId === id)?.actor?.system.status.wounds.value ?? null, setup.pc.id);
+  const had = await wounds(), from = await count(), t = Date.now();
+  const p = await rz({ plant: `Boots splash across the yard.\n\n> Combat: next\n\n> Combat: next\n\n> Attack: ${FOE} on ${PC}\n\n> Combat: next` });
+  check(p?.ok, "6. a reply with fight lines is planted", p);
+  await until(async () => (await since(from)).find((e) => e.role === "dm"), 20000, 100);
+  await post("/say", { mode: MODE, kind: "player", text: `[As ${PC}${setup.pc.player ? `, played by ${setup.pc.player}` : ""}] (DM, can we stop here for tonight?)` });
+  const st = await state(MODE, 999999);
+  check(Number(st.stopAt) * 1000 >= t, "6. the bridge says when a player asked to stop", st.stopAt);
+  const said = "The table asked to stop, so these lines of yours were not played";
+  const note = await until(async () => (await since(from)).find((e) => String(e.text).includes(said)), 60000);
+  check(!!note && String(note.text).includes(`> Attack: ${FOE} on ${PC}`), "6. what was left of the reply is dropped, and the DM is told", note?.text ?? (await since(from)).map((e) => String(e.text).slice(0, 160)));
+  await quiet(20);
+  const dm = (await since(from)).filter((e) => e.role === "dm").slice(1).map((e) => e.text).join("\n\n");
+  info(`6. the DM: ${dm}`);
+  const blows = (await inPage(async (at) => game.messages.filter((m) => m.type === "handler" && m.timestamp >= at).length, t));
+  check(blows === 0 && await wounds() === had, "6. no attack was made and nobody was struck", { blows, had });
+  check(await inPage(async () => !!game.combats.find((x) => x.getFlag("world", "fightTest"))), "6. the fight is still on the tracker, for next time", dm);
+  check(!!dm && !/^\s*>\s*(?:Attack|Combat:\s*next)/im.test(dm), "6. the DM answers the player and plays nothing more", dm);
+}
+
+async function xpSaid() {
+  await quiet();
+  const gate = (v, seconds) => post("/do", { mode: MODE, set: { sandbox_awards: v }, seconds }), aside = () => post("/awards", { mode: MODE, op: "aside" });
+  await aside().catch(() => null);                 // a left-over proposal of an earlier run
+  await gate("ask", 900);
+  try {
+    const from = await count(), t = Date.now();
+    const p = await rz({ plant: "That is the night, all. Thank you for playing.\n\n**XP:** tonight's XP is with Dustin for his OK." });
+    check(p?.ok, "7. a reply that says the XP is with Dustin is planted", p);
+    const rows = await until(async () => { const v = await get(`/awards?mode=${MODE}`); return v.rows?.length ? v.rows : null; }, 5 * 60000, 2000);
+    check(!!rows, "7. the DM is asked for the lines it left out, and writes them: they wait on the card", rows ?? (await since(from)).map((e) => String(e.text).slice(0, 200)));
+    for (const r of rows ?? []) info(`7. ${r.pc}, ${r.kind} +${r.amount}: ${r.reason}`);
+    await quiet();
+    const turn = dmTurns(t - 1000).find((x) => x.prompt.includes("you wrote no xp line"));
+    check(!!turn, "7. in a short turn of its own, which says why", turn?.prompt?.slice(0, 400) ?? "no such DM prompt found");
+    info(`7. the DM to the table: ${(await since(from)).filter((e) => e.role === "dm").slice(1).map((e) => e.text).join("\n\n") || "(nothing)"}`);
+  } finally {
+    const back = await aside().catch((e) => ({ error: e.message }));
+    check(back?.ok, "7. the test's proposal is moved aside", back);
+    await gate("now", 0).catch(() => null);
+  }
+}
+
 const held = await rz({ set: "cut", seconds: 1800 });      // a reply can be planted only while the sandbox's check is on
 try {
   if (!held?.ok) fail("0. the sandbox's Rule Zero check is on for the planted replies", held);
-  else await checks();
+  else {
+    const only = ["--second", "--stop", "--xp"].find((x) => process.argv.includes(x));
+    if (!only) await checks();
+    if (!only || only === "--second") await secondAction();
+    if (!only || only === "--stop") await stopped();
+    if (!only || only === "--xp") await xpSaid();
+  }
 } catch (e) { fail("the test ran to its end", e.stack); }
 
-// ---------- 5. back to the start ----------
-await rz({ set: "off", seconds: 0 }).catch((e) => fail("5. the sandbox's own switch is back", e.message));
+// ---------- 8. back to the start ----------
+await rz({ set: "off", seconds: 0 }).catch((e) => fail("8. the sandbox's own switch is back", e.message));
 await quiet(20);
 await engineQuiet(false);
 await backToStart(prevScene, { keep: KEEP });
 const after = await campaign();
-check(JSON.stringify(after) === JSON.stringify(before), "5. the campaign's characters are as they were");
+check(JSON.stringify(after) === JSON.stringify(before), "8. the campaign's characters are as they were");
 finish();

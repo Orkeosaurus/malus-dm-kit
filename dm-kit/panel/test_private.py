@@ -10,8 +10,10 @@ import json
 import os
 import tempfile
 import threading
+import time
 import unittest
 import urllib.request
+from unittest import mock
 from http.server import ThreadingHTTPServer
 
 import bridge as B
@@ -148,6 +150,38 @@ class TheAnswer(Base):
         self.assertEqual(self.dm.state.get("table_state"), "huddle")
         self.assertNotIn("Table:", self.whispers()[0]["text"])
 
+    def test_a_fights_lines_in_a_private_answer_are_the_tables(self):
+        """In the campaign rehearsal of 2026-12-26 the whole answer went to one player: the table heard nothing for three
+        minutes, and its fight lines were played in front of the next reply's (#141)."""
+        said = ("Miri, the blow went wide of your throat.\n\n> Attack: Troll on Otto\n> Test for Otto: Attack on Troll, Challenging\n"
+                "> Heal: Miri, 1\n> Combat: next")
+        with mock.patch.object(self.dm, "_fight_on", return_value=True):
+            dms = self.run_turn("raw", [assistant(TXT(said)), RESULT], whisper="Miri")
+        self.assertEqual([w["text"] for w in self.whispers()], ["Miri, the blow went wide of your throat."])
+        self.assertEqual([e["text"] for e in dms], ["> Attack: Troll on Otto\n> Test for Otto: Attack on Troll, Challenging\n> Heal: Miri, 1\n> Combat: next"])
+        self.assertEqual([o["k"] for o in dms[0]["orders"]], ["attack", "combat"])
+        self.assertNotIn("throat", json.dumps(dms))
+        self.assertIn("Miri's player alone read its words", " ".join(self.dm.do_facts))
+        dms = self.run_turn("raw", [assistant(TXT("> Combat: next")), RESULT], whisper="Miri")     # no words: nothing to keep
+        self.assertEqual((dms[-1]["text"], len(self.whispers()), len(self.dm.do_facts)), ("> Combat: next", 1, 1))
+
+    def test_a_fate_point_spent_is_the_tables(self):
+        said = "The blow lands, and Miri goes down in the mud.\n\n> Do: fate Miri, another day\n\nThe Troll turns away.\n\n> Combat: next"
+        dms = self.run_turn("raw", [assistant(TXT(said)), RESULT], whisper="Miri")
+        self.assertEqual(self.whispers(), [])
+        self.assertIn("goes down in the mud", dms[0]["text"])
+        self.assertEqual([o["k"] for o in dms[0]["orders"]], ["combat"])
+        dms = self.run_turn("raw", [assistant(TXT("Miri never chose it, sorry.\n\n> Do: fate Miri, undo")), RESULT], whisper="Miri")
+        self.assertEqual((len(dms), self.whispers()[0]["text"]), (1, "Miri never chose it, sorry."))      # (the first one alone)
+
+    def test_a_players_own_test_stays_private(self):
+        self.run_turn("raw", [assistant(TXT("You lean in.\n\n> Test for Miri: Perception, Average (+20)")), RESULT], whisper="Miri")
+        self.assertIn("> Test for Miri: Perception", self.whispers()[0]["text"])
+        self.assertEqual(self.run_turn("raw", [assistant(TXT("Quietly, then.\n\n> Test for Miri: Attack on Otto, Challenging")), RESULT],
+                                       whisper="Miri"), [])                              # no fight on: nobody else has seen the knife
+        self.assertIn("Attack on Otto", self.whispers()[1]["text"])
+        self.assertEqual(self.dm.do_facts, [])
+
     def test_player_turn_unchanged(self):
         dms = self.run_turn("player", [assistant(TXT("Rain hammers the shutters. What do you do?")), RESULT])
         self.assertEqual([e["text"] for e in dms], ["Rain hammers the shutters. What do you do?"])
@@ -182,6 +216,23 @@ class Endpoint(Base):
             st = json.loads(r.read())
         e = st["history"][-1]
         self.assertEqual((e["private"], e["by"], e["who"]), (True, "uSable", "Sable (Miri)"))
+
+    def test_the_table_hears_when_play_was_asked_to_stop(self):
+        def at():
+            with urllib.request.urlopen(self.url + "/state?since=0&mode=campaign", timeout=5) as r:
+                return json.loads(r.read())["stopAt"]
+        self.assertEqual(at(), 0)
+        self.dm.say("DM, can we stop here for tonight?", "whisper", who="Sable (Miri)", pc="Miri")
+        asked = at()
+        self.assertGreater(asked, 0)
+        self.dm._begin_turn("roll", None)                 # a roll that waited already: the DM has not read the whisper
+        self.assertGreater(at(), self.dm.turn_began)
+        time.sleep(0.01)
+        self.dm._begin_turn("player", "Miri")             # now it has
+        self.assertLess(at(), self.dm.turn_began)
+        self.dm._begin_turn("player", None)
+        self.dm._take_table("The fight waits.\n\n> Table: break")
+        self.assertEqual(at(), self.dm.turn_began)        # (this reply's own lines began no earlier: they play)
 
 
 if __name__ == "__main__":

@@ -1703,6 +1703,8 @@ switch (act) {
     // who holds which papers on this table (handouts, issue #28 Build 2; Malus Narrator handouts.js)
     try { const line = globalThis.MalusPapers?.statusLine?.(SANDBOX); if (line) out.push(line); }
     catch (e) { /* handouts not loaded */ }
+    // the open Grudges of each dwarf in the game who keeps a book (Malus Narrator grudges.js)
+    try { const line = globalThis.MalusGrudges?.statusLine?.(SPACE); if (line) out.push(line); } catch (e) { /* grudges.js not loaded */ }
     if (hj) out.push(...await adventureLines(hj));
     // the world timeline: news here not yet heard (world timeline Build 1, #30; Malus Narrator world.js)
     try { const line = await globalThis.MalusWorld?.statusLine?.(SPACE); if (line) out.push(line); }
@@ -2638,6 +2640,9 @@ switch (act) {
         out.push(game.modules?.get?.("wfrp4e-dwarfs")?.active ? "  Grudges open: none written."
           : "  Grudges: kept on the Dwarf sheet, not readable here; ask the player.");
       }
+      // settled in the Book of Grudges with no XP award yet (Malus Narrator grudges.js)
+      const due = globalThis.MalusGrudges?.unpaidLine?.(x);
+      if (due) out.push(`  ${due}`);
     }
     if (party) out.push(`- The party's Ambitions${txt(party.name) ? ` ("${txt(party.name)}")` : ""}, from ${party.from}'s sheet: short-term ${amb(party, "short-term")}; long-term ${amb(party, "long-term")}.`);
     else out.push("- The party's Ambitions: none set.");

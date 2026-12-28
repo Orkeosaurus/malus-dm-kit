@@ -112,7 +112,11 @@ export function forced(test) {
 // While it plays, any line that gives the holder a turn (a result that is not routine, a refusal, a failure) stops it
 // and carries the lines not played. n counts the lines sent since it began, so an attack's result can be waited for.
 // playing: the runs asked for so far, one behind the other (fight-run.js, fight-test.js).
-export const RUN = { on: false, mode: null, orders: [], i: 0, n: 0, stopped: false, told: 0, last: null, playing: Promise.resolve() };
+export const RUN = { on: false, mode: null, orders: [], i: 0, n: 0, stopped: false, told: 0, last: null, began: 0, playing: Promise.resolve() };
+// When a player last asked to stop, or the DM called a break, in each mode (the bridge's stopAt): what a reply begun before it
+// still has to play is dropped, for the DM's word that the fight waits must hold.
+export const stopAt = { campaign: 0, tutorial: 0 };
+export const halted = () => RUN.on && RUN.began < (stopAt[RUN.mode] ?? 0);
 
 // One line to the bridge. blow: an attack result's facts as data (blows-engine.js blowData); the bridge tells a routine
 // one itself where its switch says so and answers {blow: "told"}, else the holder gets its turn as ever ({blow: "dm"}).
@@ -120,14 +124,14 @@ export async function tellDM(mode, text, blow = null) {
   const run = RUN.on && RUN.mode === mode ? RUN : null;
   if (run && !blow?.routine && !run.stopped) {
     run.stopped = true;
-    text = withNote(text, stopNote(run.orders, run.i));
+    text = withNote(text, stopNote(run.orders, run.i, halted()));
   }
   F.lines = [...F.lines, { at: Date.now(), mode, text, ...(blow ? { blow } : {}) }].slice(-30);
   let ans = null;
   if (!F.quiet) {   // (quiet: the PC step's scripted fight, kept here for its checks, no DM turn)
     await globalThis.MalusHand?.flush?.();   // the bridge knows whose turn it is before the holder's prompt is made (#141)
     try {
-      const r = await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, kind: "roll", mode, ...(blow ? { blow } : {}), ...(run && blow?.routine && !run.stopped ? { stop: stopNote(run.orders, run.i) } : {}) }) });
+      const r = await fetch(BRIDGE + "/say", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, kind: "roll", mode, ...(blow ? { blow } : {}), ...(run && blow?.routine && !run.stopped ? { stop: stopNote(run.orders, run.i, halted()) } : {}) }) });
       ans = await r.json().catch(() => null);
     } catch (e) { console.warn("Malus fight | couldn't reach the DM", e); }
   }
@@ -232,16 +236,27 @@ const upNext = (c) => {
 // Which foes have had their Action, by the Round it was for (#138): a foe that struck or cast while the tracker had not come
 // to it yet is not told to play its turn when it does. "<combat>:<round>" -> token ids; the running fight's only.
 const acted = new Map();
-export function noteActed(scene, tokenId) {
-  const c = fightOn(scene), i = (c?.turns ?? []).findIndex((t) => t.tokenId === tokenId);
-  if (i < 0) return;
-  const early = i < (Number(c.turn) || 0);          // the order starts again with it: that Action is the next Round's
-  if (early && upNext(c) !== tokenId) return;       // late, for a turn gone by
-  for (const k of acted.keys()) if (!k.startsWith(`${c.id}:`)) acted.delete(k);
-  const key = `${c.id}:${(c.round || 1) + (early ? 1 : 0)}`;
-  acted.set(key, (acted.get(key) ?? new Set()).add(tokenId));
+// the Round an Action it makes now is for: this one's (late, too, once its turn has gone by), or the next one's once the order
+// starts again with it
+function roundFor(c, tokenId) {
+  const i = (c?.turns ?? []).findIndex((t) => t.tokenId === tokenId), round = c?.round || 1;
+  if (i < 0) return null;
+  return i < (Number(c.turn) || 0) && upNext(c) === tokenId ? round + 1 : round;
 }
-export const hasActed = (c, tokenId) => !!acted.get(`${c?.id}:${c?.round || 1}`)?.has(tokenId);
+export function noteActed(scene, tokenId) {
+  const c = fightOn(scene), round = roundFor(c, tokenId);
+  if (!round) return;
+  for (const k of acted.keys()) if (!k.startsWith(`${c.id}:`)) acted.delete(k);
+  const key = `${c.id}:${round}`;
+  acted.set(key, (acted.get(key) ?? new Set()).add(tokenId));
+  try { globalThis.MalusHand?.soon?.(); } catch {}   // the tracker line on the DM's prompt says so (#141)
+}
+export const hasActed = (c, tokenId, round = c?.round || 1) => !!acted.get(`${c?.id}:${round}`)?.has(tokenId);
+// Is its Action made for the Round an Action now would be for? (#141)
+export const spentAction = (c, tokenId) => { const round = roundFor(c, tokenId); return !!round && hasActed(c, tokenId, round); };
+// ... and handed on with the table, when another window becomes it (#135)
+export const actedOver = () => [...acted].map(([k, ids]) => [k, [...ids]]);
+export const takeActed = (list) => { for (const [k, ids] of list ?? []) acted.set(k, new Set([...(acted.get(k) ?? []), ...ids])); };
 // A foe's attack written while the tracker still stands on the PC before it, whose turn is done (hands.js turnOver): the
 // tracker goes on to the foe, as the "> Combat: next" the DM left out would have taken it (#138). Nobody is passed over.
 export async function takeTurn(scene, tokenId) {

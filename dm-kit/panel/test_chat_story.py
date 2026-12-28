@@ -38,6 +38,28 @@ class Base(unittest.TestCase):
             setattr(B.voice, n, f)
 
 
+class TheVoice(unittest.TestCase):
+    def test_a_clip_the_voice_service_leaves_out_is_asked_again(self):
+        import asyncio
+        said, asked = [], []
+        log, B.voice.log = B.voice.log, said.append
+        self.addCleanup(setattr, B.voice, "log", log)
+
+        def service(fails):
+            async def make():
+                asked.append(1)
+                if len(asked) <= fails:
+                    raise RuntimeError("No audio was received")
+                return b"mp3"
+            return make
+        self.assertEqual(asyncio.run(B.voice.patiently(service(2), waits=(0, 0))), b"mp3")
+        self.assertEqual((len(asked), len(said)), (3, 2))
+        asked.clear()
+        with self.assertRaises(RuntimeError):               # three times nothing: render_beats goes on without it
+            asyncio.run(B.voice.patiently(service(9), waits=(0, 0)))
+        self.assertEqual(len(asked), 3)
+
+
 class Delivery(Base):
     def test_a_reply_is_published_at_once_and_the_bridge_plays_nothing(self):
         seen = B.HUB.last()

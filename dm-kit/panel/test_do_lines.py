@@ -13,6 +13,16 @@ import bridge  # noqa: E402
 REG = DL.load_registry()
 
 
+class TestShortWalk(unittest.TestCase):
+    def test_a_walk_to_the_movers_limit_was_made(self):
+        r = "failed: [Move] Troll walked 16 yards toward Brakka and stopped 12 yards short, by the gate: its Run is 16 yd (Core p. 165)."
+        self.assertEqual(DL.outcome(r), "fact")
+        f = DL.fact_line({"text": "> Move: Troll to Brakka, run", "result": r})
+        self.assertIn("Troll walked 16 yards toward Brakka and stopped 12 yards short", f)
+        self.assertNotIn("failed", f)
+        self.assertEqual(DL.outcome("failed: [Move] Troll walked 2 yards toward Brakka and stopped 5 yards short, by the gate: Troll has no room that way."), "failed")
+
+
 class TestTake(unittest.TestCase):
     def test_cuts_each_line_in_order_and_keeps_the_rest(self):
         text = ("The hooded man slips into the crowd.\n\n> Do: hide Hooded man\n\nWhat do you do?\n"
@@ -243,6 +253,17 @@ class TestParseShort(unittest.TestCase):
                     "disease Miri, Ratte Fever, test melee, easy", "disease Miri, Ratte Fever, test endurance, simple",
                     "disease Miri, Ratte Fever, gone"):
             self.assertIn("error", self.p(bad), bad)
+
+    def test_grudge(self):
+        """A Dwarf's Book of Grudges: a culprit met (a difficulty last, if any), the night's end, a dead Dwarf's legacy."""
+        meet = {"op": "meet", "actor": "Gundrik", "culprit": "Otto Kleist", "difficulty": "challenging"}
+        self.assertEqual(self.p("grudge Gundrik, Otto Kleist"), {"form": "grudge", "args": meet})
+        self.assertEqual(self.p("grudge **Gundrik**, Otto Kleist, Hard (-20)")["args"], {**meet, "difficulty": "hard"})
+        self.assertEqual(self.p("grudge Gundrik, Hilda, his daughter")["args"]["culprit"], "Hilda, his daughter")
+        self.assertEqual(self.p("grudge Tonight."), {"form": "grudge", "args": {"op": "tonight"}})
+        self.assertEqual(self.p("grudge legacy Gundrik, for Thorin Ironhand")["args"], {"op": "legacy", "actor": "Gundrik", "heir": "Thorin Ironhand"})
+        for bad in ("grudge", "grudge Gundrik", "grudge Gundrik, ", "grudge , Otto", "grudge legacy Gundrik"):
+            self.assertIn('write it as "grudge', self.p(bad)["error"], bad)
 
     def test_corruption(self):
         """Corruption (#92): strength, the test, who (names with "and", or everyone), the source last."""

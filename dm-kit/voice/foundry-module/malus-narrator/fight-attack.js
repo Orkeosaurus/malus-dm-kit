@@ -220,6 +220,14 @@ export function sheetCaseOf(test) {
     return { td: why ? null : td, why };
   } catch (e) { console.warn("Malus fight | sheet roll", e); return { td: null, why: `failed: ${e?.message ?? e}` }; }
 }
+// the foes standing on the PC's map, the nearest first: [{id, name, foe, td, reach, yards}]
+function foesAbout(td) {
+  const N = globalThis.MalusNPC;
+  try {
+    return [...(td.parent?.tokens ?? [])].filter((o) => o.id !== td.id && o.actor && !o.hidden && foeOf(td, o) && !N.isGone(o) && !N.isDown(o))
+      .map((o) => ({ id: o.id, name: o.name, foe: true, td: o, ...N.apart(td, o) })).sort((a, b) => a.yards - b.yards);
+  } catch (e) { console.warn("Malus fight | the foes about", e); return []; }
+}
 // -> {carried: the foe's name, by} when the test became the attack, else {fact}: the words to add to the roll's line
 // ("" when the system took the roll after all, or its card never came: the roll goes as it is)
 // targeted: the PC step's stand-in for the player's targets (token documents); in play, this login's own targets
@@ -231,8 +239,9 @@ export async function keepSheetAttack(test, td, { targeted = null } = {}) {
   if (!t || t.context?.defending || (t.context?.opposedMessageIds?.length ?? 0) > 0) return { fact: "" };
   const side = (o) => ({ id: o.id, name: o.name, foe: foeOf(td, o), td: o });
   const held = (targeted ?? [...(G().user?.targets ?? [])]).map((x) => x?.document ?? x).filter((o) => o?.id && o.id !== td.id && o.parent?.id === td.parent?.id);
-  const f = sheetFoe({ targeted: held.map(side), engaged: engagedTokens(td).map(side) });
-  if (!f.pick) return { fact: sheetFact({ pc: who, why: f.why, could: f.could }) };
+  const about = foesAbout(td), melee = !isRanged(t.item);
+  const f = sheetFoe({ targeted: held.map(side), engaged: engagedTokens(td).map(side), beside: melee ? about.filter((x) => x.reach) : [] });
+  if (!f.pick) return { untold: f.why !== "targets", fact: sheetFact({ pc: who, why: f.why, could: f.could, near: about.slice(0, 3).map((x) => `${x.name} ${Math.round(x.yards)} yd`) }) };
   const foe = f.pick.td, at = foe.name;
   const shut = shotBlocked(td, t.item, t.actor);
   if (shut) return { fact: sheetFact({ pc: who, why: "refused", at, by: f.by, refusal: shotRefusal(who, shut) }) };
