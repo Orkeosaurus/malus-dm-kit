@@ -434,7 +434,11 @@ export async function mend({ who, id = who, op = "mend", vehicle, skill = "", ok
     if (op === "bail") return Hull.bailedOut(x.a, { who: name, id: hand?.id ?? who, ok, sl, again });
     return op === "patch" ? Hull.patch(x.a, { who: name, ok, again }) : Hull.pulled(x.a, { who: name, ok, sl });
   }
-  if (!x) return `No vehicle called "${vehicle || "that"}" was found to mend: nothing changed on a sheet.`;
+  if (!x) {   // a skycraft's Critical by part, or her Wounds (#148: air.js)
+    const sky = await globalThis.MalusSky?.journey?.mend?.({ who: name, id, vehicle, ok, sl, space, again });
+    if (sky) return sky;
+    return `No vehicle called "${vehicle || "that"}" was found to mend: nothing changed on a sheet.`;
+  }
   const last = again ? mends.get(id) : null, a = x.a, w = a.system?.status?.wounds ?? {}, max = num({ value: w.max });
   const was = last && last.actor === a.uuid ? last : { actor: a.uuid, wounds: num(w), harm: stateOf(a).harm, die: null };
   const set = async (wounds, harm) => {

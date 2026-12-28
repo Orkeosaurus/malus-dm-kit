@@ -25,6 +25,7 @@ import * as ME from "./mount-engine.js";
 import * as Aboard from "./aboard.js";
 import { overlap } from "./aboard-engine.js";
 import { traitsOf } from "./mount-fight.js";
+import * as Air from "./air.js";              // journeys by air (#148)
 
 export const OPS = new Set(["board", "alight", "takeoff", "land", "height", "burst", "flyup", "flyheight", "flydown"]);
 const ALIAS = "Your skycraft";
@@ -97,7 +98,8 @@ async function rise(c, yards, { pilot, fight = false } = {}) {
   const kind = kindOf(c);
   let hours = null;
   if (E.burnsCoal(kind)) { const coal = E.coalPrime(worldNow(), kind); await setSky(c, { coal }); hours = E.coalHours(coal); }
-  return E.S.takeoff({ pilot, craft: c.name, yards, coal: hours, fight });
+  const coal = Air.coalLine(c);   // an airship's coal is by weight (#148)
+  return `${E.S.takeoff({ pilot, craft: c.name, yards, coal: hours, fight })}${coal ? ` ${coal}` : ""}`;
 }
 async function fall(c, { pilot, fight = false } = {}) {
   await put(c, { elevation: 0 });
@@ -508,6 +510,11 @@ const SKYCRAFT = {
 export function initSky(kit) {
   K = kit;
   Aboard.addKind(SKYCRAFT);
+  // journeys by air (#148): air.js, with this file's hands for a craft's token
+  let journey = null;
+  try { journey = Air.initAir(kit, { engine: E, isCraft, up, vehicleNames, rise: (c, yards, pilot) => rise(c, yards, { pilot: pilot ?? pilotOf(c)?.name ?? c.name }), fall: (c, pilot) => fall(c, { pilot: pilot ?? pilotOf(c)?.name ?? c.name }) }); }
+  catch (e) { console.error("Malus sky | journeys by air failed to load", e); }
+  if (globalThis.MalusSky) globalThis.MalusSky.journey = journey;
   const H = globalThis.Hooks;
   if (!H || initSky.done) return globalThis.MalusSky;
   initSky.done = true;
@@ -520,7 +527,7 @@ export function initSky(kit) {
   catch (e) { console.warn("Malus sky | test handlers", e); }
   globalThis.MalusSky = {
     build: E.BUILD, engine: E, OPS, isCraft, flying, up, buttonsFor, shotMods, moveLine, sheetFor, isDwarf, paid,
-    arm, whole, vehicleNames, critLine, lines: E.S,
+    arm, whole, vehicleNames, critLine, lines: E.S, journey,
     // the PC step (dm-kit/build-test/mounts/test-skycraft.mjs): what this window did
     test: { arms: async (name) => (await armData(name)).map((d) => d.name), coalTick: (now) => coalTick(now) },
   };
