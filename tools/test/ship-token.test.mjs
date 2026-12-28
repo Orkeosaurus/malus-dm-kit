@@ -109,6 +109,7 @@ test("the pictures' tool: his newest downloads by ChatGPT go to the ships named,
   const known = Ship.SHIPS.map((s) => path.basename(s.pic.img, ".webp"));
   const list = [{ name: "ChatGPT Image Dec 26, 2026, 10_40_00 PM.png", at: 1 }, { name: "ChatGPT Image Dec 26, 2026, 10_50_00 PM (1).png", at: 5 }, { name: "holiday.png", at: 9 }, { name: "ChatGPT Image Dec 26, 2026, 10_50_00 PM.png", at: 4 }];
   assert.deepEqual(pair(list, ["cog", "knarr"], known), [{ ship: "cog", name: list[3].name }, { ship: "knarr", name: list[1].name }]);
+  assert.deepEqual(pair(list, ["cog", "-", "knarr"], known), [{ ship: "cog", name: list[0].name }, { ship: "knarr", name: list[1].name }]);
   assert.match(pair(list, ["cog", "yacht"], known).error, /no such ship: yacht/);
   assert.match(pair(list, ["cog", "cog"], known).error, /twice/);
   assert.match(pair(list.slice(2, 3), ["cog"], known).error, /1 ships named, 0 pictures/);
