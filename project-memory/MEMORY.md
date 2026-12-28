@@ -34,6 +34,7 @@
 - BUILD QUEUE: what is open and waiting, build-queue.md; how each finished build went, build-queue-history.md.
 - EVERY DESIGN BELOW HAS HIS ANSWERS ("recc"): don't re-ask; read its design file. A finished build's state, commits and owed looks are in its build file and in the index-detail file named on its line.
 - OPEN, waiting on the PC (in this order): rehearsal slips #145-#147 (campaign-rehearsal-build.md); practice fight night, second try (practice-fight-night-build.md); memory test and its fix (memory-test-design.md); Encumbrance NaN fix, 10 minutes (encumbrance-nan-fix.md).
+- RULES AUDIT 12-28 (cloud, code vs his books): eight slips filed #153-#160, needs-triage, nothing fixed, not placed; what matched and what could not be checked (rules-audit.md).
 - OPEN, cloud: airship journeys #148, two builds at the END after the airship deck plan (airship-journeys-design.md); trailer, asked for again 12-27, first cut made (trailer.md).
 - BACKGROUND SOUNDS (Dustin 12-27): eight questions asked; ONE answered, "Get the whfrp sounds anyway" = the WFRP4e Sounds pack is IN (don't re-ask); card open on who plays it; brief not READY (background-sounds-design.md).
 - ON HOLD: local AI DM #104, all six builds, "until i get a hard drive" (12-23); offload, NOT replace; KoboldCpp gone, Gemma scribe can't start (local-ai-dm-build.md, local-dm-offload-design.md). PARKED: tightened English #117 (guide-tightening-design.md). DROPPED: rules index (rules-index-eval.md).
