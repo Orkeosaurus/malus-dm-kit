@@ -18,9 +18,10 @@ journeys #148 Build 1 (Build 2 follows by his placing).
    Roadmap artifact updated, finished issues closed (#78 built 11-27). Review item 9.
 2. Rules audit by the book: every number and table the code uses checked against the books, slips filed, nothing fixed.
 3. Missing practice scenes: 58 test card lines had none on 12-26 (34 scenarios in `dm-kit/practice/scenarios/`).
-4. Small fixes build: quiet-player reminder repeats (`spotlight.py`), Sandbox check `do-options` false alarm, #84's
-   `tokenMid`, taste notes `dm-kit/players/*.md` no longer committed (move aside on the PC first), players' guide
-   /tastes and /food. Review 18, 26, 28.
+4. Small fixes build: CODED 12-28 on branch `claude/project-thread-y6b8rt` (98eb2c1), not on main, PC step owed
+   (its merge removes the tracked note files: copy aside first). Quiet-player reminder repeats, Sandbox check
+   `do-options`, #84's `tokenMid`, taste notes out of git, players' guide /tastes and /food
+   (small-fixes-outage-build.md). Review 18, 26, 28.
 5. Game night safety: world copy every 30 min in play with proof it opens; bridge answers only the game's own
    origin. Review 22, 24.
 6. #149 Malus not opening at sign-in: fix from the issue's three leads.
