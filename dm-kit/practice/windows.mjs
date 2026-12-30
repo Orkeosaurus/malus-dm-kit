@@ -28,7 +28,7 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { FIGHT, turnCame, bannerNote } from "./banner.mjs";
-import { goesOn } from "./pace.mjs";
+import { goesOn, handsNow } from "./pace.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));    // dm-kit\practice, whatever the working folder
 const PANEL = path.join(HERE, "..", "panel");
@@ -585,10 +585,10 @@ async function playRun(rs, byName, secret) {
       const res = await inWindow(h.w, `MalusPractice.act(${J(a)})`, 30000).catch((e) => `refused: ${e.message}`);
       await bridge({ op: "did", login: h.login, action: a, result: res });
       h.note = `Your last action (${Object.keys(a)[0]}): ${res}.`;
-      const now = Date.now() / 1000;
+      const now = Date.now() / 1000, refused = /^refused/.test(res);
       if ("wait" in a) h.notBefore = now + Math.min(Number(a.wait) || 20, 300);
-      else if (/^refused/.test(res) || goesOn(a, h.hands)) h.next = now + (t.delay ?? h.lo);   // a refusal is news to answer
-      h.hands = goesOn(a) ? h.hands + 1 : 0;
+      else if (refused || goesOn(a, h.hands)) h.next = now + (t.delay ?? h.lo);   // a refusal is news to answer
+      h.hands = handsNow(a, h.hands, refused);
       h.lastNew = now;
     } catch (e) { log(`${h.login}'s turn: ${e.message}`); }
     finally { h.busy = false; }

@@ -233,4 +233,7 @@ test("#138: a stand-in that only used its hands goes on at its own pace; words, 
   for (const a of [{ say: "Hold!" }, { me: "spits" }, { roll: "Dodge" }, { defend: "Dodge" }, { end: true }, { wait: 30 }, null])
     assert.equal(PACE.goesOn(a, 0), false, JSON.stringify(a));
   assert.equal(PACE.goesOn({ look: true }, PACE.HANDS_IN_A_ROW), false, "not for ever on its hands alone");
+  assert.equal(PACE.handsNow({ move: "east" }, 1), 2);
+  assert.equal(PACE.handsNow({ move: "east" }, 1, true), 1, "a refused step is no act");
+  assert.equal(PACE.handsNow({ say: "Ho!" }, 2), 0);
 });
