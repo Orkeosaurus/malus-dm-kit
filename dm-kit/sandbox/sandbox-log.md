@@ -10,6 +10,7 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
   two offstage clocks, the visible threat clock "Sandbox: The river rises".
 
 ## Tests tried
+- 2026-12-30: skycraft, fight-tracker, Oops!, blast and vehicle tests by the GM (Gundrik (Tutorial) took a Death Critical from table rolls, Fate choice left open; many test ship tokens stacked on one square). Same OOC "Test Failed" lines answered with `> (OOC)` only.
 - 2026-12-24: skycraft test again (gyrocopter take-off, steam gun Critical, out-of-coal landing, sky goblin, Stranger Queen Thurma); GM-token "Test Failed: Automatically lose opposed tests" OOC lines repeated from sandbox tokens. A `> Move:` of a PC-piloted craft is refused (Rule Zero), so a craft a PC pilots is never moved by DM line. Also vehicles, mounts and sea (zz Test Skiff) tests by the GM.
 - 2026-12-23: roll desk build test (Perception, failed) and fight desk test (Test Bandit): played; `> Move: ... out` was refused (walled off), so `> Do: hide` was used.
 - 2026-12-19: skycraft test (gyrocopter take-off, burst, out-of-coal landing, a sky goblin, a war balloon): played, nothing filed as a bug.
