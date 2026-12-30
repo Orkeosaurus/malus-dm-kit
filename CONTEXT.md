@@ -48,7 +48,7 @@ that a refresh, the write-up, the recap and the local model start from; the scri
 _Avoid_: recap (a recap is the players' handout), scribe notes
 
 **Tone line**:
-One short line Dustin sets in his Gamemaster window that ends every prompt to the story DM until he clears it.
+One short line Dustin sets, at the owner's seat or in his Gamemaster window, that ends every prompt to the story DM until he clears it.
 Mood only, never above Rule Zero, the rules or a book.
 _Avoid_: author's note
 
@@ -293,10 +293,16 @@ _Avoid_: round-end automation, upkeep (that is wages and lights)
 Two different windows when both GM logins are in. The table GM is the first GM login that is not
 the hidden Claude login: our code's table work runs there. Its window counts once its scripts are in
 (25 to 30 seconds after it opens); until then the hidden login goes on as the table GM
-(`table.js`, #135). The active GM is the one Foundry itself
+(`table.js`, #135), and it is the table GM all night when Dustin plays from the owner's seat. The active GM is the one Foundry itself
 picks (`game.users.activeGM`), and the system posts its round-end cards there: the hidden Claude
 login whenever Malus runs.
 _Avoid_: the GM (on its own), the GM window
+
+**Owner's seat**:
+The player login the game's owner plays from while no Gamemaster window is open: one of the table's own logins that is a
+player's (`party.js` `ownSeat`, #168). It has the owner's buttons, the XP card and the machine's health lines, each
+press done by the table GM's window; no Gamemaster power, and no line that may spoil the story.
+_Avoid_: the player window (every player has one), seat (on its own: that is a mind's, in a vote)
 
 **Test engine**:
 The one place in our code that gives a test to a character because a rule demands it. An NPC's is

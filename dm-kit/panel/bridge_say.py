@@ -131,10 +131,16 @@ def login_back():
     B.CHORES.add(B.TABLE.get("mode") or "campaign", "post", {"text": LW.BACK}, why="the hidden login was started again")
 
 
+def owners_listed():
+    """The login ids listed as the table's own: hand-config.json gate.owners, and for a while a PC test's (SEAT_TEST)."""
+    own = G.config(B.HAND.cfg() if B.HAND else {})["owners"]
+    return own + [i for i in B.SEAT_TEST["owners"] if i not in own] if time.time() < B.SEAT_TEST["until"] else own
+
+
 def for_the_owner():
     """What GET /state says for the owner's seat (party.js, panel.js): the ids listed as the table's own logins, and the red
     line when no window is the table and none could be brought back."""
-    return {"owners": G.config(B.HAND.cfg() if B.HAND else {})["owners"], "table_login": B.LOGIN_WATCH.trouble}
+    return {"owners": B.owners_listed(), "table_login": B.LOGIN_WATCH.trouble}
 
 
 def _hand_states():
@@ -158,7 +164,7 @@ def is_owner(user_id, u=None):
     (a GM login or a player of the PC played from the GM window: hand.js says which, and checks again), or ""."""
     if not user_id:
         return ""
-    if str(user_id) in G.config(B.HAND.cfg() if B.HAND else {})["owners"]:
+    if str(user_id) in B.owners_listed():
         return "config"
     return "login" if (u if u is not None else B.hand_user(user_id)).get("owner") else ""
 

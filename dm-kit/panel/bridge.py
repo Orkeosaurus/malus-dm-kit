@@ -286,6 +286,7 @@ TASTES_LOCK = threading.Lock()  # one read at a time; the note files
 # Spotlight moments (spotlight.py, issue #100 Build 2): the sheet is dm-kit/players/spotlight-<mode>.json, private as
 # the notes are (in the DM's prompts only; a log line holds counts, never a name or a kind)
 SPOT_LOCK = threading.Lock()    # one change to a sheet at a time
+SEAT_TEST = {"owners": [], "until": 0.0}   # the PC test's made-up owners (#168), never written to hand-config.json
 SPOT_TEST_TABLE = {}            # the PC test's made-up table for the sandbox: {mode: {login name: PC}}
 SPOT_LIVE = False               # set by main(): a bridge imported by a unit test never writes a sheet
 HAND_SEEN = {"t": 0.0}          # the last POST /hand-state from any mode: someone is there to post "Table help"
@@ -460,7 +461,7 @@ def claude_exe():
 sys.modules["bridge"] = sys.modules[__name__]
 from bridge_routes import peer_gone, Handler  # noqa: E402
 from bridge_say import (last_reply_seconds, last_player_line, awake_for, health, hand_status, HAND_TEST_SYSTEM, hand_test, hand_capped, hand_alive,
-    table_heard, foundry_up, login_start, login_back, for_the_owner, _hand_states, hand_user, is_owner, who_asks, gather_hold,
+    table_heard, foundry_up, login_start, login_back, owners_listed, for_the_owner, _hand_states, hand_user, is_owner, who_asks, gather_hold,
     SayPart)  # noqa: E402
 from bridge_gate import gate_system, gate_status, gate_hold, gate_kill, GatePart  # noqa: E402
 from bridge_rule_zero import (TurnGone, rule_zero_crew, rule_zero_held, rule_zero_status, rule_zero_hold, rule_zero_kill,  # noqa: E402
@@ -494,7 +495,7 @@ from bridge_sandbox import (FACT_SKIP, FINDING_NUM, action_log_tail, next_findin
     _tutorial_save, tutorial_op, _tutorial_kept, tutorial_prompt_line, tutorial_desk_line, sandbox_check_op)  # noqa: E402
 from bridge_practice import (PRACTICE_LOG, PRACTICE_WINDOWS, practice_log, practice_call, practice_commit,
     practice_running, practice_refuse, PRACTICE_REFUSED, PracticeTutorial, PracticeTastes, practice_fresh,
-    practice_start, practice_op, PRACTICE_IDS, practice_save_logins, practice_ids, practice_page)  # noqa: E402
+    practice_start, seat_test, practice_op, PRACTICE_IDS, practice_save_logins, practice_ids, practice_page)  # noqa: E402
 from bridge_magi import (FAILED_SECONDS, _magi_turns, _magi_vote, _magi_voting, _magi_melchior, _magi_balthasar,
     _magi_emergencies, magi_look, magi_loop)  # noqa: E402
 from bridge_vote import (CLERK_SOURCE, VOTE_MINDS, vote_run, vote_stand_in, vote_read, vote_held, vote_hold, vote_records, vote_status, VotePart)  # noqa: E402

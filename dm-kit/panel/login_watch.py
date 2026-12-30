@@ -7,8 +7,8 @@ of the old one and logs a new one in: at most once in AGAIN seconds and PER_NIGH
 again it reads one "Table help" line; when the last start brought nothing, the owner's window shows TROUBLE in red
 (panel.js, from GET /state "table_login").
 
-It never starts one while a window is the table, while Foundry is closed, in the first minutes of a Malus that is still
-starting, or in the first minute after the PC slept. Pure but for the thread: what it looks at and does is handed in
+It never starts one while a window is the table, while Foundry is closed, in the first minutes of a Malus or a Foundry that
+is still starting, or in the first minute after the PC slept. Pure but for the thread: what it looks at and does is handed in
 (bridge_say.py). test_login_watch.py.
 """
 import threading
@@ -17,6 +17,7 @@ import time
 EVERY = 10            # s between two looks
 GONE = 60             # s with no window as the table: an F5 takes less, and so does a change of table
 FIRST = 300           # s from the bridge's own start in which Start Malus brings the first one in
+UP = 120              # s the same from when Foundry answers again (tools\start-foundry.mjs logs one in too)
 AGAIN = 300           # s between two starts
 COMES = 120           # s a start is given to bring the table back
 PER_NIGHT, NIGHT = 3, 12 * 3600
@@ -50,7 +51,10 @@ class Watch:
                 self.waiting = None
             self.trouble = None
             return
-        if self.held or now - max(seen, self.quiet_from) < GONE or not self._answers():
+        if not self._answers():                           # Foundry is closed: what starts it brings the login in
+            self.quiet_from = now + UP - GONE
+            return
+        if self.held or now - max(seen, self.quiet_from) < GONE:
             return
         self.starts = [t for t in self.starts if now - t < NIGHT]
         since = now - self.starts[-1] if self.starts else float("inf")

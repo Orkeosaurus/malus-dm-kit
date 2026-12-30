@@ -168,6 +168,27 @@ def practice_start(data):
     return {"ok": True, "started": True}
 
 
+def seat_test(data):
+    """POST /seat-test, the PC test of the owner's seat (#168; dm-kit/build-test/owners-seat), in memory and the sandbox alone:
+    {owners: [login ids], seconds}  these count as the table's own logins for a while (an hour at most; [] ends it)
+    {line: "health" | "story" | "dm", text}  one such line in the sandbox's history, as code or the DM would leave it, with
+    no turn and no voice"""
+    if isinstance(data.get("owners"), list):
+        B.SEAT_TEST["owners"] = [str(i)[:40] for i in data["owners"] if str(i).strip()][:8]
+        B.SEAT_TEST["until"] = time.time() + max(0.0, min(3600.0, float(data.get("seconds") or 900)))
+        return {"ok": True, **B.SEAT_TEST}
+    line, text = data.get("line"), str(data.get("text") or "PC test")[:600]
+    if line == "health":
+        B.hand_capped("tutorial", 150)
+    elif line == "story":
+        B.DMS["tutorial"].add("note", text, secret=True, health=False)
+    elif line == "dm":
+        B.DMS["tutorial"].add("dm", text)
+    else:
+        return {"ok": False, "error": "owners, or line: health, story or dm"}
+    return {"ok": True}
+
+
 def practice_op(data):
     """POST /practice: {start, only?, cap?, seed?, owners? (the PC test)} | {stop} | {op: begin | run-start | turn | did | tick | run-end | end | status}."""
     if data.get("start"):

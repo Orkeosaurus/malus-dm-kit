@@ -320,7 +320,7 @@ law on magic, and the Hunt escalation track. Night of Blood is act one.
 - **Miri is competent and wronged.** She did her job perfectly and was framed for it.
 - **The party (this campaign section is the only place the guide names PCs and players):** Dustin plays Gundrik,
   Sable plays Miri, Riki plays Lambert. If one isn't at the table, they're offstage and join
-  later. Dustin plays either from the "Dustin (Player)" login or from the Gamemaster window
+  later. Dustin plays from the "Dustin (Player)" login; the Gamemaster window is for setting up
   (both are him playing Gundrik; Gundrik's whispers and handouts go to the player login when
   it's on, else to the GM screen). Sable and Riki each have a Foundry user, so handouts and whispers
   for Miri and Lambert go to them. The tools read all of this from Foundry, not from this list:

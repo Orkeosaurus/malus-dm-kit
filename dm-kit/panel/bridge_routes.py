@@ -166,6 +166,8 @@ Table extras (2026-11-18):
   GET  /awake           {held, why: ["players" | "practice"], trouble}: is the PC kept from sleeping (awake.py)
   GET  /login-watch     {table_heard_ago, starts, last_start_ago, waiting, held, trouble}: the hidden login kept in when no
                         window is the table (login_watch.py, #168);  POST {hold: true | false} the PC test's hold, in memory
+  POST /seat-test       {owners: [login ids], seconds} | {line: health|story|dm, text}: the PC test of the owner's seat, in
+                        memory and the sandbox alone (bridge_practice.py seat_test)
   GET  /state           also "owners": the login ids listed as the table's own, and "table_login": the red line for the
                         owner's window when the hidden login could not be brought back, or null
   GET  /roster          ?mode=  the last "Who is here" post from npc.js, nothing handed (NPC movement, the PC test)
@@ -562,6 +564,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, B.sandbox_reset(data.get("set")))
         if self.path == "/tutorial":               # the guided tutorial's run (issue #101, tutorial_run.py)
             return self._send(200, B.tutorial_op(data))
+        if self.path == "/seat-test":              # the owner's seat's PC test (#168): never over the relay
+            return self._send(200, B.seat_test(data))
         if self.path == "/login-watch":            # the PC test's hold: nothing is started while it is on (memory only)
             B.LOGIN_WATCH.hold(data.get("hold") is True)
             return self._send(200, {"ok": True, **B.LOGIN_WATCH.status()})

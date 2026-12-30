@@ -109,6 +109,21 @@ class TheWatch(unittest.TestCase):
         n.go(3600)
         self.assertEqual((n.started, n.w.trouble), ([], None))
 
+    def test_a_foundry_just_up_gets_its_login_from_whoever_started_it(self):
+        """Start Malus and tools/start-foundry.mjs log the hidden login in themselves: two at once would close each other's."""
+        n = Night()
+        n.go(600)
+        n.drop()
+        n.foundry = False
+        n.go(995)
+        n.foundry = True
+        t = n.t
+        n.go(100)
+        self.assertEqual(n.started, [])
+        n.go(100)
+        self.assertEqual(len(n.started), 1, "nobody did")
+        self.assertGreaterEqual(n.started[0] - t, 110)
+
     def test_a_malus_just_starting_brings_its_own_login_in_first(self):
         n = Night(table=False)
         n.go(290)
