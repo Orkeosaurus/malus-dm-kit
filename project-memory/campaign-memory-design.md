@@ -22,8 +22,9 @@ build). #10 answered by world cards #114 ([[world-cards-design]]). Glossary: rep
 - The three old gaps are FIXED, all by #76 on 11-27 (don't list them as open again): recap numbering (N = newest
   recap title + 1), old closed accounts (`accounts {op: "list", closed: true, search: "..."}`), finished clocks
   (`offstage list` counts settled ones; `all: true` prints all).
-- #8's decisions were not built until 12-27: the fix (sessions filed by code, chapters, the active list, the
-  reading's count) is coded on its branch, not on main yet ([[memory-test-design]] has the state).
+- #8's decisions are BUILT and LIVE since 12-30 (sessions filed by code, chapters, the active list, the
+  reading's count). **Map #3 CLOSED 12-30 on Dustin's card "Done, keep #177 for later"**; what is left: #177
+  (small made-up details in old-fact answers), #175, and the set-aside #14, #15, #16, #18 ([[memory-test-build]]).
 - Already there for old facts: NPC and world cards by name, words and meaning; scene summaries one file a night
   (`scenes\<night>.md`); recaps; the guide's "never not-in-my-notes while the card is unread".
 - This thread asked Dustin one round of nine questions covering #17, #9, #11, #12, with #14, #15, #16, #18 "not
