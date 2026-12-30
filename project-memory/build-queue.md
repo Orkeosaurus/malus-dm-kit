@@ -17,13 +17,23 @@ Keep this file to OPEN items. When a build passes, move its line to [[build-queu
 
 **The PC is out until about 12-30 (power).** Cloud-only work meanwhile: [[outage-work-plan]]. Builds that touch game files stay on their branches until a PC test can follow.
 
-**Waiting on the PC, in this order (each PC test on his card or his yes):**
-1. (Campaign rehearsal slips #145 to #147: DONE, PASSED 12-30, closed; [[campaign-rehearsal-build]].)
-2. (Practice fight night, review item 14: PLAYED 12-29; its issues #169 to #173 are below, not placed; [[practice-fight-night-build]].)
-3. Memory test over 100 sessions (map #3, #17): the test kit is on main, not yet run; the fix is coded on its branch, not on main; after 1 and 2 ([[memory-test-design]]).
-4. Encumbrance NaN fix (Dustin 12-27 "fix that"): ready on its branch, a 10-minute PC step after the practice fights ([[encumbrance-nan-fix]]).
-5. Background sounds: the WFRP4e Sounds pack goes onto the PC when power is back ([[background-sounds-design]]).
-6. Ship pictures and a deck map for every ship (river boats thread `cmsg_01KARzM13gEMfH6PzGapfBBVVw89ninY2HvNJHsw2WiNYX`, his "Yes, save the ship pictures and move them to B"): on branch claude/project-thread-8stt0v, about 40 minutes, no Gamemaster window needed; after the #149 sign-in fix and the small fixes, right before the airship builds' B1 and B2, which wait for its deck plan (coordinator's placing 12-29, [[ship-pictures]]).
+**THE PC LINE (coordinator's order, 12-30 2:02 AM ET; it replaces "at the END" and any other place named further down).** One at a time;
+each test on his card or his yes; whoever is off the PC messages the NEXT thread here and takes its own line out. Paused while Dustin
+plays a game on the PC; it resumes only on his word.
+1. Memory fix (map #3): HAD ITS TURN, LIVE 12-30 2:06 AM ET, every bar met. It owes one 3-minute clean run of its test between two other turns (asked of the river boats thread): `cmsg_01KARzM13gEMfH6PzGapfBBVL4JeNJhTEtYPiu3KtPdApa` ([[memory-test-build]])
+2. River boats, ship pictures and deck maps, branch 8stt0v: `cmsg_01KARzM13gEMfH6PzGapfBBVVw89ninY2HvNJHsw2WiNYX`; his yes is in, about 40 minutes, no Gamemaster window needed; the airship builds need its deck plan ([[ship-pictures]])
+3. Airship journeys B1, branch 0fi58j: `cmsg_01KARzM13gEMfH6PzGapfBBVVjCBpmKxAPiJNZdouxEfRR` ([[airship-journeys-build]])
+4. Airship fights B2, branch 6gauve: `cmsg_01KARzM13gEMfH6PzGapfBBV44CFqAw9ZpnAcsJYFkA3ZH` ([[airship-journeys-build]])
+5. One window as a player #168, branch rsefyx: `cmsg_01KARzM13gEMfH6PzGapfBBVBNwAP2Xdy8jekSD3C1jCVu` ([[one-window-player-build]])
+6. Trailer filming: `cmsg_01KARzM13gEMfH6PzGapfBBVG5KbTzSib3437yQ4o6ahfe` ([[trailer]])
+7. Practice night's fight slips #169 to #173, branch tvjfct: `cmsg_01KARzM13gEMfH6PzGapfBBVPTdDfpaQpbh1HTkR3Tr234` ([[fight-slips-build]])
+8. Packed bags (Book of Grudges thread), branch 5sbgjq: `cmsg_01KARzM13gEMfH6PzGapfBBVR2UCroQRXNtMaQqbRT3Kn9`; HIS YES IS IN ("yes", 12-30 2:03 AM ET, don't re-ask), about 5 minutes, no tutorial running ([[encumbrance-nan-fix]])
+9. Small fixes, branch y6b8rt: `cmsg_01KARzM13gEMfH6PzGapfBBV2nchKcFGb69U8PwxieMJRQ` ([[small-fixes-outage-build]])
+10. Bridge and records bug fixes, branch 4udw59: `cmsg_01KARzM13gEMfH6PzGapfBBVEevLsNgwTQjHeSPM6xwjNi` ([[bug-hunt-bridge-records]])
+11. Fight and vehicle bug fixes, branch 23att7: `cmsg_01KARzM13gEMfH6PzGapfBBVEvBbVdHhrtHu7QLAsYMgXa` ([[bug-hunt-dec28]])
+12. Rules audit slips #153 to #159, branch cfm96h: `cmsg_01KARzM13gEMfH6PzGapfBBVBq7Hq3xzLGqQSSPyT4nBeM` ([[rules-slips-build]])
+13. Second practice night (misfires, scatter, Blasts, two weapons, Surprise): `cmsg_01KARzM13gEMfH6PzGapfBBVTjYiE123Cx5cP5fumztykY`; HIS YES IS IN (card 12-30 2:00 AM ET, don't re-ask), about an hour, his Gamemaster window in ([[practice-fight-night-build]])
+Then, once it is coded: background sounds B1 with the WFRP4e Sounds pack's install, `cmsg_01KARzM13gEMfH6PzGapfBBVDB1Yov7cBgdDfX9pade6KC` ([[background-sounds-build]]).
 
 **Still to build:**
 - Airship journeys #148 (Dustin 12-27 8:34 PM ET, "recc" to all 14: two builds at the END, in order; brief briefs/airship-journeys.md READY, [[airship-journeys-design]]): B1 journeys (wind, fins or steam, coal by weight and height, gales, Criticals by part; new air.js + air-engine.js; shares dm-helper.js, sky.js, tests.js, the guide parts), started in the cloud 12-27; B2 air fights (fight-vehicle.js, fight-blast.js, round-end.js, do.js, vehicle-wreck.js). Needs first: the airship deck plan from the thread "Build driven vehicles Build 3 (river boats)" on main; until then stay out of ship-token.js, vehicle.js, boat.js, mount.js, scene-maker.js, map-catalogue.json.

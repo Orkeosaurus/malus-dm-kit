@@ -33,7 +33,7 @@
 - POWER BACK 12-29 10:35 PM ET (Dustin "i have power"); asked whether to start the PC test line; first PC step: compare world with J: backup (pc-unclean-restarts.md, outage-work-plan.md).
 - BUILD QUEUE: what is open and waiting, build-queue.md; how each finished build went, build-queue-history.md.
 - EVERY DESIGN BELOW HAS HIS ANSWERS ("recc"): don't re-ask; read its design file. A finished build's state, commits and owed looks are in its build file and in the index-detail file named on its line.
-- PRACTICE FIGHT NIGHT: played 12-29, five issues #169-#173 filed, NOT placed; what it did not prove (practice-fight-night-build.md).
+- PRACTICE FIGHT NIGHT: played 12-29; a SECOND night (misfires, scatter, Blasts, two weapons, Surprise) has his yes 12-30, cloud-ready on branch claude/project-thread-ktqwva, last in the PC line (practice-fight-night-build.md). Slips #169-#173: cloud-done on branch claude/project-thread-tvjfct, NOT on main, his yes is in (fight-slips-build.md).
 - CAMPAIGN REHEARSAL: all its fixes #139-#143, #145-#147 LIVE, PASSED, closed 12-30 (campaign-rehearsal-build.md).
 - MEMORY FIX (map #3): LIVE 12-30, met every bar on the PC (old sessions filed by code, 14 of 14 found, nothing invented); Check Malus's reading row stays yellow until the plan is filed; #175 found, not placed (memory-test-build.md, memory-test-design.md). ENCUMBRANCE NaN: fixed, LIVE 12-30 (encumbrance-nan-fix.md).
 - BUG HUNT 12-28 (cloud, last two weeks' code): fixes wait on branch claude/project-thread-23att7, NOT on main, each needs a PC test (his go is in 12-30, at the END of the line); issues #150-#152, #161-#163; what was checked clean (bug-hunt-dec28.md).
