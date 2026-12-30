@@ -39,7 +39,7 @@ for (const m of before) { info(line(m)); info(`   ${m.items.map((i) => J(i)).joi
 if (LOOK || before.length !== SPEC.length) finish();
 
 const bk = backupWorld();
-info(`world backup: ${bk?.dest ?? J(bk)}`);
+info(`world backup: ${bk?.path ?? J(bk)}`);
 const masters = () => inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "tutorial", op: "masters" } })), null, 120000);
 const said = await masters();
 check(!/WARNING/.test(said), "1. Sandbox setup packs the masters without a warning", said);
