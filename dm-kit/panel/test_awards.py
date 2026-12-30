@@ -229,6 +229,21 @@ class TestBridgeGate(BridgeBase):
         self.dm.run_lines(["> Do: xp Miri, +100, the session"], kind="player", wait=True)
         self.assertEqual(self.dm._xp_unwritten("player"), [])               # written: it is on his card
 
+    def test_the_turn_that_asks_for_it_quotes_the_dm_and_leaves_no_way_out(self):
+        bridge.do_hold("tutorial", {"sandbox_awards": "ask"}, 60)
+        self.dm.turn_text = ["Good night, all.", "**XP:** tonight's XP is with Dustin for his OK: +50 each for holding the bridge."]
+        self.dm.do_fails = self.dm._xp_unwritten("player")
+        p = self.dm._fix_prompt()
+        self.assertIn('told the table: "XP: tonight\'s XP is with Dustin for his OK: +50 each for holding the bridge."', p)
+        self.assertIn('"> (quiet)" is no answer to this', p)
+        self.assertNotIn(DL.FIX_TAIL, p)                                    # in the PC test the DM took its way out
+        self.assertIsNone(self.dm._fix_prompt())
+        failed = {"n": 1, "text": "> Do: sheet Miri, fate +x", "result": "failed: +x is no number", "why": None}
+        self.dm.do_fails = [failed] + self.dm._xp_unwritten("player")
+        p = self.dm._fix_prompt()                                           # another failed line keeps its own words, first
+        self.assertLess(p.index(DL.FIX_TAIL), p.index("is no answer to this"))
+        self.assertNotIn("> Do: xp\": you told", p)
+
     def test_where_xp_goes_on_at_once_nothing_is_asked_for(self):
         self.dm.turn_text = ["Tonight's XP is with Dustin for his OK."]
         self.assertEqual(self.dm._xp_unwritten("player"), [])
