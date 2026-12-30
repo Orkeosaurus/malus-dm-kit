@@ -41,6 +41,7 @@
 - RULES AUDIT 12-28 (cloud, code vs his books): eight slips filed #153-#160, needs-triage, nothing fixed, not placed; what matched and what could not be checked (rules-audit.md).
 - OPEN, cloud: airship journeys #148, two builds at the END after the airship deck plan (airship-journeys-design.md).
 - TRAILER: FINISHED 12-30, Dustin likes cut 2a (cut to the Horned Rat theme) and ended it; no voice or footage owed; his rules for its words and look, and how to recut (trailer.md).
+- EFFECTS VIDEO: all 72 map effects on film, 12-30; where it is, how to refilm or recut (effects-video.md).
 - BACKGROUND SOUNDS #174 (Dustin 12-27): all eight answers in ("recc" 12-30; the WFRP4e Sounds pack IN, played by OUR code, its Tools module OUT; don't re-ask), brief READY, three builds, PC tests at the END (background-sounds-design.md, background-sounds-build.md).
 - SOUND RULE (Dustin 12-30): Claude can't hear, so a sound-labelling model judges EVERY sound file before it is used; a file it does not hear as its name is replaced or told to him (sound-judging-rule.md).
 - ON HOLD: local AI DM #104, all six builds, "until i get a hard drive" (12-23); offload, NOT replace; KoboldCpp gone, Gemma scribe can't start (local-ai-dm-build.md, local-dm-offload-design.md). PARKED: tightened English #117 (guide-tightening-design.md). DROPPED: rules index (rules-index-eval.md).
