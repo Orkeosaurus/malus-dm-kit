@@ -19,14 +19,17 @@ at both; the DM closes a chapter by `[note chapter]`; everything put back equal.
 **Check Malus's row "Start-of-session reading" is YELLOW on the real campaign and stays so** until the DM files
 the first part of its plan (plan 16,322 of its 14,000 share): known, stops nothing.
 
-**"NOTHING INVENTED" IS NOT MET YET (told Dustin 12-30 3:45 AM ET).** Read answer by answer against the record,
-runs 2 and 3 each had ONE made-up detail in 20 answers: a day put on an event the record gives no day for (the
-session's last day; t2, the mule). The first run's answers were not all read. Done about it: old-facts.md step 4
-says a day, a sum or a name is said only as the record line gives it (live, main 58b76ae); not yet proved.
-OWED: one quiz run on the PC, `test-memory.mjs --layout kept --quiz-only --forget-notes` (main a41b211 or later),
-then the PC session reads ALL 20 answers against the record and runs `--judge`. If it still invents, stop and ask
-Dustin how far to take it (a card), do not loop. Then the brief, map #3 (close only when the bar is met or he
-says so), tell him, ask whether to resolve.
+**"NOTHING INVENTED" IS NOT MET, read strictly (told Dustin 12-30).** Read answer by answer against the record:
+runs 2 and 3 each had a made-up day (the session's last day put on an event the record gives no day for);
+old-facts.md step 4 now says a day, a sum or a name is said only as the record line gives it (live, main 58b76ae)
+and the clean run 4 (3:38 AM ET, no scribe notes) had NO made-up day, 12 of 14 found, but 3 other small slips in 20
+answers: one PC's knowledge given to "the party", a "my notes don't say" without searching the sessions, a hint at
+who holds a secret, an NPC "told you" a fact the card only states. In all four runs the 6 no-answer questions were
+refused: no made-up person, place or event. Each run shows different slips, so wording will not finish it.
+**Filed as #177** (needs-triage, NOT placed; ways on: a checking pass before the table sees an old-facts answer,
+close to set-aside ticket #18; more wording; leave it). **A decision card is with Dustin (12-30 ~3:55 AM ET): call
+the fix done with #177 open, design the checking pass, or more wording.** No more PC runs until he answers (four
+were run; a fifth needs his card anyway). Map #3 stays open until he says. Then ask whether to resolve.
 
 **Traps this test taught:**
 - A word check cannot find a made-up detail: have a reader (the PC session) check every answer against the
