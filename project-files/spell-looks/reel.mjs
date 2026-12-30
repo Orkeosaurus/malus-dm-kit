@@ -41,7 +41,7 @@ const CSS = `@font-face{font-family:Disp;font-weight:700;src:${font("cinzel-lati
 @font-face{font-family:Body;font-style:italic;src:${font("eb-garamond-latin-500-italic.woff2")}}
 *{margin:0;box-sizing:border-box}html,body{width:1920px;height:1080px;overflow:hidden;background:transparent;color:#f3e7c6}
 .shade{position:absolute;left:0;right:0;bottom:0;height:290px;background:linear-gradient(transparent,rgba(6,4,2,.86))}
-.cap{position:absolute;left:96px;right:96px;bottom:54px}.cap small{display:block;font:700 29px Disp;letter-spacing:.14em;color:var(--c);text-transform:uppercase;text-shadow:0 2px 10px #000}
+.cap{position:absolute;left:96px;right:96px;bottom:54px}.cap small{display:block;font:700 36px Disp;letter-spacing:.12em;color:var(--c);text-transform:uppercase;text-shadow:0 2px 10px #000}
 .cap h2{font:700 76px/1.1 Disp;letter-spacing:.02em;margin-top:4px;text-shadow:0 3px 18px #000,0 0 3px #000}
 .cell{position:absolute;width:960px;height:540px;border:2px solid #0b0906;background:linear-gradient(transparent 62%,rgba(6,4,2,.88));padding:0 34px 20px;display:flex;flex-direction:column;justify-content:flex-end}
 .cell h3{font:700 40px/1.15 Disp;color:var(--c);text-shadow:0 2px 10px #000,0 0 3px #000}.cell p{font:italic 31px/1.15 Body;text-shadow:0 2px 10px #000,0 0 3px #000}
@@ -64,13 +64,14 @@ async function draw(body, colour = "#f3e7c6") {
   return file;
 }
 const colourOf = (s) => COLOUR[s.lore] ?? "#e0a04a";
-const card = async (html, long, part, colour) => jobs.push({ png: await draw(html, colour), secs: long, part });
+const whole = async (html, long, part, colour) => jobs.push({ png: await draw(html, colour), secs: long, part });
+const card = (html, ...rest) => whole(`<div class="card">${html}</div>`, ...rest);
+const KINDS = { missile: "A spell that flies", ward: "A ward", self: "On oneself", touch: "A touch", curse: "A curse", bless: "A blessing", area: "Over an area" };
 // one look, the whole screen: from: seconds into it; long: at most this
-async function shot(s, { from = 0.2, long = 9, small = s.section, name = s.spell ?? s.title } = {}) {
+async function shot(s, { from = 0.2, long = 9, small = s.section, name = s.spell ?? (s.look === "kind" ? KINDS[s.kind] : s.title) } = {}) {
   const png = await draw(`<div class="shade"></div><div class="cap"><small>${esc(small)}</small><h2>${esc(name)}</h2></div>`, colourOf(s));
   jobs.push({ png, cells: [s], from, secs: Math.max(0.8, Math.min(long, secs[s.id] - from)), part: s.section });
 }
-const KINDS = { missile: "It flies", ward: "A ward", self: "On oneself", touch: "A touch", curse: "A curse", bless: "A blessing", area: "An area" };
 const some = (l, n = 3) => (l?.length ? `${l.slice(0, n).join(", ")}${l.length > n ? `, ${l.length - n} more` : ""}` : "");
 async function four(list, part, { words, from = 0.2 } = {}) {
   const at = (i) => `left:${(i % 2) * 960}px;top:${(i >> 1) * 540}px`;
@@ -102,7 +103,7 @@ if (short) {
     for (let i = 0; i < kinds.length; i += 4) await four(kinds.slice(i, i + 4), x, { words: rest[0].look === "kind" ? `Every other spell of ${/^Lore/.test(x) ? "this Lore" : "this kind of magic"} wears one of these` : "" });
   }
   for (const [title, list] of [["Spells", gaps.spells], ["Gods", gaps.gods]])
-    await card(`<div class="list"><h1>No picture for it in the pack: ${title.toLowerCase()}</h1><p>Each has the stand-in you just saw. A prompt for ChatGPT is ready for each, if you want the real thing.</p>${list.map((g) => `<div><b>${esc(g.name)}</b><span>${esc(g.want)}. Now: ${esc(g.now)}.</span></div>`).join("")}</div>`, 9, "Not in the pack");
+    await whole(`<div class="list"><h1>No picture for it in the pack: ${title.toLowerCase()}</h1><p>Each has the stand-in you just saw. A prompt for ChatGPT is ready for each, if you want the real thing.</p>${list.map((g) => `<div><b>${esc(g.name)}</b><span>${esc(g.want)}. Now: ${esc(g.now)}.</span></div>`).join("")}</div>`, 9, "Not in the pack");
   await card(`<h1>That is all ${plan.length}</h1><i></i><p>Name any you want changed.</p>`, 3, "Not in the pack");
 }
 await browser.close();
