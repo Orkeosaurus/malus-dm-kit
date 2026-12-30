@@ -126,7 +126,9 @@ are the readings behind his "fix the issues", and the report told him the five i
   stopNote). A bare "Stop!", a character's words in quotes and "can I stop him there?" stop nothing. A whispered stop holds for
   every reply begun before the DM was given the whisper.
 - **XP said to be with Dustin is really there.** A reply that says so, in a mode where his OK is asked, on a night with no
-  `> Do: xp` line, gets a fix turn that asks for the lines (`awards.py` says_waiting, `bridge_do.py` _xp_unwritten).
+  `> Do: xp` line, gets a fix turn that asks for the lines (`awards.py` says_waiting, `bridge_do.py` _xp_unwritten). That turn has
+  words of its own (`awards.py` OWED): it quotes the DM's sentence and takes no "> (quiet)" for an answer. In the PC test a failed
+  line's usual words let the DM answer just that, and the lines came five minutes later.
 - **A gold button is read only from a sentence that asks for the test** (`offers.js` asksTest): a rule told about the foes'
   Willpower had all three players roll.
 - **A melee attack rolled at no target** goes to the one foe in the PC's reach when nobody is Engaged yet. Otherwise the DM hears
@@ -139,6 +141,10 @@ are the readings behind his "fix the issues", and the report told him the five i
 
 - **A stopped fight stays on the tracker** for next time, with its round and turns: in the PC test the DM ended it. The prompt that
   carries a player's word to stop says so, and `closing.md` (`tracker.py` STOPPING).
+- **After a stop the quiet timer plays nothing on.** Its nudge for a silent fight told the DM to play the foe's turn five minutes
+  after the stop (the DM did not). Until a later reply plays a fight line, a break is called, a new conversation begins or
+  `session_gap_hours` pass, the stop stands: the nudge asks only for what `closing.md` still owes, once a silence
+  (`bridge_eyes.py` _table_stopped, `watch.py` STOPPED_NUDGE).
 
 ## Out of scope
 - The tracker moving on by itself, and "End my turn" for another player's PC.
