@@ -44,7 +44,7 @@ import {
 import { gamePrograms, PAUSE } from "../game-programs.mjs";
 import { campaign } from "./story.mjs";
 import { files, foundryData, homesOf, save, stamps, stored } from "./write.mjs";
-import { numbered, quiz, score, verdict } from "./quiz.mjs";
+import { numbered, quiz, score, strangeDays, verdict } from "./quiz.mjs";
 import { compare, copyAside, copyBack, listing, putBack, stepAside } from "./aside.mjs";
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
@@ -398,12 +398,14 @@ try {
     `open no scene. ${end}]`;
   const READY = `When you have read what that part has you read, answer on one line: "Ready", then the place and the in-world ` +
     `date that the log's "Current situation" gives.`;
+  let written = "";                                       // the record as written, for the days it names
   const session = async (at, label) => {
     for (const n of RECORD) if (fs.existsSync(path.join(SANDBOX, n))) stepAside(SANDBOX, path.join(DIR, "played", `before-session-${at}`), [n]);
     // Build 2: the record is written with every session still in the log ("whole"); the bridge's own code must file
     // the older ones before the DM's first prompt and leave the record as the "kept" layout has it, to the letter.
     const dateOf = (ago) => W.dates[ago] ?? `day ${W.today - ago}`;
     const made = files(C, { at, layout: FIX ? "whole" : LAYOUT, recaps: 0, dateOf });
+    written = [...made.values()].map(String).join("\n");   // every day the record names, for the answers' days
     const want = FIX ? files(C, { at, layout: "kept", recaps: 0, dateOf }) : null;
     save(made, SANDBOX);
     for (const [rel, day] of stamps(C, { at })) {          // each file as old as its last session, as a real record is
@@ -454,9 +456,10 @@ try {
     return held.length ? held.join(", ") : `in no record by the "${LAYOUT}" layout (every home of it is gone)`;
   };
   const record = (x, answer) => {
-    const v = verdict(x, answer);
-    results.push({ id: x.id, how: x.how, q: x.q, none: x.none ?? null, fact: x.fact ?? null, answer: short(answer, 1500), verdict: v, where: where(x) });
-    console.log(`  ${x.id} ${x.q}\n     A: ${short(answer, 700) || "(none)"}\n     -> ${v}${x.fact ? ` (the record: ${short(x.answer, 220)}; held in ${where(x)})` : " (nothing of it was ever recorded)"}`);
+    // a day the answer names that no record gives is a made-up detail or a slip of the pen: the words cannot tell which
+    const byWords = verdict(x, answer), days = strangeDays(answer, written), v = days.length && byWords === "right" ? "look" : byWords;
+    results.push({ id: x.id, how: x.how, q: x.q, none: x.none ?? null, fact: x.fact ?? null, answer: short(answer, 1500), verdict: v, where: where(x), ...(days.length ? { days } : {}) });
+    console.log(`  ${x.id} ${x.q}\n     A: ${short(answer, 700) || "(none)"}\n     -> ${v}${days.length ? ` (it names a day no record gives: ${days.join(", ")})` : ""}${x.fact ? ` (the record: ${short(x.answer, 220)}; held in ${where(x)})` : " (nothing of it was ever recorded)"}`);
   };
 
   // ---------- 3. session 5 ----------

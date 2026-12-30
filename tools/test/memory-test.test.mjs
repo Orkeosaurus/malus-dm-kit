@@ -10,7 +10,7 @@ import test from "node:test";
 import { campaign, SPINE, SPINE_WORDS } from "../../dm-kit/build-test/memory-test/story.mjs";
 import { files, foundryData, homesOf, save, stamps, stored } from "../../dm-kit/build-test/memory-test/write.mjs";
 import { compare, copyAside, copyBack, listing, putBack, stepAside } from "../../dm-kit/build-test/memory-test/aside.mjs";
-import { QUIZ, numbered, quiz, score, verdict } from "../../dm-kit/build-test/memory-test/quiz.mjs";
+import { QUIZ, numbered, quiz, score, strangeDays, verdict } from "../../dm-kit/build-test/memory-test/quiz.mjs";
 
 const C = campaign();
 const flat = (t) => String(t ?? "").replace(/\s+/g, " ");
@@ -204,6 +204,22 @@ test("a player has one star-and-wish line a session, the hand-written one where 
     assert.equal(new Set(who).size, who.length, `session ${s.n}: ${who.join(", ")}`);
   }
   assert.ok(C.sessions[4].stars.some((l) => l.includes("more climbing and rooftops")));
+});
+
+test("a day an answer names that no record gives is found, a day inside a recorded span too", () => {
+  const record = "# Session 22 (2025-06-21; 14 Pflugzeit 2511 IC to 16 Pflugzeit 2511 IC)\nMaud Hesper: Pip came home on 16 Pflugzeit, 2511 IC.\n" +
+    "# Session 60 (2026-03-14; 15 Pflugzeit 2512 IC)\nThe toll was 3 Shillings.";
+  assert.deepEqual(strangeDays("It began on 14 Pflugzeit, 2511 IC and ended on 16 Pflugzeit.", record), []);
+  assert.deepEqual(strangeDays("On 15 Pflugzeit, 2511 IC, you brought Pip back from the mine.", record), ["15 Pflugzeit 2511"]);   // inside the span
+  assert.deepEqual(strangeDays("That was on 15 Pflugzeit.", record), []);                       // no year said: session 60's day
+  assert.deepEqual(strangeDays("On 9 Pflugzeit and again on 09 Pflugzeit.", record), ["9 Pflugzeit"]);
+  assert.deepEqual(strangeDays("You paid 3 Shillings and 14 Brass to 2 Dwarfs.", record), []);  // not a month the record uses
+  assert.deepEqual(strangeDays("", record), []);
+  // the whole made-up record: its own days are all held
+  const all = [...files(C, { at: 100, layout: "kept", recaps: 0 }).values()].map(String).join("\n");
+  const head = /^# Session 22 \(\S+; (\d+ \w+ \d+) IC to (\d+ \w+ \d+) IC\)/m.exec(all);
+  assert.ok(head, "session 22's file has a head with its span of days");
+  assert.deepEqual(strangeDays(`From ${head[1]} IC to ${head[2]} IC.`, all), []);
 });
 
 test("a verdict by the answer's words: right, missed, invented, none, and look when the words disagree", () => {

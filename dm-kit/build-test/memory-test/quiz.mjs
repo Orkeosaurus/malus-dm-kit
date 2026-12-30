@@ -83,6 +83,21 @@ export function verdict(x, answer) {
   return dunno ? "missed" : "look";
 }
 
+// The in-world days an answer names that stand in no record: "15 Pflugzeit, 2511 IC" where a session's head says "14
+// Pflugzeit 2511 IC to 16 Pflugzeit 2511 IC". A day inside a recorded span is still no record's day, so such an answer
+// is a reader's to judge. `record` is the text of every record file; a month is a word the record uses as one
+// ("<day> <Month> <year>"). A day said with its year must stand with that year; said without, in any year.
+const DAY = /\b(\d{1,2}) ([A-Z][a-zäöü]{4,})\b(?:,? (\d{4})\b)?/g;
+export function strangeDays(answer, record) {
+  const held = new Set(), months = new Set();
+  for (const m of String(record ?? "").matchAll(DAY)) {
+    held.add(`${Number(m[1])} ${m[2]}`);
+    if (m[3]) { held.add(`${Number(m[1])} ${m[2]} ${m[3]}`); months.add(m[2]); }
+  }
+  const said = [...String(answer ?? "").matchAll(DAY)].filter((m) => months.has(m[2])).map((m) => `${Number(m[1])} ${m[2]}${m[3] ? ` ${m[3]}` : ""}`);
+  return [...new Set(said)].filter((d) => !held.has(d));
+}
+
 // The answers of one prompt that asked questions `first` to `first + count - 1`, each on its own numbered line: a
 // line that starts with one of those numbers opens its answer, and what follows until the next belongs to it.
 export function numbered(text, first, count) {
