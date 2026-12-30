@@ -127,8 +127,9 @@ are the readings behind his "fix the issues", and the report told him the five i
   every reply begun before the DM was given the whisper.
 - **XP said to be with Dustin is really there.** A reply that says so, in a mode where his OK is asked, on a night with no
   `> Do: xp` line, gets a fix turn that asks for the lines (`awards.py` says_waiting, `bridge_do.py` _xp_unwritten). That turn has
-  words of its own (`awards.py` OWED): it quotes the DM's sentence and takes no "> (quiet)" for an answer. In the PC test a failed
-  line's usual words let the DM answer just that, and the lines came five minutes later.
+  words of its own (`awards.py` OWED): it quotes the DM's sentence and takes neither "> (quiet)" nor a denial for an answer. In the
+  PC tests a failed line's usual words let the DM answer just that (the lines came five minutes later), and then a way out for a
+  night that earned none was taken at once, for a sentence the test had put in its mouth; the test now has the DM say it itself.
 - **A gold button is read only from a sentence that asks for the test** (`offers.js` asksTest): a rule told about the foes'
   Willpower had all three players roll.
 - **A melee attack rolled at no target** goes to the one foe in the PC's reach when nobody is Engaged yet. Otherwise the DM hears
