@@ -45,10 +45,18 @@ Later the same evening, after the first cut:
     shown or named: its events are kept from the players. To stay under 75 seconds the numbers, title and last
     shots are a little shorter.
 
+14. Cut to the song (12-30, his "fetch it"): the theme plays from 10.5 seconds in, so its entry lands on "The
+    Dungeon Master is a machine." at 10.6 s; every cut from there sits on a beat (about 1.09 s apart), the title
+    and the last lines on the slow drums of its quiet end. 74.4 seconds. The shot of the build's numbers ("Seven
+    weeks in the making") is out: the song has no room for it and it was the one shot about the making, not the game.
+
 Music (project chat, same evening): the Shadow of the Horned Rat intro theme, https://youtu.be/KT-GKRxNRk0.
 
 ## How it is made
 
+- **The song** is fetched once on the PC (`J:\\warhammer fantasy roleplay\\Malus trailer\\music\\horned-rat-intro.webm`,
+  88 s) and kept in the project's shared files (`/mnt/project-files/trailer/music/`), never in the repo. ffmpeg lays it
+  under the frames from the page's `SONG_FROM`, with a fade at each end.
 - **The picture** is one web page, `project-files/trailer/trailer.html`: every shot is a CSS animation with an
   absolute start time and `window.setTime(t)` steps the page. `film.mjs` (Playwright, in the cloud) films it frame by
   frame; ffmpeg joins picture and sound. The pictures and fonts it uses stay in the project's shared files

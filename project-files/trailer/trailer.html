@@ -56,10 +56,6 @@ html,body{margin:0;background:#000;overflow:hidden}
 .slam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Disp,serif;font-weight:900;font-size:240px;letter-spacing:.03em;visibility:hidden}
 .slam.inv{background:var(--blood);color:var(--ink)}
 .prop{position:absolute;box-shadow:0 40px 120px rgba(0,0,0,.9);opacity:0}
-.nums{position:absolute;left:0;right:0;top:400px;display:flex;justify-content:center;gap:50px}
-.nums .n{text-align:center;opacity:0;width:570px}
-.nums .n b{display:block;font-family:Disp,serif;font-weight:900;font-size:170px;line-height:1.1;color:var(--bone);font-variant-numeric:tabular-nums}
-.nums .n span{font-family:Disp,serif;font-weight:700;font-size:44px;letter-spacing:.1em;color:var(--ember);white-space:nowrap}
 .head{position:absolute;left:0;right:0;top:170px;text-align:center;font-size:84px;font-style:italic;opacity:0}
 .title{font-family:Disp,serif;font-weight:900;font-size:430px;line-height:1;color:var(--bone);opacity:0;text-shadow:0 0 60px rgba(217,138,43,.55),0 0 160px rgba(163,33,26,.55),0 8px 0 #2a0b08}
 .trule{width:900px;height:6px;background:var(--blood);margin:6px 0 40px;transform:scaleX(0)}
@@ -102,7 +98,6 @@ html,body{margin:0;background:#000;overflow:hidden}
 </div>
 <script>
 const FPS = 30;
-const NUMS = window.TRAILER_NUMS || { changes: 2565, tests: 5331, books: 19 };
 const scenes = [];      // {s, d, html}
 const hooks = [];       // per-frame functions (t)
 const cues = [];        // {t, k} for the sound: k = 'hit' | 'big' | 'tick' | 'swell' | 'low'
@@ -120,147 +115,150 @@ const cap = (h, p, off = 0.25) => `<div class="cap" style="${A(['rise', off, 0.7
   <div class="rule" style="${A(['ruleIn', off, 0.6])}"></div><h2>${h}</h2>${p ? `<p>${p}</p>` : ''}</div>`;
 const tag = (h) => `<div class="tag" style="${A(['rise', 0.08, 0.35])}"><div class="rule"></div>${h}</div>`;
 
-// 1. Cold open
-scene(4.6, `<div class="center">
+// The shots are cut to the music: the Shadow of the Horned Rat intro theme, played from SONG_FROM seconds in.
+// Every time below is trailer time (song time less SONG_FROM), read off the song's accents: the theme comes in at
+// 10.61, its beats run about 1.09 s apart until 54.74, and the quiet end has one drum every 2.40 s from 57.13.
+const SONG_FROM = 10.5;
+const to = (T) => T - cur;                                 // how long a shot runs to end at trailer time T
+
+// 1. Cold open, over the quiet rise
+scene(to(4.6), `<div class="center">
   <div class="line" style="${A(['fadeIn', 0.5, 1.2], ['fadeOut', 4.1, 0.4, 'ease-in', 'forwards'])}">The Old World is not kind.</div>
   <div class="line it" style="${A(['fadeIn', 2.2, 1.0], ['fadeOut', 4.1, 0.4, 'ease-in', 'forwards'])}">Neither is its Dungeon Master.</div>
 </div>`, 'low');
 
 // 2. A seat for every player (no characters are shown, and no count of seats: Dustin, 2026-12-27)
-scene(2.8, `<div class="paper"></div><div class="trio">
+scene(to(7.4), `<div class="paper"></div><div class="trio">
   ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<div class="seat" style="--r0:0deg;--r1:${[-2, 1, -1, 2, -1, 1, -2][i]}deg;${A(['stamp', 0.06 + Math.abs(i - 3) * 0.1, 0.3, 'cubic-bezier(.3,1.4,.5,1)'])}"></div>`).join('')}
-  </div><div class="center" style="top:560px"><div class="line big sc" style="${A(['rise', 0.5, 0.5])}">Take a seat at the table.</div></div>`, 'hit');
+  </div><div class="center" style="top:560px"><div class="line big sc" style="${A(['rise', 0.5, 0.5])}">Take a seat at the table.</div></div>`);
 
-// 3. The pitch
-scene(4.2, `<div class="center">
-  <div class="line big" style="${A(['fadeIn', 0.3, 0.7])}">No one behind the screen.</div>
-  <div class="line big frak red" style="font-size:84px;white-space:nowrap;${A(['slamIn', 1.9, 0.3])}">The Dungeon Master is a machine.</div>
-</div>`, 'low');
-cues.push({ t: cur - 4.2 + 1.9, k: 'big' });
+// 3. The pitch: the second line lands as the theme comes in
+(function () {
+  const s = cur, slam = 10.61 - s;
+  scene(to(12.87), `<div class="center">
+    <div class="line big" style="${A(['fadeIn', 0.3, 0.7])}">No one behind the screen.</div>
+    <div class="line big frak red" style="font-size:84px;white-space:nowrap;${A(['slamIn', slam, 0.3])}">The Dungeon Master is a machine.</div>
+  </div>`);
+  cues.push({ t: s + slam, k: 'big' });
+})();
 
 // 3b. The MAGI: three minds and their vote (Dustin, 2026-12-27: "include a description of the magi brain")
 (function () {
   const s = cur;
   const minds = [['Melchior', 'I', 'the judge', 'Agrees', false], ['Balthasar', 'II', 'the keeper of the rules', 'Agrees', false], ['Casper', 'III', 'the teller of the story', 'Dissents', true]];
-  scene(7.0, `<div class="paper"></div>
-    <div class="head" style="top:118px;${A(['fadeIn', 0.15, 0.5])}">It has three minds. They are called the MAGI.</div>
-    <div class="magi">${minds.map(([name, n, role, verdict, no], i) => `<div class="mind" style="--r0:0deg;--r1:0deg;${A(['stamp', 0.6 + i * 0.4, 0.3, 'cubic-bezier(.3,1.4,.5,1)'])}">
+  const stamp = (i) => i * 1.13, verdict = (i) => 3.40 + i * 0.565, slam = 18.52 - s;
+  scene(to(20.79), `<div class="paper"></div>
+    <div class="head" style="top:118px;${A(['fadeIn', 0.1, 0.4])}">It has three minds. They are called the MAGI.</div>
+    <div class="magi">${minds.map(([name, n, role, word, no], i) => `<div class="mind" style="--r0:0deg;--r1:0deg;${A(['stamp', stamp(i), 0.3, 'cubic-bezier(.3,1.4,.5,1)'])}">
       <small>${n}</small><b>${name}</b><i>${role}</i>
-      <div class="verdict ${no ? 'no' : ''}" style="${A(['slamIn', 3.7 + i * 0.3, 0.2])}">${verdict}</div></div>`).join('')}</div>
+      <div class="verdict ${no ? 'no' : ''}" style="${A(['slamIn', verdict(i), 0.2])}">${word}</div></div>`).join('')}</div>
     <div class="center" style="top:690px;bottom:64px">
-      <div class="line" style="font-size:62px;margin:0;${A(['fadeIn', 2.3, 0.6])}">When a life hangs on its choice, the three vote.</div>
-      <div class="line sc red" style="font-size:92px;margin:14px 0 0;${A(['slamIn', 5.0, 0.28])}">Two of three decides.</div>
-    </div>`, 'low');
-  minds.forEach((m, i) => cues.push({ t: s + 0.6 + i * 0.4, k: 'hit' }, { t: s + 3.7 + i * 0.3, k: 'tick' }));
-  cues.push({ t: s + 5.0, k: 'big' });
+      <div class="line" style="font-size:62px;margin:0;${A(['fadeIn', 2.5, 0.5])}">When a life hangs on its choice, the three vote.</div>
+      <div class="line sc red" style="font-size:92px;margin:14px 0 0;${A(['slamIn', slam, 0.28])}">Two of three decides.</div>
+    </div>`);
+  minds.forEach((m, i) => cues.push({ t: s + stamp(i), k: 'hit' }, { t: s + verdict(i), k: 'tick' }));
+  cues.push({ t: s + slam, k: 'big' });
 })();
 
 // 4. Real rules
-scene(4.4, `${pan('dwarfhold.jpg', [150, 260, 1700], [330, 520, 1380], 4.4)}<div class="dim"></div>
-  ${cap('It runs the real rules.', 'Warhammer Fantasy Roleplay, fourth edition. By the book.')}`, 'hit');
+(function () {
+  const d = to(25.28);
+  scene(d, `${pan('dwarfhold.jpg', [150, 260, 1700], [330, 520, 1380], d)}<div class="dim"></div>
+    ${cap('It runs the real rules.', 'Warhammer Fantasy Roleplay, fourth edition. By the book.')}`, 'hit');
+})();
 
 // 5. The dice (no line under them: Dustin, 2026-12-27)
 (function () {
-  const s = cur;
-  scene(4.6, `<div class="paper"></div><div class="dice">
+  const s = cur, d = to(29.65), land = 27.46 - s, stamp = land + 0.545;
+  scene(d, `<div class="paper"></div><div class="dice">
     <div class="who" style="${A(['fadeIn', 0.15, 0.4])}">Melee (Basic)</div>
     <div class="row">
       <div class="col" style="${A(['fadeIn', 0.15, 0.4])}"><div class="num" style="color:var(--ember)">47</div><div class="lab">or less to hit</div></div>
       <div class="vs" style="${A(['fadeIn', 0.3, 0.4])}">against</div>
       <div class="col" style="${A(['fadeIn', 0.45, 0.2])}"><div class="num" id="roll">00</div><div class="lab">rolled</div></div>
     </div></div>
-    <div class="stampbox" style="${A(['boxStamp', 2.55, 0.22, 'cubic-bezier(.3,1.5,.5,1)'])}">Failed<small>&minus;4 SL</small></div>`, 'tick');
-  const land = 2.1;
+    <div class="stampbox" style="${A(['boxStamp', stamp, 0.22, 'cubic-bezier(.3,1.5,.5,1)'])}">Failed<small>&minus;4 SL</small></div>`, 'tick');
   hooks.push((t) => {
     const el = document.getElementById('roll'); const lt = t - s;
-    if (lt < 0 || lt > 4.6) return;
+    if (lt < 0 || lt > d) return;
     if (lt >= land) { el.textContent = '83'; el.style.color = 'var(--blood)'; return; }
     const step = Math.floor(lt * FPS / 2); const v = (step * 37 + 11 + Math.floor(step * step * 0.5)) % 100;
     el.textContent = String(v).padStart(2, '0'); el.style.color = 'var(--bone)';
   });
-  cues.push({ t: s + land, k: 'hit' }, { t: s + 2.55, k: 'big' });
+  cues.push({ t: s + land, k: 'hit' }, { t: s + stamp, k: 'big' });
 })();
 
 // 6. Rule Zero
-scene(4.4, `${pan('stable.jpg', [0, 0, 990], [90, 50, 880], 4.4)}<div class="dim"></div>
-  ${cap('It never plays your character.', 'Your words. Your choices. Your funeral.')}`, 'hit');
+(function () {
+  const d = to(34.01);
+  scene(d, `${pan('stable.jpg', [0, 0, 990], [90, 50, 880], d)}<div class="dim"></div>
+    ${cap('It never plays your character.', 'Your words. Your choices. Your funeral.')}`, 'hit');
+})();
 
 // 7. Lethality
-scene(4.4, `<div class="center">
-  <div class="line frak red" style="font-size:176px;white-space:nowrap;margin:0 0 30px;${A(['slamIn', 0.1, 0.28])}">It will kill you.</div>
-  <div class="line it" style="font-size:84px;${A(['fadeIn', 2.2, 0.8])}">It will warn you first.</div>
+scene(to(38.38), `<div class="center">
+  <div class="line frak red" style="font-size:176px;white-space:nowrap;margin:0 0 30px;${A(['slamIn', 0.0, 0.28])}">It will kill you.</div>
+  <div class="line it" style="font-size:84px;${A(['fadeIn', 1.9, 0.6])}">It will warn you first.</div>
 </div>`, 'big');
 
-// 8. The world, fast
-scene(1.7, `${pan('dungeons9.jpg', [60, 40, 1500], [520, 420, 1500], 1.7)}<div class="dim"></div>${tag('Dungeons, made on the spot')}`, 'hit');
-scene(1.5, `${pan('villages.jpg', [0, 20, 1600], [500, 120, 1600], 1.5)}<div class="dim"></div>${tag('Villages')}`, 'hit');
-scene(1.5, `${pan('tuskcamp.jpg', [60, 120, 900], [20, 60, 1000], 1.5)}<div class="dim"></div>${tag('Greenskin camps')}`, 'hit');
-scene(1.5, `${pan('cellar.jpg', [290, 235, 754], [330, 280, 714], 1.5)}<div class="dim"></div>${tag('Cellars with the lights out')}`, 'hit');
-scene(1.9, `${pan('ships.jpg', [0, 0, 2000], [200, 330, 2000], 1.9)}<div class="dim flat" style="background:linear-gradient(0deg,rgba(6,4,2,.9) 0%,rgba(6,4,2,0) 45%)"></div>${tag('Ships for the Sea of Claws')}`, 'hit');
+// 8. The world, fast: each cut on a beat, the ships on the theme's loudest one
+(function () {
+  const shot = (T, img, r0, r1, label, dim = '<div class="dim"></div>') => { const d = to(T); scene(d, `${pan(img, r0, r1, d)}${dim}${tag(label)}`, 'hit'); };
+  shot(40.55, 'dungeons9.jpg', [60, 40, 1500], [520, 420, 1500], 'Dungeons, made on the spot');
+  shot(42.73, 'cellar.jpg', [290, 235, 754], [330, 280, 714], 'Cellars with the lights out');
+  shot(43.82, 'villages.jpg', [0, 20, 1600], [400, 100, 1600], 'Villages');
+  shot(46.01, 'ships.jpg', [0, 0, 2000], [200, 330, 2000], 'Ships for the Sea of Claws', '<div class="dim flat" style="background:linear-gradient(0deg,rgba(6,4,2,.9) 0%,rgba(6,4,2,0) 45%)"></div>');
+  shot(47.10, 'tuskcamp.jpg', [60, 120, 900], [20, 60, 1000], 'Greenskin camps');
+})();
 (function () {
   const words = ['Fear', 'Corruption', 'Disease', 'Mutation', 'Hunger'];
-  const each = 0.44, s = cur;
+  const each = 0.545, s = cur;                             // half a beat each
   scene(each * words.length, words.map((w, i) => `<div class="slam ${i % 2 ? 'inv' : ''}" style="animation:vis ${each}s linear ${(s + i * each).toFixed(3)}s none">
     <span style="display:inline-block;animation:slamIn .16s ease-out ${(s + i * each).toFixed(3)}s both">${w}</span></div>`).join(''));
   words.forEach((w, i) => cues.push({ t: s + i * each, k: 'hit' }));
 })();
-scene(3.4, `<div class="paper"></div>
-  <img class="prop" src="img/grudges.jpg" style="left:120px;top:130px;width:1080px;--r0:4deg;--r1:-2.5deg;${A(['propIn', 0.05, 0.5, 'cubic-bezier(.2,.8,.2,1)'], ['propDrift', 0.55, 2.9, 'linear', 'forwards'])}">
-  <div class="cap" style="left:1290px;right:90px;bottom:330px;${A(['rise', 0.5, 0.6])}"><div class="rule"></div><h2 style="font-size:92px">A Book of Grudges for every dwarf.</h2></div>`, 'hit');
-scene(3.6, `<div class="center">
-  <div class="line big sc" style="${A(['slamIn', 0.1, 0.28])}">It forgets nothing.</div>
-  <div class="line it" style="${A(['fadeIn', 1.3, 0.7])}">Every name. Every debt. Every grudge.</div>
+scene(to(52.55), `<div class="paper"></div>
+  <img class="prop" src="img/grudges.jpg" style="left:120px;top:130px;width:1080px;--r0:4deg;--r1:-2.5deg;${A(['propIn', 0.05, 0.45, 'cubic-bezier(.2,.8,.2,1)'], ['propDrift', 0.5, 2.9, 'linear', 'forwards'])}">
+  <div class="cap" style="left:1290px;right:90px;bottom:330px;${A(['rise', 0.35, 0.5])}"><div class="rule"></div><h2 style="font-size:92px">A Book of Grudges for every dwarf.</h2></div>`, 'hit');
+scene(to(54.74), `<div class="center">
+  <div class="line big sc" style="${A(['slamIn', 0.0, 0.28])}">It forgets nothing.</div>
+  <div class="line it" style="${A(['fadeIn', 0.7, 0.4])}">Every name. Every debt. Every grudge.</div>
 </div>`, 'hit');
 
 // 8b. The world timeline (Dustin, 2026-12-27: "talk about the timeline in the trailer too"). Nothing of what is
-// on it is shown: its events are kept from the players.
+// on it is shown: its events are kept from the players. The change lands on the first drum of the quiet end.
 (function () {
-  const s = cur, d = 5.0, speed = 180;                     // the strip slides left, px a second
-  const marks = [1100, 1330, 1500, 1790];                  // where the events sit on the strip
+  const s = cur, d = to(59.53), speed = 180;               // the strip slides left, px a second
+  const cut = 57.13 - s;                                   // the party changes the third: the fourth never comes
   const at = (p) => (p - 960) / speed;                     // when one reaches today's line
-  const gone = 3, cut = 3.3;                               // the party changes the third: the fourth never comes
+  const marks = [0.6, 1.4, cut - 0.2].map((t) => 960 + speed * t).concat(960 + speed * (cut + 1.5));
+  const gone = 3;
   scene(d, `<div class="paper"></div>
-    <div class="head" style="top:132px;${A(['fadeIn', 0.15, 0.5])}">The world keeps its own timeline.</div>
+    <div class="head" style="top:132px;${A(['fadeIn', 0.1, 0.4])}">The world keeps its own timeline.</div>
     <div class="strip" style="animation:slide ${d}s linear ${s.toFixed(3)}s both;--dx:${-speed * d}px">
       ${marks.map((p, i) => `<div class="ev" style="left:${p}px;${i === gone ? A(['evOut', cut, 0.5]) : A(['evLit', at(p), 0.25])}"></div>`).join('')}
     </div>
     <div class="today"><span>Today</span></div>
     <div class="center" style="top:600px;bottom:64px">
-      <div class="line" style="font-size:60px;margin:0;${A(['fadeIn', 0.9, 0.6])}">Seven hundred events from the books, each on its own day.</div>
+      <div class="line" style="font-size:60px;margin:0;${A(['fadeIn', 0.5, 0.5])}">Seven hundred events from the books, each on its own day.</div>
       <div class="line sc red" style="font-size:80px;margin:16px 0 0;${A(['slamIn', cut, 0.28])}">What you change stays changed.</div>
-    </div>`, 'low');
-  marks.forEach((p, i) => { if (i < gone - 1) cues.push({ t: s + at(p), k: 'tick' }); });
-  cues.push({ t: s + at(marks[gone - 1]), k: 'hit' }, { t: s + cut, k: 'big' });
+    </div>`);
+  marks.forEach((p, i) => { if (i < gone) cues.push({ t: s + at(p), k: 'tick' }); });
+  cues.push({ t: s + cut, k: 'big' });
 })();
 
-// 9. The numbers
-(function () {
-  const s = cur;
-  const items = [['changes', 'changes'], ['tests', 'tests, all green'], ['books', 'rulebooks read']];
-  scene(4.4, `<div class="paper"></div><div class="head" style="${A(['fadeIn', 0.2, 0.6])}">Seven weeks in the making.</div>
-    <div class="nums">${items.map(([k, lab], i) => `<div class="n" style="${A(['rise', 0.8 + i * 0.75, 0.4])}"><b id="n-${k}">0</b><span>${lab}</span></div>`).join('')}</div>`, 'low');
-  hooks.push((t) => {
-    items.forEach(([k], i) => {
-      const lt = t - s - (0.8 + i * 0.75); const p = Math.max(0, Math.min(1, lt / 0.9)); const e = 1 - Math.pow(1 - p, 3);
-      document.getElementById('n-' + k).textContent = Math.round(NUMS[k] * e).toLocaleString('en-US');
-    });
-  });
-  items.forEach((_, i) => cues.push({ t: s + 0.8 + i * 0.75 + 0.9, k: 'hit' }));
-  cues.push({ t: s + 2.6, k: 'swell' });
-})();
-
-// 10. Title
-scene(7.0, `<div class="center" style="background:radial-gradient(ellipse at 50% 45%,#2b0f0a 0%,#0f0705 55%,#050302 100%)">
-  <div class="title" style="${A(['titleIn', 0.05, 0.9, 'cubic-bezier(.2,.8,.2,1)'], ['titleDrift', 0.95, 8.05, 'linear', 'forwards'])}">Malus</div>
-  <div class="trule" style="${A(['ruleIn', 0.9, 0.8])}"></div>
-  <div class="tsub" style="${A(['fadeIn', 1.8, 0.8])}">Every death is earned.</div>
-  <div class="tsoon" style="${A(['fadeIn', 3.6, 1.0])}">Session one: soon.</div>
+// 10. Title: the name on a drum, a line on each of the next two
+scene(to(66.73), `<div class="center" style="background:radial-gradient(ellipse at 50% 45%,#2b0f0a 0%,#0f0705 55%,#050302 100%)">
+  <div class="title" style="${A(['titleIn', 0.0, 0.5, 'cubic-bezier(.2,.8,.2,1)'], ['titleDrift', 0.5, 8.0, 'linear', 'forwards'])}">Malus</div>
+  <div class="trule" style="${A(['ruleIn', 0.5, 0.8])}"></div>
+  <div class="tsub" style="${A(['fadeIn', 2.2, 0.5])}">Every death is earned.</div>
+  <div class="tsoon" style="${A(['fadeIn', 4.6, 0.6])}">Session one: soon.</div>
 </div>`, 'big');
 
-// 11. The joke
-scene(4.8, `<div class="center">
-  <div class="line" style="font-size:62px;${A(['fadeIn', 0.6, 0.6])}">Campaign sessions played so far: none.</div>
-  <div class="line it" style="font-size:62px;color:var(--ember);${A(['fadeIn', 2.3, 0.6])}">It has written that down.</div>
+// 11. The joke, a line on each of the last drums, then out with the music
+scene(to(74.4), `<div class="center">
+  <div class="line" style="font-size:62px;${A(['fadeIn', 0.0, 0.5], ['fadeOut', 6.0, 1.4, 'ease-in', 'forwards'])}">Campaign sessions played so far: none.</div>
+  <div class="line it" style="font-size:62px;color:var(--ember);${A(['fadeIn', 2.3, 0.5], ['fadeOut', 6.0, 1.4, 'ease-in', 'forwards'])}">It has written that down.</div>
 </div>`);
 const TOTAL = cur;
 
@@ -289,7 +287,7 @@ function grain(f) {
   for (let y = -256; y < 604; y += 256) for (let x = -256; x < 1024; x += 256) gx.drawImage(window._tile, x + ox, y + oy);
 }
 
-window.TOTAL = TOTAL; window.CUES = cues; window.FPS = FPS;
+window.TOTAL = TOTAL; window.CUES = cues; window.FPS = FPS; window.SONG_FROM = SONG_FROM;
 window.setTime = function (t) {
   for (const a of document.getAnimations()) a.currentTime = t * 1000;
   for (const h of hooks) h(t);

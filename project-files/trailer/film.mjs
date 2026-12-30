@@ -20,7 +20,7 @@ const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, de
 page.on("pageerror", (e) => console.error("PAGE ERROR", e.message));
 await page.goto(pathToFileURL(path.resolve(page_)).href);
 await page.evaluate(() => window.ready);
-const info = await page.evaluate(() => ({ total: window.TOTAL, cues: window.CUES, fps: window.FPS }));
+const info = await page.evaluate(() => ({ total: window.TOTAL, cues: window.CUES, fps: window.FPS, songFrom: window.SONG_FROM }));
 const shot = async (t, file, quality) => { await page.evaluate((s) => window.setTime(s), t); await page.screenshot({ path: file, type: "jpeg", quality }); };
 if (mode === "info") { fs.writeFileSync(a, JSON.stringify(info)); console.log(`${info.total} s, ${info.cues.length} cues, ${Math.round(info.total * info.fps)} frames`); }
 if (mode === "stills") { fs.mkdirSync(a, { recursive: true }); for (const t of b.split(",").map(Number)) await shot(t, path.join(a, `t${t.toFixed(2).padStart(6, "0")}.jpg`), 80); }
