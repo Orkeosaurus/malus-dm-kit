@@ -108,6 +108,25 @@ or test turn, and a campaign with towns and cults to look up may differ.
 
 My guess before the count (told to Dustin 2026-12-28): 2 to 6% of the DM's usage.
 
+**The script (written 2026-12-30, build thread): `node dm-kit/build-test/dm-clerk/count-lookups.mjs`**, from the clone's
+top folder. It needs no Foundry, starts no model and changes nothing in the game. Three points it settles:
+
+- The figure is the requests that did nothing but look things up, plus what each look-up left in the conversation times
+  the later requests that re-read it. It is given in tokens and at list prices. An adventure's text, the GM screen's
+  quick reference and the digests are no look-up a clerk would take over (decisions 2 and 5), so they are left out of
+  it; a second figure has them in, as the most it could be. When tokens and prices fall on different sides of 2%,
+  Dustin is told as if it were under.
+- The words searched for go to `panel\logs\lookup-words.json` on the PC, never to the screen: one can name a person or
+  place of a story kept from Dustin. The build thread reads that file for the test questions.
+- Claude Code deletes a transcript 30 days after its last use (its `cleanupPeriodDays`, default 30, checked in its
+  documentation 2026-12-30), so on 30 December the ones from before about 30 November are probably gone and a day more
+  goes each day the count waits. The report says how many DM turns of `usage.jsonl` have no transcript left, and how
+  often those called Read, Grep and Glob.
+
+### As counted
+
+Not run yet.
+
 ## How it works
 
 ### The library (`dm-kit/panel/library.py`, pages on the PC only)
