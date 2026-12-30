@@ -1,0 +1,13 @@
+{
+ "title": "Sandbox check paper",
+ "style": "note",
+ "text": "A test of papers pinned on a wall, made by the Sandbox check. It goes again when the check ends.",
+ "pin": {
+  "scene": "The Old Toll Inn",
+  "at": [
+   4,
+   4
+  ],
+  "label": "Sandbox check"
+ }
+}
