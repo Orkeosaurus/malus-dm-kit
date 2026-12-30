@@ -64,3 +64,6 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 - Book of Grudges #144 (his pick 12-26 "book of grudges and memory test"): PASSED 12-27 ET (run 5, 56/56; 7a3f8c4 to 716e140; his card "Yes, in its turn"); closed ([[book-of-grudges-build]]).
 
 **Issues closed in bulk 12-15 (Dustin "close the finished builds"):** 32 built-and-passed issues, no comment: #2, #20, #22, #24, #25, #27, #28, #30, #31, #37, #38, #50, #53-#56, #75-#77, #81, #83, #86, #87, #89, #91, #97, #99, #101, #103, #105, #106, #108.
+
+**Outage list builds:**
+- Game night safety (outage item 5; his card 12-28 "Recc: all five as recommended", his "go" 12-29): PASSED 12-30 (a638805 to 8280129, brief 55892e7; [[game-night-safety-build]]).
