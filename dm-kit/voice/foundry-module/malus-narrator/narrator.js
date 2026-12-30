@@ -135,6 +135,8 @@ Hooks.once("ready", async () => {
   try { (await import("./corruption.js")).initCorruption(); } catch (e) { console.error("Malus DM | Corruption failed to load", e); }
   // the Book of Grudges (grudges.js): after tests.js, whose results it takes
   try { (await import("./grudges.js")).initGrudges(); } catch (e) { console.error("Malus DM | the Book of Grudges failed to load", e); }
+  // a trapping made with no Encumbrance gets the book's, so a sheet's total can be counted (weight.js)
+  try { (await import("./weight.js")).initWeight(); } catch (e) { console.error("Malus DM | weights by the book failed to load", e); }
   try { (await import("./lights.js")).initLights(); } catch (e) { console.error("Malus DM | lights that burn down failed to load", e); }
   try { (await import("./food.js")).initFood(); } catch (e) { console.error("Malus DM | food and water failed to load", e); }
   // nemesis traits (#98): the DM Helper loads it too; here so a fight and the session's start have it before any call

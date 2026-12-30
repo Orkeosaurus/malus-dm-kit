@@ -21,6 +21,7 @@ import * as River from "./boat-river.js";
 import * as Sea from "./boat-sea.js";
 import { overlap } from "./aboard-engine.js";
 import { drove, droveOf } from "./move-limit.js";
+import * as Ship from "./ship-token.js";
 import { isBoat as isAnyBoat, numberIn, skillOf, voyageOf } from "./sail-table.js";
 
 export const OPS = new Set(["btiller", "boars", "brow", "brest", "bjump", "bbail", "bpull", "bhaul"]);
@@ -302,7 +303,7 @@ export async function moor(sceneId, actor, at, { tiller = true } = {}) {
   if (had || own) await ashore(had?.actor ?? actor);
   const says = (name) => (sea ? B.isSeaDeck(name, scene.name) : B.isDeck(name, scene.name));
   if (had) return { id: had.id, line: says(had.name) };
-  const made = await K.placeAt(scene, actor, at.x, at.y, { link: own, ...(sea ? { more: { name: actor.name, width: 1, height: 1, flags: { world: { [V.FLAG]: { deck: true } } } } } : {}) });
+  const made = await K.placeAt(scene, actor, at.x, at.y, { link: own, ...(sea ? { more: { name: actor.name, width: 1, height: 1, ...Ship.badge(actor), flags: { world: { [V.FLAG]: { deck: true } } } } } : {}) });
   if (!made) return { error: `${actor.name}: her marker could not be made.` };
   return { id: made.id, line: `${says(made.name)}${tiller || sea ? "" : ` ${B.noTiller(scene.name)}`}` };
 }

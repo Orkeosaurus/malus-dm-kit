@@ -21,6 +21,7 @@ Warn first: a ship can sink with all hands.
 - **A Round:** say what the enemy does; ask each player; the chase's step; then shots, loading, and the PCs' own tests. The
   enemy's shots by the same words, `boat: "<theirs>"`.
 - **Alongside:** `{op: "board"}` (`alongside.md`), or `{op: "ram"}`: a ship with a ram takes no harm where her bow strikes.
+- **On a map** (a harbour, a beach), and orc, Skaven and undead ships: `ship-maps.md`. The fight itself needs no map.
 - **Dwarf steamships** go by their engine, whatever the wind. A monitor, ironclad, dreadnought or submersible has turrets that
   bear any way and a sealed hull: no crew to hit. A sheet from the Dwarfs book says so itself, else `crew {boat, sealed: true}`.
 - **Holed or burning:** code counts it with the chase's steps, or by `{op: "round"}`; bailing, fire and boarding: `alongside.md`.

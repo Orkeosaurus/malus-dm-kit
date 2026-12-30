@@ -572,6 +572,13 @@
    "words": ["boarding party", "grappling hook", "grapnel", "man the pumps", "board their ship"]
   },
   {
+   "file": "guide/sailing/ship-maps.md",
+   "when": "a ship is wanted on a map (a harbour, a beach), or her deck is: boarded, walked over, below decks, an airship's gondola.",
+   "event": [],
+   "tool": ["DM Helper/sail/board"],
+   "words": ["orc hulk", "below decks", "on deck", "airship", "gangplank"]
+  },
+  {
    "file": "guide/tools/clocks.md",
    "when": "a visible countdown for the players is wanted, or one ticks.",
    "event": [],

@@ -18,7 +18,7 @@
 //             boat: "<a barge's or patrol boat's sheet, or its own name>" makes the map her deck, her marker at the tiller;
 //             a ship of the sea by her own sheet's name too, for a boarding (sailing #132 Build 3);
 //             current: "south" is the way a river runs there (river boats #131 Build 3, the module's boat.js)
-//   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?, on?, crew?, team?}]}
+//   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?, on?, crew?, team?, facing?}]}
 //             foes or folk from the bestiaries, each token placed by the placement engine (placement.js, token placement
 //             2026-11-26): role (placement-roles.json: innkeeper behind the bar, horse in a stall or the pen, guard by the
 //             door...) or at (a spot, a room, an area, {near: "<token>"}, {door: "<door or way in>"}, "out of sight" with
@@ -31,7 +31,8 @@
 //             Build 3, the module's sky.js); a player's own bought craft is cast by its name, where it waits. A cart,
 //             a wagon, a coach, a handcart, a litter (#131, the module's vehicle.js) the same way, with team: "4 Draught Horse"
 //             in harness in front; the first of the crew with Drive takes the reins, a litter's crew its handles; a coracle, a row boat or a skiff goes on the
-//             nearest water, the first of its crew with Row or Sail at her oars or tiller. A cast
+//             nearest water, the first of its crew with Row or Sail at her oars or tiller. A ship of the sea (ship-token.js) lies
+//             about her place at her true length, facing: "east" (north without it), and turns the way she is dragged. A cast
 //             Gyrocopter gets its Steam Gun, a Gyrobomber its Clattergun, when its sheet has no weapon (#118)
 //   meet      {who, name?, picture?, card?, place?, known?, op?: sweep | untie, dry?, undo?}   the party now knows
 //             this token's person: their name and picture, on every map; known: false takes a mistake back
@@ -489,6 +490,7 @@ async function castActor(name, packId = null, { on = null } = {}) {
   const castFolder = await folder(CAST, "Actor");
   // a river boat goes by the Death on the Reik Companion's name for it too: "Row Boat" is the sheet "Rowboat" (#131 Build 3)
   const sheet = lc(globalThis.MalusVehicle?.engine?.craftNamed?.(name)?.sheet ?? name);
+  const hull = globalThis.MalusShips?.hullFor?.(name) ?? null;   // an orc's, a Skaven's or an undead ship: no book of ours has her sheet, she takes the nearest hull's (ship-token.js)
   // a boat on a voyage is one boat with one sheet: cast by her name she is herself, so what the map does to her goes back to sea with her,
   // and any other of her kind gets another sheet, or it would show her Wounds (sailing #132 Build 3)
   const atSea = x => !!x.flags?.world?.malusVoyage, hers = on && game.actors.find(x => atSea(x) && [lc(name), sheet].includes(lc(x.name)) && isSandboxActor(x) === !!SANDBOX), here = !!hers && on.tokens.some(t => t.actorLink && t.actorId === hers.id);
@@ -503,7 +505,7 @@ async function castActor(name, packId = null, { on = null } = {}) {
   for (const pid of order) {
     const pack = game.packs.get(pid); if (!pack) continue;
     const idx = await pack.getIndex();
-    const e = idx.find(e => lc(e.name) === lc(name)) ?? idx.find(e => lc(e.name) === sheet);
+    const e = idx.find(e => lc(e.name) === lc(name)) ?? idx.find(e => lc(e.name) === lc(hull ?? sheet));
     if (e) { hit = { pack, e }; break; }
     for (const x of idx) if (lc(x.name).includes(lc(name)) && near.length < 8) near.push(`${x.name} (${pack.metadata.label})`);
   }
@@ -511,6 +513,7 @@ async function castActor(name, packId = null, { on = null } = {}) {
   if (!hit) return { error: `"${name}": not found, nothing placed.` + (near.length ? ` Did you mean: ${near.join("; ")}?` : "") };
   const doc = await hit.pack.getDocument(hit.e._id);
   const data = game.actors.fromCompendium(doc);
+  if (hull) { data.name = name; data.prototypeToken = { ...(data.prototypeToken ?? {}), name }; }
   globalThis.MalusVehicle?.dress?.(data);   // a cart, a wagon, a coach: its picture, its squares, its one role, before the sheet is made (#131)
   data.folder = castFolder.id;
   data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: doc.uuid }, ...(SANDBOX ? { sandbox: true } : {}) } });
@@ -2056,12 +2059,13 @@ switch (act) {
       !NPC?.freshScene?.(scene) && ps.some(seen);
     // a boat (#131 Build 3) looks for its place with the water free to it; one with a deck to walk is a map, never a token here
     const craftOf = n => { const own = actorNamed(n); return globalThis.MalusVehicle?.engine?.craftNamed?.(n) ?? (own ? globalThis.MalusVehicle?.specOf?.(own) : null) ?? null; };
-    const byLand = eng, afloat = eng && list.some(w => craftOf(w.name)?.water) ? await placer(scene, rec, { afloat: true }) : null;
+    const hullOf = n => globalThis.MalusShips?.shipOf?.(n) ?? null;   // a ship of the sea: a token as long as she is (ship-token.js)
+    const byLand = eng, afloat = eng && list.some(w => craftOf(w.name)?.water || hullOf(w.name)) ? await placer(scene, rec, { afloat: true }) : null;
     if (afloat) await keepWater(scene, rec, null);
     for (const w of list) {
       const boat = craftOf(w.name)?.water ? craftOf(w.name) : null;
       if (boat?.deck) { out.push(globalThis.MalusBoat?.engine?.B.deckOnly(w.name) ?? `"${w.name}": a map of her own. Nothing placed.`); continue; }
-      eng = boat && afloat ? afloat : byLand;
+      eng = (boat || hullOf(w.name)) && afloat ? afloat : byLand;
       let count = Math.max(1, Math.min(30, Number(w.count ?? 1)));
       if (eng && w.at != null) {                 // a place that does not exist: nothing is imported or placed
         const r0 = eng.resolve(w.at, w);
@@ -2116,8 +2120,17 @@ switch (act) {
       const land = !!globalThis.MalusVehicle?.specOf?.(actor);   // a cart, a wagon, a coach, a small boat (#131)
       const own = Math.max(1, Number(actor.prototypeToken?.width ?? 1), land ? Number(actor.prototypeToken?.height ?? 1) : 1);
       const size = Math.max(own, steed ? Math.max(1, Number(steed.prototypeToken?.width ?? 1)) : 1);   // a pair needs its mount's ground
-      let pts, pt = null, placedAt = null;
-      if (eng) {
+      let pts, pt = null, placedAt = null, berth = null;
+      const hull = steed ? null : globalThis.MalusShips?.specOf?.(actor) ?? null;
+      if (hull) {                                  // her whole length about the place she is told to, whatever is on it: the DM looks
+        const d = dims(scene), r = w.at == null ? null : eng ? eng.resolve(w.at, w) : namedPoint(scene, rec, w.at);
+        berth = globalThis.MalusShips.berth(hull, r?.p ?? r?.spot?.at ?? namedPoint(scene, rec, "centre").p, { S: d.size, bounds: { x: d.sceneX, y: d.sceneY, w: d.sceneWidth, h: d.sceneHeight }, facing: w.facing, name: w.name });
+        if (berth.error) { out.push(`${berth.error}.`); continue; }
+        count = 1;
+        const there = `${r?.name ?? "the centre of the map"}, bow to the ${{ n: "north", e: "east", s: "south", w: "west" }[berth.face]}, ${hull.yards} yards long${hull.hull ? ` (no book of yours has a sheet for her: she has the ${hull.hull}'s)` : ""}`;
+        pts = [{ x: berth.x + berth.w / 2, y: berth.y + berth.h / 2, words: there }];
+        pt = { name: there };
+      } else if (eng) {
         const r = eng.place({ at: w.at ?? null, role: w.role ?? null, n: count, size, side: w.side ?? "hostile", together: w.together, of: w.of ?? null,
           pcs: eng.tokens().filter(t => t.pc) }, roles);
         if (r.error) { out.push(`"${w.name}": ${r.error}. Nothing placed.`); continue; }
@@ -2143,7 +2156,7 @@ switch (act) {
       if (!look) { try { plain = await globalThis.MalusLooks?.castPlain?.(scene, actor, pts.map((p, i) => nameOf(i)), { linked }) ?? null; } catch (e) { plain = null; } }
       // walking in: made at the way in (one point each), walked to their places after
       let inWay = null, at0 = pts;
-      if (eng && !steed && !land && walksIn(w, pts)) {   // a mounted pair, or a vehicle with its team, is put on its spot
+      if (eng && !steed && !land && !hull && walksIn(w, pts)) {   // a mounted pair, or a vehicle with its team, is put on its spot
         const way = wayFor(eng, rec, pts[0], size, { way: w.from ?? null, ignore: new Set(), pcs: [], opt: { throughClosed: true } }, roles);
         const ein = way.error ? null : eng.place({ at: way.name, n: pts.length, size, pcs: [] }, roles);
         if (ein && !ein.error && ein.points.length === pts.length) { inWay = way.name; at0 = ein.points; }
@@ -2161,6 +2174,7 @@ switch (act) {
           return p ? { name: n, texture: { src: p.img }, flags: { world: { malusPlain: { was: { img: actor.prototypeToken?.texture?.src ?? null }, at: Date.now() } } } } : { name: n };
         }
       });
+      if (berth && made[0]) await globalThis.MalusShips.lay(made[0], berth, dims(scene).size);
       if (look) tiedHere++;
       // Foundry may hand the new tokens back in another order (PC step 2026-11-26: the answer named the wrong seat
       // for some patrons): each token goes with the point made under its own name

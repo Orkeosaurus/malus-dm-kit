@@ -1,36 +1,42 @@
 ---
 name: ship-pictures
-description: Pictures and deck maps for big ships, Man O' War look (Dustin 12-26); what was found, what waits
+description: "Big ships from above and their decks: what is live, what ChatGPT drew, how it works"
 metadata:
   type: project
 ---
 
 Dustin 12-26 9:56 PM ET, thread "Build driven vehicles Build 3 (river boats)": "find ship pictures, base it off man o war" (Games
-Workshop's 1993 sea battle game). Today ships wear Sea of Claws' round side-view badge and a boarding fight borrows the river barge's deck.
+Workshop's 1993 sea battle game).
 
-**Found 12-26 (read from the pages; the pictures themselves NOT seen by Claude):** Limithron, deck maps from above, each page with a "Download
-Free Version" link (a file on Patreon): limithron.com/galleon (Greatship), /galley (Wargalley, Wolfship), /longship (Norse), /tartane
-(Arabyan xebec); also /bombard (Man O' War's Hellhammer, no sheet of ours), /goblin-war-barge (Orcs), /riverboat (steam), /fluyt.
-Paid, $5.99 each at shop.limithron.com: Galley pack (13 looks: Dwarf, High, Dark and Wood Elf; each with a 4x8 token and a transparent
-version), Galleon pack (17 looks, French for Bretonnia; 20 tokens). His "Ship Tile & Token Collection" (81 ships, price not seen) is on Patreon.
-Their Foundry modules cost $10.99 on the Forge and need Multilevel Tokens: not needed, the pictures do.
-Second choice, free, CC BY-NC 4.0: 2minutetabletop.com (Galleon, Schooner, Viking Longship, Sailing Ship Assets to build a cog or caravel).
-No armored steamer for the Dwarf ironclad, monitor or dreadnought was found.
+**1. Decks to fight on. LIVE 12-27 (main 323bf74, marks mended 67b57b7, 5c6e2d2); test-sea-map 68/0 on the PC.** He typed "yes download the free
+ships" (don't re-ask), message `cmsg_01KARzM13gEMfH6PzGapfBBVFSBDNvZnURa7MkJ5xAgdz7`. Limithron's free galleon, galley, tartane, longship lie in
+`B:\Malus\FoundryVTT\Data\assets\ship-maps\limithron` (12 pictures, never in the repo). In `map-catalogue.json` as `ship-galleon`, `ship-galley`,
+`ship-tartane`, `ship-longship`: a map that is a picture alone, its walls and doors in its marks (`marks.walls`). `sail {op: "board"}`
+names each ship's deck (`deckOf`, sail-engine.js). A deck below is opened as a second place.
 
-**Man O' War's looks:** Greatship: sails only, high aftcastle, broadsides. Wolfship: sails and oars, high forecastle with guns, big ram.
-Wargalley: light, sails and oars, ram, one gun forward. Ironclad: smoking armored paddle steamer, turrets fore and aft. Monitor: one turret.
+**2. The ships themselves, from above, for a map (a harbour, a beach), and a deck map for each.** "i could just have chatgpt generate them",
+"cant you talk to chatgpt yourself", "be sure to include that its warhammer man o war". **"Yes, save the ship pictures and move them to B"**
+(don't re-ask), `cmsg_01KARzM13gEMfH6PzGapfBBVRLV2QQTixAsoNsWaf8V5xw`. All in his ChatGPT chat "Create Galleon Token Image".
+- ALL DRAWN 12-27: 29 ships in use (18 with a sheet; "you still need orc, vampire coast, bretonnian, skaven"). A ship without a sheet is cast
+  on the nearest hull's (`like` in ship-token.js), and the answer says whose.
+- **Bretonnian warships: "floating wooden castles and use catapults"** (his word, though Sea of Claws gives its galleon cannon).
+- **"you also need deck plans for every ship so that they can be a map"**, an airship's too: 26 drawings, 27 deck maps, both decks on one
+  picture, bow right, plus one sky and one sea. Longship, Greatship, Wargalley, Xebec keep Limithron's. Eleven small ones are drawn longer
+  than true (`drawn` in ship-decks.json) so people fit.
+- **SAVED AND ON B: since 12-30 1 AM ET**: his Chrome saves to the root of `I:\`, not Downloads. All 57 whole, moved to `B:\Malus\FoundryVTT\Data\assets\ship-maps`:
+  `malus-man-o-war\<ship>.webp` (sheet `raw\_sheet.jpg`), `malus-decks\<ship>.webp` (each with its marks over it in `proofs\`).
+- One batch in his Chrome stays under 60 s. Chrome jobs pop up over what he watches: warn first.
+- Airship JOURNEYS with wind and coal: a build of its own.
 
-**Dustin typed "yes download the free ships" 12-26 10:39 PM ET (don't re-ask)**, message `cmsg_01KARzM13gEMfH6PzGapfBBVFSBDNvZnURa7MkJ5xAgdz7` (start the PC
-session with that id): galleon, galley, longship, tartane, by `python -I dm-kit/foundry/fetch-ship-maps.py` (branch
-`claude/project-thread-8stt0v`, f2185d7, to be put on main right before the PC step) into `B:\Malus\FoundryVTT\Data\assets\ship-maps\limithron`.
-If Patreon answers with a log-in page, he clicks the four links himself. For decks: then each needs a catalogue entry with marks and walls.
-**The ships on the sea map come from ChatGPT** (his idea, 10:39 PM): Claude makes them in his Chrome ("cant you talk to chatgpt yourself",
-"be sure to include that its warhammer man o war"), his ChatGPT chat "Create Galleon Token Image", top-down, bow up, 1024x1536, transparent.
-**He typed "Yes, save the ship pictures and move them to B" 10:44 PM ET (don't re-ask)**, `cmsg_01KARzM13gEMfH6PzGapfBBVRLV2QQTixAsoNsWaf8V5xw`.
-16 of 18 made by 11:07 PM (skip the chat's first Greatship; the Tilean Caravel came bow DOWN, redo); Indic Dhow started, Cathayan Gem Ship
-left. None saved yet. Ten on `/mnt/project-files/ship-pictures/ships-so-far.png`. PAUSED 11:07 PM: the Chrome window kept popping up over
-his movie ("i did move the window aside but you keep popping up"); go on when he says it is over. Lesson: before a long job in his
-Chrome, tell him the window will come up, and do it while he is away. Nothing bought.
-Sheets exist for Empire, Bretonnia, Norse, Tilea, Araby, Ind, Cathay and Dwarf ships; none for Elves, Orcs, Chaos, Skaven, Undead.
+**Code on main since 12-30 (724ffbf and the marks' mending after it), NOT yet tested in Foundry:** `ship-token.js` (29 ships, true lengths, widths
+measured), `deckOf` with a deck per kind, `tools/marks/ship_decks.py` with `ship-decks.json` (every deck's walls, doors, ways in), guide part
+`guide/sailing/ship-maps.md`, the tool `dm-kit/build-test/sailing/ship-pictures.mjs` (`--find`, `--move`, `--cut`, `--decks`).
+**Owed (part 2 of the PC step, ~30 min, waits for his word that he is done playing Kingdom Come):** `--decks` once more (the mended marks), then
+`test-ship-pictures.mjs` (step 4 opens every deck), test-sea-map, test-big-ship, test-boats, Sandbox check.
+Left open on purpose: boilers and turrets of the small steam ships are closed only in a strip (whole, they cut the deck in two).
+Lengths in yards: Sea of Claws' Size column and the Dwarf book's Length, not the crew column beside it (misread once).
+
+**Not bought, for later:** Limithron's paid packs ($5.99 each, shop.limithron.com): Galley pack (Dwarf and Elf looks), Galleon pack. Free,
+CC BY-NC 4.0: 2minutetabletop.com. No Sea of Claws sheets for Elves, Orcs, Chaos, Skaven, Undead.
 
 Related: [[vehicles-b3-build]], [[sailing-build]], [[pc-session-approval]]

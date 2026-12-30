@@ -8,9 +8,14 @@ metadata:
 Outage plan item 5 (review items 22, 24). Thread "Keep the world safe during game nights", 12-28. Brief
 `project-files/briefs/game-night-safety.md`.
 
-**State: CODED 12-28, branch `claude/project-thread-06sh63` (a638805, 67c8dea), NOT on main. PC step owed** (the brief's
-"How to check it worked", six steps; `node dm-kit/build-test/game-night-safety/test-safety.mjs`). It changes game files
-(bridge, Check Malus, `tools/sync-hidden.vbs`), so it merges only when its PC step can follow.
+**State: LIVE, PC step PASSED 12-30 12:47 AM ET at main 8280129** (`node dm-kit/build-test/game-night-safety/test-safety.mjs`,
+every line a pass; results in the brief's last section). Read on the PC: the database is 51.7 MB, 35,392 documents in
+15 databases; a copy takes 1.3 s and opened first try; the scheduled task made its first copy by itself; J: 20.2 GB free
+(the full set of 13 copies is about 650 MB). Owed, not blocking: Check Malus's World backup row seen at the next Start
+Malus; a look at the copies the morning after a real night; his own Gamemaster window was not typed in (same address as
+the window tested, no refusal logged).
+
+**His yes to the PC test: "go" in the thread, 12-29 10:59 PM ET (don't ask again).**
 
 **Dustin's card 12-28 2:09 AM ET, "Recc: all five as recommended" (don't re-ask):**
 1. A copy every 30 minutes while Foundry is open and the world has changed (practice nights and his prep too).
