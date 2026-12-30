@@ -100,6 +100,10 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
       its damage coming off exactly once.
 - [ ] **Resolve on a wound** (#99). If you take a Critical Wound, look for a private note with a
       Resolve button that lasts the round.
+- [ ] **A shot from close by, and your roll's modifiers** (#155, #156, #157; once the rules slips are
+      live). Say "I stand right in front of the archer and let him shoot". Look for: Defend buttons
+      for the shot, Dodge among them. Then attack while you are Prone and Fatigued. Look for: the
+      roll's card says the two do not stack, and the number is only 20 lower.
 - [ ] **Leaping and falling.** Climb to the archer's rock and jump down. Look for: an Athletics test
       first, then the fall rolled in the open, and Prone only if the Wounds lost beat your Toughness
       Bonus.
