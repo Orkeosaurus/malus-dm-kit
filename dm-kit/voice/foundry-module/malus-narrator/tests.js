@@ -35,12 +35,13 @@
 import { inGame, playersOf, gmPC, isPC, isTutorialCopy, claimUserOf, isPlayCopy } from "./party.js";
 import { isSandboxActor, modeOfSpace, sceneSpace } from "./space.js";
 import * as E from "./tests-engine.js";
+import { holdModifiers } from "./limits-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableUser, tableGM as isTable, press, onPress } from "./table.js";   // which window acts as the table (#135)
 import { namesEffect } from "./round-end-engine.js";
 import { take } from "./taken.js";                       // one mark per test window, shared with round-end.js and fight.js
 
-export const BUILD = "tests-by-code 2026-12-25 b2r9, an NPC mends a vehicle, patches a boat (#131), a rule may leave part of a result to the DM (#93), a PC's rule window owed (#94)";
+export const BUILD = "tests-by-code 2026-12-30 b2r10, a value read back from a roll the book's limit held (#156), an NPC mends a vehicle, patches a boat (#131), a rule may leave part of a result to the DM (#93), a PC's rule window owed (#94)";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -465,10 +466,11 @@ const aSide = (m) => ({ name: m.name, test: m.test, sl: m.result.sl, ok: m.resul
   value: m.value, critical: m.result.critical, size: m.size });
 const strength = (name) => E.charKey(name) === "s";
 // the Skill or Characteristic a roll was tested on, from its target (a skill the NPC lacks: the system rolled its
-// characteristic): the target less the difficulty and the modifier the line set (Core p. 153's tie-break)
+// characteristic): the target less the difficulty and the modifier the line set, as far as the book's limit let them
+// through (limits.js) (Core p. 153's tie-break)
 function baseOf(target, { difficulty, modifier } = {}) {
   const d = Number(G()?.wfrp4e?.config?.difficultyModifiers?.[difficulty]) || 0;
-  const v = Number(target) - d - (Number(modifier) || 0);
+  const v = Number(target) - d - (Number(modifier) || 0) - holdModifiers({ modifier, difficulty: d }).add;
   return Number.isFinite(v) ? v : target;
 }
 async function takeOpposed(m) {

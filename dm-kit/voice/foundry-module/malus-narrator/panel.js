@@ -17,7 +17,7 @@ import { sightOf, attachView } from "./view.js";
 // rolls the engine reports itself (those don't go to the DM a second time)
 import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll } from "./fight.js";
 import { patchRolls } from "./limits.js";   // every roll's modifiers held to the book (#156, #157)
-import { limitWords } from "./limits-engine.js";
+import { addModifier, limitWords } from "./limits-engine.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
@@ -427,7 +427,7 @@ const pcNames = () => (tutorial() && tutorialRunning() ? claimedCopies()
 function boatTest(t) {
   if (!/^boat[\s-]*handling$/i.test(t.name)) return t;
   const boat = globalThis.MalusBoat, who = t.names[0] ?? firstName(pc()?.name), b = boat?.asked?.(who) ?? null;
-  if (b) return { ...t, name: b.name, who: b.who, names: [firstName(b.who)], everyone: false, modifier: t.modifier + b.modifier, slBonus: t.slBonus + b.slBonus, notes: [...b.notes, ...t.notes] };
+  if (b) return { ...t, name: b.name, who: b.who, names: [firstName(b.who)], everyone: false, modifier: t.modifier + b.modifier, minus: (t.minus ?? 0) + Math.min(0, b.modifier), slBonus: t.slBonus + b.slBonus, notes: [...b.notes, ...t.notes] };
   const a = game.actors.find((x) => x.type === "character" && isPC(x) && nameMatches(who, x.name));
   return { ...t, name: ["Sail", "Row"].find((s) => a && boat?.trainedIn?.(a, s)) ?? "Row", notes: ["handling a boat", ...t.notes] };
 }
@@ -455,13 +455,13 @@ function parseTests(text) {
     for (let p of ends.rest) {
       p = p.replace(/[−–]/g, "-").trim();
       const fp = t.on ? fightPart(p) : null;   // defend: <skill> (the engine reads it), free, charge
-      if (fp) { Object.assign(t, fp); t.modifier += fp.called ?? 0; continue; }
+      if (fp) { Object.assign(t, fp); addModifier(t, fp.called ?? 0); continue; }
       const d = Object.keys(DIFFICULTY).sort((a, b) => b.length - a.length).find((k) => p.toLowerCase().startsWith(k));
       let mm;
       if (d) t.difficulty = DIFFICULTY[d];
       else if ((mm = p.match(/^([+-]\s*\d+)\s*SB\b\s*(.*)$/i))) { t.successBonus = (t.successBonus ?? 0) + Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
       else if ((mm = p.match(/^([+-]\s*\d+)\s*SL\b\s*(.*)$/i))) { t.slBonus += Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
-      else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { t.modifier += Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
+      else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { addModifier(t, Number(mm[1].replace(/\s/g, ""))); if (mm[2]) t.notes.push(mm[2]); }
       else if (p) t.notes.push(p);
     }
     out.push(boatTest(claim(t, paragraphOf(lines, i), pcNames())));
@@ -585,7 +585,8 @@ function patchSetup() {
         if (t) {
           const f = context.fields ?? {};
           context = { ...context, fields: { ...f, difficulty: t.difficulty, modifier: (Number(f.modifier) || 0) + t.modifier,
-            ...(t.slBonus ? { slBonus: t.slBonus } : {}), ...(t.successBonus ? { successBonus: t.successBonus } : {}) } };
+            ...(t.slBonus ? { slBonus: t.slBonus } : {}), ...(t.successBonus ? { successBonus: t.successBonus } : {}) },
+            ...(t.minus ? { malusMinus: t.minus } : {}) };   // the line's penalties in that number (limits.js)
           delete context.malusPreset;
         }
       } catch (e) { console.warn("Malus DM | preset failed", e); }

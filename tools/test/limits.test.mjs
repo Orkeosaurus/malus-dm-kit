@@ -4,7 +4,7 @@
 // Run: node --test tools/test/limits.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardLines, holdModifiers } from "../../dm-kit/voice/foundry-module/malus-narrator/limits-engine.js";
+import { cardLines, holdModifiers, moreAfter, worth } from "../../dm-kit/voice/foundry-module/malus-narrator/limits-engine.js";
 
 const FATIGUED = { name: "Fatigued", label: "Penalty to all Tests (Fatigued)" }, PRONE = { name: "Prone", label: "Tests related to movement of any kind" };
 const ENTANGLED = { name: "Entangled", label: "Tests related to movement of any kind" }, POISONED = { name: "Poisoned", label: "Poisoned" };
@@ -62,7 +62,29 @@ test("Advantage goes on top of the limit (Dustin, 2026-12-29), a held second str
   assert.equal(hold([L("Advantage", 40), L("Outnumbering 3 to 1", 40), L("Charging", 20)]).add, 0, "+60 and +40 for 4 Advantage");
   assert.equal(hold([L("Advantage", 40), L("Outnumbering 3 to 1", 40), L("Range", 40)]).add, -20);
   assert.equal(hold([L("Advantage", 30), L("Dual Wielder: the first strike's Advantage, only if both hit (Core p. 136)", -10)], { difficulty: -30 }).add, 0, "taking Advantage back is no penalty");
-  assert.equal(hold([L("Initial", 70)], { advantage: 10 }).add, 0, "Advantage counted into another line is told");
+  assert.equal(hold([L("Shooting in the dark", -40), L("Advantage", 10)]).add, 10, "-30 and then +10, not -30 in all");
+});
+
+test("a Talent by which a penalty is none, or half of one, takes it back and is no bonus (Core p. 132)", () => {
+  assert.equal(hold([L("Offhand", -20), L("Ambidextrous", 20), L("Called Shot", -20)]).add, 0, "the off hand costs nothing: -20 in all");
+  assert.equal(hold([L("Offhand", -20), L("Ambidextrous", 10), L("Called Shot", -20)]).add, 0, "-10 and -20: -30 in all");
+  assert.equal(hold([L("Range - Extreme", -30), L("Sniper", 15), L("Cover", -20)]).add, 5, "half of Extreme (Core p. 145): -35 is held at -30");
+});
+
+test("one number with a bonus and a penalty in it is counted on both sides", () => {
+  const own = "Initial", minus = -30;
+  // a free attack's +20 with -30 for the dark, by one who is Fatigued: -40 is held at -30, then +20
+  assert.equal(hold([L(FATIGUED.label, -10), L(own, -10)], { conditions: [FATIGUED], own, minus }).add, 10);
+  assert.equal(hold([L(FATIGUED.label, -10)], { conditions: [FATIGUED], own, minus: -20 }).add, 0, "+20 and -20 leave no line: -30 and +20");
+  assert.equal(holdModifiers({ modifier: -20, lines: [L("Cover", -10)], own, minus }).add, 10, "put on after the dialog, on no line");
+  assert.equal(hold([L(own, -30)], { own, minus }).add, 0);
+});
+
+test("a penalty that comes once the roll is made counts inside the same limit", () => {
+  const full = hold([L("Cover", -30), L("Target Prone", 20)]), near = hold([L("Cover", -20)]);
+  assert.equal(moreAfter(full, -10), 0);
+  assert.equal(moreAfter(near, -10), -10);
+  assert.equal(moreAfter(near, -20), -10);
 });
 
 test("what is on no line counts too: the rest of the modifier", () => {
@@ -72,11 +94,11 @@ test("what is on no line counts too: the rest of the modifier", () => {
 test("what one modifier is still worth once the limit cut it", () => {
   const h = hold([L("Long range", -10), L("Moved", -10), L("Target engaged in melee", -20)]);
   assert.equal(h.add, 10);
-  assert.equal(h.worth(-20), -10, "without the melee the shot is at -20, with it at -30");
-  assert.equal(h.worth(-10), 0);
+  assert.equal(worth(h, -20), -10, "without the melee the shot is at -20, with it at -30");
+  assert.equal(worth(h, -10), 0);
   const g = hold([L("Range", 40), L("Size", 40)]);
-  assert.equal(g.worth(40), 20);
-  assert.equal(hold([L("Size", 20)]).worth(20), 20, "nothing cut: all of it");
+  assert.equal(worth(g, 40), 20);
+  assert.equal(worth(hold([L("Size", 20)]), 20), 20, "nothing cut: all of it");
 });
 
 // ---------------------------------------------------------------- on the system's rolls (limits.js)
@@ -90,8 +112,11 @@ class TestWFRP {
     this.preData = { testModifier: modifier || sum(lines), testDifficulty: difficulty, options, ...(target ? { target } : {}) };
     this.context = { breakdown: { modifier: this.preData.testModifier, modifiersBreakdown: lines.map((x) => `<p>&#8226; ${x.label} (${x.n >= 0 ? "+" : ""}${x.n} Modifier)</p>`).join("") } };
   }
-  async runPreEffects() { this.scripts = (this.scripts ?? 0) + 1; if (this.late) this.preData.testModifier += this.late; }
-  async roll() { await this.runPreEffects(); this.result.target = this.preData.target ?? this.base + this.preData.testModifier + this.preData.testDifficulty; return this; }
+  get targetModifiers() { return this.preData.testModifier + this.preData.testDifficulty + (this.preData.postOpposedModifiers?.target || 0); }
+  async runPreEffects() { if (this.late) this.preData.testModifier += this.late; }
+  async rollDices() { this.result.roll = 50; }
+  computeResult() { this.result.target = this.preData.target ?? this.base + this.targetModifiers; }
+  async roll() { await this.runPreEffects(); await this.rollDices(); this.computeResult(); return this; }
 }
 const condition = (name, label, more = []) => ({ name, isCondition: true, scripts: [{ trigger: "dialog", options: {}, Label: label }, ...more] });
 const tired = { effects: [condition("Fatigued", FATIGUED.label), condition("Prone", PRONE.label, [{ trigger: "dialog", options: { targeter: true }, Label: "Bonus to melee attacks" }]), { name: "Frenzy", scripts: [] }] };
@@ -102,7 +127,7 @@ test("every roll is held as it is made: Fatigued and Prone cost a Dodge 20, and 
   assert.equal(patchRolls(), false, "wrapped once");
   const t = await new TestWFRP({ base: 40, actor: tired, lines: [L(FATIGUED.label, -10), L(PRONE.label, -20)] }).roll();
   assert.equal(t.result.target, 20);
-  assert.equal(t.scripts, 1, "the system's own scripts still ran");
+  assert.equal(t.result.roll, 50, "the system still rolls its dice");
   assert.equal(t.context.breakdown.modifier, -20);
   assert.match(t.context.breakdown.modifiersBreakdown, /&#8226; Fatigued and Prone do not stack \(Core p\. 167\) \(\+10 Modifier\)/);
   assert.equal(limitWords(t), "Fatigued and Prone do not stack: only the highest penalty counts, +10 put back (Core p. 167)");
@@ -150,9 +175,16 @@ test("what the system reads back after the roll is what the modifier was still w
   assert.equal(group.bonus, 60, "the shot's own facts are not changed");
 });
 
-test("Advantage inside another line is told by the roll's options and stays on top", async () => {
-  const t = await new TestWFRP({ base: 30, lines: [L("Initial", 70)], options: { malusAdvantage: 10 } }).roll();
-  assert.equal(t.result.target, 100);
+test("the DM's line gave a bonus and a penalty in one number: its penalties are told by the roll's options", async () => {
+  const t = await new TestWFRP({ base: 50, actor: tired, lines: [L(FATIGUED.label, -10), L("WH.Dialog.Initial", -10)], options: { malusMinus: -30 } }).roll();
+  assert.equal(t.result.target, 40, "-30 and +20");
+});
+
+test("a longer weapon's -10, which the system adds when the two rolls meet, is inside the limit too (Core p. 162)", async () => {
+  const meet = (t) => { t.preData.postOpposedModifiers = { target: -10, SL: 0 }; t.computeResult(); return t.result.target; };
+  assert.equal(meet(await new TestWFRP({ base: 50, lines: [L("Cover", -20), L("Darkness", -20)] }).roll()), 20);
+  assert.equal(meet(await new TestWFRP({ base: 50, lines: [L("Cover", -20)] }).roll()), 20);
+  assert.equal(meet(await new TestWFRP({ base: 50 }).roll()), 40);
 });
 
 test("left alone: an undefended blow's stand-in, a stray shot, a test with nothing to read", () => {

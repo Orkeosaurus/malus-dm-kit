@@ -302,13 +302,13 @@ test("who tests no nerve: Unshakable not wounded by the shot, a Construct, a veh
   const w = await world();
   const before = GIVEN.length, talent = { id: "u1", type: "talent", name: "Unshakable" };
   w.gob.items.push(talent);
-  assert.equal(await w.P.nerve(w.tok("tG"), "powder", { by: "Miri" }), "", "Core p. 147: only if wounded by it");
+  assert.equal(await w.P.nerve(w.tok("tG"), "powder", { by: "Miri" }), null, "Core p. 147: only if wounded by it");
   assert.equal(GIVEN.length, before);
   NEXT.Goblin = { ok: false, sl: -1 };
   assert.match(await w.P.nerve(w.tok("tG"), "powder", { by: "Miri", wounded: true }), /Broken 1/);
   w.thing.items.push(trait("Construct", ""));
-  assert.equal(await w.P.nerve(w.tok("tW"), "powder", { by: "Miri", wounded: true }), "", "it has no Willpower and never tests it (Core p. 339)");
+  assert.equal(await w.P.nerve(w.tok("tW"), "powder", { by: "Miri", wounded: true }), null, "it has no Willpower and never tests it (Core p. 339)");
   const cart = token({ id: "tC", name: "Cart", actor: actor({ id: "aC", name: "Cart", type: "vehicle" }), parent: w.scene });
-  assert.equal(await w.P.nerve(cart, "powder", { by: "Miri", wounded: true }), "");
+  assert.equal(await w.P.nerve(cart, "powder", { by: "Miri", wounded: true }), null);
   assert.match(await w.P.nerve(w.tok("tL"), "powder", { by: "Goblin 1" }), /^Lambert's Average \(\+20\) Cool Test \(shot at by Goblin 1 with blackpowder, Core p\. 297\) was not given: no player of theirs is in the game\.$/);
 });

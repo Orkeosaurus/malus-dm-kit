@@ -45,7 +45,7 @@ Travel rules, as written (journal "Travel" in the Enemy in Shadows module; text 
    `journey {op: "arrive", place: "<name>"}` (`open` and `town` do it by themselves). When the
    road went by named towns, `journey {op: "route", via: ["<town>", ...]}` so the trail follows it.
 - Mishaps (Enemy in Shadows): a mount pushed past its day that fails its Endurance Test draws
-  `table {name: "Riding Mishaps"}`; a driver's Drive Test at -6 SL or worse draws "Vehicle Mishaps".
+  `table {name: "Riding Mishaps"}`; a driver's Drive Test at -6 SL or worse, or a Fumble, draws "Vehicle Mishaps".
 - Food: 1 Encumbrance a day each, 2/- (Enemy in Shadows); forage to save it. Away from food the helper
   counts it off the sheets and calls the book's thirst and hunger tests: `food {op: "on"}`
   (`guide/helper/food.md`); `travel` names who carries too little.

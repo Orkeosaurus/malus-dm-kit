@@ -296,16 +296,16 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   if (p.modifier) mods.push(`${p.modifier > 0 ? "+" : ""}${p.modifier} by the line`);
   if (p.sl) mods.push(`${p.sl > 0 ? "+" : ""}${p.sl} SL by the line`);
   // the standing modifiers on this caster and their place (Build 2a): added as a player's are, inside the book's limits
-  let modifier = p.modifier;
+  let modifier = p.modifier, minus = p.minus ?? 0;   // minus: the penalties in it (limits.js holds each side to the book, #156)
   const own = spellLoresOf(actor, item);
   const st = PC.standingFor(actor, scene, p.kind === "pray" ? "praying" : "casting", own, windsOf(own));
   if (st.none) return refuse(mode, what, `${ct.name} cannot ${p.kind === "pray" ? "pray" : "cast or channel"} now: ${E.standingWords(st.none)} (a standing modifier; "> Do: ${st.none.kind} ${st.none.on === "here" ? "here" : ct.name}, off" takes it off).`);
   if (st.count) {
-    modifier += st.tens; slBonus += st.sl;   // limits.js holds everything together to -30 and +60 at the roll (#156)
+    modifier += st.tens; minus += st.minus; slBonus += st.sl;
     for (const w of st.words) mods.push(`${w} (a standing modifier)`);
   }
   const same = p.kind === "cast" ? sameLore(scene, targets, actor, item) : null;
-  if (same) { modifier += same.tens; mods.push(same.note); }
+  if (same) mods.push(same.note);
   const flag = influenceOf(scene);
   const influenced = p.kind !== "pray" && E.ticksInfluence({ flag, lores, winds });
   if (influenced) mods.push(E.influenceWords(flag));
@@ -313,6 +313,7 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   const heldBefore = Number(item.system?.cn?.SL ?? 0);
   const ctx = { skipDialog: true, targets: targets.filter((t) => t !== ct).map((t) => t.object ?? t),
     malusLine: true,   // magic-pc.js leaves a line's roll alone (it fills a player's dialog)
+    ...(minus ? { malusMinus: minus } : {}),
     fields: { modifier, slBonus, rollMode: "publicroll", ...(influenced ? { malignantInfluence: true } : {}) } };
   const setup = p.kind === "pray" ? "setupPrayer" : p.kind === "channel" ? "setupChannell" : "setupCast";
   if (typeof actor[setup] !== "function") return refuse(mode, what, `the system has no ${setup} for ${ct.name}.`);
@@ -324,7 +325,7 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   const sinOf = () => { const s = actor.system?.status?.sin; const n = Number(typeof s === "object" ? s?.value : s); return Number.isFinite(n) ? n : null; };
   const sinBefore = p.kind === "pray" ? sinOf() : null;
   forcedDie(test);
-  if (same && test.preData?.options) test.preData.options.malusAdvantage = same.tens;   // of the modifier: Advantage, outside that limit
+  PC.addAdvantage(test, same?.tens);
   await test.roll();
   mods.push(limitWords(test));
   const r = test.result ?? {};

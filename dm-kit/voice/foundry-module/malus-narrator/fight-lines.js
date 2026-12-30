@@ -1,6 +1,7 @@
 // Fights by code (fight.js), a part: Reading the DM's lines (pure): names, hit locations, "> Attack:", "> Damage:", a fall, "> Test for".
 // fight.js holds the map of the parts and passes on what other files import.
 import { outnumberWord } from "./npc-rules.js";   // outnumbering by code (#85 Build 2)
+import { addModifier } from "./limits-engine.js";   // a line's penalties kept apart, for the book's limit (#156)
 import { vehicleWord } from "./vehicle-engine.js";   // a blow at a vehicle: moving, standing still, a called shot (#129)
 
 // ====================================================================== pure parts
@@ -50,13 +51,13 @@ export function parseAttackLine(line) {
     if (odds) { a.outnumber = odds; continue; }
     if (RAM_WORD.test(p)) { a.ram = true; continue; }   // a vehicle driven at someone (#131)
     const veh = vehicleWord(p);      // "moving", "standing still", "called shot at the wheels": a vehicle attacked in melee (#129)
-    if (veh) { Object.assign(a, veh); a.modifier += veh.called ?? 0; continue; }
+    if (veh) { Object.assign(a, veh); addModifier(a, veh.called ?? 0); continue; }
     if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(p)) a.free = true;
     else if (EXTRA_WORD.test(p)) a.extra = true;
     else if (GROUP_WORD.test(p)) a.group = true;
     else if (SECOND_WORD.test(p)) a.second = true;
     else if (/^charg(?:e|es|ed|ing)$/i.test(p)) a.charge = true;
-    else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { a.modifier += Number(mm[1].replace(/\s/g, "")); if (mm[2]) a.notes.push(mm[2]); }
+    else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { addModifier(a, Number(mm[1].replace(/\s/g, ""))); if (mm[2]) a.notes.push(mm[2]); }
     else if (!a.weapon) a.weapon = p.replace(/^(?:with|using)\s+/i, "").replace(/^(?:a|an|the|his|her|its|their)\s+/i, "");
     else a.notes.push(p);
   }

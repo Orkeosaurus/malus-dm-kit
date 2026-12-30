@@ -4,6 +4,7 @@
 // whether a touch needs its Opposed Test, how a scripted effect asks its target for a test, and the one answer the DM
 // gets. magic.js does what these say in Foundry. Test: tools/test/magic-engine.test.mjs.
 // Campaign-neutral: no caster, spell, lore, god or place is named here.
+import { addModifier } from "./limits-engine.js";   // a line's penalties kept apart, for the book's limit (#156)
 
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const signed = (n) => `${Number(n) >= 0 ? "+" : ""}${Number(n)}`;
@@ -59,7 +60,7 @@ export function parseMagicLine(line) {
     }
     if (/^(?:un)?willing$/i.test(p)) { a.willing = !/^un/i.test(p); open = false; continue; }
     if ((mm = p.match(/^([+-]\s*\d+)\s*SL\b\s*(.*)$/i))) { a.sl += Number(mm[1].replace(/\s/g, "")); if (mm[2]) a.notes.push(mm[2]); open = false; continue; }
-    if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { a.modifier += Number(mm[1].replace(/\s/g, "")); if (mm[2]) a.notes.push(mm[2]); open = false; continue; }
+    if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { addModifier(a, Number(mm[1].replace(/\s/g, ""))); if (mm[2]) a.notes.push(mm[2]); open = false; continue; }
     if (open) a.more.push(p); else a.notes.push(p);
   }
   if (a.overcast) a.overcast = [...new Set(a.overcast)];   // each column once
@@ -326,14 +327,15 @@ export function loreMatches(lore, { lores = [], winds = [] } = {}) {
   return [...lores, ...winds].some((x) => { const y = lc(x).replace(/^(?:the\s+)?lore\s+of\s+(?:the\s+)?/, ""); return !!y && (y === w || y.replace(/s$/, "") === w.replace(/s$/, "")); });
 }
 // the standing modifiers that count for one test, added up. list: [{kind, tens, sl, lore, none, why, on}] (on: "here" or
-// a name). -> {tens, sl, none: the first "none" or null, words: [..], count}
+// a name). -> {tens, minus: the penalties in them, sl, none: the first "none" or null, words: [..], count}
 export function standingSum(list, { kind = "casting", lores = [], winds = [] } = {}) {
-  const out = { tens: 0, sl: 0, none: null, words: [], count: 0 };
+  const out = { tens: 0, minus: 0, sl: 0, none: null, words: [], count: 0 };
   for (const s of list ?? []) {
     if (lc(s.kind) !== kind) continue;
     if (s.none) { out.none ??= s; out.count++; continue; }
     if (s.sl && s.lore && !loreMatches(s.lore, { lores, winds })) continue;
     out.tens += Number(s.tens) || 0;
+    out.minus += Math.min(0, Number(s.tens) || 0);
     out.sl += Number(s.sl) || 0;
     out.words.push(`${standingWords(s)}${s.on === "here" ? ", here" : ""}`);
     out.count++;
@@ -372,7 +374,7 @@ export function standingLeft(ends, { combats = [], worldTime = 0 } = {}) {
 // influence, noUntil, notes}. Code adds sl and tens itself when the roll is made, so the player sees them before they roll
 // and cannot take them out; what the player types stays theirs (brief, "Before the roll").
 export function fillFor({ kind = "cast", who = "They", armour = null, influence = null, standing = null, grimoire = null, inFight = false } = {}) {
-  const pray = kind === "pray", out = { refuse: null, sl: 0, tens: 0, influence: false, noUntil: false, notes: [] };
+  const pray = kind === "pray", out = { refuse: null, sl: 0, tens: 0, minus: 0, influence: false, noUntil: false, notes: [] };
   if (standing?.none) {
     out.refuse = `${who} cannot ${pray ? "pray" : "cast or channel"} now: ${standingWords(standing.none)}.`;
     return out;
@@ -380,7 +382,7 @@ export function fillFor({ kind = "cast", who = "They", armour = null, influence 
   if (!pray && armour?.note) { out.sl += Number(armour.sl) || 0; out.notes.push(armour.note); }
   if (!pray && grimoire) { out.sl += grimoire.sl; out.notes.push(grimoire.note); }
   if (standing?.count) {
-    out.sl += standing.sl; out.tens += standing.tens;
+    out.sl += standing.sl; out.tens += standing.tens; out.minus += standing.minus;
     for (const w of standing.words) out.notes.push(`${w} (a standing modifier)`);
   }
   if (!pray && influence?.on) { out.influence = true; out.notes.push(influenceWords(influence)); }

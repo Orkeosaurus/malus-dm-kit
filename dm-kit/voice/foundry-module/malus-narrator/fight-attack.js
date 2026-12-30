@@ -326,6 +326,7 @@ export async function npcAttack(a, mode) {
   want(at.name, tt.name, { free });
   const words = { outnumber: a.outnumber ?? null, vehicle: { moving: a.moving, called: a.called, part: a.part } };   // the DM's, for the odds
   const ctx = { skipDialog: true, targets: [targetFor(tt)], fields: { modifier: a.modifier + b.modifier + (grp?.info.bonus ?? 0), rollMode: "publicroll" },
+    ...(a.minus ? { malusMinus: a.minus } : {}),   // the line's penalties in that number (limits.js)
     ...(grp ? { malusGroup: grp.info } : {}),   // panel.js's wrapper of setupWeapon reads it: no -20 for this shot
     ...(item.type === "weapon" ? { malusWords: words } : {}),   // and these: it works the odds out before the line below can
     ...(second ? { appendTitle: ` (${localized("SHEET.Offhand", "Offhand")})`, dualWieldOffhand: true, ...(second.first.roll != null ? { offhandReverse: second.first.roll } : {}) } : {}) };

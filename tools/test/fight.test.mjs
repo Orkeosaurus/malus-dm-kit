@@ -21,6 +21,7 @@ test("parseAttackLine: attacker, target, weapon, modifier with its reason, free 
   assert.equal(a.target, "Miri");
   assert.equal(a.weapon, "Crossbow");
   assert.equal(a.modifier, 10);
+  assert.equal(a.minus, -10, "its penalties apart, for the book's limit");
   assert.deepEqual(a.notes, ["long range", "aimed"]);
   assert.equal(a.charge, true);
   assert.equal(F.parseAttackLine("> Attack: Wolf on the Hooded man, with its Bite, free").weapon, "Bite");

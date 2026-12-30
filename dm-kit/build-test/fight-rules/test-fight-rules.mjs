@@ -1146,7 +1146,7 @@ async function audit() {
   const b = await room("a.", 12, 2); if (!b) return;
   const cs = await castAll("a.", [["Test Striker", sq(b, 0, 0), 40], ["Test Target", sq(b, 1, 0), 60]]); if (!cs) return;
   const [X, T] = cs;
-  const kit = await inPage(() => ({ held: !!game.wfrp4e?.rolls?.TestWFRP?.prototype?.runPreEffects?.malusLimits, shock: !!game.wfrp4e?.config?.propertyEffects?.blackpowder,
+  const kit = await inPage(() => ({ held: !!game.wfrp4e?.rolls?.TestWFRP?.prototype?.rollDices?.malusLimits, shock: !!game.wfrp4e?.config?.propertyEffects?.blackpowder,
     word: game.i18n.localize("Modifier"), psych: typeof globalThis.MalusPsych?.nerve }));
   check(kit.held, "a0. every roll goes through limits.js in this window", kit);
   check(!kit.shock, "a0. the system's own Blackpowder Shock is off: code gives the Cool Test", kit);
@@ -1183,6 +1183,9 @@ async function audit() {
   const low = await blow("a2. -20 and -20", ", -20 darkness, -20 fog");
   check(low.c?.mod === -30, `a2. -40 by the line is held at -30 (${low.c?.mod})`, low.c);
   check(/penalties together are held at -30, \+10 \(Core p\. 162\)/.test(low.r.line ?? ""), "a2. the line says so", low.r.line);
+  const two = await blow("a2. a free attack's +20 beside -20 and -20", ", free, -20 darkness, -20 fog"), freeAdv = Number(/Advantage \(\+(\d+)/.exec(two.c?.mods ?? "")?.[1] ?? 0);
+  check(two.c?.mod === -10 + freeAdv, `a2. the +20 counts beside penalties held at -30, not inside them (${two.c?.mod}, Advantage +${freeAdv})`, two.c);
+  await fresh(X);
   await inPage(async (u) => { await fromUuidSync(u).setAdvantage(2); await window.__ft.sleep(600); return true; }, X.uuid);
   const high = await blow("a2. +40 and +40 with 2 Advantage", ", +40 aiming, +40 from behind");
   const advLine = Number(/Advantage \(\+(\d+)/.exec(high.c?.mods ?? "")?.[1] ?? 0);

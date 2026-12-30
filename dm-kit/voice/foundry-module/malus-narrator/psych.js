@@ -263,12 +263,13 @@ async function onTerrorRolled({ entry, actor, result }) {
 
 // ---------------------------------------------------------------- a nerve tested by a blow or a shot (#153, #154)
 // td: whose nerve; kind: psych-engine.js NERVES; by: the attacker's name; wounded: the shot wounded them (Unshakable: only
-// then, Core p. 147). fight-nerve.js asks, in the table GM's window. -> the note for the DM's line, "" when there is none
+// then, Core p. 147). fight-nerve.js asks, in the table GM's window. -> the note for the DM's line, "" when they
+// held, null when there is nothing for them to test
 export async function nerve(td, kind, { by = "someone", wounded = false, scope = null, round = null } = {}) {
   const actor = td?.actor, n = E.NERVES[kind], T = tests();
-  if (!actor || actor.type === "vehicle" || !n) return "";
-  if (traitOf(actor, "construct")) return "";       // it has no Willpower, and never tests it (Core p. 339)
-  if (kind === "powder" && !wounded && [...(actor.items ?? [])].some((i) => i.type === "talent" && /^unshakable\b/i.test(i.name))) return "";
+  if (!actor || actor.type === "vehicle" || !n) return null;
+  if (traitOf(actor, "construct")) return null;     // it has no Willpower, and never tests it (Core p. 339)
+  if (kind === "powder" && !wounded && [...(actor.items ?? [])].some((i) => i.type === "talent" && /^unshakable\b/i.test(i.name))) return null;
   const why = n.why(by), what = `${n.test} (${why}, Core p. ${n.page}`;
   // the Round in its reason: a shot in each Round is a test of its own, not the one still owed
   const r = await (T?.giveTest?.(actor, { skill: "Cool", difficulty: n.difficulty, why: `${why}${round ? `, Round ${round}` : ""}`, asker: "nerve",

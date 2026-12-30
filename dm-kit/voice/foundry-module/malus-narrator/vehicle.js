@@ -293,7 +293,7 @@ const onDriveResult = async ({ entry, actor, result }) => {
   if (result?.ok) return `${v?.name ?? "The vehicle"} stays in hand.`;
   return v && td ? driveFailed(v, td, d.why, result, d) : S.driveFailed(first(actor?.name), v?.name ?? "the vehicle", failWords(result));
 };
-// a Run's failure, by the book; with no training, what goes wrong is the DM's. At -6 SL the Vehicle Mishap table, either way
+// a Run's failure, by the book; with no training, what goes wrong is the DM's. An Astounding Failure (-6 SL, or a Fumble) is a Vehicle Mishap, either way
 async function driveFailed(v, d, why, result, then) {
   if (why === V.OWES.run) return Wreck.runFailed(v, d, result, then);
   return S.driveFailed(named(d), v.name, failWords(result)) + (astounding(result) ? ` ${await Wreck.mishap(Wreck.rigOn(v), then.gait)}` : "");

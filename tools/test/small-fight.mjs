@@ -28,10 +28,10 @@ class SysTest {
   }
   get outcomeFailed() { return this.result.outcome === "failure"; }
   get failed() { return this.outcomeFailed; }
-  async runPreEffects() {}
+  async rollDices() { this.result = { roll: this.preData.roll ?? W.dice.shift() }; }   // limits.js holds the modifiers before it
   async roll() {
-    await this.runPreEffects();   // limits.js holds the modifiers there
-    const roll = this.preData.roll ?? W.dice.shift();
+    await this.rollDices();
+    const roll = this.result.roll;
     const target = this.preData.target ?? this.base + (this.preData.testModifier ?? 0);
     const ok = roll <= 5 || (roll <= target && roll < 96);
     let sl = Math.floor(target / 10) - Math.floor(roll / 10);
@@ -118,7 +118,10 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
       const t = new SysTest(this, i, this.system.characteristics.ws.value, { ...ctx, speaker: { token: W.of(this).id, scene: "s1", alias: W.of(this).name },
         targets: (ctx.targets ?? []).map((x) => ({ token: x.id, scene: "s1" })), breakdown: { modifier: 0, modifiersBreakdown: "" } });
       t.preData.testModifier = Number(ctx.fields?.modifier) || 0;
+      t.preData.options.malusMinus = ctx.malusMinus;   // the system keeps the whole context as the roll's options
       if (i.band) t.preData.options.rangeBand = i.band;   // the band the system's dialog found for the shot ("pb": Point Blank)
+      const own = t.preData.testModifier;
+      if (own) t.context.breakdown = { modifier: own, modifiersBreakdown: `<p>&#8226; WH.Dialog.Initial (${signed(own)} Modifier)</p>` };
       for (const [label, n] of i.lines ?? []) {   // what the system's dialog found, on the card's list as it writes it
         t.preData.testModifier += n;
         t.context.breakdown.modifier += n;

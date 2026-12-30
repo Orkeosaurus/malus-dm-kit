@@ -34,7 +34,8 @@ export function closeShot(item, shooterTokenId, td) {
 // yards between the two are read (#155).
 export function pointBlank(test, shooterTokenId, td) {
   const item = test?.item, band = test?.preData?.options?.rangeBand;
-  if (!isRanged(item) || band) return isRanged(item) && band === "pb";
+  if (!isRanged(item)) return false;
+  if (band) return band === "pb";
   const by = td?.parent?.tokens?.get?.(shooterTokenId);
   if (!by) return false;
   try {

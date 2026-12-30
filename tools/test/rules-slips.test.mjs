@@ -107,13 +107,23 @@ test("whoever a Blackpowder weapon is aimed at tests their nerve, hit or miss; a
 test("a reroll of the same shot is no second shot, and one who is down tests nothing", async () => {
   const { nerveNotes } = F;
   const gun = gunner(), goblin = actor("Goblin"), w = world([gun, goblin]), asked = nerves();
-  const shot = (context = {}) => ({ actor: gun, item: gun.itemTypes.weapon[0], context: { speaker: { token: "t-Gunner", scene: "s1", alias: "Gunner" }, ...context } });
-  assert.equal((await nerveNotes(shot(), w.tok("Goblin"), {})).length, 1);
-  assert.equal((await nerveNotes(shot({ fortuneUsedReroll: true }), w.tok("Goblin"), {})).length, 0, "the shot they already tested for");
-  assert.equal((await nerveNotes(shot(), w.tok("Goblin"), {})).length, 1, "the next shot");
+  // as the system marks them: a reroll's card names the one before it, +1 SL (Fortune) writes the same card again
+  const shot = (messageId, context = {}) => ({ actor: gun, item: gun.itemTypes.weapon[0], context: { speaker: { token: "t-Gunner", scene: "s1", alias: "Gunner" }, messageId, ...context } });
+  const tests = async (A, o = {}) => (await nerveNotes(A, w.tok("Goblin"), o)).length;
+  assert.equal(await tests(shot("m1")), 1);
+  assert.equal(await tests(shot("m1", { fortuneUsedAddSL: true })), 0, "the shot they already tested for");
+  assert.equal(await tests(shot("m2", { fortuneUsedReroll: true, previousMessage: "m1" })), 0);
+  assert.equal(await tests(shot("m3", { reroll: true, previousMessage: "m2" })), 0, "rolled a third time");
+  assert.equal(await tests(shot("m4")), 1, "the next shot");
+  assert.equal(await tests(shot("m6", { fortuneUsedReroll: true, previousMessage: "m5" })), 1, "a shot rolled again before the engine read it");
   goblin.system.status.wounds.value = 0;
-  assert.equal((await nerveNotes(shot(), w.tok("Goblin"), {})).length, 0);
-  assert.equal(asked.length, 2);
+  assert.equal(await tests(shot("m7")), 0);
+  assert.equal(asked.length, 3);
+  // Unshakable tests only when the shot wounds: nothing was asked for the miss, so the reroll that hits asks
+  goblin.system.status.wounds.value = 10;
+  globalThis.MalusPsych.nerve = async (td, kind, o) => (o.wounded ? "(tests its nerve)" : null);
+  assert.equal(await tests(shot("m8")), 0);
+  assert.equal(await tests(shot("m9", { fortuneUsedReroll: true, previousMessage: "m8" }), { wounded: true }), 1);
   delete globalThis.MalusPsych;
 });
 test("the system's own button for the blackpowder Test goes, so nobody is asked twice; its other Qualities keep theirs", async () => {
@@ -121,6 +131,9 @@ test("the system's own button for the blackpowder Test goes, so nobody is asked 
   const config = { propertyEffects: { blackpowder: {}, engineering: {}, accurate: {} } };
   dropShock(config);
   assert.deepEqual(Object.keys(config.propertyEffects), ["accurate"]);
+  const kept = { propertyEffects: { blackpowder: {} } };
+  dropShock(kept, false);
+  assert.deepEqual(Object.keys(kept.propertyEffects), ["blackpowder"], "fights by code off: the button is all there is");
 });
 
 // ---- #156 and #157: what a roll's modifiers add up to (the rules themselves: limits.test.mjs)
@@ -134,6 +147,15 @@ test("a foe Fatigued and Prone attacks at -20, and the DM's line says what was p
   world([orc, goblin], { dice: [21, 95] });
   patchRolls();
   assert.match(await strike("> Attack: Orc on Goblin"), /\(Sword\): 21 against 25 \(\+0 SL; Fatigued and Prone do not stack: only the highest penalty counts, \+10 put back \(Core p\. 167\)\)/);
+});
+test("the DM's line has a penalty beside a free attack's +20: each counts on its own side (Core p. 162)", async () => {
+  // -30 for the dark and -10 for Fatigued are held at -30, then +20: 45 - 10 = 35
+  const orc = actor("Orc"), goblin = actor("Goblin");
+  orc.effects = [condition("Fatigued", "Penalty to all Tests (Fatigued)")];
+  orc.itemTypes.weapon[0].lines = [["Penalty to all Tests (Fatigued)", -10]];
+  world([orc, goblin], { dice: [21, 95] });
+  patchRolls();
+  assert.match(await strike("> Attack: Orc on Goblin, free, -30 darkness"), /\(Sword\): 21 against 35 /);
 });
 test("a shot into a melee with more against it than -30: it goes astray only where the melee still cost it the hit (Core p. 162)", async () => {
   // Weapon Skill 45 stands in for the shot: -40 held at -30 is 15; without the melee it would be 25
