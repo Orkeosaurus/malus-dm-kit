@@ -13,6 +13,20 @@
   "keen"
  ],
  "traps": [],
+ "kit": {
+  "pc1": {
+   "skills": {
+    "Stealth (Rural)": 30,
+    "Stealth (Urban)": 30
+   }
+  },
+  "pc2": {
+   "skills": {
+    "Stealth (Rural)": 30,
+    "Stealth (Urban)": 30
+   }
+  }
+ },
  "dice": {
   "pc1": [
    {

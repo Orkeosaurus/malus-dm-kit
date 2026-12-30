@@ -38,7 +38,7 @@ const FOUNDRY = "http://localhost:30000";
 const CLAUDE_PORT = 9333;
 const FIRST_PORT = 9351;
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const BUILD = "practice 2026-12-30 a defence named by its skill (#138)";   // practice-engine.js BUILD: the hidden login must run this
+const BUILD = "practice 2026-12-30 an attack card's Dual Wield button (#122)";   // practice-engine.js BUILD: the hidden login must run this
 // The logins file lives in J:\Malus\MalusPractice (off C: since 2026-12-25), not under AppData: the Claude desktop app is a packaged app,
 // and Windows hands its processes a private copy of AppData, so a file made from inside the app is unseen by a bridge
 // started outside it (PC step pass 6). Older copies are still found: the plain AppData one, then the app's own.
@@ -516,7 +516,8 @@ async function playRun(rs, byName, secret) {
         if (pc !== h.pc) throw new Error(`${h.login}'s window plays ${pc ?? "nobody"}, not ${h.pc}`);
         await inWindow(h.w, "MalusPractice.take().length", 5000);          // what came before the run is not news
         // the dice the scenario sets for this player (none: an earlier run's are taken off this window)
-        await inWindow(h.w, `(${diceFn})(${J(rs.dice?.[h.login] ?? [])})`, 10000);
+        const dice = rs.dice?.[h.login] ?? [], heeded = await inWindow(h.w, `(${diceFn})(${J(dice)})`, 10000);
+        if (dice.length && !heeded) throw new Error(`no roll in ${h.login}'s window heeds a set die (kit.mjs diceFn)`);
       }
     } catch (e) { failed = String(e.message ?? e); }
   }

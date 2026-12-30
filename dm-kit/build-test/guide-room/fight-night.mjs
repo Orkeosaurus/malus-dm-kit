@@ -64,7 +64,7 @@ const TURN_MIN = 1.2;        // minutes a DM turn may take of the night's time l
 // panel/practice_checks.py on purpose: there a word in anybody's mouth will do, here the rule has to have run.
 const RULES = {
   "a Critical Wound": /Critical Wound to /, "an Oops!": /Oops!, rolled/, "a misfire (#119)": /misfired \(Core p\. 160\)/,
-  "a scatter (#120)": /scatter(?:s|ed) \(Core p\. 163/, "a Blast (#121)": /Blast \d+ \(Core p\. 297\)/, "two weapons (#122)": /\boff[- ]hand\b|second strike|Dual Wield/i,
+  "a scatter (#120)": /scatter(?:s|ed) \(Core p\. 163/, "a Blast (#121)": /Blast \d+ \(Core p\. 297\)/, "two weapons (#122)": /\boff[- ]?hand\b|second strike|Dual Wield/i,
   "Surprise (#123, #124)": /\bSurprised?\b/, "Engaged (#85, #133)": /Engaged with: (?!nobody)/, "outnumbering (#85)": /\boutnumber/i,
   "a Deathblow": /Deathblow \(Core p\. 160/, "a shot into a melee": /Shooting into Melee \(Core p\. 162/, "a fall": /fell .{1,40}\(Core p\. 166\)/,
   "a hit held for Fortune": /they may spend Fortune|Fortune reroll/,
@@ -340,6 +340,12 @@ const undone = said.filter((e) => e.role !== "player" && /could not be finished 
 check(undone.length === 0, "8. code finished every attack, Critical Wound, misfire and Blast it began", undone.map((e) => `${e.run}: ${e.text.slice(0, 300)}`));
 const came = Object.entries(RULES).map(([k, rx]) => [k, runs.filter((r) => said.some((e) => e.run === r.run.label && !["player", "dm"].includes(e.role) && rx.test(e.text))).map((r) => r.run.label.split(".")[0])]);
 info(`8. came up (runs): ${came.filter(([, r]) => r.length).map(([k, r]) => `${k} (${r.join(", ")})`).join("; ") || "none"}`);
+// an off-hand attack's own line names only its weapon: those the stand-ins rolled, to be read against the -20 (Core p. 162)
+for (const r of runs) {
+  const off = Object.values(r.run.kit ?? {}).flatMap((k) => (k.weapons ?? []).filter((w) => w.hand === "off").map((w) => w.name));
+  const did = !off.length ? [] : (r.records.actions ?? []).filter((a) => off.some((n) => String(a.result ?? "").startsWith(`rolled an attack with ${n}`)) || /^pressed Dual/i.test(a.result ?? ""));
+  if (off.length) info(`8. ${r.run.label}: attacks with the other hand (${off[0]}): ${did.map((a) => `${a.login} ${a.result}`).join("; ") || "none"}`);
+}
 info(`8. never came up, so not proved: ${came.filter(([, r]) => !r.length).map(([k]) => k).join("; ") || "nothing"}`);
 if (!RECORDS) {
   const ours = [...pageErrors].filter(([e]) => /malus-narrator/.test(e)), other = [...pageErrors].filter(([e]) => !/malus-narrator/.test(e));

@@ -105,6 +105,7 @@ test("diceFn: the next rolls with that weapon show what was set, in order, and n
   assert.equal(await rolled(shot), 50, "then the dice are the game's again");
   assert.equal(await rolled(new TestWFRP("Stealth (Rural)")), 3);
   assert.deepEqual(diceUsedFn().map((d) => [d.on, d.roll]), [["Pistol", 88], ["Pistol", 100], ["Stealth (Rural)", 3]]);
+  assert.deepEqual(diceUsedFn(), [], "told once: the window's next run does not tell them again");
   assert.equal(CONFIG.Dice.randomUniform, luck);
   assert.equal(diceFn([]), 2, "set again for the next run: wrapped once, and none left");
   assert.deepEqual(diceUsedFn(), []);

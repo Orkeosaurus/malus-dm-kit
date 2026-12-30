@@ -6,7 +6,7 @@
 //
 //   "kit":  {"pc1": {"skills": {"Ranged (Blackpowder)": 20}, "talents": ["Dual Wielder"],
 //                    "weapons": [{"name": "Pistol", "hand": "main", "quantity": 3}, {"name": "Dagger", "hand": "off"}]}}
-//   "dice": {"pc1": [{"on": "Pistol", "rolls": [88, 88]}]}
+//   "dice": {"pc1": [{"on": "Pistol", "rolls": [100, 88]}]}
 //
 // windows.mjs writes each function out and runs it in a browser: kitFn in the hidden Claude login's page after the run's sandbox
 // reset, diceFn in the stand-in's own page. So each stands alone: nothing outside its own body is in reach. Only sandbox copies are
@@ -99,7 +99,7 @@ export async function kitFn(id, kit) {
 // A defence with that weapon, and a roll the system set itself (Dual Wielder's second strike), stay as they are. Only the die is
 // set: Foundry rolls it as ever, so the card, the target and all that follows are the game's own. -> how many roll classes heed it
 export function diceFn(list) {
-  const S = globalThis.MalusSetDice ??= { left: [], used: [], on: new WeakSet(), classes: 0 };
+  const S = globalThis.MalusSetDice ??= { left: [], used: [], rolling: new WeakSet(), classes: 0 };
   S.left = (list ?? []).map((x) => ({ on: String(x.on).toLowerCase(), rolls: [...x.rolls] }));
   S.used = [];
   for (const C of Object.values(game.wfrp4e?.rolls ?? {})) {
@@ -108,16 +108,16 @@ export function diceFn(list) {
       const own = p.rollDices;
       const rollDices = async function (...args) {
         const what = [this.item?.name, this.skill?.name, this.preData?.skillName, this.context?.title].filter(Boolean).join(" | ").toLowerCase();
-        const mine = S.on.has(this) || this.context?.defending || this.actor?.isOpposing || Number.isFinite(parseFloat(this.preData?.roll)) ? null
+        const mine = S.rolling.has(this) || this.context?.defending || this.actor?.isOpposing || Number.isFinite(parseFloat(this.preData?.roll)) ? null
           : S.left.find((x) => x.rolls.length && what.includes(x.on));
         if (!mine) return own.apply(this, args);
         const n = mine.rolls[0], was = CONFIG.Dice.randomUniform;
         CONFIG.Dice.randomUniform = () => { CONFIG.Dice.randomUniform = was; return 1 - (n - 0.5) / 100; };   // Foundry: face = ceil((1 - u) * faces)
-        S.on.add(this);
+        S.rolling.add(this);
         try { return await own.apply(this, args); }
         finally {
           CONFIG.Dice.randomUniform = was;
-          S.on.delete(this);
+          S.rolling.delete(this);
           if (Number(this.result?.roll) === n) { mine.rolls.shift(); S.used.push({ on: this.item?.name ?? mine.on, roll: n, t: Date.now() / 1000 }); }
         }
       };
@@ -129,5 +129,9 @@ export function diceFn(list) {
   return S.classes;
 }
 
-// the set dice that were rolled since diceFn: [{on, roll, t}]
-export const diceUsedFn = () => globalThis.MalusSetDice?.used ?? [];
+// the set dice that were rolled since the last look: [{on, roll, t}]. Each is told once: a window serves more than one run
+export function diceUsedFn() {
+  const S = globalThis.MalusSetDice, used = S?.used ?? [];
+  if (S) S.used = [];
+  return used;
+}

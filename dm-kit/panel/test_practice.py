@@ -89,24 +89,27 @@ class SetUp(unittest.TestCase):
             self.assertTrue(sc["say"] and sc["expect"], sid)
             self.assertTrue(sc.get("dice"), sid)
         self.assertEqual(sum(SCEN[s]["ends"]["dm_turns"] for s in ("scatter", "misfire", "off-hand", "surprise", "ambushed")), 120)
-        # a misfire is a Fumble that is even (Core p. 160); a miss that is to scatter is neither a double nor, on a Dangerous bomb, a 9
-        self.assertTrue(all(n % 11 == 0 and n % 2 == 0 for n in SCEN["misfire"]["dice"]["pc1"][0]["rolls"]))
+        # a misfire is a Fumble that is even (Core p. 160), 100 first: no target and no melee turns it into a hit. The first throw
+        # is the miss that is to scatter (a hit might end the fight): neither a double nor, on a Dangerous bomb, a 9
+        shots = SCEN["misfire"]["dice"]["pc1"][0]["rolls"]
+        self.assertTrue(shots[0] == 100 and all((n % 11 == 0 or n == 100) and n % 2 == 0 for n in shots))
         for role in ("pc1", "pc2"):
-            miss = SCEN["scatter"]["dice"][role][0]["rolls"][-1]
+            miss = SCEN["scatter"]["dice"][role][0]["rolls"][0]
             self.assertTrue(miss > 60 and miss % 11 and "9" not in str(miss), role)
 
     def test_lint_reads_the_kit_and_the_dice(self):
         ok = SCEN["scatter"]
         for change, word in (({"kit": {"pc3": {}}}, "no such PC"), ({"kit": {"pc1": {"spells": []}}}, "unknown"),
                              ({"kit": {"pc1": {"weapons": [{"name": "Bomb", "hand": "left"}]}}}, "hand"),
-                             ({"dice": {"pc1": [{"on": "Bomb", "rolls": [101]}]}}, "1 to 100"), ({"dice": {"pc1": [{"rolls": [5]}]}}, "what it is on"),
+                             ({"kit": {"pc1": {"skills": {"Stealth": "20"}}}}, "advances"),
+                             ({"kit": {"pc1": {"talents": [7]}}}, "talent"), ({"dice": {"pc1": [{"on": "Bomb", "rolls": [101]}]}}, "1 to 100"), ({"dice": {"pc1": [{"rolls": [5]}]}}, "what it is on"),
                              ({"expect": ""}, "its own expect"), ({"say": "Go, {pc3}"}, "past the party")):
             self.assertTrue(any(word in b for b in P.lint(dict(ok, **change), CARDS, TYPES, TRAPS)), change)
 
     def test_the_set_up_line_says_what_was_set_and_what_was_rolled(self):
         run = {"cast": [{"pc": PCS[0]}, {"pc": PCS[1]}], "kit": SCEN["misfire"]["kit"], "dice": SCEN["misfire"]["dice"]}
-        self.assertEqual(P.set_up_line(dict(run, dice_rolled=[{"login": "Bo", "on": "Pistol", "roll": 88}])),
-                         "Hero given Ranged (Blackpowder), Pistol; dice set by the test and rolled: Bo's Pistol 88")
+        self.assertEqual(P.set_up_line(dict(run, dice_rolled=[{"login": "Bo", "on": "Pistol", "roll": 100}])),
+                         "Hero given Ranged (Blackpowder), Pistol; dice set by the test and rolled: Bo's Pistol 100")
         self.assertIn("rolled: none", P.set_up_line(run))
         self.assertEqual(P.set_up_line({"cast": run["cast"]}), "")
 
@@ -256,7 +259,7 @@ class Night(NightBase):
         self.assertEqual(len(r["first"]["lines"]), 1)                      # the scenario's own words, names in, not the card's
         self.assertIn("Hero has throwing axes and Runner has bombs", r["first"]["lines"][0])
         self.assertEqual([r["kit"][x]["weapons"][0]["name"] for x in (a, b)], ["Throwing Axe", "Bomb"])
-        self.assertEqual(r["dice"][b], [{"on": "Bomb", "rolls": [12, 83]}])
+        self.assertEqual(r["dice"][b], [{"on": "Bomb", "rolls": [83, 12]}])
         self.dm(30)
         self.assertEqual(self.night.tick({"gm_acts": 5})["end_run"], "30 DM turns")
         self.night.run_end({"events": [], "dice": [{"login": b, "on": "Bomb", "roll": 12, "t": 1}]}, why="30 DM turns")

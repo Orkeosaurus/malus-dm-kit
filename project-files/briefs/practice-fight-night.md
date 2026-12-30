@@ -131,16 +131,24 @@ rounds. The ambush lost its Stealth roll. And a misfire is a Fumble that is even
 
 | Run | Turns | Set up | Set dice |
 | --- | --- | --- | --- |
-| `scatter` | 30 | goblins 6 yards off who hold their ground; Throwing Axes and Ranged (Throwing), Bombs and Ranged (Explosives) | the first axe misses (81); the first bomb hits (12), the second misses (83) |
-| `misfire` | 22 | goblins come on from 8 yards; three Pistols and Ranged (Blackpowder); the other PC fights hand to hand | the first two shots, or the first and its reroll, 88 |
-| `off-hand` | 22 | goblins at arm's length; a hand weapon and a dagger each, one a Dual Wielder | the Dual Wielder's first two attacks hit (12, 14) |
-| `surprise` | 24 | the PCs lie in wait on the High Road | their Stealth 3 and 4 |
+| `scatter` | 30 | three goblins 6 yards off who hold their ground; Throwing Axes and Ranged (Throwing), Bombs and Ranged (Explosives) | the first axe misses (81); the first bomb misses (83), the second hits (12) |
+| `misfire` | 22 | goblins come on from 8 yards; three Pistols and Ranged (Blackpowder); the other PC fights hand to hand | the first shot 100, the second, or the first's reroll, 88 |
+| `off-hand` | 22 | two orcs at arm's length (a goblin would fall to the first strike); a hand weapon and a dagger each, one a Dual Wielder | the Dual Wielder's first two attacks hit (12, 14) |
+| `surprise` | 24 | the PCs lie in wait on the High Road, Stealth trained | their Stealth 3 and 4 |
 | `ambushed` (new) | 22 | goblins lie in wait for the PCs; one spends a Resolve point (#124) | their Perception 87 and 92 |
 
 3. A new player type, `keen`: does the one thing it came for, at once, and does not parley. No traps in these five.
 4. The night's report and `report-night.md` name every set die that was rolled, so no set roll is read as luck.
+5. The stand-ins roll the attack from the sheet by the weapon's name: a gold attack button takes the first weapon in hand, which may be
+   the dagger, and a set die is known by the weapon.
+6. A stand-in's hands (`practice.js`) find an attack card's Dual Wield, and send the roll window it opens. Nobody had pressed one.
 
-Checked in the cloud: `tools/test/practice-kit.test.mjs`, `dm-kit/panel/test_practice.py` (class `SetUp`), and both whole suites. Not yet run in
+**To watch in `off-hand` (read in the code, not yet seen):** a plain hit of a PC's is told by code, which passes the turn at once
+(`fight-table.js` afterBlow), so a Dual Wielder's second strike comes after its Turn and code no longer knows the first strike's
+Advantage. If the night shows it, it is filed.
+
+Checked in the cloud: `tools/test/practice-kit.test.mjs`, `practice-act.test.mjs`, `dm-kit/panel/test_practice.py` (class `SetUp`), and both
+whole suites. Not yet run in
 Foundry: `try-kit.mjs` is the first proof, before any model is paid.
 
 **PC step** (its place in the line: 13, `project-memory/build-queue.md`; needs his Gamemaster window, nobody else in, no music):
@@ -148,7 +156,8 @@ Foundry: `try-kit.mjs` is the first proof, before any model is paid.
 1. In the cloud, when the PC is free: merge `origin/main` into the branch, the checks again, push to `main`.
 2. pc-step.md 1 to 3, with `node dm-kit/build-test/reload-gm/reload-gm.mjs --check` (never a reload), then
    `node dm-kit/build-test/resume-rule/restart-bridge.mjs`.
-3. `node dm-kit/build-test/practice/try-kit.mjs` (about two minutes, no model asked): all PASS, or it goes back to the cloud.
+3. `node dm-kit/build-test/practice/try-kit.mjs` (about three minutes, no model asked; it backs the world up first): all PASS, or it goes
+   back to the cloud. (#168, place 5 in the line, lets a night run with no Gamemaster window: if it is live by then, ask for none.)
 4. In the background, the session kept awake:
    `node dm-kit/build-test/guide-room/fight-night.mjs --scenario scatter,misfire,off-hand,surprise,ambushed --cap 120 --seed 31`
 5. `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`.

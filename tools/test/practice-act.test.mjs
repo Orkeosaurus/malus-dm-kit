@@ -103,6 +103,23 @@ test("a button on a card in the chat (Pay) is pressed by answer; a disabled one 
   cardMsgs = [];
 });
 
+test("an attack card's Dual Wield, a link on the system's card, is a button too, and the roll window it opens is sent (#122)", async () => {
+  T.cardWait(600);
+  let sent = 0;
+  const win = { bypass() {}, rendered: true, actor: null, form: { requestSubmit: () => { sent++; } } };
+  const link = (label, action) => ({ ...button(label), tagName: "A", dataset: { action }, closest: () => null });
+  globalThis.foundry = { applications: { instances: new Map() } };
+  const dual = { ...link("Dual Wield", "dualWield"), click: () => { clicked.push("Dual Wield"); foundry.applications.instances.set("w", win); } };
+  cardMsgs = [{ querySelectorAll: () => [link("Apply Bleeding 2", "conditionScript"), dual] }];
+  clicked.length = 0;
+  assert.equal(await T.act({ answer: "dual wield" }), "pressed Dual Wield, and sent the roll window it opened");
+  assert.equal(sent, 1);
+  assert.match(await T.act({ answer: "Apply Bleeding 2" }), /^refused/, "the system's other card links are not offered");
+  assert.equal(await T.act({ press: "Dual Wield" }), "pressed Dual Wield", "a window that stood open before is another roll's");
+  assert.deepEqual([clicked, sent], [["Dual Wield", "Dual Wield"], 1]);
+  delete globalThis.foundry; cardMsgs = []; T.cardWait(1500);
+});
+
 test("a roll button that rolls nothing is not called rolled, and the system's roll window left open is sent (#136)", async () => {
   T.rollWait(600);
   rolls = false; clicked.length = 0;

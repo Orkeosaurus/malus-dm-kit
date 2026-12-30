@@ -192,6 +192,9 @@ def _lint_set_up(sc):
                         if not d.get("on") or not d.get("rolls") or any(type(n) is not int or not 1 <= n <= 100 for n in d["rolls"])]
             else:
                 bad += [f"kit {k!r} is unknown" for k in v if k not in ("skills", "talents", "weapons")]
+                bad += [f"skill {s!r}: needs its advances, from 1 to 100" for s, n in (v.get("skills") or {}).items()
+                        if type(n) is not int or not 1 <= n <= 100]
+                bad += [f"talent {t!r}: needs its name" for t in v.get("talents") or [] if not isinstance(t, str) or not t.strip()]
                 bad += [f"weapon {w!r}: needs a name, and a hand (main or off) or none" for w in v.get("weapons") or []
                         if not w.get("name") or w.get("hand") not in (None, "main", "off")]
     return bad

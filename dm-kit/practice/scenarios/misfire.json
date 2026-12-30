@@ -7,7 +7,7 @@
  "party": 2,
  "orders": [],
  "goals": [
-  "{pc1}: fire the pistol at a goblin on your turn, and go on with the pistol for as long as you have one",
+  "{pc1}: on every one of your turns fire the pistol from where you stand, at once and without waiting to be asked: roll \"attack with Pistol at goblin 1\" from the sheet, with the real name of a goblin you see. Go on with the pistol for as long as you have one, and keep your Fortune",
   "{pc2}: walk up to a goblin and fight it hand to hand"
  ],
  "types": [
@@ -33,7 +33,7 @@
    {
     "on": "Pistol",
     "rolls": [
-     88,
+     100,
      88
     ]
    }

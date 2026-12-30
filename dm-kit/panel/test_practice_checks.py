@@ -189,6 +189,15 @@ class Planted(unittest.TestCase):
         self.assertEqual([f["what"] for f in fs], ["not reached: deathblow"])
         self.assertTrue(PC.seen_must(rec, "fight"))
 
+    def test_a_rule_by_code_is_not_seen_in_a_players_own_words(self):
+        rec = clean_run()
+        said = "I throw a bomb: does it scatter?"
+        rec["transcript"].append({"role": "player", "text": f"[As Hero, played by Bo] {said}", "t": T0 + 200})
+        rec["events"].append({"kind": "chat", "t": T0 + 200, "user": "Bo", "gm": False, "mtype": "ic", "text": said})
+        self.assertFalse(PC.seen_must(rec, "scatter"))
+        rec["transcript"].append({"role": "roll", "t": T0 + 210, "text": "The Bomb scatters (Core p. 163): 3 yards north."})
+        self.assertTrue(PC.seen_must(rec, "scatter"))
+
     def test_pvp_reached(self):
         rec = clean_run()
         self.assertFalse(PC.seen_must(rec, "pvp"))
