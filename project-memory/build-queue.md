@@ -18,7 +18,7 @@ Keep this file to OPEN items. When a build passes, move its line to [[build-queu
 **The PC is out until about 12-30 (power).** Cloud-only work meanwhile: [[outage-work-plan]]. Builds that touch game files stay on their branches until a PC test can follow.
 
 **Waiting on the PC, in this order (each PC test on his card or his yes):**
-1. Campaign rehearsal slips #145, #146, #147: coded on a branch, PC test on his card ([[campaign-rehearsal-build]]).
+1. (Campaign rehearsal slips #145 to #147: DONE, PASSED 12-30, closed; [[campaign-rehearsal-build]].)
 2. (Practice fight night, review item 14: PLAYED 12-29; its issues #169 to #173 are below, not placed; [[practice-fight-night-build]].)
 3. Memory test over 100 sessions (map #3, #17): the test kit is on main, not yet run; the fix is coded on its branch, not on main; after 1 and 2 ([[memory-test-design]]).
 4. Encumbrance NaN fix (Dustin 12-27 "fix that"): ready on its branch, a 10-minute PC step after the practice fights ([[encumbrance-nan-fix]]).
