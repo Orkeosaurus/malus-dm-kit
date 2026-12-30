@@ -1,15 +1,14 @@
 ---
 name: dm-clerk-design
-description: The DM asks a clerk for rules and lore (#58): the eight questions asked 12-28, his answers, brief state
+description: The DM asks a clerk for rules and lore (#58): Dustin's eight "recc" answers 12-29, brief READY, at the END
 metadata:
   type: project
 ---
 
-Thread "Design a rules and lore clerk for the DM" (Fable, 2026-12-28, outage plan item 11, cloud only).
-Brief `project-files/briefs/dm-clerk.md`: **DRAFT, not READY** until his answers are in. Issue #58.
+Thread "Design a rules and lore clerk for the DM" (Fable, 2026-12-28/29, outage plan item 11, cloud only).
+**Brief READY: `project-files/briefs/dm-clerk.md`, spec #58 (ready-for-agent). Nothing built.**
 
-**ASKED 12-28 3:20 AM ET, one round, a card ("Recc to all eight" / "I'll answer by number" / "Drop the clerk
-idea") plus the eight questions in the thread. NOT ANSWERED YET. Don't ask again; wait for him.** My picks:
+**DECIDED: "Recc to all eight" (card tap, 2026-12-29 10:35 PM ET). Don't re-ask:**
 1. A second clerk only for the DM; the players' rules clerk and its 11-17 book list untouched.
 2. Rules shelf = every 4e rule page he owns (GM chapter, bestiary, GM screen booklet, errata, module rules, table
    rules). Lore shelf = the books' setting chapters first, then the novels as colour; 2e lore only. NEVER an
@@ -23,9 +22,9 @@ idea") plus the eight questions in the thread. NOT ANSWERED YET. Don't ask again
 6. 20 s at most; late = the DM gets the found pages' names and reads one itself.
 7. He plays a PC: the MAGI board shows rules questions in full, lore questions as a count only. Rules gaps on
    Check Malus.
-8. The PC count of past look-ups is the build's step 0; under 2% of DM usage he is told before any code and may
-   drop it; else END of the queue, proof = ~45 written questions with known pages + a practice night, then on in
-   sandbox and campaign with an off switch.
+8. The PC count of past look-ups is the build's step 0 (read-only); UNDER 2% of the DM's usage he is TOLD BEFORE
+   ANY CODE and may drop it; else END of the queue, proof = ~45 written questions with known pages + a practice
+   night, then on in sandbox and campaign with an off switch.
 
 **Told to him (guesses, nothing measured):** saving 2 to 6% of the DM's usage; about 5 s an answer. And the limit:
 the DM's rule slips were rules it thought it knew ([[rules-index-eval]]), so a clerk does not stop those.
@@ -36,8 +35,9 @@ by name only; which Reads were books is only in Claude Code's transcripts on the
 players' clerk: 15 s median, 24 s at the 90th. A tool-less one-shot Haiku: 2 to 4 s. A macro waited 15 s inside
 Foundry's MCP (vote test); 20 s is not proven. fastembed is already on the PC (#114 B3). Guide 121,530 of 128,000.
 
-**Builds in the brief (my placing):** B1 count + library + rules shelf + the `ask` action; B2 the novels; later,
-his placing: the players' clerk on the same search (#104 decision 9 already says so).
+**Builds (my placing, in the brief):** B1 count + library + rules shelf + the `ask` action; B2 the novels. Named
+in the brief as later and HIS to place, not asked: the players' clerk on the same search (#104 decision 9 already
+says so; 15 to 24 s down to about 5). When #104 comes off hold its Build 2 starts from this library.
 
 Related: [[table-extras-design]], [[rules-button-design]], [[local-dm-offload-design]], [[guide-lookups-design]],
-[[dm-usage-next-cuts]], [[magi-vote-design]]
+[[dm-usage-next-cuts]], [[magi-vote-design]], [[build-queue]]

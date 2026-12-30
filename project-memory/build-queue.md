@@ -28,6 +28,7 @@ Keep this file to OPEN items. When a build passes, move its line to [[build-queu
 - Airship journeys #148 (Dustin 12-27 8:34 PM ET, "recc" to all 14: two builds at the END, in order; brief briefs/airship-journeys.md READY, [[airship-journeys-design]]): B1 journeys (wind, fins or steam, coal by weight and height, gales, Criticals by part; new air.js + air-engine.js; shares dm-helper.js, sky.js, tests.js, the guide parts), started in the cloud 12-27; B2 air fights (fight-vehicle.js, fight-blast.js, round-end.js, do.js, vehicle-wreck.js). Needs first: the airship deck plan from the thread "Build driven vehicles Build 3 (river boats)" on main; until then stay out of ship-token.js, vehicle.js, boat.js, mount.js, scene-maker.js, map-catalogue.json.
 - Background sounds: draft brief background-sounds.md, not READY; his answers to the open questions come first.
 - The outage list's items 2 to 12, as he picks them ([[outage-work-plan]]).
+- The DM's clerk #58 (Dustin 12-29 "Recc to all eight": at the END; brief briefs/dm-clerk.md READY, [[dm-clerk-design]]): step 0 is a read-only count on the PC of the DM's past book look-ups; under 2% of the DM's usage, tell him before any code (he may drop it). Then B1 library + rules shelf + the `ask` action, B2 the novels. Shares bridge.py, bridge_routes.py, dm-helper.js, the guide (one line), usage_report.py, check_malus.py, magi.py, rules-clerk/build-rules-library.py.
 - Local AI DM #104 (Dustin 12-10 "recc"; briefs/local-ai-dm.md, [[local-dm-offload-design]]): ALL ON HOLD since 12-23 ("until i get a hard drive"). When it comes back: Build 1 (memory test + model trial) touches no shared file and runs as soon as the PC is free; Builds 2 to 5 at the END, in order (library, rolls/nudges/watches, notes + handover note, remaining helpers); Build 6 is gated and needs its own design round first ([[local-ai-dm-build]]).
 
 **Parked:** tightened English rewrite of the guide #117 (first pass only 2%; his card 12-19 "Move more to look-ups"; branch claude/project-thread-vzx3zx, [[guide-tightening-design]]).
@@ -38,6 +39,6 @@ Keep this file to OPEN items. When a build passes, move its line to [[build-queu
 - #138 stays open until a practice night shows the stand-ins' hands.
 - His own looks: #40 three things at the next sandbox night; #43 the 25 "not sure" music tracks; #59 the fight effects; a real fight for the fight desk #33 and the hidden-window fix #52; a look at a sandbox night for most builds since 12-04 (each build file says what).
 - The DM's "do you aim scenes?" wording slip: kept, NOT queued, NOT filed.
-- Ideas and maps: #58 the DM asks a clerk (outage item 11); play as a player without two Foundry windows (outage item 10); maps #3 and #60 with tickets #10, #14, #15, #16, #18 (the four memory tickets set aside 12-26).
+- Ideas and maps: play as a player without two Foundry windows (outage item 10); maps #3 and #60 with tickets #10, #14, #15, #16, #18 (the four memory tickets set aside 12-26).
 
 Related: [[sandbox-design]], [[pc-step]], [[build-queue-history]]

@@ -1,11 +1,9 @@
 # Build brief: the DM asks a clerk for rules and lore
 
-Status: **DRAFT, 2026-12-28. Not READY.** Design thread "Design a rules and lore clerk for the DM" (outage plan
-item 11). Issue #58. Eight questions were asked of Dustin on 2026-12-28 (3:20 AM ET), each with a recommended
-answer; **his answers are not in yet.** Everything under "Decisions" below is the recommended answer and is marked
-PROPOSED until he answers. Do not build from this file while it says DRAFT.
-
-When READY: build on Fable at medium effort (workflow rule 1), following the implement skill's steps (rule 9).
+Status: **READY, 2026-12-29.** Design thread "Design a rules and lore clerk for the DM" (outage plan item 11).
+Spec #58. Dustin's eight answers: "Recc to all eight" on the decision card (2026-12-29, 10:35 PM ET). Placed by
+decision 8: at the END of the build queue, and its first step is a count on the PC that can still end it. Two
+builds. Build on Fable at medium effort (workflow rule 1), following the implement skill's steps (rule 9).
 
 ## Goal
 
@@ -52,7 +50,7 @@ cloud-only list on 2026-12-28 (item 11, "Recc: all twelve, as ranked").
 - **Found on 2026-12-14** (`rules-index-eval`): the DM's rule slips in play were rules it thought it knew (Prone
   on a failed test, a day's walk, Fortune after a hit), not failed searches. A clerk does not stop those.
 
-## Decisions (PROPOSED: the recommended answers, waiting on Dustin)
+## Decisions (Dustin, 2026-12-29, "recc" to all eight; don't re-ask)
 
 1. **A second clerk, only for the DM.** The players' rules clerk and its book list stay exactly as they are.
 2. **Two shelves.** The **rules shelf**: every 4th edition rule page Dustin owns (the Core with its GM chapter
@@ -78,6 +76,9 @@ cloud-only list on 2026-12-28 (item 11, "Recc: all twelve, as ranked").
    DM's usage: Dustin is told before any code is written and can drop it. Otherwise it builds at the END of the
    queue, is proved by about 45 written questions with known pages and a practice night, then is on in sandbox
    and campaign with an off switch.
+
+The words of each decision are the recommended answer as he read it on 2026-12-28; the detail under "How it
+works" is the design thread's and can change in the build where it does not touch a decision.
 
 Settled from standing rules (not asked): Haiku 5.5 is the clerk's model and Balthasar's work on the board; owned
 books only, and "not in the books" said plainly; the novels are colour, never a source of events or dates (the
