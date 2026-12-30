@@ -31,6 +31,15 @@ const SHIP = "zz Test Airship", GOB = "zz Air Goblin", HAND = "zz Air Deckhand",
 const UP = 33;   // yards: 100 feet
 const NONE = { hull: 0, deck: 0, engine: 0, balloon: 0 };
 
+// this build in the hidden login, before begin() sets the page's helper (a reload wipes it: PC run 1, 2026-12-30)
+let build = await ev("globalThis.MalusSky?.journey?.fight?.build ?? null").catch(() => null);
+if (build !== AF.BUILD && !argv.includes("--cleanup")) {
+  info(`this login runs air fights ${build ?? "none"}: reloading it`);
+  if (!(await reloadClaude())) { fail("0. the Claude login came back after a reload"); finish(); }
+  build = await ev("globalThis.MalusSky?.journey?.fight?.build ?? null").catch(() => null);
+  check(build === AF.BUILD, `0. this login runs ${AF.BUILD}`, build);
+  if (build !== AF.BUILD) finish();
+}
 const T = await begin({ by: BY, D: [11, 12], H: [12, 12], scenes: [{ key: KEY, name: "zz Air fight test", cols: 60, rows: 40 }] });
 const { D, H, PD, PH } = T, DN = first(D.name), HN = first(H.name);
 
@@ -45,7 +54,7 @@ async function makeShip({ name, from, by, key, c, r, up }) {
       if (!e) continue;
       const d = (await p.getDocument(e._id)).toObject();
       delete d._id; delete d.folder;
-      Object.assign(d, { name, flags: { ...(d.flags ?? {}), world: { ...(d.flags?.world ?? {}), ...mine, by, malusSky: { sheet: from } } } });
+      Object.assign(d, { name, prototypeToken: { ...(d.prototypeToken ?? {}), name, actorLink: true }, flags: { ...(d.flags ?? {}), world: { ...(d.flags?.world ?? {}), ...mine, by, malusSky: { sheet: from } } } });
       foundry.utils.setProperty(d, "system.status.wounds.value", Number(d.system?.status?.wounds?.max) || 0);
       a = await Actor.create(d, { skipItems: true, skipSpecialisationChoice: true });   // no "Add Basic Skills?" box for the hidden login to hang on
       break;
@@ -53,8 +62,9 @@ async function makeShip({ name, from, by, key, c, r, up }) {
   }
   if (!a) return { error: `no vehicle sheet called "${from}" in the Actor packs` };
   let t = s.tokens.find((x) => x.actorId === a.id);
-  if (!t) [t] = await s.createEmbeddedDocuments("Token", [(await a.getTokenDocument({ ...vt.px(s, c, r), hidden: false, elevation: up, actorLink: true }, { parent: s })).toObject()]);
-  else { await t.update({ hidden: false, elevation: up }, { malusMount: true, malusAboard: true }); await vt.put(t, c, r); }
+  if (!t) [t] = await s.createEmbeddedDocuments("Token", [{ ...(await a.getTokenDocument({ ...vt.px(s, c, r), hidden: false, elevation: up, actorLink: true }, { parent: s })).toObject(), name, actorLink: true }]);
+  if (t.name !== name) await t.update({ name });
+  else { await t.update({ hidden: false, elevation: up, name }, { malusMount: true, malusAboard: true }); await vt.put(t, c, r); }
   return { id: a.id, uuid: a.uuid, name: a.name, token: t.id, box: vt.box(s.tokens.get(t.id)) };
 }
 // someone set on her deck in code's own name: on her squares, at her height, flagged aboard her
@@ -147,19 +157,13 @@ const struck = (part, d100, from) => new RegExp(`It strikes ${SHIP}'s ${part} \\
 
 try {
   // ---------- 0. this build in both windows; her sheet and token, the people on her deck, the goblin below ----------
-  let build = await ev("globalThis.MalusSky?.journey?.fight?.build ?? null");
-  if (build !== AF.BUILD) {
-    info(`this login runs air fights ${build ?? "none"}: reloading it`);
-    if (!(await reloadClaude())) throw new Error("the Claude login did not come back after a reload");
-    build = await ev("globalThis.MalusSky?.journey?.fight?.build ?? null");
-  }
-  check(build === AF.BUILD, `0. this login runs ${AF.BUILD}`, build);
-  if (build !== AF.BUILD) throw new Error("the air fights' code is not loaded here");
   await quiet(true);
   await ev(`MalusFight.ask("quiet", true)`, 15000);
   ship = await inPage(makeShip, { name: SHIP, from: "Airship (Medium)", by: BY, key: KEY, c: 10, r: 11, up: UP });
   if (ship.error) throw new Error(ship.error);
   info(`0. ${SHIP}'s token: ${J(ship.box)}`);
+  check(ship.box?.name === SHIP, "0. her token wears her sheet's name", ship.box?.name);
+  if (ship.box?.name !== SHIP) throw new Error("her token has another name: the lines could not find her");
   const cast = await SM({ action: "cast", who: [{ name: "Goblin", as: GOB, at: at(40, 12), hidden: false }, { name: "Goblin", as: HAND, at: at(13, 12), hidden: false }, { name: "Goblin", as: BOMBER, at: at(20, 12), hidden: false }] });
   info(`0. the cast: ${cast.replace(/\n/g, " | ").slice(0, 500)}`);
   gob = await waitFor(() => named(GOB), 10000); hand = await named(HAND); bomber = await named(BOMBER);
