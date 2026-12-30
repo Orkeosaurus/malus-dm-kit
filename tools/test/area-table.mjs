@@ -13,7 +13,7 @@ const fire = (h, ...a) => { for (const f of T.HOOKS[h] ?? []) f(...a); };
 
 // an effect as an item carries it
 export function effect(name, o = {}) {
-  const data = { name, statuses: o.statuses ?? [], flags: o.lore ? { wfrp4e: { lore: o.lore } } : {}, system: { transferData: { type: o.type ?? "target", avoidTest: { value: "none" }, area: { radius: o.radius ?? null } },
+  const data = { name, statuses: o.statuses ?? [], flags: o.lore ? { wfrp4e: { lore: o.lore } } : {}, system: { transferData: { type: o.type ?? "target", avoidTest: { value: "none" }, area: { radius: o.radius ?? null, ...(o.stays === undefined ? {} : { duration: o.stays ? "sustained" : "instantaneous" }) } },
     scriptData: o.scripts ?? [], sourceData: {} } };
   return { ...data, convertToApplied(test) { const d = JSON.parse(JSON.stringify(data)); d.system.sourceData.test = test; d.duration = { rounds: 3 }; return d; } };
 }
@@ -73,6 +73,7 @@ export async function field() {
   globalThis.MalusRounds = { line: async (a) => { COUNTER.push(a.op); return "ok: it runs"; } };
   globalThis.CONFIG.Canvas = { polygonBackends: { move: { testCollision: (a, b, { mode }) => { const x = WALLS.find((wx) => (a.x < wx) !== (b.x < wx)); return x === undefined ? (mode === "closest" ? null : false) : mode === "closest" ? { x, y: a.y } : true; } } } };
   globalThis.canvas = { scene };
+  globalThis.fromUuidSync = (u) => game.actors.find((a) => a.uuid === u) ?? null;
   globalThis.fromUuid = async (u) => [...scene.tokens].find((t) => t.uuid === u) ?? game.actors.find((a) => a.uuid === u) ?? null;
   const M = globalThis.MalusMagic;
   const learn = (a, s) => { a.items.push(s); a.itemTypes[s.type].push(s); return s; };

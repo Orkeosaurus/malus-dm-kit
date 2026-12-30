@@ -23,7 +23,8 @@ end its effects yourself. Tell what the `[Areas, ...]` line says when it fits th
 > Do: area move <caster>, <spell> to <token or place>
 ```
 - `end`: its caster lets it go, falls, or it is dispelled (`dispelled` gives a mist's own aftermath).
-- `move`: only Flock of Doom (the caster's Action and a Test, by code) and Mistral. A PC's is moved by their player.
+- `move`: Flock of Doom (the caster's Action and a Test, by code) and Mistral, once a Round. A PC's is moved by their player.
+  Also a comet, when the answer tells you to land it.
 - **A random vortex** goes by its table at the end of its caster's turn, by code, over whatever is there. **A comet** marks the
   map and lands at the end of the next Round: let people see it coming and run.
 - No fight running: code opens the round counter when a ring needs Rounds; `> Do: round next` moves it on.

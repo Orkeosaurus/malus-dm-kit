@@ -6,10 +6,10 @@ import { readFileSync } from "node:fs";
 import * as R from "../../dm-kit/voice/foundry-module/malus-narrator/area-rules.js";
 
 const { spells } = JSON.parse(readFileSync(new URL("./area-spells.json", import.meta.url), "utf8"));
-const FIELDS = ["who", "species", "shape", "half", "radius", "length", "self", "none", "on", "land", "effect", "strip", "lasts", "cast", "first", "enter", "gate", "round", "move", "end", "dispelled", "marked",
+const FIELDS = ["who", "later", "past", "species", "shape", "half", "radius", "length", "self", "none", "on", "land", "effect", "strip", "lasts", "cast", "first", "enter", "gate", "round", "move", "end", "dispelled", "marked",
   "hold", "holds", "follows", "linger", "shift", "crossed", "less", "delay", "answer", "choices", "note"];
 const LISTS = ["cast", "first", "enter", "gate", "round", "move", "end", "dispelled"];
-const WHO = /^(allies|enemies|others|living|undead|daemonic|unholy|profane|sees|all|not:(beasts|life|light|shadow))$/;
+const WHO = /^(allies|enemies|others|sided|living|undead|daemonic|unholy|profane|sees|all|not:(beasts|life|light|shadow))$/;
 const CONDS = ["ablaze", "bleeding", "blinded", "broken", "deafened", "entangled", "fatigued", "grappling", "poisoned", "prone", "stunned"];
 const c = { damage: 14, dice: 6, sl: 3, wp: 45, wpb: 4, sb: 3, ib: 4, fb: 3, other: 4, bought: 1, r: 4 };
 const t = { sb: 3, tb: 3, undead: true };
@@ -66,7 +66,7 @@ test("every row and op is well made, and its numbers work out", () => {
 test("a spell's key: any apostrophe, any Lore", () => {
   assert.equal(R.keyOf("Great Fires of U’Zhul"), "great fires of u'zhul");
   assert.equal(R.keyOf("Dome (Witchcraft)"), "dome");
-  assert.equal(R.rowOf("‘Ere We Go!").species[0], "orc");
+  assert.equal(R.speciesFor(R.rowOf("‘Ere We Go!"), {})[0], "orc");
   assert.equal(R.rowOf("The Evil Sun").effect, false);
   assert.equal(R.rowOf("Blast"), null);
 });

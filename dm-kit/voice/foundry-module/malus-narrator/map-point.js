@@ -4,7 +4,7 @@
 // Nothing is written to the scene: only this window sees it, and what it finds goes back to the asker. The map can still be
 // dragged (right button held) and zoomed; where the shape turns (a wall), the wheel turns it.
 // Knows nothing of spells: area.js asks it for a spell's area, and what else needs a spot (the raised dead, #176) can too.
-//   MapPoint.pick({ look(point, turn) -> { shape, ok, words, at? }, colour, turns }) -> { x, y, turn, ...what look gave } | null
+//   MalusMapPoint.pick({ look(point, turn) -> { shape, ok, words, at? }, colour, turns }) -> { x, y, turn, ...what look gave } | null
 // shape: area-engine.js's circle or line; at: the spot meant when it is not the mouse's own (somebody's middle).
 // Tests on a stand-in window: tools/test/map-point.test.mjs. In Foundry: dm-kit/build-test/magic/test-areas.mjs.
 const RED = 0xd02020, GOLD = 0xe8b830;
@@ -106,4 +106,4 @@ export function pick({ look, colour = GOLD, turns = false, canvas = globalThis.c
 }
 export const picking = () => !!P.now;
 export const drop = () => P.now?.(null);
-globalThis.MapPoint = { pick, picking, drop };
+globalThis.MalusMapPoint = { pick, picking, drop };

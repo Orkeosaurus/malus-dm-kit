@@ -21,7 +21,7 @@ import { tokenNamed } from "./fight.js";
 import { pick } from "./map-point.js";
 import { onStart } from "./table.js";   // when this window becomes the table (#135)
 
-export const BUILD = "areas 2026-12-30 #178 B1 r1";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "areas 2026-12-30 #178 B1 r2";   // change it with every push: the PC test reloads a login that runs another
 const { G, F, lc, sideOf, perYard, centreOf, byId, heightOf } = O;
 const TOUCH_YARDS = 2;        // a circle inscribed at arm's length
 const ARC_YARDS = 2;          // Lore of Heavens (Core p. 248)
@@ -54,7 +54,9 @@ export function planOf({ item, test = null, ct = null, scene = null } = {}) {
     : E.radiusOf({ kind, yards: (usage.target?.AoE && num(usage.target.current)) || E.yardsIn(target) || E.yardsIn(areas[0]?.system?.transferData?.area?.radius) || 0 });
   if ((shape === "circle" || shape === "vortex") && !(r > 0)) return null;
   c.r = r;
-  const lasts = vortex || (row.lasts ?? (areas.length > 0 && !E.isInstant(durationOf(item))));
+  // the item says whether its area stays: one marked "instantaneous" is put on those in it now, and stays on them
+  const stays = areas.some((e) => (e?.system?.transferData?.area?.duration ?? "sustained") !== "instantaneous");
+  const lasts = vortex || (row.lasts ?? (stays && !E.isInstant(durationOf(item))));
   const need = shape === "chain" ? "target" : vortex || shape === "line" ? "way" : row.on === "target" ? "somebody" : isSelf(rangeText) ? "none" : "spot";
   return { ...base, shape, r, range, need, lasts, vortex, delay: !!row.delay, half: row.half ?? num(scene.grid.distance, 2) / 2, length: shape === "wall" ? R.amountOf(row.length, c) : null,
     time: lasts ? E.timeOf(durationOf(item), usage.duration?.current) : null };
@@ -71,7 +73,7 @@ const choiceOf = (plan, key) => plan.choices.find((x) => x.key === key) ?? null;
 // who the shape takes in -> {tokens, sheltered: [names], hidden: [names], spared: [names]}
 export function caughtIn(plan, shape, { ct, scene, choice = null }) {
   const from = { id: ct.id, side: sideOf(ct) }, got = O.inShape(scene, shape), out = { tokens: [], sheltered: [], hidden: [], spared: [] };
-  const rule = { who: choice?.who ?? plan.row.who ?? null, species: plan.row.species ?? null };
+  const rule = { who: choice?.who ?? plan.row.who ?? null, species: R.speciesFor(plan.row, plan.c) };
   for (const h of got.hit) {
     const t = byId(scene, h.id);
     if (!t?.actor || (plan.shape === "line" && t.id === ct.id)) continue;   // a line starts at its caster
@@ -83,6 +85,10 @@ export function caughtIn(plan, shape, { ct, scene, choice = null }) {
 }
 
 // ---------------------------------------------------------------- where: the DM's line
+// what an area keeps of where it goes: point (px), z: how high; tokenId, where: who or what it is on; turn: a wall's;
+// choice: which of its effects; leaps: who a chain goes to next; place: the words were a place's
+const spotOf = (o = {}) => ({ point: null, z: null, tokenId: null, turn: 0, choice: null, where: null, leaps: [], ...o });
+const tooFar = (plan, off) => plan.range && off > plan.range + E.SLACK;
 const WAYS = Object.fromEntries(Object.values(E.COMPASS).flatMap((w) => [[w.words, w], [w.words.replace("-", ""), w]]));
 // a place of this map in the Scene Maker's own words -> {x, y, name} (px) | {error}
 export async function placeAt(scene, words) {
@@ -99,7 +105,7 @@ export const bare = (s) => String(s ?? "").trim().replace(/^(?:at|on|to|towards?
 // -> {error} (what to write) | {area: plain data for land(), tokens: who is in it now, notes}
 export async function aim(plan, { ct, scene, item, targets = [], places = [], said = [], far = false }) {
   const from = centreOf(ct), per = perYard(scene), spell = item.name, word = plan.kind === "prayer" ? "Pray" : "Cast", eg = `> ${word}: ${ct.name}, ${spell}`;
-  const area = { point: null, z: null, tokenId: null, turn: 0, choice: null, where: null, leaps: [] }, notes = [];
+  const area = spotOf(), notes = [];
   if (plan.choices.length) {
     const pickd = plan.choices.find((c) => [...said, ...places].some((w) => lc(w).includes(c.key) || lc(w).includes(lc(c.label))));
     const friend = targets[0] ? sideOf(targets[0]) === sideOf(ct) : null;
@@ -126,7 +132,7 @@ export async function aim(plan, { ct, scene, item, targets = [], places = [], sa
       Object.assign(area, { point: { x: p.x, y: p.y }, z: 0, where: p.name, place: true });
     } else return { error: plan.need === "way" ? `${spell} needs a way to go: write "${eg} on <target>" (towards them), "${eg} at <place>" or ", north".` : `${spell} needs a spot: write "${eg} on <target>"${plan.need === "somebody" ? "" : ` or "${eg} at <place>"`}.` };
     const off = E.yardsApart(from, area.point, per);
-    if (["spot", "somebody"].includes(plan.need) && plan.range && off > plan.range + 0.5 && !far) return { error: `${spell} reaches ${plan.range} yards, and ${area.where} is ${Math.round(off)} yards away. Nothing was rolled: move closer, name another spot, or add "overcast range".` };
+    if (["spot", "somebody"].includes(plan.need) && tooFar(plan, off) && !far) return { error: `${spell} reaches ${plan.range} yards, and ${area.where} is ${Math.round(off)} yards away. Nothing was rolled: move closer, name another spot, or add "overcast range".` };
   }
   const shape = plan.shape === "self" ? null : shapeOf(plan, { ct, scene, at: area.point, z: area.z });
   return { area, notes, tokens: shape ? caughtIn(plan, shape, { ct, scene, choice: choiceOf(plan, area.choice) }).tokens : [ct] };
@@ -143,14 +149,15 @@ export function forCard({ item, test, ct, scene }) {
 export function resolve({ item, test, ct, scene, point = null, tokenId = null, turn = 0, choice = null }) {
   const plan = planOf({ item, test, ct, scene });
   if (!plan) return { error: "That spell's area cannot be measured on this map." };
-  const area = { point: null, z: null, tokenId: null, turn: num(turn), choice: choiceOf(plan, choice)?.key ?? plan.choices[0]?.key ?? null, where: null, leaps: [] };
+  if (plan.choices.length && !choiceOf(plan, choice)) return { error: `It has more than one effect: pick one (${plan.choices.map((c) => c.label).join(", or ")}).` };
+  const area = spotOf({ turn: num(turn), choice });
   if (plan.shape === "self") return { area, tokens: [ct] };
   if (plan.need !== "none") {
     const tok = tokenId ? byId(scene, tokenId) : null;
     if (plan.need === "somebody" && !tok?.actor) return { error: "It is centred on a creature: click one." };
     const at = tok && plan.need === "somebody" ? centreOf(tok) : { x: num(point?.x, NaN), y: num(point?.y, NaN) };
     if (!Number.isFinite(at.x) || !Number.isFinite(at.y)) return { error: "That is no spot on the map." };
-    if (plan.need !== "way" && plan.range && E.yardsApart(centreOf(ct), at, perYard(scene)) > plan.range + 0.5) return { error: `Out of range: it reaches ${plan.range} yards.` };
+    if (plan.need !== "way" && tooFar(plan, E.yardsApart(centreOf(ct), at, perYard(scene)))) return { error: `Out of range: it reaches ${plan.range} yards.` };
     Object.assign(area, { point: at, z: tok ? heightOf(tok) : 0, tokenId: tok?.id ?? null, where: tok?.name ?? null });
   }
   const shape = shapeOf(plan, { ct, scene, at: area.point, turn: area.turn, z: area.z });
@@ -160,9 +167,16 @@ export function resolve({ item, test, ct, scene, point = null, tokenId = null, t
 const seen = (t) => !t.hidden && (t.object ? t.object.visible !== false && t.object.isVisible !== false : true);
 const under = (scene, p) => [...(scene?.tokens ?? [])].filter((t) => t.actor && seen(t)).find((t) => {
   const s = O.gridSize(scene), w = num(t.width, 1) * s, h = num(t.height, 1) * s; return p.x >= t.x && p.y >= t.y && p.x <= t.x + w && p.y <= t.y + h; }) ?? null;
+export const seesToken = (scene, id) => { const t = byId(scene, id); return !!t && seen(t); };   // who a Chain Attack may be sent on to
+// Who stands in it, in their eyes. A rule about whose side one is on may leave names out; one about what somebody is
+// (Undead, tainted) may not: that would tell the player.
+function namesIn(plan, shape, { ct, scene, choice }) {
+  const rule = { who: E.openWho(choice?.who ?? plan.row.who), species: R.speciesFor(plan.row, plan.c) };
+  return O.inShape(scene, shape).hit.map((h) => byId(scene, h.id)).filter((t) => t?.actor && seen(t) && !(plan.shape === "line" && t.id === ct.id) && O.takesIn(t, { id: ct.id, side: sideOf(ct) }, rule)).map((t) => t.name);
+}
 export function namesFor({ item, test, ct, scene, choice = null }) {   // a spell centred on them: who their button names
   const plan = planOf({ item, test, ct, scene });
-  return plan && plan.need === "none" && plan.shape !== "self" ? caughtIn(plan, shapeOf(plan, { ct, scene, at: null }), { ct, scene, choice: choiceOf(plan, choice) }).tokens.filter(seen).map((t) => t.name) : [];
+  return plan && plan.need === "none" && plan.shape !== "self" ? namesIn(plan, shapeOf(plan, { ct, scene, at: null }), { ct, scene, choice: choiceOf(plan, choice) }) : [];
 }
 // The circle under their mouse, till they click. -> what resolve() takes, or null (they went back)
 export async function click({ item, test, ct, scene, choice = null }) {
@@ -173,7 +187,7 @@ export async function click({ item, test, ct, scene, choice = null }) {
     const tok = plan.need === "somebody" ? under(scene, point) : null, at = tok ? centreOf(tok) : point;
     const shape = shapeOf(plan, { ct, scene, at, turn, z: tok ? heightOf(tok) : 0 }), yards = plan.need === "way" ? null : E.yardsApart(from, at, per);
     const far = yards !== null && plan.range && yards > plan.range + 0.05;
-    const names = far ? [] : caughtIn(plan, shape, { ct, scene, choice: one }).tokens.filter(seen).map((t) => t.name);
+    const names = far ? [] : namesIn(plan, shape, { ct, scene, choice: one });
     const words = E.underMouse({ names, yards, range: plan.range }) + (plan.shape === "wall" ? "\n(the mouse wheel turns it)" : "");
     if (plan.need === "somebody" && !tok) return { shape, ok: false, words: "Click a creature: it is centred on one" };
     return { shape, ok: !far && !(plan.need === "way" && point.x === from.x && point.y === from.y), words, at, tokenId: tok?.id ?? null };
@@ -193,13 +207,14 @@ function loreFor(tok, lore, from) {
 // an effect's data with some of its scripts taken out (what an op of the row does instead)
 const without = (d, triggers) => (triggers && d.system?.scriptData ? { ...d, system: { ...d.system, scriptData: d.system.scriptData.filter((s) => !triggers.includes(s.trigger)) } } : d);
 const isDown = (d) => num(d?.before) > 0 && num(d?.after, 1) <= 0;
-function soakOf(a, loc) {   // Toughness Bonus and armour there; leather and furs do not stop the Spear
+function soakOf(a, loc, past = []) {   // Toughness Bonus and armour there, less the kinds it goes past
   const layers = (a?.status?.armour ?? a?.system?.status?.armour ?? {})[loc]?.layers ?? [];
-  return num(a?.system?.characteristics?.t?.bonus) + layers.reduce((n, y) => n + (/leather/i.test(String(y.armourType ?? "")) ? 0 : num(y.value)), 0);
+  return num(a?.system?.characteristics?.t?.bonus) + layers.reduce((n, y) => n + (past.some((k) => lc(y.armourType).includes(k)) ? 0 : num(y.value)), 0);
 }
 // What the spell does to each of these, in order: its own damage and effects, then its row's. ring: the area left standing.
 async function strike(tokens, x, { plan, choice = null, somebody = null, ring = null }) {
-  const { row } = plan, { item, test } = x, out = [], hurt = [];
+  const { row } = plan, { test } = x, item = x.item, out = [], hurt = [], wears = O.quiet(item, [], row.past);
+  if (arcsOut(x)) for (const t of tokens) x.near.set(t.id, O.inShape(t.parent ?? plan.scene, E.circle(centreOf(t), ARC_YARDS, heightOf(t))).hit.map((h) => h.id));   // before anybody is thrown about
   const own = effectsOf(item).filter((e) => !loreOf(e)), all = [...own, ...O.api.areaOf(item)], lores = effectsOf(item).filter(loreOf);
   const mine = row.effect === false ? [] : choice ? choice.effects.map((i) => all[i]).filter(Boolean) : ring ? own : all;
   const data = mine.map((e) => without(O.api.dataOf(e, test), row.strip)), wounded = row.effect === false ? [] : damageEffectsOf(item).map((e) => without(O.api.dataOf(e, test), row.strip));
@@ -209,13 +224,12 @@ async function strike(tokens, x, { plan, choice = null, somebody = null, ring = 
   for (const [i, tok] of tokens.entries()) {
     const amount = full > 0 ? Math.max(0, full - i * num(row.less)) : 0;
     if (row.less && i > 0) {   // only the first is sure to lose a Wound to it (Core p. 246)
-      const loc = tok.actor.convertHitLoc?.(x.loc ?? "body") ?? x.loc ?? "body";
-      if (amount <= soakOf(tok.actor, loc)) { out.push({ name: tok.name, effects: [], more: [`${amount} damage does not get through: it stops here`] }); break; }
+      if (amount <= soakOf(tok.actor, O.locOn(tok.actor, x.loc), row.past)) { out.push({ name: tok.name, effects: [], more: [`${amount} damage does not get through: it stops here`] }); break; }
     }
     const lore = lores.filter((e) => loreFor(tok, loreOf(e), x.from)).map((e) => O.api.dataOf(e, test));
-    const t = await O.api.land(tok, { test, item, mode: x.mode, msg: x.msg, boon: x.boon, spell: x.c.spell, amount, effects: [...inRing, ...lore], wounded, x });
+    const t = await O.api.land(tok, { test, item: wears, mode: x.mode, msg: x.msg, boon: x.boon, spell: x.c.spell, amount, effects: [...inRing, ...lore], wounded, x });
     const first = somebody === tok.id && row.first;
-    t.more = ops || first ? await O.runOps(first ? row.first : ops, first ? "first" : path, tok, x) : [];
+    t.more = ops || first ? await O.runOps(first ? row.first : ops, first ? "first" : path, tok, x, t.damage ?? null) : [];
     if (ring) { const e = await S.enter(ring.region, ring.rec, tok, { cast: true, x }); t.effects.push(...e.effects); t.more.push(...e.words); }
     out.push(t);
     if (num(t.damage?.lost) > 0 || x.harmed.has(tok.id)) hurt.push(tok);
@@ -224,32 +238,30 @@ async function strike(tokens, x, { plan, choice = null, somebody = null, ring = 
   return { targets: out, hurt };
 }
 const isHeavens = (item, actor) => (O.api.loresOf?.(null, item) ?? []).some((l) => lc(l) === "heavens") || (O.api.spellLoresOf?.(actor, item) ?? []).every((l) => lc(l) === "heavens") && (O.api.spellLoresOf?.(actor, item) ?? []).length > 0;
-// a damaging Heavens spell arcs to all others within 2 yards of whoever it hurt, but not to a wizard of Heavens
-async function arcs(scene, hurt, x, { ct }) {
-  if (!hurt.length || !x.item || x.item.type !== "spell" || !isHeavens(x.item, ct?.actor) || !(x.c.wpb > 0)) return { targets: [], hidden: [] };
-  const done = new Set(hurt.map((t) => t.id)), out = [], hidden = [];
+// a damaging Heavens spell arcs to all others within 2 yards of whoever it hurt, but not to a wizard of Heavens.
+// x.near: who stood that near before it landed (strike). -> f's targets and, for the DM alone, the hidden ones
+const arcsOut = (x) => x.item?.type === "spell" && x.c.wpb > 0 && isHeavens(x.item, x.wizard);
+async function arcsInto(f, scene, hurt, x) {
+  if (!hurt.length || !arcsOut(x)) return;
+  const done = new Set(hurt.map((t) => t.id)), hidden = [];
   for (const from of hurt) {
-    for (const h of O.inShape(scene, E.circle(centreOf(from), ARC_YARDS, heightOf(from))).hit) {
-      const t = byId(scene, h.id);
+    for (const id of x.near.get(from.id) ?? O.inShape(scene, E.circle(centreOf(from), ARC_YARDS, heightOf(from))).hit.map((h) => h.id)) {
+      const t = byId(scene, id);
       if (!t?.actor || done.has(t.id) || !O.takesIn(t, x.from, { who: "not:heavens" })) continue;
       done.add(t.id);
       if (t.hidden) { hidden.push(t.name); continue; }
-      const loc = t.actor.convertHitLoc?.(x.loc ?? "body") ?? x.loc ?? "body";
-      out.push({ name: `${t.name} (the lightning arcs from ${from.name})`, effects: [], damage: await F().harm(t, x.c.wpb, { test: x.test, item: O.quiet(x.item, ["applyDamage"]), loc, scene }) });
+      f.targets.push({ name: `${t.name} (the lightning arcs from ${from.name})`, effects: [], damage: await F().harm(t, x.c.wpb, { test: x.test, item: O.quiet(x.item, ["applyDamage"]), loc: O.locOn(t.actor, x.loc), scene }) });
     }
   }
-  return { targets: out, hidden };
+  if (hidden.length) f.notes.push(`(Hidden within its arc, no player was told, left to you: ${E.listNames(hidden)}.)`);
 }
 // a damaging spell at named targets, no area (magic.js, magic-pc.js): what its Lore adds. harmed: the tokens that lost Wounds
 export async function arcsFrom({ scene, ct, item, test, harmed, f }) {
-  const x = contextOf({ plan: { c: O.castFacts({ test, item, actor: ct?.actor }) }, ct, item, test, mode: null });
-  const a = await arcs(scene, harmed, x, { ct });
-  f.targets.push(...a.targets);
-  if (a.hidden.length) f.notes.push(`(Hidden within its arc, no player was told, left to you: ${E.listNames(a.hidden)}.)`);
+  await arcsInto(f, scene, harmed, contextOf({ plan: { c: O.castFacts({ test, item, actor: ct?.actor }) }, ct, item, test, mode: null }));
 }
 function contextOf({ plan, ct, item, test, mode, boon = null, msg = null, cardId = null }) {
   return { row: plan.row ?? {}, key: plan.key, c: { ...plan.c, caster: ct?.name ?? plan.c.caster }, from: { id: ct?.id, side: sideOf(ct) }, at: null, caster: ct?.name ?? "", actorId: ct?.actor?.id ?? null, test, item,
-    loc: test?.result?.hitloc?.result ?? "body", effects: [], cardId: cardId ?? test?.message?.id ?? test?.context?.messageId ?? null, msgId: msg?.id ?? null, itemUuid: item?.uuid ?? null, mode, boon, msg, harmed: new Set() };
+    loc: test?.result?.hitloc?.result ?? "body", wizard: ct?.actor ?? null, near: new Map(), cardId: cardId ?? test?.message?.id ?? test?.context?.messageId ?? null, msgId: msg?.id ?? null, itemUuid: item?.uuid ?? null, mode, boon, msg, harmed: new Set() };
 }
 const say = (f, got, { where, ct, shape, scene, unscripted }) => {
   const names = got.tokens.map((t) => t.name), friends = got.tokens.filter((t) => t.id !== ct.id && sideOf(t) === sideOf(ct)).map((t) => t.name);
@@ -270,7 +282,7 @@ export async function land({ mode, scene, ct, actor, item, test, f, boon = null,
     return {};
   }
   const off = area.point ? E.yardsApart(centreOf(ct), area.point, perYard(scene)) : 0;
-  if (["spot", "somebody"].includes(plan.need) && plan.range && off > plan.range + 0.5) {
+  if (["spot", "somebody"].includes(plan.need) && tooFar(plan, off)) {
     f.area = `Its spot is ${Math.round(off)} yards away and it reaches ${plan.range}: it falls short, and nothing lands.`;
     return {};
   }
@@ -288,9 +300,7 @@ export async function land({ mode, scene, ct, actor, item, test, f, boon = null,
   f.targets.push(...(f.scripted || f.damaging || plan.scripted ? hit.targets : []));
   say(f, got, { where, ct, shape, scene, unscripted: !(f.scripted || f.damaging || plan.scripted) });
   if (plan.scripted) f.scripted = true;
-  const a = await arcs(scene, hit.hurt, x, { ct });
-  f.targets.push(...a.targets);
-  if (a.hidden.length) f.notes.push(`(Hidden within its arc, no player was told, left to you: ${E.listNames(a.hidden)}.)`);
+  await arcsInto(f, scene, hit.hurt, x);
   if (ring) {
     await S.keep(ring.region, ring.rec);
     f.notes.push(`It stands on the map as a ring everyone sees (${E.timeWords(plan.time)}): code does what it does to whoever comes in, leaves${row.round ? " or is in it at the end of a Round" : ""}, and ends it.${row.shift ? (f.pc ? " Their player moves it from their gold button." : ` "> Do: area move ${ct.name}, ${item.name} to <place>" moves it${row.shift.skill ? " (its Action and a Test)" : ""}.`) : ""}`);
@@ -305,7 +315,7 @@ async function ringFor({ plan, x, scene, shape, choice, got, colour, f }) {
   const effects = row.effect === false ? [] : from.map((e) => S.answered(without(O.api.dataOf(e, test), row.strip), row.answer));
   const last = row.linger !== undefined ? [...(item.effects?.contents ?? item.effects ?? [])].filter((e) => !loreOf(e))[row.linger] : null;
   try {
-    const ring = await S.make(scene, shape, x, { colour, time: plan.time, who: choice?.who ?? row.who ?? null, species: row.species ?? null, effects, linger: last ? O.api.dataOf(last, test) : null, range: plan.range, inside: got.tokens.map((t) => t.id) });
+    const ring = await S.make(scene, shape, x, { colour, time: plan.time, who: choice?.who ?? row.who ?? null, species: R.speciesFor(row, plan.c), effects, linger: last ? O.api.dataOf(last, test) : null, range: plan.range, inside: got.tokens.map((t) => t.id) });
     if (ring) x.areaId = ring.region.id;
     if (ring) x.mark = (id) => S.mark(ring.region.id, id);
     return ring;
@@ -332,20 +342,35 @@ async function comet({ plan, x, scene, f, shape, area, colour, where }) {
   const ring = await S.make(scene, shape, x, { colour, time: { n: 2, unit: "round" }, who: plan.row.who ?? null, waits: "comet", aim: area.tokenId ?? null, range: plan.range });
   if (!ring) { f.notes.push("(Its ring could not be drawn: land it by the spell's text at the end of the next Round.)"); return {}; }
   f.area = `Its mark is on the map, ${E.shapeWords(shape)} ${where}, seen by everyone. Nothing lands yet: at the end of the next Round code calls its caster's Perception Test and it comes down on whoever is there then.`;
-  f.scripted = true; f.waitsToLand = true;
+  f.scripted = true;
   const n = await S.needRounds(scene, ring.region, ring.rec);
   if (n) f.notes.push(n);
   return {};
 }
-// area-lasting.js: the comet is down -> the words for the DM
-async function comeDown(scene, shape, x, rec) {
+// a cast looked up again for its next hits: its caster, on the map or not, and what strike() keeps
+function again(scene, x, rec) {
   const ct = byId(scene, rec.from.id) ?? { id: rec.from.id, name: rec.caster, disposition: rec.from.side, actor: G().actors?.get?.(rec.actorId) ?? null };
-  const plan = { row: R.ROWS[rec.key] ?? {}, choices: [], c: rec.c }, got = caughtIn(plan, shape, { ct, scene });
-  Object.assign(x, { harmed: new Set(), at: shape.at, msg: x.msgId ? G().messages?.get?.(x.msgId) ?? null : null });
+  Object.assign(x, { harmed: new Set(), near: new Map(), wizard: ct.actor, msg: x.msgId ? G().messages?.get?.(x.msgId) ?? null : null });
+  return { ct, plan: { row: R.ROWS[rec.key] ?? {}, choices: [], c: rec.c } };
+}
+// area-lasting.js: what a vortex passes over takes the spell's hit, its Lore's touch and arc -> a text each
+async function hitAll(scene, tokens, x, rec) {
+  const { plan } = again(scene, x, rec), f = { targets: [], notes: [] };
+  if (!x.item) return tokens.length ? [`its card is gone, so ${E.listNames(tokens.map((t) => t.name))} take it by the spell's text`] : [];
+  const hit = await strike(tokens, x, { plan });
+  f.targets.push(...hit.targets);
+  await arcsInto(f, scene, hit.hurt, x);
+  return [...f.targets.map(targetText), ...f.notes];
+}
+// area-lasting.js: the comet is down -> the words for the DM
+async function landComet(scene, shape, x, rec) {
+  const { ct, plan } = again(scene, x, rec), got = caughtIn(plan, shape, { ct, scene });
+  x.at = shape.at;
   if (!x.item) return `Its card is gone: ${got.tokens.length ? `in it ${got.tokens.length === 1 ? "is" : "are"} ${E.listNames(got.tokens.map((t) => t.name))}` : "nobody is in it"}; land it by the spell's text.`;
-  const hit = await strike(got.tokens, x, { plan }), a = await arcs(scene, hit.hurt, x, { ct }), f = { kind: "cast" };
-  say(f, { ...got, hidden: [...got.hidden, ...a.hidden] }, { where: null, ct, shape, scene });
-  return [f.area, ...[...hit.targets, ...a.targets].map(targetText)].join(" ");
+  const hit = await strike(got.tokens, x, { plan }), f = { targets: hit.targets, notes: [] };
+  await arcsInto(f, scene, hit.hurt, x);
+  say(f, got, { where: null, ct, shape, scene });
+  return [f.area, ...f.targets.map(targetText), ...f.notes].join(" ");
 }
 
 // ---------------------------------------------------------------- Chain Attack
@@ -355,17 +380,16 @@ async function chain({ plan, x, scene, ct, f, at, leaps = [], left, done = [] })
   while (at?.actor) {
     const hit = await strike([at], x, { plan }), t = hit.targets[0];
     f.targets.push(t);
-    const a = await arcs(scene, hit.hurt, x, { ct });
-    f.targets.push(...a.targets);
+    await arcsInto(f, scene, hit.hurt, x);
     done.push(at.id);
     if (!isDown(t.damage)) { if (left > 0) f.notes.push(`${at.name} still stands, so it leaps no further.`); return {}; }
     if (!(left > 0)) return {};
     const per = perYard(scene), near = O.inShape(scene, E.circle(centreOf(at), plan.c.wpb, heightOf(at))).hit.filter((h) => !done.includes(h.id)).map((h) => byId(scene, h.id))
-      .filter((n) => n?.actor && !n.hidden && n.id !== ct.id && (!plan.range || E.yardsApart(centreOf(ct), centreOf(n), per) <= plan.range + 0.5));
+      .filter((n) => n?.actor && !n.hidden && n.id !== ct.id && !tooFar(plan, E.yardsApart(centreOf(ct), centreOf(n), per)));
     if (!near.length) { f.notes.push(`Nobody else is within ${plan.c.wpb} yards of ${at.name}: it leaps no further.`); return {}; }
     if (f.pc) {
       f.notes.push(`${at.name} is at 0 Wounds: it leaps on, and who to is their player's pick (gold buttons).`);
-      return { leap: { left, done, can: near.map((n) => ({ id: n.id, name: n.name })) } };
+      return { leap: { left, done, can: near.map((n) => ({ id: n.id, name: n.name })) } };   // their window offers those they see
     }
     const named = leaps.map((id) => near.find((n) => n.id === id)).find(Boolean), next = named ?? near.find((n) => sideOf(n) !== sideOf(ct) && sideOf(n) !== 0);
     if (!next) { f.notes.push(`${at.name} is at 0 Wounds, and no foe is within ${plan.c.wpb} yards of it: it leaps no further.`); return {}; }
@@ -415,11 +439,11 @@ export const standingFrom = (actor, item, scene) => S.areasOn(scene).filter(({ r
 // ---------------------------------------------------------------- start
 export function initAreas(helpers = {}) {
   O.setApi(helpers);
-  S.initLasting({ land: comeDown });
+  S.initLasting({ landComet, hitAll });
   onStart(() => S.primed());
   try {
     globalThis.MalusTests?.onResult?.(O.ASKER, ({ entry, result }) => (entry?.data?.kind ? S.onCasterTest(entry.data, result) : O.onAreaTest({ entry, result }, { marks: S.mark })));
   } catch (e) { O.wait(e, "the Tests' handler"); }
 }
-export const handle = { BUILD, ward: S.ward, doArea, planOf, placeAt, state: () => ({ build: BUILD, lines: S.L.lines, areas: [...(G().scenes ?? [])].flatMap((sc) => S.areasOn(sc).map(({ region, rec }) => ({ scene: sc.name, id: region.id, ...rec }))) }) };
+export const handle = { BUILD, ward: S.ward, state: () => ({ build: BUILD, lines: S.L.lines, areas: [...(G().scenes ?? [])].flatMap((sc) => S.areasOn(sc).map(({ region, rec }) => ({ scene: sc.name, id: region.id, ...rec }))) }) };
 export { onClick } from "./area-lasting.js";

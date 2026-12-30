@@ -694,7 +694,8 @@ export function offers() {
       }
     }
     if (p.state === "leap") {
-      for (const n of p.leap?.can ?? []) out.push({ label: `${p.spell}: it leaps to ${n.name}`, title: "The last one is at 0 Wounds, so it leaps on: who to is your pick.", run: () => ask({ op: "leap", id: m.id, to: n.id }) });
+      const scene = G().scenes?.get?.(p.sceneId) ?? null;   // only those they can see: the rest is the DM's to say
+      for (const n of (p.leap?.can ?? []).filter((n) => api.areas?.seesToken?.(scene, n.id))) out.push({ label: `${p.spell}: it leaps to ${n.name}`, title: "The last one is at 0 Wounds, so it leaps on: who to is your pick.", run: () => ask({ op: "leap", id: m.id, to: n.id }) });
       out.push({ label: `${p.spell}: it leaps no further`, title: "Let it end here.", run: () => ask({ op: "leap", id: m.id, to: null }) });
     }
     for (const t of p.touches ?? []) {

@@ -386,7 +386,7 @@ try {
   check(labels.some((x) => /Blast: click where it lands/.test(x)), "6. their gold button asks for the spot", labels);
   info(`6. the gold button: ${await pressGold("Blast: click where it lands")}`);
   await sleep(1000);
-  check(await inPlayer(() => MapPoint.picking()), "6. the circle is on their mouse");
+  check(await inPlayer(() => MalusMapPoint.picking()), "6. the circle is on their mouse");
   // the mouse over a square of the block, in the player's own window; -> the words beside it
   const mouse = (c, row, kind = "pointermove") => inPlayer(async ({ x, y, kind }) => {
     if (!window.__arPan) { window.__arPan = true; canvas.pan({ x, y, scale: 0.8 }); await new Promise((r) => setTimeout(r, 500)); }
@@ -394,7 +394,7 @@ try {
     view.dispatchEvent(new PointerEvent(kind, { clientX: p.x, clientY: p.y, button: 0, bubbles: true, cancelable: true }));
     await new Promise((r) => setTimeout(r, 200));
     const box = canvas.stage.children.at(-1);
-    return { words: MapPoint.picking() ? box?.children?.at?.(-1)?.text ?? null : null, picking: MapPoint.picking() };
+    return { words: MalusMapPoint.picking() ? box?.children?.at?.(-1)?.text ?? null : null, picking: MalusMapPoint.picking() };
   }, { x: blk.x + (c + 0.5) * blk.gs, y: blk.y + (row + 0.5) * blk.gs, kind });
   const visible = await inPlayer(({ names }) => Object.fromEntries(names.map((n) => { const t = canvas.scene.tokens.find((x) => x.name === n); return [n, t ? !!t.object?.visible : "not in this window"]; })), { names: MINE });
   info(`6. what the player's window shows: ${j(visible)}`);

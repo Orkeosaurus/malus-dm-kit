@@ -112,6 +112,7 @@ export function spotFor(points, r, pxPerYard) {
   if (!m || points.length === 1) return m;
   return points.every((p) => Math.hypot(p.x - m.x, p.y - m.y) <= num(r) * num(pxPerYard, 50) + 1e-6) ? m : { x: points[0].x, y: points[0].y };
 }
+export const SLACK = 0.5;     // yards: a spot counts as in range up to half a yard past it (a token's middle is not its edge)
 export const yardsApart = (a, b, pxPerYard) => Math.hypot(b.x - a.x, b.y - a.y) / (num(pxPerYard, 50) || 50);
 // a point moved some yards from another, towards a third (away: from it)
 export function shifted(from, dir, yards, pxPerYard) {
@@ -176,15 +177,19 @@ export function leftWords(ends, { combat = null, worldTime = 0 } = {}) {
 // ---------------------------------------------------------------- who counts
 // facts: {same (the caster), side (the caster's), disposition, undead, daemonic, construct, mutated, tainted (more
 // Corruption than they can hold), darkSight, talents: ["Arcane Magic (Beasts)"]} ->
-// true when a rule's word takes them in. "allies" and "enemies" go by the tokens' sides, as a touch does.
+// true when a rule's word takes them in. "allies" and "enemies" go by the tokens' sides, as a touch does; "sided": either.
 export function counts(who, f) {
   if (!who || who === "all") return true;
   const neutral = !f.same && !num(f.disposition);
   return [who].flat().every((w) => ({
-    allies: f.side && !neutral, enemies: !f.side && !neutral, others: !f.same, living: !f.undead && !f.construct,
+    allies: f.side && !neutral, enemies: !f.side && !neutral, others: !f.same, sided: !neutral, living: !f.undead && !f.construct,
     undead: !!f.undead, daemonic: !!f.daemonic, unholy: !!f.undead || !!f.daemonic, profane: !!f.undead || !!f.daemonic || !!f.mutated || !!f.tainted, sees: !f.darkSight,
   }[w] ?? (w.startsWith("not:") ? !(f.talents ?? []).some((t) => lc(t).startsWith(`arcane magic (${lc(w.slice(4))}`)) : true)));
 }
+
+// What of a rule a player may see at work: whose side somebody is on. That one is Undead, tainted or a wizard of some Lore
+// is not told by leaving them out of a list, so to a player the rest of the rule is silent.
+export const openWho = (who) => [who ?? []].flat().filter((w) => ["allies", "enemies", "others", "sided"].includes(w));
 
 // ---------------------------------------------------------------- the words
 export const TAG = "[Areas, from the DM Helper. Rolled and applied by code: do not roll or apply any of it again.]";
@@ -192,7 +197,7 @@ export function listNames(names) {
   const n = (names ?? []).filter(Boolean);
   return n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`;
 }
-// what the finder made of a cast, for the DM: {spot, r, n, friends, hidden, sheltered, spared}
+// what the finder made of a cast, for the DM: {where, names (who it lands on), friends, friendWord, hidden, sheltered, spared}
 export function foundText(f) {
   const out = [];
   if (f.where) out.push(`The area: ${f.where}.`);

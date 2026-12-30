@@ -16,7 +16,6 @@ export const OURS = { malusArea: true };             // on a token update code m
 export const G = () => globalThis.game;
 export const F = () => globalThis.MalusFight ?? {};
 export const lc = (s) => String(s ?? "").trim().toLowerCase();
-export const rid = () => Math.random().toString(36).slice(2, 10);
 export const isTable = () => !!F().tableGM?.();
 export let api = {};                                 // magic.js's own helpers
 export const setApi = (x) => { api = x ?? {}; };
@@ -33,6 +32,11 @@ export const heightOf = (t) => num(t?._source?.elevation ?? t?.elevation);
 // areas are measured in yards: a map with another scale (a town, a road) has none
 export const measured = (scene) => /^\s*(?:yd|yds|yard|yards)\b/i.test(String(scene?.grid?.units ?? "")) && num(scene?.grid?.distance) > 0;
 export const mapRect = (scene) => { const d = scene?.dimensions ?? {}; return d.sceneRect ?? { x: num(d.sceneX), y: num(d.sceneY), width: num(d.sceneWidth), height: num(d.sceneHeight) }; };
+// who a rule takes in there: those everybody sees (the caster, hidden or not), nearest first, and the names of the hidden
+export function takenIn(scene, shape, from, rule) {
+  const all = inShape(scene, shape).hit.map((h) => byId(scene, h.id)).filter((t) => t?.actor && takesIn(t, from, rule)), unseen = (t) => t.hidden && t.id !== from.id;
+  return { tokens: all.filter((t) => !unseen(t)), hidden: all.filter(unseen).map((t) => t.name) };
+}
 export const inShape = (scene, shape) => E.inside({ shape, tokens: reachable(scene), pxPerYard: perYard(scene), blocked: (a, b) => !!wallAt(scene, a, b) });
 
 // ---------------------------------------------------------------- who somebody is
@@ -53,11 +57,13 @@ export function takesIn(tok, from, { who = null, species = null } = {}) {
   return E.counts(who, factsOf(tok, from));
 }
 const charOf = (a, k) => a?.system?.characteristics?.[k] ?? {};
+// where a hit lands on this body: the cast's one location in its own hit table
+export const locOn = (a, loc) => a?.convertHitLoc?.(loc ?? "body") ?? loc ?? "body";
 const targetFacts = (tok) => ({ ...kindOf(tok.actor), sb: num(charOf(tok.actor, "s").bonus), tb: num(charOf(tok.actor, "t").bonus) });
 // what the ops' sums read about a cast: numbers and names only, so an owed Test and an area on the map can keep them
 export function castFacts({ test, item, actor, r = 0 }) {
   const res = test?.result ?? {}, usage = res.overcast?.usage ?? {}, c = (k) => charOf(actor, k);
-  return { spell: item?.name ?? "the spell", caster: actor?.name ?? "", r,
+  return { spell: item?.name ?? "the spell", caster: actor?.name ?? "", species: speciesOf(actor) || lc(actor?.name), r,
     damage: num(res.damage) || num(item?.system?.Damage), dice: num(res.additionalDamage) || num(res.diceDamage?.value), sl: num(String(res.SL ?? 0).replace(/^\+/, "")),
     wp: num(c("wp").value), wpb: num(c("wp").bonus), sb: num(c("s").bonus), ib: num(c("i").bonus), fb: num(c("fel").bonus),
     other: num(usage.other?.current), bought: Object.entries(usage).reduce((n, [k, u]) => n + (k === "other" ? num(u?.count) : 0), 0) };
@@ -69,44 +75,58 @@ export async function dice(formula, flavor, alias) {
   try { await roll.toMessage({ speaker: { alias }, flavor }, { rollMode: "publicroll" }); } catch (e) { wait(e, "a roll's card"); }
   return num(roll.total);
 }
-async function someLoc(a) {
-  try { return (await G().wfrp4e.tables.rollTable(a?.system?.details?.hitLocationTable?.value || "hitloc", { hideDSN: true }))?.result || "body"; } catch { return "body"; }
+async function someLoc(tok, x) {
+  const lookup = await dice("1d100", `${x.c.spell}: where it hits`, tok.name);
+  try { return (await G().wfrp4e.tables.rollTable(tok.actor.system?.details?.hitLocationTable?.value || "hitloc", { lookup, hideDSN: true }))?.result || "body"; } catch { return "body"; }
 }
-// the item with some of its scripts left out of this one hit (they are another target's, or open a dialog)
-export function quiet(item, skip) {
-  if (!item || !skip?.length) return item;
-  return Object.create(item, { runScripts: { value: (trigger, args) => (skip.includes(trigger) ? [] : item.runScripts?.(trigger, args) ?? []) } });
+// the item with some of its scripts left out of this one hit (they are another target's, or open a dialog); past: kinds of
+// armour this hit goes past (the system asks the item before it counts the layers)
+export function quiet(item, skip = [], past = []) {
+  if (!item || !(skip?.length || past?.length)) return item;
+  const by = (layer) => past.some((k) => lc(layer?.source?.system?.armorType?.value).includes(k));
+  return Object.create(item, { runScripts: { value: (trigger, args) => {
+    if (trigger === "preApplyDamage") for (const l of Object.values(args?.armour ?? {})) if (by(l)) l.ignored = true;
+    return skip?.includes(trigger) ? [] : item.runScripts?.(trigger, args) ?? [];
+  } } });
 }
 const condName = (k) => { const n = G()?.wfrp4e?.config?.conditions?.[k]; return typeof n === "string" ? G().i18n?.localize?.(n) ?? n : Cap(k); };
 const hasCond = (a, k) => { try { return !!a?.hasCondition?.(k); } catch { return false; } };
 export { condName, hasCond };
 
 // ---------------------------------------------------------------- one creature pushed
-async function push(tok, yards, x, way) {
+// somebody in its way, seen by all -> {name, yards: how far it gets} | null
+function inTheWay(tok, from, to) {
+  const scene = tok.parent, per = perYard(scene), own = gridSize(scene) / per;
+  const got = E.inside({ shape: E.strip(from, to, own / 2, heightOf(tok)), tokens: reachable(scene).filter((t) => t.id !== tok.id && !t.hidden), pxPerYard: per }).hit.find((h) => h.yards >= own / 2);
+  return got ? { name: got.name, yards: Math.max(0, got.yards - own) } : null;
+}
+// into: the damage of what stops it, somebody in the way too; none: a wall alone, by the yards travelled (Core p. 244)
+async function push(tok, yards, x, way, into = null) {
   const scene = tok.parent, per = perYard(scene), from = centreOf(tok);
   const d = way === "random" ? E.COMPASS[await dice("1d8", `${x.c.spell}: which way ${tok.name} is thrown (1 is north, clockwise)`, tok.name)] ?? E.COMPASS[1]
     : { x: from.x - (x.at?.x ?? from.x), y: from.y - (x.at?.y ?? from.y) };
   if (!yards || (!d.x && !d.y)) return [];
   const size = gridSize(scene), want = E.shifted(from, d, yards, per), w = wallAt(scene, from, want, "closest");
-  let at = want, hitWall = false;
-  if (w && Number.isFinite(num(w.x, NaN))) { at = backOff(from, { x: num(w.x), y: num(w.y) }, size / 2); hitWall = true; }
+  let at = want, struck = null;
+  if (w && Number.isFinite(num(w.x, NaN))) { at = backOff(from, { x: num(w.x), y: num(w.y) }, size / 2); struck = "a wall"; }
+  const body = into === null ? null : inTheWay(tok, from, at);
+  if (body) { at = E.shifted(from, d, body.yards, per); struck = body.name; }
   at = keepInside(at, mapRect(scene), size / 2);
   const went = E.yardsApart(from, at, per);
   await tok.update({ x: Math.round(num(tok.x) + at.x - from.x), y: Math.round(num(tok.y) + at.y - from.y) }, { ...OURS, animate: true });
   const out = [`pushed ${Math.round(went)} yards${d.words ? ` ${d.words}` : ""}`];
-  if (hitWall && Math.round(went) > 0) {   // into a wall: Damage by the yards travelled (Core p. 244)
-    out.push("into a wall", ...harmWords(tok.name, await F().harm(tok, Math.round(went), { loc: "body" })));
-  }
+  const hurt = into ?? Math.round(went);
+  if (struck && hurt > 0) out.push(`into ${struck}`, ...harmWords(tok.name, await F().harm(tok, hurt, { loc: "body" })));
   return out;
 }
 
 // ---------------------------------------------------------------- the ops
-// x: {row, key, c, from: {id, side}, at: the area's middle (px), test, item, loc: the cast's one location, effects: [data]
-//     (the spell's own, for {effect}), cardId, itemUuid, areaId, mode, msg, mark(id)}
+// x: {row, key, c, from: {id, side}, at: the area's middle (px), test, item, loc: the cast's one location, cardId, itemUuid,
+//     areaId, mode, msg, mark(id)}
 // -> the words of what came of it. path: where these ops stand in the row (opsAt): an owed Test goes on from there.
-export async function runOps(ops, path, tok, x) {
+// last: the hit before the first of them ("only when it took a Wound", a roll at 0 Wounds)
+export async function runOps(ops, path, tok, x, last = null) {
   const out = [], a = tok?.actor;
-  let last = null;                                     // the hit before: "only when it took a Wound", a roll at 0 Wounds
   if (!a) return out;
   const t = targetFacts(tok);
   for (const [i, op] of (ops ?? []).entries()) {
@@ -116,7 +136,7 @@ export async function runOps(ops, path, tok, x) {
       if (op.hit !== undefined || op.die) {
         const add = R.amountOf(op.hit ?? op.add ?? 0, x.c, t);
         const amount = Math.max(0, op.die ? (await dice(op.die, `${x.c.spell}: Damage`, tok.name)) + add : add);
-        const loc = op.loc === "roll" ? await someLoc(a) : op.loc === "headbody" ? (Math.random() < 0.5 ? "head" : "body") : a.convertHitLoc?.(x.loc ?? "body") ?? x.loc ?? "body";
+        const loc = op.loc === "roll" ? await someLoc(tok, x) : op.loc === "headbody" ? (await dice("1d2", `${x.c.spell}: 1 the head, 2 the body`, tok.name)) === 1 ? "head" : "body" : locOn(a, x.loc);
         last = await F().harm(tok, amount, { test: x.test ?? null, item: quiet(x.item, op.skip), loc, ignore: op.ignore ?? null, scene: tok.parent });
         if (num(last?.lost) > 0) x.harmed?.add(tok.id);
         out.push(...harmWords(tok.name, last));
@@ -141,9 +161,7 @@ export async function runOps(ops, path, tok, x) {
         await a.addSystemEffect?.(op.sys);
         out.push(op.sys === "cold1" ? "the first stage of Cold Exposure" : op.sys);
       } else if (op.push !== undefined) {
-        out.push(...await push(tok, Math.round(R.amountOf(op.push, x.c, t)), x, op.way ?? null));
-      } else if (op.effect) {
-        for (const d of x.effects ?? []) out.push(effectWords(await api.putData(d, tok, x)));
+        out.push(...await push(tok, Math.round(R.amountOf(op.push, x.c, t)), x, op.way ?? null, op.into ?? null));
       } else if (op.mark) { await x.mark?.(tok.id); }
       else if (op.say) out.push(typeof op.say === "function" ? op.say(x.c, t) : op.say);
       else if (op.zero) {
@@ -155,13 +173,11 @@ export async function runOps(ops, path, tok, x) {
   }
   return out;
 }
-const effectWords = (e) => (e.state === "on" ? `${e.name} is on them` : e.state === "owed" ? `${e.name} waits on their ${e.test}, owed` : e.state === "resisted" ? `resisted ${e.name}`
-  : e.state === "failed" ? `did not resist ${e.name}: it is on them` : `${e.name}: ${e.why ?? e.state}`);
 export const testLabel = (s) => `${Cap(s.difficulty ?? "challenging")} ${s.skill ?? charWord(s.characteristic)} Test`;
 const charWord = (k) => ({ ws: "Weapon Skill", bs: "Ballistic Skill", s: "Strength", t: "Toughness", i: "Initiative", ag: "Agility", dex: "Dexterity", int: "Intelligence", wp: "Willpower", fel: "Fellowship" }[k] ?? Cap(k));
 export const rolledWords = (r) => `${r.roll} against ${r.target}, ${num(r.sl) >= 0 ? "+" : ""}${num(r.sl)} SL`;
 // what an owed Test keeps: nothing but plain data, and where to look the rest up again
-const keep = (x) => ({ key: x.key, c: x.c, from: x.from, at: x.at ?? null, loc: x.loc ?? null, cardId: x.cardId ?? null, msgId: x.msgId ?? null, itemUuid: x.itemUuid ?? null, areaId: x.areaId ?? null, mode: x.mode, effects: x.effects ?? [] });
+const keep = (x) => ({ key: x.key, c: x.c, from: x.from, at: x.at ?? null, loc: x.loc ?? null, cardId: x.cardId ?? null, msgId: x.msgId ?? null, itemUuid: x.itemUuid ?? null, areaId: x.areaId ?? null, mode: x.mode });
 async function giveOp(op, path, tok, x) {
   const T = globalThis.MalusTests, label = testLabel(op.test);
   if (!T?.giveTest) return [`${label} not given (the test engine is not loaded): ask for it yourself`];

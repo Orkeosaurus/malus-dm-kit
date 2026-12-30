@@ -235,6 +235,15 @@ export function harmWords(name, d) {
   for (const n of d.notes ?? []) out.push(String(n).replace(/\.\s*$/, ""));   // the line ends them
   return out;
 }
+// what came of one effect put on somebody (magic.js putEffect, putData)
+export const effectText = (e) => (e.state === "on" ? `${e.name} is on them${e.duration ? ` (${e.duration})` : ""}`
+  : e.state === "resisted" ? `resisted ${e.name} (${e.test})`
+    : e.state === "failed" ? `did not resist ${e.name} (${e.test}): it is on them${e.duration ? ` (${e.duration})` : ""}`
+      : e.state === "owed" ? `${e.name} waits on their ${e.test}, owed in their player's window: it lands or not when they roll`
+        : e.state === "away" ? `${e.name} not applied: their player is away, so their ${e.test} cannot be rolled`
+          : e.state === "system" ? `${e.name} given to the system's own card (its test is a script's)`
+            : e.state === "held" ? `${e.test ? `did not resist ${e.name} (${e.test}); ` : ""}${e.name}'s script waits on a dialog in the Gamemaster window (a test it asks for): answer it there`
+              : `${e.name} could not be put on (${e.why ?? "?"}): apply it by the spell's text`);
 export function targetText(t) {
   const out = [];
   if (t.touch?.rolls) return `${t.name}: the touch waits on ${t.touch.rolls}'s Opposed Melee (Brawling) Test, rolled by their player from their gold button; you get a line when it lands or misses.`;
@@ -242,16 +251,7 @@ export function targetText(t) {
   if (t.touch) out.push(t.touch.won ? `the touch landed (${t.touch.text})` : `the touch missed (${t.touch.text}): nothing lands`);
   if (t.touch && !t.touch.won) return `${t.name}: ${out.join("; ")}.`;
   if (t.damage) out.push(...harmWords(t.name, t.damage));
-  for (const e of t.effects ?? []) {
-    out.push(e.state === "on" ? `${e.name} is on them${e.duration ? ` (${e.duration})` : ""}`
-      : e.state === "resisted" ? `resisted ${e.name} (${e.test})`
-        : e.state === "failed" ? `did not resist ${e.name} (${e.test}): it is on them${e.duration ? ` (${e.duration})` : ""}`
-          : e.state === "owed" ? `${e.name} waits on their ${e.test}, owed in their player's window: it lands or not when they roll`
-            : e.state === "away" ? `${e.name} not applied: their player is away, so their ${e.test} cannot be rolled`
-              : e.state === "system" ? `${e.name} given to the system's own card (its test is a script's)`
-              : e.state === "held" ? `${e.test ? `did not resist ${e.name} (${e.test}); ` : ""}${e.name}'s script waits on a dialog in the Gamemaster window (a test it asks for): answer it there`
-                : `${e.name} could not be put on (${e.why ?? "?"}): apply it by the spell's text`);
-  }
+  out.push(...(t.effects ?? []).map(effectText));
   out.push(...(t.more ?? []));   // what an area's own rule did (area-ops.js, #178)
   return `${t.name}: ${out.length ? out.join("; ") : "nothing to apply by code"}.`;
 }

@@ -157,3 +157,24 @@ test("a prayer's yards are around the one praying", async () => {
   await PC.onOp({ op: "apply", id: m.id, from: "uS" });
   assert.deepEqual(A.APPLIED.map((x) => x.on).sort(), ["Lambert Georgroch", "Sister Anna"]);
 });
+
+test("their window tells them nothing they cannot see: an Undead a rule passes over is named, a hidden leap is not offered", async () => {
+  const w = await field();
+  Object.assign(w.tok("tZ"), at(46, 10));
+  const m = await card(w, w.learn(w.lambert, spell("Destroy Undead", { target: "AoE (16 yards)", range: "You" })), { damage: 0 });
+  assert.equal(buttons()[0].label, "Destroy Undead: apply it (inside: Lambert, Sister Anna and Skeleton)", "who is Undead is not theirs to learn from a list");
+  await send(m, {});
+  assert.deepEqual(A.HITS.map((h) => h.on), ["Skeleton"]);
+  const chain = w.learn(w.lambert, spell("Chain Attack", { damage: 6, target: "Special" })), c = await card(w, chain);
+  w.goblin.system.status.wounds.value = 2;
+  await send(c, { targets: ["tG"] });
+  w.tok("tO").hidden = true;
+  assert.deepEqual(buttons().map((b) => b.label), ["Chain Attack: it leaps no further"]);
+});
+
+test("a spell with two effects asks which: a click without one is not taken for the first", async () => {
+  const w = await field();
+  const two = w.learn(w.lambert, spell("Acceptance of Fate", { target: "AoE (16 yards)", range: "You", duration: "3 Rounds", areas: [effect("Calm", { type: "area", stays: false }), effect("Doom", { type: "area", stays: false })] }));
+  const m = await card(w, two), n = buttons().length;
+  if (n > 1) assert.match((await send(m, {})).text, /pick one/);
+});

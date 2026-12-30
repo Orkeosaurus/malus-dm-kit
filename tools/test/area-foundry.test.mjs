@@ -3,7 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as A from "./area-table.mjs";
-import { field, spell, effect, cast, passed, failed, last } from "./area-table.mjs";
+import { field, spell, effect, cast, passed, failed, last, settled } from "./area-table.mjs";
+import * as S from "../../dm-kit/voice/foundry-module/malus-narrator/area-lasting.js";
+import * as O from "../../dm-kit/voice/foundry-module/malus-narrator/area-ops.js";
 
 const line = async (w, text, r = {}) => { A.NEXT.push(cast(r)); await w.M.line(text, "tutorial"); return last(); };
 const onWhom = () => A.HITS.map((h) => h.on);
@@ -179,4 +181,45 @@ test("no yards on this map: nothing is measured, the DM is told to say who is in
   const said = await line(w, "> Cast: Cult Magus, Blast on Lambert", { damage: 9 });
   assert.deepEqual(onWhom(), ["Lambert"]);
   assert.match(said, /cannot measure it on this map/);
+});
+
+test("a vortex strikes as the cast does: its Lore's arc too, the hidden it passes over are the DM's, and it strikes who walks in", async () => {
+  const w = await field();
+  S.L.moveMs = 0; S.primed();
+  w.learn(w.magus, spell("Gehenna's Golden Globe", { target: "AoE (4 yards)", range: "Special", duration: "Willpower Bonus Rounds", effects: [effect("Gilded")] }));
+  w.magus.items.at(-1).system.range.vortex = true;
+  w.tok("tO").hidden = true;
+  A.TESTS.push(passed()); A.DICE.push(12);
+  const said = await line(w, "> Cast: Cult Magus, Gehenna's Golden Globe towards Goblin");
+  assert.match(said, /On its way: Goblin: .*Gilded/i);
+  assert.match(said, /Hidden there and left to you, no player was told: Orc/);
+  assert.equal(w.goblin.effects.filter((e) => e.name === "Gilded").length, 1);
+  const { x, y } = w.rec().shape.at;
+  await w.tok("tL").update({ x: x - 50, y: y - 50 }); await settled(S.L);
+  assert.equal(w.lambert.effects.filter((e) => e.name === "Gilded").length, 1);
+});
+
+test("Blue Fire of Tzeentch: who it drops to 0 Wounds is known to what comes after its own damage", async () => {
+  const w = await field();
+  w.learn(w.magus, spell("Blue Fire of Tzeentch", { damage: 6, target: "AoE (4 yards)" }));
+  w.goblin.system.status.wounds.value = 2; w.tok("tO").hidden = true;
+  assert.match(await line(w, "> Cast: Cult Magus, Blue Fire of Tzeentch on Goblin", { damage: 12 }), /Goblin: 12 damage.*at 0 Wounds: rolled/);
+});
+
+test("the Amber Spear goes past leather, no other armour", async () => {
+  const layer = (kind) => ({ value: 2, armourType: kind, ignored: false, source: { system: { armorType: { value: kind } } } }), item = O.quiet({ runScripts: () => ["own"] }, [], ["leather"]);
+  const armour = { 0: layer("softLeather"), 1: layer("mail"), 2: layer("boiledLeather") };
+  assert.deepEqual(item.runScripts("preApplyDamage", { armour }), ["own"]);
+  assert.deepEqual(Object.values(armour).map((l) => l.ignored), [true, false, true]);
+});
+
+test("'Ere We Go: a hobgoblin's is for hobgoblins, an orc's for orcs", async () => {
+  const w = await field();
+  w.magus.system.details.species.value = "Orc";
+  Object.assign(w.tok("tO"), { ...w.tok("tO"), disposition: w.tok("tC").disposition });
+  Object.assign(w.tok("tG"), { disposition: w.tok("tC").disposition });
+  w.learn(w.magus, spell("'Ere We Go!", { target: "AoE (60 yards)", range: "You", duration: "Willpower Bonus Rounds", areas: [effect("Waaagh", { type: "area", stays: false })] }));
+  await line(w, "> Cast: Cult Magus, 'Ere We Go!");
+  assert.equal(w.orc.effects.length, 1); assert.equal(w.goblin.effects.length, 0);
+  assert.equal(w.scene.regions.length, 0, "put on at once: no ring");
 });

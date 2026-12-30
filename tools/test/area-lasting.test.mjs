@@ -51,6 +51,8 @@ test("Flock of Doom: Blinded while they stand in it, hurt at each Round's end, o
   assert.equal(w.anna.conds.blinded, undefined);
   A.TESTS.push(failed(), passed());
   assert.match(await w.M.area({ op: "move", who: "Cult Magus", spell: "Flock of Doom", to: "Goblin" }), /^ok: Average .*Charm Animal Test.*It stays where it is/);
+  assert.match(await w.M.area({ op: "move", who: "Cult Magus", spell: "Flock of Doom", to: "Goblin" }), /^refused: .*this Round already/);
+  w.combat.round += 1;
   const out = await w.M.area({ op: "move", who: "Cult Magus", spell: "Flock of Doom", to: "Goblin" });
   assert.match(out, /^ok: .*is moved\. In it now: Goblin and Orc/);
   assert.equal(w.lambert.conds.blinded, undefined);
@@ -216,4 +218,109 @@ test("a line for an area that is not there says what is", async () => {
   assert.match(await w.M.area({ op: "end", who: "Goblin" }), /there: Cult Magus's Smoke/);
   assert.match(await w.M.area({ op: "move", who: "Cult Magus", to: "Orc" }), /^refused: Smoke does not move by its caster's will/);
   assert.match(await w.M.area({ op: "end", who: "Cult Magus" }), /^ok: Smoke \(Cult Magus\) is over: ended by the DM/);
+});
+
+test("what happens in it is told to the DM: the words go to the bridge", async () => {
+  const w = await fresh(), sent = [], was = globalThis.fetch;
+  globalThis.MalusFight.quiet = false;
+  globalThis.fetch = async (url, o) => { sent.push([url, JSON.parse(o.body)]); return { ok: true }; };
+  try {
+    w.learn(w.magus, spell("Smoke", { target: "AoE (8 yards)", duration: "2 Rounds", areas: [effect("In the smoke", { type: "area" })] }));
+    await line(w, "> Cast: Cult Magus, Smoke on Goblin");
+    await walk(w, "tL", 21, 10);
+  } finally { globalThis.fetch = was; }
+  assert.equal(sent.at(-1)[0], "http://127.0.0.1:30777/round-end");
+  assert.match(sent.at(-1)[1].text, /Lambert came into it/);
+});
+
+test("somebody taken off the map keeps nothing of it, at once or at its end", async () => {
+  const w = await fresh();
+  w.learn(w.magus, spell("Flock of Doom", { damage: 4, target: "AoE (8 yards)", duration: "Willpower Bonus Rounds", areas: [effect("Crows", { type: "area" })] }));
+  await line(w, "> Cast: Cult Magus, Flock of Doom on Lambert");
+  assert.ok(w.lambert.conds.blinded && w.anna.conds.blinded);
+  const off = (id) => { const i = w.scene.tokens.findIndex((t) => t.id === id), [t] = w.scene.tokens.splice(i, 1); return t; };
+  const t = off("tL"); for (const f of A.HOOKS.deleteToken) f(t); await settled(S.L);
+  assert.equal(w.lambert.conds.blinded, undefined);
+  off("tA");                                              // gone while no window kept the table: nobody heard it
+  await w.M.area({ op: "end", who: "Cult Magus" });
+  assert.equal(w.anna.conds.blinded, undefined);
+});
+
+test("a spell whose area is over at once leaves no ring: its effect stays on whoever it was cast over", async () => {
+  const w = await fresh();
+  w.learn(w.magus, spell("Hush", { target: "AoE (8 yards)", duration: "3 Rounds", areas: [effect("Hushed", { type: "area", stays: false })] }));
+  await line(w, "> Cast: Cult Magus, Hush on Goblin");
+  assert.equal(w.scene.regions.length, 0);
+  await walk(w, "tG", 60, 60);
+  assert.equal(w.goblin.effects.length, 1);
+});
+
+test("Fate of Bjuna: the Round's end follows those it was cast over, wherever they are, and nobody who walks in after", async () => {
+  const w = await fresh();
+  w.learn(w.magus, spell("Fate of Bjuna", { target: "AoE (8 yards)", duration: "Fellowship Bonus Rounds", areas: [effect("x", { type: "area" })] }));
+  await line(w, "> Cast: Cult Magus, Fate of Bjuna on Goblin");
+  await walk(w, "tO", 60, 60); await walk(w, "tL", 21, 10);
+  A.TESTS.push(failed(), failed());
+  const n = A.GIVEN.length;
+  await round(w, 2);
+  assert.deepEqual(A.GIVEN.slice(n).map((g) => g.who).sort(), ["Goblin", "Orc"]);
+  assert.deepEqual([...new Set(A.HITS.map((h) => h.on))].sort(), ["Goblin", "Orc"]);
+});
+
+test("Mistral bites again from the Round after, moves once a Round, and the hidden in it are the DM's", async () => {
+  const w = await fresh();
+  w.learn(w.magus, spell("Mistral From the Stratosphere", { target: "AoE (8 yards)", duration: "Willpower Bonus Rounds", areas: [effect("x", { type: "area" })] }));
+  A.TESTS.push(passed(), passed());
+  await line(w, "> Cast: Cult Magus, Mistral From the Stratosphere on Goblin");
+  const asked = () => A.GIVEN.filter((g) => g.skill === "Endurance").length, n = asked();
+  await round(w, 2);
+  assert.equal(asked(), n, "not in the Round it was made");
+  await w.tok("tO").update({ hidden: true }); await settled(S.L);
+  A.TESTS.push(passed());
+  await round(w, 3);
+  assert.equal(asked(), n + 1);
+  assert.match(told(), /hidden there and left to you, no player was told: Orc/);
+  assert.match(await w.M.area({ op: "move", who: "Cult Magus", to: "Lambert" }), /^ok: /);
+  assert.match(await w.M.area({ op: "move", who: "Cult Magus", to: "Goblin" }), /^refused: .*this Round already/);
+});
+
+test("the round counter one area opened is kept for the next that needs it, and closes with the last", async () => {
+  const w = await fresh();
+  w.combat.started = false; game.combats.length = 0;
+  for (const n of ["Earthblood", "Dust"]) w.learn(w.magus, spell(n, { target: "AoE (8 yards)", range: "You", duration: "Willpower Bonus Rounds", areas: [effect("x", { type: "area" })] }));
+  await line(w, "> Cast: Cult Magus, Earthblood");
+  const first = w.scene.regions[0];
+  const rec = { ...w.rec(), counter: undefined, spell: "Earthblood again" };
+  await w.scene.createEmbeddedDocuments("Region", [{ name: "x", shapes: [], flags: { "malus-narrator": { area: JSON.stringify(rec) } } }]);
+  await first.delete(); await settled(S.L);
+  assert.deepEqual(A.COUNTER, ["start"], "the other still needs its Rounds");
+  await w.scene.regions[0].delete(); await settled(S.L);
+  assert.deepEqual(A.COUNTER, ["start", "end"]);
+});
+
+test("a player's comet: the DM lands it only when its Test cannot be had", async () => {
+  const w = await fresh();
+  const comet = w.learn(w.lambert, spell("Comet of Casandora", { damage: 10, target: "AoE (8 yards)" }));
+  A.castCard(w.lambert, comet, { damage: 14 });
+  await A.PC.onCard(game.messages.at(-1));
+  await A.PC.onOp({ op: "apply", id: game.messages.at(-1).id, point: { x: 1075, y: 500 }, from: "uR" });
+  const move = () => w.M.area({ op: "move", who: w.rec()?.caster ?? "Lambert", to: "Goblin" });
+  assert.match(await move(), /^refused: /, "it is still on its way");
+  await round(w, 2); await round(w, 3);
+  assert.equal(w.rec().waits, "test");
+  assert.match(await move(), /^refused: .*their player rolls its Test first/);
+  const users = [...game.users]; for (const u of users) if (!u.isGM) u.active = false;
+  try { assert.match(await move(), /^ok: .*comes down/); } finally { for (const u of users) u.active = true; }
+  assert.equal(w.scene.regions.length, 0);
+});
+
+test("a ring that cannot be taken off the map says so, and can be ended again", async () => {
+  const w = await fresh();
+  w.learn(w.magus, spell("Smoke", { target: "AoE (8 yards)", duration: "2 Rounds", areas: [effect("In the smoke", { type: "area" })] }));
+  await line(w, "> Cast: Cult Magus, Smoke on Goblin");
+  const r = w.scene.regions[0], del = r.delete; r.delete = async () => { throw new Error("no"); };
+  assert.match(await w.M.area({ op: "end", who: "Cult Magus" }), /^failed: .*could not be taken off the map/);
+  r.delete = del;
+  assert.match(await w.M.area({ op: "end", who: "Cult Magus" }), /^ok: /);
+  assert.equal(w.scene.regions.length, 0);
 });
