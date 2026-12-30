@@ -152,6 +152,14 @@ async function blastLoc(td, test) {
     return r.result;
   } catch (e) { console.warn("Malus fight | blast location", e); return "roll"; }
 }
+// A Blast that struck the deck of an airship (fight-vehicle.js spared keeps the part): air-fight.js gives each one aboard
+// their Dodge -> null: the Blast as ever | {dodge: "spared" | "failed" | "owed", how}
+async function deckDodge(td, test, rating, amount) {
+  const s = test?.preData?.options?.malusShot;
+  if (!s?.air || s.part !== "deck" || !s.craft) return null;
+  try { return (await globalThis.MalusSky?.journey?.fight?.deckDodge?.({ td, craft: s.craft, rating, amount })) ?? null; }
+  catch (e) { console.warn("Malus fight | a Blast on an airship's deck", e); return null; }
+}
 // -> the Ablaze given, 0 when the system refused it (it answers some refusals with a string, as do.js reads it)
 async function giveAblaze(actor, n) {
   try { const r = await actor.addCondition("ablaze", n); if (typeof r === "string") throw new Error(r); return n; }
@@ -191,6 +199,9 @@ export async function blastAt(scene, point, { test = null, item = test?.item ?? 
       if (td.hidden) { out.hidden.push(td.name); continue; }
       reached.add(x.id);
       const v = { name: td.name, yards: x.yards, pc: isPCActor(td.actor) };
+      const deck = await deckDodge(td, test, rating, out.amount);   // on an airship's deck each may dodge it first (#148 Build 2)
+      if (deck) Object.assign(v, deck, { amount: out.amount });
+      if (deck && deck.dodge !== "failed") { out.hit.push(v); continue; }   // spared; or a PC's Dodge is owed, and its harm waits for that roll
       if (out.amount > 0) {
         const loc = await blastLoc(td, test);
         const h = await spellHarm(td, out.amount, { test, item, loc, scene });

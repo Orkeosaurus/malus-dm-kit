@@ -149,6 +149,8 @@ Table extras (2026-11-18):
                         world cards with known: true, for the "What we know" journal (known.js; world cards #114 B2)
   GET  /world           ?mode=  the world cards on file, tonight's summaries, where the party is; "meaning": the
                         matcher's state (meaning.py, #114 B3: ready, threshold, the test file's score, last time)
+  GET  /reading         ?mode=  the start-of-session reading counted by part against its 60,000 characters
+                        (reading.py; campaign memory, ticket #8): state "ok" or "warn", "over" names the parts
   POST /meaning         {hold: true | false}  matching by meaning held off for now, in memory (the PC test); never
                         over the relay. Its settings and switch: world-config.json
   GET  /tone            ?mode=  the mode's Tone line ({text, since, by} or null) and whether the last story, start-up,
@@ -464,6 +466,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, B.rolled_get(q.get("mode", ["campaign"])[0], q.get("card", [""])[0]))
         if self.path.startswith("/adventures"):
             return self._send(200, B.adventures_get(q.get("mode", ["campaign"])[0], q.get("scene", [None])[0]))
+        if self.path.startswith("/reading"):       # the start-of-session reading, counted (reading.py)
+            return self._send(200, B.reading_get(q.get("mode", ["campaign"])[0]))
         if self.path.startswith("/world"):         # world cards and scene summaries (world_cards.py, #114)
             return self._send(200, B.world_get(q.get("mode", ["campaign"])[0]))
         if self.path.startswith("/handouts"):

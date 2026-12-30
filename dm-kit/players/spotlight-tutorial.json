@@ -2,7 +2,7 @@
  "night": {
   "date": "2026-12-29",
   "started": 1798602066.9736679,
-  "last": 1798608975.485739,
+  "last": 1798635226.2226417,
   "told": true,
   "players": {
    "Gamemaster": {
@@ -12,10 +12,36 @@
     "given": null,
     "lines": 0,
     "recent": [],
-    "reminded": 1,
+    "reminded": 2,
     "quiet": false,
     "told": true,
-    "reminded_at": 1798607326.3
+    "reminded_at": 1798614408.2
+   },
+   "Dustin (Player)": {
+    "pc": "Gundrik Gimlisnev",
+    "kind": null,
+    "arrived": 1798620449.3856244,
+    "given": null,
+    "lines": 0,
+    "recent": [],
+    "reminded": 2,
+    "quiet": false,
+    "told": true,
+    "reminded_at": 1798632636.1
+   },
+   "Riki": {
+    "pc": "Lambert Georgroch",
+    "kind": null,
+    "arrived": 1798620449.3856244,
+    "given": {
+     "t": 1798620459.3,
+     "kind": null
+    },
+    "lines": 0,
+    "recent": [],
+    "reminded": 0,
+    "quiet": false,
+    "told": true
    }
   }
  },

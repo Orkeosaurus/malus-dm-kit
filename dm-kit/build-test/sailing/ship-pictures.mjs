@@ -101,6 +101,8 @@ async function deck({ ship, src, back, d, marks, solid = 48 }) {
   const seen = d.pieces.map((_, i) => (i ? box(d.split, H) : box(0, d.split ?? H))), off = Math.max(...seen.flatMap((s, i) => s.map((v, k) => Math.abs(v - d.pieces[i].cut[k]))));
   // a plan is what hangs together, not what lies above or below a line: a spike of the one below can reach over the line into the one above
   const own = new Uint8Array(W * H);                                                // 1 the open deck, 2 the one below
+  const at = (x) => { const s = d.seam ?? [], i = s.findIndex((p) => p[0] >= x); return i > 0 ? s[i - 1][1] + (s[i][1] - s[i - 1][1]) * (x - s[i - 1][0]) / (s[i][0] - s[i - 1][0]) : d.split; }, parted = Array.from({ length: W }, (_, x) => at(x));
+  const upper = (p) => (p - p % W) / W < parted[p % W];                             // the line between them: straight, or as the drawing has it where the two touch (seam)
   if (d.split) {
     const todo = new Int32Array(W * H), near = (p) => [p % W ? p - 1 : -1, p % W < W - 1 ? p + 1 : -1, p - W, p + W < W * H ? p + W : -1];
     for (let s = 0; s < W * H; s++) {
@@ -108,9 +110,9 @@ async function deck({ ship, src, back, d, marks, solid = 48 }) {
       let n = 0, up = 0;
       for (todo[n++] = s, own[s] = 3; up < n; up++) for (const q of near(todo[up])) if (q >= 0 && !own[q] && px[q * 4 + 3] >= solid) { own[q] = 3; todo[n++] = q; }
       let above = 0;
-      for (let i = 0; i < n; i++) if (todo[i] < d.split * W) above++;
+      for (let i = 0; i < n; i++) if (upper(todo[i])) above++;
       const mixed = Math.min(above, n - above) > 0.1 * n;                            // the two plans touch: the line parts them after all
-      for (let i = 0; i < n; i++) own[todo[i]] = (mixed ? todo[i] < d.split * W : above * 2 > n) ? 1 : 2;
+      for (let i = 0; i < n; i++) own[todo[i]] = (mixed ? upper(todo[i]) : above * 2 > n) ? 1 : 2;
     }
     let n = 0;                                                                     // the soft edge goes with what it is the edge of
     for (let p = 0; p < W * H; p++) if (own[p]) todo[n++] = p;

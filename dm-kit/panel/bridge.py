@@ -500,7 +500,7 @@ from bridge_tastes import (tastes_log, tastes_players, practice_on, notes_for, t
     tastes_loop, tastes_status, TastesPart)  # noqa: E402
 from bridge_records import (nemeses_load_state, nemeses_get, nemeses_post, _card_paths, rolled_get, rolled_post,
     part_test, part_get, round_end_line, adventures_load_state, meaning_items, meaning_all_cards, meaning_pick,
-    meaning_status, meaning_post, world_get, known_get, tone_get, tone_post, world_peek, adventures_in_play,
+    meaning_status, meaning_post, world_get, reading_get, known_get, tone_get, tone_post, world_peek, adventures_in_play,
     adventures_get, adventures_post)  # noqa: E402
 from bridge_sandbox import (FACT_SKIP, FINDING_NUM, action_log_tail, next_finding_number, add_finding,
     _copy_tree_files, SANDBOX_KEEP_OUT, _tutorial_files_kept_out, sandbox_reset, tutorial_load, tutorial_lessons,
@@ -545,6 +545,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         if not any(e.get("role") == "dm" for e in self.state["history"]):
             self.mark_scene(SC.NEW_SESSION)        # a session with no opening yet (a resumed one has had it)
         self.delivered = 0        # turn_text parts already shown this turn (the early beat)
+        self.tooled = 0           # turn_text parts a tool call followed (working_notes.py)
         self.early_sent = False
         threading.Thread(target=self._worker, daemon=True).start()
 
@@ -676,6 +677,8 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "turn_world": list,
         "turn_scenes": int,
         "turn_meaning": int,                # cards a "Maybe meant" line pointed to this turn (meaning.py, Build 3)
+        # campaign memory (reading.py): the table's state as the last first prompt carried it, for GET /reading
+        "reading_status": lambda: "",
     }
 
     def __getattr__(self, name):

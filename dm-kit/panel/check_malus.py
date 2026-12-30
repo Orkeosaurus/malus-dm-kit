@@ -1160,6 +1160,35 @@ def check_cards(c, st, kit=None):
     return result("cards", name, "ok", detail)
 
 
+def check_reading(c, st, get=get_json, kit=None):
+    """The start-of-session reading (campaign memory, map #3 ticket #8; brief project-files/briefs/campaign-memory.md):
+    what the DM reads in full before a session, counted against 60,000 characters with a share a part (reading.py).
+    The bridge's count has the active list and the table's state in it; with the bridge down the files alone are
+    counted. Green under every share, yellow naming the part that is over. Never red and never a reason to wait:
+    nothing is lost while a part is over, the DM only reads more than it should."""
+    import reading as RG
+    name = "Start-of-session reading"
+    r, how = None, ""
+    if st.get("health") is not None:
+        try:
+            r = get(c["bridge_url"] + "/reading?mode=campaign")
+        except Exception:
+            r = None
+    if not (isinstance(r, dict) and r.get("ok") and isinstance(r.get("parts"), list)):
+        r = RG.measure_files(kit or DM_DIR)
+        how = " (the files alone: the active list and the table's state are counted when the DM runs)"
+    elif not r.get("status_seen"):
+        how = " (the table's state is counted once a session has started)"
+    detail = f"{r['total']:,} of {r['limit']:,} characters"
+    if r["state"] == "ok":
+        return result("reading", name, "ok", f"{detail}, every part within its share{how}.")
+    over = [p for p in r["parts"] if p.get("over")]
+    what = "; ".join(f"{p['name']} is {p['chars']:,} of {p['share']:,}" for p in over) or "the whole is over the limit"
+    return result("reading", name, "warn", f"{detail}{how}. Over its share: {what}.",
+                  "Nothing to do before play, and nothing is lost: the DM reads more than it should at the start. "
+                  "Tell Claude which part is over.")
+
+
 def check_meaning(c, st, cache=None, config=None, installed=None):
     """Matching by meaning (world cards #114 Build 3, meaning.py): the switch in world-config.json, and what the bridge
     last wrote to panel\\cache\\meaning-status.json (the model's state, the threshold the test file gave, how it scored,
@@ -1234,7 +1263,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "restart", "bridge", "claude", "plan", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "rulezero", "vote", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "meaning", "tone", "tastes", "practice", "players", "versions"]
+         "local", "hand", "gate", "rulezero", "vote", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "reading", "meaning", "tone", "tastes", "practice", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -1245,7 +1274,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
         "gate": check_gate, "rulezero": check_rule_zero, "vote": check_vote, "fight": check_fight, "rolls": check_rolls, "blows": check_blows, "gather": check_gather, "do": check_do,
         "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "ranges": check_ranges, "encounters": check_encounters,
-        "adventures": check_adventures, "lookups": check_lookups, "cards": check_cards, "meaning": check_meaning, "tone": check_tone, "tastes": check_tastes,
+        "adventures": check_adventures, "lookups": check_lookups, "cards": check_cards, "reading": check_reading, "meaning": check_meaning, "tone": check_tone, "tastes": check_tastes,
         "practice": check_practice,
         "players": check_players, "versions": lambda c, st: check_versions(c, st, last),
     }

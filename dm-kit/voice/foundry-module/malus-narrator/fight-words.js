@@ -232,7 +232,10 @@ function caughtText(v) {
   if (v.struck && v.defended) return `It went off at ${v.name}'s feet, but their defence beat the throw: they are spared.`;
   if (v.struck && v.had) return `${v.name}, struck too, already has the Ablaze from this throw's Blast: no second.`;
   if (v.struck) return fire ? `${v.name}, the one it struck, ${v.ablazeOnly ? "" : "also "}gets ${fire}.` : "";
-  const head = `${v.name}${v.pc ? " (a PC)" : ""}, ${fmtYd(v.yards)} yards off:`;
+  // on an airship's deck (#148 Build 2): a Dodge at the Blast's size comes first
+  if (v.dodge === "spared") return `${v.name}, on the deck, got clear of the Blast (${v.how} Dodge Test passed): no harm.`;
+  if (v.dodge === "owed") return `${v.name} (a PC), on the deck, owes ${v.how} Dodge Test to get clear of the Blast: failed, its ${v.amount} damage lands by code. Tell nothing of it until that roll.`;
+  const head = `${v.name}${v.pc ? " (a PC)" : ""}, ${fmtYd(v.yards)} yards off${v.dodge === "failed" ? `, on the deck (${v.how} Dodge Test failed)` : ""}:`;
   if (v.error) return `${head} code could not apply its ${v.amount} damage (${v.error}): name it with a "> Damage:" line.${fire ? ` ${v.ablazeFailed ? fire : `${fire} given`}.` : ""}`;
   const out = [], to = v.loc === "roll" ? "a hit location the system rolled" : `the ${v.loc}`;
   if (v.amount) out.push(v.ward ? `${head} ${v.amount} damage to ${to}, but a Ward saved it${fire ? `; ${fire}` : ""}.`
@@ -256,7 +259,7 @@ export function blastText(b) {
     if (b.error) out.push(`Code could not finish it (${b.error}): what is left is yours, ${byHand(b)}.`);
     return out.filter(Boolean).join(" ");
   }
-  const head = `Blast ${b.rating} (Core p. 297): everyone within ${b.rating} yards of ${b.where} is caught, with no test to avoid it`;
+  const head = `Blast ${b.rating} (Core p. 297): everyone within ${b.rating} yards of ${b.where} is caught, ${(b.hit ?? []).some((v) => v.dodge) ? "with no test to avoid it but an airship's deck's Dodge" : "with no test to avoid it"}`;
   const rule = b.scattered ? "the weapon's Damage, no SL, after a scatter" : `the weapon's Damage + ${b.sl} SL`;
   if (b.error) {
     const done = (b.hit ?? []).map(caughtText).filter(Boolean).join(" ");

@@ -463,7 +463,7 @@ class Bridge(BridgeCase):
         start = new.prompts[0]
         for want in ("NOT a new session", "Do NOT give a recap", "## Who is here\nOtto Brenner wants the debt paid.",
                      "I ask Otto about the debt.", "Festag, or the dogs.", "PRIVATE from Sable (Miri) to the DM",
-                     "you to Miri, privately: A knife in his boot.", "[NPC cards on file", "Otto Brenner",
+                     "you to Miri, privately: A knife in his boot.", "[Active cards, from the DM Helper", "Otto Brenner",
                      "sandbox/SANDBOX.md"):
             self.assertIn(want, start)
         # the panel history carries on, with one GM-only line and nothing a player could see
