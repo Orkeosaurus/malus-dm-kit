@@ -100,22 +100,26 @@ Code's transcripts of the DM's folder (`%USERPROFILE%\.claude\projects\J--warham
   into the conversation and how many later requests re-read it.
 - One figure: the share of the DM's tokens that look-ups cost, and what the same nights would have cost with
   one call and about 250 tokens a look-up.
-- The words the DM searched for, most used first. They seed the test questions below.
+- The words the DM searched for, most used first (to a file, not the screen: below). They seed the test questions.
 
-It prints numbers and search words only, never a page's text. The result goes in this brief under "As counted"
+It prints numbers only, never a page's text. The result goes in this brief under "As counted"
 and in project memory. Say with it that no campaign night exists yet: every turn counted is a sandbox, practice
 or test turn, and a campaign with towns and cults to look up may differ.
 
 My guess before the count (told to Dustin 2026-12-28): 2 to 6% of the DM's usage.
 
 **The script (written 2026-12-30, build thread): `node dm-kit/build-test/dm-clerk/count-lookups.mjs`**, from the clone's
-top folder. It needs no Foundry, starts no model and changes nothing in the game. Three points it settles:
+top folder. It needs no Foundry, starts no model and changes nothing in the game. How it reads the points above:
 
 - The figure is the requests that did nothing but look things up, plus what each look-up left in the conversation times
   the later requests that re-read it. It is given in tokens and at list prices. An adventure's text, the GM screen's
   quick reference and the digests are no look-up a clerk would take over (decisions 2 and 5), so they are left out of
   it; a second figure has them in, as the most it could be. When tokens and prices fall on different sides of 2%,
   Dustin is told as if it were under.
+- With the clerk, a chain of look-ups in one turn is one question: one call and 250 tokens a chain.
+- The novels are one row, never named (decision 7: a lore look-up reaches Dustin as a count only).
+- Build tests that asked a DM without the bridge (the guide quizzes, the GM screen test) left transcripts in the same
+  folder. They asked rules questions on purpose, so they are counted apart. The usage log tells which they are.
 - The words searched for go to `panel\logs\lookup-words.json` on the PC, never to the screen: one can name a person or
   place of a story kept from Dustin. The build thread reads that file for the test questions.
 - Claude Code deletes a transcript 30 days after its last use (its `cleanupPeriodDays`, default 30, checked in its

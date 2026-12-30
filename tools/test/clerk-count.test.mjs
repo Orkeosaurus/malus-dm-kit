@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { ANSWER, count, opened, pricesFrom, reader, share, sortCall, sortPath } from "../../dm-kit/build-test/dm-clerk/count-lib.mjs";
+import { ANSWER, count, opened, reader, reportsOwn, share, sortCall, sortPath, trueOutput } from "../../dm-kit/build-test/dm-clerk/count-lib.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const KIT = "J:\\warhammer fantasy roleplay\\Malus DM";
@@ -45,7 +45,7 @@ test("sortPath: each folder of the DM's kit, on the PC's paths and on short ones
     "npcs/someone.md": "records", "campaign-log.md": "records", [KIT]: "whole", "": "whole", "**/*.md": "whole",
     "J:\\Malus\\repos\\malus-dm-kit\\dm-kit\\books\\wfrp_gmscreen.txt": "book",
     "J:\\warhammer fantasy roleplay\\1 - Already in my Foundry\\Core\\rulebook.pdf": "book",
-    "C:\\Users\\someone\\notes.md": "other",
+    "C:\\Users\\someone\\notes.md": "other", "wfrp_*.txt": "book", "wfrp_gmscreen_panels.txt": "screen",
   };
   for (const [p, kind] of Object.entries(kinds)) assert.equal(sortPath(p).kind, kind, p);
   assert.equal(sortPath(CORE).book, "wfrp_4theditionrulebook");
@@ -56,6 +56,9 @@ test("sortPath: each folder of the DM's kit, on the PC's paths and on short ones
 test("sortCall: a search of the whole folder is judged by what it found; other tools are no look-up", () => {
   const all = { name: "Grep", input: { pattern: "prone" } };
   assert.equal(sortCall(all, `npcs\\a.md:3:prone\n${KIT}\\books\\wfrp_gmscreen.txt:12:Prone`).kind, "book");
+  for (const at of ["", `${KIT}\\`]) {        // a line of context has a dash where a hit has a colon: the page's words stay out
+    assert.deepEqual(sortCall(all, `${at}books\\wfrp_gmscreen.txt-11-Page words, all of them`), { kind: "book", book: "wfrp_gmscreen", words: "prone" });
+  }
   assert.equal(sortCall(all, "npcs\\a.md:3:prone").kind, "records");
   assert.equal(sortCall(all, "npcs\\a.md:3:see books/x for it, a long way in").kind, "records");
   assert.equal(sortCall({ name: "Glob", input: { path: KIT, pattern: "books/*.txt" } }).kind, "book");
@@ -126,10 +129,39 @@ test("one request's lines (one a content block) and a sidechain are not counted 
   assert.deepEqual([all.requests, all.calls, chains.length], [2, 2, 1]);
 });
 
-test("the prices are the usage report's own", () => {
-  const p = pricesFrom(fs.readFileSync(path.join(ROOT, "dm-kit/panel/usage_report.py"), "utf8"));
-  assert.deepEqual(Object.keys(p).sort(), ["haiku", "opus", "sonnet"]);
-  assert.ok(p.sonnet.cache_read > 0 && p.sonnet.cache_write_1h > p.sonnet.cache_write_5m);
+test("the prices and the turn kinds are the usage report's own; a model with no price costs tokens and no dollars", () => {
+  const { prices, turnKinds } = reportsOwn(fs.readFileSync(path.join(ROOT, "dm-kit/panel/usage_report.py"), "utf8"));
+  assert.ok(prices.sonnet.cache_read > 0 && prices.sonnet.cache_write_1h > prices.sonnet.cache_write_5m && prices.haiku.input > 0);
+  assert.ok(turnKinds.includes("player") && turnKinds.includes("startup"));
+  const c = talk().say("A?").ask("r1", 1000).read();
+  c[0].model = "some-new-model";
+  const { all } = count([c], { prices });
+  assert.deepEqual([all.tokens, all.dollars], [1100, 0]);
+});
+
+test("re-reading after a long pause is priced as written again, not as read", () => {
+  const cost = (cached) => {
+    const c = talk().say("A?").ask("r1", 1000, [grep("a", "prone")]).got("a", 700).ask("r2", 1300).say("B?", 7200).ask("r3", 1500).read();
+    if (!cached) Object.assign(c[2].usage, { cache_read: 0, cache_write: 1500, cache_write_1h: 1500 });
+    return count([c], { prices: P }).all.carriedDollars;
+  };
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-12, `${a} is not ${b}`);
+  near(cost(true), (300 * 2 * 0.1) / 1e6);
+  near(cost(false), (300 * 0.1 + 300 * 4) / 1e6);
+});
+
+test("an output the transcript cut short is put right from the usage log, on the turn's last request", () => {
+  const c = talk().say("A?").ask("r1", 1000, [grep("a", "prone")]).got("a", 700).ask("r2", 1300).read();
+  trueOutput([c], [{ ids: ["r1", "r2"], output: 1700 }, { ids: ["r2", "unknown"], output: 9999 }]);
+  assert.equal(count([c], { prices: P }).all.tokens, 1000 + 1300 + 1700);
+});
+
+test("the clerk is asked in a conversation without the earlier pages, with its own earlier answers", () => {
+  const c = talk().say("A?").ask("r1", 1000, [grep("a", "prone")]).got("a", 7000).ask("r2", 3100)
+    .say("B?").ask("r3", 3300, [grep("b", "stunned")]).got("b", 700).ask("r4", 3600);
+  const { all } = count([c.read()], { prices: P });
+  const first = 1000 + 120 + 2 * ANSWER;                                 // r2 and r4 read its answer again
+  assert.equal(all.clerk, first + (3300 - 2100 + ANSWER) + 120 + ANSWER);
 });
 
 test("the script: the report by kind of night, the lost turns, and no search word on the screen", () => {
@@ -144,6 +176,7 @@ test("the script: the report by kind of night, the lost turns, and no search wor
     const b = talk("2026-12-11T20:00:00Z").say("B?").ask("p1", 50000).say("C?", 60).ask("p2", 50100);
     fs.writeFileSync(path.join(dir, "s1.jsonl"), a.lines.join("\n"));
     fs.writeFileSync(path.join(dir, "s2.jsonl"), b.lines.join("\n"));
+    fs.writeFileSync(path.join(dir, "quiz.jsonl"), talk("2026-12-12T20:00:00Z").say("A quiz").ask("z1", 9000, [grep("z", "fear")]).got("z", 700).ask("z2", 9300).lines.join("\n"));
     const at = Date.parse("2026-12-11T20:00:00Z") / 1000;
     fs.writeFileSync(path.join(logs, "usage.jsonl"), [
       { t: 1795000000, mode: "tutorial", kind: "player", session: "old", ids: ["gone1"], tools: { Grep: 3, Read: 1 } },
@@ -158,6 +191,7 @@ test("the script: the report by kind of night, the lost turns, and no search wor
     assert.match(r.stdout, /\| sandbox and PC tests \| 1 \|/);
     assert.match(r.stdout, /\| practice night \| 2 \|/);
     assert.match(r.stdout, /Not counted: 1 DM turns .*3 Grep/);
+    assert.match(r.stdout, /Left out: 1 DM turns with no line in the usage log.*1 book look-ups/);
     assert.match(r.stdout, /Verdict: 2% or more/);
     assert.doesNotMatch(r.stdout, /SecretPlace/);
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(logs, "lookup-words.json"), "utf8")), { book: [["SecretPlace", 1]] });
