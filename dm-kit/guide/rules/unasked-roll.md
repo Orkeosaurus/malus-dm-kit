@@ -19,4 +19,7 @@ When: a roll result comes with no test of yours open, or set at another difficul
 - **In a fight, a PC's attack from the sheet** on their own turn at no target is kept by code when
   one foe could be meant (the one their player targets, else the only foe Engaged with the PC): the
   same die becomes the attack on that foe, and its result comes as a fight line like any other.
-  Otherwise the roll comes here with "Could be meant:" naming the foes, and nothing was resolved.
+  Otherwise the roll comes here with "Could be meant:" naming the foes, and nothing was resolved yet:
+  the roll waits. Ask which foe they mean and have the player target it (hover, press T): that same
+  roll becomes the attack on it. Never ask for a second roll or a Reroll of it, and write no
+  `> Test for` line: that would start a new attack.

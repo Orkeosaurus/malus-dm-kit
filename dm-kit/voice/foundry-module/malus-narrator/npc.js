@@ -32,7 +32,7 @@ import { FLAG as MOVE_FLAG, bonusOf as moveBonus } from "./move-limit-engine.js"
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
 
-export const BUILD = "npc-state 2026-12-26 a, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
+export const BUILD = "npc-state 2026-12-30, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
@@ -725,18 +725,33 @@ export function pcMoved(td, yards, fromBox, { now, combat } = {}) {
     out.push(`${who} has moved ${Math.round(t.moved)} yd this Turn. Walk ${a.walk}, Run ${a.run} yd (Core p. 165): settle it in words.`);
   }
   if (combat && fromBox) {
-    const rec = engagedRecord(combat);
+    const rec = engagedRecord(combat), left = [];
     for (const o of [...(td.parent?.tokens ?? [])]) {
       if (o.id === td.id || isGone(o) || isDown(o) || !foes(td, o) || t.told.has(`left:${o.id}`)) continue;
       const wasNear = R.inReach(fromBox, box(o), scaleOf(td.parent));
       if (!wasNear || inReach(td, o)) continue;
       if (!R.engagedWith(rec, td.id, num(combat.round), [o.id]).length) continue;
       t.told.add(`left:${o.id}`);
-      const mine = num(td.actor?.system?.status?.advantage?.value), theirs = num(o.actor?.system?.status?.advantage?.value);
-      out.push(`${who} moved out of ${o.name}'s reach while Engaged with it (Advantage: ${pcName(td)} ${mine}, ${o.name} ${theirs}): a Disengage, a Flee and ${o.name}'s free attack, or "put it back, please" (Core p. 165).`);
+      left.push(o);
     }
+    if (left.length) out.push(...leftWords(td, who, left));
   }
   return out;
+}
+// What leaving costs, by the numbers (npc-rules.js leaveCheck), and the line to write for it: asked in general the DM let a
+// PC go for nothing (#173). Code takes nothing itself: the player may have spent their Action on it.
+function leftWords(td, who, left) {
+  const f = actorFacts(td.actor), pc = pcName(td);
+  const foes = left.map((o) => ({ id: o.id, name: o.name, advantage: num(o.actor?.system?.status?.advantage?.value), size: o.actor?.system?.details?.size?.value }));
+  const lv = R.leaveCheck({ mover: { ...f, name: td.name }, foes, how: { disengage: true } });
+  if (lv.ok && lv.kind !== "disengage") return [];           // larger than all of them, or a Swarm: no Disengage is owed
+  const them = foes.map((x) => x.name).join(" and "), one = foes.length === 1;
+  const head = `${who} moved out of ${them}'s reach while Engaged with ${one ? "it" : "them"} (Advantage: ${pc} ${num(f.advantage)}, ${foes.map((x) => `${x.name} ${x.advantage}`).join(", ")}).`;
+  if (lv.ok) {
+    return [`${head} That is a Disengage and costs their Advantage (Core p. 165): write "> Do: advantage ${td.name}, ${lv.setAdvantage}", unless their Action went on an Opposed Dodge or Melee Test for it.`];
+  }
+  return [`${head} With no more Advantage than ${one ? "it has" : "each of them"}, leaving takes their Action (an Opposed Dodge or Melee Test), or is a Flee, and ${one ? "it" : "each"} attacks first ` +
+    `(${foes.map((x) => `"> Attack: ${x.name} on ${td.name}, free"`).join(", ")}). Ask ${playerName(td) || pc} which, or have the token put back (Core p. 165).`];
 }
 function playerName(td) { try { const u = playersOf(td.actor).find((x) => x.active) ?? playersOf(td.actor)[0]; return u?.name ?? ""; } catch { return ""; } }
 

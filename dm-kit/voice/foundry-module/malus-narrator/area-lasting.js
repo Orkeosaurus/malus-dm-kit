@@ -13,6 +13,7 @@ import * as E from "./area-engine.js";
 import * as R from "./area-rules.js";
 import { outline } from "./map-point.js";
 import { effectText } from "./magic-engine.js";
+import { noteActed, noteOwn } from "./fight.js";
 import * as O from "./area-ops.js";
 import { counterOf } from "./rounds-engine.js";
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
@@ -399,7 +400,7 @@ async function shift(region, rec, to) {
   const actor = byId(scene, rec.from.id)?.actor;
   if (!actor) return { text: `${rec.caster} is not on this map` };
   const r = await globalThis.MalusTests?.giveTest?.(actor, { skill: s.skill, difficulty: s.difficulty, why: `to move ${rec.spell} (their Action)`, asker: O.ASKER, turn: true, data: { kind: "shift", areaId: region.id, sceneId: scene.id, to } });
-  if (["owed", "rolled"].includes(r?.state)) await spend();
+  if (["owed", "rolled"].includes(r?.state)) { await spend(); (O.isPCActor(actor) ? noteOwn : noteActed)(scene, rec.from.id); }   // their Action this Round
   if (r?.state === "owed") return { ok: true, owed: true, text: `their ${O.testLabel(s)} is owed: it moves when they pass it` };
   if (r?.state !== "rolled") return { text: `the ${O.testLabel(s)} could not be rolled (${r?.why ?? r?.state ?? "the test engine is not loaded"})` };
   return { ok: true, text: `${O.testLabel(s)}: ${O.rolledWords(r.result)}. ${r.result.ok ? await moveTo(region, rec, to) : `It stays where it is.`} It took their Action.` };

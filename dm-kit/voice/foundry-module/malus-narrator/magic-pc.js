@@ -24,7 +24,7 @@
 // magic.js loads it (initPCMagic) and hands it its own helpers. PC step: dm-kit/build-test/magic/test-pc-casting.mjs, test-pc-praying.mjs.
 import * as E from "./magic-engine.js";
 import * as A from "./area-engine.js";
-import { openTable, sayModifier } from "./fight.js";
+import { openTable, sayModifier, noteOwn } from "./fight.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableDue, onStart, busy } from "./table.js";   // which window acts as the table (#135)
@@ -494,6 +494,7 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
     f.outcome = ok ? "cast" : "dispelled";
   } else if (kind === "cast" && passed && !ok) f.short = { fortune: fortuneOf(actor) > 0 && !ctx.fortuneUsedAddSL };
   if (first) note({ id: msg.id, caster, spell, kind, roll: res.roll, ok });
+  if (first && !prev) noteOwn(scene, tok?.id);   // their Action this Round (#173)
   // 1. a miscast after a failed roll waits for a reroll; after a Test that passed (Fortune rerolls only a failed one) at once
   const ms = E.miscastHold({ pc: true, ok: ok || passed, rerolled: !!(ctx.fortuneUsedReroll || prev), fortune: fortuneOf(actor), tables: tabs.roll });
   if (ms && first) {

@@ -49,9 +49,13 @@ test("Flock of Doom: Blinded while they stand in it, hurt at each Round's end, o
   assert.ok(w.lambert.conds.blinded, "held while they stand in it");
   await walk(w, "tA", 70, 70);
   assert.equal(w.anna.conds.blinded, undefined);
+  let noted = 0; globalThis.MalusHand = { soon: () => { noted += 1; } };   // told each time somebody's Action is noted
+  w.combat.turns = ["tL", "tC", "tG"].map((tokenId) => ({ tokenId }));
   A.TESTS.push(failed(), passed());
   assert.match(await w.M.area({ op: "move", who: "Cult Magus", spell: "Flock of Doom", to: "Goblin" }), /^ok: Average .*Charm Animal Test.*It stays where it is/);
   assert.match(await w.M.area({ op: "move", who: "Cult Magus", spell: "Flock of Doom", to: "Goblin" }), /^refused: .*this Round already/);
+  assert.equal(noted, 1, "it was their Action");
+  delete globalThis.MalusHand;
   w.combat.round += 1;
   const out = await w.M.area({ op: "move", who: "Cult Magus", spell: "Flock of Doom", to: "Goblin" });
   assert.match(out, /^ok: .*is moved\. In it now: Goblin and Orc/);

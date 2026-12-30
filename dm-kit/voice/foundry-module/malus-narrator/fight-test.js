@@ -9,7 +9,7 @@ import { luckPass } from "./fight-luck.js";
 import { meleeOthers } from "./fight-odds.js";
 import { dropBlow } from "./fight-settle.js";
 import { noteTestLine, playOrders } from "./fight-run.js";
-import { G, engineOn, ownsCard, wounds, advOf, playersScene, FORCED_MS, RUN, recs, isDown, F, isTableGM, CHANNEL, drawnLate } from "./fight-table.js";
+import { G, engineOn, ownsCard, wounds, advOf, playersScene, FORCED_MS, RUN, recs, isDown, F, isTableGM, CHANNEL, drawnLate, actedOver } from "./fight-table.js";
 
 // ---------------------------------------------------------------- the PC step's test (dm-kit/build-test/fight-engine)
 // It runs in the hidden Claude login and asks the engine, wherever that runs (the table GM's window, or the hidden
@@ -17,7 +17,7 @@ import { G, engineOn, ownsCard, wounds, advOf, playersScene, FORCED_MS, RUN, rec
 export const TEST_RUNS = {
   quiet: (on) => { F.quiet = !!on; return F.quiet; },
   force: (list) => { F.forced = Array.isArray(list) ? [...list] : []; F.forcedUntil = Date.now() + FORCED_MS; return F.forced.length; },
-  state: () => ({ build: F.build, quiet: !!F.quiet, user: G().user.name, lines: F.lines, recs: [...recs.values()].map(({ timer, ...x }) => x) }),
+  state: () => ({ build: F.build, quiet: !!F.quiet, user: G().user.name, acted: actedOver(), lines: F.lines, recs: [...recs.values()].map(({ timer, ...x }) => x) }),
   attack: async ({ line, mode }) => { const t = await npcAttack(parseAttackLine(line), mode); return { ok: !!t?.result, messageId: t?.context?.messageId ?? t?.message?.id ?? null, reload: t?.reload ?? null }; },
   damage: async ({ line, mode, began = null }) => { await namedDamage(parseDamageLine(line), mode, { began, line }); return true; },
   note: ({ line }) => noteTestLine(line),

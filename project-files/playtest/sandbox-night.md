@@ -98,6 +98,9 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
       green to Walk, yellow to Run, red past it. Then drop your token on a goblin's square: refused.
 - [ ] **A held hit lands once** (#103). When a hit on you waits for your Fortune choice, look for
       its damage coming off exactly once.
+- [ ] **Fortune on a miss, and an attack at nobody** (#169, #170). When you miss, reroll with Fortune within 15 seconds:
+      it is fought again. Then roll an attack from your sheet with no target, and click a goblin with T after it. Look for:
+      the same roll becomes the attack on that goblin, with no second roll.
 - [ ] **Resolve on a wound** (#99). If you take a Critical Wound, look for a private note with a
       Resolve button that lasts the round.
 - [ ] **Leaping and falling.** Climb to the archer's rock and jump down. Look for: an Athletics test
@@ -211,6 +214,9 @@ night" is ticked.
 - **Journeys by air** (#148, Build 1): at any sandbox night, ask the DM for a flight in an airship with you at the
   controls. You should be asked fins or steam and how high, roll your own take-off, see the wind's dice and the coal
   burned after each watch, and in a gale be offered land, ride it out or run, never have it chosen for you.
+- **Fights in the air** (#148, Build 2): on the same flight, have something shoot at the airship, with a flaming arrow if
+  you can, and see that the line names the part struck, that a fire burns each Round, and that fighting it with a
+  canister or cloth works. A Bomb on the deck should give you a Dodge in your own window.
 
 - **Spells with an area** (#178, Build 1): after its PC test, at any sandbox night with magic. Ask for the Blast spell
   and cast it: a circle should follow your mouse with the names of those you can see inside, red past its range; one

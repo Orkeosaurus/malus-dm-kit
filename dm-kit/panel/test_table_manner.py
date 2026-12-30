@@ -103,6 +103,7 @@ class DMTests(unittest.TestCase):
 
     def run_turn(self, kind, events):
         self.dm.turn_kind, self.dm.turn_text, self.dm.delivered, self.dm.early_sent = kind, [], 0, False
+        self.dm.tooled = 0
         self.dm._reader(FakeProc(events))
         return [e for e in self.dm.state["history"] if e["role"] == "dm"]
 
