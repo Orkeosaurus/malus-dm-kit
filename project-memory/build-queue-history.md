@@ -1,0 +1,66 @@
+---
+name: build-queue-history
+description: Every finished build of the queue: when it passed, its commits on main, Dustin's placing words and its build file (moved out of build-queue.md 2026-12-28)
+metadata:
+  type: project
+---
+
+Finished builds, oldest first. The old queue file word for word (PC run numbers, who was told the PC was free) is in git: `git show 6b75c0c:project-memory/build-queue.md`. Open items are in [[build-queue]].
+
+**Done before 12-04:** #2, #24, #25, #27, #28, #30, #31-#38, #41, #42, #49-#57 (#54 sandbox only), #75, #76, #77, #83, #87, #89. #78 moonlit openings PASSED 11-27 (8fbbf82; [[sandbox-design]]).
+
+**Placed "right after #80" by Dustin 12-04:**
+- Food and water #80: PASSED 12-04. Weapon ranges #81: PASSED 12-05 ([[weapon-ranges-build]]).
+- Tutorial adventure #101: B1 7317558, B2 58beb85, PASSED 12-05; old journal binned 12-06 ([[tutorial-adventure-design]]).
+- Spend reminders #99 B1: PASSED 12-06 (8baaf36, 23cae12); B2 PASSED 12-14 (a1830ec to 838a1d8; [[spend-reminders-b2-build]]).
+- XP by the book #97: PASSED 12-06 (60cd7b2 to a9ecfe3; [[xp-by-the-book-build]]).
+- Practice players #100 B1: PASSED 12-11 (pass 8, 3f389b2; its one FAIL was a DM fight stall; his own button night still owed; [[practice-player-build]]).
+- Held-hit fix #103 (his card 12-08 "Next build", ahead of practice B2): PASSED 12-11 (1b74e88, e39c388, f2a8b5b; [[held-hit-fix-design]]).
+- Practice night slips #105 (12-11 "recc", right after #103): PASSED 12-12 (0a99773 to 49824df; [[practice-slips-build]]).
+- Token stacking #106 (12-11 "ok", after #103 and #105): PASSED 12-13 (68d05d7 to fd55e86; [[token-stacking-build]]).
+- Practice players B2, spotlight moments: PASSED 12-13 (97a9d56 to dcac1e7; [[spotlight-build]]).
+
+**The swarm, 12-13 to 12-19:**
+- Fallen to Chaos #82: B1 PASSED 12-13 (e27f334 to a606a2a); B2 the hook PASSED 12-17 (5d3eb50); closed ([[fallen-chaos-build]]).
+- Engaged #85: B1 PASSED 12-14 (292b595 to fcd471a); B2 PASSED 12-18 ET (71c5db3, b657bd7); closed ([[engaged-status-build]]).
+- Advantage tokens #86: PASSED 12-14 (fa4171c to 98e4aa0; [[advantage-tokens-build]]).
+- Routine blows #88: B1 PASSED 12-13 ET (ba3b2d5 to 5ed24f7), both switches `code`; B2 PASSED 12-15 (ec5fd8e, brief 46ae81b); closed ([[blows-build]]).
+- Tests by code #90: B1 PASSED 12-14 (08d4ae5 to 051a411; [[tests-by-code-build]]); B2 PASSED 12-15 (a138592 to 80c81fe); closed ([[tests-by-code-b2-build]]).
+- Psychology #91: PASSED 12-14 (309a0dd to 7c935c2; [[psychology-build]]).
+- Guide room #108 (12-14 "recc": right after #99 B2, ahead of magic, alone on the guide): B1 PASSED 12-14 (b3b673a, 959b0b6); B2 PASSED 12-15 (09aa405 to 4265d3d; his "Pass it, file the slips"; [[guide-room-build]]); B3 (12-19 "clean up the guide") PASSED 12-19 (85ae649, test fix a0ee0b7; [[guide-room-b3-build]]); B4 (his card "Right after world cards") PASSED 12-19 (6c7eb1bf, brief decf6fb6; guide 119,510, cap 128,000; [[guide-room-b4-build]]).
+- Rules button #109 (his card 12-14 "After guide room, before magic"): PASSED 12-15 (550a5d1 to 452c765; [[rules-button-build]]).
+- NEW ORDER 12-15 4:15 AM ET (his card "Yes, all three in order"): magic #93 B1, blows #88 B2, Rule Zero slips #110.
+- Magic #93: B1 PASSED 12-15 (e0e3c17 to bc7b829; [[magic-build]]); B2 (placed 12-04 right after B1, "100%") step 2a PASSED 12-23 (58188e2 to 9b181cb; [[magic-pc-casting-build]]), step 2b PASSED 12-23 (2f9d7bd1, 150/150); closed ([[magic-praying-build]]).
+- Rule Zero slips #110 (12-15 "file the slips"): PASSED 12-15 (9ce3af4 to bfa4794; his "Yes, run them now"); closed 12-16; leftovers PASSED 12-23 (acd4dff, 3c729b2; [[rule-zero-slips-build]], [[rule-zero-check-gaps-build]]).
+- Corruption #92: PASSED 12-15 (8d2436b, 772d447; [[corruption-build]]). Shopping #95: PASSED 12-15 (1a02029 to d33b017, brief 2ac60da; [[shopping-build]]).
+- Disease and healing #94: B1 PASSED 12-15 ET (17f3e74 to d599bb7); B2 PASSED 12-15 ET (c10d03f to 1e6b7c1); poison piece PASSED 12-16 (7c12d8a to a9acbf1); closed ([[disease-healing-build]]).
+- 12-16 "go on the next builds": rolled character #96 PASSED 12-16 (0342f40 to b9c62ba; [[npc-quirks-build]]); nemesis #98 B1 PASSED 12-16 (51750e8 to 631e719), B2 PASSED 12-16 (10474a6, f8df89f; [[nemesis-traits-build]]); looted gear #102 (12-04 "recc": at the end) PASSED 12-16 (408ecb9 to 8e21be8; [[loot-condition-build]]).
+- MAGI names #112 (12-16 "recc": the next free slot): B1 PASSED 12-16 (8de5062, test a05d9c3); B2 PASSED 12-23 (28ff36fa); closed ([[magi-build]]).
+- Mounts and skycraft #111 (12-15 "recc": three builds at the END): B1 PASSED 12-17 (c5e53b0 to b7b0ba9; [[mounts-build]]); B2 PASSED 12-19 (585503f to 47b02a8; [[mounts-b2-build]]); B3 PASSED 12-19 (1d1b22c, 96027ce, d838c39; [[mounts-b3-build]]); closed.
+- Combat move limit #115 (12-17, card "Yes, test it now"): PASSED 12-17 (7bf06c2 to 71197d1); also fixed a Stunned NPC's move cut twice ([[combat-move-limit]]).
+- World cards #114 (12-17 "recc" to all 15: at the END after mounts B3): B1 PASSED 12-19 (07c52c7 to a8ff345; [[world-cards-build]]); B2 PASSED 12-20 (83890ed, 4d359e4; [[world-cards-b2-build]]); B3 PASSED 12-20 (8c7cffa to 69d490b; threshold 0.56; [[world-cards-b3-build]]); closed.
+- Practice players #100: B3 PASSED 12-18 ET (e38a039 to c34e8db; [[practice-scenes-build]]); B4 tutorial playthrough PASSED 12-19 (532e4f2, a17b6c7, 4bf41e0; his "Pass it"); closed ([[practice-tutorial-build]]).
+- 12-18 practice slips #116 (12-19 "1"): PASSED 12-19 (503a001, a7cdeac, 5a3b2ac; [[practice-slips-dec18]]). Wound penalty #107 (12-19 "3"): PASSED 12-19 (06f91d9, a1c76c8, test d20bb84).
+- Spotlight reminder sooner (12-19 "as suggested"): PASSED 12-20 (1f9308b, test fix 9f0947f; his "Pass it"; [[spotlight-sooner-build]]).
+- Future fight test #79 (a test; his pick 12-19): RAN 12-19, three PC runs; filed #119 to #125 ([[future-fight-rules-test]]).
+
+**12-20 "1 2", "start 119 122 124 125", then "add everything" (queue order (a) to (j)):**
+- #123 Surprise PASSED 12-20 (e0652bc). #119 misfires PASSED 12-20 (83f9d81, bd8f9db; [[misfire-build]]). #122 two-weapon PASSED 12-20 (6db9221, ef659dd; [[two-weapon-build]]). #124 Surprise guide PASSED 12-20 (3aa2848 to d1e9d4c; [[surprise-guide-build]]). #125 Engaged P2 PASSED 12-20 (1819a81; [[engaged-p2-fix-build]]).
+- (a) #120 scatter PASSED 12-20 (20bde80, 74c2d36); #121 Blast, "Only Ablaze, by the book", PASSED 12-23 (c646cbe; [[scatter-blast-build]]).
+- (b) #118 skycraft slips (12-19 "Fill those") PASSED 12-23 (87b69c9, 66c4241, 55395b3; [[skycraft-slips-build]]); #129 melee hits on vehicles (12-23 "fix it next") PASSED 12-23 (4e2a00c5 to cb6e41f2; [[vehicle-blow-build]]).
+- (d) DM wording slips #126 PASSED 12-23 (8480068, 287c478; [[wording-slips-build]]).
+- Split bridge.py and fight.js #128 (12-23 "work on 1, 2, 6, 8"): PASSED 12-23 (79f96af8 to 247b30f3; [[split-bridge-fight-design]]). Fight desk start #130: PASSED 12-23 (0a6c02f4, 82f5ce54; [[fight-desk-start-build]]).
+- Rule Zero check #127 (his card 12-23 "Trial next, the rest after the split"): trial 0ead909, bridge 0d3a7ad PASSED 12-23; practice night and wrong-cut fix PASSED 12-25 (80c6800); both switches `cut` ([[rule-zero-check-build]]).
+- (g) MAGI vote #113: PASSED 12-25 (624c097 to e8e98dc; his cards "Sonnet in the seat, votes only" and "Pass it, I'll watch a vote myself"); sandbox on, campaign OFF until his word; its stand-in fix #136 closed ([[magi-vote-build]]).
+- (h) Branching timeline #45: PASSED 12-23 (bece692; [[branching-timeline-build]]).
+- (i) Driven vehicles #131: B1 PASSED 12-24 (d333667e to 1099371c; [[vehicles-b1-build]]); B2 PASSED 12-25 (1077588b to 38560bd5; [[vehicles-b2-build]]); B3 river boats PASSED 12-25 (33cbad8 to bc35767; [[vehicles-b3-build]]); closed 12-26.
+- Sailing #132 (12-23 "a whole other build", "Start the ship build"): B1 and B2 PASSED 12-24 (3cea954e to 698a3652, fight fix 1ed3ca15); map half PASSED 12-26 (ea2d2906 to a31f32e1); closed ([[sailing-build]]).
+
+**12-25 and after ("Swarm it", "work on something", "sawrm it"):**
+- #133 turn sheets PASSED 12-25 (05308be8; [[turn-sheet-engaged-build]]). #134 boxed in PASSED 12-25 ET (27d1ad4b to 9adc48dc; [[boxed-in-build]]). #135 lost presses PASSED 12-26 (1e947a5c, c11f885f; [[table-window-build]]). #137 the DM stops PASSED 12-26 (d57c150, 889dd84; [[dm-stopped-build]]).
+- #138 MAGI practice night slips PASSED 12-26 (7cc49a7, 2a96ab2; his card "Yes, now, before the practice fight"); stays open ([[die-another-day-build]]).
+- Review item 23, the PC stays awake: PASSED 12-26 (5ecd61f0; [[no-windows-stops-build]]).
+- Campaign rehearsal (review item 13): its five problems #139 to #143 PASSED in a whole evening 12-27 (947f2cda); closed ([[campaign-rehearsal-build]]).
+- Book of Grudges #144 (his pick 12-26 "book of grudges and memory test"): PASSED 12-27 ET (run 5, 56/56; 7a3f8c4 to 716e140; his card "Yes, in its turn"); closed ([[book-of-grudges-build]]).
+
+**Issues closed in bulk 12-15 (Dustin "close the finished builds"):** 32 built-and-passed issues, no comment: #2, #20, #22, #24, #25, #27, #28, #30, #31, #37, #38, #50, #53-#56, #75-#77, #81, #83, #86, #87, #89, #91, #97, #99, #101, #103, #105, #106, #108.

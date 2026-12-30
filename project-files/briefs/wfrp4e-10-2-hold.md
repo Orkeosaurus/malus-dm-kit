@@ -24,6 +24,8 @@ a misfire is marked). An update could change one of them with no error on screen
 3. **The update is one build of its own**, in this order: read the 10.2.0 and 10.2.1 release notes; go through the 18
    files (`grep -rl "10\.1\.2" dm-kit/voice/foundry-module/malus-narrator`) against the new code; back up the world and the
    10.1.2 system folder to J:; update the system; move the pin; run the whole fight and rules test set.
+   **The file-by-file reading against 10.2.1 was done ahead, 2026-12-28: `wfrp4e-10-2-port-list.md`** (31 files name
+   10.1.2 by then; two breaks sit in files that name no version, so the `grep` alone does not find them).
 4. A fault in 10.1.2 that a real night shows and 10.2 fixes is the one reason to bring the update forward; Dustin decides.
 
 ## Out of scope

@@ -20,7 +20,7 @@ Source file /mnt/project-files/roadmap/malus-roadmap.html. It does not update it
 and publish with the Artifact tool passing this URL as `url` (never make a second one). No timeline event data or
 adventure plot on it. project-files/roadmap.md is OUT OF DATE (written 2026-11-19); Dustin was told, it was left as
 is, not rewritten: ask him before rewriting it.
-Last refreshed 2026-12-03 09:45 UTC (state at 4:45 AM ET, version 5; first made 11-26, refreshed 11-27). Nothing wakes this
+Last refreshed 2026-12-28 04:34 UTC (state at 11:50 PM ET 12-27; before that 12-03). Since 12-28 the source file is a whole HTML page (doctype, title, claude:search tag): publish it with the artifacts tool `publish_files`, slug 1f180259-6179-45ac-85cd-d9f180fc0b36, base_version from `get_artifact`, file served as index.html (copy it into the working folder first). The page no longer says "The Runner's Warrant" (no campaign name). Nothing wakes this
 thread when a build lands, so the page goes stale: refresh it the same way whenever Dustin asks about the roadmap
 and the date on the page is old. Sources that worked: MEMORY.md, build-queue.md, each build note's description
 line, `gh api repos/Orkeosaurus/malus-dm-kit/issues`.

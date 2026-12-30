@@ -31,6 +31,12 @@ enabled and how the tests went: [[module-vetting-installed]].
 - Add XP Macro 1.0.5: max Foundry 13. Skip (GM Toolkit has one).
 - [WFRP4e] Pursuits 1.0.1: v14, /pursuit simple or complex. RECOMMENDED (enabled).
 - Judged earlier, skip: AI Actors, Backstory Generator, Gimme a Hook. Ninjo MCP bridge: own thread.
+- Sound packs, looked at 2026-12-27 for [[background-sounds-design]]: WFRP4e - Sounds 13.2.2 (291 .ogg; manifest
+  Foundry 13+, system 9+, no upper limit, requires wfrp4e-tools): Dustin 12-27 "Get the whfrp sounds anyway": IN,
+  pinned (`tools/wfrp-sounds/`), its files only, module off. WFRP4e - Tools 13.1.2, read in full: sends every roll's
+  sound to every window (hidden rolls too), wraps Fortune and rerolls, swaps system scripts written for 9.6.4, logs
+  every sheet change: OUT (his card 12-28: "Our code plays the pack's sounds"). PSFX 0.20.0 (verified 14): not needed now. Michael Ghelfi 1.4
+  (old), Soundfx Library 1.0.3 (verified 11), gAudioBundle 3.8 (733 MB), Ambience Forge 0.4.1 (no sounds): skip.
 
 Dev and modding tools (linter, types, Quench, fvtt CLI), vetted 2026-12-17: [[dev-tools-vetting]].
 
