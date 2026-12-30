@@ -21,7 +21,7 @@
 import { PARTS, partAt, partOf, FORCED_ENC, REPAIR_MINUTES, S as AIR } from "./air-engine.js";
 export { partAt, partOf };
 
-export const BUILD = "air fights #148 B2 2026-12-28 a";
+export const BUILD = "air fights #148 B2 2026-12-30 b";
 const num = (x) => Number(x?.value ?? x) || 0;
 const s = (n, one, many = `${one}s`) => `${n} ${Number(n) === 1 ? one : many}`;
 const cap = (w) => `${String(w)[0].toUpperCase()}${String(w).slice(1)}`;

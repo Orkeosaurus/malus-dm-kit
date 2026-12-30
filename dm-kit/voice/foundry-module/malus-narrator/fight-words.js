@@ -259,7 +259,7 @@ export function blastText(b) {
     if (b.error) out.push(`Code could not finish it (${b.error}): what is left is yours, ${byHand(b)}.`);
     return out.filter(Boolean).join(" ");
   }
-  const head = `Blast ${b.rating} (Core p. 297): everyone within ${b.rating} yards of ${b.where} is caught, with no test to avoid it`;
+  const head = `Blast ${b.rating} (Core p. 297): everyone within ${b.rating} yards of ${b.where} is caught, ${(b.hit ?? []).some((v) => v.dodge) ? "with no test to avoid it but an airship's deck's Dodge" : "with no test to avoid it"}`;
   const rule = b.scattered ? "the weapon's Damage, no SL, after a scatter" : `the weapon's Damage + ${b.sl} SL`;
   if (b.error) {
     const done = (b.hit ?? []).map(caughtText).filter(Boolean).join(" ");
