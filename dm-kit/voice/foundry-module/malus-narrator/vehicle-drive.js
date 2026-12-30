@@ -16,7 +16,7 @@ import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
 import * as Boats from "./boat-engine.js";
 import { workOn as airWork } from "./air-fight-engine.js";   // aboard a burning airship: the canister, the cloth, the rigging, evasive (#148 Build 2)
 
-export const BUILD = "vehicles #131 B3 2026-12-26 l";
+export const BUILD = "vehicles #131 B3 2026-12-30 n";
 export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, and in a fight loose, walks, rammed, tried: vehicle-wreck.js}; an owned one's ACTOR: stateOf() below
 export const TEAM = "malusTeam";     // a hitched animal's or a bearer's TOKEN: {vehicle: its token's id, slot, own: {width, height}, hand}
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);

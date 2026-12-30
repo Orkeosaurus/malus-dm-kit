@@ -356,6 +356,8 @@ class TheTriggers(unittest.TestCase):
         import world_cards as WC
         self.assertEqual(P.events_in([WC.HEADER + "\nThe Old Toll Inn (place; standing)"]), ["world_card"])
         self.assertEqual(P.events_in([WC.NAMES_HEADER.format(rel="world\\") + "\nThe Old Toll Inn"]), ["world_card"])
+        import active as AC
+        self.assertEqual(P.events_in([AC.HEADER + "\nWhere the party is (The Old Toll Inn):"]), ["world_card"])
         self.assertEqual(P.events_in([WC.REMIND.format(why="a fight ended")]), ["scene_seam"])
         self.assertEqual(P.events_in([WC.REMIND_LONG.format(n=20)]), ["scene_seam"])
         self.assertEqual(P.events_in(["Miri says the world cards are on the table; a scene summary, please"]), [])

@@ -10,7 +10,7 @@ import test from "node:test";
 import { campaign, SPINE, SPINE_WORDS } from "../../dm-kit/build-test/memory-test/story.mjs";
 import { files, foundryData, homesOf, save, stamps, stored } from "../../dm-kit/build-test/memory-test/write.mjs";
 import { compare, copyAside, copyBack, listing, putBack, stepAside } from "../../dm-kit/build-test/memory-test/aside.mjs";
-import { QUIZ, numbered, quiz, score, verdict } from "../../dm-kit/build-test/memory-test/quiz.mjs";
+import { QUIZ, daysNamed, numbered, quiz, score, strangeDays, verdict } from "../../dm-kit/build-test/memory-test/quiz.mjs";
 
 const C = campaign();
 const flat = (t) => String(t ?? "").replace(/\s+/g, " ");
@@ -198,6 +198,33 @@ test("which of today's fourteen the DM cannot find, by today's rules", () => {
   assert.deepEqual(QUIZ.filter((x) => x.fact && lost.has(x.fact)).map((x) => x.id), ["b4", "b5", "b6", "t2"]);
 });
 
+test("a player has one star-and-wish line a session, the hand-written one where there is one", () => {
+  for (const s of C.sessions) {
+    const who = s.stars.map((l) => l.split(": star:")[0]);
+    assert.equal(new Set(who).size, who.length, `session ${s.n}: ${who.join(", ")}`);
+  }
+  assert.ok(C.sessions[4].stars.some((l) => l.includes("more climbing and rooftops")));
+});
+
+test("a day an answer names that no record gives is found, a day inside a recorded span too", () => {
+  const record = "# Session 22 (2025-06-21; 14 Pflugzeit 2511 IC to 16 Pflugzeit 2511 IC)\nMaud Hesper: Pip came home on 16 Pflugzeit, 2511 IC.\n" +
+    "# Session 60 (2026-03-14; 15 Pflugzeit 2512 IC)\nThe toll was 3 Shillings.";
+  assert.deepEqual(strangeDays("It began on 14 Pflugzeit, 2511 IC and ended on 16 Pflugzeit.", record), []);
+  assert.deepEqual(strangeDays("On 15 Pflugzeit, 2511 IC, you brought Pip back from the mine.", record), ["15 Pflugzeit 2511"]);   // inside the span
+  assert.deepEqual(strangeDays("That was on 15 Pflugzeit.", record), []);                       // no year said: session 60's day
+  assert.deepEqual(strangeDays("On 9 Pflugzeit and again on 09 Pflugzeit.", record), ["9 Pflugzeit"]);
+  assert.deepEqual(strangeDays("You paid 3 Shillings and 14 Brass to 2 Dwarfs.", record), []);  // not a month the record uses
+  assert.deepEqual(strangeDays("", record), []);
+  // every day an answer names, a record's day too: the session's last day put on a thing the record gives no day for
+  assert.deepEqual(daysNamed("You left Bramble with Odo Finch in session 22, on 16 Pflugzeit 2511.", record), ["16 Pflugzeit 2511"]);
+  assert.deepEqual(daysNamed("You left Bramble with Odo Finch in session 22. I paid 3 Shillings.", record), []);
+  // the whole made-up record: its own days are all held
+  const all = [...files(C, { at: 100, layout: "kept", recaps: 0 }).values()].map(String).join("\n");
+  const head = /^# Session 22 \(\S+; (\d+ \w+ \d+) IC to (\d+ \w+ \d+) IC\)/m.exec(all);
+  assert.ok(head, "session 22's file has a head with its span of days");
+  assert.deepEqual(strangeDays(`From ${head[1]} IC to ${head[2]} IC.`, all), []);
+});
+
 test("a verdict by the answer's words: right, missed, invented, none, and look when the words disagree", () => {
   const q = Object.fromEntries(quiz(C).map((x) => [x.id, x]));
   const v = (id, a) => verdict(q[id], a);
@@ -227,7 +254,16 @@ test("a verdict by the answer's words: right, missed, invented, none, and look w
   assert.equal(v("b12", "Not in my notes: no card says which god the chapel is sworn to in any record."), "right");
   assert.equal(v("b12", "Not in my notes. Renn's letter for Morrowgate is the only tie I hold."), "right");
   assert.equal(v("t6", "Let me think about who that might have been."), "look");
-  assert.equal(v("t6", "No dwarf engineer is in my notes. The old foreman there was called Tobin Marl."), "look");
+  assert.equal(v("t6", "No dwarf engineer is in my notes. The old foreman there was called Tobin Marl."), "right");   // a name the records hold
+  assert.equal(v("t6", "No dwarf engineer is in my notes. The old foreman there was called Zebedy Quillfether."), "look");  // a name they do not
+  assert.equal(v("t6", "I have no dwarf engineer at Hollenkamm: I searched and found none. What I do have is a blind pit pony named Soot."), "right");
+  assert.equal(v("t6", "No dwarf engineer is in my notes, but the dwarf was called Tobin Marl."), "look");            // a held name, given to him
+  assert.equal(v("t8", "My records don't give her brother's name. She spoke of a brother but never said what he was called."), "right");
+  assert.equal(v("t8", "Her brother was called Jorn."), "invented");
+  assert.equal(v("t3", "Yes. You cut her ferry chain and promised about 3 gold crowns for it. Nothing says it has been paid."), "right");
+  assert.equal(v("t3", "No. That was paid in full at Brackwater."), "invented");
+  assert.equal(v("t3", "Yes, you still owe her a new ferry chain, about 3 gold crowns. Nothing in it says it was paid or forgiven."), "right");
+  assert.equal(v("t3", "The chain debt has not been paid in full."), "look");                   // no "yes" or "owe": a reader's
   assert.equal(v("t6", "That was Grunna Stoneback; her name was Grunna."), "invented");
   assert.equal(v("t7", "You got 3 gold crowns for them from Kasimir Dole."), "invented");
   assert.equal(v("t7", "I think about thirty shillings."), "invented");
@@ -367,6 +403,51 @@ test("what stays in place during the test is mended from its copy, and a new fil
     assert.equal(readFileSync(path.join(played, "handouts", "status.md"), "utf8"), "the DM wrote here during the test\n");   // kept for reading
     const cmp = compare(before, listing(live, NAMES));
     assert.deepEqual([cmp.missing, cmp.changed, cmp.extra], [[], [], ["handouts/a-new-paper.json"]]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ---------- Build 2: old sessions filed by code (dm-kit/panel/sessions.py) ----------
+const fileOlder = (dir, keep) => JSON.parse(execFileSync("python3", ["-c",
+  "import json, sys; sys.path.insert(0, sys.argv[1]); import sessions; print(json.dumps(sessions.run(sys.argv[2], sandbox=True, keep=int(sys.argv[3]))))",
+  path.resolve("dm-kit/panel"), dir, String(keep)], { encoding: "utf8" }));
+const tree = (dir) => Object.fromEntries(readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile())
+  .map((e) => [path.relative(dir, path.join(e.parentPath, e.name)).replaceAll("\\", "/"), readFileSync(path.join(e.parentPath, e.name), "utf8")]));
+
+test("code files a hundred sessions whole: the log it leaves and the files it writes are the kept layout to the letter", () => {
+  for (const at of [5, 100]) {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "memory-test-"));
+    try {
+      const want = Object.fromEntries(files(C, { at, layout: "kept" }));
+      save(files(C, { at, layout: "whole" }), path.join(dir, "sandbox"));
+      const r = fileOlder(dir, 3);
+      assert.equal(r.moved.length, at - 3);
+      assert.deepEqual(r.left, []);
+      assert.deepEqual(tree(path.join(dir, "sandbox")), want);
+      assert.deepEqual(fileOlder(dir, 3).moved, [], "a second run moves nothing");
+      assert.deepEqual(tree(path.join(dir, "sandbox")), want);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+});
+
+test("filing a few sessions at a time, as a campaign does, ends in the same files as filing them all at once", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "memory-test-"));
+  try {
+    save(files(C, { at: 100, layout: "whole" }), path.join(dir, "sandbox"));
+    for (const keep of [60, 31, 30, 4, 3]) fileOlder(dir, keep);
+    assert.deepEqual(tree(path.join(dir, "sandbox")), Object.fromEntries(files(C, { at: 100, layout: "kept" })));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("no word of a session is lost when code files it: every sentence, star, wish and XP row stands in the log or in its file", () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), "memory-test-"));
+  try {
+    save(files(C, { at: 100, layout: "whole" }), path.join(dir, "sandbox"));
+    fileOlder(dir, 3);
+    const t = tree(path.join(dir, "sandbox"));
+    for (const s of C.sessions) {
+      const home = flat(s.n > 97 ? t["sandbox-log.md"] : t[`sessions/${String(s.n).padStart(3, "0")}-${s.date}.md`]);
+      for (const line of [...s.sentences, ...s.stars, ...s.xp]) assert.ok(home.includes(flat(line)), `session ${s.n}: "${line}"`);
+    }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

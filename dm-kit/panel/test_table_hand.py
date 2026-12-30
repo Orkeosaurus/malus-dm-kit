@@ -474,6 +474,23 @@ class QuietCheck(Case):
             self.assertIn(f"{fight['turn']}'s turn", text)
         self.assertEqual(self.hand.prompts, [], "nobody is asked whether it is quiet")
 
+    def test_a_table_that_asked_to_stop_is_not_told_to_play_on(self):
+        rc = dict(bridge.RF.DEFAULTS, on=False)
+        self.addCleanup(bridge.HAND_STATE.pop, "campaign", None)
+        for asked, stopped in ((6, True), (5 * 60, False)):                 # five hours ago: another evening
+            d = self.dm()
+            d.state["history"].append({"role": "dm", "text": "Good night, all. What did you like best?", "t": time.time()})
+            self.lull(d, 11)
+            d.stop_stands = time.time() - asked * 60
+            bridge.HAND_STATE["campaign"] = {"t": time.time(), "users": [], "tokens": [],
+                                             "fight": {"round": 2, "turn": "Bandit", "pc": False, "next": "Miri", "nextPC": True}}
+            d.tick(time.time(), dict(W.DEFAULTS), rc)
+            kind, text = d.inbox.get_nowait()
+            self.assertEqual(kind, "quiet")
+            self.assertEqual("asked to stop or pause 6 minutes ago" in text, stopped, text)
+            self.assertEqual("That turn is yours" in text, not stopped, text)
+        self.assertEqual(self.hand.prompts, [], "nobody is asked whether it is quiet")
+
     def test_a_table_nobody_is_at_gets_no_nudge(self):
         rc, gm = dict(bridge.RF.DEFAULTS, on=False), {"name": "GM", "active": True, "gm": True, "pc": None}
         self.addCleanup(bridge.HAND_STATE.pop, "campaign", None)

@@ -88,3 +88,5 @@ dm-kit/sandbox/handouts/papers.json.tmp
 dm-kit/sandbox/npcs/.gitignore
 dm-kit/sandbox/handouts/.gitignore
 dm-kit/build-test/guide-lookups/report.md
+# A record file being written by code (notes.py, sessions.py, chapters.py): left only by a crash, never a record
+dm-kit/**/.tmp-*

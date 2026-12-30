@@ -242,6 +242,7 @@ class OpeningPart:
             self._save()
         if st == "break":
             self.stop_at = max(self.stop_at, self.turn_began if by == "the DM" else time.time())   # older replies' fight lines are dropped
+            self.stop_stands = 0.0                        # (a break's own state holds the nudges, and play goes on after it)
             self.scene_watch.seam("break", time.time())   # a seam: the scene before is owed its summary (#114)
         B.log(f"table state ({self.mode}): {st} (by {by})")
 

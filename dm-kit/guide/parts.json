@@ -348,6 +348,24 @@
    "tool": []
   },
   {
+   "file": "guide/records/old-facts.md",
+   "when": "a player's words reach back to an earlier session (code brings this), or you need a fact older than the log's three sessions: where to search, and what to say when nothing is found.",
+   "event": [],
+   "tool": [],
+   "words": [
+    "remember",
+    "back in",
+    "back at the",
+    "last time",
+    "in session",
+    "didn't we",
+    "did we ever",
+    "do we still",
+    "who was",
+    "what was the name"
+   ]
+  },
+  {
    "file": "guide/helper/journeys.md",
    "when": "a journey of a day or more (the travel check, or Stages).",
    "event": [],
@@ -566,6 +584,13 @@
    "event": [],
    "tool": ["DM Helper/sail/board", "DM Helper/sail/bail"],
    "words": ["boarding party", "grappling hook", "grapnel", "man the pumps", "board their ship"]
+  },
+  {
+   "file": "guide/sailing/ship-maps.md",
+   "when": "a ship is wanted on a map (a harbour, a beach), or her deck is: boarded, walked over, below decks, an airship's gondola.",
+   "event": [],
+   "tool": ["DM Helper/sail/board"],
+   "words": ["orc hulk", "below decks", "on deck", "airship", "gangplank"]
   },
   {
    "file": "guide/tools/clocks.md",

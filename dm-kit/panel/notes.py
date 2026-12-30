@@ -24,6 +24,8 @@ and files it here at once (file_block), in the conversation's own records (Paths
   (to file)" as on an NPC card.
 - [note scene]: a scene summary, two to four plain lines, at the end of tonight's scenes\\<night>.md (world_cards.py
   file_scene), with the real clock and the game date.
+- [note chapter <title>]: a closed chapter's one paragraph, at the end of chapters.md, and the plan file copied whole
+  to arc\\ (chapters.py; campaign memory, Build 2). Its result is an "ok: ..." fact for the DM's next prompt.
 
 Code only appends: it never rewrites what the DM wrote. The DM folds the notes into the card's proper sections at its
 hourly update (refresh.RECORDS). A block that cannot be filed comes back to the DM as a failed Do line does
@@ -42,6 +44,7 @@ import re
 import tempfile
 import time
 
+import chapters as CH
 import npc_cards as N
 import world_cards as WC
 
@@ -257,6 +260,10 @@ def _note(block, paths, when, night=None, now=None, game_date=None):
     target = block["target"].lower()
     if not block["body"].strip():
         return "failed: the note is empty"
+    if (target == "chapter" or target.startswith("chapter ")) and not find_card(block["target"], paths.cards, paths.world)[0]:
+        # a chapter closed (campaign memory, chapters.py); a card of that very name ("Chapter House") still gets its note
+        return CH.file_chapter(block["target"][len("chapter"):], block["body"], paths.log, sandbox=paths.sandbox,
+                               game_date=game_date)
     if target == "scene":                     # a scene summary (#114): tonight's scenes\\<night>.md
         if not paths.scenes:
             return "failed: scene summaries have no folder here"

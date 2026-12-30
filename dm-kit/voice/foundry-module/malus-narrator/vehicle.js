@@ -30,6 +30,7 @@ import { carried, drove, droveOf, fightOf, legsOf } from "./move-limit.js";
 import { seenHere } from "./stack.js";
 import * as Wreck from "./vehicle-wreck.js";
 import * as Boat from "./boat.js";
+import * as Ship from "./ship-token.js";
 
 const MARK = { malusMount: true, malusAboard: true };   // on this file's own moves and writes, as in aboard.js
 const G = () => globalThis.game;
@@ -486,7 +487,7 @@ export async function team(sceneId, vehicleId, ids = []) {
 // and asks every window whether to add roles and tests (read on the PC, 2026-12-23). Anything else is left as it is.
 export function dress(data) {
   const spec = data?.type === "vehicle" ? V.craftOf(data.flags?.world?.[V.FLAG]?.sheet ?? data.name) : null;
-  if (!spec) return data;
+  if (!spec) return Ship.dress(data);   // a ship of the sea, or nothing of ours
   if (spec.water) return Boat.dress(data, spec);
   const pic = V.pictureOf(spec), art = V.artFor(spec, "n", pic), z = V.sizeFor(spec, "n"), pt = data.prototypeToken ?? {};
   data.img = pic.img;
@@ -503,7 +504,8 @@ export function dress(data) {
 export async function redress(actor) {
   const spec = specOf(actor), worn = V.pictureAt(actor?.img);
   if (spec?.water) return Boat.redress(actor);
-  if (!spec || (flagOf(actor).sheet && (!worn.at || worn === V.pictureOf(spec)))) return;
+  if (!spec) return Ship.redress(actor);
+  if (flagOf(actor).sheet && (!worn.at || worn === V.pictureOf(spec))) return;
   const had = [...(actor.items ?? [])].length, d = dress(actor.toObject());
   await actor.update({ img: d.img, "system.details.size.value": d.system.details.size.value, prototypeToken: d.prototypeToken, [`flags.world.${V.FLAG}`]: d.flags.world[V.FLAG] });
   if (d.items.length > had) await actor.createEmbeddedDocuments("Item", [d.items.at(-1)]);

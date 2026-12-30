@@ -8,9 +8,12 @@ metadata:
 Design thread "Add background sounds to the game" (2026-12-27 ET, Fable 5.2 high). Dustin, 9:53 PM ET: "lets add
 background sounds", "like nature, sounds of battle, etc", "i mean to the game itself" (the game, not the trailer).
 
-**STATE: round 1 (eight questions, each with a recommended answer) asked 12-27 about 10:05 PM ET. ONE answered:**
-**Q3, 11:20 PM ET, "Get the whfrp sounds anyway": the WFRP4e - Sounds pack is IN (his decision, don't re-ask).** The
-other seven are open. **CARD ANSWERED 12-28 12:51 AM ET: "Our code plays the pack's sounds" (his decision, don't
+**STATE 12-30: ALL EIGHT ANSWERED, brief READY, spec #174. Don't re-ask.** Q1, 2, 4 to 8: "recc", 12-30 2:01 AM ET in
+the project chat, to the coordinator's short list of the seven (so the recommended answers below are his). Three
+builds; each PC test at the END of the line (coordinator's placing on his "swarm it"), on his yes. Build 1 is coded
+in the design thread on branch claude/project-thread-vz6yuz; its state is in [[background-sounds-build]].
+**Q3, 12-27 11:20 PM ET, "Get the whfrp sounds anyway": the WFRP4e - Sounds pack is IN (his decision, don't re-ask).**
+**CARD ANSWERED 12-28 12:51 AM ET: "Our code plays the pack's sounds" (his decision, don't
 re-ask): our effects code plays the files when a blow is settled, only for players who see it; WFRP4e - Tools stays
 OUT and the pack's module stays off.** Draft brief `project-files/briefs/background-sounds.md`, not READY.
 
@@ -47,7 +50,7 @@ system 9.6.4), replaces ItemDialog and notifications, writes a user flag for eve
 - WFRP4e has a `soundPath` setting (default `systems/wfrp4e/sounds/`), unused; whether that folder holds files on the
   PC is unread (read it in the first PC step).
 - Scene Maker themes already name campfire, hearth, forge, well, riverbank: it knows where they stand.
-- Audio never goes in the repo; opengameart.org is not reachable from the cloud, so files are fetched on the PC.
+- Audio never goes in the repo; files are fetched on the PC. opengameart.org is reachable from the cloud since 12-30 (Dustin allowed the host), so files are picked and measured in the cloud.
 - PC tests stay silent (his 12-08 rule): his ears at a sandbox night are the last check.
 - Module verdicts (also in [[module-vetting]]): PSFX 0.20.0 free, verified Foundry 14, registers in Sequencer's
   database; WFRP4e - Sounds 13.2.2 needs WFRP4e - Tools, verified 13.351 only, system 10.2.1: skip; Michael Ghelfi

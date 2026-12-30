@@ -42,7 +42,7 @@ async function make({ name, from, by }) {
   if (a) return { id: a.id, uuid: a.uuid, name: a.name, kept: true };
   if (!from) {
     const chars = Object.fromEntries(["ws", "bs", "s", "t", "i", "ag", "dex", "int", "wp", "fel"].map((k) => [k, { initial: 40 }]));
-    a = await Actor.create({ name, type: "npc", system: { characteristics: chars }, flags: { world: { ...mine, by } } });
+    a = await Actor.create({ name, type: "npc", system: { characteristics: chars }, flags: { world: { ...mine, by } } }, { skipItems: true, skipSpecialisationChoice: true });   // or WFRP4e asks "Add Basic Skills?" and waits
     return { id: a.id, uuid: a.uuid, name: a.name };
   }
   for (const p of game.packs.filter((p) => p.documentName === "Actor")) {
@@ -133,7 +133,8 @@ try {
   const s0 = await shipOf(ship.id);
   info(`0. the Airship (Medium) sheet (${ship.pack ?? "kept from an earlier run"}): ${J(s0.sheet)}`);
   check(s0.takes && (await shipOf(gyro.id)).takes && (await shipOf(balloon.id)).takes, "0. the three sheets are skycraft a journey takes, with no token on a map", { ship: s0.takes });
-  check(/wind/i.test(String(s0.sheet.motive ?? "")), "0. her sheet's motive power names the wind (else the code takes the book's word for it)", s0.sheet.motive);
+  // the Dwarfs pack leaves the sheet's motive power blank (seen 2026-12-30): the code takes the book's word, and steps 3 to 7 prove the wind
+  info(`0. her sheet's motive power: "${s0.sheet.motive ?? ""}" (blank = the code takes the book's word for the wind)`);
   await PD.open(D.player);
   const sail = await learn(PD, D.id, { "Sail (Skycraft)": 10 });
   info(`0. ${DN}'s Sail (Skycraft): ${J(sail)}`);

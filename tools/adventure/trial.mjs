@@ -22,7 +22,7 @@
 // the base's own trait and skill given new values. GENERIC: it knows no adventure.
 import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { runAsMain } from "../run-as-main.mjs";
 import { ALIASES_FILE, CHARS, DETAILS_FILE, INDEX_FILE, KEYS, LOADER_VERSION, ROOT, cli, loadIndex, lookup, pick, readJson, tryJson } from "./pack.mjs";
 import { matchCast } from "./match.mjs";
 import { buildChange, finalName, wayFor, woundsByFormula } from "./build-change.mjs";
@@ -309,4 +309,4 @@ async function main(argv) {
   if (bad) process.exit(1);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) main(process.argv).catch((e) => { console.log(`STOPPED    ${e.message}`); process.exit(1); });
+if (runAsMain(import.meta.url)) main(process.argv).catch((e) => { console.log(`STOPPED    ${e.message}`); process.exit(1); });

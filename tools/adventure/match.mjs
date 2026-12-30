@@ -16,7 +16,7 @@
 // GENERIC: it knows no adventure, book or creature.
 import { writeFileSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { runAsMain } from "../run-as-main.mjs";
 import { ALIASES_FILE, DETAILS_FILE, INDEX_FILE, KEYS, KIND_OF_LIST, LIST_TYPES, baseName, chosenPart, cli, finalName, fold, loadIndex, lookup, packDir, partOf, pick, readJson, tryJson } from "./pack.mjs";
 
 const SKIP_TRAPPING = /^(?:\d+\s*)?(?:gold crowns?|silver shillings?|shillings?|brass pennies|pennies|gc|ss|bp)$/i;
@@ -228,6 +228,6 @@ async function main(argv) {
   return report.problems.length ? 1 : 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (runAsMain(import.meta.url)) {
   main(process.argv).then((c) => process.exit(c), (e) => { console.error(e.message); process.exit(2); });
 }

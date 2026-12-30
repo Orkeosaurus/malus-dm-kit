@@ -476,8 +476,9 @@ class Recall:
         self.turn = 0
         self.handed = {}        # slug -> (rev, turn)
 
-    def block(self, texts, first=False, in_play=None, brought=()):
-        """The block for the next prompt (may be ""). texts: what this prompt carries (the player's
+    def block(self, texts, first=False, in_play=None, brought=(), names=True):
+        """The block for the next prompt (may be ""). names: False when the prompt carries the active list in the
+        list of names' place (active.py; campaign memory). texts: what this prompt carries (the player's
         message, digest and alert lines). first: the first prompt of a new conversation. in_play: the
         slugs of the adventures in play (out_of_play(): a waiting adventure's unmet cards are left out).
         brought: card slugs a world card brings (world cards #114: the people usually found at the place
@@ -509,6 +510,6 @@ class Recall:
             if len(also) > MAX_ALSO:
                 line += f", and {len(also) - MAX_ALSO} more: Grep npcs\\ by name"
             out.append(ALSO_LEAD + line)
-        if first:
+        if first and names:
             out.append(NAMES_HEADER + "\n" + names_line(cards))
         return "\n".join(out)

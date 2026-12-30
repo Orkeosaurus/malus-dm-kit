@@ -407,10 +407,17 @@ export function whirlRound(s, { ok = false, sl = 0, m = 0 } = {}) {
 }
 
 // ---------------------------------------------------------------- the deck of a ship that is boarded
-// The ready map (map-catalogue.json) nearest to hers, by the first name that says her kind: her own, or the one her sheet had in the book.
-// No map of ours is a steamer's: the river barge stands for her, and for a ship whose kind nobody named.
-const DECKS = [["ship-longship", /long ?ship|knarr|drakk?ar/], ["ship-galley", /galley|wolf ?ship/], ["ship-galleon", /galleon|great ?ship|gem ?ship/],
-  ["ship-tartane", /\bcog\b|carrack|caravel|xebec|dhow|tartane/]];
+// The ready map (map-catalogue.json) of her kind, by the first name that says it: her own, or the one her sheet had in the book. Her own deck
+// where Dustin's drawings have one (tools/marks/ship-decks.json), else the nearest of the four free ones; the river barge stands for a ship
+// whose kind nobody named.
+const DECKS = [["deck-bretonnian-galleon", /bretonnian galleon/], ["deck-bretonnian-buccaneer", /buccaneer/], ["deck-bretonnian-corsair", /corsair/],
+  ["deck-orc-hulk", /\b(?:orc|ork) hulk/], ["deck-orc-drillakilla", /drill[ae]r?[ -]?kill(?:a|er)/], ["deck-orc-bigchukka", /big ?(?:chukka|chucker)/],
+  ["deck-skaven-doombringer", /doom ?bringer/], ["deck-skaven-warp-raider", /warp[ -]?raider/], ["deck-skaven-deathburner", /death ?burner/],
+  ["deck-bloody-reaver", /bloody reaver/], ["deck-vampire-coast-galleon", /vampire coast galleon/], ["deck-shadewraith", /shade ?wraith/],
+  ["deck-steam-barge", /steam ?barge/], ["deck-gunboat", /gun ?boat/], ["deck-monitor", /\bmonitor\b/], ["deck-ironclad", /ironclad/],
+  ["deck-dreadnought", /dreadnought/], ["deck-nautilus", /nautilus|submersible/], ["deck-cathayan-gem-ship", /gem ?ship|junk\b/],
+  ["deck-knarr", /knarr/], ["deck-cog", /\bcog\b/], ["deck-carrack", /carrack/], ["deck-wolfship", /wolf ?ship/], ["deck-tilean-caravel", /caravel/], ["deck-indic-dhow", /dhow/],
+  ["ship-longship", /long ?ship|drakk?ar/], ["ship-galley", /galley/], ["ship-galleon", /galleon|great ?ship/], ["ship-tartane", /xebec|tartane/]];
 export const deckOf = (...names) => names.map((n) => DECKS.find(([, kind]) => kind.test(lc(n)))?.[0]).find(Boolean) ?? "river-barge";
 
 // ---------------------------------------------------------------- a chase ("Chasing and Racing")

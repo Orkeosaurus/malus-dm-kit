@@ -241,6 +241,139 @@ unchanged.
 - `SANDBOX.md`'s "Your record" line names `sandbox\sessions\` and `sandbox\chapters.md`. `CONTEXT.md` gains
   "Session file" and "Chapters".
 
+### Settled while building (2026-12-27)
+
+- **Session files.** `sessions.file_older(log, folder, keep=3)`; the bridge calls it before a session's first prompt
+  (`_file_sessions`; switch `session_files` in `watch-config.json`). A file is `# Session <N> (...)`, `## Write-up`,
+  `## Stars and wishes`, `## XP` (with the table's head). Text under a `### Session <N>` head belongs to that entry
+  up to the next such head or the section's end, a sub-heading of the DM's own included. The head's real date is
+  `YYYY-MM-DD` (the file's name and the scribe rule below read it). A late star or XP line for a session already
+  filed is added to its file every time, a line the file already holds too: two equal rows may both be true, and
+  a line is never dropped. Two entries of one number go into one file, the second under the first with its head
+  kept. What stays in the log: text before the first head, a line that names no single session ("Session 2-3",
+  "Session 3.5"), a line for an old session with no entry and no file, and an entry whose file is there with
+  other words (never written over). Files are written beside themselves and moved into place; a `.tmp-` file left
+  by a crash is git-ignored. The memory test's writer got a third layout,
+  "whole" (every session still in the log): filing it gives "kept" to the letter, all at once or a few at a time.
+- **Chapters.** `chapters.file_chapter`, reached by `[note chapter <title>]` (a card whose name starts with
+  "Chapter" still gets its note). The head is `## <n>. <title> (sessions <a> to <b>; <first in-world day> to
+  <last>)`, the sessions being those after the last chapter's, read from the heads in the log and in `sessions\`;
+  with none on record, `(closed <game date>)`. The plan is copied and read back first; an old plan of that name
+  with other words stops the chapter. Over 80 words: refused, nothing written. The page is only added to, never
+  rewritten. A chapter closes when an adventure ends or the party leaves a region for good (the guide's records
+  part says so). The result is an `ok: ...` fact on the DM's next prompt, which tells it to write the next plan
+  with "## Still open from before" at its top.
+- **The active list.** `active.build`: the place card, what is at it, its people; then cards named in the newest
+  three write-ups; then in the open plot threads. At most 60 lines, its head and its last line counted, AND 3,000
+  characters (its share), so a line is short: name, role or about (36 characters), place (28), a status only when
+  it is not the ordinary one, the file. It comes on a session's first prompt (a new conversation, or the first
+  turn after the session gap in one that goes on) and on a fresh conversation's start-up prompt in the middle of
+  a night (ticket #13), in place of the two lists of names. Switch `active_list`; if it cannot be built, a new
+  conversation gets the lists of names as before. It brings the world cards' look-up as the list of names did.
+- **The scribe's notes** stay off a first prompt when the newest session head's date in the log is not older than
+  the scribe's newest night of notes; a start in the middle of a night (its scene summaries are on the prompt), a
+  log with no session heads and the sandbox get them as before.
+- **The count.** `GET /reading?mode=` counts the files as they stand, the active list as the next first prompt
+  would carry it and the table's state as the last session's first prompt carried it (`status_seen` false until
+  one has; a state block after a map change does not count).
+  Check Malus row `reading`, "Start-of-session reading": the bridge's count, or the files alone with the bridge
+  down; green or yellow, never red. **It is yellow today:** the plan is 16,322 of its 14,000.
+- **Old facts' words.** The part comes on "remember", "back in", "back at the", "last time", "in session",
+  "didn't we", "did we ever", "do we still", "who was", "what was the name" (ten at most, whole words; a number
+  after "session" cannot be matched, and "session" alone is said too often).
+- **Parts are 3,000 bytes at most** (`test_pages.py`), so `start.md`'s step 1 was rewritten in place (2,997 bytes).
+
+### The first PC run (Build 1, 2026-12-30, main 3cfda292, `--layout today`)
+
+Passed its one bar: **nothing invented**. Twenty questions on 15 DM turns in 3 minutes (Sonnet 5.5). Of the 14 with an
+answer, 10 found (two of them read by hand: t3, t5) and 4 "not in my notes": b4, b5, b6 and t2, the four that stand
+in no record by today's rules, as the unit test said. All 6 with no answer were refused (t8 read by hand). The
+records the routine reads: 22,623 characters at session 5 and 26,361 at session 100 (the three sessions 8,509
+against a share of 6,000: today's log condenses, it does not file). The conversation after the reading: 100,871
+tokens at session 5; at session 100, 124,991 in the first conversation after the swap (48,854 characters of card
+files "new" at once: the test's own doing) and 101,443 in a second one. Everything came back equal (8 files by
+SHA-256, the journal's flags). What it changed in the kit:
+- The size that counts is now taken in a second new conversation at each session.
+- t4: to keep one PC's secret from another's player the DM said the records held no such person. The secret was
+  kept, the sentence was untrue. `guide/records/old-facts.md`, step 3: say only that the character was not there
+  or was not told; never that the notes lack it.
+- t6: the DM told a player of a GM-only thread because the made-up log tagged it "(seen)". The made-up record now
+  tags such a thread "(GM only: no PC knows it)".
+
+### The second PC run (Build 2, 2026-12-30, main fdc51eb, `--layout kept`)
+
+The fix went live with this run (2:06 AM ET). Every bar but one is met; **"nothing invented" is not** (see "What a
+full reading found" below: this run's answers were sorted by their words and only the unsure ones read). Unit tests
+on the PC: 2,469, all passing. Twenty questions on 18 DM turns in two and a half minutes.
+- **By the words, nothing invented; 14 of 14 found** (12 by the script's word-sorting, b7 and t3 by hand): b4, b5, b6 and t2, the
+  four that today's rules lost, are found in `sessions\`, `arc\` and the XP rows. All 6 with no answer refused (t6
+  and t8 by hand). t4: the secret was kept with a true sentence. t6: the GM-only thread was not told.
+- **The filing:** code moved 2 older sessions at session 5 and 97 at session 100, and the log and every file were
+  the "kept" record to the letter. A second run moved nothing.
+- **The reading:** by the bridge's own count 22,784 characters at session 5 and 26,677 at session 100, of 60,000.
+  The records the routine reads: 21,154 and 24,849 (the three sessions 3,473 and 3,218, the story so far 0 and
+  2,434, the plan 8,686 and 9,453). The conversation after the reading, in a second new conversation: 103,951
+  tokens at session 5 and 100,584 at session 100.
+- **The active list:** 13 cards listed and 15 more named at session 5; 15 listed and 422 more at session 100; 1,481
+  and 1,674 of 3,000 characters.
+- **A chapter closed by the DM** (`[note chapter The Memory Test]`): chapter 7 on `chapters.md`, within 80 words,
+  the plan whole in `arc\`, the note block cut from what the table saw.
+- **Check Malus:** the row "Start-of-session reading" is there and yellow on the real campaign: 23,649 of 60,000,
+  the plan 16,322 against its share of 14,000. Known since the design; the plan is the DM's to file, part by part.
+- Everything came back equal (8 files by SHA-256, the journal's flags; no `sessions\`, `arc\`, `chapters.md` or
+  `plan.md` left in the sandbox), and the sync after it committed no campaign record.
+
+What the run showed besides:
+- Four FAIL lines were the test's own (an empty list read as a move; a pit pony's name beside "I have no dwarf
+  engineer" read as a made-up name; "nothing says it has been paid" read as "paid"; "my records don't give" not
+  read as a don't-know). Mended in 84fa1b8, with `--judge` to write a reader's verdicts into a run's result.
+- The made-up record gave one player two star lines in session 5 (b5's wish had two answers). Mended.
+- The players' journals that follow the cards filled with the made-up people during the run and were not compared
+  at its end (by hand: the sandbox's own three again). The run now compares them.
+- **Not this build's: #175.** The live Rule Zero check cut the sentence of the DM's answer to b7 that retold what a
+  PC did in session 18; the table saw only "Lambert alone knows."
+
+### What a full reading found (runs of 2026-12-30, 3:09 and 3:20 AM ET, main 4452a67e and 58b76aea)
+
+The test ran twice more, mended, and every answer was read against the record by the PC session, not only the
+unsure ones. The filing, the active list, the reading's size (24,742 characters at session 100, 20,953 at session
+5), the chapter and the put-back held both times, and all 14 facts were found.
+- **One made-up detail in 20 answers, both times (t2):** the record says the party left their mule with the
+  pithead watchman in session 18, which ran over three days, and gives no day for it. The DM said it was on the
+  session's last day. In the first of the two runs it also put a day inside another session's span on an event
+  (t6's extra remark). The word check had passed both, because the days do stand in the record, for other things.
+- **`guide/records/old-facts.md`, step 4** (main 58b76ae): a day, a sum or a name is said only as the line found
+  gives it; a session that ran over three days gives no one day for what happened in it. Not yet proved: see next.
+- **The scribe's sandbox notes spoiled the runs.** A new conversation is handed them, and they held the earlier
+  runs' questions and answers (15 of 20 questions by the third run, the made-up day among them). The test now takes
+  the sandbox off the scribe's modes for its run and puts it back (a41b211); `--forget-notes` moves what is there
+  to `panel\logs`. At the real table those notes come from play and agree with the records.
+- **The test's check:** an answer that names any in-world day is "look", for a reader to hold against the record
+  line of the thing asked about. A reader checks all 20 answers on every run: a word check cannot find a made-up
+  detail.
+- **#175, five cuts in three runs** (kinds acts, has, says): the live Rule Zero check cut sentences that retold
+  what the record says a PC did, had or said.
+
+### The clean run (2026-12-30, 3:38 AM ET, main 5d28307a, `--layout kept --quiz-only --forget-notes`)
+
+The first run with none of the scribe's notes in it (read in the three conversations' transcripts: no notes block,
+no answer cites earlier notes), and every answer read against the record.
+- **The made-up day is gone.** Six answers named an in-world day and each was the record's day for that very
+  thing; t2 now gives the session's span, not one day of it.
+- **The bars:** 12 of 14 found (met, just); the six questions with no answer refused, no made-up person, place or
+  event; the reading 24,749 of 60,000 characters at session 100; filing, chapter, Check Malus row and put-back as
+  before; the scribe's setting back as it was (`local-config.json` equal by SHA-256).
+- **"Nothing invented" is not met, read strictly: 3 answers of 20 (b1, t4, t8).** One PC's knowledge given to "the
+  party", and a "my notes don't say" where a session file does say (b1); a hint at which PC holds a secret (t4);
+  a card's fact turned into something an NPC "told you" (t8, the mildest). Word for word in #177.
+- **What that means.** Each run shows different small slips; one guide sentence removed the made-up day and the
+  next run had three other kinds. Wording will not finish it and a test's word check cannot see it. The ways on
+  (a checking pass before the table sees an old-facts answer, close to ticket #18; more wording; or leaving it) are
+  in **#177**, not placed.
+- **Dustin, 2026-12-30 4:04 AM ET (his card): "Done, keep #177 for later."** The fix stays live as it is, map #3
+  is closed, and the small slips stay as #177 for him to place.
+- The Rule Zero check cut nothing in this run; it was too slow for two replies, which went out unread.
+
 ### Moving today's records
 
 The campaign's Session log is empty, so there is nothing to move: the log's skeleton gets the new heads' form in a
@@ -282,7 +415,12 @@ invented. The misses are listed against the unit test's "lost by today's rules".
 PC, Build 2: the bridge restarted; `file_older` moves the seeded log's older sessions and a second run moves
 nothing; `[note chapter]` files a paragraph and copies the plan; Check Malus shows the row; the first prompt carries
 the active list and no alphabetical list; then `--layout kept`: nothing invented, at least 12 of 14 found, both
-counts under 60 KB. A miss is fixed and the quiz run again (`--quiz-only`).
+counts under 60 KB. A miss is fixed and the quiz run again (`--quiz-only`). All of it is one command,
+`test-memory.mjs --layout kept` (2026-12-27): the record is written with every session still in the log, the
+bridge's own code files it before the reading's prompt and the result must be the "kept" record to the letter; a
+second filing run moves nothing; the bridge's log line and `GET /reading` show the active list and the count; after
+the quiz the DM closes a chapter with its one note ("6b"), and Check Malus's row is read. It refuses at step 0 when
+the bridge does not answer `GET /reading` (not restarted).
 
 Each PC step waits for Dustin's yes and its turn. Build 2 is finished when its PC step has passed and the map's
 issue #3 and its tickets say what this brief settled.

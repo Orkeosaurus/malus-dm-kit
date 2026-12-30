@@ -4,8 +4,8 @@ Issue #138, found by the practice night 2026-12-25_2158 (scenario `death-fate`).
 (Opus 5.6, 2026-12-26; workflow rule 1 asks for Fable, this thread runs on Opus), on Dustin's "get to work swarm it".
 
 **Status: live, PC step passed 2026-12-26 (main 7cc49a7 and the test fix 2a96ab2, tested at d5df4fbd), on Dustin's card "Yes, now,
-before the practice fight" (21:16Z). Checks 1 to 4 are green. Check 5 is owed: the practice fight night plays `death-fate` in its own
-turn on the PC; #138 stays open until then.**
+before the practice fight" (21:16Z). Checks 1 to 4 are green. Check 5 was played on 2026-12-29: two small slips of the practice
+players' hands were left, mended on 2026-12-30 and tested in the cloud only. #138 stays open until a practice night shows neither.**
 
 ## Goal
 
@@ -91,3 +91,14 @@ checks passed; `test-die-another-day` all checks but one, then all. The one was 
 fighter still acted is told its Action is made (decision 6), and the test asked for "play it". It now checks both. Seen in Foundry: the
 point spent takes the PC off the tracker, an `> Attack:` and a `> Damage:` at them are refused with the reason, `undo` puts them back, a
 hit still waiting for a Fortune point is let go, and a foe two squares wide at 3.1 yards from middle to middle is "in reach".
+
+**Check 5, the practice fight night 2026-12-29_2257** (`death-fate` first; read from the runs' own records, 217 acts of the two practice
+players, because the night's transcript leaves refused acts out):
+
+- "End my turn": 22 of 22 went through. Nobody was called yards off while in reach.
+- Fate: both options were shown after a Death Critical; the player chose How Did That Miss? and it was played right. Die Another Day was
+  not chosen, so check 3 stands for it. The report's one `fate-out` was false (the DM had laid out both options), mended in b5a7424.
+- The defence popup: 17 of 19 choices went through. Two were refused with "no such choice is waiting": the player named the skill, "Melee
+  (Basic)", as `HEAD.md` tells it to, and the buttons name the weapons. Now that is the weapon with the best target (`fightButton`).
+- Pauses: two of two minutes, after a move and a target (23:39 and 23:41). Refused steps had used up the three acts in a row; b5a7424.
+- Left to others: #171 (the infection test of a wound that How Did That Miss? undid), #169 (a late reroll), #173.

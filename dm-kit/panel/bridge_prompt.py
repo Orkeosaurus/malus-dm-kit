@@ -3,6 +3,7 @@
 A part of bridge.py, which holds the map and the rules of the parts.
 """
 import os, re, time
+import active as AC
 import do_lines as DL
 import fight_desk as FD
 import nemeses as NM
@@ -13,6 +14,7 @@ import quirks as QK
 import refresh as RF
 import roll_desk as RD
 import scene as SC
+import sessions as SS
 import tracker as TR
 import watch as W
 import world_cards as WC
@@ -236,6 +238,8 @@ class PromptPart:
             return self._fix_prompt()
         if desk is None:
             self._quirks_pass()                    # cards owed a rolled character (#96): rolled before this prompt
+            if self._session_first():
+                self._file_sessions(c)             # the log keeps its newest three sessions (sessions.py)
         alerts, digest = self._context(c, alerts=desk is None)
         looks = self._looks_lines()
         if looks:                       # the token-looks safety net rides in the DM Helper's block
@@ -247,6 +251,8 @@ class PromptPart:
             body = "\n".join(facts)
             digest = f"{digest}\n{body}" if digest else f"{W.HEADER}\n{body}"
         state = self._state_block(kind) if desk is None else ""
+        if state and self._session_first():
+            self.reading_status = state             # the table's state as a session's first prompt carried it (GET /reading)
         if desk is None:
             aw = self._awards_block()                  # XP by the book (#97): approved, waiting or missing
             if aw:
@@ -255,11 +261,14 @@ class PromptPart:
         # did not happen, the scribe's notes (a new conversation, the scribe on), the roll desk's on line
         fail_text = DL.fail_block([DL.fail_line(i) for i in fails]) if fails else ""
         first = desk is None and not self.state.get("session_id")
+        # the active list (active.py): on a session's first prompt, where a conversation's lists of card names stood
+        listed = desk is None and self._session_first() and c.get("active_list", True)
         # world cards and the scene summary's reminder (#114): the DM's own, never the fight desk's; on a conversation's
         # first prompt tonight's scene summaries (or the last night's file), in place of the scribe's notes for tonight
         told = [text if kind in ("player", "raw", "roll") else "", digest] + list(alerts)
-        world = (self._world_block(told, c, said_text=text if kind in ("player", "raw", "roll") else "")
+        world = (self._world_block(told, c, said_text=text if kind in ("player", "raw", "roll") else "", names=not listed)
                  if desk is None else B.WC_NONE)
+        active = self._active_block(world["place"], c, names=first) if listed else ""
         # matching by meaning (#114 Build 3): a player's own line or whisper only, never code's lines or a roll
         maybe = (self._meaning_line(text, [text, digest] + list(alerts), world, c)
                  if desk is None and kind in ("player", "raw") else "")
@@ -270,7 +279,9 @@ class PromptPart:
         if first and not tonight:
             tonight = WC.last_night(B.scene_folder(self.mode),
                                     B.SCENE_REL.get(self.mode, B.SCENE_REL["campaign"]), self._night())
-        notes = self._scribe_notes(since) if first and self.scribed() else ""
+        # the scribe's story-so-far only while the DM's own write-up of the last session is missing (campaign memory,
+        # ticket #8 answer 8); a start in the middle of a night (its summaries are on this prompt) keeps the notes
+        notes = self._scribe_notes(since) if first and self.scribed() and (since or not self._written_up()) else ""
         on = self._roll_tell_dm() if desk is None else ""
         pre = "" if desk else self._take_prefix()   # after a squeeze or a refresh that did not happen (refresh.py), the
         # fight desk's report (taken here so its head brings its look-up, #108 B2)
@@ -283,7 +294,7 @@ class PromptPart:
         sea, at_sea = self._sea_block(state) if desk is None else ("", "")
         # a code-made "roll" prompt is read too (the Combat started note, a line sent at once: Fear and Terror, #91)
         looks_up = self._pages_block([digest] + list(alerts) + ([text] if kind == "roll" else [])
-                                     + [fail_text, notes, on, world["block"], maybe, remind, at_sea, adv],
+                                     + [fail_text, notes, on, world["block"], maybe, remind, at_sea, active, adv],
                                      c, said_text=text if kind in ("player", "raw", "roll") else "",
                                      extra=extra, desk=desk)
         self.turn_alerts = alerts
@@ -299,9 +310,10 @@ class PromptPart:
         else:
             base = text if kind in ("player", "raw") else f"[Roll made in Foundry] {text}"
             block = W.compose_alert_prompt(alerts, digest, riding=True)
-            npc = self._npc_block([text, digest] + list(alerts), c, desk.cards if desk else None, brought=world["npcs"])
+            npc = self._npc_block([text, digest] + list(alerts), c, desk.cards if desk else None, brought=world["npcs"],
+                                  names=not listed)
             if desk is None:
-                npc = "\n\n".join(x for x in (npc, adv, world["block"], maybe) if x)
+                npc = "\n\n".join(x for x in (npc, adv, world["block"], maybe, active) if x)
             views = "\n\n".join((extra or {}).get("views") or [])   # what the sender's PC can see (scene.py)
             if views:
                 B.log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
@@ -313,8 +325,8 @@ class PromptPart:
             who = self._roster_block()
             if who:
                 prompt = who + "\n\n" + prompt
-            npc = self._npc_block([digest] + list(alerts), c, brought=world["npcs"])
-            npc = "\n\n".join(x for x in (npc, adv, world["block"]) if x)
+            npc = self._npc_block([digest] + list(alerts), c, brought=world["npcs"], names=not listed)
+            npc = "\n\n".join(x for x in (npc, adv, world["block"], active) if x)
             if npc:
                 prompt = npc + "\n\n" + prompt
             if remind:
@@ -377,6 +389,86 @@ class PromptPart:
             if c["debug_log_prompts"]:
                 B._append(B.PROMPT_LOG, f"[{self.mode} {kind}]\n{prompt}\n")
         return prompt
+
+    # ---------- campaign memory (brief campaign-memory.md, Build 2): old sessions, the active list ----------
+    def _log_path(self):
+        return B.SANDBOX_LOG if self.mode == "tutorial" else B.CAMPAIGN_LOG
+
+    def _file_sessions(self, c):
+        """Before a session's first prompt: every session older than the log's newest three moves, word for word, into
+        its own file in sessions\\ (sessions.py). Never holds a prompt up. "session_files" in watch-config.json
+        switches it off."""
+        if not c.get("session_files", True):
+            return
+        log = self._log_path()
+        try:
+            r = SS.file_older(log, os.path.join(os.path.dirname(log), "sessions"))
+        except Exception as e:
+            B.log(f"session files ({self.mode}): {e!r}")
+            return
+        if r["moved"] or r["joined"]:
+            B.log(f"session files ({self.mode}): {len(r['moved'])} older session(s) moved whole out of the log"
+                  + (f" ({', '.join(str(n) for n in r['moved'][:12])})" if r["moved"] else "")
+                  + (f", late lines joined to {', '.join(str(n) for n in r['joined'][:12])}" if r["joined"] else ""))
+        for x in r["left"][:6]:
+            B.log(f"session files ({self.mode}): session {x['n']} stays in the log: {x['why']}")
+
+    def _written_up(self):
+        """The DM's own write-up of the last night played is in the log: the newest session entry's date is not older
+        than the scribe's newest night of notes. False when either cannot be told (the scribe's notes then come)."""
+        try:
+            newest = SS.newest_date(self._log_path())
+            nights = B.SCRIBE.note_dates(self.mode)
+        except Exception:
+            return False
+        return bool(newest and nights and newest >= nights[-1])
+
+    def active_list(self, here, c=None):
+        """{"block", "listed", "rest"}: the cards in play now (active.py), from this mode's cards and log."""
+        c = c or {}
+        npcs = (N.load_cached(B.SANDBOX_NPC_DIR if self.mode == "tutorial" else B.NPC_DIR, B.log)
+                if c.get("npc_cards", True) else {})
+        world = WC.load_cached(B.world_folder(self.mode)) if c.get("world_cards", True) else {}
+        try:
+            with open(self._log_path(), encoding="utf-8-sig") as f:
+                log = f.read()
+        except OSError:
+            log = ""
+        return AC.build(npcs, world, here=here, log=log, rel_npcs=B.NPC_REL[self.mode], rel_world=B.WORLD_REL[self.mode],
+                        in_play=B.adventures_in_play(self.mode))
+
+    def _active_block(self, here, c, names=True):
+        """The active list for a session's first prompt and a fresh conversation's start-up prompt (ticket #8, answers
+        3 and 9), in place of the two lists of card names. If it cannot be built, those lists come as before (names: on a
+        conversation's first prompt, where they stood). "active_list" in watch-config.json switches it off."""
+        try:
+            got = self.active_list(here, c)
+        except Exception as e:
+            B.log(f"active list ({self.mode}): {e!r}: the lists of names instead")
+            return self._names_block(c) if names else ""
+        if got["block"]:
+            B.log(f"active list ({self.mode}): {len(got['listed'])} card(s) listed, {got['rest']} more on file "
+                  f"({len(got['block'])} chars)")
+        return got["block"]
+
+    def _names_block(self, c):
+        """The lists of card names as a first prompt carried them before the active list ("" for none)."""
+        out = []
+        try:
+            if c.get("npc_cards", True):
+                in_play = B.adventures_in_play(self.mode)
+                npcs = {k: v for k, v in N.load(B.SANDBOX_NPC_DIR if self.mode == "tutorial" else B.NPC_DIR, B.log).items()
+                        if not N.out_of_play(v, in_play)}
+                if npcs:
+                    out.append(N.NAMES_HEADER + "\n" + N.names_line(npcs))
+            if c.get("world_cards", True):
+                rel = B.WORLD_REL[self.mode]
+                world = WC.load(B.world_folder(self.mode), B.log)
+                if world:
+                    out.append(WC.NAMES_HEADER.format(rel=rel) + "\n" + WC.names_line(world, rel))
+        except Exception as e:
+            B.log(f"card names ({self.mode}): {e!r}")
+        return "\n".join(out)
 
     def _scribe_notes(self, tonight=None):
         """The scribe's story-so-far for a new conversation's first prompt ("" for none). tonight: (night, the time of
@@ -467,7 +559,7 @@ class PromptPart:
                 f"handed to the DM ({len(block)} chars)")
         return block
 
-    def _world_block(self, texts, c, said_text="", extra=(), scene=None):
+    def _world_block(self, texts, c, said_text="", extra=(), scene=None, names=True):
         """The world cards this prompt brings (world_cards.py, #114): {"block", "npcs" (a place's people and tied NPCs,
         for the NPC block), "handed", "place"}. texts: everything the prompt carries that may name a card; said_text:
         the prompt's text, of which only players' own lines count for words (pages.said_by); extra: a fresh
@@ -483,7 +575,7 @@ class PromptPart:
         try:
             npcs = N.load_cached(B.SANDBOX_NPC_DIR if self.mode == "tutorial" else B.NPC_DIR, B.log)
             got = self._world().block([t for t in texts if t], said=PG.said_by(said_text) if said_text else (),
-                                      scene=scene, first=first, extra=[x for x in extra if x], npcs=npcs)
+                                      scene=scene, first=first, extra=[x for x in extra if x], npcs=npcs, names=names)
         except Exception as e:
             B.log(f"world card block error: {e!r}")
             return B.WC_NONE
@@ -491,7 +583,7 @@ class PromptPart:
             self.turn_world = self.turn_world + got["handed"]
             B.log(f"world cards ({self.mode}): {', '.join(got['handed']) or 'none'} brought"
                 + (f", people {', '.join(got['npcs'])}" if got["npcs"] else "") + (f" (at {got['place']})" if got["place"] else "")
-                + (" and the list of names" if first else ""))
+                + (" and the list of names" if first and names else ""))
         return got
 
     def _meaning_line(self, said_text, texts, world, c):
@@ -514,7 +606,7 @@ class PromptPart:
             B.log(f"meaning ({self.mode}): {', '.join(e['slug'] for e in picks)} pointed to ({ms} ms)")
         return out
 
-    def _npc_block(self, texts, c, rec=None, brought=()):
+    def _npc_block(self, texts, c, rec=None, brought=(), names=True):
         """The NPC card block for this prompt ("" when there is nothing to hand over). Each mode has its
         own cards: npcs\\ for the campaign, sandbox\\npcs\\ for the sandbox; never the other's.
         rec: the fight desk's own recall (it has its own conversation, so its own handed cards). brought: NPC slugs a
@@ -526,13 +618,13 @@ class PromptPart:
         try:
             first = not desk and not self.state.get("session_id")
             block = rec.block([t for t in texts if t], first=first, in_play=B.adventures_in_play(self.mode),
-                              brought=() if desk else brought)
+                              brought=() if desk else brought, names=names)
         except Exception as e:
             B.log(f"NPC card block error: {e!r}")
             return ""
         if block:
             n = sum(1 for l in block.splitlines() if l.startswith("Card:") or "| Card: " in l)
-            B.log(f"NPC cards: {n} card(s) handed to the DM{' and the list of names' if first else ''}")
+            B.log(f"NPC cards: {n} card(s) handed to the DM{' and the list of names' if first and names else ''}")
         nem = self._nemesis_block(texts, first, desk)
         return "\n".join(x for x in (block, nem) if x)
 

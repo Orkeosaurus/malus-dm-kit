@@ -47,7 +47,7 @@ async function makeShip({ name, from, by, key, c, r, up }) {
       delete d._id; delete d.folder;
       Object.assign(d, { name, flags: { ...(d.flags ?? {}), world: { ...(d.flags?.world ?? {}), ...mine, by, malusSky: { sheet: from } } } });
       foundry.utils.setProperty(d, "system.status.wounds.value", Number(d.system?.status?.wounds?.max) || 0);
-      a = await Actor.create(d);
+      a = await Actor.create(d, { skipItems: true, skipSpecialisationChoice: true });   // no "Add Basic Skills?" box for the hidden login to hang on
       break;
     }
   }

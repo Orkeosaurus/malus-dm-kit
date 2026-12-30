@@ -112,6 +112,7 @@ import magi as MG  # noqa: E402
 import magi_vote as V  # noqa: E402
 import awake as AK  # noqa: E402
 import dm_stopped as DS  # noqa: E402
+import origins as OG  # noqa: E402
 
 PORT = 30777
 STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
@@ -447,6 +448,20 @@ def log(msg):
         pass
 
 
+# Who the bridge answers: the game's own pages and programs on this PC, no other web page (origins.py, review item 24).
+ORIGINS = OG.from_config(os.path.join(HERE, "check-config.json"), PORT)
+REFUSED_LOG = os.path.join(LOGDIR, "refused-origins.log")
+
+
+def origin_refused(msg):
+    try:
+        if os.path.getsize(REFUSED_LOG) > 1_000_000:      # a page that keeps asking does not fill the disk
+            return
+    except OSError:
+        pass
+    _append(REFUSED_LOG, msg)
+
+
 def claude_exe():
     for c in (shutil.which("claude"), os.path.expanduser(r"~\.local\bin\claude.exe")):
         if c and os.path.exists(c):
@@ -485,7 +500,7 @@ from bridge_tastes import (tastes_log, tastes_players, practice_on, notes_for, t
     tastes_loop, tastes_status, TastesPart)  # noqa: E402
 from bridge_records import (nemeses_load_state, nemeses_get, nemeses_post, _card_paths, rolled_get, rolled_post,
     part_test, part_get, round_end_line, adventures_load_state, meaning_items, meaning_all_cards, meaning_pick,
-    meaning_status, meaning_post, world_get, known_get, tone_get, tone_post, world_peek, adventures_in_play,
+    meaning_status, meaning_post, world_get, reading_get, known_get, tone_get, tone_post, world_peek, adventures_in_play,
     adventures_get, adventures_post)  # noqa: E402
 from bridge_sandbox import (FACT_SKIP, FINDING_NUM, action_log_tail, next_finding_number, add_finding,
     _copy_tree_files, SANDBOX_KEEP_OUT, _tutorial_files_kept_out, sandbox_reset, tutorial_load, tutorial_lessons,
@@ -570,6 +585,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "turn_began": float,
         "stop_at": float,                  # when a player asked to stop, or the DM's break began: fight lines of a reply begun earlier are dropped
         "stop_unheard": bool,              # ... in a whisper the DM has not been given yet
+        "stop_stands": float,              # when a player asked to stop, 0 once a later reply plays the fight on: until then no nudge does
         "arrivals": SC.Arrivals,           # players who joined mid-session: a private catch-up on the next turn
         # the gatekeeper (gate.py): the lines in order, who last typed when, watched lines waiting for the DM's reply
         "sorter": lambda: None,
@@ -660,6 +676,8 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "turn_world": list,
         "turn_scenes": int,
         "turn_meaning": int,                # cards a "Maybe meant" line pointed to this turn (meaning.py, Build 3)
+        # campaign memory (reading.py): the table's state as the last first prompt carried it, for GET /reading
+        "reading_status": lambda: "",
     }
 
     def __getattr__(self, name):
@@ -826,6 +844,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         self.ready.cancel(time.time())
         self.seams, self.roll_pending, self.prefix, self.squeezed, self.refresh_asked = {}, False, [], False, False
         self.fight_said = None
+        self.stop_stands = 0.0
         self.do_fails, self.do_facts, self.do_pending = [], [], []
         self.do_told_off = False
         self._roll_forget()

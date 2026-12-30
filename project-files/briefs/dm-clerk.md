@@ -1,6 +1,8 @@
 # Build brief: the DM asks a clerk for rules and lore
 
-Status: **READY, 2026-12-29.** Design thread "Design a rules and lore clerk for the DM" (outage plan item 11).
+Status: **SET ASIDE 2026-12-30 (Dustin's card: "Set aside, count again in the campaign").** The count found 0.2% of the
+DM's usage, under the 2% line ("As counted" below), so nothing is built. After the first few campaign nights, and within 30
+days of them, run the count again with `--since` the first night; tell him if it has passed 2%. The brief itself is READY. Design thread "Design a rules and lore clerk for the DM" (outage plan item 11).
 Spec #58. Dustin's eight answers: "Recc to all eight" on the decision card (2026-12-29, 10:35 PM ET). Placed by
 decision 8: at the END of the build queue, and its first step is a count on the PC that can still end it. Two
 builds. Build on Fable at medium effort (workflow rule 1), following the implement skill's steps (rule 9).
@@ -100,13 +102,70 @@ Code's transcripts of the DM's folder (`%USERPROFILE%\.claude\projects\J--warham
   into the conversation and how many later requests re-read it.
 - One figure: the share of the DM's tokens that look-ups cost, and what the same nights would have cost with
   one call and about 250 tokens a look-up.
-- The words the DM searched for, most used first. They seed the test questions below.
+- The words the DM searched for, most used first (to a file, not the screen: below). They seed the test questions.
 
-It prints numbers and search words only, never a page's text. The result goes in this brief under "As counted"
+It prints numbers only, never a page's text. The result goes in this brief under "As counted"
 and in project memory. Say with it that no campaign night exists yet: every turn counted is a sandbox, practice
 or test turn, and a campaign with towns and cults to look up may differ.
 
 My guess before the count (told to Dustin 2026-12-28): 2 to 6% of the DM's usage.
+
+**The script (written 2026-12-30, build thread): `node dm-kit/build-test/dm-clerk/count-lookups.mjs`**, from the clone's
+top folder. It needs no Foundry, starts no model and changes nothing in the game. How it reads the points above:
+
+- The figure is the requests that did nothing but look things up, plus what each look-up left in the conversation times
+  the later requests that re-read it. It is given in tokens and at list prices. An adventure's text, the GM screen's
+  quick reference and the digests are no look-up a clerk would take over (decisions 2 and 5), so they are left out of
+  it; a second figure has them in, as the most it could be. When tokens and prices fall on different sides of 2%,
+  Dustin is told as if it were under.
+- With the clerk, a chain of look-ups in one turn is one question: one call and 250 tokens a chain.
+- The novels are one row, never named (decision 7: a lore look-up reaches Dustin as a count only).
+- Build tests that asked a DM without the bridge (the guide quizzes, the GM screen test) left transcripts in the same
+  folder. They asked rules questions on purpose, so they are counted apart. The usage log tells which they are.
+- The words searched for go to `panel\logs\lookup-words.json` on the PC, never to the screen: one can name a person or
+  place of a story kept from Dustin. The build thread reads that file for the test questions.
+- Claude Code deletes a transcript 30 days after its last use (its `cleanupPeriodDays`, default 30, checked in its
+  documentation 2026-12-30), so on 30 December the ones from before about 30 November are probably gone and a day more
+  goes each day the count waits. The report says how many DM turns of `usage.jsonl` have no transcript left, and how
+  often those called Read, Grep and Glob.
+
+### As counted
+
+Run on the PC 2026-12-30 (script at `e287a26`, from a copy outside the clone, 1.8 s, nothing in the game touched).
+**UNDER 2%, far under: 4 book look-ups in 1,783 DM turns.** By decision 8 Dustin was told before
+any clerk code; he set it aside until campaign nights can be counted (2026-12-30).
+
+- Book look-ups cost **0.2%** of the DM's tokens and 0.2% at list prices (335.6M tokens, $91.51, 2577 requests, 112
+  transcripts, 2026-11-16 to 2026-12-29). With the clerk: 0.0% less tokens, 0.1% less at list prices.
+- The most it could be, with adventure texts, the GM screen and the digests counted too: 0.7% (0.5%).
+- Left out: 120 turns of build tests that asked a DM without the bridge (8 book look-ups, 1.5% of their 20.6M tokens).
+- Not counted: 789 turns (2026-11-20 to 2026-12-27) whose transcripts are gone. The log has their calls by name only: 158
+  Read, 25 Grep, 12 Glob, 0.25 a turn, against 0.19 a turn in the counted ones.
+- The DM in the game has no shell and no subagents (`bridge_reader.py`), so Read, Grep and Glob are all its ways to a
+  book file. Its compendium searches go through Foundry; the clerk would not have changed those (decision 5).
+
+| What Read, Grep and Glob opened | Read | Grep | Glob | Tokens put in |
+| --- | --- | --- | --- | --- |
+| books, the ones a clerk would answer from | 0 | 4 | 0 | 2K |
+| books, an adventure's text (no clerk gives those) | 1 | 1 | 0 | 4K |
+| the book digests | 0 | 8 | 0 | 4K |
+| the guide, its parts, the procedures | 44 | 2 | 0 | 46K |
+| the DM's own records | 237 | 26 | 7 | 477K |
+| anything else | 0 | 3 | 1 | 165 |
+
+| Kind of night | DM turns | Hours of play* | Book look-ups | An hour | The DM's tokens | Look-ups' share |
+| --- | --- | --- | --- | --- | --- | --- |
+| before the usage log | 283 | 3.9 | 2 | 0.5 | 85.4M | 0.5% |
+| sandbox and PC tests | 656 | 10.1 | 1 | 0.1 | 99.1M | 0.2% |
+| practice night | 695 | 6.5 | 0 | 0.0 | 119.5M | 0.0% |
+| the tutorial, by stand-ins | 149 | 0.7 | 1 | 1.5 | 31.6M | 0.5% |
+| all | 1783 | 21.1 | 4 | 0.2 | 335.6M | 0.2% |
+
+*Silences of more than 10 minutes between two turns are left out.
+
+- Four chains of one look-up each, 5 s at the median; 810 tokens a chain at the median, re-read by 55 later requests.
+- No campaign night exists yet: every turn counted is a sandbox, practice or test turn. A campaign with towns and cults to
+  look up may differ. The count can be run again in seconds; transcripts last 30 days, so within a month of the nights.
 
 ## How it works
 

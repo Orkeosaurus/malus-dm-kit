@@ -16,7 +16,7 @@ import { strengthAt, directionAt, windAt, windShift, windWords, STRENGTHS } from
 import { journeyOf, SAIL, first } from "./sky-engine.js";
 export { strengthAt, directionAt, windAt, windShift, windWords, journeyOf, SAIL };
 
-export const BUILD = "air journeys #148 B2 2026-12-28 a";
+export const BUILD = "air journeys #148 B2 2026-12-30 a";
 export const FLAG = "malusAir";      // on the craft's ACTOR: see stateOf
 const H = 3600;
 const num = (x) => Number(x?.value ?? x) || 0;
