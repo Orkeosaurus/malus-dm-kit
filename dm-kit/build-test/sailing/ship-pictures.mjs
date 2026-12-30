@@ -99,20 +99,43 @@ async function deck({ ship, src, back, d, marks, solid = 48 }) {
   lg.drawImage(im, 0, 0);
   const px = lg.getImageData(0, 0, W, H).data, box = (a, b) => { let x0 = W, x1 = -1, y0 = H, y1 = -1; for (let y = a; y < b; y++) for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] >= solid) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [x0, y0, x1 + 1, y1 + 1]; };
   const seen = d.pieces.map((_, i) => (i ? box(d.split, H) : box(0, d.split ?? H))), off = Math.max(...seen.flatMap((s, i) => s.map((v, k) => Math.abs(v - d.pieces[i].cut[k]))));
+  // a plan is what hangs together, not what lies above or below a line: a spike of the one below can reach over the line into the one above
+  const own = new Uint8Array(W * H);                                                // 1 the open deck, 2 the one below
+  if (d.split) {
+    const todo = new Int32Array(W * H), near = (p) => [p % W ? p - 1 : -1, p % W < W - 1 ? p + 1 : -1, p - W, p + W < W * H ? p + W : -1];
+    for (let s = 0; s < W * H; s++) {
+      if (own[s] || px[s * 4 + 3] < solid) continue;
+      let n = 0, up = 0;
+      for (todo[n++] = s, own[s] = 3; up < n; up++) for (const q of near(todo[up])) if (q >= 0 && !own[q] && px[q * 4 + 3] >= solid) { own[q] = 3; todo[n++] = q; }
+      let above = 0;
+      for (let i = 0; i < n; i++) if (todo[i] < d.split * W) above++;
+      const mixed = Math.min(above, n - above) > 0.1 * n;                            // the two plans touch: the line parts them after all
+      for (let i = 0; i < n; i++) own[todo[i]] = (mixed ? todo[i] < d.split * W : above * 2 > n) ? 1 : 2;
+    }
+    let n = 0;                                                                     // the soft edge goes with what it is the edge of
+    for (let p = 0; p < W * H; p++) if (own[p]) todo[n++] = p;
+    for (let i = 0; i < n; i++) for (const q of near(todo[i])) if (q >= 0 && !own[q] && px[q * 4 + 3]) { own[q] = own[todo[i]]; todo[n++] = q; }
+  }
+  const plans = d.pieces.map((_, i) => {
+    const part = canvas(W, H), only = lg.getImageData(0, 0, W, H);
+    if (d.split) for (let p = 0; p < W * H; p++) if (own[p] !== i + 1) only.data[p * 4 + 3] = 0;
+    part.getContext("2d").putImageData(only, 0, 0);
+    return part;
+  });
   const c = canvas(d.w, d.h), g = c.getContext("2d"), b = window.backs[d.back], bw = b.naturalWidth, bh = b.naturalHeight;
   g.imageSmoothingQuality = "high";
   g.fillStyle = "rgb(17,14,11)"; g.fillRect(0, 0, d.w, d.h);
   g.save(); g.beginPath(); g.rect(0, 0, d.w, d.sea); g.clip();                    // laid mirrored, so no seam shows
   for (let r = 0; r * bh < d.sea; r++) for (let q = 0; q * bw < d.w; q++) { g.save(); g.translate(q * bw + (q % 2 ? bw : 0), r * bh + (r % 2 ? bh : 0)); g.scale(q % 2 ? -1 : 1, r % 2 ? -1 : 1); g.drawImage(b, 0, 0); g.restore(); }
   g.restore();
-  d.pieces.forEach(({ cut: [x0, y0, x1, y1], at: [x, y], size: [w, h] }, i) => { g.save(); if (!i) { g.shadowColor = "rgba(4,14,22,0.6)"; g.shadowBlur = 36; g.shadowOffsetX = 14; g.shadowOffsetY = 18; } g.drawImage(im, x0, y0, x1 - x0, y1 - y0, x, y, w, h); g.restore(); });
+  d.pieces.forEach(({ cut: [x0, y0, x1, y1], at: [x, y], size: [w, h] }, i) => { const kx = w / (x1 - x0), ky = h / (y1 - y0); g.save(); if (!i) { g.shadowColor = "rgba(4,14,22,0.6)"; g.shadowBlur = 36; g.shadowOffsetX = 14; g.shadowOffsetY = 18; } g.drawImage(plans[i], x - x0 * kx, y - y0 * ky, W * kx, H * ky); g.restore(); });
   const webp = c.toDataURL("image/webp", 0.88);
   const lines = (ps, close) => { g.beginPath(); ps.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); if (close) g.closePath(); };
   g.lineWidth = 1; g.strokeStyle = "rgba(255,255,255,.3)";
   for (let x = 0; x <= d.w; x += 100) { lines([[x, 0], [x, d.h]]); g.stroke(); }
   for (let y = 0; y <= d.h; y += 100) { lines([[0, y], [d.w, y]]); g.stroke(); }
   g.fillStyle = "rgba(40,90,255,.4)";
-  for (const q of marks.solid) { lines(q.poly, true); g.fill(); }
+  for (const q of marks.solid) { lines(q.poly, true); g.fill("evenodd"); }                // the sea is a ring round her
   g.lineWidth = 9;
   for (const w of marks.walls) { g.strokeStyle = w.door ? "#00ff3c" : w.low ? "#ffbe00" : "#f00"; lines(w.line); g.stroke(); }
   g.font = "bold 30px sans-serif"; g.lineWidth = 5; g.strokeStyle = "#000";
@@ -137,7 +160,7 @@ function sheet() {
 // a hidden Edge of its own with one empty page, for as long as use runs -> what use gave back
 export async function withPage(use, { exe = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", port = 9361, more = [] } = {}) {
   const { evaluate } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href), dir = fs.mkdtempSync(path.join(os.tmpdir(), "malus-ships-")), wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const child = spawn(exe, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--no-first-run", "--no-default-browser-check", ...more, "about:blank"], { stdio: "ignore" });
+  const child = spawn(exe, ["--headless=new", "--disable-gpu", `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, "--no-first-run", "--no-default-browser-check", ...more, "about:blank"], { stdio: "ignore" });
   try {
     let page = null;
     for (let i = 0; i < 60 && !page; i++) { page = await fetch(`http://127.0.0.1:${port}/json`).then((r) => r.json()).then((l) => l.find((x) => x.type === "page" && x.url === "about:blank")).catch(() => null); if (!page) await wait(500); }
@@ -173,7 +196,9 @@ export async function drawDecks(home, lay, maps, o = {}) {
     for (const [ship, d] of Object.entries(lay)) {
       const raw = path.join(home, "raw", `${d.file}.png`), e = maps.find((m) => m.id === `deck-${ship}`);
       if (!fs.existsSync(raw) || !e) { out.push({ ship, error: e ? "has no drawing in raw" : "is not in the catalogue" }); continue; }
-      const { webp, proof, ...p } = await inPage(deck, { ship, src: png(raw), back: had.has(d.back) ? null : png(path.join(home, "raw", `_${d.back}.png`)), d, marks: { ...e.marks, ways: e.ways_in } });
+      const done = await inPage(deck, { ship, src: png(raw), back: had.has(d.back) ? null : png(path.join(home, "raw", `_${d.back}.png`)), d, marks: { ...e.marks, ways: e.ways_in } }).catch((err) => ({ error: `was not drawn: ${err.message}` }));
+      if (done.error) { out.push({ ship, error: done.error }); had.delete(d.back); continue; }
+      const { webp, proof, ...p } = done;
       had.add(d.back);
       if (e.source.width !== d.w || e.source.height !== d.h) p.error = `is ${d.w}x${d.h}, the catalogue says ${e.source.width}x${e.source.height}`;
       fs.writeFileSync(path.join(home, `${ship}.webp`), bytes(webp));
