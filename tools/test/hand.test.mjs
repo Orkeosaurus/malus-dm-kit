@@ -37,6 +37,10 @@ test("machinePost: a made-up speaker, a system card or a module's message type i
   assert.equal(machinePost({ speaker: { alias: "Miri Starling", actor: "a1" }, content: "<table><tr><td>T</td></tr></table> At their feet", flags: { "malus-narrator": { by: "code" } } }, author, world), true,
     "a scatter table rolled in the player's window, under their character's name (#173)");
   assert.equal(machinePost({ speaker: { alias: "Miri Starling", actor: "a1" }, content: "At their feet!", flags: { "malus-narrator": { by: "typed" } } }, author, world), false, "the same words typed");
+  // the system's notice at every missed shot: no flag of the system's own, the shooter as its speaker (#186)
+  const notice = { speaker: { alias: "Miri Starling", actor: "a1", token: "t1" }, content: "Test Failed: Automatically lose opposed tests", flags: { "dice-so-nice": { linkedTo: "m1" }, "malus-narrator": { by: "code" } } };
+  assert.equal(machinePost(notice, author, world), true, "a player's missed shot");
+  assert.equal(machinePost(notice, { name: "Gamemaster" }, world), true, "an NPC's");
   assert.equal(machinePost(null, author, world), false);
   assert.equal(machinePost({ speaker: { alias: "Today's Weather" } }, null, world), false, "no author: counted as typed");
 });
