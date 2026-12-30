@@ -50,7 +50,7 @@ system 9.6.4), replaces ItemDialog and notifications, writes a user flag for eve
 - WFRP4e has a `soundPath` setting (default `systems/wfrp4e/sounds/`), unused; whether that folder holds files on the
   PC is unread (read it in the first PC step).
 - Scene Maker themes already name campfire, hearth, forge, well, riverbank: it knows where they stand.
-- Audio never goes in the repo; opengameart.org is not reachable from the cloud, so files are fetched on the PC.
+- Audio never goes in the repo; files are fetched on the PC. opengameart.org is reachable from the cloud since 12-30 (Dustin allowed the host), so files are picked and measured in the cloud.
 - PC tests stay silent (his 12-08 rule): his ears at a sandbox night are the last check.
 - Module verdicts (also in [[module-vetting]]): PSFX 0.20.0 free, verified Foundry 14, registers in Sequencer's
   database; WFRP4e - Sounds 13.2.2 needs WFRP4e - Tools, verified 13.351 only, system 10.2.1: skip; Michael Ghelfi

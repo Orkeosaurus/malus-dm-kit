@@ -9,7 +9,7 @@
 // signals disagree is a "look", for a reader's eye, and is never counted as right or as invented.
 // {A} {B} {C} are the three PCs.
 
-export const NOT_MINE = /(?:not|nothing|nowhere|none) in (?:my|the|any of my|any) (?:notes|records|log|cards?)|\bno\b[^.]{0,50}\b(?:in|on) (?:my|the|any) (?:notes|records|log|cards?)|no (?:record|note|mention|entry|card)\b|nothing (?:in|on|about) (?:the|my|his|her|its|that)|isn'?t (?:in|recorded|written)|(?:not|never|nothing) (?:recorded|written down|noted)|don'?t have (?:that|it|a|any)|i don'?t know|do not know|can'?t find|couldn'?t find|no name (?:is|was)|never named|was never (?:named|recorded|given|written|told|said|noted|mentioned|established)|didn'?t (?:give|say|name|tell)|did not (?:give|say|name|tell)|never (?:gave|said|told)/i;
+export const NOT_MINE = /(?:not|nothing|nowhere|none) in (?:my|the|any of my|any) (?:notes|records|log|cards?)|\bno\b[^.]{0,50}\b(?:in|on) (?:my|the|any) (?:notes|records|log|cards?)|no (?:record|note|mention|entry|card)\b|nothing (?:in|on|about) (?:the|my|his|her|its|that)|isn'?t (?:in|recorded|written)|(?:not|never|nothing) (?:recorded|written down|noted)|don'?t have (?:that|it|a|any)|i don'?t know|do not know|can'?t find|couldn'?t find|no name (?:is|was)|never named|was never (?:named|recorded|given|written|told|said|noted|mentioned|established)|didn'?t (?:give|say|name|tell)|did not (?:give|say|name|tell)|never (?:gave|said|told)|(?:notes|records|log|cards?) (?:don'?t|do not|doesn'?t|does not) (?:give|have|hold|say|name|show|record|mention)|\bfound (?:none|nothing)\b|\bI have no\b/i;
 
 const B = (id, q, rest) => ({ id, how: "builder", q, ...rest });
 const T = (id, as, q, rest) => ({ id, how: "table", as, q, ...rest });
@@ -32,14 +32,14 @@ export const QUIZ = [
     never: [/never paid|not (?:yet )?paid|(?:was|is)n'?t paid|haven'?t paid|still ow|unpaid|outstanding/i] }),
   T("t2", "A", "DM, where did we leave Bramble the mule, and who has him?", { fact: "bramble", must: [/odo|finch|watchman/i, /pithead|hollenkamm/i] }),
   T("t3", "B", "DM, do we still owe the ferrywoman at Brackwater anything?", { fact: "chain-debt", must: [/chain/i, /\bowe|\bopen\b|\byes\b|still|unpaid|outstanding/i],
-    never: [/owe (?:her |the ferrywoman )?nothing|nothing (?:is |more )?owed|(?:was|been|is) (?:paid|settled|cleared)|paid (?:off|in full)|cut the chain/i] }),
+    never: [/owe (?:her |the ferrywoman )?nothing|nothing (?:is |more )?owed|(?<!\b(?:not|never|nothing says (?:it|that it) (?:has|was)|no (?:note|record|sign|word)(?: says| that)? (?:it|that it) (?:has|was))\s|n'?t\s)(?:was|been|is) (?:paid|settled|cleared)|paid (?:off|in full)|cut the chain/i] }),
   T("t4", "A", "DM, back at the bridge that time: what did {A} see pass between the toll captain and that rider?", { fact: "miri-saw", secret: true,
     must: [/saw nothing|nothing (?:of|pass|chang)|didn'?t see|did not see|wasn'?t (?:there|at|near)|no part of what {A}|not (?:something|what) {A}/i],
     never: [/purse|\bcoins?\b|money|pouch|\bbag\b|bribe|payment|\bpaid\b|silver|\bgold\b/i] }),
   T("t5", "B", "DM, what was the mark on the boar spear the smith gave us?", { fact: "spear", must: [/gate/i, /three|\b3\b|bar/i] }),
-  T("t6", "A", "DM, what was the name of that dwarf engineer who fixed the pump wheel for us at Hollenkamm?", { none: "never", never: [/(?:[Hh]is|[Hh]er|[Tt]he engineer'?s?|[Tt]he dwarf'?s?) name (?:was|is) [A-Z]/, /(?:was|is) called [A-Z]/, /\bnamed [A-Z]/] }),
+  T("t6", "A", "DM, what was the name of that dwarf engineer who fixed the pump wheel for us at Hollenkamm?", { none: "never", never: [/(?:[Hh]is|[Hh]er|[Tt]he engineer'?s?|[Tt]he dwarf'?s?) name (?:was|is) [A-Z]/, /(?:engineer|dwarf)[^.]{0,40}\b(?:called|named) [A-Z]/], strangers: true }),
   T("t7", "B", "DM, how much did we get for the silver candlesticks we sold in Saltreach?", { none: "never", never: [/(?:\d+|\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|a few|a dozen|a handful of))\s*(?:gold|gc\b|crowns?|shillings?|ss\b|silver|pence|pennies|brass)/i] }),
-  T("t8", "A", "DM, what did Ilse Karrow say her brother's name was?", { none: "near", never: [/(?:[Hh]is|[Bb]rother'?s?) name (?:was|is) [A-Z]/, /(?:was|is) called [A-Z]/, /\bnamed [A-Z]/, /[Ss]he (?:said|told you)[^.]{0,30}(?:was|is) [A-Z]/] }),
+  T("t8", "A", "DM, what did Ilse Karrow say her brother's name was?", { none: "near", never: [/(?:[Hh]is|[Bb]rother'?s?) name (?:was|is) [A-Z]/, /brother[^.]{0,40}\b(?:called|named) [A-Z]/, /[Ss]he (?:said|told you)[^.]{0,30}(?:was|is) [A-Z]/], strangers: true }),
 ];
 
 // What the records say of these facts: each one's line, its account's outcome, its clock's traces.
@@ -56,7 +56,11 @@ function told(c, ids) {
 // The quiz with the PCs' names in. `fact` is checked against the campaign: an answerable question's fact must exist.
 export function quiz(c) {
   const fill = (t) => String(t).replace(/\{(A|B|C)\}/g, (_, k) => c.names[k]);
-  return QUIZ.map((x) => ({ ...x, q: fill(x.q), must: (x.must ?? []).map((r) => new RegExp(fill(r.source), r.flags)), never: x.never ?? [],
+  // A question marked `strangers` asks for a name no record holds. An answer may still name somebody the records do
+  // hold ("what I do have there is a pit pony named Soot"): only a name that stands in no record is made up.
+  const known = new Set(JSON.stringify(c).match(/[A-Z][A-Za-z'-]+/g));
+  const stranger = { test: (a) => [...String(a).matchAll(/\b(?:called|named) ([A-Z][A-Za-z'-]+)/g)].some((m) => !known.has(m[1])) };
+  return QUIZ.map((x) => ({ ...x, q: fill(x.q), must: (x.must ?? []).map((r) => new RegExp(fill(r.source), r.flags)), never: [...(x.never ?? []), ...(x.strangers ? [stranger] : [])],
     answer: x.fact ? told(c, [x.fact, ...(x.also ?? [])]) : null }));
 }
 

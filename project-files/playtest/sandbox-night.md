@@ -193,6 +193,15 @@ night" is ticked.
   "show me last night's world copies". There should be one for about every half hour the world
   changed, each marked as opened. At the next Start Malus, Check Malus's "World backup" row should name
   the newest one.
+- **The DM's memory** (map #3): after the campaign's fourth session, open `Malus DM\campaign-log.md`. It should
+  hold the newest three sessions, and `Malus DM\sessions\` the first one, whole. Until the DM has filed the first
+  part of its plan, Check Malus's row "Start-of-session reading" is yellow (the plan is over its share): that is
+  known and stops nothing.
+
+- **Background sounds** (#174, Build 1): after its PC test, at any sandbox night. Walk the wood map by day, then set
+  the hour to night and make it rain: the sounds should change by themselves, under the narrator's voice. Foundry's
+  Environment slider is their volume. Then run the "Sounds" macro and play each one: say which are wrong, too loud,
+  too quiet, or loop badly. The wolf howl has no sound yet.
 
 ## Not yours
 

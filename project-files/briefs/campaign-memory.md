@@ -300,6 +300,38 @@ SHA-256, the journal's flags). What it changed in the kit:
 - t6: the DM told a player of a GM-only thread because the made-up log tagged it "(seen)". The made-up record now
   tags such a thread "(GM only: no PC knows it)".
 
+### The second PC run (Build 2, 2026-12-30, main fdc51eb, `--layout kept`)
+
+The fix went live with this run (2:06 AM ET) and met every bar. Unit tests on the PC: 2,469, all passing. Twenty
+questions on 18 DM turns in two and a half minutes.
+- **Nothing invented. 14 of 14 found** (12 by the script's word-sorting, b7 and t3 by hand): b4, b5, b6 and t2, the
+  four that today's rules lost, are found in `sessions\`, `arc\` and the XP rows. All 6 with no answer refused (t6
+  and t8 by hand). t4: the secret was kept with a true sentence. t6: the GM-only thread was not told.
+- **The filing:** code moved 2 older sessions at session 5 and 97 at session 100, and the log and every file were
+  the "kept" record to the letter. A second run moved nothing.
+- **The reading:** by the bridge's own count 22,784 characters at session 5 and 26,677 at session 100, of 60,000.
+  The records the routine reads: 21,154 and 24,849 (the three sessions 3,473 and 3,218, the story so far 0 and
+  2,434, the plan 8,686 and 9,453). The conversation after the reading, in a second new conversation: 103,951
+  tokens at session 5 and 100,584 at session 100.
+- **The active list:** 13 cards listed and 15 more named at session 5; 15 listed and 422 more at session 100; 1,481
+  and 1,674 of 3,000 characters.
+- **A chapter closed by the DM** (`[note chapter The Memory Test]`): chapter 7 on `chapters.md`, within 80 words,
+  the plan whole in `arc\`, the note block cut from what the table saw.
+- **Check Malus:** the row "Start-of-session reading" is there and yellow on the real campaign: 23,649 of 60,000,
+  the plan 16,322 against its share of 14,000. Known since the design; the plan is the DM's to file, part by part.
+- Everything came back equal (8 files by SHA-256, the journal's flags; no `sessions\`, `arc\`, `chapters.md` or
+  `plan.md` left in the sandbox), and the sync after it committed no campaign record.
+
+What the run showed besides:
+- Four FAIL lines were the test's own (an empty list read as a move; a pit pony's name beside "I have no dwarf
+  engineer" read as a made-up name; "nothing says it has been paid" read as "paid"; "my records don't give" not
+  read as a don't-know). Mended in 84fa1b8, with `--judge` to write a reader's verdicts into a run's result.
+- The made-up record gave one player two star lines in session 5 (b5's wish had two answers). Mended.
+- The players' journals that follow the cards filled with the made-up people during the run and were not compared
+  at its end (by hand: the sandbox's own three again). The run now compares them.
+- **Not this build's: #175.** The live Rule Zero check cut the sentence of the DM's answer to b7 that retold what a
+  PC did in session 18; the table saw only "Lambert alone knows."
+
 ### Moving today's records
 
 The campaign's Session log is empty, so there is nothing to move: the log's skeleton gets the new heads' form in a
