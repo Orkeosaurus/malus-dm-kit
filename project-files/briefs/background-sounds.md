@@ -306,7 +306,7 @@ folder (`modules/wfrp4e-sounds/sounds/`), so nothing of the pack is copied. Four
 2. `node dm-kit/build-test/background-sounds/test-beds.mjs --switch off`, then F5 any other open window.
 3. The pack first, since Build 1 plays 14 of its files: `node tools/wfrp-sounds/install.mjs files`, then `check`
    (291 files, the module off, Tools not there). Then `node tools/fetch-sounds.mjs files` (not on the allow-list: it asks him once; the big pack takes some minutes).
-   It must end with every picked file there and its sha256 right; the horn and the bell are listed as not picked.
+   It must end with every picked file there and its sha256 right; the horn is listed as not picked.
 4. `node dm-kit/build-test/background-sounds/test-beds.mjs` (the plans on each sandbox map, the Do lines, a named sound
    asked of every window once, every file decodes; it also reads the keys of `CONFIG.Wall.doorSounds`).
 5. `node dm-kit/build-test/background-sounds/test-beds.mjs --doors` (backs the world up, then the old doors).
