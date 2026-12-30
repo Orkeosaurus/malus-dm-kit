@@ -107,16 +107,16 @@ test("a battle's din lies over the bed until battle off", async () => {
 
 test("a named sound is asked of every window once and played here; it changes no bed", async () => {
   calls.length = 0; sent.length = 0;
-  assert.equal(await B.line("wolf howl"), 'failed: "wolf howl" has no sound file yet: tell it in words alone');   // the one sound with no file picked
+  assert.equal(await B.line("far horn"), 'failed: "far horn" has no sound file yet: tell it in words alone');   // the one sound with no file picked
   assert.equal(sent.length, 0);
-  assert.equal(await B.line("far horn"), "ok");
+  assert.equal(await B.line("wolf howl"), "ok");
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].beds.named.name, "far horn");
-  assert.deepEqual(calls, [["start", `${A}named/horn.ogg`, 0.45, false, 0]]);
+  assert.equal(sent[0].beds.named.name, "wolf howl");
+  assert.deepEqual(calls, [["start", `${A}named/howl.ogg`, 1, false, 0]]);
   assert.equal(wood.flags.world.soundBed, undefined);
-  assert.equal((await B.hear({ name: "bell", id: "x" })).played, true);          // as another window hears it
+  assert.equal((await B.hear({ name: "raven", id: "x" })).played, true);          // as another window hears it
   assert.equal((await B.hear({ name: "kazoo" })).skipped, "no such sound here");
-  assert.deepEqual(B.state().heard.map((h) => h.name), ["far horn", "bell", "kazoo"]);
+  assert.deepEqual(B.state().heard.map((h) => h.name), ["wolf howl", "raven", "kazoo"]);
 });
 
 test("a people place: silence here (its own track plays), and only the rain when it rains, low under its roof", async () => {
@@ -207,7 +207,7 @@ test("a window whose sound is locked starts its bed at the first click", async (
 
 test("the sound board plays one thing in this window and stops the last", async () => {
   calls.length = 0;
-  assert.equal(await B.board({ layer: "rain" }), `playing ${A.slice(0, 0)}beds/rain.mp3`);
+  assert.equal(await B.board({ layer: "rain" }), `playing ${A.slice(0, 0)}beds/rain.ogg`);
   assert.equal(await B.board({ named: "bell" }), "playing named/bell.ogg");
   assert.equal(await B.board({ stop: true }), "stopped");
   assert.equal(await B.board({ layer: "kazoo" }), "no such sound");
