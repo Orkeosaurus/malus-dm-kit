@@ -25,6 +25,8 @@
 //            driver?: name}                              by cart, wagon or coach: its pace, its driver's Tests (#131)
 //   travel  {stages | stage | miles, by: "<river boat>" | "barge", river?: "down" | "up", hours?, driver?, way?: "oars" | "sail"}
 //           | {hazard: "rocks" | ..., by}                 by river: the wind, the Boat Handling Test, the miles, a hazard (#131 Build 3)
+//           | {by: "<skycraft>", miles | stages | stage, hours, power: "fins" | "steam", feet, takeoff, land, gale, night, coal,
+//              spill, hold, deck, repairs}                by air: the wind, coal, height, a gale (#148; malus-narrator air.js)
 //           {stage, of, roll?, shift?}                    a Stage: Weather with its rule, each PC's Endeavour targets
 //           {stage, encounter: positive|coincidental|harmful, roll?}   one Encounter draw
 //   downtime {op: event, roll?} | {op: income, pc}        Core Between Adventures: Events table, Income Endeavour
@@ -1326,7 +1328,7 @@ async function travelPace(a) {
   if (!hours) return "travel pace: give hours (how long they ride at that pace).";
   const { list: pcs, note } = travellers(a);
   if (a.by && !roadOf()) return NO_ROAD;
-  if (onRiver(a)) return (await onRiver(a).pace(a.by, byWhom(a, pcs))).join("\n");
+  if (onAir(a) || onRiver(a)) return (await roadOf(a).pace(a.by, byWhom(a, pcs))).join("\n");
   const drawMishap = async () => { const t = await tableBy("ridingmishap", ["Riding Mishaps", "Riding Mishap", "Riding Mishap Table"]); const r = t ? await rollOn(t, a.mishap_roll) : null; return r ? `${r.text} (${r.total})` : ""; };
   if (a.by) return [`${a.by} at a ${pace} for ${hours} h (Enemy in Shadows, Travel Speed: per point of Move 1 mph walking, 1.5 trotting, 2 cantering):`,
     ...await roadOf().pace(a.by, { ...byWhom(a, pcs), pace, hours, rests: Number(a.rests) || 0, drawMishap }), "Animals' tests are rolled in the open; a driver's is owed in their player's window."].join("\n");
@@ -1339,10 +1341,15 @@ async function travelPace(a) {
 // MalusVehicle.road does it: who sets the pace, who drives, and the driver's Tests, a PC's owed in their player's window.
 // by: a river boat of theirs, or "barge" for a hired one (#131 Build 3): the same questions, to MalusBoat.river.
 const onRiver = a => { try { return a.by && globalThis.MalusBoat?.river?.takes(a.by, SPACE) ? globalThis.MalusBoat.river : null; } catch (e) { return null; } };
-const roadOf = a => (a ? onRiver(a) : null) ?? globalThis.MalusVehicle?.road ?? null;
+// by: a skycraft (airship journeys #148): the same questions, to MalusSky.journey, which flies the hours watch by watch.
+// (a river boat that answers to the same words keeps them, unless they are a skycraft's very name)
+const onAir = a => { try { const J = globalThis.MalusSky?.journey; return a.by && J?.takes(a.by, SPACE) && (J.takes(a.by, SPACE, true) || !onRiver(a)) ? J : null; } catch (e) { return null; } };
+const AIR_KEYS = ["hours", "miles", "power", "feet", "takeoff", "land", "gale", "minutes", "night", "coal", "spill", "hold", "deck", "repairs"];
+const roadOf = a => (a ? onAir(a) ?? onRiver(a) : null) ?? globalThis.MalusVehicle?.road ?? null;
 const NO_ROAD = "travel by: the vehicles code (malus-narrator) is not loaded in this window: press F5, or run it by the book (Core p. 122 and 262; Enemy in Shadows, Vehicle Speeds).";
 const byWhom = (a, pcs) => ({ pcs, space: SPACE, aboard: a.aboard ?? null, driver: a.driver ?? null,
-  ...(onRiver(a) ? { river: a.river ?? null, hours: Number(a.hours) || 0, miles: Number(a.miles) || 0, way: a.way ?? null } : {}) });
+  ...(onAir(a) ? { off: DAYS.off, ...Object.fromEntries(AIR_KEYS.filter(k => a[k] !== undefined).map(k => [k, a[k]])) } :
+    onRiver(a) ? { river: a.river ?? null, hours: Number(a.hours) || 0, miles: Number(a.miles) || 0, way: a.way ?? null } : {}) });
 // travel {hazard: "rocks", by}: what a failed Stage's Test, or the DM's river, has for a boat
 async function travelHazard(a) {
   if (!onRiver(a)) return a.by ? `travel hazard: there is no river boat "${a.by}" here.` : 'travel hazard: give by, the boat: travel {hazard: "rocks", by: "<boat>"}.';
@@ -1355,9 +1362,9 @@ async function travelRun(a) {
   return (await roadOf(a).run(a.by, { ...byWhom(a, travellers(a).list), miles: a.run })).join("\n");
 }
 // travel {miles, by: "<river boat>" | "barge", river}: her miles an hour and the hours under way
-function travelMiles(a) {
-  if (!onRiver(a)) return 'travel miles: for a river boat of theirs, or "barge" for a hired one; a road journey is travel {stages, by}.';
-  const w = onRiver(a).plan(a.by, byWhom(a, travellers(a).list));
+async function travelMiles(a) {
+  if (!onAir(a) && !onRiver(a)) return 'travel miles: for a river boat of theirs ("barge" for a hired one) or a skycraft; a road journey is travel {stages, by}.';
+  const w = await roadOf(a).plan(a.by, byWhom(a, travellers(a).list));
   return w.error ? `travel by: ${w.error}` : w.line;
 }
 async function travelStages(a) {
@@ -1369,10 +1376,11 @@ async function travelStages(a) {
     let n = base;
     const why = [`${base} by the book's guidance (neighbouring settlements 1, important cities 2 to 4)`];
     // who rides is read from the sheets (mounts #111: each PC's mount, ridden or led; MalusMount in the narrator module)
-    const way = a.by ? (roadOf() ? roadOf(a).plan(a.by, byWhom(a, pcs)) : { error: NO_ROAD }) : null;
+    const way = a.by ? (roadOf() ? await roadOf(a).plan(a.by, byWhom(a, pcs)) : { error: NO_ROAD }) : null;
     if (way?.error) return `travel by: ${way.error}`;
     const rid = way ? null : (() => { try { return globalThis.MalusMount?.ridersOf?.(pcs) ?? null; } catch (e) { return null; } })();
     if (way?.water) why.push("by river, so nobody's own Move counts");
+    else if (way?.air) why.push("by air, so nobody's own Move counts: the miles and the hours decide the days");
     else if (way) {
       if (way.halve) { n = Math.max(1, Math.ceil(n / 2)); why.push(`halved for everyone riding at Move 6 or more (rounded up), now ${n}`); }
       else if (way.move <= 3) { const add = Number(a.slow ?? 1) >= 2 ? 2 : 1; n += add; why.push(`+${add} for the slowest Move ${way.move} (${way.who}; the book says +1 to 2), now ${n}`); }
@@ -1397,7 +1405,7 @@ async function travelStages(a) {
       const due = [...(j ? accountsDueWithin(j, today(), today() + days) : []), ...(j ? paydaysWithin(j, today(), today() + days) : [])];
       out.push(due.length ? `Falls due during the trip: ${due.join("; ")}. Let the world remind them before they set out.` : "Nothing in the open accounts or the wage ledger falls due on the way.");
     } else out.push("Give days: D to see what falls due on the way.");
-    out.push("Food: 1 Encumbrance a day for each traveller and mount (2/- a day, Enemy in Shadows). Next: travel {stage: 1, of: " + n + (way ? `, by: "${a.by}"` : "") + (way?.water && !way.public ? `, river: "${a.river ?? "down"}", hours: <under way>` : "") + "}.");
+    out.push("Food: 1 Encumbrance a day for each traveller and mount (2/- a day, Enemy in Shadows). Next: travel {stage: 1, of: " + n + (way ? `, by: "${a.by}"` : "") + (way?.water && !way.public ? `, river: "${a.river ?? "down"}", hours: <under way>` : "") + (way?.air ? ', hours: <under way>, power: "fins" | "steam" (an airship), takeoff: true' : "") + "}.");
     try { if (globalThis.MalusFood && j) out.push(...globalThis.MalusFood.travelLines(SPACE, foodCtx(j), days ?? 0)); } catch (e) { /* food and water not loaded */ }
     return out.join("\n");
   }
@@ -1444,7 +1452,7 @@ async function travelStages(a) {
     "coincidental otherwise, or for colour; or none. A trace an offstage clock left on this road beats a draw. Draw: travel {stage: " + k + ", encounter: \"...\"}.");
   if (N && k >= N) out.push("This is the last Stage: then the Arrival phase. Describe what they see as they arrive and how the locals are; " +
     "did word of their deeds on the road travel ahead; diseases caught on the road (an incubation period) break out now; rumours about them start.");
-  else out.push(`When the Stage ends, \`pass\` its days, then travel {stage: ${k + 1}${N ? `, of: ${N}` : ""}${a.by ? `, by: "${a.by}"` : ""}${onRiver(a) && a.river ? `, river: "${a.river}"` : ""}}.`);
+  else out.push(`When the Stage ends, \`pass\` its days, then travel {stage: ${k + 1}${N ? `, of: ${N}` : ""}${a.by ? `, by: "${a.by}"` : ""}${onAir(a) ? ', hours: <under way>, power: "fins" | "steam" (an airship)' : onRiver(a) && a.river ? `, river: "${a.river}"` : ""}}.`);
   try { if (globalThis.MalusFood && j) out.push(globalThis.MalusFood.travelLines(SPACE, foodCtx(j), 0, { arrival: !!(N && k >= N) }).at(-1)); } catch (e) { /* food and water not loaded */ }
   return out.join("\n");
 }
@@ -1542,7 +1550,9 @@ switch (act) {
   case "travel": {
     if (a.stages !== undefined || a.stage !== undefined) return await travelStages(a);   // Enemy in Shadows Stage mode
     if (a.hazard !== undefined) return await travelHazard(a);                            // a river's hazard for a boat (#131 Build 3)
-    if (a.miles !== undefined && a.by) return travelMiles(a);                            // so many miles by river: hours under way
+    if (a.miles !== undefined && a.by) return await travelMiles(a);                      // so many miles by river or by air: hours under way
+    // by air, on the way (#148): hours flown, a take-off, a landing, a gale's answer, coal, what broke; no Stage card
+    if (onAir(a) && a.run === undefined && a.pace === undefined) return (await onAir(a).stage(a.by, byWhom(a, travellers(a).list))).join("\n");
     if (a.run !== undefined) return await travelRun(a);                                  // a vehicle's Run, mile by mile (#131)
     if (a.pace !== undefined) return await travelPace(a);                                // Enemy in Shadows riding pace (mounts #111)
     // Core p.262-263: "roll 1d10 per day of travel and have an event occur on the roll of an 8",

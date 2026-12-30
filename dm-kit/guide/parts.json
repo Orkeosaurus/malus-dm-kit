@@ -489,6 +489,13 @@
    "words": ["gyrocopter", "gyrobomber", "war balloon", "airship", "skycraft", "sky pilot"]
   },
   {
+   "file": "guide/mounts/air-journeys.md",
+   "when": "the party goes somewhere by skycraft (an airship, a War Balloon, a gyrocopter): its plan, a Stage in the air, the wind, coal, height, a gale, something broken.",
+   "event": ["air_journey"],
+   "tool": [],
+   "words": ["by airship", "fly to", "flying to", "fly there", "set a course", "coal", "how high"]
+  },
+  {
    "file": "guide/mounts/vehicle-blows.md",
    "when": "an NPC or a PC strikes a vehicle (a skycraft, coach, cart, wagon or boat) in melee, or its driver opposes the blow (code brings this).",
    "event": ["vehicle_blow"],
