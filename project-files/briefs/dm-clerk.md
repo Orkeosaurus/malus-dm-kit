@@ -1,6 +1,6 @@
 # Build brief: the DM asks a clerk for rules and lore
 
-Status: **READY, 2026-12-29.** Design thread "Design a rules and lore clerk for the DM" (outage plan item 11).
+Status: **COUNTED 2026-12-30, 0.2% (under the 2% line): no code until Dustin says.** READY 2026-12-29. Design thread "Design a rules and lore clerk for the DM" (outage plan item 11).
 Spec #58. Dustin's eight answers: "Recc to all eight" on the decision card (2026-12-29, 10:35 PM ET). Placed by
 decision 8: at the END of the build queue, and its first step is a count on the PC that can still end it. Two
 builds. Build on Fable at medium effort (workflow rule 1), following the implement skill's steps (rule 9).
@@ -129,7 +129,41 @@ top folder. It needs no Foundry, starts no model and changes nothing in the game
 
 ### As counted
 
-Not run yet.
+Run on the PC 2026-12-30 (script at `e287a26`, from a copy outside the clone, 1.8 s, nothing in the game touched).
+**UNDER 2%, far under: 4 book look-ups in 1,783 DM turns.** By decision 8 no clerk code is written until Dustin has
+said what he wants.
+
+- Book look-ups cost **0.2%** of the DM's tokens and 0.2% at list prices (335.6M tokens, $91.51, 2577 requests, 112
+  transcripts, 2026-11-16 to 2026-12-29). With the clerk: 0.0% less tokens, 0.1% less at list prices.
+- The most it could be, with adventure texts, the GM screen and the digests counted too: 0.7% (0.5%).
+- Left out: 120 turns of build tests that asked a DM without the bridge (8 book look-ups, 1.5% of their 20.6M tokens).
+- Not counted: 789 turns (2026-11-20 to 2026-12-27) whose transcripts are gone. The log has their calls by name only: 158
+  Read, 25 Grep, 12 Glob, 0.25 a turn, against 0.19 a turn in the counted ones.
+- The DM in the game has no shell and no subagents (`bridge_reader.py`), so Read, Grep and Glob are all its ways to a
+  book file. Its compendium searches go through Foundry; the clerk would not have changed those (decision 5).
+
+| What Read, Grep and Glob opened | Read | Grep | Glob | Tokens put in |
+| --- | --- | --- | --- | --- |
+| books, the ones a clerk would answer from | 0 | 4 | 0 | 2K |
+| books, an adventure's text (no clerk gives those) | 1 | 1 | 0 | 4K |
+| the book digests | 0 | 8 | 0 | 4K |
+| the guide, its parts, the procedures | 44 | 2 | 0 | 46K |
+| the DM's own records | 237 | 26 | 7 | 477K |
+| anything else | 0 | 3 | 1 | 165 |
+
+| Kind of night | DM turns | Hours of play* | Book look-ups | An hour | The DM's tokens | Look-ups' share |
+| --- | --- | --- | --- | --- | --- | --- |
+| before the usage log | 283 | 3.9 | 2 | 0.5 | 85.4M | 0.5% |
+| sandbox and PC tests | 656 | 10.1 | 1 | 0.1 | 99.1M | 0.2% |
+| practice night | 695 | 6.5 | 0 | 0.0 | 119.5M | 0.0% |
+| the tutorial, by stand-ins | 149 | 0.7 | 1 | 1.5 | 31.6M | 0.5% |
+| all | 1783 | 21.1 | 4 | 0.2 | 335.6M | 0.2% |
+
+*Silences of more than 10 minutes between two turns are left out.
+
+- Four chains of one look-up each, 5 s at the median; 810 tokens a chain at the median, re-read by 55 later requests.
+- No campaign night exists yet: every turn counted is a sandbox, practice or test turn. A campaign with towns and cults to
+  look up may differ. The count can be run again in seconds; transcripts last 30 days, so within a month of the nights.
 
 ## How it works
 
