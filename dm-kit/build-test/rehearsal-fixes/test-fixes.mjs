@@ -6,7 +6,7 @@
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs           about twelve minutes, four sandbox DM turns
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --second  number 5 alone, about three minutes
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --stop    number 6 alone, about four minutes, two or three DM turns
-//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --xp      number 7 alone, about five minutes, three DM turns
+//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --xp      number 7 alone, about three minutes, two DM turns
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --keep    no sandbox reset at the end
 // The other three fixes are tested by the case files on the real Haiku (../gate/test-gate.mjs --only 1 and
 // ../rule-zero-check/trial.mjs, with --evening too) and by a second rehearsal (../campaign-rehearsal/rehearse.mjs).
@@ -22,8 +22,8 @@
 //   6  a player asks to stop while a reply's fight lines are still to be played: they are dropped, nobody is struck, the DM is
 //      told which, goes on with none of it, and leaves the fight on the tracker for next time (part 7); the quiet timer after
 //      that plays no turn either
-//   7  the DM says that the XP is with Dustin and writes no xp line (a player asks for just that sentence): it is asked for the
-//      lines at once and writes them (they wait in the sandbox's own proposal, moved aside at the end)
+//   7  a reply that says the XP is with Dustin and has no xp line: the DM is asked for the lines at once and writes them (they
+//      wait in the sandbox's own proposal, moved aside at the end)
 //   8  back to the start
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import path from "node:path";
@@ -205,24 +205,21 @@ async function xpSaid() {
   const gate = (v, seconds) => post("/do", { mode: MODE, set: { sandbox_awards: v }, seconds }), aside = () => post("/awards", { mode: MODE, op: "aside" });
   await aside().catch(() => null);                 // a left-over proposal of an earlier run
   try {
-    // the DM says the sentence itself: asked about a planted one, it answered (rightly, for its own conversation) that it had said none
-    const say = (text) => post("/say", { mode: MODE, kind: "player", text: `[As ${PC}${setup.pc.player ? `, played by ${setup.pc.player}` : ""}] ${text}` });
-    await say("I share my bread with the guard at the gate and thank him for his help tonight.");
+    // The sentence is planted. Asked by a player to say it, the DM wrote its lines at once when his OK was asked for (nothing left
+    // to ask), and refused to say it when it was not. A planted one is not in the DM's own conversation: the request, which quotes
+    // it, has more to overcome here than at a table.
+    await post("/say", { mode: MODE, kind: "player", text: `[As ${PC}${setup.pc.player ? `, played by ${setup.pc.player}` : ""}] I share my bread with the guard at the gate and thank him for his help tonight.` });
     await quiet(15);
-    const from = await count(), t = Date.now();
-    await say("(DM, that was the last of it for tonight, we are all done. Please close with this one sentence to the table and nothing else: \"Tonight's XP is with Dustin for his OK.\")");
-    // his OK is asked from here on: with the switch on before, that prompt names xp.md, and the DM wrote its lines unasked
-    check(await until(async () => (await state(MODE, 999999)).status !== "ready", 20000, 100), "7. the DM is answering");   // (busy is true from the queue on, before the prompt is made)
     await gate("ask", 900);
-    const claim = await until(async () => (await since(from)).find((e) => e.role === "dm"), 90000);
-    check(/XP is with Dustin/i.test(claim?.text ?? ""), "7. the DM tells the table that the XP is with Dustin", claim?.text ?? "no reply");
+    const from = await count(), t = Date.now();
+    const p = await rz({ plant: "That is the night, all. Thank you for playing.\n\n**XP:** tonight's XP is with Dustin for his OK." });
+    check(p?.ok, "7. a reply that says the XP is with Dustin is planted", p);
     const rows = await until(async () => { const v = await get(`/awards?mode=${MODE}`); return v.rows?.length ? v.rows : null; }, 3 * 60000, 2000);
     check(!!rows, "7. the DM is asked for the lines it left out, and writes them: they wait on the card", rows ?? (await since(from)).map((e) => String(e.text).slice(0, 200)));
     for (const r of rows ?? []) info(`7. ${r.pc}, ${r.kind} +${r.amount}: ${r.reason}`);
     await quiet();
     const turn = dmTurns(t - 1000).find((x) => x.prompt.includes("you wrote no xp line"));
-    if (rows && !turn) info("7. it wrote them of its own accord: nothing was left to ask for, so the request itself was not tried");
-    else check(!!turn, "7. in a short turn of its own, which says why", turn?.prompt?.slice(0, 400) ?? "no such DM prompt found");
+    check(!!turn, "7. in a short turn of its own, which says why", turn?.prompt?.slice(0, 400) ?? "no such DM prompt found");
     info(`7. the DM to the table: ${(await since(from)).filter((e) => e.role === "dm").slice(1).map((e) => e.text).join("\n\n") || "(nothing)"}`);
   } finally {
     const back = await aside().catch((e) => ({ error: e.message }));
