@@ -198,6 +198,11 @@ night" is ticked.
   part of its plan, Check Malus's row "Start-of-session reading" is yellow (the plan is over its share): that is
   known and stops nothing.
 
+- **Background sounds** (#174, Build 1): after its PC test, at any sandbox night. Walk the wood map by day, then set
+  the hour to night and make it rain: the sounds should change by themselves, under the narrator's voice. Foundry's
+  Environment slider is their volume. Then run the "Sounds" macro and play each one: say which are wrong, too loud,
+  too quiet, or loop badly. The wolf howl has no sound yet.
+
 ## Not yours
 
 These are owed, but by practice nights with the stand-ins, not by you: the stand-ins' hands (#138),

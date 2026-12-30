@@ -11,7 +11,8 @@ battle, etc", "i mean to the game itself".
 Thread: "Add background sounds to the game" (design, Fable 5.2 at high effort).
 Builds: three, each coded in the cloud on its own branch and then its PC step (workflow rules 1, 5, 8 and 9).
 Place in the queue: each build's PC test goes at the end of the line (the coordinator's placing, 2026-12-30, on his
-"swarm it"; he can move it). Build 1 is coded in this thread on `claude/project-thread-vz6yuz`.
+"swarm it"; he can move it). Build 1 is CLOUD-DONE (2026-12-30) on `claude/project-thread-vz6yuz`.
+What Build 1 built, and where it differs from the design below, is under "Build 1 as built" at the end.
 
 ## Goal
 
@@ -247,3 +248,45 @@ out silences its sound; `rebuild` and a sandbox reset put them back; a wall stan
 
 **Then his ears,** at a sandbox night of his choosing, with the "Sounds" macro: which files are wrong, too loud or too
 quiet. Changes after that go to a new thread.
+
+## Build 1 as built (2026-12-30, cloud; branch `claude/project-thread-vz6yuz`, not on main; nothing proved on the PC)
+
+**Parts.** `malus-narrator/beds-engine.js` (the picker, pure) and `beds.js` (each window plays its own bed from world
+state); data `dm-kit/foundry/sound-beds.json`; `bed`, `indoor` and `underground` on the moods in
+`soundscape-moods.json`; the Do line `> Do: sound <name>` (`do_lines.py`, `do.js`); world setting "Background sounds"
+(`malus-narrator.bedsOn`, on by default); scene flag `world.soundBed`; GM macro "Sounds" (a board that plays one layer
+or sound in his own window); door sounds in `scene-maker.js`; `tools/fetch-sounds.mjs`; the guide part
+`dm-kit/guide/music/sounds.md` and one clause on the guide's Music and sound row.
+
+**Where it differs from the design above.**
+- **Travel (decision 4).** A boat the PCs' tokens are aboard on the map sounds by itself (river boat, or ship when the
+  craft is on a voyage). A cart, a coach and a skycraft sound only on the DM's word (`> Do: sound cart`): the world holds
+  no "under way" fact for them yet. Dustin was told.
+- **Old doors.** The Scene Maker action `door-sounds` (`{ all: true }`, `dry` first) gives a sound to every door that
+  has none, after a world backup. It is not a world change file: the sound depends on the kind of place, which is code.
+- **PC check 4** (a bed mood starts no YouTube track) is proved by the node tests and his ears, not by the PC test: the
+  PC test plays nothing.
+- **Levels.** Each picked file's mean loudness was measured in the cloud (ffmpeg) and its level set so a bed plays at
+  about -30 dB and a named sound at about -22 dB. Several quiet files sit at level 1.
+
+**Sound files.** opengameart.org is reachable from the cloud since 2026-12-30 (Dustin allowed the host). Twenty CC0
+files were picked there by title, length and loudness; Claude cannot hear them, so his ears decide. Each has its link,
+sha256, page and author in the data, proved by a second download; five come out of one pack's zip (82 MB download, 40 MB
+kept), four out of small packs (`member` in the data). About 47 MB on the PC in all. Weak picks, to listen for first:
+- `wolf howl`: no file (no good free one found). Its Do line answers "failed" and the DM tells it in words alone.
+- dawn: the day birds file, a little louder. No dawn chorus was found.
+- marsh: a night river with crickets and frogs. cart: hooves only, no wheels. boat timber: the tree creak already on
+  the PC. crickets: an 11-second loop.
+To change a file: put the new link, `member` if it is in a zip, sha256, page and author in `sound-beds.json`, add its
+row to `foundry-assets/malus-ambient/CREDITS.md`, and run the fetch tool on the PC.
+
+**The PC step, in this order** (sandbox, no player in, nothing is heard):
+1. Sync, merge the branch into `main` (`docs/agents/pc-step.md`), deploy, reload the hidden login.
+2. `node dm-kit/build-test/background-sounds/test-beds.mjs --switch off`, then F5 any other open window.
+3. `node tools/fetch-sounds.mjs files` (not on the allow-list: it asks him once; the big pack takes some minutes).
+   It must end with every picked file there and its sha256 right; `wolf-howl` is listed as not picked.
+4. `node dm-kit/build-test/background-sounds/test-beds.mjs` (the plans on each sandbox map, the Do lines, a named sound
+   asked of every window once, every file decodes; it also reads the keys of `CONFIG.Wall.doorSounds`).
+5. `node dm-kit/build-test/background-sounds/test-beds.mjs --doors` (backs the world up, then the old doors).
+6. The Sandbox check is green. `test-beds.mjs --switch on`.
+7. The pack: `node tools/wfrp-sounds/install.mjs files`, then `check` (291 files, the module off, Tools not there).
