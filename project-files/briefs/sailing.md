@@ -328,6 +328,13 @@ Dustin, 2026-12-27 7:54 PM ET: "you also need deck plans for every ship so that 
 - **An airship** twice from one picture: 45 yards (large) and 30 yards (medium), the medium one drawn as big as the large. Over her rail is a fall; the guide warns the DM.
 - **Guide:** `guide/sailing/ship-maps.md`, brought with `sail board`. **Tests:** `tools/test/ship-decks.test.mjs`; on the PC `test-ship-pictures.mjs`, step 4 (`--only 4 --decks "<ship>"` for one).
 
+**Both PASSED in Foundry, 2026-12-30** (724ffbf to 4452a67; Dustin's "Yes, save the ship pictures and move them to B" and "done playing"): the
+27 deck maps drawn to the pixel, test-ship-pictures every deck line above and below and 69 of 69 on the water, test-sea-map 68 of 68,
+test-boats 87 of 87, test-big-ship 65 of 65, the Sandbox check green. What Foundry found: a ship set aside by `stack.js` turned her bow the way
+she was pushed (`malusStack` is now left alone by `ship-token.js`); a line between two deck plans may bend (`seam` in `ship-decks.json`, the Steam
+Barge's wheel house); the drawing window needs `--disable-gpu`, or a game on the same card stops it; test-big-ship missed "Now pass {"
+when a gale asked for three Crew Tests in a row (mended, no gale since). Left: on some decks a person starts on a hatch or grating.
+
 ## Build 1 as built (2026-12-23, branch claude/project-thread-p45e80)
 
 The voyage runs whole without a map: wind, weather, miles, tests, bearings, hazards, whirlpools, chases and rams, on the

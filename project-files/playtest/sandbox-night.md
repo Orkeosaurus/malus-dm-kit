@@ -133,11 +133,14 @@ troll cause Terror 2".
 
 Say "Restore" and your character's name to put the copy back.
 
-## Stop 4. A boat on the river (about 10 minutes)
+## Stop 4. A boat on the river, a ship at sea (about 20 minutes)
 
 - [ ] **Boats drawn from above** (#131). Say "Sell me a row boat; we row across". Look for: the boat
       wears a picture from above, the right size for its squares, with its bow pointing the way the
       boat heads when it turns.
+- [ ] **Your ships and their decks** (ships after Man O' War, 12-30). Say "Put a Wolfship and an Orc Hulk off the beach", then
+      "Open the Bretonnian galleon's deck, we stand aboard" and "We go below". Look for: each ship whole and as long as she should be,
+      her bow the way she sails; the walls and doors lie on the painted ones, above and below deck; the deck feels big enough to fight on.
 
 ## Stop 5. Magic and the dark (about 40 minutes, last because it ends your character)
 

@@ -62,6 +62,7 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 - Review item 23, the PC stays awake: PASSED 12-26 (5ecd61f0; [[no-windows-stops-build]]).
 - Campaign rehearsal (review item 13): its five problems #139 to #143 PASSED in a whole evening 12-27 (947f2cda); closed ([[campaign-rehearsal-build]]).
 - Book of Grudges #144 (his pick 12-26 "book of grudges and memory test"): PASSED 12-27 ET (run 5, 56/56; 7a3f8c4 to 716e140; his card "Yes, in its turn"); closed ([[book-of-grudges-build]]).
+- Ship pictures and 27 deck maps (after #131 B3; his "you also need deck plans for every ship"): Limithron's decks PASSED 12-27 (323bf74); ChatGPT's ships and decks PASSED 12-30 (724ffbf to 4452a67; [[ship-pictures]]).
 
 **Issues closed in bulk 12-15 (Dustin "close the finished builds"):** 32 built-and-passed issues, no comment: #2, #20, #22, #24, #25, #27, #28, #30, #31, #37, #38, #50, #53-#56, #75-#77, #81, #83, #86, #87, #89, #91, #97, #99, #101, #103, #105, #106, #108.
 

@@ -21,7 +21,6 @@ Keep this file to OPEN items. When a build passes, move its line to [[build-queu
 each test on his card or his yes; whoever is off the PC messages the NEXT thread here and takes its own line out. Paused while Dustin
 plays a game on the PC; it resumes only on his word.
 1. Memory fix (map #3): HAD ITS TURN, LIVE 12-30 2:06 AM ET, every bar met. It owes one 3-minute clean run of its test between two other turns (asked of the river boats thread): `cmsg_01KARzM13gEMfH6PzGapfBBVL4JeNJhTEtYPiu3KtPdApa` ([[memory-test-build]])
-2. River boats, ship pictures and deck maps, branch 8stt0v: `cmsg_01KARzM13gEMfH6PzGapfBBVVw89ninY2HvNJHsw2WiNYX`; his yes is in, about 40 minutes, no Gamemaster window needed; the airship builds need its deck plan ([[ship-pictures]])
 3. Airship journeys B1, branch 0fi58j: `cmsg_01KARzM13gEMfH6PzGapfBBVVjCBpmKxAPiJNZdouxEfRR` ([[airship-journeys-build]])
 4. Airship fights B2, branch 6gauve: `cmsg_01KARzM13gEMfH6PzGapfBBV44CFqAw9ZpnAcsJYFkA3ZH` ([[airship-journeys-build]])
 5. One window as a player #168, branch rsefyx: `cmsg_01KARzM13gEMfH6PzGapfBBVBNwAP2Xdy8jekSD3C1jCVu` ([[one-window-player-build]])
