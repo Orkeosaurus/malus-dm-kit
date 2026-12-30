@@ -42,13 +42,14 @@ _NOT_YET = re.compile(r"\b(?:will|going to|next|after|once|when|tomorrow|later|n
 _XP_LINE = re.compile(r"^\W*>\s*\W*Do\s*:\s*xp\b", re.I | re.M)
 UNWRITTEN = ("failed: you told the table that the XP is with Dustin, but you wrote no xp line, so nothing is on his card. Write the "
              "lines now, one for each award, by guide/session/xp.md (read it first if you have not)")
-# the same as a turn of its own: a failed line's own prompt lets the DM answer "> (quiet)", and in the PC test it did
+# the same as a turn of its own. A failed line's own prompt lets the DM answer "> (quiet)", and in the PC test it did; asked with a
+# way out for a night that earned none, it took that one
 OWED = ("[DM Helper: the XP you announced is on nobody's card. Nobody typed this.]\n"
-        "Your last reply told the table: \"{said}\" But you wrote no xp line tonight, so Dustin's card is empty and nobody gets "
-        "anything. Read guide/session/xp.md now, then answer with the lines themselves: one \"> Do: xp\" line for each award to each "
-        "character, with its reason. They wait on his card until he approves (in the sandbox too), and the table does not see them, "
-        "so add no words for the table. \"> (quiet)\" is no answer to this. Only if tonight truly earned no XP, tell the table so in "
-        "one line instead.")
+        "The table has just read this in your reply: \"{said}\" But you wrote no xp line tonight, so Dustin's card is empty and nobody "
+        "gets anything. Read guide/session/xp.md now, then answer with the lines themselves: one \"> Do: xp\" line for each award to "
+        "each character, with its reason. A session that was played always earns its grade (poor, good or exceptional), so every "
+        "character who was there has at least that line. The lines wait on his card until he approves, and the table does not see "
+        "them: add no words for the table. Neither \"> (quiet)\" nor a denial answers this.")
 
 
 def says_waiting(text):

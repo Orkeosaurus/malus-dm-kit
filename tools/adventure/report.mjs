@@ -14,7 +14,7 @@
 // GENERIC: it never names a person, place or event of the adventure.
 import { writeFileSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { runAsMain } from "../run-as-main.mjs";
 import { cardShowsPlay, cardSlug, cli, fileHash, isMarkdown, packDir, parseHead, partOf, readPack, sceneParts, sealList, writePack } from "./pack.mjs";
 
 export const GAP_KINDS = {
@@ -179,6 +179,6 @@ async function main(argv) {
   return 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (runAsMain(import.meta.url)) {
   main(process.argv).then((c) => process.exit(c), (e) => { console.error(e.message); process.exit(2); });
 }

@@ -6,8 +6,10 @@ metadata:
 ---
 
 **12-27 ET, two stops, 8:18 PM and about 8:50 PM: POWER CUTS** (Dustin 9:04 PM ET: "power is back on"), and a third at
-about 10 PM: "Power is out for good" (10:00 PM). FIRST when it is back: the world compared with its J: backup of 9:50 PM, Malus closed, by the
-thread "Play a practice fight on current code"; no thread opens Foundry before that. The memory test he had just
+about 10 PM: "Power is out for good" (10:00 PM); power back 12-29 10:20 PM ET. **CHECKED 12-29: the world is
+whole (compared with its J: backup), Malus open again 10:38 PM.** Three small files were full of zero bytes after the cut (practice
+spotlight record, magi.json, one line of the sandbox feed): look for that after a cut, the sync commits such a file as it is; the last good
+version is in git. The memory test he had just
 said yes to was called off for the night; it is worth a night some time (the sticks were changed after the last clean test of
 12-10; it was also on hold with the local AI, [[local-ai-dm-build]]), nothing waits for it. Don't ask for it again unprompted.
 
