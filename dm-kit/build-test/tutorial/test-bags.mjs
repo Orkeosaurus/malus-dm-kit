@@ -8,9 +8,10 @@
 // Nothing here names the tutorial's story. Prints PASS / FAIL / INFO lines, exits 1 on a FAIL.
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { info, check, finish, ev, inPage, STATE } from "../fight-engine/fight-lib.mjs";
-import { backupWorld } from "../../../tools/world-cli/pc.mjs";
+// dm-kit is a link on the PC, so tools/ is found from the folder this is run in, not from this file
+const { backupWorld } = await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SPEC = JSON.parse(fs.readFileSync(path.join(HERE, "..", "..", "sandbox", "tutorial", "characters.json"), "utf8")).characters;
