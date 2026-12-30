@@ -2,7 +2,7 @@
  "night": {
   "date": "2026-12-29",
   "started": 1798603114.5432565,
-  "last": 1798603239.3295493,
+  "last": 1798604201.5160847,
   "told": true,
   "players": {
    "Ansel": {
@@ -10,26 +10,30 @@
     "kind": null,
     "arrived": 1798603114.5432565,
     "given": null,
-    "lines": 0,
-    "recent": [],
-    "reminded": 0,
+    "lines": 2,
+    "recent": [
+     1798604153.7,
+     1798604198.0
+    ],
+    "reminded": 1,
     "quiet": false,
-    "told": true
+    "told": true,
+    "reminded_at": 1798604135.6
    },
    "Bo": {
     "pc": "Gundrik Gimlisnev",
     "kind": null,
     "arrived": 1798603114.5432565,
     "given": null,
-    "lines": 3,
+    "lines": 6,
     "recent": [
-     1798603091.2,
-     1798603094.1,
-     1798603184.6
+     1798603908.7,
+     1798604118.6
     ],
-    "reminded": 0,
+    "reminded": 1,
     "quiet": false,
-    "told": true
+    "told": true,
+    "reminded_at": 1798604135.6
    }
   }
  },
