@@ -17,17 +17,26 @@ Keep this file to OPEN items. When a build passes, move its line to [[build-queu
 
 **The PC is out until about 12-30 (power).** Cloud-only work meanwhile: [[outage-work-plan]]. Builds that touch game files stay on their branches until a PC test can follow.
 
-**Waiting on the PC, in this order (each PC test on his card or his yes):**
-1. (Campaign rehearsal slips #145 to #147: DONE, PASSED 12-30, closed; [[campaign-rehearsal-build]].)
-2. (Practice fight night, review item 14: PLAYED 12-29; its issues #169 to #173 are below, not placed; [[practice-fight-night-build]].)
-3. Memory test over 100 sessions (map #3, #17): the test kit is on main, not yet run; the fix is coded on its branch, not on main; after 1 and 2 ([[memory-test-design]]).
-4. Encumbrance NaN fix (Dustin 12-27 "fix that"): ready on its branch, a 10-minute PC step after the practice fights ([[encumbrance-nan-fix]]).
-5. Background sounds: the WFRP4e Sounds pack goes onto the PC when power is back ([[background-sounds-design]]).
-6. Ship pictures and a deck map for every ship (river boats thread `cmsg_01KARzM13gEMfH6PzGapfBBVVw89ninY2HvNJHsw2WiNYX`, his "Yes, save the ship pictures and move them to B"): on branch claude/project-thread-8stt0v, about 40 minutes, no Gamemaster window needed; after the #149 sign-in fix and the small fixes, right before the airship builds' B1 and B2, which wait for its deck plan (coordinator's placing 12-29, [[ship-pictures]]).
+**THE PC LINE (coordinator's order, 12-30 2:02 AM ET; it replaces "at the END" and any other place named further down).** One at a time;
+each test on his card or his yes; whoever is off the PC messages the NEXT thread here and takes its own line out. Paused while Dustin
+plays a game on the PC; it resumes only on his word.
+1. Memory fix (map #3): HAD ITS TURN, LIVE 12-30 2:06 AM ET, every bar met. It owes one 3-minute clean run of its test between two other turns (asked of the river boats thread): `cmsg_01KARzM13gEMfH6PzGapfBBVL4JeNJhTEtYPiu3KtPdApa` ([[memory-test-build]])
+2. River boats, ship pictures and deck maps, branch 8stt0v: `cmsg_01KARzM13gEMfH6PzGapfBBVVw89ninY2HvNJHsw2WiNYX`; his yes is in, about 40 minutes, no Gamemaster window needed; the airship builds need its deck plan ([[ship-pictures]])
+3. Airship journeys B1, branch 0fi58j: `cmsg_01KARzM13gEMfH6PzGapfBBVVjCBpmKxAPiJNZdouxEfRR` ([[airship-journeys-build]])
+4. Airship fights B2, branch 6gauve: `cmsg_01KARzM13gEMfH6PzGapfBBV44CFqAw9ZpnAcsJYFkA3ZH` ([[airship-journeys-build]])
+5. One window as a player #168, branch rsefyx: `cmsg_01KARzM13gEMfH6PzGapfBBVBNwAP2Xdy8jekSD3C1jCVu` ([[one-window-player-build]])
+7. Practice night's fight slips #169 to #173, branch tvjfct: `cmsg_01KARzM13gEMfH6PzGapfBBVPTdDfpaQpbh1HTkR3Tr234` ([[fight-slips-build]])
+8. Packed bags (Book of Grudges thread), branch 5sbgjq: `cmsg_01KARzM13gEMfH6PzGapfBBVR2UCroQRXNtMaQqbRT3Kn9`; HIS YES IS IN ("yes", 12-30 2:03 AM ET, don't re-ask), about 5 minutes, no tutorial running ([[encumbrance-nan-fix]])
+9. Small fixes, branch y6b8rt: `cmsg_01KARzM13gEMfH6PzGapfBBV2nchKcFGb69U8PwxieMJRQ` ([[small-fixes-outage-build]])
+10. Bridge and records bug fixes, branch 4udw59: `cmsg_01KARzM13gEMfH6PzGapfBBVEevLsNgwTQjHeSPM6xwjNi` ([[bug-hunt-bridge-records]])
+11. Fight and vehicle bug fixes, branch 23att7: `cmsg_01KARzM13gEMfH6PzGapfBBVEvBbVdHhrtHu7QLAsYMgXa` ([[bug-hunt-dec28]])
+12. Rules audit slips #153 to #159, branch cfm96h: `cmsg_01KARzM13gEMfH6PzGapfBBVBq7Hq3xzLGqQSSPyT4nBeM` ([[rules-slips-build]])
+13. Second practice night (misfires, scatter, Blasts, two weapons, Surprise): `cmsg_01KARzM13gEMfH6PzGapfBBVTjYiE123Cx5cP5fumztykY`; HIS YES IS IN (card 12-30 2:00 AM ET, don't re-ask), about an hour, his Gamemaster window in ([[practice-fight-night-build]])
+14. Background sounds B1 with the WFRP4e Sounds pack's install, branch vz6yuz, CLOUD-DONE 12-30: `cmsg_01KARzM13gEMfH6PzGapfBBVDB1Yov7cBgdDfX9pade6KC`; on his yes (asked 12-30), about 40 minutes, silent, one prompt for the download ([[background-sounds-build]]).
 
 **Still to build:**
 - Airship journeys #148 (Dustin 12-27 8:34 PM ET, "recc" to all 14: two builds at the END, in order; brief briefs/airship-journeys.md READY, [[airship-journeys-design]]): B1 journeys (wind, fins or steam, coal by weight and height, gales, Criticals by part; new air.js + air-engine.js; shares dm-helper.js, sky.js, tests.js, the guide parts), started in the cloud 12-27; B2 air fights (fight-vehicle.js, fight-blast.js, round-end.js, do.js, vehicle-wreck.js). Needs first: the airship deck plan from the thread "Build driven vehicles Build 3 (river boats)" on main; until then stay out of ship-token.js, vehicle.js, boat.js, mount.js, scene-maker.js, map-catalogue.json.
-- Background sounds #174 (Dustin 12-30 "recc" to the last seven of eight; brief briefs/background-sounds.md READY, [[background-sounds-design]]): three builds. B1 (nature and weather beds, door sounds, the DM's sound lines; new beds.js + beds-engine.js; shares soundscape.js, do.js, scene-maker.js, one guide line) is being coded 12-30 in thread `cmsg_01KARzM13gEMfH6PzGapfBBVDB1Yov7cBgdDfX9pade6KC` on branch claude/project-thread-vz6yuz; its PC test goes at the END of the PC line, on his yes, with the pack's install (item 5 above). B2 (fight sounds from the pack; effects.js, effects-data.js) and B3 (spot sounds; scene-maker.js, lights.js) follow, each at the END ([[background-sounds-build]]).
+- Background sounds #174 (Dustin 12-30 "recc" to the last seven of eight; brief briefs/background-sounds.md READY, [[background-sounds-design]]): three builds. B1 (nature and weather beds, door sounds, the DM's sound lines; new beds.js + beds-engine.js; shares soundscape.js, do.js, scene-maker.js, one guide line) CLOUD-DONE 12-30 in thread `cmsg_01KARzM13gEMfH6PzGapfBBVDB1Yov7cBgdDfX9pade6KC` on branch claude/project-thread-vz6yuz, not on main; its PC test is place 14 of the PC line, on his yes (asked 12-30), with the pack's install. B2 (fight sounds from the pack; effects.js, effects-data.js) and B3 (spot sounds; scene-maker.js, lights.js) follow, each at the END ([[background-sounds-build]]).
 - The outage list's items 2 to 12, as he picks them ([[outage-work-plan]]).
 - One window as a player #168 (Dustin 12-29 10:36 PM ET "recc" to all eight: one build at the END; brief briefs/one-window-player.md READY, [[one-window-player-design]]): its first PC step is a probe (does Foundry Tube play from the hidden window; if not, stop and ask him). Shares panel.js, combat.js, bridge.py, bridge_routes.py, the guide (one line changed).
 - Local AI DM #104 (Dustin 12-10 "recc"; briefs/local-ai-dm.md, [[local-dm-offload-design]]): ALL ON HOLD since 12-23 ("until i get a hard drive"). When it comes back: Build 1 (memory test + model trial) touches no shared file and runs as soon as the PC is free; Builds 2 to 5 at the END, in order (library, rolls/nudges/watches, notes + handover note, remaining helpers); Build 6 is gated and needs its own design round first ([[local-ai-dm-build]]).
@@ -38,6 +47,7 @@ Keep this file to OPEN items. When a build passes, move its line to [[build-queu
 - #149 Malus did not open at its first real sign-in (needs-triage; on the outage list as item 6).
 - #84 a walk-in still playing in the Gamemaster window (needs-triage; `tokenMid` is on the outage list's item 4).
 - #169 to #173, the practice fight night's faults of 12-29 (a late Fortune reroll, a sheet attack at no target, an undone wound's infection test, the DM's notes told to the table, five small ones; [[practice-fight-night-build]]).
+- #175 the live Rule Zero check cuts the DM's answer when it retells what a PC did in an old session (needs-triage; found by the memory test 12-30, [[memory-test-build]]).
 - #138: the night of 12-29 showed the stand-ins' hands working; Die Another Day itself did not come up. Its own thread closes it or not.
 - His own looks: #40 three things at the next sandbox night; #43 the 25 "not sure" music tracks; #59 the fight effects; a real fight for the fight desk #33 and the hidden-window fix #52; a look at a sandbox night for most builds since 12-04 (each build file says what).
 - The DM's "do you aim scenes?" wording slip: kept, NOT queued, NOT filed.
