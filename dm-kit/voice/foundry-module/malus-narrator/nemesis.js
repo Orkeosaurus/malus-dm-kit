@@ -13,10 +13,11 @@
 import * as E from "./nemesis-engine.js";
 import { helperJournalName, sceneSpace } from "./space.js";
 
-export const BUILD = "nemesis 2026-12-16 B2";
+export const BUILD = "nemesis 2026-12-28 B2";
 export const FLAG = "dmHelperNemeses";
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const mode = (ctx) => (ctx.sandbox ? "tutorial" : "campaign");
+const folder = (ctx) => `${ctx.sandbox ? "sandbox\\" : ""}npcs\\`;     // the space's NPC cards, as the DM names the folder
 const maxOf = (ctx) => (r) => (r.actor ? ctx.felBonus?.(r.actor) ?? null : null);
 const OPS = 'nemesis ops: make {name, aliases?, card?, actor?, source?, rolls?, traits?} | list | get {name} | asset {name, trait, asset, source} | ' +
   "brutal {name, what} | known {name, trait, off?} | luck {name, set} | card {name, card} | end {name, status, why} | forget {name} | clear";
@@ -33,18 +34,18 @@ async function cardFree(ctx, slug) {
   if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(slug)) return { error: `card is the card's file name without ".md" (letters, digits, dashes); got "${slug}"` };
   const info = await ctx.bridgeJSON(`/rolled?mode=${mode(ctx)}&card=${encodeURIComponent(slug)}`);
   if (!info || info.error || !info.ok) return { error: `Refused: the card could not be read (${info?.error ?? info?.why ?? "no answer"}), so nothing was rolled. The DM bridge must be running; or leave card out and tie it later with nemesis {op: "card"}.` };
-  if (!info.exists) return { error: `Refused: there is no card ${ctx.sandbox ? "sandbox\\" : ""}npcs\\${slug}.md yet. Write it first, or leave card out and tie it later with nemesis {op: "card"}.` };
+  if (!info.exists) return { error: `Refused: there is no card ${folder(ctx)}${slug}.md yet. Write it first, or leave card out and tie it later with nemesis {op: "card"}.` };
   if (!["", "owed", "nemesis"].includes(lc(info.value))) return { error: `Refused: that card already says rolled: ${info.value}. One roll set a person: a card with a rolled character gets no nemesis traits.` };
   return { ok: true };
 }
 async function writeCard(ctx, r) {
-  const line = `Card ${ctx.sandbox ? "sandbox\\" : ""}npcs\\${r.card}.md rolled: nemesis; lines: ${E.LABEL}: ${E.cardText(r)}`;
+  const line = `Card ${folder(ctx)}${r.card}.md rolled: nemesis; lines: ${E.LABEL}: ${E.cardText(r)}`;
   const got = await ctx.bridgeJSON("/rolled", { mode: mode(ctx), answer: line });
   if (!got || got.error || !got.ok) return `The card was NOT written (${got?.error ?? "the bridge gave no answer"}): call nemesis {op: "card", name: "${r.name}", card: "${r.card}"} once it is up.`;
   return got.said ? `${got.said[0].toUpperCase()}${got.said.slice(1)}.` : "The card was NOT written: the bridge found nothing to write.";
 }
-const todoText = (r, clocks) => {
-  const left = E.todo(r, clocks);
+const todoText = (r, clocks, ctx) => {
+  const left = E.todo(r, clocks, folder(ctx));
   return left.length ? "Still to do:\n" + left.map((l) => `- ${l}`).join("\n") : "Nothing is still to do for him.";
 };
 
@@ -84,7 +85,7 @@ export async function action(a = {}, ctx) {
       E.COLUMNS.map((c) => `${E.TITLE[c]}: ${E.columnText(r, c)}.`).join(" "),
       rolled.length ? `Rolled, 1d10 a column: ${rolled.join(", ")}.` : "All from the book's own list: nothing was rolled."];
     if (slug) out.push(await writeCard(ctx, r));
-    out.push(todoText(r, ctx.clocks()));
+    out.push(todoText(r, ctx.clocks(), ctx));
     out.push(`What each trait means, in the book's words: nemesis {op: "get", name: "${r.name}"}. Luck 0 of ${E.luckMax(maxOf(ctx)(r))}${actor ? "" : " (no sheet tied: the Core Orc and Goblin's Fellowship Bonus)"}; he has no Fate.`);
     return done(out.join("\n"));
   }
@@ -106,7 +107,7 @@ export async function action(a = {}, ctx) {
   if (op === "get") {
     const clocks = ctx.clocks(), c = E.clockOf(r, clocks);
     const out = [`${r.name} (${r.id}), ${r.status}${r.endedWhy ? ` (${r.endedWhy})` : ""}. Made ${r.madeOn || "?"}; source: ${r.source}.` +
-      `${r.aliases?.length ? ` His forces: ${r.aliases.join(", ")}.` : ""}${r.actor ? ` Sheet: ${r.actor}.` : " No sheet tied."}${r.card ? ` Card: npcs\\${r.card}.md.` : " No card."}`];
+      `${r.aliases?.length ? ` His forces: ${r.aliases.join(", ")}.` : ""}${r.actor ? ` Sheet: ${r.actor}.` : " No sheet tied."}${r.card ? ` Card: ${folder(ctx)}${r.card}.md.` : " No card."}`];
     for (const col of E.COLUMNS) {
       for (const t of r.traits[col] ?? []) {
         const words = ctx.traitText?.(t.table, t.result) || "(the entry could not be read from the world's table)";
@@ -119,7 +120,7 @@ export async function action(a = {}, ctx) {
     out.push(E.calm(r, ctx.day) ? `His forces are free of Animosity until the end of ${dateText(r.calmUntil)}.` : "No week free of Animosity runs.");
     if (r.calmLog?.length) out.push(`Acts of Brutality: ${r.calmLog.map((x) => `${dateText(x.day)}: ${x.what}`).join("; ")}.`);
     out.push(r.known?.length ? `The party knows: ${r.known.join(", ")}.` : "The party knows none of his traits.");
-    out.push(todoText(r, clocks));
+    out.push(todoText(r, clocks, ctx));
     return out.join("\n");
   }
 
@@ -178,7 +179,7 @@ export async function action(a = {}, ctx) {
     if (tied) await ctx.saveClocks(clocks);
     list.splice(list.indexOf(r), 1);
     return done(`forgot ${r.name} (${r.id}): the record is gone${tied ? "; his clock stays, tied to nobody (offstage remove takes it out)" : ""}` +
-      `${r.card ? `. His card npcs\\${r.card}.md keeps its "rolled: nemesis" line and its Rolled line: edit it by hand` : ""}.`);
+      `${r.card ? `. His card ${folder(ctx)}${r.card}.md keeps its "rolled: nemesis" line and its Rolled line: edit it by hand` : ""}.`);
   }
   return OPS;
 }

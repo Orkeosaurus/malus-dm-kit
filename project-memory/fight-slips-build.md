@@ -25,7 +25,8 @@ cut its own link every few minutes (32 of its 44 drops on the same second of the
 window was covered at a drop is inferred, not seen. **Changed 12-30 7:57 AM ET, world backed up first:** the module's world setting
 `heartbeatInterval` 30 to 45 (45, not 60: a timer a hair late would meet 120 against 120). Undo or look:
 `node dm-kit/build-test/fight-slips/link-heartbeat.mjs [--set 30]`. It counts only for a link opened after the change.
-A module update or a new world may put 30 back.
+A module update or a new world may put 30 back. First look 8:27 AM ET: the first link under the new limit stood 26 minutes (42 of the
+46 drops before it came sooner), so good, not proof; one more look about 11:30 AM ET, then #173 closes or not.
 
 **Trap:** the chat card of a roll made from a SHEET names token and actor but NO scene, so `tokenDoc(speaker)` gives null; use
 `rollerToken(test)` in `fight-table.js` (#170 failed its first PC run on this).

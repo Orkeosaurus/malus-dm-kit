@@ -95,10 +95,31 @@ def switched_on(config_path):
 
 
 # ---------- cutting the blocks out ----------
+def _next_block(text, start, kind, close):
+    """Where the next block opens on a line of its own after `start`, when the block opened before `start` was never
+    closed: it has no close at all, or the close found is the close of a later block of its own kind (blocks of one
+    kind never sit inside each other). None when the block has its own close: a block of another kind inside it stays
+    part of its body, as before."""
+    end = close.start() if close else len(text)
+    first = None
+    for m in OPEN.finditer(text, start):
+        line = text[text.rfind("\n", 0, m.start()) + 1:].split("\n", 1)[0]
+        if not OWN_LINE.match(line):
+            continue
+        if close and m.start() >= end:
+            break
+        if first is None:
+            first = m.start()
+        if not close or m.group(1).lower() == kind:
+            return first
+    return None
+
+
 def take(text):
     """(the text without its blocks, [{"kind", "target", "body", "text", "open"}]) in order. A block opened on a line of
-    its own and never closed runs to the end of the text: it is cut all the same (half a note is never shown) and
-    marked open, so it is not filed and the DM hears of it. Blank lines left behind fold to one."""
+    its own and never closed runs to the next block that opens on a line of its own, or to the end of the text: it is
+    cut all the same (half a note is never shown) and marked open, so it is not filed and the DM hears of it; the
+    block after it is its own block. Blank lines left behind fold to one."""
     text = str(text or "")
     found, keep, pos = [], [], 0
     while True:
@@ -109,11 +130,17 @@ def take(text):
         kind, target = m.group(1).lower(), m.group(2).strip()
         c = re.compile(CLOSE.format(kind=kind), re.I | re.M).search(text, m.end())
         line = text[text.rfind("\n", 0, m.start()) + 1:].split("\n", 1)[0]
-        if not c and not OWN_LINE.match(line):
+        nxt = _next_block(text, m.end(), kind, c)
+        if (not c or nxt is not None) and not OWN_LINE.match(line):
             keep.append(text[pos:m.end()])            # "[card x]" inside a sentence and never closed: no block
             pos = m.end()
             continue
         keep.append(text[pos:m.start()])
+        if nxt is not None:                           # its close was forgotten and another block follows: it ends there
+            found.append({"kind": kind, "target": target, "body": text[m.end():nxt].strip(),
+                          "text": f"[{kind} {target}]", "open": True})
+            pos = nxt
+            continue
         body = text[m.end():c.start()] if c else text[m.end():]
         found.append({"kind": kind, "target": target, "body": body.strip(), "text": f"[{kind} {target}]", "open": not c})
         pos = c.end() if c else len(text)

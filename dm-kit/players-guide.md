@@ -107,6 +107,8 @@ hear the DM" at the top of the screen means your browser is holding the sound ba
 | `/map back` | Back to the scene the table is on | Only you |
 | `/rules <question>` | Asks the rules clerk, which reads the rulebooks and the table rules. `/rules` alone, or the "Rules" button beside the chat, opens its window | Only you; the DM isn't told |
 | `/papers` | Lists the papers your character holds or has read | Only you |
+| `/tastes` | Your own note of what you enjoy in play, which you can change at any time. The "My tastes" button beside the chat opens it too | Only you and the DM |
+| `/food` | Your character's food and water while they are being counted: days of food on your sheet, your water, and a hunger or thirst test still waiting for you | Only you |
 | `/grudges` | A dwarf's Book of Grudges; `/grudges he spilled my ale` starts a pencil note | Only you; the DM reads the book |
 | `/bug <what went wrong>` | Saves a bug report for fixing later. Costs no turn | Only you; the DM isn't told |
 | `/w gm <text>` | A private line to the DM | You and the DM |

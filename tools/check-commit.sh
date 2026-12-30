@@ -4,7 +4,7 @@
 #   tools/check-commit.sh --range A..B  check the files changed from A to B, as they are at B
 #                                       (the sync job runs this on incoming commits before merging)
 # Blocks: a file over 5 MB; a path that stays off GitHub (book text, local models, logs, keys,
-# runtime state, audio and video, backups); a file holding something that looks like a key.
+# runtime state, audio and video, backups, the players' taste notes); a file holding something that looks like a key.
 # Exit 0 clean, 1 blocked (reasons on stderr), 2 usage or git error, 124 gave up at the time limit.
 # Keep in step with .gitignore: a new kind of file that must stay out goes in both.
 #
@@ -47,6 +47,11 @@ PATH_RE+='|\.key$|(^|/)state[^/]*\.json$|(^|/)panel/rules\.json$|\.bak[^/]*$'
 PATH_RE+='|(^|/)panel/tone\.json(\.tmp)?$'                   # Dustin's Tone line (#114 B2), runtime state
 PATH_RE+='|(^|/)compendium-details\.json$'                 # the bestiaries' own numbers (adventure loader)
 
+# What each player enjoys and the spotlight sheets (dm-kit/players/): session zero tells the players their note is kept
+# on the host's PC (review item 26, 2026-12-25). The folder's own README and template are the repo's.
+NOTES_RE='^dm-kit/players/(practice/)?([^/]+\.md|spotlight-[^/]*\.json)(\.tmp)?$'
+NOTES_KEEP_RE='/(README|_template)\.md$'
+
 # Key patterns (the five the old sync scan used).
 KEYS=(-e 'sk_[0-9a-f]{40,}' -e 'gh[pousr]_[A-Za-z0-9]{30,}' -e 'AKIA[0-9A-Z]{16}'
       -e '"api_key"[[:space:]]*:[[:space:]]*"[^"]+"' -e 'xi-api-key"[[:space:]]*=[[:space:]]*"[^$]')
@@ -84,6 +89,7 @@ block() { echo "BLOCKED: $1: $2" >&2; fail=1; }
 
 for f in "${!changed[@]}"; do
   [[ "$f" =~ $PATH_RE ]] && block "$f" "this kind of file stays on the PC (add it to .gitignore)"
+  [[ "$f" =~ $NOTES_RE && ! "$f" =~ $NOTES_KEEP_RE ]] && block "$f" "a player's note or spotlight sheet stays on the PC"
 done
 
 # Sizes, from the tree being checked: "mode type object size<TAB>path".

@@ -75,6 +75,15 @@ class TestSaysWaiting(unittest.TestCase):
                   "The XP has gone to Dustin.", "The XP is waiting for Dustin's OK, so nothing is on your sheets yet."):
             self.assertTrue(AW.says_waiting(t), t)
 
+    def test_the_claim_in_the_kits_own_words(self):
+        """HELD says "on Dustin's card" and SANDBOX_ASK "held for Dustin's card": the DM says it after them (#152)."""
+        for t in ("Your XP is held for Dustin's card.", "The XP is held for Dustin's OK: nothing is on a sheet yet.", "The XP is on Dustin's card.",
+                  "Tonight's XP is on his card for approval.", "The night's XP is held for the GM's approval.", "> XP: +100 each, held for Dustin to approve.", "I have put the XP on Dustin's card."):
+            self.assertTrue(AW.says_waiting(t), t)
+        for t in ("The XP will be held for Dustin's OK.", "No XP is on Dustin's card yet.", "The card on Dustin's table is the ace. XP comes later.",
+                  "Gundrik held the door for Dustin's dwarf: worth XP at the night's end.", "Miri wins 3 shillings on his card trick, and XP for nerve."):
+            self.assertFalse(AW.says_waiting(t), t)
+
     def test_a_word_about_later_or_about_something_else_is_none(self):
         for t in ("Once you have all answered, the XP goes to Dustin for his OK.", "The XP will go to Dustin.", "No XP is with Dustin yet.",
                   "XP is not with Dustin yet.", "Raising Climb costs 25 XP, pending your okay.",

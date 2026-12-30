@@ -37,7 +37,7 @@
 - CAMPAIGN REHEARSAL: all its fixes #139-#143, #145-#147 LIVE, PASSED, closed 12-30 (campaign-rehearsal-build.md).
 - MEMORY FIX (map #3): LIVE and DONE 12-30 (his card "Done, keep #177 for later"; map closed): old sessions filed by code, same size at session 100; 1 to 3 small slips in 20 old-fact answers stay as #177, not placed; Check Malus's reading row stays yellow; #175 not placed (memory-test-build.md). ENCUMBRANCE NaN: fixed, LIVE 12-30 (encumbrance-nan-fix.md).
 - BUG HUNT 12-28 (cloud, last two weeks' code): fixes wait on branch claude/project-thread-23att7, NOT on main, each needs a PC test (his go is in 12-30, at the END of the line); issues #150-#152, #161-#163; what was checked clean (bug-hunt-dec28.md).
-- BUG HUNT 2, 12-28 (cloud, bridge and records code): fixes for #164-#167 wait on branch claude/project-thread-4udw59, NOT on main; his go for the PC tests is in (12-30), at the END of the line (bug-hunt-bridge-records.md).
+- BUG HUNT 2 (bridge and records code): fixes #164-#167 LIVE 12-30, PC step run; the checks that failed are not in the fixes, filed #192 (scene reminder missed its prompt; not placed) (bug-hunt-bridge-records.md).
 - RULES AUDIT 12-28 (cloud, code vs his books): eight slips filed #153-#160, needs-triage, nothing fixed, not placed; what matched and what could not be checked (rules-audit.md).
 - OPEN, cloud: airship journeys #148, two builds at the END after the airship deck plan (airship-journeys-design.md).
 - TRAILER: FINISHED 12-30, Dustin likes cut 2a (cut to the Horned Rat theme) and ended it; no voice or footage owed; his rules for its words and look, and how to recut (trailer.md).
