@@ -103,6 +103,16 @@ const lc = s => String(s ?? "").trim().toLowerCase();
 const HOVER = CONST.TOKEN_DISPLAY_MODES?.HOVER ?? 30;
 const BASE = `worlds/${game.world.id}/dm-helper`;
 const FLAG = "sceneMaker";
+// A door's sound (background sounds #174): one of Foundry's own, by the kind of place. Foundry then plays it itself when
+// the door opens, closes or is found locked. None when this Foundry has no sound of that name.
+const DOOR_SOUNDS = { default: "woodBasic", cave: "woodCreaky", mine: "woodCreaky", camp: "woodCreaky", farm: "woodCreaky", ruin: "woodCreaky",
+  tunnel: "woodHeavy", dungeon: "woodHeavy", crypt: "stoneBasic", sewer: "metal" };
+function doorSound(kind) {
+  const k = DOOR_SOUNDS[String(kind ?? "").toLowerCase()] ?? DOOR_SOUNDS.default;
+  return globalThis.CONFIG?.Wall?.doorSounds?.[k] ? { doorSound: k } : {};
+}
+// the kind of a place the Scene Maker made or built, from its flag ("made:crypt", "built:room") | null
+const kindOfPlace = (scene) => /^made:(.+)$/.exec(String(scene?.getFlag?.("world", FLAG)?.map ?? ""))?.[1] ?? null;
 const PLACES = SANDBOX ? "Sandbox places" : "Places";
 const CAST = SANDBOX ? "Sandbox cast" : "Places: cast";
 const BESTIARIES = ["wfrp4e-core.actors", "wfrp4e-eis.actors", "wfrp4e-middenheim.actors", "wfrp4e-tribes.actors",
@@ -149,7 +159,7 @@ async function pictureScene(src) {
   const rec = (await catalogue()).find(e => e.source?.img === src.img), P = await placementEngine();
   const NONE = CONST.WALL_SENSE_TYPES?.NONE ?? 0, SEE = CONST.WALL_SENSE_TYPES?.NORMAL ?? 20, MOVE = CONST.WALL_MOVEMENT_TYPES?.NORMAL ?? 20, OPEN = CONST.WALL_DOOR_STATES?.OPEN ?? 1;
   const walls = P.wallsOf(rec?.marks).map(w => ({ c: w.c, move: w.feet ? MOVE : NONE, sight: w.eyes ? SEE : NONE, light: w.eyes ? SEE : NONE, sound: w.eyes ? SEE : NONE,
-    ...(w.door ? { door: 1, ds: w.open ? OPEN : 0 } : {}), ...(w.name ? { flags: { world: { dmHelperName: w.name } } } : {}) }));
+    ...(w.door ? { door: 1, ds: w.open ? OPEN : 0, ...doorSound() } : {}), ...(w.name ? { flags: { world: { dmHelperName: w.name } } } : {}) }));
   return { uuid: src.img, img: src.img, toObject: () => ({ width: src.width, height: src.height, padding: 0, backgroundColor: "#000000", background: { src: src.img },
     grid: { ...squareGrid({ size: src.grid, units: "yd" }, { built: true }), ...(src.lines ? {} : { alpha: 0 }) }, walls, lights: [], tiles: [], fog: {} }) };
 }
@@ -1243,7 +1253,7 @@ async function buildPlace(a) {
   const ROOF_OPAQUE = { "roof-tile": 731 / 800, "roof-slate": 755 / 800, "roof-moss": 755 / 800, "roof-thatch": 798 / 800 };
   const roofKey = k => (T[k] ? k : "roof-tile");
   const DOOR = CONST.WALL_DOOR_TYPES?.DOOR ?? 1;
-  const wall = (x0, y0, x1, y1, door = 0) => walls.push({ c: [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)], door, ds: 0 });
+  const wall = (x0, y0, x1, y1, door = 0) => walls.push({ c: [Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)], door, ds: 0, ...(door ? doorSound() : {}) });
   // a wall line with door gaps [from, to] along it: Foundry walls plus FA wall pieces on top
   const wallLine = (x0, y0, x1, y1, gaps = []) => {
     const horiz = y0 === y1, a0 = horiz ? Math.min(x0, x1) : Math.min(y0, y1), a1 = horiz ? Math.max(x0, x1) : Math.max(y0, y1);
@@ -1504,7 +1514,7 @@ async function makePlace(a) {
   const NORMAL = CONST.WALL_SENSE_TYPES?.NORMAL ?? 20, MOVE = CONST.WALL_MOVEMENT_TYPES?.NORMAL ?? 20;
   // a fence or hedge rail stops feet, not eyes: the engine gives it sight/light/sound 0
   const wall = w => tag({ c: [...off(w.c[0], w.c[1]), ...off(w.c[2], w.c[3])], move: MOVE, sight: w.sight ?? NORMAL, light: w.light ?? NORMAL, sound: w.sound ?? NORMAL,
-    ...(w.door ? { door: w.door, ds: w.ds ?? 0, ...(made.theme.doorTexture ? { animation: { type: "swing", texture: made.theme.doorTexture } } : {}) } : {}) });
+    ...(w.door ? { door: w.door, ds: w.ds ?? 0, ...doorSound(made.theme.kind), ...(made.theme.doorTexture ? { animation: { type: "swing", texture: made.theme.doorTexture } } : {}) } : {}) });
   await scene.createEmbeddedDocuments("Wall", [...made.walls, ...made.doors].map(wall));
   const lights = [], tiles = [];
   for (const l of made.lights) {
@@ -2747,6 +2757,25 @@ switch (act) {
     if (!a.who) return "meet needs who: the token's name as it reads now (\"Hooded man\"), or its id. " +
       "Then name?, picture? (a key from faces), card? (the card's file name). known: false takes a mistaken meet back. op: \"sweep\" (dry?, undo?) for every map.";
     return await LK.meet(SPACE, scene, a);
+  }
+
+  case "door-sounds": {
+    // every door that has no sound yet gets one (background sounds #174): on one scene, or with all: true on every scene.
+    // Nothing else on a wall changes, and a door that has a sound keeps it. dry: true only counts.
+    const list = a.all ? [...game.scenes] : [a.scene ? game.scenes.get(a.scene) ?? game.scenes.getName(a.scene) : game.scenes.active].filter(Boolean);
+    if (!list.length) return "door-sounds: no such scene";
+    const out = [];
+    let n = 0;
+    for (const sc of list) {
+      const sound = doorSound(kindOfPlace(sc)).doorSound;
+      const doors = sc.walls.filter(w => w.door && !w.doorSound);
+      if (!doors.length || !sound) continue;
+      if (!a.dry) await sc.updateEmbeddedDocuments("Wall", doors.map(w => ({ _id: w.id, doorSound: sound })));
+      n += doors.length;
+      out.push(`${sc.name}: ${doors.length} (${sound})`);
+    }
+    if (!Object.keys(globalThis.CONFIG?.Wall?.doorSounds ?? {}).length) return "door-sounds: this Foundry lists no door sounds (CONFIG.Wall.doorSounds)";
+    return `door-sounds: ${n} door${n === 1 ? "" : "s"} ${a.dry ? "would get" : "got"} a sound on ${out.length} scene${out.length === 1 ? "" : "s"}${out.length ? `: ${out.join("; ")}` : ""}.`;
   }
 
   case "theme": {

@@ -10,7 +10,8 @@ import bridge as B
 import working_notes as WN
 from test_table_manner import RESULT, TOOL, TXT, FakeProc, assistant
 
-NIGHT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build-test", "guide-room", "report-night.md")
+# that night's own copy: every practice night writes report-night.md again
+NIGHT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build-test", "guide-room", "report-night-2026-12-29.md")
 NOTES = ("Reveal them, then start the fight.",
          "Nothing was added. Retrying once.",
          "Setting up the ambush as an order. First the map.",

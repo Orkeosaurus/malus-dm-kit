@@ -165,6 +165,13 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("characteristic", r["error"])
         self.assertIn("error", self.p("sheet Gundrik, fortune"))
 
+    def test_sound(self):   # background sounds #174: the table's window knows the names
+        self.assertEqual(self.p("sound wood"), {"form": "sound", "args": {"what": "wood"}})
+        self.assertEqual(self.p("Sound  Wolf Howl."), {"form": "sound", "args": {"what": "wolf howl"}})
+        self.assertEqual(self.p("sound battle off"), {"form": "sound", "args": {"what": "battle off"}})
+        for bad in ("sound", "sound wood, loud", 'sound {"bed": "wood"}', "sound " + "x" * 41):
+            self.assertIn('"sound <bed>"', self.p(bad)["error"], bad)
+
     def test_influence(self):   # magic #93: Malignant Influence on the players' map
         self.assertEqual(self.p("influence on, a warpstone shard"), {"form": "influence", "args": {"on": True, "why": "a warpstone shard"}})
         self.assertEqual(self.p("influence on"), {"form": "influence", "args": {"on": True, "why": ""}})
