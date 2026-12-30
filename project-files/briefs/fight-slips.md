@@ -1,0 +1,49 @@
+# The practice fight night's slips (#169 to #173)
+
+Built 2026-12-30 in the cloud on Dustin's "swarm it" (thread "Fix the practice night's fight slips"), on branch
+`claude/project-thread-tvjfct`. The issues are the spec; this page holds the readings they left open, what is touched, and
+the PC step. Dustin has not placed this build, so its PC test stands at the END of the line, on his yes.
+
+## What it does
+
+| Issue | Now |
+| --- | --- |
+| #169 a late Fortune reroll | A miss's card carries the turn it was made in. Fortune counts while that turn lasts, or for 15 seconds after the miss was told when code has moved the tracker on. Once that fighter's next turn has come, or the fight is over, it changes nothing: the point (or the Dark Deal's Corruption) comes back, the player reads why, and no attack is played |
+| #170 a sheet attack at no target | The roll waits for its foe while the turn lasts: the one foe its player targets next is the one it is at, with the same die. Until then its card offers no Fortune |
+| #171 How Did That Miss? and infection | The blow it undoes comes off the fight's infection record; `undo` puts it back |
+| #172 the DM's working notes | `dm-kit/panel/working_notes.py` cuts them, a sentence at a time, from what the DM writes before a tool call, and a word about a glitch from the rest of a reply. A story beat still shows at once. What was cut is in `bridge.log`. One guide line says the same |
+| #173 1 the tracker and the fallen | `> Combat: start` switches Foundry's own "Skip Defeated" on (a world setting, its other values kept) |
+| #173 2 a PC asked to act again | A PC's own attack or spell on their own turn is noted as their Action. The DM's correction and the tracker line on its prompt say so. No other roll of theirs counts, so an Endurance Test owed for a wound does not |
+| #173 3 a table's result as table talk | A post that no typed line made (`made-by.js` marks it) goes in the DM's digest, never as the player's words |
+| #173 4 leaving a foe's reach | By the code the line did reach the DM's digest, but it named three choices and asked for none. It now says what leaving costs by the numbers (Core p. 165) and gives the line to write. Code takes no Advantage itself: the player may have spent their Action on it |
+| #173 5 the link drops | Not found from the cloud: only the PC has that log. See the PC step |
+
+**Readings.** #169 says "once the tracker has left the turn". Code moves the tracker about a second after a told miss, which
+would end nearly every reroll of a miss, so 15 seconds are left for it. A Fate point spent after the fight has ended does not
+take off an infection test that is owed already: `missed` is refused by then.
+
+## What it touches
+
+The narrator module's `late-spend`, `fight-luck`, `fight-settle`, `fight-attack`, `fight-handback` (new), `fight-table`,
+`fight`, `blows-engine`, `options`, `panel`, `hands`, `sick`, `sick-engine`, `fate`, `combat`, `turn-check`, `chat-kind`, `npc`,
+`magic-pc`; the bridge's `bridge_reader`, `tracker` and `working_notes` (new); one guide line, one guide part, the players' guide.
+No sheet or scene is changed. Conflicts to settle once the branches before it are on main: `cfm96h` (fight files, `panel.js`),
+`rsefyx` (`combat.js`, the bridge, the guide), `6gauve` (`fight-settle.js`), `23att7` (`panel.js`).
+
+## PC step (docs/agents/pc-step.md, steps 1 to 3 first)
+
+No player in the game, no music. The bridge changed, so restart it.
+
+1. `node dm-kit/build-test/resume-rule/restart-bridge.mjs`
+2. `node dm-kit/build-test/fight-slips/test-fight-slips.mjs` (about 10 minutes; it backs the world up first)
+3. The neighbours: `node dm-kit/build-test/blows/test-blows.mjs --only sheet,button`,
+   `node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs`, `node dm-kit/build-test/square-grid/test-square-grid.mjs`
+4. The link drops: read the Foundry MCP server's own log (its folder is `ninjos-foundry-mcp`, beside the path in
+   `tools/switch-foundry-mcp.mjs`) around 23:28:50 and 23:59:10 on 2026-12-29, and report the lines word for word.
+5. A practice night with a fight, when one is next played: no working note of the DM's in its transcript.
+
+## How to check it worked
+
+Step 2 prints `all checks passed`, step 3 passes as before, and the cloud checks are green: `late-turn`, `handback`, `turn-check`,
+`npc-roster`, `hand`, `combat-join`, `sick-foundry`, `fate` in `tools/test/`, and `test_working_notes.py`, which reads every
+DM reply of the night of 2026-12-29 and cuts exactly the five lines the issue names.
