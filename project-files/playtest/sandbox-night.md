@@ -211,6 +211,9 @@ night" is ticked.
 - **Journeys by air** (#148, Build 1): at any sandbox night, ask the DM for a flight in an airship with you at the
   controls. You should be asked fins or steam and how high, roll your own take-off, see the wind's dice and the coal
   burned after each watch, and in a gale be offered land, ride it out or run, never have it chosen for you.
+- **Fights in the air** (#148, Build 2): on the same flight, have something shoot at the airship, with a flaming arrow if
+  you can, and see that the line names the part struck, that a fire burns each Round, and that fighting it with a
+  canister or cloth works. A Bomb on the deck should give you a Dodge in your own window.
 
 ## Not yours
 
