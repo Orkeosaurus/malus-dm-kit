@@ -2482,6 +2482,15 @@ switch (act) {
     return `Spot "${name}" named on "${scene.name}" at ${yards.join(", ")} yards (${eng.describe(fromYards(scene, yards))}). cast and move take it as at.`;
   }
 
+  case "point": {
+    // one point for a place of the map in any of its words, read only: where an area spell is put (area.js, #178)
+    const scene = a.sceneId ? game.scenes.get(a.sceneId) : sceneFor(a.place);
+    if (!scene) return JSON.stringify({ error: "no scene" });
+    if (a.at == null || a.at === "") return JSON.stringify({ error: "point needs at" });
+    const eng = await placer(scene, recOf(await catalogue(), scene)), t = eng.resolve(a.at), p = eng.pointOf(t);
+    return JSON.stringify(p ? { x: Math.round(p.x), y: Math.round(p.y), name: t.name ?? String(a.at) } : { error: t?.error ?? `no place "${a.at}" on this map` });
+  }
+
   case "check": {
     // every token on a wall, on furniture, on another token, off the map or walled in, and every prop across a wall
     // or under a token (token placement, 2026-11-26). fix moves only NPC tokens; a player's token is only listed.
