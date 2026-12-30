@@ -345,12 +345,13 @@ test("a press from a player's window that runs the old module (no answer asked f
 
 // ---------------------------------------------------------------- the parts that go by it
 // the page's own table (one per page): this window is `me`, the logins in `active` are connected and count as in
+const heardHere = [];                                         // one page's table listens once, whatever login the test gives it next
 function page(me, active = ["gm", "cl"], extra = {}) {
   const hooks = {}, sent = [];
   const users = new Users(...LOGINS.map((u) => ({ ...u, isSelf: u.id === me, active: active.includes(u.id) })));
   globalThis.game = { users, user: users.get(me), socket: { on: () => {}, emit: (ch, m) => sent.push(m) }, settings: { get: () => true }, modules: { get: () => null }, ...extra };
   globalThis.Hooks = { on: (n, fn) => (hooks[n] ??= []).push(fn), once: () => {}, callAll: () => {} };
-  const quiet = () => 0, sockets = [];
+  const quiet = () => 0, sockets = heardHere;
   globalThis.game.socket.on = (ch, fn) => sockets.push(fn);
   const si = globalThis.setInterval;
   return { hooks, sent, users, sockets, swap: (id, there) => { users.get(id).active = there; },
@@ -424,6 +425,34 @@ test("the DM's fight lines: a window that is the table again goes on from where 
   } finally { globalThis.fetch = get; delete globalThis.MalusSick; }
 });
 
+test("the DM's \"> Combat:\" lines (#168): the hidden login plays them when no Gamemaster window is in, and each is played once across a change of table", async () => {
+  const ran = [], reply = (n) => ({ role: "dm", text: `The fight goes on.\n> Combat: next ${n}` }), all = [reply(1)];
+  const p = page("cl", ["cl"], { messages: { contents: [], get: () => null }, actors: [], combats: [], scenes: { active: { id: "s1", name: "A Yard", tokens: [] } } });
+  const get = globalThis.fetch, { pollDM } = await import(pathToFileURL(path.join(M, "combat.js")).href);
+  globalThis.fetch = async (url, o) => {
+    if (o?.method === "POST") { ran.push(JSON.parse(o.body).text.match(/> Combat: (.*?)"/)[1]); return { ok: true, json: async () => ({ ok: true }) }; }
+    const u = new URL(url), since = Number(u.searchParams.get("since")), t = u.searchParams.get("mode") === "tutorial";
+    return { ok: true, json: async () => ({ count: t ? all.length : 0, history: t ? all.slice(since) : [] }) }; };
+  const say = (m) => { for (const fn of p.sockets) fn({ malusTable: m }, "gm"); };
+  try {
+    globalThis.MalusTable.scriptsIn();
+    await pollDM();
+    assert.deepEqual(ran, [], "the first look: what is there already is no news");
+    all.push(reply(2));
+    await pollDM();
+    assert.deepEqual(ran, ["next 2"], "nobody sits at a Gamemaster window: this login plays it");
+    p.swap("gm", true);
+    all.push(reply(3));
+    await pollDM();
+    assert.deepEqual(ran, ["next 2"], "that window is in: it is the table");
+    say({ op: "mark", key: "combat lines tutorial", value: 3 });
+    p.swap("gm", false);
+    all.push(reply(4));
+    await pollDM(); await pollDM();
+    assert.deepEqual(ran, ["next 2", "next 4"]);
+  } finally { globalThis.fetch = get; }
+});
+
 test("a hit held for a player's answer is answered by the window that holds it, though the table has passed on", async () => {
   const p = page("cl", ["cl"], { messages: { contents: [], get: () => null }, actors: [], combats: [] });
   const { choose } = await import(pathToFileURL(path.join(M, "fight.js")).href).then((F) => ({ choose: F.F?.choose ?? globalThis.MalusFight.choose }));
@@ -440,6 +469,33 @@ test("a hit held for a player's answer is answered by the window that holds it, 
   choose("h2", "moment");
   assert.deepEqual(p.sent, [{ fightChoice: { handlerId: "h2", choice: "moment" } }], "a hit held elsewhere is sent on");
   recs.clear();
+});
+
+// ---------------------------------------------------------------- who pressed, and a press nobody takes (the owner's seat, #168)
+test("a press is done with who sent it, by the socket's word: never the id the message itself claims", async () => {
+  const w = new World(), claude = await w.open("cl"), sable = await w.open("p1");
+  const got = [];
+  claude.table.onPress("mine", (m, from) => got.push([m.x, from]));
+  sable.table.press("mine", { x: 1 });
+  await w.pass(10);
+  assert.deepEqual(got, [[1, "p1"]]);
+  sable.game.socket.emit("module.malus-narrator", { malusPress: { id: "forged", from: "gm", key: "mine", m: { x: 2 } } });
+  await w.pass(10);
+  assert.deepEqual(got.at(-1), [2, "p1"], "it says it is the Gamemaster's; the socket knows better");
+  claude.table.press("mine", { x: 3 });
+  await w.pass(10);
+  assert.deepEqual(got.at(-1), [3, "cl"], "the table's own press is its own");
+});
+
+test("a press that is given up says so to the part that sent it", async () => {
+  const w = new World(), sable = await w.open("p1");
+  let lost = 0;
+  sable.table.press("letGo", { what: "x" }, { lost: () => lost++ });
+  await w.pass(50000);
+  assert.equal(lost, 0);
+  await w.pass(15000);
+  assert.equal(lost, 1);
+  assert.match(sable.told.at(-1).text, /No Gamemaster window answered/);
 });
 
 // ---------------------------------------------------------------- one check, one place

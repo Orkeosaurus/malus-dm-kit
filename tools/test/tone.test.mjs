@@ -1,5 +1,5 @@
 // Tests for the Tone button (malus-narrator/tone.js, world cards #114 Build 2, decision 14): Dustin's own Gamemaster
-// window sets or clears a short mood line for the story DM; the bridge (tone.py) puts it on the prompts. Run anywhere
+// window, or the owner's seat (#168; owners-seat.test.mjs), sets or clears a short mood line for the story DM; the bridge (tone.py) puts it on the prompts. Run anywhere
 // with Node 18+:  node --test tools/test/*.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,7 +11,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const MOD = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator");
 const T = await import(pathToFileURL(path.join(MOD, "tone.js")).href);
 
-const DUSTIN = { name: "Dustin", isGM: true };
+const DUSTIN = { id: "u1", name: "Dustin", isGM: true };
+globalThis.game = { users: [DUSTIN], actors: [], settings: { get: () => "" } };   // no PC is played from the GM login: no owner's seat
 const TONE = { text: "Bleak and wet", since: 1_766_000_000, by: "Dustin" };
 
 test("only a human Gamemaster window may set it", () => {
@@ -65,14 +66,14 @@ function fakes(answer, tone = null) {
 test("toneDialog: Set reads the box and posts it with the login's name; Clear clears; Cancel sends nothing", async () => {
   const set = fakes((opts) => opts.buttons.find((b) => b.action === "set").callback({}, { form: { elements: { tone: { value: "Grim" } } } }));
   assert.deepEqual(await T.toneDialog(set.deps), { text: "Grim", since: 1, by: "Dustin" });
-  assert.deepEqual(set.calls, [["/tone?mode=tutorial", undefined], ["/tone", { text: "Grim", user: "Dustin", gm: true }]]);
+  assert.deepEqual(set.calls, [["/tone?mode=tutorial", undefined], ["/tone", { text: "Grim", user: "Dustin", user_id: "u1", gm: true }]]);
   assert.deepEqual(set.shown().buttons.map((b) => b.action), ["set", "cancel"], "no Clear while none is set");
   assert.match(set.shown().window.title, /sandbox/);
   assert.equal(set.notes[0][0], "info");
 
   const clear = fakes("clear", TONE);
   assert.equal(await T.toneDialog(clear.deps), null);
-  assert.deepEqual(clear.calls.at(-1), ["/tone", { clear: true, user: "Dustin", gm: true }]);
+  assert.deepEqual(clear.calls.at(-1), ["/tone", { clear: true, user: "Dustin", user_id: "u1", gm: true }]);
   assert.deepEqual(clear.shown().buttons.map((b) => b.action), ["set", "clear", "cancel"]);
 
   const cancel = fakes("cancel", TONE);
@@ -99,9 +100,9 @@ test("toneDialog: a refusal or no bridge is said, and the old line stands", asyn
   assert.match(g.notes[0][1], /isn't running/);
 });
 
-test("the panel: the button is in a human GM window's header only, and /tone is never relayed", () => {
+test("the panel: the button asks the bridge itself, never the players' relay, and /tone is never relayed", () => {
   const src = readFileSync(path.join(MOD, "panel.js"), "utf8");
-  assert.match(src, /game\.user\.isGM && game\.user\.name !== "Claude" \? `<button class="mdm-tonebtn"/);
+  assert.match(src, /initToneButton\(toneBtn, \{ api: \(p, body\) => direct\(/);
   const relay = src.match(/if \(!\/\^\\\/\(([^)]+)\)/);
   assert.ok(relay, "the relay's list of paths");
   assert.ok(!relay[1].split("|").includes("tone"), "the players' relay never carries /tone");

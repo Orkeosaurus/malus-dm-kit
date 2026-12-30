@@ -1,15 +1,16 @@
 // Malus Narrator: the guided tutorial's pick (issue #101 Build 1, brief project-files/briefs/tutorial-adventure.md,
 // section 3 "The pick"). While a tutorial runs (party.js: a play copy exists), a player login that holds no character
 // sees the ready-made characters (name, species, career, what they are good at) and takes one; one taken by someone
-// else is greyed out. The take goes to the table's Gamemaster window, which runs "Sandbox setup" tutorial claim for
-// that login (the claim gives it Owner on that copy and records it). A login whose character died or was let go sees
+// else is greyed out. The take goes to the table's window as a press (table.js; the hidden login's when no Gamemaster
+// window is in, #168), which runs "Sandbox setup" tutorial claim for the login that sent it (the claim gives it Owner on that copy and records it). A login whose character died or was let go sees
 // the pick again. The Gamemaster window picks in the DM panel's "Playing as" (panel.js), through pickFor below.
 // Nothing here names a character: they are read from the play copies' flags (world.tutorialAbout).
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { tableGM, hostUser } from "./table.js";   // which window acts as the table (#135)
+import { press, onPress } from "./table.js";   // a press waits for the window that acts as the table (#135)
 import { tutorialRunning, playCopies, playCopyOf } from "./party.js";
 
-const CH = "module.malus-narrator";
+const CH = "module.malus-narrator", KEY = "malusTutorial";
+const WAIT_MS = 90000;               // the table's window may still be loading (table.js gives a press a minute)
 const waits = new Map();
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -32,15 +33,15 @@ async function runClaim(userId, actorId) {
   catch (e) { return `The claim failed: ${e.message}`; }
 }
 
-// take a character for this login: a GM window runs the claim itself; a player's window asks the table GM window
+// take a character for this login: a GM window runs the claim itself; a player's window asks the table's
 export function pickFor(actorId) {
   if (game.user.isGM) return runClaim(game.user.id, actorId);
-  if (!hostUser()) return Promise.resolve("No Gamemaster window is open, so nobody can hand out the characters yet.");
   const id = foundry.utils.randomID();
   return new Promise((resolve) => {
-    const timer = setTimeout(() => { waits.delete(id); resolve("The Gamemaster window didn't answer in time: try again."); }, 30000);
-    waits.set(id, { resolve, timer });
-    game.socket.emit(CH, { malusTutorial: { claim: actorId, user: game.user.id, id } });
+    const done = (text) => { clearTimeout(timer); waits.delete(id); resolve(text); };
+    const timer = setTimeout(() => done("The table's window didn't answer in time: try again."), WAIT_MS);
+    waits.set(id, done);
+    press(KEY, { claim: actorId, user: game.user.id, id }, { what: "your character", lost: () => done("No Gamemaster window answered, so nobody can hand out the characters yet. Try again in a moment.") });
   });
 }
 
@@ -78,18 +79,15 @@ let soon = null;
 const drawSoon = () => { if (!soon) soon = setTimeout(() => { soon = null; draw(); }, 300); };
 
 export function initPick() {
-  game.socket.on(CH, async (msg) => {
+  game.socket.on(CH, (msg) => {
     const t = msg?.malusTutorial;
-    if (!t) return;
-    if (t.answer !== undefined && t.to === game.user.id) {
-      const w = waits.get(t.id);
-      if (w) { clearTimeout(w.timer); waits.delete(t.id); w.resolve(t.answer); }
-      return;
-    }
-    if (t.claim && game.user.isGM && tableGM()) {
-      const answer = await (queue = queue.then(() => runClaim(t.user, t.claim)));   // one claim at a time: no two for one character
-      game.socket.emit(CH, { malusTutorial: { answer, id: t.id, to: t.user } });
-    }
+    if (t?.answer !== undefined && t.to === game.user.id) waits.get(t.id)?.(t.answer);
+  });
+  onPress(KEY, async (t, from) => {
+    if (!t?.claim) return;                                    // (an answer to another window)
+    const who = from ?? t.user;                               // the socket's own word for who sent it
+    const answer = await (queue = queue.then(() => runClaim(who, t.claim)));   // one claim at a time: no two for one character
+    game.socket.emit(CH, { malusTutorial: { answer, id: t.id, to: who } });
   });
   for (const h of ["createActor", "deleteActor"]) Hooks.on(h, drawSoon);
   Hooks.on("updateActor", (a, ch) => { if (ch?.flags?.world || ch?.ownership) drawSoon(); });

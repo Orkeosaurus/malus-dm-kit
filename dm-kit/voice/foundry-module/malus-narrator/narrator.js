@@ -77,6 +77,7 @@ Hooks.once("ready", async () => {
   console.log("Malus Narrator | ready");
   try { (await import("./space.js")).initSpace(); } catch (e) { console.error("Malus DM | space (sandbox date) failed to load", e); }
   try { (await import("./chat-story.js")).initChatStory(); } catch (e) { console.error("Malus DM | the DM in chat failed to load", e); }
+  try { (await import("./owner.js")).initOwner(); } catch (e) { console.error("Malus DM | the owner's seat failed to load", e); }
   try { (await import("./panel.js")).initPanel(); } catch (e) { console.error("Malus DM | panel failed to load", e); }
   try { (await import("./ready.js")).initReady(); } catch (e) { console.error("Malus DM | ready check failed to load", e); }
   try { (await import("./tastes.js")).initTastes(); } catch (e) { console.error("Malus DM | player tastes failed to load", e); }

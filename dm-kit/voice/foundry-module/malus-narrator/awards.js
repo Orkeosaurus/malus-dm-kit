@@ -1,8 +1,9 @@
 // Malus Narrator: XP by the book, with Dustin's OK (issue #97, brief project-files/briefs/xp-by-the-book.md; his five
 // answers, "recc", 2026-12-04).
 // The DM proposes the night's XP (and at an adventure's end a Fate or Resilience rise) as Do lines; in the campaign the
-// bridge holds them (panel\awards.py) instead of running them. This file shows the proposal on a card in the Gamemaster
-// window of a human GM login only (never the hidden Claude login, never a player's window): one row per award, grouped
+// bridge holds them (panel\awards.py) instead of running them. This file shows the proposal on a card where the game's
+// owner is now: a human GM login, or the owner's seat while no such window is open (#168, party.js ownerHere; never the
+// hidden Claude login, never another player's window): one row per award, grouped
 // by PC with each PC's XP now and after, an amount box (0 to 1000 in steps of 5; 0 strikes the row), a strike toggle,
 // Approve and Later. It reads the bridge directly (GET /awards), never over the players' relay, which does not carry
 // /awards at all. Approve sends Dustin's amounts and strikes; the bridge runs the kept rows through do.js, one chore.
@@ -15,6 +16,7 @@
 // Campaign-neutral: no scene, actor or plot name in this file.
 import { setInterval } from "./clock.js";
 import { normName } from "./do.js";
+import { isPC, ownerHere } from "./party.js";
 import { isSandboxActor } from "./space.js";
 
 const BRIDGE = "http://127.0.0.1:30777";
@@ -23,8 +25,8 @@ const POLL_MS = 5000;
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // ---------- pure parts (tools/test/awards.test.mjs) ----------
-// Only a human GM login sees the card and approves: never the hidden Claude login, never a player.
-export const canSeeCard = (user) => !!user?.isGM && user?.name !== "Claude";
+// Who sees the card and approves now (the bridge looks for itself too, awards.approver_refused).
+export const canSeeCard = (user) => ownerHere(user);
 
 // An amount the card may send for a row of this kind: xp 0 to 1000 in steps of 5, Fate or Resilience 0 to 5 (0 strikes).
 export function clampAmount(kind, value) {
@@ -167,6 +169,7 @@ function drawMark() {
 }
 
 export function openCard(mode = null) {
+  if (!canSeeCard(game.user)) return false;
   shownMode = mode ?? MODES.find((m) => views[m]?.open) ?? null;
   if (!shownMode) return false;
   if (!box) build();
@@ -186,7 +189,7 @@ async function act(what) {
   let r;
   try {
     r = await call("/awards", { mode: shownMode, op: "approve", rev: v.rev, rows: approveRows(v, edits),
-      user: game.user.name, gm: game.user.isGM === true });
+      user: game.user.name, user_id: game.user.id, gm: game.user.isGM === true });
   } catch { return draw("The DM's bridge isn't reachable. Start it with the Start Malus shortcut."); }
   if (r?.rows) views[shownMode] = { ...v, ...r };
   if (!r?.ok) return draw(r?.error ?? "Not approved.");
@@ -197,11 +200,20 @@ async function act(what) {
   ui.notifications.info("XP approved: the DM tells the table.");
 }
 
+// the owner is at another login now (a Gamemaster window opened): this one shows nothing of it
+function putAway() {
+  if (box) box.hidden = true;
+  for (const m of MODES) views[m] = null;
+  later = {}; edits = {};
+  drawMark();
+}
+
 export async function poll() {
-  if (!canSeeCard(game.user)) return;
+  if (!canSeeCard(game.user)) return putAway();
   for (const m of MODES) {
     let v;
     try { v = await call(`/awards?mode=${m}`); } catch { continue; }
+    if (!canSeeCard(game.user)) return putAway();       // a Gamemaster window opened while the bridge answered
     const old = views[m];
     views[m] = v;
     if (old && old.rev !== v.rev && shownMode === m && box && !box.hidden) draw();   // rows came while it was open
@@ -225,7 +237,7 @@ function onUpdateActor(actor, change, options) {
   const before = totals.get(actor.id);
   totals.set(actor.id, Number(after));
   const mode = isSandboxActor(actor) ? "tutorial" : "campaign";
-  if (views[mode]?.gate !== "ask" || before === undefined) return;
+  if (views[mode]?.gate !== "ask" || before === undefined || !canSeeCard(game.user) || !(game.user.isGM || isPC(actor))) return;
   const rise = riseOutside(before, after, options);
   if (!rise) return;
   const text = `XP on ${actor.name} rose by ${rise} outside an approved award.`;
@@ -244,15 +256,15 @@ function onProbe(msg, sender) {
       .concat([...(foundry.applications?.instances?.values?.() ?? [])].map((a) => String(a.title ?? ""))) } });
 }
 
-export function initAwards() {
-  if (!canSeeCard(game.user)) return;
+export function initAwards({ every = setInterval } = {}) {
+  if (game.user.name === "Claude") return;
   game.socket.on("module.malus-narrator", (msg, sender) => { try { onProbe(msg, sender); } catch (e) { console.warn("Malus DM | XP probe failed", e); } });
   seedTotals();
   Hooks.on("updateActor", (a, c, o) => { try { onUpdateActor(a, c, o); } catch (e) { console.warn("Malus DM | XP tripwire failed", e); } });
   Hooks.on("createActor", (a) => { if (a.type === "character") totals.set(a.id, Number(a.system?.details?.experience?.total ?? 0)); });
-  setInterval(() => poll().catch(() => {}), POLL_MS);
+  every(() => poll().catch(() => {}), POLL_MS);
   poll().catch(() => {});
-  globalThis.MalusAwards = { build: "awards 2026-12-06", poll, open: openCard, act,
+  globalThis.MalusAwards = { build: "awards 2026-12-30", poll, open: openCard, act,
     view: () => (box && !box.hidden ? { mode: shownMode, text: box.innerText, rows: views[shownMode]?.rows ?? [] } : null),
     set: (id, amount) => { const r = views[shownMode]?.rows?.find((x) => x.id === id); edits[id] = { ...(edits[id] ?? {}), amount: clampAmount(r?.kind ?? "xp", amount) }; draw(); },
     strike: (id) => { edits[id] = { ...(edits[id] ?? {}), struck: true }; draw(); },

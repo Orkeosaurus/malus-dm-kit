@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const { forViewer, stateForViewer, isSecret, hideDesk } = await import(
+const { forViewer, stateForViewer, isSecret, hideDesk, keptLine } = await import(
   pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/private.js")).href);
 
 const SABLE = { id: "uSable", isGM: false }, RIKI = { id: "uRiki", isGM: false }, GM = { id: "uGM", isGM: true };
@@ -149,4 +149,33 @@ test("an Opposed Test's hidden other side is never shown, whoever looks (#90 Bui
   }
   const open = `${mine}\n[Opposed Test, Core p. 153: code rolled Orc Boss's Cool 41: rolled 27, +1 SL, Success (in the open). Miri wins by 1 SL.]`;
   assert.equal(forViewer([{ role: "roll", text: open, t: 2 }], SABLE)[0].text, open, "rolled in the open: everyone may read it");
+});
+
+// ---------------------------------------------------------------- the owner's seat (#168): how the machine does, never the story
+test("the owner's seat reads the machine's own lines, a story line only as a count, and nobody's private words at all", () => {
+  const OWNER = { id: "uOwner", isGM: false };
+  const h = [
+    { role: "note", text: "Fresh conversation at 21:04, 150K down to 30K", secret: true, health: true, t: 1 },
+    { role: "note", text: "The fight desk told this fight; it is back with the DM (handed back: the ogre begs).", secret: true, health: "The fight desk told this fight; it is back with the DM.", t: 2 },
+    { role: "note", text: "A line failed twice: sheet Old Hob, wounds 0", secret: true, health: false, t: 3 },
+    { role: "note", text: "A line from before this build, unsorted", secret: true, t: 4 },
+    { role: "note", text: "The DM sent Miri a private note.", secret: true, health: false, t: 5 },
+    { role: "player", text: "I steal it", private: true, by: "uSable", who: "Sable (Miri)", t: 6 },
+    { role: "roll", text: "[Fight, from the DM Helper. Goblin 4 Wounds left.]", t: 7 },
+    { role: "dm", text: "The door creaks.", t: 8 },
+  ];
+  const seat = forViewer(h, OWNER, { seat: true });
+  assert.deepEqual(seat.map((e) => e.role), ["note", "note", "kept", "kept", "hidden", "hidden", "hidden", "dm"]);
+  assert.equal(seat[0].text, h[0].text);
+  assert.equal(seat[1].text, "The fight desk told this fight; it is back with the DM.", "without the desk's own words");
+  assert.ok(!/ogre|Hob|unsorted|Miri|steal|Goblin/.test(JSON.stringify(seat)), JSON.stringify(seat));
+  assert.deepEqual(forViewer(h, OWNER).map((e) => e.role), ["hidden", "hidden", "hidden", "hidden", "hidden", "hidden", "hidden", "dm"], "with a Gamemaster window in, it is a player's view");
+  assert.equal(forViewer(h, GM)[1].text, h[1].text, "a Gamemaster login reads it whole");
+  assert.deepEqual(forViewer(seat, OWNER, { seat: true }).map((e) => e.role), seat.map((e) => e.role), "filtered twice (the relay, then the panel): the same");
+  assert.deepEqual(stateForViewer({ count: 8, history: h }, OWNER, { seat: true }).history, seat);
+});
+
+test("the count in words", () => {
+  assert.equal(keptLine(1), "1 note for the Gamemaster, kept from you because it may spoil.");
+  assert.equal(keptLine(3), "3 notes for the Gamemaster, kept from you because they may spoil.");
 });

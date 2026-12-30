@@ -16,12 +16,13 @@
 // A login that has said nothing for 90 s counts as in: a window that runs the module from before this build never speaks.
 // A PLAYER'S PRESS (press, onPress) goes to the table's window over the same socket as { malusPress: { id, from, key, m } },
 // is answered { malusTook: { id, to } } as it is taken, and is sent again until then: a press while no window is the table
-// waits for the next one, and the player is told so. After 60 s it is given up, in words.
+// waits for the next one, and the player is told so. After 60 s it is given up, in words. What takes it hears who sent it
+// by Foundry's own id, never by the message's word (the owner's seat, owner.js, #168, rests on that).
 // AT THE START (onStart): what a part does once, when the page has loaded and it is the table, waits until this window is in.
 // Tests: tools/test/table.test.mjs. In Foundry: dm-kit/build-test/table-window/test-table-window.mjs.
 import { setTimeout, clearTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 
-export const BUILD = "table-window 2026-12-26b";
+export const BUILD = "table-window 2026-12-30";
 const CHANNEL = "module.malus-narrator";
 const SILENT_MS = 90000, ASK_MS = 5000;               // a login's silence, and the next ask
 const ANSWER_MS = 5000, KNOCK_MS = 1000;              // a knock: no word for this long and the window starts; after "busy" it knocks again
@@ -172,14 +173,14 @@ export function createTable({ G, now, later, cancel, every, tell, on, log }) {
   let next = null, doing = 0;
   // key: which part takes it (onPress); m: what it needs; what: the words for it ("your press"); old: the message a window
   // from before this build reads. once: a button, so the same press again while one waits is the same press (not so for two
-  // shots of one gun)
-  function press(key, m, { what = "your press", old = { [key]: m }, once = false } = {}) {
-    if (tableGM()) return void run(key, m);
+  // shots of one gun). lost(): it was given up, nothing took it
+  function press(key, m, { what = "your press", old = { [key]: m }, once = false, lost = null } = {}) {
+    if (tableGM()) return void run(key, m, G()?.user?.id);
     const table = tableUser();
     if (table && !spoke.has(table.id)) return void emit(old);            // it cannot answer: sent once, as it always was
     const same = JSON.stringify([key, m]);
     if (once && [...waiting.values()].some((p) => p.same === same)) return;
-    const p = { id: `${G()?.user?.id}-${now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, key, m, what, same, at: now(), told: false };
+    const p = { id: `${G()?.user?.id}-${now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`, key, m, what, same, lost, at: now(), told: false };
     waiting.set(p.id, p);
     if (table) sendAll(); else tellWaiting(p);
     next ??= later(again, PATIENCE_MS);
@@ -192,7 +193,7 @@ export function createTable({ G, now, later, cancel, every, tell, on, log }) {
   }
   // every press that waits, oldest first, so two never change places; the table takes each one once
   function sendAll() {
-    if (tableGM()) { for (const p of [...waiting.values()]) { waiting.delete(p.id); run(p.key, p.m); } return; }
+    if (tableGM()) { for (const p of [...waiting.values()]) { waiting.delete(p.id); run(p.key, p.m, G()?.user?.id); } return; }
     for (const p of waiting.values()) emit({ malusPress: { id: p.id, from: G()?.user?.id, key: p.key, m: p.m } });
   }
   function again() {
@@ -200,6 +201,7 @@ export function createTable({ G, now, later, cancel, every, tell, on, log }) {
     for (const p of [...waiting.values()]) if (now() - p.at >= GIVE_UP_MS) {
       waiting.delete(p.id);
       tell(`No Gamemaster window answered: ${p.what} did not reach the table. Try it again in a moment.`, "warn");
+      try { p.lost?.(); } catch (e) { console.warn("Malus table | a press given up", p.key, e); }
     }
     if (!waiting.size) return;
     for (const p of waiting.values()) if (!p.told) tellWaiting(p);
@@ -212,20 +214,21 @@ export function createTable({ G, now, later, cancel, every, tell, on, log }) {
     waiting.delete(id);
     if (p.told && ![...waiting.values()].some((x) => x.told)) tell(`${Cap(p.what)} has gone through.`, "info");
   }
+  // fn(m, from): from, the login that pressed (Foundry's own id for the socket's sender; undefined when it gave none)
   const onPress = (key, fn) => { listen(); presses.set(key, fn); };
-  async function run(key, m) {
+  async function run(key, m, from) {
     doing++;
-    try { await presses.get(key)?.(m); } catch (e) { console.warn("Malus table | a press", key, e); } finally { doing--; }
+    try { await presses.get(key)?.(m, from); } catch (e) { console.warn("Malus table | a press", key, e); } finally { doing--; }
   }
-  function heardPress(msg) {
+  function heardPress(msg, sender) {
     const p = msg.malusPress;
-    if (!p) { for (const key of presses.keys()) if (msg[key] !== undefined && tableGM()) run(key, msg[key]); return; }   // a window from before this build
+    if (!p) { for (const key of presses.keys()) if (msg[key] !== undefined && tableGM()) run(key, msg[key], sender); return; }   // a window from before this build
     if (!tableGM() || !presses.has(p.key)) return;
     emit({ malusTook: { id: p.id, to: p.from } });      // taken, not yet done: what it does is told as it always was
     if (taken.has(p.id)) return;
     taken.add(p.id);
     if (taken.size > 500) taken.delete(taken.values().next().value);
-    run(p.key, p.m);
+    run(p.key, p.m, sender);
   }
 
   function listen() {
@@ -236,7 +239,7 @@ export function createTable({ G, now, later, cancel, every, tell, on, log }) {
       if (!msg) return;
       if (msg.malusTable) heard(msg.malusTable, sender);
       else if (msg.malusTook) { if (msg.malusTook.to === G()?.user?.id) took(msg.malusTook.id); }
-      else heardPress(msg);
+      else heardPress(msg, sender);
     } catch (e) { console.warn("Malus table | socket", e); } });
   }
   on("userConnected", onConnected);

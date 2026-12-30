@@ -6,6 +6,7 @@ import { locationName } from "./fight-lines.js";
 import { fireOf, settle } from "./fight-settle.js";
 import { nameOf, isPCActor, sceneOf, tellDM, targetTokenId, recs, G, fortuneOf, until, playerName } from "./fight-table.js";
 import { holdLine } from "./fight-words.js";
+import { gmReaders } from "./gm-lines.js";   // who reads a line for the Gamemaster (#168)
 
 // -------- a nemesis's Fortune (nemesis traits #98 Build 2, brief nemesis-traits.md): a leader with Fortune left who
 // lost a defence has the hit held, as a PC's is, and the DM's next prompt says so. "> Do: luck <leader>, reroll | sl"
@@ -98,9 +99,10 @@ async function whisperPlayer(actor, words) {
   try {
     const users = G().users?.contents ?? [...(G().users ?? [])];
     let to = users.filter((u) => !u.isGM && actor.testUserPermission?.(u, "OWNER")).map((u) => u.id);
-    // a PC played from the Gamemaster window: the GM windows get it; never an empty list (that would post it to everyone)
-    if (!to.length) to = users.filter((u) => u.isGM && u.name !== "Claude").map((u) => u.id);
-    if (!to.length) to = users.filter((u) => u.isGM).map((u) => u.id);
+    // a PC no player login has: whoever keeps the table gets it; never an empty list (that would post it to everyone)
+    const keepers = to.length ? [] : gmReaders("fight-luck", users), hidden = users.find((u) => u.isGM && u.name === "Claude")?.id;
+    if (!to.length) to = keepers.filter((id) => id !== hidden);
+    if (!to.length) to = keepers;
     if (!to.length) return;
     await globalThis.ChatMessage.create({ content: `<p><b>Fortune:</b> ${words}</p>`, speaker: { alias: "DM Helper" }, whisper: to });
   } catch (e) { console.warn("Malus fight | late whisper", e); }
