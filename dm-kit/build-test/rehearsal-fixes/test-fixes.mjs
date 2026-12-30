@@ -204,7 +204,6 @@ async function xpSaid() {
   await quiet();
   const gate = (v, seconds) => post("/do", { mode: MODE, set: { sandbox_awards: v }, seconds }), aside = () => post("/awards", { mode: MODE, op: "aside" });
   await aside().catch(() => null);                 // a left-over proposal of an earlier run
-  await gate("ask", 900);
   try {
     // the DM says the sentence itself: asked about a planted one, it answered (rightly, for its own conversation) that it had said none
     const say = (text) => post("/say", { mode: MODE, kind: "player", text: `[As ${PC}${setup.pc.player ? `, played by ${setup.pc.player}` : ""}] ${text}` });
@@ -212,6 +211,9 @@ async function xpSaid() {
     await quiet(15);
     const from = await count(), t = Date.now();
     await say("(DM, that was the last of it for tonight, we are all done. Please close with this one sentence to the table and nothing else: \"Tonight's XP is with Dustin for his OK.\")");
+    // his OK is asked from here on: with the switch on before, that prompt names xp.md, and the DM wrote its lines unasked
+    check(await until(async () => (await state(MODE, 999999)).status !== "ready", 20000, 100), "7. the DM is answering");   // (busy is true from the queue on, before the prompt is made)
+    await gate("ask", 900);
     const claim = await until(async () => (await since(from)).find((e) => e.role === "dm"), 90000);
     check(/XP is with Dustin/i.test(claim?.text ?? ""), "7. the DM tells the table that the XP is with Dustin", claim?.text ?? "no reply");
     const rows = await until(async () => { const v = await get(`/awards?mode=${MODE}`); return v.rows?.length ? v.rows : null; }, 3 * 60000, 2000);
