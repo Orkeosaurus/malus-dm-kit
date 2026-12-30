@@ -11,9 +11,10 @@
 // stand-in got, each pause of two minutes or more, and the action log's lines between the times named. The sync brings it to git.
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
-import { runAsMain } from "../../../tools/run-as-main.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
+// from the clone's top folder: this folder is a link on the PC, so no path climbs out of it
+const { runAsMain } = await import(pathToFileURL(path.resolve("tools/run-as-main.mjs")).href);
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const NIGHTS = path.resolve(HERE, "../../panel/logs/practice"), ACTION_LOG = "B:\\Malus\\FoundryVTT\\Data\\malus-log";
 const PAUSE_S = 120;
