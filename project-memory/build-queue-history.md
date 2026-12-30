@@ -69,3 +69,6 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 
 **Outage list builds:**
 - Game night safety (outage item 5; his card 12-28 "Recc: all five as recommended", his "go" 12-29): PASSED 12-30 (a638805 to 8280129, brief 55892e7; [[game-night-safety-build]]).
+
+**Airship journeys #148 (12-27 "recc" to all 14: two builds at the END):**
+- B1 journeys by air: PASSED 12-30 4:50 AM ET (ca0c4f4 to 2b29e4a, test fixes 521cee8, b3003c9; his "go code issued"; [[airship-journeys-build]]).

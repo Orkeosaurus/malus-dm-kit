@@ -206,6 +206,10 @@ night" is ticked.
   Environment slider is their volume. Then run the "Sounds" macro and play each one: say which are wrong, too loud,
   too quiet, or loop badly. The far horn and the bell have no sound yet, and the "battle" sound is drum music.
 
+- **Journeys by air** (#148, Build 1): at any sandbox night, ask the DM for a flight in an airship with you at the
+  controls. You should be asked fins or steam and how high, roll your own take-off, see the wind's dice and the coal
+  burned after each watch, and in a gale be offered land, ride it out or run, never have it chosen for you.
+
 ## Not yours
 
 These are owed, but by practice nights with the stand-ins, not by you: the stand-ins' hands (#138),
