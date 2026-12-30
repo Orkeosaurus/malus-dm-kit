@@ -20,6 +20,8 @@ const FOUNDRY = ["game", "canvas", "ui", "foundry", "Hooks", "CONFIG", "CONST", 
   "fromUuid", "fromUuidSync", "getDocumentClass", "FilePicker", "AudioHelper"];
 // What the installed modules and the game system put on the page.
 const MODULE_GLOBALS = ["Sequencer", "Sequence", "CALENDARIA", "FXMASTER", "NarratorTools", "warhammer"];
+// Ours without the Malus name: the click on the map (map-point.js).
+const OWN = ["MapPoint"];
 
 // The narrator module's own globals (globalThis.MalusFight = ...), read from its files so a new one is known at once.
 function narratorGlobals() {
@@ -32,7 +34,7 @@ function narratorGlobals() {
 }
 
 const readonly = (names) => Object.fromEntries(names.map((n) => [n, "readonly"]));
-const TABLE = { ...readonly(FOUNDRY), ...readonly(MODULE_GLOBALS), ...readonly(narratorGlobals()) };
+const TABLE = { ...readonly(FOUNDRY), ...readonly(MODULE_GLOBALS), ...readonly(OWN), ...readonly(narratorGlobals()) };
 
 // The browser has globals with everyday names (`name`, `status`, `length`, `event`, `top`...), so a forgotten
 // `const name = ...` would pass as "defined". These are refused bare; the real thing is `window.name`.

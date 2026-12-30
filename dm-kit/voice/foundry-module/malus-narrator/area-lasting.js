@@ -492,9 +492,9 @@ export function initLasting(helpers = {}) {
   if (!H?.on) return;
   H.on("updateToken", (t, ch, o) => { try { onToken(t, ch, o); } catch (e) { O.wait(e, "a move"); } });
   for (const h of ["createToken", "deleteToken"]) H.on(h, (t) => { try { if (isTable() && t.parent && areasOn(t.parent).length) { if (h === "createToken") whereWas(t); soon(t.parent); } } catch (e) { O.wait(e, "a token"); } });
-  H.on("deleteRegion", (region) => {        // taken off the map by hand: that ends it
+  H.on("deleteRegion", (region, o) => {     // taken off the map by hand: that ends it (a sandbox reset: without a word)
     const rec = isTable() && !L.ending.has(region.id) ? recOf(region) : null;
-    if (rec) inTurn(() => finish(region, rec, { gone: true, why: "it was taken off the map" }));
+    if (rec) inTurn(() => finish(region, rec, { gone: true, quiet: !!o?.malusReset, why: "it was taken off the map" }));
     redrawOffers();
   });
   H.on("createRegion", () => redrawOffers());

@@ -212,6 +212,12 @@ night" is ticked.
   controls. You should be asked fins or steam and how high, roll your own take-off, see the wind's dice and the coal
   burned after each watch, and in a gale be offered land, ride it out or run, never have it chosen for you.
 
+- **Spells with an area** (#178, Build 1): after its PC test, at any sandbox night with magic. Ask for the Blast spell
+  and cast it: a circle should follow your mouse with the names of those you can see inside, red past its range; one
+  click lands it, right click goes back to the button. Say if the circle is hard to place or the names are in the way.
+  Then ask for a fight with an enemy wizard who casts Great Fires of U'Zhul: the ring should stay where everyone sees
+  it, burn whoever is in it at the end of each Round, and go by itself.
+
 ## Not yours
 
 These are owed, but by practice nights with the stand-ins, not by you: the stand-ins' hands (#138),

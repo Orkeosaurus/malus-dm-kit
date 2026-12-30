@@ -160,6 +160,14 @@ their line, in order. The Heavens arc follows every damaging Heavens spell, a si
 
 **No script** (18): code finds and names those inside in the answer, then "apply it by the spell's text", as now.
 
+**Built differently (12-30, thread "Build area of effect Build 1").** A lasting area is a Region with **our** record on it,
+not the system's `effectData` flag. The system's flag would have put its effect on by itself beside the row's, which is how
+Firewall came to hurt twice; ours lets a row say who counts, when, and what comes off. Files as built: `area-engine.js`
+(pure), `area-rules.js` (the table), `area-ops.js` (what a row does to one creature), `area-lasting.js` (the ring),
+`area.js` (the cast), `map-point.js` (the click). Probes 1, 2, 4 and 5 below fall away with it; `test-areas.mjs` checks the
+rest. A sandbox reset takes a ring off with the scene. Lore of Life, Death and the like touch only those the caster is
+against (Life's healing: only friends), as the book leaves it to the caster.
+
 ### Build 2: creatures and guns
 
 - **Breath, Vomit, Howl.** `> Attack: <creature>, Breath on <target>` as any other line. Code checks the Advantage (short of
@@ -206,7 +214,7 @@ their line, in order. The Heavens arc follows every damaging Heavens spell, a si
 
 ## What it touches
 
-- **New:** `area-engine.js`, `area.js`, `guide/magic/areas.md` with its event, `tools/test/area-engine.test.mjs`,
+- **New:** `area-engine.js`, `area.js` (and the files named under "Built differently"), `guide/magic/areas.md` with its event, `tools/test/area-engine.test.mjs`,
   `dm-kit/build-test/magic/test-areas.mjs`; Build 2 `guide/fights/areas.md` and `dm-kit/build-test/fight-rules` parts.
 - **Build 1 changes:** `magic.js`, `magic-pc.js`, `magic-engine.js`, `blast-engine.js`, `fight-blast.js` (the shared finder),
   `tests.js`, `round-end.js` (what falls due), `do.js` and its options list, `panel.js` (the button), `guide/magic/npc-casting.md`

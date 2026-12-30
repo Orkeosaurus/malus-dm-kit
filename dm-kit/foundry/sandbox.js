@@ -434,6 +434,10 @@ async function restoreScene(scene) {
   const st = scene.getFlag("world", "sandboxStart");
   if (!st) return `${scene.name}: no start saved`;
   const pc = t => isCopy(t.actor);
+  // a spell's area still standing on the map (area-lasting.js, #178) goes first, and with it what it put on the PCs; the
+  // table's window tells nobody of it
+  const rings = [...(scene.regions ?? [])].filter(r => r.flags?.["malus-narrator"]?.area).map(r => r.id);
+  if (rings.length) await scene.deleteEmbeddedDocuments("Region", rings, { malusReset: true });
   // tokens: everyone but the PCs goes; the start's people and creatures come back as they were (made anew, same id)
   const startIds = new Set(st.tokens.map(t => t._id));
   const back = scene.tokens.filter(t => startIds.has(t.id)).map(t => t.id);
