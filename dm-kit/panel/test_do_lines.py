@@ -690,7 +690,7 @@ class BridgeBase(unittest.TestCase):
 
     def run_turn(self, kind, events, whisper=None):
         d = self.dm
-        d.turn_kind, d.turn_whisper, d.turn_text, d.delivered, d.early_sent = kind, whisper, [], 0, False
+        d.turn_kind, d.turn_whisper, d.turn_text, d.delivered, d.tooled, d.early_sent = kind, whisper, [], 0, 0, False
         d.turn_public = []
         d._reader(FakeProc(events))
         d.turn_kind = d.turn_whisper = None
