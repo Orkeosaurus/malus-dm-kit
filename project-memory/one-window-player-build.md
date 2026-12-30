@@ -12,7 +12,8 @@ Thread "Build playing as a player in one window" (`cmsg_01KARzM13gEMfH6PzGapfBBV
 Foundry.** Built on Opus 5.6, not Fable. Everything a PC step needs is in the repo on that branch:
 `project-files/briefs/handoff-one-window-player.md`.
 
-**PC steps, at the END of the PC line, on his yes, no Gamemaster window and no player in:**
+**PC steps, at the END of the PC line, no Gamemaster window and no player in. His yes is in ("go", typed in the thread
+12-29 11:38 PM ET, to a message that named the 45 minutes and the muted music test first; don't re-ask):**
 1. Music test alone first (`dm-kit/build-test/owners-seat/probe-music.mjs`, 4 min, muted; can go on main by itself). If the
    hidden window can't play the music: STOP, the choice is Dustin's (brief, "Open points").
 2. Merge, deploy, `test-owners-seat.mjs` (15 min), then `--practice` (15 min).
