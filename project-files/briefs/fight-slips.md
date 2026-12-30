@@ -20,7 +20,7 @@ the PC step. Dustin has not placed this build, so its PC test stands at the END 
 
 **Readings.** #169 says "once the tracker has left the turn". Code moves the tracker about a second after a told miss, which
 would end nearly every reroll of a miss, so 15 seconds are left for it. A Fate point spent after the fight has ended does not
-take off an infection test that is owed already: `missed` is refused by then.
+take off an infection test: it is owed by then, and the record it stood on is gone with the fight.
 
 ## What it touches
 
