@@ -42,7 +42,7 @@ async function make({ name, from, by }) {
   if (a) return { id: a.id, uuid: a.uuid, name: a.name, kept: true };
   if (!from) {
     const chars = Object.fromEntries(["ws", "bs", "s", "t", "i", "ag", "dex", "int", "wp", "fel"].map((k) => [k, { initial: 40 }]));
-    a = await Actor.create({ name, type: "npc", system: { characteristics: chars }, flags: { world: { ...mine, by } } });
+    a = await Actor.create({ name, type: "npc", system: { characteristics: chars }, flags: { world: { ...mine, by } } }, { skipItems: true, skipSpecialisationChoice: true });   // or WFRP4e asks "Add Basic Skills?" and waits
     return { id: a.id, uuid: a.uuid, name: a.name };
   }
   for (const p of game.packs.filter((p) => p.documentName === "Actor")) {
