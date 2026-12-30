@@ -1,8 +1,10 @@
 // Background sounds, Build 1 (spec #174, brief project-files/briefs/background-sounds.md, "Build 1's PC step"): the real
 // test, for the PC step. It plays NOTHING: the world setting "Background sounds" is switched off for the run and put
 // back as it was at the end, the named sound is asked as a test (no window plays it), and files are only decoded.
-// Run from the clone's top folder with no player in the game, after the deploy, `node tools/fetch-sounds.mjs files`
-// and an F5 in every open Foundry window:
+// Run from the clone's top folder with no player in the game, after the deploy, a restart of the hidden login
+// (`node dm-kit/panel/claude-login.mjs`: it must run the new module code), `node tools/wfrp-sounds/install.mjs files`
+// (from PowerShell: Git Bash's tar cannot read a C: path), `node tools/fetch-sounds.mjs files` and an F5 in every
+// open Foundry window:
 //   node dm-kit/build-test/background-sounds/test-beds.mjs --switch off   first, once the hidden login runs the new code and before
 //                                                                     any other window is reloaded: no window plays a bed in the test
 //   node dm-kit/build-test/background-sounds/test-beds.mjs --switch on    last, after ALL PASS: the sounds are live for Dustin's ears
@@ -15,6 +17,7 @@
 // keeps its own (the node tests show it; Dustin's ears at a sandbox night are the last word).
 // Prints PASS / FAIL / INFO lines; exits 1 if any check failed.
 import path from "node:path";
+import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -33,6 +36,15 @@ const check = (ok, what, got) => (ok ? pass(what) : fail(what, got));
 const found = await findGamePage();
 if (!found.page) { console.log(`FAIL ${found.why}`); process.exit(1); }
 const ev = (expr, ms = 30000) => evaluate(found.page, expr, ms);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function cdp(method, params = {}) {
+  return new Promise((ok, no) => {
+    const ws = new WebSocket(found.page.webSocketDebuggerUrl), t = setTimeout(() => { ws.close(); no(new Error(`${method}: no answer`)); }, 15000);
+    ws.onopen = () => ws.send(JSON.stringify({ id: 1, method, params }));
+    ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id !== 1) return; clearTimeout(t); ws.close(); if (m.error) no(new Error(m.error.message)); else ok(m.result); };
+    ws.onerror = () => { clearTimeout(t); no(new Error(`${method}: no connection`)); };
+  });
+}
 
 // --switch off | on: only sets the world setting and ends (off before the other windows reload, on after a PASS)
 if (process.argv.includes("--switch")) {
@@ -59,6 +71,14 @@ info(`Foundry ${facts.foundry}, login ${facts.self}, windows in: ${facts.windows
 if (facts.players.length) { fail("0. no player is in the game", facts.players); process.exit(1); }
 check(facts.build === E.BUILD, `0. this login runs ${E.BUILD} (else press F5 in it: node tools/start-foundry.mjs brings it back)`, facts.build);
 if (facts.build !== E.BUILD) process.exit(1);
+// Foundry keeps a window's sound locked until a key or a click: the hidden login gets none by itself, and a locked
+// window has no environment channel and never finishes a decode (found on the PC, 2026-12-30). One key nobody has.
+if (await ev("!!game.audio?.locked")) {
+  for (const type of ["keyDown", "keyUp"]) await cdp("Input.dispatchKeyEvent", { type, key: "F24", code: "F24", windowsVirtualKeyCode: 135 }).catch(() => null);
+  await sleep(1500);
+  facts.api.environment = await ev("!!game.audio?.environment");
+  info(`this login's sound was locked: one F24 key press sent, ${(await ev("!!game.audio?.locked")) ? "STILL locked" : "free now"}`);
+}
 check(facts.api.play === "function" && facts.api.load === "function" && facts.api.fade === "function" && facts.api.stop === "function" && facts.api.environment,
   "0. Foundry's sound calls the beds use are there (AudioHelper.play, Sound load, fade, stop, the environment channel)", facts.api);
 const WANT_DOORS = ["woodBasic", "woodCreaky", "woodHeavy", "stoneBasic", "metal"];
@@ -86,6 +106,19 @@ try {
   for (const o of others) check(o.build === E.BUILD && JSON.stringify(o.plans) === JSON.stringify(mine), `2. ${o.user}'s window would play the same on every map`, o.build !== E.BUILD ? `it runs ${o.build}: press F5 there` : o.plans.filter((w, i) => w !== mine[i]));
   const bedded = facts.sandbox.filter((s, n) => mine[n * 4] !== "none" && !mine[n * 4].startsWith("the place"));
   if (!bedded.length) info("2. no sandbox map has a mood with a bed: the plans above are all people places or silent");
+
+  // ---------- 2b. the game's own pick, for places no sandbox map is: each bed by day, by night and in rain ----------
+  const DATA = JSON.parse(readFileSync(path.join(HERE, "..", "..", "foundry", "sound-beds.json"), "utf8"));
+  const MOODS = JSON.parse(readFileSync(path.join(HERE, "..", "..", "foundry", "soundscape-moods.json"), "utf8"));
+  const cases = [];
+  for (const [mood, m] of Object.entries(MOODS.moods)) for (const hour of [12, 23]) for (const weather of [null, "rain"]) {
+    cases.push({ mood, over: { mood, bed: m.bed ?? null, people: !m.bed, indoor: !!m.indoor, underground: !!m.underground, shots: m.shots ?? [], hour, weather, travel: null, override: null } });
+  }
+  const here = await ev(`(async () => { const out = []; for (const x of ${JSON.stringify(cases)}) { const p = await MalusBeds.planFor(x.over, ${JSON.stringify(facts.sandbox[0].id)}); out.push({ words: p.words, shots: p.shots }); } return out; })()`, 60000);
+  const want = cases.map((x) => { const p = E.plan(x.over, DATA); return { words: E.words(p), shots: p.shots }; });
+  const off = cases.map((x, i) => (JSON.stringify(here[i]) === JSON.stringify(want[i]) ? null : `${x.mood} at ${x.over.hour}${x.over.weather ? " in rain" : ""}: here "${here[i]?.words}", the repo's table "${want[i].words}"`)).filter(Boolean);
+  check(!off.length, `2b. for each of the ${Object.keys(MOODS.moods).length} moods, at noon and at night, dry and in rain, this window picks what the repo's table says (the data in the world folder is the repo's)`, off.slice(0, 6));
+  for (const mood of ["forest by day", "river", "tavern"]) { const i = cases.findIndex((x) => x.mood === mood); info(`2b. ${mood}: noon ${here[i].words} | noon, rain ${here[i + 1].words} | night ${here[i + 2].words}${here[i].shots.length ? ` | small sounds: ${here[i].shots.join(", ")}` : ""}`); }
 
   // ---------- 3. the DM's line, a named sound ----------
   const sc = facts.sandbox[0];
@@ -116,7 +149,7 @@ try {
   const picked = files.filter((f) => !f.wanted);
   check(picked.every((f) => f.ok), `6. each of the ${picked.length} picked files loads and decodes in this login`, picked.filter((f) => !f.ok).map((f) => f.file));
   const waiting = files.filter((f) => f.wanted).map((f) => f.file);
-  if (waiting.length) fail(`6. ${waiting.length} files are not picked yet in sound-beds.json`, waiting);
+  if (waiting.length) info(`6. ${waiting.length} files are not picked yet in sound-beds.json (the DM tells those sounds in words): ${waiting.join(", ")}`);
 
   // ---------- 5. doors ----------
   const sm = (args) => ev(`(async () => String(await game.macros.getName("Scene Maker").execute({ args: ${JSON.stringify(args)} })))()`, 120000);
