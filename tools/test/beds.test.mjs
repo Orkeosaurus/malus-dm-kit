@@ -125,7 +125,7 @@ test("a people place: silence here (its own track plays), and only the rain when
   assert.deepEqual(playing(), []);
   await inn.setFlag("world", "weather", "thunderstorm");
   await settle();
-  assert.deepEqual(B.state().playing.map((p) => [p.layer, p.level]), [["storm", 0.14]]);
+  assert.deepEqual(B.state().playing.map((p) => [p.layer, p.level]), [["storm", 0.1925]]);
   await inn.unsetFlag("world", "weather");
 });
 

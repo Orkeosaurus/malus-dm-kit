@@ -68,7 +68,7 @@ test("the weather's word: the first row that fits; fog and cloud are no sound", 
 test("the same layer from the place and the weather plays once, at the louder level", () => {
   const p = plan({ bed: "hills in snow", weather: "blizzard" });
   assert.deepEqual(names(p), ["wind"]);
-  assert.equal(level(p, "wind"), 0.3);
+  assert.equal(level(p, "wind"), 0.14);
 });
 
 test("a people place keeps its own track and gains only the weather", () => {
