@@ -4,6 +4,8 @@
 // (node dm-kit/build-test/resume-rule/restart-bridge.mjs: do_lines.py reads "> Do: area"):
 //   node dm-kit/build-test/magic/test-areas.mjs           every check, then the clean-up and the sandbox reset
 //   node dm-kit/build-test/magic/test-areas.mjs --keep    the same, without the reset at the end
+// Silent: the world setting "Background sounds" is on since 12-30, so first
+//   node dm-kit/build-test/background-sounds/test-beds.mjs --switch off     and --switch on once every test here has run
 // Then, beside it: the weapon Blast and scatter tests, node dm-kit/build-test/magic/test-magic-lines.mjs, test-pc-casting.mjs
 // and test-pc-praying.mjs (what magic did before still holds), and node dm-kit/build-test/sandbox/test-check.mjs.
 // Needs what test-pc-casting.mjs needs (pc-lib.mjs). In the sandbox only, on a free block of the hub: the copy of
