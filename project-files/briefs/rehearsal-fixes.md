@@ -147,6 +147,11 @@ are the readings behind his "fix the issues", and the report told him the five i
   `session_gap_hours` pass, the stop stands: the nudge asks only for what `closing.md` still owes, once a silence
   (`bridge_eyes.py` _table_stopped, `watch.py` STOPPED_NUDGE).
 
+**Result of part 7** (PC, in the test sandbox, 2026-12-27 to 2026-12-30): all three passed and are closed. The stop and the nudge after
+it: `test-fixes.mjs` number 6, with a Gamemaster window as the table. The small slips: `test-blows.mjs`, 38 of 38. The XP request:
+`test-fixes.mjs --xp`, 9 of 9; the DM read `xp.md` and wrote the line three seconds after it was asked. It wrote one for the only player who
+had spoken, so look at a real table whether everybody present gets theirs.
+
 ## Out of scope
 - The tracker moving on by itself, and "End my turn" for another player's PC.
 - The guide's missing line on the free attack at someone who leaves a melee (a rule, not one of the five).
