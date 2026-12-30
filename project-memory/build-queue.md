@@ -20,8 +20,7 @@ Keep this file to OPEN items. When a build passes, move its line to [[build-queu
 **THE PC LINE (coordinator's order, 12-30 2:02 AM ET; it replaces "at the END" and any other place named further down).** One at a time;
 each test on his card or his yes; whoever is off the PC messages the NEXT thread here and takes its own line out. Paused while Dustin
 plays a game on the PC; it resumes only on his word.
-3. Airship journeys B1, branch 0fi58j: `cmsg_01KARzM13gEMfH6PzGapfBBVVjCBpmKxAPiJNZdouxEfRR` ([[airship-journeys-build]])
-4. Airship fights B2, branch 6gauve: `cmsg_01KARzM13gEMfH6PzGapfBBV44CFqAw9ZpnAcsJYFkA3ZH` ([[airship-journeys-build]])
+4. Airship fights B2, branch 6gauve: `cmsg_01KARzM13gEMfH6PzGapfBBV44CFqAw9ZpnAcsJYFkA3ZH` ([[airship-journeys-build]]); told the PC is free 12-30 4:50 AM ET, when B1 passed
 5. One window as a player #168, branch rsefyx: `cmsg_01KARzM13gEMfH6PzGapfBBVBNwAP2Xdy8jekSD3C1jCVu` ([[one-window-player-build]])
 7. Practice night's fight slips #169 to #173, branch tvjfct: `cmsg_01KARzM13gEMfH6PzGapfBBVPTdDfpaQpbh1HTkR3Tr234` ([[fight-slips-build]])
 8. Packed bags (Book of Grudges thread), branch 5sbgjq: `cmsg_01KARzM13gEMfH6PzGapfBBVR2UCroQRXNtMaQqbRT3Kn9`; HIS YES IS IN ("yes", 12-30 2:03 AM ET, don't re-ask), about 5 minutes, no tutorial running ([[encumbrance-nan-fix]])
