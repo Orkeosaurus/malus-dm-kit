@@ -3,9 +3,7 @@
 Thread "Play a practice fight on current code" (Opus 5.6, 2026-12-26; workflow rule 1 asks for Fable, this thread runs on
 Opus). Item 14 of the project review's second pass (2026-12-25), started on Dustin's "sawrm it" (2026-12-26 02:50 UTC).
 
-**Status: on main since 2026-12-26 (0515d5d). Dustin said yes to the PC night (card "Yes, several fights", 03:33 UTC). Not
-run yet: it waited for his Gamemaster window overnight, and now goes after #138 and the campaign rehearsal's fixes, so that
-it plays those too. Ask him for the window when the PC is free.**
+**Status: played 2026-12-29 (his card "Yes, several fights"); five issues filed, two checks corrected. See Result, at the end.**
 
 ## Goal
 
@@ -90,3 +88,25 @@ on the login page, and only he can log it in again.
 - 2026-12-27 7:56 PM ET: 33 of 150 DM turns of melee without a fault, then a power cut at 8:18 PM; no records.
 - 2026-12-27 8:50 PM: a second power cut before the start. 9:50 PM: refused, the first try's seats were still taken. About 10 PM: the
   power went out for the night.
+- **2026-12-29 10:57 PM to 12:05 AM ET: played** (night `2026-12-29_2257`, kit d9fb3e3f, `dm-kit/practice/reports/2026-12-29_2257.md`).
+  death-fate, melee and scatter ran to their 45-turn limit, surprise had 15 turns: 151 DM turns, 67 minutes, $4.83 at list price.
+
+## Result
+
+Check 1 failed: no fight reached its end within 45 turns. Checks 2 to 5, 7 and 8 passed. Check 6 failed three times; read against the
+transcript, one is real (#169) and two were the check's own mistake (a player shown both Fate options was taken to have spent on the
+first; a sheet attack that code handed back, and the DM asked about, was "taken as it fell"). Both checks are corrected, with tests.
+
+| Filed (`needs-triage`, not placed) | What |
+| --- | --- |
+| #169 | A Fortune reroll pressed after the turn has passed refights the old attack and uses up the player's new turn |
+| #170 | A sheet attack at no target: setting the target and pressing Reroll spends the point on nothing |
+| #171 | How Did That Miss? undoes a Critical Wound, but its infection test is still owed |
+| #172 | The DM's notes to itself before a tool call are told to the table |
+| #173 | Five small ones |
+
+Not proved, never came up: a misfire (#119), a scatter (#120), a Blast (#121), two weapons (#122), Surprise (#123, #124), a shot into a
+melee, a fall, a hit held for Fortune; off-hand and misfire were not played.
+
+The 7 minutes scatter stood on one turn were the stand-in's: refused steps used up its three acts in a row, and each step after them
+waited two minutes for news. Mended in `pace.mjs` (a refused step is no act); not yet run on the PC.
