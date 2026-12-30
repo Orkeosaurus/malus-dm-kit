@@ -170,7 +170,7 @@ one runs.
   made once by a world change file. A start makes a play copy of each, the way the sandbox copies a real PC, so
   a reset is "bin the play copies, copy the masters again" and a death never reaches a master.
 - They start packed (2026-12-30): `worn` and `in` in `characters.json`, set on the sheets by `sandbox.js` `packMaster`, so
-  nobody begins over their Encumbrance. PC step: `node dm-kit/build-test/tutorial/test-bags.mjs`.
+  nobody begins over their Encumbrance. PASSED on the PC 2026-12-30 (3f39225a): `node dm-kit/build-test/tutorial/test-bags.mjs`.
 - **The pick.** At the start each player sees the six (name, species, career, one line on what they are good at)
   and takes one; a taken one greys out for the others. The player in the Gamemaster window picks in "Playing as".
   `party.js` today knows a sandbox character only as a copy of a real PC (`world.tutorialOf`): it learns that a
