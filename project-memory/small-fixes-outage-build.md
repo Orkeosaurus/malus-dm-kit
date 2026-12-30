@@ -1,6 +1,6 @@
 ---
 name: small-fixes-outage-build
-description: Small fixes build (outage item 4): cloud-done 12-28 on a branch, its PC step and traps
+description: Small fixes build (outage item 4): LIVE, PASSED 12-30; what changed, the taste notes left git
 metadata:
   type: project
 ---
@@ -25,3 +25,12 @@ scheduled backup now; review 28's "findings have no open/fixed mark" not done. `
 under its 3,000 cap, so it got no new words.
 
 Checked in the cloud: panel 2,388, node 2,925, timeline and adventure green (with the note files moved off the clone).
+
+**LIVE, PC step PASSED 12-30 8:50 AM ET, main 28149cb** (Dustin's yes 12-30 2:01 AM ET). Notes copied aside
+(`J:\Malus Backups\player-notes\2026-12-30_080944`), all 8 put back unchanged, git holds none. Panel 2,492 OK; sandbox
+check all 216 green (do-options green with nobody playing); placement 29/29; movement 39/39; tastes and players' guide
+pass; spotlight 31/31 on a bridge restarted after the build came in (another build's test restarted it; the PC session
+would not restart it without Dustin's typed word). Not proved on the PC: the quiet line's second telling (unit tests
+only) and #84 with the Gamemaster window covered. `keep-notes.mjs` asks git in the clone's top folder (dm-kit is a link
+on the PC). Seen in passing, not looked into: the panel unit tests printed a PermissionError from a background thread
+on `state.json.tmp -> state.json` (`bridge.py` `_save`), no test failed.

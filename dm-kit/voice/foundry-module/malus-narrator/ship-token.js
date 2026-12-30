@@ -103,7 +103,7 @@ export function initShips(K) {
     return !code && to && Number(to.x) === Number(from.x) && Number(to.y) === Number(from.y) && isShip(td) ? false : undefined;
   });
   H.on("updateToken", (td, ch, opts) => {
-    if (!K.tableGM() || !("x" in (ch ?? {}) || "y" in (ch ?? {})) || opts?.malusAboard || opts?.malusMount || !isShip(td)) return;
+    if (!K.tableGM() || !("x" in (ch ?? {}) || "y" in (ch ?? {})) || opts?.malusAboard || opts?.malusMount || opts?.malusStack || !isShip(td)) return;   // set aside off another's squares (stack.js) is no way sailed
     const m = td.movement, point = (p) => p && { x: Number(p.x), y: Number(p.y) }, now = K.posOf(td), last = point(m?.destination);
     if (!last || !m?.origin || Math.hypot(last.x - now.x, last.y - now.y) > 1) return;   // not the account of this move
     const face = V.headingAlong([point(m.origin), ...(m.passed?.waypoints ?? []).filter((p) => !p.intermediate).map(point), last], faceOf(td));

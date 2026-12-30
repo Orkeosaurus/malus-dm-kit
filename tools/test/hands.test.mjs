@@ -185,6 +185,13 @@ test("hold: a roll's card (marked code's by made-by.js) counts; a defence roll i
   assert.equal(await H.holdFor(c, "next"), null);
 });
 
+test("hold: a Fortune reroll of an earlier turn's attack is no Action of this one (practice fight night, #169)", async () => {
+  const { c } = world();
+  H._test.starts.delete("fight"); H.noteTurn(c); H._test.starts.get("fight").at -= 60_000;
+  say("riki", "<div>Melee (Basic)</div>", { type: "test", system: { test: { context: { previousMessage: "m5", fortuneUsedReroll: true } } } });
+  assert.ok(H.isHeld(await H.holdFor(c, "next")), "the turn is still the player's");
+});
+
 test("hold: 'next 2' from the goblin stops at the PC even when the PC defended on the goblin's turn", async () => {
   const { c } = world();
   game.scenes = { active: c.scene };

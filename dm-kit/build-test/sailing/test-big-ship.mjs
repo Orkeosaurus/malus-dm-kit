@@ -156,8 +156,11 @@ try {
   const t0 = Date.now();
   // days on until the DM is told to pass: whatever test the weather asks is rolled
   const sailDays = async (n) => {
+    // rough weather asks for one test after the other, and the next is often asked and rolled before this one's line is read: the line looked
+    // for is the last one, "Now pass", whenever it came since she sailed on (a gale on 2026-12-30 lost it)
+    const m = await mark();
     let said = await sail({ op: "day", days: n });
-    for (let i = 0; i < 8 && !/Now pass \{/.test(said ?? ""); i++) said = (await crewRolls({}, /The days go on|Now pass \{/)).line;
+    for (let i = 0; i < 8 && !/Now pass \{/.test(said ?? ""); i++) { await parts(SHIP, {}); said = await told(m, /Now pass \{/, 15000) ?? said; }
     info(`   ${String(said).slice(0, 700)}`);
     const h = /Now pass \{(?:days: (\d+))?(?:, )?(?:hours: ([\d.]+))?/.exec(said ?? "");
     await drain();

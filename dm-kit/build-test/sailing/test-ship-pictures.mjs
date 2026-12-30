@@ -18,9 +18,9 @@ import { fail, info, check, inPage } from "../fight-engine/fight-lib.mjs";
 import { cdp, screenFor, SHOT_CSS, SHOT_CSS_LIST } from "../effects/fx-lib.mjs";
 import { lookAtDecks } from "./decks-lib.mjs";
 import { onTheWater } from "../vehicles/boat-lib.mjs";
-import { argv, at, begin, clearDigest, end, J, MODULE, quiet, S, V, waitFor } from "../vehicles/vehicle-lib.mjs";
+import { argv, begin, clearDigest, end, J, MODULE, quiet, S, V, waitFor } from "../vehicles/vehicle-lib.mjs";
 
-const BY = "the big ships' pictures test (#132)", KEY = "ships", DECK = "shipdeck", PLACE = "zz Ship pictures deck", COLS = 140, ROWS = 80;
+const BY = "the big ships' pictures test (#132)", KEY = "ships", DECK = "shipdeck", PLACE = "zz Ship pictures deck", COLS = 160, ROWS = 100;
 const { SHIPS } = await import(pathToFileURL(path.join(MODULE, "ship-token.js")).href);
 const { deckOf } = await import(pathToFileURL(path.join(MODULE, "sail-engine.js")).href);
 const ONLY = argv.includes("--only") ? String(argv[argv.indexOf("--only") + 1] ?? "").split(",").map(Number) : null;
@@ -68,7 +68,7 @@ try {
   await step(1, "every ship of the books, cast by her name", async () => {
     for (const x of lying) {
       const name = nameOf(x.s);
-      await cast({ name: x.s.sheet, as: name, at: at(x.c + x.w / 2, x.r + x.h / 2), facing: FACES[x.face] });
+      await cast({ name: x.s.sheet, as: name, at: { x: (x.c + x.w / 2) * S, y: (x.r + x.h / 2) * S }, facing: FACES[x.face] });
       const l = await settled(name, (l) => l.ship && !!l.tex);
       if (!l) { fail(`1. ${x.s.sheet} is on the water`); continue; }
       check(l.ship && J(l.box) === J([x.c * S, x.r * S, x.w, x.h]) && l.face === x.face, `1. ${x.s.sheet}: ${x.s.yards} yards, ${x.w} by ${x.h} squares, bow to the ${FACES[x.face]}, where she was put`, l);
@@ -83,8 +83,8 @@ try {
 
   await step(2, "moved by a hand she turns the way she went, about her middle; her sheet's news leaves her size alone", async () => {
     const name = nameOf(hers.s);
-    // the others are out of her way for this
-    await onWater(async ({ key, name }) => { const s = window.__vt.scene(key); await s.updateEmbeddedDocuments("Token", s.tokens.filter((t) => MalusShips.isShip(t) && t.name !== name).map((t) => ({ _id: t.id, hidden: true }))); return true; }, { name });
+    // the others are gone from the water for this: she would be set aside off the squares of one only hidden
+    await onWater(async ({ key, name }) => { const s = window.__vt.scene(key); await s.updateEmbeddedDocuments("Token", s.tokens.filter((t) => MalusShips.isShip(t) && t.name !== name).map((t) => ({ _id: t.id, hidden: true, "flags.world.malusState.gone": true }))); return true; }, { name });
     await onWater(async ({ key, name, x, y }) => { const t = window.__vt.tok(window.__vt.scene(key), name); await MalusShips.lay(t, { ...MalusShips.berth(MalusShips.specOf(t.actor), { x, y }, { S: 100, bounds: { x: 0, y: 0, w: t.parent.dimensions.sceneWidth, h: t.parent.dimensions.sceneHeight } }) }, 100); return true; }, { name, x: 50 * S, y: 36 * S });
     let l0 = await settled(name, (l) => l.face === "n");
     for (const [face, dx, dy] of [["e", 20, 0], ["s", 0, 4], ["w", -20, 0], ["n", 0, -4]]) {

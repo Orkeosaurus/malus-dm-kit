@@ -29,6 +29,7 @@ REHAND_TURNS = 20       # an unchanged card is handed over again after this many
 MAX_NAMES = 40          # the list of card names on a conversation's first prompt (newest changed first)
 MAX_ALSO = 10           # cards named in a prompt past MAX_CARDS: listed by name and path, no summary
 HEADER = "[NPC cards, from the DM Helper. Yours alone: never read out or shown.]"
+REL = "npcs\\"            # the campaign's card folder as the DM names it (bridge.NPC_REL has each mode's)
 NAMES_HEADER = "[NPC cards on file (npcs\\). Read one before voicing that NPC if it isn't in front of you.]"
 ALSO_LEAD = "Also named here, no summary (read the card before voicing them): "
 SECTIONS = ("wants", "knows", "secrets", "feels about each pc", "promises, debts and grudges",
@@ -300,11 +301,12 @@ def says(card):
     return "" if first.startswith("<") else first
 
 
-def summary(card, limit=SUMMARY_CHARS):
+def summary(card, limit=SUMMARY_CHARS, rel=REL):
     """About 600 characters: who they are, what they want and know, how they feel about each PC,
     the two newest things that happened, the two newest notes from play not yet filed, and where the card is.
     A card with a rolled character carries its main lines too, and may then run to 800 (#96). A card with "How they
-    talk" carries its first sample line ("Says:"), and its room grows by SAYS_CHARS (world cards #114 Build 2)."""
+    talk" carries its first sample line ("Says:"), and its room grows by SAYS_CHARS (world cards #114 Build 2).
+    rel: the cards' folder as the DM names it (the sandbox's: sandbox\\npcs\\)."""
     rolled = _rolled_piece(card)
     line = says(card)
     default = limit == SUMMARY_CHARS
@@ -325,7 +327,7 @@ def summary(card, limit=SUMMARY_CHARS):
     know = "; ".join(l.lstrip("- ").strip() for l in _lines(s.get("knows"), 2))
     news = "; ".join(l.lstrip("- ").strip() for l in _lines(s.get("what happened"), 2))
     noted = "; ".join(_newest_notes(s.get(NOTES_SECTION), 2))
-    tail = f"Card: npcs\\{card['slug']}.md"
+    tail = f"Card: {rel}{card['slug']}.md"
     fixed = [f'Says: "{_clip(line, SAYS_CHARS - 9)}"' if line else "",
              f"Feels: {' | '.join(feels)}" if feels else "", f"Lately: {news}" if news else "",
              _clip(f"Noted in play, to file: {noted}", 240) if noted else "", _clip(rolled, 420), tail]
@@ -452,7 +454,7 @@ def out_of_play(card, in_play):
             and card["adventure"] not in in_play)
 
 
-def names_line(cards, limit=MAX_NAMES):
+def names_line(cards, limit=MAX_NAMES, rel=REL):
     """The card names for a conversation's first prompt: the most recently changed card first, at
     most `limit`, then a pointer to the rest."""
     order = sorted(cards.values(), key=lambda c: (-c.get("mtime", 0), c["name"].lower()))
@@ -460,15 +462,16 @@ def names_line(cards, limit=MAX_NAMES):
     more = len(order) - limit
     if more > 0:
         line += (f". {more} older card{'s' if more != 1 else ''} not listed: "
-                 "Grep npcs\\ by name or place before voicing someone not named here")
+                 f"Grep {rel} by name or place before voicing someone not named here")
     return line
 
 
 class Recall:
     """Which cards a conversation has been handed. One per DM conversation (campaign mode)."""
 
-    def __init__(self, folder, log=None, max_cards=MAX_CARDS, rehand_turns=REHAND_TURNS):
+    def __init__(self, folder, log=None, max_cards=MAX_CARDS, rehand_turns=REHAND_TURNS, rel=REL):
         self.folder, self.log = folder, log
+        self.rel = rel          # the folder as the DM names it: the sandbox's cards are in sandbox\\npcs\\
         self.max_cards, self.rehand_turns = max_cards, rehand_turns
         self.reset()
 
@@ -476,8 +479,9 @@ class Recall:
         self.turn = 0
         self.handed = {}        # slug -> (rev, turn)
 
-    def block(self, texts, first=False, in_play=None, brought=()):
-        """The block for the next prompt (may be ""). texts: what this prompt carries (the player's
+    def block(self, texts, first=False, in_play=None, brought=(), names=True):
+        """The block for the next prompt (may be ""). names: False when the prompt carries the active list in the
+        list of names' place (active.py; campaign memory). texts: what this prompt carries (the player's
         message, digest and alert lines). first: the first prompt of a new conversation. in_play: the
         slugs of the adventures in play (out_of_play(): a waiting adventure's unmet cards are left out).
         brought: card slugs a world card brings (world cards #114: the people usually found at the place
@@ -502,13 +506,13 @@ class Recall:
         if chosen:
             out.append(HEADER)
             for c in chosen:
-                out.append(summary(c))
+                out.append(summary(c, rel=self.rel))
                 self.handed[c["slug"]] = (c["rev"], self.turn)
         if also:                                         # not handed: a later prompt naming them hands them over
-            line = ", ".join(f"{c['name']} (npcs\\{c['slug']}.md)" for c in also[:MAX_ALSO])
+            line = ", ".join(f"{c['name']} ({self.rel}{c['slug']}.md)" for c in also[:MAX_ALSO])
             if len(also) > MAX_ALSO:
-                line += f", and {len(also) - MAX_ALSO} more: Grep npcs\\ by name"
+                line += f", and {len(also) - MAX_ALSO} more: Grep {self.rel} by name"
             out.append(ALSO_LEAD + line)
-        if first:
-            out.append(NAMES_HEADER + "\n" + names_line(cards))
+        if first and names:
+            out.append(NAMES_HEADER.replace(f"({REL})", f"({self.rel})") + "\n" + names_line(cards, rel=self.rel))
         return "\n".join(out)

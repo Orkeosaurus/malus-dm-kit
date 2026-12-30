@@ -8,6 +8,7 @@
 // Critical or 0 Wounds does as it moves, bows that leave the wood as it was, cover for those aboard, its driver's Drive as a
 // defence, running someone down. The rules and the hands are vehicle-wreck.js's; this file asks it.
 import { blastRating } from "./blast-engine.js";
+import { fromWord } from "./air-fight-engine.js";
 import { SIZES, vehicleSize } from "./sky-engine.js";
 import { L, coverCatches, harmless } from "./vehicle-wreck-engine.js";
 import { CALLED_MOD, blowAt, bookOf, sizeDamage, standSL, vehicleCrit, vehicleDown } from "./vehicle-engine.js";
@@ -19,6 +20,8 @@ import { G, combatantOf, config, ensureOppose, isDown, isPCActor, isRanged, isVe
 const sky = () => globalThis.MalusSky ?? null;
 const onBoard = () => globalThis.MalusAboard ?? null;
 const wreck = () => globalThis.MalusVehicle?.wreck ?? null;
+// an airship or a War Balloon: her own ways in a fight (air-fight.js, #148 Build 2) | null
+const airOf = (actor) => { try { const f = sky()?.journey?.fight; return f && isVehicle(actor) && f.takes(actor) ? f : null; } catch { return null; } };
 // the wreck engine, for a land vehicle that code drives; null for any other token
 const landOf = (td) => { try { return td && globalThis.MalusVehicle.isLand(td) ? wreck() : null; } catch { return null; } };
 // did this token move since its own last Turn in the fight began? (Foundry keeps a fighter's path, move-limit.js keeps it a
@@ -65,7 +68,7 @@ export function blowFacts(td, attacker = null, { moving: said = null, called: wo
   const moving = said ?? onTheMove(td, d);
   const aboard = !!attacker && onBoard()?.aboardOf?.(attacker)?.craft === td.id;
   const b = blowAt({ book: bookOn(td, td.actor), moving, called, aboard, driver: driver?.name ?? null });
-  return { ...b, moving, part, driver: b.kind === "driver" ? driver.id : null };
+  return { ...b, moving, part, from: fromWord(at), driver: b.kind === "driver" ? driver.id : null };
 }
 // a Size the books give (sky-engine.js vehicleSize) as the system counts them, 0 Tiny to 6 Monstrous
 const sizeOf = (s) => SIZES.findIndex((x) => x.key === s.key);
@@ -98,6 +101,10 @@ export function blowOdds(test, said = {}) {
 export function shotOdds(test, said = {}) {
   try {
     const o = test?.preData?.options;
+    if (o && !o.malusShot && fromWord(said?.part) && isRanged(test.item) && airOf(tokenDoc(test.context?.targets?.[0])?.actor)) {
+      o.malusShot = { from: fromWord(said.part) };   // an airship shot at: where from, the DM's word (#148 Build 2)
+      return o.malusShot;
+    }
     if (!o || o.malusShot || !wreck() || !isRanged(test.item) || test.context?.defending || test.actor?.isOpposing) return null;
     const td = tokenDoc(test.context?.targets?.[0]), W = landOf(td), pc = isPCActor(test.actor);
     let mod = 0, label = "";
@@ -138,6 +145,12 @@ const shotOf = (i) => ({ group: i.type === "trait" ? (/^ranged\b/i.test(i.name) 
 // exposed on her may take it, small arms do her timbers nothing, and else that part is kept for a Critical (malusShot)
 export async function spared(A, actor, damage) {
   const td = isVehicle(actor) ? tokenOf(actor) : null, hull = td ? hullOf(td, actor) : null, i = A?.item;
+  const air = A?.preData?.options ? airOf(actor) : null;
+  if (air) {   // an airship: the part it finds, the dice reversed on the column for where it came from (#148 Build 2)
+    const o = A.preData.options, at = air.hitPart(actor, { roll: A.result?.roll, from: (isRanged(i) ? o.malusShot : o.malusVehicle)?.from ?? null, attacker: tokenDoc(A.context?.speaker) });
+    o.malusShot = { ...(o.malusShot ?? {}), ...at, air: true, craft: td?.id ?? null };
+    return "";
+  }
   if (!hull || !isRanged(i)) return noHarm(A, actor);
   const shot = shotOf(i), r = await hull.shot(actor, { damage: Number(damage) || 0, what: i.name, small: hull.engine.smallArms(shot) });
   if (!r.text && A.preData?.options) A.preData.options.malusShot = { ...(A.preData.options.malusShot ?? {}), part: r.part };
@@ -263,6 +276,11 @@ function harmFacts(actor, moving = null) {
 // then the driver's Drive Test if it was moving. A shot that does the wood no Damage (dull) has its effect at the harness or
 // the wheels alone. before: its Wounds before the blow; one that took it to 0 leaves the Drive Test to vehicleAtZero, once.
 export async function vehicleCritical(actor, { moving = null, part = null, damage = 0, before = null, dull = false } = {}) {
+  const air = airOf(actor);
+  if (air) {   // her own Criticals, part by part (#148 Build 2); the Dwarfs book's sudden loss of height still comes with each
+    const text = await air.critical(actor, { part }), now = harmFacts(actor, moving);
+    return { vehicle: true, on: now.td?.name ?? actor.name, text: [text, now.flying].filter(Boolean).join(" ") };
+  }
   const { td, ...f } = harmFacts(actor, moving), name = td?.name ?? actor.name, W = landOf(td);
   if (dull && !["harness", "wheels"].includes(part)) return null;
   const hull = f.book === "boat" ? hullOf(td, actor) : null;
@@ -274,10 +292,19 @@ export async function vehicleCritical(actor, { moving = null, part = null, damag
 // the Critical the system calls for at 0 Wounds: on a vehicle only a boat's, and only once it was there already (Sea of Claws:
 // every hit after 0 Wounds; the hit that takes it there has a line of its own, vehicleAtZero)
 export const critAtZero = (actor, before) => !isVehicle(actor) || (before <= 0 && bookOn(tokenOf(actor), actor) === "boat");
+// an airship's own: every hit once her Wounds are 0 is a Critical on the part it strikes, whatever the system calls for
+export const airAtZero = (actor, before) => !!airOf(actor)?.atZero(actor, before);
+// a hit that has landed on her: the part it struck, and a flaming one on the hull sets her coal alight -> the line | ""
+export async function airHit(actor, A, lost) {
+  const air = airOf(actor), i = A?.item, at = A?.preData?.options?.malusShot;
+  if (!air || !i || !at?.air) return "";
+  try { return [air.told(actor, at), await air.hit(actor, { part: at.part ?? null, lost, flaming: shotOf(i).fire, what: i.name })].filter(Boolean).join(" "); }
+  catch (e) { console.warn("Malus fight | a hit on an airship", e); return ""; }
+}
 // 0 Wounds: never Prone; down on the tracker where the book has it out of the fight
 export async function vehicleAtZero(actor, notes, moving = null) {
   const { td, ...f } = harmFacts(actor, moving), W = landOf(td);
-  const end = vehicleDown({ name: td?.name ?? actor.name, ...f, done: W ? await W.steady(td, { moving: f.moving }) : null });
+  const end = vehicleDown({ name: td?.name ?? actor.name, ...f, done: W ? await W.steady(td, { moving: f.moving }) : null, air: !!airOf(actor) });
   notes.push(end.text);
   const cb = end.down ? combatantOf(td) : null;
   if (cb && !cb.defeated) { try { await cb.update({ defeated: true }); } catch {} }

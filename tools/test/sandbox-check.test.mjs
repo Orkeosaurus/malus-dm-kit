@@ -19,7 +19,7 @@ const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const start = SRC.indexOf("// ---------- pure helpers");
 const end = SRC.indexOf("// ---------- end of pure helpers");
 assert.ok(start > 0 && end > start, "the pure helpers block is where the test expects it in sandbox-check.js");
-const H = new Function("lc", `${SRC.slice(start, end)}\nreturn { PLACEHOLDER, escRe, fillText, fill, short, judge, saves, picked, refusal, diff, DOOR_STATES };`)(
+const H = new Function("lc", `${SRC.slice(start, end)}\nreturn { PLACEHOLDER, escRe, fillText, fill, short, judge, saves, picked, refusal, diff, doFault, DOOR_STATES };`)(
   (s) => String(s ?? "").trim().toLowerCase());
 
 // the values the macro gives every line (sandbox-check.js, "what the lines need" and the files op)
@@ -180,4 +180,30 @@ test("check.json: a line that expects a capital Refused has its own bad, or judg
   const wants = C.lines.filter((l) => l.macro && /^\^Refused/.test(l.expect ?? ""));
   assert.ok(wants.length >= 2, "the lines are read");
   assert.deepEqual(wants.filter((l) => !l.bad || new RegExp(l.bad, "im").test("Refused: no")).map((l) => l.id), []);
+});
+
+// review item 28 (2026-12-25): the check runs with no player in the game, so the spend note's own answer there
+// ("failed: ...'s player is not in the game") is the line working, and was 37 of 61 findings
+test("a Do line's failed or refused answer is a fault only where the line does not mean to be refused", () => {
+  const res = (result) => [{ text: "> Do: x", result }];
+  assert.equal(H.doFault([], {}), true, "no result at all");
+  assert.equal(H.doFault(res("failed: no such door"), {}), true);
+  assert.equal(H.doFault(res("Refused: not now"), {}), true);
+  assert.equal(H.doFault(res("failed: no such door"), { refusal: true }), false);
+  assert.equal(H.doFault(res("the door is closed"), {}), false);
+});
+
+test("check.json: the spend note's line is green with nobody playing the copy, and with someone", () => {
+  const line = C.lines.find((l) => l.id === "do-options");
+  const vals = { copy: "Gundrik (Tutorial)" };
+  const run = (result) => {
+    const res = [{ text: "> Do: options Gundrik (Tutorial)", result }];
+    if (H.doFault(res, line)) return "fail";
+    return H.judge(res.map((x) => `${x.text}: ${x.result}`).join("\n"), line, vals).state;
+  };
+  assert.equal(run("failed: Gundrik (Tutorial)'s player is not in the game: nothing was shown, and nothing is spent for them"), "ok");
+  assert.equal(run("Gundrik (Tutorial)'s player was shown the full note"), "ok");
+  assert.equal(run("Gundrik (Tutorial) holds nothing to spend"), "ok");
+  assert.equal(run("failed: the options note is not loaded in the table's window (press F5 there)"), "fail");
+  assert.equal(run("failed: no such form"), "fail");
 });

@@ -132,12 +132,13 @@ export const anyTrait = (r, name) => COLUMNS.map((c) => hasTrait(r, c, name)).fi
 export const needsAsset = (r) => (r.traits?.cunning ?? []).filter((t) => norm(t.name) !== NO_ASSET && !(r.assets ?? []).some((x) => norm(x.trait) === norm(t.name)));
 
 // What is still to do for a living leader, each as the call that does it. clocks: the space's offstage clocks.
-export function todo(r, clocks = []) {
+// folder: the space's NPC card folder as the DM names it (the sandbox's: sandbox\\npcs\\).
+export function todo(r, clocks = [], folder = "npcs\\") {
   if (!alive(r)) return [];
   const out = [];
   for (const t of needsAsset(r)) out.push(`an asset for ${t.name}: nemesis {op: "asset", name: "${r.name}", trait: "${t.name}", asset: "<people, a place, a thing or knowledge>", source: "<owned book and page>"}`);
   if (!clockOf(r, clocks)) out.push(`his Ambition's clock (${columnText(r, "ambition")}): offstage {op: "add", nemesis: "${r.name}", name: "${r.name}", goal: "<what he is after>", source: "<book and page | made up>", steps: [<3 or 4 of {text, trace}>]}`);
-  if (!r.card) out.push(`his card: write npcs\\${slugOf(r.name)}.md, then nemesis {op: "card", name: "${r.name}", card: "${slugOf(r.name)}"}`);
+  if (!r.card) out.push(`his card: write ${folder}${slugOf(r.name)}.md, then nemesis {op: "card", name: "${r.name}", card: "${slugOf(r.name)}"}`);
   return out;
 }
 export const clockOf = (r, clocks = []) => clocks.find((c) => c.id === r.clock && c.nemesis === r.id) ?? null;

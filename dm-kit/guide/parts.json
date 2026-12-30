@@ -348,6 +348,24 @@
    "tool": []
   },
   {
+   "file": "guide/records/old-facts.md",
+   "when": "a player's words reach back to an earlier session (code brings this), or you need a fact older than the log's three sessions: where to search, and what to say when nothing is found.",
+   "event": [],
+   "tool": [],
+   "words": [
+    "remember",
+    "back in",
+    "back at the",
+    "last time",
+    "in session",
+    "didn't we",
+    "did we ever",
+    "do we still",
+    "who was",
+    "what was the name"
+   ]
+  },
+  {
    "file": "guide/helper/journeys.md",
    "when": "a journey of a day or more (the travel check, or Stages).",
    "event": [],
@@ -469,6 +487,20 @@
    "event": ["skycraft"],
    "tool": [],
    "words": ["gyrocopter", "gyrobomber", "war balloon", "airship", "skycraft", "sky pilot"]
+  },
+  {
+   "file": "guide/mounts/air-journeys.md",
+   "when": "the party goes somewhere by skycraft (an airship, a War Balloon, a gyrocopter): its plan, a Stage in the air, the wind, coal, height, a gale, something broken.",
+   "event": ["air_journey"],
+   "tool": [],
+   "words": ["by airship", "fly to", "flying to", "fly there", "set a course", "coal", "how high"]
+  },
+  {
+   "file": "guide/mounts/air-fights.md",
+   "when": "an airship or a War Balloon is in a fight: she is hit, a part is broken, she burns, a Blast lands on her deck, her pilot dodges, or she strikes something.",
+   "event": ["air_fight"],
+   "tool": [],
+   "words": ["airship is hit", "shoots at the airship", "the balloon burns", "canister", "fire aboard"]
   },
   {
    "file": "guide/mounts/vehicle-blows.md",

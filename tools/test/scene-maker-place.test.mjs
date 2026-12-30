@@ -199,6 +199,17 @@ test("move walks an NPC round the bar and out of the open door; a locked door st
   assert.match(role, /behind the bar/, role);
 });
 
+test("move starts from where the token is stored, not where a covered window still draws it (#84, a walk-in still playing)", async () => {
+  const scene = makeScene(); world(scene);
+  const npc = await tok(scene, "Barkeep", 450, 220, { flags: { world: { sceneMaker: { placed: 1 } } } });
+  await tok(scene, "Miri", 500, 600, { actorId: "pcA" });
+  npc._source = { x: npc.x, y: npc.y, width: 1, height: 1 };                // behind the bar, as the world has it
+  npc.x = O + 650 - 50; npc.y = O + 1000 - 50;                              // drawn outside the front door: a walk not yet played
+  const r = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "yard" });
+  const yards = Number(/Barkeep moved ([\d.]+) yards to .*yard.*through the front door/.exec(r)?.[1]);
+  assert.ok(yards > 10, r);
+});
+
 test("move walks an NPC out of a corner between a bed and the wall; with no gap left, the answer names what blocks it (boxed in, #134)", async () => {
   const marks = CATALOGUE.maps[0].marks, solid = marks.solid;
   const play = async (bed) => {

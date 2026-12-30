@@ -5,13 +5,16 @@ import { rangedSkill, untrainedRefusal } from "./ranged-skill.js";   // which sk
 import { weaponFacts, offhandBook, secondRefusal } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
 import { duals, dualLive, dualName, offhandOf } from "./fight-chain.js";
 import { blowAtFallen } from "./fight-finish.js";
+import { anotherAttack, handBack, waitsForFoe } from "./fight-handback.js";
 import { reload } from "./fight-harm.js";
 import { lc, tokenNamed, normName, strip } from "./fight-lines.js";
 import { groupShot, straying, strayCard, meleeOthers, pickOne, closeShot, shotBlocked, afterSetup } from "./fight-odds.js";
+import { turnBack } from "./fight-luck.js";
 import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
 import { dropBlow, unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, catchUp, isPCActor, modeOf, ensureOppose, rec,
-  takeWanted, forced, fightOn, tokenDoc, tokenOf, sleep, engagedTokens, localized, tellDM, gained, roundAndNext, takeTurn, noteActed, config, isOut, isVehicle } from "./fight-table.js";
+  takeWanted, forced, fightOn, tokenDoc, rollerToken, sleep, engagedTokens, localized, tellDM, setFlag, gained, roundAndNext, takeTurn, noteActed, config, isOut, isVehicle } from "./fight-table.js";
+import { lateTurn, turnOf } from "./late-spend.js";   // an attack whose turn has passed (#169)
 import { driveDefence, meetBlow, runDown } from "./fight-vehicle.js";
 import { runDownLine, outRefusal, outNoPart, outUnhurt, strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
 
@@ -162,6 +165,14 @@ export async function onHandler(msg) {
   r.touch = w?.touch ?? null;   // a touch spell's Opposed Melee (Brawling) Test (magic.js, #93): no damage, the spell decides
   const actor = target.actor;
   const by = tokenDoc(A.context?.speaker);
+  const late = lateTurn(A);
+  if (late) {   // Fortune on a failed shot of a turn long past, and it hit this time: the first shot stands (#169)
+    if (actor.flags?.oppose?.opposeMessageId === id) await actor.clearOpposed?.();
+    r.dropped = r.applied = true;   // (not dropBlow: a run that plays now waits for a line of its own, never for this)
+    await setFlag(G().messages.get(id), { state: "dropped", at: Date.now() });
+    return turnBack(A, late, r.mode);
+  }
+  r.turn = turnOf(A, fightOn(rollerToken(A)?.parent));
   if (isOut(by) || isOut(target)) {   // rolled from the sheet by, or at, one who is out of the encounter (#138): it is played on nobody
     if (actor.flags?.oppose?.opposeMessageId === id) await actor.clearOpposed?.();
     await dropBlow(r);
@@ -204,7 +215,8 @@ export async function rollDefence(actor, opt, handlerId, { open = false } = {}) 
 // same test is turned into the attack on it by the system's own route, the chat card's "Start Opposed" (the test's
 // targets, then createOpposedMessage; read from wfrp4e.js 10.1.2 on the PC, 2026-12-15): one card, the die as it fell,
 // the player's weapon and modifiers kept, its handler taken by onHandler like any attack. Otherwise the roll goes to the
-// DM as before, with one fact added: who could be meant. Runs on the roller's own client (panel.js's rollTest hook).
+// DM as before, with one fact added: who could be meant; and it waits for its foe while the turn lasts (fight-handback.js,
+// #170). Runs on the roller's own client (panel.js's rollTest hook).
 const SHEET_WAIT_MS = 4000;   // the roll's card: the system posts it just after the rollTest hook
 const SHEET_SETTLE_MS = 250;  // and runs its own handleOpposed right after that (nothing, at no target)
 const foeOf = (a, b) => { try { return !!globalThis.MalusNPC?.foes?.(a, b); } catch { return false; } };
@@ -212,10 +224,12 @@ const foeOf = (a, b) => { try { return !!globalThis.MalusNPC?.foes?.(a, b); } ca
 export function sheetCaseOf(test) {
   try {
     const actor = test?.actor, ctx = test?.context ?? {};
-    const td = tokenDoc(ctx.speaker) ?? tokenOf(actor);
+    const td = rollerToken(test);
     const c = td ? fightOn(td.parent) : null;
+    // Fortune on a roll at nobody yet: the new roll is as open as the first was (#170)
+    const again = !!(ctx.reroll || ctx.fortuneUsedReroll || ctx.fortuneUsedAddSL) && !waitsForFoe(G().messages?.get?.(ctx.previousMessage));
     const why = sheetCase({ engine: engineRunning(), pc: isPCActor(actor), attack: isAttack(test), targets: ctx.targets?.length ?? 0,
-      defending: !!(actor?.isOpposing || ctx.defending), reroll: !!(ctx.reroll || ctx.fortuneUsedReroll || ctx.fortuneUsedAddSL),
+      defending: !!(actor?.isOpposing || ctx.defending), reroll: again,
       fight: !!c, ownTurn: !!c && !!td && c.combatant?.tokenId === td.id });
     return { td: why ? null : td, why };
   } catch (e) { console.warn("Malus fight | sheet roll", e); return { td: null, why: `failed: ${e?.message ?? e}` }; }
@@ -241,10 +255,16 @@ export async function keepSheetAttack(test, td, { targeted = null } = {}) {
   const held = (targeted ?? [...(G().user?.targets ?? [])]).map((x) => x?.document ?? x).filter((o) => o?.id && o.id !== td.id && o.parent?.id === td.parent?.id);
   const about = foesAbout(td), melee = !isRanged(t.item);
   const f = sheetFoe({ targeted: held.map(side), engaged: engagedTokens(td).map(side), beside: melee ? about.filter((x) => x.reach) : [] });
-  if (!f.pick) return { untold: f.why !== "targets", fact: sheetFact({ pc: who, why: f.why, could: f.could, near: about.slice(0, 3).map((x) => `${x.name} ${Math.round(x.yards)} yd`) }) };
+  if (!f.pick) {
+    await handBack(msg, td);
+    return { untold: f.why !== "targets", fact: sheetFact({ pc: who, why: f.why, could: f.could, near: about.slice(0, 3).map((x) => `${x.name} ${Math.round(x.yards)} yd`) }) };
+  }
   const foe = f.pick.td, at = foe.name;
   const shut = shotBlocked(td, t.item, t.actor);
-  if (shut) return { fact: sheetFact({ pc: who, why: "refused", at, by: f.by, refusal: shotRefusal(who, shut) }) };
+  if (shut) {
+    await handBack(msg, td);
+    return { refusal: shotRefusal(who, shut), fact: sheetFact({ pc: who, why: "refused", at, by: f.by, refusal: shotRefusal(who, shut) }) };
+  }
   try {
     t.context.targets = [...(t.context.targets ?? []), foe.actor.speakerData(foe)];
     await t.createOpposedMessage(foe);
@@ -259,6 +279,7 @@ export async function keepSheetAttack(test, td, { targeted = null } = {}) {
 // keepSheetAttack's answer
 export function sheetRoll(test) {
   const { td } = sheetCaseOf(test);
+  anotherAttack(test);   // an earlier roll at nobody waits no more
   return td ? keepSheetAttack(test, td) : null;
 }
 

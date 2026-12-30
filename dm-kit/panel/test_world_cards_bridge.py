@@ -10,6 +10,7 @@ import tempfile
 import time
 import unittest
 
+import active as AC
 import bridge
 import npc_cards as N
 import refresh as RF
@@ -169,11 +170,43 @@ class Prompt(Base):
         self.assertNotIn("Udo Brenner", p)
         self.assertEqual(self.dm._world().place, "the-old-toll-inn")
 
-    def test_a_conversations_first_prompt_lists_the_names(self):
+    def test_a_conversations_first_prompt_carries_the_active_list_in_the_names_place(self):
+        """Campaign memory, Build 2 (ticket #8, answers 3 and 9): the cards in play now, a count of the rest, and the
+        world cards' part still comes with it."""
         self.dm.state["session_id"] = None
+        bridge.TABLE["scene"] = "Toll Inn Map"
+        p = self.prompt()
+        self.assertNotIn(WC.NAMES_HEADER.format(rel="sandbox\\world\\"), p)
+        self.assertNotIn(N.NAMES_HEADER, p)
+        self.assertIn(AC.HEADER, p)
+        act = p.split(AC.HEADER)[1].split("\n\n")[0]
+        self.assertIn("Where the party is (The Old Toll Inn):", act)
+        self.assertIn("[sandbox\\world\\the-old-toll-inn.md]", act)
+        self.assertIn("- Marta Holz:", act)
+        self.assertIn("more card", act)
+        self.assertNotIn("The bell rule", act)                        # a ruling tied to no place: it comes when named
+        self.assertIn("guide/records/world-cards.md", p)
+        self.dm.state["session_id"] = "s1"
+        self.assertNotIn(AC.HEADER, self.prompt())                    # a conversation's first prompt only
+
+    def test_the_active_list_switched_off_brings_the_lists_of_names_back(self):
+        self.dm.state["session_id"] = None
+        self.cfg["active_list"] = False
         p = self.prompt()
         self.assertIn(WC.NAMES_HEADER.format(rel="sandbox\\world\\"), p)
         self.assertIn("The bell rule", p)
+        self.assertNotIn(AC.HEADER, p)
+
+    def test_an_active_list_that_cannot_be_built_gives_the_lists_of_names(self):
+        self.dm.state["session_id"] = None
+        real = AC.build
+        AC.build = lambda *a, **k: 1 / 0
+        try:
+            p = self.prompt()
+        finally:
+            AC.build = real
+        self.assertIn(WC.NAMES_HEADER.format(rel="sandbox\\world\\"), p)
+        self.assertIn(N.NAMES_HEADER, p)
 
     def test_the_switch_turns_it_off(self):
         self.cfg["world_cards"] = False

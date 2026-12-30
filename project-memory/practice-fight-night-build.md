@@ -11,13 +11,20 @@ Thread "Play a practice fight on current code" (Opus 5.6, 12-26), on Dustin's "s
 **PLAYED 12-29 10:57 PM to 12:05 AM ET (night `2026-12-29_2257`, kit d9fb3e3f), on his card 12-26 "Yes, several fights":** death-fate,
 melee and scatter to their 45-turn limit, surprise 15 turns; 151 DM turns, 67 minutes, $4.83 at list price. (Three tries on 12-27
 were ended by the power, [[pc-unclean-restarts]].) Code finished every attack and Critical Wound it began, no errors.
-Filed, needs-triage, NOT placed (Dustin places them): **#169** a Fortune reroll pressed after the turn has passed uses up the new turn;
+Filed, fixed, LIVE and PASSED on the PC 12-30 ([[fight-slips-build]]): **#169** a Fortune reroll pressed after the turn has passed uses up the new turn;
 **#170** a sheet attack at no target, then a target and Reroll: the point buys nothing; **#171** a wound undone by How Did That Miss? still
 owes its infection test; **#172** the DM's notes to itself before a tool call are told to the table; **#173** five small ones.
 
 **NOT PROVED by it:** a fight played to its end; misfire #119, scatter #120, Blast #121, two weapons #122, Surprise #123 and #124, a
-shot into a melee, a fall. Stubborn and silent stand-ins talk for whole rounds, so 45 turns were 4 to 11 rounds. A second night of
-scatter, surprise, off-hand and misfire alone was offered to him; it needs his yes.
+shot into a melee, a fall. Stubborn and silent stand-ins talk for whole rounds, so 45 turns were 4 to 11 rounds.
+**SECOND NIGHT (his card 12-30 2:00 AM ET "Yes, at the end of the PC line", don't re-ask):** only misfires, scatter, Blasts, two weapons
+and Surprise, about an hour, $4 at list price, his Gamemaster window in (ask for it only when the PC is free). Cloud-ready 12-30 on
+branch claude/project-thread-ktqwva, NOT on main; place 13 in [[build-queue]]; the PC step is Part 2 of the brief: merge main, then
+`node dm-kit/build-test/practice/try-kit.mjs` (3 minutes, no model), then `fight-night.mjs --scenario
+scatter,misfire,off-hand,surprise,ambushed --cap 120 --seed 31`. Code sets the sheets and a few dice (`dm-kit/practice/kit.mjs`).
+At the merge: it touches practice.js, practice-engine.js and windows.mjs as #168's branch rsefyx does (one BUILD name in both files); with
+#168 live a night may need no Gamemaster window: read its brief before asking him for one.
+Watch in the off-hand run: code passes the turn right after a PC's plain hit, before a Dual Wielder's second strike (read, not seen).
 **The next practice night with a fight also owes #138's thread a line:** the transcript leaves refused acts out, so read them in the
 runs' own records (`run-*.json`, "actions"): a refused defence (2 of 19 on 12-29, mended in cfbbb68) or a two-minute pause.
 

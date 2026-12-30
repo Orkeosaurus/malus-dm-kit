@@ -56,6 +56,16 @@ test("the PC played from the Gamemaster window is in while that window is", () =
   assert.equal(P.inGame(copies[0]), false);       // only the hidden Claude login is in
 });
 
+test("a fight's tracker passes the defeated: Foundry's own switch is put on once, the rest of its settings kept (#173)", async () => {
+  const table = (was) => { const s = { now: was, sets: 0, get: (ns, k) => (ns === "core" && k === "combatTrackerConfig" ? s.now : null), async set(ns, k, v) { s.sets++; s.now = v; } }; return s; };
+  const off = table({ resource: "status.wounds.value", skipDefeated: false, turnMarker: { enabled: true } });
+  assert.equal(await C.skipFallen({ settings: off }), true);
+  assert.deepEqual(off.now, { resource: "status.wounds.value", skipDefeated: true, turnMarker: { enabled: true } });
+  assert.equal(await C.skipFallen({ settings: off }), false);
+  assert.equal(off.sets, 1);
+  assert.equal(await C.skipFallen({ settings: { get() { throw new Error("not registered"); } } }), false, "a fight starts all the same");
+});
+
 test("an NPC is never a PC in the game", () => {
   const { bandit } = world();
   assert.equal(P.inGame(bandit), false);

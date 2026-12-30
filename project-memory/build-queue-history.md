@@ -62,8 +62,16 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 - Review item 23, the PC stays awake: PASSED 12-26 (5ecd61f0; [[no-windows-stops-build]]).
 - Campaign rehearsal (review item 13): its five problems #139 to #143 PASSED in a whole evening 12-27 (947f2cda); closed ([[campaign-rehearsal-build]]).
 - Book of Grudges #144 (his pick 12-26 "book of grudges and memory test"): PASSED 12-27 ET (run 5, 56/56; 7a3f8c4 to 716e140; his card "Yes, in its turn"); closed ([[book-of-grudges-build]]).
+- Encumbrance NaN (his "fix that" 12-27, "go" 12-29): PASSED 12-30 (57e28889); the tutorial characters' packed bags (his "yes" 12-30): PASSED 12-30 8:04 AM ET (3f39225a; [[encumbrance-nan-fix]]).
+- Memory test and fix, map #3 (his pick 12-26 "book of grudges and memory test"; "recc" to nine questions): the test ran 12-30 (3cfda292), the fix LIVE 12-30 (fdc51eb to 4d56be5); "nothing invented" not met read strictly, his card 12-30 "Done, keep #177 for later"; map closed ([[memory-test-build]]).
+- Ship pictures and 27 deck maps (after #131 B3; his "you also need deck plans for every ship"): Limithron's decks PASSED 12-27 (323bf74); ChatGPT's ships and decks PASSED 12-30 (724ffbf to 4452a67; [[ship-pictures]]).
 
 **Issues closed in bulk 12-15 (Dustin "close the finished builds"):** 32 built-and-passed issues, no comment: #2, #20, #22, #24, #25, #27, #28, #30, #31, #37, #38, #50, #53-#56, #75-#77, #81, #83, #86, #87, #89, #91, #97, #99, #101, #103, #105, #106, #108.
 
 **Outage list builds:**
 - Game night safety (outage item 5; his card 12-28 "Recc: all five as recommended", his "go" 12-29): PASSED 12-30 (a638805 to 8280129, brief 55892e7; [[game-night-safety-build]]).
+
+**Airship journeys #148 (12-27 "recc" to all 14: two builds at the END):**
+- B1 journeys by air: PASSED 12-30 4:50 AM ET (ca0c4f4 to 2b29e4a, test fixes 521cee8, b3003c9; his "go code issued"; [[airship-journeys-build]]).
+
+**Practice fight night's slips #169 to #173 (12-30 "swarm it", his "go"):** PASSED 12-30 about 8 AM ET (19f4c69, #170 mended in c50c503; the link drops' cause found, one MCP setting 30 to 45; [[fight-slips-build]]).

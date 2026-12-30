@@ -135,13 +135,13 @@ test("sheetFoe: none or more than one, and who could be meant", () => {
 test("sheetFact: the one fact the DM gets with the roll, never a choice made for the PC", () => {
   const many = B.sheetFact({ pc: "Gundrik", why: "many", could: ["Bandit 1", "Bandit 2", "Thug"] });
   assert.match(many, /^ \(From the sheet on Gundrik's turn, at no target\. Could be meant: Bandit 1, Bandit 2 or Thug, each Engaged with Gundrik\./);
-  assert.match(many, /Code resolved nothing: read the roll as one you did not call\.\)$/);
+  assert.match(many, /Code resolved nothing yet: when their player targets one foe \(T\), this same roll becomes the attack on it\. Ask which foe they mean and have them target it; ask for no second roll and no Reroll\.\)$/);   // #170
   assert.match(B.sheetFact({ pc: "Miri", why: "none" }), /Could be meant: no foe, as Miri is Engaged with none and targets none\./);
   assert.match(B.sheetFact({ pc: "Miri", why: "targets", could: ["Lambert"] }), /Could be meant: Lambert, whom Miri's player targets now \(code takes only one foe targeted\)\./);
   assert.match(B.sheetFact({ pc: "Miri", why: "refused", at: "Thug", by: "engaged", refusal: "Miri is Engaged with Thug: no ranged attack without a Pistol (Core p. 161)." }),
     /At Thug, the only foe Engaged with Miri, but Miri is Engaged with Thug: no ranged attack without a Pistol \(Core p\. 161\)\. Code resolved/);
   assert.match(B.sheetFact({ pc: "Miri", why: "failed", at: "Thug", by: "target", error: "no message" }),
-    /At Thug, the foe Miri's player targets, but code could not set the attack up \(no message\)\. Code resolved/);
+    /At Thug, the foe Miri's player targets, but code could not set the attack up \(no message\)\. Code resolved nothing: read the roll as one you did not call\.\)$/);
   for (const why of ["many", "none", "targets", "refused", "failed"]) {
     const t = B.sheetFact({ pc: "Miri", why, could: ["Thug"], at: "Thug", by: "engaged", refusal: "x.", error: "y" });
     assert.ok(!/Miri (attacks|swings|shoots|aims)/.test(t), `${why}: says nothing Miri does`);

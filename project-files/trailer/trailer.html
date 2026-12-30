@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Malus trailer</title>
+<style>
+@font-face{font-family:Body;src:url(fonts/eb-garamond-latin-500-normal.woff2)}
+@font-face{font-family:Body;font-style:italic;src:url(fonts/eb-garamond-latin-500-italic.woff2)}
+@font-face{font-family:Disp;font-weight:700;src:url(fonts/cinzel-latin-700-normal.woff2)}
+@font-face{font-family:Disp;font-weight:900;src:url(fonts/cinzel-latin-900-normal.woff2)}
+:root{--ink:#0b0906;--cream:#ead9b0;--bone:#f3e7c6;--blood:#a3211a;--ember:#d98a2b}
+html,body{margin:0;background:#000;overflow:hidden}
+#stage{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--ink);color:var(--cream);font-family:Body,serif}
+#stage *{animation-play-state:paused!important;box-sizing:border-box}
+.scene{position:absolute;inset:0;visibility:hidden;overflow:hidden;background:var(--ink)}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.line{font-size:76px;letter-spacing:.02em;opacity:0;margin:14px 0}
+.line.big{font-size:118px}
+.line.it{font-style:italic}
+.sc{font-family:Disp,serif;font-weight:700;letter-spacing:.06em}
+.frak{font-family:Disp,serif;font-weight:900}
+.pir{font-family:Disp,serif;font-weight:900}
+.red{color:var(--blood)}
+.pan{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.dim{position:absolute;inset:0;background:linear-gradient(20deg,rgba(6,4,2,.94) 0%,rgba(6,4,2,.62) 38%,rgba(6,4,2,.12) 70%,rgba(6,4,2,.3) 100%)}
+.dim.flat{background:rgba(6,4,2,.62)}
+.cap{position:absolute;left:120px;bottom:120px;right:120px;opacity:0}
+.cap .rule{width:220px;height:5px;background:var(--blood);margin-bottom:26px;transform-origin:0 50%}
+.cap h2{font-family:Disp,serif;font-weight:700;font-size:104px;line-height:1.02;margin:0;letter-spacing:.03em;text-shadow:0 4px 24px #000,0 0 3px #000}
+.cap p{font-style:italic;font-size:50px;margin:18px 0 0;color:var(--bone);opacity:.92;text-shadow:0 3px 16px #000,0 0 3px #000}
+.tag{position:absolute;left:120px;bottom:110px;font-family:Disp,serif;font-weight:700;font-size:92px;letter-spacing:.04em;text-shadow:0 4px 24px #000,0 0 4px #000;opacity:0}
+.tag .rule{width:160px;height:5px;background:var(--blood);margin-bottom:20px}
+.magi{position:absolute;left:0;right:0;top:262px;display:flex;justify-content:center;gap:56px}
+.mind{position:relative;width:520px;height:370px;border:6px solid #57402a;background:#1b130c;box-shadow:0 24px 70px rgba(0,0,0,.85);opacity:0;text-align:center;padding-top:26px}
+.mind small{display:block;font-family:Disp,serif;font-weight:700;font-size:40px;letter-spacing:.2em;color:var(--ember)}
+.mind b{display:block;font-family:Disp,serif;font-weight:900;font-size:70px;letter-spacing:.04em;color:var(--bone);margin-top:6px}
+.mind i{display:block;font-size:44px;margin-top:8px;opacity:.9}
+.verdict{position:absolute;left:70px;right:70px;bottom:26px;border:5px solid var(--cream);color:var(--cream);font-family:Disp,serif;font-weight:700;font-size:46px;letter-spacing:.16em;padding:2px 0 6px;opacity:0}
+.verdict.no{border-color:var(--blood);color:var(--blood)}
+.strip{position:absolute;left:0;top:380px;width:3200px;height:160px;background:repeating-linear-gradient(90deg,rgba(234,217,176,.5) 0 3px,transparent 3px 60px) 0 100%/100% 34px no-repeat,linear-gradient(rgba(234,217,176,.55),rgba(234,217,176,.55)) 0 100%/100% 4px no-repeat}
+.ev{position:absolute;bottom:52px;width:44px;height:44px;margin-left:-22px;transform:rotate(45deg);border:5px solid var(--cream);background:#1b130c}
+.today{position:absolute;left:957px;top:330px;width:6px;height:250px;background:var(--blood)}
+.today span{position:absolute;left:-150px;width:306px;top:-62px;text-align:center;font-family:Disp,serif;font-weight:700;font-size:40px;letter-spacing:.2em;color:var(--blood)}
+.paper{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#2a1d10 0%,#140d07 60%,#070503 100%)}
+.trio{position:absolute;left:-600px;right:-600px;top:170px;display:flex;justify-content:center;gap:60px}
+.seat{flex:none;width:360px;height:360px;border:9px solid #57402a;box-shadow:0 24px 70px rgba(0,0,0,.85);opacity:0;background:#1b130c;display:flex;align-items:center;justify-content:center;font-family:Disp,serif;font-weight:700;font-size:150px;color:#4a3520}
+.dice{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:60px}
+.dice .who{font-family:Disp,serif;font-weight:700;font-size:58px;letter-spacing:.1em;color:var(--ember);opacity:0;margin-bottom:10px}
+.dice .row{display:flex;align-items:flex-end;gap:170px}
+.dice .col{text-align:center;opacity:0}
+.dice .lab{font-family:Disp,serif;font-weight:700;font-size:44px;letter-spacing:.22em;opacity:.7}
+.dice .num{font-family:Disp,serif;font-weight:900;font-size:330px;line-height:.95;width:520px;font-variant-numeric:tabular-nums}
+.dice .vs{font-style:italic;font-size:70px;opacity:0;padding-bottom:150px}
+.stampbox{position:absolute;left:1230px;top:680px;border:10px solid var(--blood);color:var(--blood);font-family:Disp,serif;font-weight:700;font-size:84px;letter-spacing:.12em;padding:4px 40px 10px;transform:rotate(-9deg);opacity:0;background:#120c07;box-shadow:0 18px 50px rgba(0,0,0,.8)}
+.stampbox small{display:block;font-size:44px;letter-spacing:.2em;text-align:center;color:var(--bone)}
+.slam{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:Disp,serif;font-weight:900;font-size:240px;letter-spacing:.03em;visibility:hidden}
+.slam.inv{background:var(--blood);color:var(--ink)}
+.prop{position:absolute;box-shadow:0 40px 120px rgba(0,0,0,.9);opacity:0}
+.head{position:absolute;left:0;right:0;top:170px;text-align:center;font-size:84px;font-style:italic;opacity:0}
+.title{font-family:Disp,serif;font-weight:900;font-size:430px;line-height:1;color:var(--bone);opacity:0;text-shadow:0 0 60px rgba(217,138,43,.55),0 0 160px rgba(163,33,26,.55),0 8px 0 #2a0b08}
+.trule{width:900px;height:6px;background:var(--blood);margin:6px 0 40px;transform:scaleX(0)}
+.tsub{font-family:Disp,serif;font-weight:700;font-size:66px;letter-spacing:.14em;opacity:0}
+.tsoon{font-style:italic;font-size:62px;margin-top:46px;color:var(--ember);opacity:0}
+#world{position:absolute;inset:0}
+#flash{position:absolute;inset:0;background:var(--bone);opacity:0;pointer-events:none}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,0) 52%,rgba(0,0,0,.6) 100%)}
+#grain{position:absolute;inset:-64px;pointer-events:none;opacity:.04}
+#bars{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 64px 0 #000,inset 0 -64px 0 #000}
+
+@keyframes vis{from,to{visibility:visible}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes fadeOut{from{opacity:1}to{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(46px)}to{opacity:1;transform:none}}
+@keyframes ruleIn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes stamp{0%{opacity:0;transform:scale(1.5) rotate(var(--r0,-5deg))}55%{opacity:1;transform:scale(.965) rotate(var(--r1,-1.5deg))}100%{opacity:1;transform:scale(1) rotate(var(--r1,-1.5deg))}}
+@keyframes drift{from{transform:scale(1) rotate(var(--r1,-1.5deg))}to{transform:scale(1.045) rotate(var(--r1,-1.5deg))}}
+@keyframes slamIn{0%{opacity:0;transform:scale(1.35)}45%{opacity:1;transform:scale(.98)}100%{opacity:1;transform:scale(1)}}
+@keyframes pan{from{transform:translate(var(--x0),var(--y0)) scale(var(--z0))}to{transform:translate(var(--x1),var(--y1)) scale(var(--z1))}}
+@keyframes flash{0%{opacity:var(--f,.5)}100%{opacity:0}}
+@keyframes shake{0%{transform:translate(0,0)}15%{transform:translate(-14px,9px)}30%{transform:translate(12px,-10px)}45%{transform:translate(-9px,-6px)}60%{transform:translate(7px,6px)}80%{transform:translate(-3px,2px)}100%{transform:none}}
+@keyframes boxStamp{0%{opacity:0;transform:rotate(-9deg) scale(2.2)}60%{opacity:1;transform:rotate(-9deg) scale(.94)}100%{opacity:1;transform:rotate(-9deg) scale(1)}}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(var(--dx))}}
+@keyframes evLit{0%{background:#1b130c;transform:rotate(45deg) scale(1)}40%{background:var(--ember);transform:rotate(45deg) scale(1.5)}100%{background:var(--ember);border-color:var(--ember);transform:rotate(45deg) scale(1.1)}}
+@keyframes evOut{0%{opacity:1;border-color:var(--cream)}30%{opacity:1;border-color:var(--blood);transform:rotate(45deg) scale(1.4)}100%{opacity:0;border-color:var(--blood);transform:rotate(45deg) scale(.4)}}
+@keyframes titleIn{0%{opacity:0;filter:blur(26px);transform:scale(1.18)}100%{opacity:1;filter:blur(0);transform:scale(1)}}
+@keyframes titleDrift{from{transform:scale(1)}to{transform:scale(1.05)}}
+@keyframes propIn{0%{opacity:0;transform:translateY(80px) rotate(var(--r0,3deg)) scale(1.06)}100%{opacity:1;transform:rotate(var(--r1,-2deg)) scale(1)}}
+@keyframes propDrift{from{transform:rotate(var(--r1,-2deg)) scale(1)}to{transform:rotate(var(--r1,-2deg)) scale(1.05) translateY(-18px)}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="world"></div>
+  <div id="flash"></div>
+  <canvas id="grain" width="512" height="512"></canvas>
+  <div id="vig"></div>
+  <div id="bars"></div>
+</div>
+<script>
+const FPS = 30;
+const scenes = [];      // {s, d, html}
+const hooks = [];       // per-frame functions (t)
+const cues = [];        // {t, k} for the sound: k = 'hit' | 'big' | 'tick' | 'swell' | 'low'
+let cur = 0;
+const A = (...list) => 'animation:' + list.map(([n, off, dur, ease = 'ease-out', fill = 'both']) =>
+  `${n} ${dur}s ${ease} ${(cur + off).toFixed(3)}s ${fill}`).join(',');
+function scene(d, html, cue) { scenes.push({ s: cur, d, html }); if (cue) cues.push({ t: cur, k: cue }); cur += d; }
+// Show the source rectangle (x, y, width in image pixels) across the 1920 frame.
+function pan(src, r0, r1, d) {
+  const f = ([x, y, w]) => { const z = 1920 / w; return [(-x * z).toFixed(1) + 'px', (-y * z).toFixed(1) + 'px', z.toFixed(4)]; };
+  const [x0, y0, z0] = f(r0), [x1, y1, z1] = f(r1);
+  return `<img class="pan" src="img/${src}" style="--x0:${x0};--y0:${y0};--z0:${z0};--x1:${x1};--y1:${y1};--z1:${z1};${A(['pan', 0, d, 'linear'])}">`;
+}
+const cap = (h, p, off = 0.25) => `<div class="cap" style="${A(['rise', off, 0.7, 'cubic-bezier(.2,.8,.2,1)'])}">
+  <div class="rule" style="${A(['ruleIn', off, 0.6])}"></div><h2>${h}</h2>${p ? `<p>${p}</p>` : ''}</div>`;
+const tag = (h) => `<div class="tag" style="${A(['rise', 0.08, 0.35])}"><div class="rule"></div>${h}</div>`;
+
+// The shots are cut to the music: the Shadow of the Horned Rat intro theme, played from SONG_FROM seconds in.
+// Every time below is trailer time (song time less SONG_FROM), read off the song's accents: the theme comes in at
+// 10.61, its beats run about 1.09 s apart until 54.74, and the quiet end has one drum every 2.40 s from 57.13.
+const SONG_FROM = 10.5;
+const to = (T) => T - cur;                                 // how long a shot runs to end at trailer time T
+
+// 1. Cold open, over the quiet rise
+scene(to(4.6), `<div class="center">
+  <div class="line" style="${A(['fadeIn', 0.5, 1.2], ['fadeOut', 4.1, 0.4, 'ease-in', 'forwards'])}">The Old World is not kind.</div>
+  <div class="line it" style="${A(['fadeIn', 2.2, 1.0], ['fadeOut', 4.1, 0.4, 'ease-in', 'forwards'])}">Neither is its Dungeon Master.</div>
+</div>`, 'low');
+
+// 2. A seat for every player (no characters are shown, and no count of seats: Dustin, 2026-12-27)
+scene(to(7.4), `<div class="paper"></div><div class="trio">
+  ${[0, 1, 2, 3, 4, 5, 6].map((i) => `<div class="seat" style="--r0:0deg;--r1:${[-2, 1, -1, 2, -1, 1, -2][i]}deg;${A(['stamp', 0.06 + Math.abs(i - 3) * 0.1, 0.3, 'cubic-bezier(.3,1.4,.5,1)'])}"></div>`).join('')}
+  </div><div class="center" style="top:560px"><div class="line big sc" style="${A(['rise', 0.5, 0.5])}">Take a seat at the table.</div></div>`);
+
+// 3. The pitch: the second line lands as the theme comes in
+(function () {
+  const s = cur, slam = 10.61 - s;
+  scene(to(12.87), `<div class="center">
+    <div class="line big" style="${A(['fadeIn', 0.3, 0.7])}">No one behind the screen.</div>
+    <div class="line big frak red" style="font-size:84px;white-space:nowrap;${A(['slamIn', slam, 0.3])}">The Dungeon Master is a machine.</div>
+  </div>`);
+  cues.push({ t: s + slam, k: 'big' });
+})();
+
+// 3b. The MAGI: three minds and their vote (Dustin, 2026-12-27: "include a description of the magi brain")
+(function () {
+  const s = cur;
+  const minds = [['Melchior', 'I', 'the judge', 'Agrees', false], ['Balthasar', 'II', 'the keeper of the rules', 'Agrees', false], ['Casper', 'III', 'the teller of the story', 'Dissents', true]];
+  const stamp = (i) => i * 1.13, verdict = (i) => 3.40 + i * 0.565, slam = 18.52 - s;
+  scene(to(20.79), `<div class="paper"></div>
+    <div class="head" style="top:118px;${A(['fadeIn', 0.1, 0.4])}">It has three minds. They are called the MAGI.</div>
+    <div class="magi">${minds.map(([name, n, role, word, no], i) => `<div class="mind" style="--r0:0deg;--r1:0deg;${A(['stamp', stamp(i), 0.3, 'cubic-bezier(.3,1.4,.5,1)'])}">
+      <small>${n}</small><b>${name}</b><i>${role}</i>
+      <div class="verdict ${no ? 'no' : ''}" style="${A(['slamIn', verdict(i), 0.2])}">${word}</div></div>`).join('')}</div>
+    <div class="center" style="top:690px;bottom:64px">
+      <div class="line" style="font-size:62px;margin:0;${A(['fadeIn', 2.5, 0.5])}">When a life hangs on its choice, the three vote.</div>
+      <div class="line sc red" style="font-size:92px;margin:14px 0 0;${A(['slamIn', slam, 0.28])}">Two of three decides.</div>
+    </div>`);
+  minds.forEach((m, i) => cues.push({ t: s + stamp(i), k: 'hit' }, { t: s + verdict(i), k: 'tick' }));
+  cues.push({ t: s + slam, k: 'big' });
+})();
+
+// 4. Real rules
+(function () {
+  const d = to(25.28);
+  scene(d, `${pan('dwarfhold.jpg', [150, 260, 1700], [330, 520, 1380], d)}<div class="dim"></div>
+    ${cap('It runs the real rules.', 'Warhammer Fantasy Roleplay, fourth edition. By the book.')}`, 'hit');
+})();
+
+// 5. The dice (no line under them: Dustin, 2026-12-27)
+(function () {
+  const s = cur, d = to(29.65), land = 27.46 - s, stamp = land + 0.545;
+  scene(d, `<div class="paper"></div><div class="dice">
+    <div class="who" style="${A(['fadeIn', 0.15, 0.4])}">Melee (Basic)</div>
+    <div class="row">
+      <div class="col" style="${A(['fadeIn', 0.15, 0.4])}"><div class="num" style="color:var(--ember)">47</div><div class="lab">or less to hit</div></div>
+      <div class="vs" style="${A(['fadeIn', 0.3, 0.4])}">against</div>
+      <div class="col" style="${A(['fadeIn', 0.45, 0.2])}"><div class="num" id="roll">00</div><div class="lab">rolled</div></div>
+    </div></div>
+    <div class="stampbox" style="${A(['boxStamp', stamp, 0.22, 'cubic-bezier(.3,1.5,.5,1)'])}">Failed<small>&minus;4 SL</small></div>`, 'tick');
+  hooks.push((t) => {
+    const el = document.getElementById('roll'); const lt = t - s;
+    if (lt < 0 || lt > d) return;
+    if (lt >= land) { el.textContent = '83'; el.style.color = 'var(--blood)'; return; }
+    const step = Math.floor(lt * FPS / 2); const v = (step * 37 + 11 + Math.floor(step * step * 0.5)) % 100;
+    el.textContent = String(v).padStart(2, '0'); el.style.color = 'var(--bone)';
+  });
+  cues.push({ t: s + land, k: 'hit' }, { t: s + stamp, k: 'big' });
+})();
+
+// 6. Rule Zero
+(function () {
+  const d = to(34.01);
+  scene(d, `${pan('stable.jpg', [0, 0, 990], [90, 50, 880], d)}<div class="dim"></div>
+    ${cap('It never plays your character.', 'Your words. Your choices. Your funeral.')}`, 'hit');
+})();
+
+// 7. Lethality
+scene(to(38.38), `<div class="center">
+  <div class="line frak red" style="font-size:176px;white-space:nowrap;margin:0 0 30px;${A(['slamIn', 0.0, 0.28])}">It will kill you.</div>
+  <div class="line it" style="font-size:84px;${A(['fadeIn', 1.9, 0.6])}">It will warn you first.</div>
+</div>`, 'big');
+
+// 8. The world, fast: each cut on a beat, the ships on the theme's loudest one
+(function () {
+  const shot = (T, img, r0, r1, label, dim = '<div class="dim"></div>') => { const d = to(T); scene(d, `${pan(img, r0, r1, d)}${dim}${tag(label)}`, 'hit'); };
+  shot(40.55, 'dungeons9.jpg', [60, 40, 1500], [520, 420, 1500], 'Dungeons, made on the spot');
+  shot(42.73, 'cellar.jpg', [290, 235, 754], [330, 280, 714], 'Cellars with the lights out');
+  shot(43.82, 'villages.jpg', [0, 20, 1600], [400, 100, 1600], 'Villages');
+  shot(46.01, 'ships.jpg', [0, 0, 2000], [200, 330, 2000], 'Ships for the Sea of Claws', '<div class="dim flat" style="background:linear-gradient(0deg,rgba(6,4,2,.9) 0%,rgba(6,4,2,0) 45%)"></div>');
+  shot(47.10, 'tuskcamp.jpg', [60, 120, 900], [20, 60, 1000], 'Greenskin camps');
+})();
+(function () {
+  const words = ['Fear', 'Corruption', 'Disease', 'Mutation', 'Hunger'];
+  const each = 0.545, s = cur;                             // half a beat each
+  scene(each * words.length, words.map((w, i) => `<div class="slam ${i % 2 ? 'inv' : ''}" style="animation:vis ${each}s linear ${(s + i * each).toFixed(3)}s none">
+    <span style="display:inline-block;animation:slamIn .16s ease-out ${(s + i * each).toFixed(3)}s both">${w}</span></div>`).join(''));
+  words.forEach((w, i) => cues.push({ t: s + i * each, k: 'hit' }));
+})();
+scene(to(52.55), `<div class="paper"></div>
+  <img class="prop" src="img/grudges.jpg" style="left:120px;top:130px;width:1080px;--r0:4deg;--r1:-2.5deg;${A(['propIn', 0.05, 0.45, 'cubic-bezier(.2,.8,.2,1)'], ['propDrift', 0.5, 2.9, 'linear', 'forwards'])}">
+  <div class="cap" style="left:1290px;right:90px;bottom:330px;${A(['rise', 0.35, 0.5])}"><div class="rule"></div><h2 style="font-size:92px">A Book of Grudges for every dwarf.</h2></div>`, 'hit');
+scene(to(54.74), `<div class="center">
+  <div class="line big sc" style="${A(['slamIn', 0.0, 0.28])}">It forgets nothing.</div>
+  <div class="line it" style="${A(['fadeIn', 0.7, 0.4])}">Every name. Every debt. Every grudge.</div>
+</div>`, 'hit');
+
+// 8b. The world timeline (Dustin, 2026-12-27: "talk about the timeline in the trailer too"). Nothing of what is
+// on it is shown: its events are kept from the players. The change lands on the first drum of the quiet end.
+(function () {
+  const s = cur, d = to(59.53), speed = 180;               // the strip slides left, px a second
+  const cut = 57.13 - s;                                   // the party changes the third: the fourth never comes
+  const at = (p) => (p - 960) / speed;                     // when one reaches today's line
+  const marks = [0.6, 1.4, cut - 0.2].map((t) => 960 + speed * t).concat(960 + speed * (cut + 1.5));
+  const gone = 3;
+  scene(d, `<div class="paper"></div>
+    <div class="head" style="top:132px;${A(['fadeIn', 0.1, 0.4])}">The world keeps its own timeline.</div>
+    <div class="strip" style="animation:slide ${d}s linear ${s.toFixed(3)}s both;--dx:${-speed * d}px">
+      ${marks.map((p, i) => `<div class="ev" style="left:${p}px;${i === gone ? A(['evOut', cut, 0.5]) : A(['evLit', at(p), 0.25])}"></div>`).join('')}
+    </div>
+    <div class="today"><span>Today</span></div>
+    <div class="center" style="top:600px;bottom:64px">
+      <div class="line" style="font-size:60px;margin:0;${A(['fadeIn', 0.5, 0.5])}">Seven hundred events from the books, each on its own day.</div>
+      <div class="line sc red" style="font-size:80px;margin:16px 0 0;${A(['slamIn', cut, 0.28])}">What you change stays changed.</div>
+    </div>`);
+  marks.forEach((p, i) => { if (i < gone) cues.push({ t: s + at(p), k: 'tick' }); });
+  cues.push({ t: s + cut, k: 'big' });
+})();
+
+// 10. Title: the name on a drum, a line on each of the next two
+scene(to(66.73), `<div class="center" style="background:radial-gradient(ellipse at 50% 45%,#2b0f0a 0%,#0f0705 55%,#050302 100%)">
+  <div class="title" style="${A(['titleIn', 0.0, 0.5, 'cubic-bezier(.2,.8,.2,1)'], ['titleDrift', 0.5, 8.0, 'linear', 'forwards'])}">Malus</div>
+  <div class="trule" style="${A(['ruleIn', 0.5, 0.8])}"></div>
+  <div class="tsub" style="${A(['fadeIn', 2.2, 0.5])}">Every death is earned.</div>
+  <div class="tsoon" style="${A(['fadeIn', 4.6, 0.6])}">Session one: soon.</div>
+</div>`, 'big');
+
+// 11. The joke, a line on each of the last drums, then out with the music
+scene(to(74.4), `<div class="center">
+  <div class="line" style="font-size:62px;${A(['fadeIn', 0.0, 0.5], ['fadeOut', 6.0, 1.4, 'ease-in', 'forwards'])}">Campaign sessions played so far: none.</div>
+  <div class="line it" style="font-size:62px;color:var(--ember);${A(['fadeIn', 2.3, 0.5], ['fadeOut', 6.0, 1.4, 'ease-in', 'forwards'])}">It has written that down.</div>
+</div>`);
+const TOTAL = cur;
+
+// Build the page
+const world = document.getElementById('world');
+world.innerHTML = scenes.map(({ s, d, html }) => `<div class="scene" style="animation:vis ${d}s linear ${s.toFixed(3)}s none">${html}</div>`).join('');
+// Flashes and shakes on the loud cues
+const flash = document.getElementById('flash');
+const loud = cues.filter((c) => c.k === 'hit' || c.k === 'big');
+flash.style.animation = loud.map((c) => `flash ${c.k === 'big' ? 0.5 : 0.22}s ease-out ${c.t.toFixed(3)}s none`).join(',');
+world.style.animation = cues.filter((c) => c.k === 'big').map((c) => `shake .45s linear ${c.t.toFixed(3)}s none`).join(',');
+flash.style.setProperty('--f', '.32');
+
+// Film grain: one noise tile, moved each frame
+const gc = document.getElementById('grain'); const gx = gc.getContext('2d');
+(function () {
+  let seed = 1234567; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const tile = document.createElement('canvas'); tile.width = tile.height = 256; const tx = tile.getContext('2d');
+  const id = tx.createImageData(256, 256);
+  for (let i = 0; i < id.data.length; i += 4) { const v = rnd() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+  tx.putImageData(id, 0, 0); gc.style.width = '2048px'; gc.style.height = '1208px';
+  gc.width = 1024; gc.height = 604; window._tile = tile;
+})();
+function grain(f) {
+  const ox = (f * 97) % 256, oy = (f * 61) % 256;
+  for (let y = -256; y < 604; y += 256) for (let x = -256; x < 1024; x += 256) gx.drawImage(window._tile, x + ox, y + oy);
+}
+
+window.TOTAL = TOTAL; window.CUES = cues; window.FPS = FPS; window.SONG_FROM = SONG_FROM;
+window.setTime = function (t) {
+  for (const a of document.getAnimations()) a.currentTime = t * 1000;
+  for (const h of hooks) h(t);
+  grain(Math.round(t * FPS));
+};
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => { }))]).then(() => { window.setTime(0); return true; });
+
+// Opened by hand: play it in real time (add #t=12 to start at 12 s)
+if (!navigator.webdriver) {
+  const t0 = performance.now() - (parseFloat((location.hash.match(/t=([\d.]+)/) || [])[1]) || 0) * 1000;
+  window.ready.then(function tick() { const t = ((performance.now() - t0) / 1000) % TOTAL; window.setTime(t); requestAnimationFrame(tick); });
+}
+</script>
+</body>
+</html>

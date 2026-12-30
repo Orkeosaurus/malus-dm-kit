@@ -76,7 +76,7 @@ class Prompt(Base):
         self.dm.state["session_id"] = None
         p = self.prompt()
         self.assertIn("guide/session/start.md", p)
-        self.assertIn("Read `campaign-log.md` and `campaign-arc.md` in full", p)
+        self.assertIn("Read `campaign-log.md`, `chapters.md` (the story so far) and `campaign-arc.md` (the current plan) in full", p)
 
     def test_after_a_long_gap_too(self):
         self.dm.state["last_turn_end"] = time.time() - 24 * 3600
