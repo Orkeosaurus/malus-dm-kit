@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { checkCharacter, checkSet, coreIndex, DIR, lintLessons, lintNote, lintTips, readJson, ROOT } from "../tutorial/check.mjs";
+import { bookLoad, checkCharacter, checkPacked, checkSet, coreIndex, DIR, lintLessons, lintNote, lintTips, readJson, ROOT } from "../tutorial/check.mjs";
 import { pcNames } from "../adventure/pack.mjs";
 
 const T = readJson(path.join(DIR, "tutorial.json"));
@@ -86,6 +86,34 @@ test("the character check bites: a characteristic off its dice, too many career 
 
 test("the six meet the set's rules (no caster, three without Night Vision, Haggle, a sling, a melee weapon each)", () => {
   assert.deepEqual(checkSet(C), []);
+});
+
+for (const c of C) {
+  test(`${c.name} starts packed by the book, and under the limit`, () => {
+    assert.deepEqual(checkPacked(c), []);
+  });
+}
+
+test("bookLoad: worn things count one less, what is in a bag does not count (Core pp. 293, 301)", () => {
+  const c = { items: [{ name: "Cloak", from: "Cloak", qty: 1, worn: true }, { name: "Backpack", from: "Backpack", qty: 1, worn: true }, { name: "Tent", from: "Tent", qty: 1, in: "Backpack" }, { name: "Pan", from: "Pan", qty: 1 }] };
+  assert.equal(bookLoad(c), 2);
+  assert.equal(bookLoad({ items: c.items.map(({ worn, in: bag, ...x }) => x) }), 6);
+});
+
+test("the packing check bites: over the limit, a bag too full, a bag that is not there, a weapon packed, a crowbar worn", () => {
+  const by = (n) => clone(C.find((c) => c.name.startsWith(n)));
+  const otto = by("Otto");
+  for (const x of otto.items) { delete x.worn; delete x.in; }
+  assert.match(checkPacked(otto).join("\n"), /carries 9 of 5/);
+  const tilly = by("Tilly");
+  tilly.items.push({ name: "Tent", from: "Tent", qty: 1, in: "Sling Bag" });
+  tilly.items.find((x) => x.name === "Dagger").in = "Backpack";
+  tilly.items.find((x) => x.name === "Crowbar").worn = true;
+  const err = checkPacked(tilly).join("\n");
+  assert.match(err, /Sling Bag holds 3 of 2/);
+  assert.match(err, /no Backpack to put the Dagger in/);
+  assert.match(err, /a Dagger is packed away/);
+  assert.match(err, /a Crowbar is not worn/);
 });
 
 // the story notes: the pack's ten headings, 4 KB, a cast call that names only Core bestiary sheets and cards that exist
