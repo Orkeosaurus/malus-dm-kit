@@ -42,20 +42,20 @@ const namesOf = (x) => (x.v ? Sky.vehicleNames(x.v) : [x.a?.flags?.world?.malusS
 const rulesOf = (x) => E.journeyOf({ names: namesOf(x), motive: x.a?.system?.details?.motivePower?.value ?? x.a?.system?.details?.motivepower?.value ?? "", move: num(x.a?.system?.details?.move) });
 // the skycraft of this space: those on the players' map, then the sheets kept in the world (a bought one; one the DM cast)
 function crafts(space) {
-  const here = [...(G().scenes.active?.tokens ?? [])].filter((t) => t.actor?.type === "vehicle" && !K.gone(t)).map((t) => ({ a: t.actor, v: t, name: t.name }));
+  const here = [...(G().scenes.active?.tokens ?? [])].filter((t) => t.actor?.type === "vehicle" && !K.gone(t)).map((t) => ({ a: t.actor, v: t, name: t.name, alt: t.actor.name }));
   const own = (a) => !!a.flags?.world?.malusSky || !!flagOf(a) || /\bcast$/i.test(String(a.folder?.name ?? ""));
   const kept = G().actors.filter((a) => a.type === "vehicle" && own(a) && !a.getFlag?.("world", "buildBin") && !here.some((h) => h.a?.id === a.id)).map((a) => ({ a, v: null, name: a.name }));
   return [...here, ...kept].filter((x) => K.spaceOf(x.a) === space && rulesOf(x));
 }
-// the things ({name}) a name means: that very name, else those that start with it, else those that hold it
+// the things ({name}) a name means: that very name, else her sheet's very name (a token may wear another), else those that start with it, else those that hold it
 function byName(things, name) {
   const n = lc(name);
-  for (const fits of [(x) => lc(x.name) === n, (x) => lc(x.name).startsWith(n), (x) => lc(x.name).includes(n)]) { const hits = n ? things.filter(fits) : []; if (hits.length) return hits; }
+  for (const fits of [(x) => lc(x.name) === n, (x) => lc(x.alt) === n, (x) => lc(x.name).startsWith(n), (x) => lc(x.name).includes(n)]) { const hits = n ? things.filter(fits) : []; if (hits.length) return hits; }
   return [];
 }
 // is this journey by air? (the DM Helper asks before it takes the road or the river)
 // exact: only her very name (the DM Helper asks so when a river boat answers to the same words)
-export const takes = (by, space = "campaign", exact = false) => { try { return !!by && (exact ? crafts(space).some((x) => lc(x.name) === lc(by)) : byName(crafts(space), by).length > 0); } catch { return false; } };
+export const takes = (by, space = "campaign", exact = false) => { try { return !!by && (exact ? crafts(space).some((x) => lc(x.name) === lc(by) || lc(x.alt) === lc(by)) : byName(crafts(space), by).length > 0); } catch { return false; } };
 
 // ---------------------------------------------------------------- who is aboard, her coal, her load
 const skillsOf = (a) => [...(a?.itemTypes?.skill ?? [...(a?.items ?? [])].filter((i) => i.type === "skill"))].map((s) => ({ name: s.name, adv: num(s.system?.advances) }));

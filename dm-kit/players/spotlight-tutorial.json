@@ -2,7 +2,7 @@
  "night": {
   "date": "2026-12-29",
   "started": 1798602066.9736679,
-  "last": 1798622986.6780624,
+  "last": 1798625906.3763382,
   "told": true,
   "players": {
    "Gamemaster": {
@@ -24,9 +24,10 @@
     "given": null,
     "lines": 0,
     "recent": [],
-    "reminded": 0,
+    "reminded": 1,
     "quiet": false,
-    "told": true
+    "told": true,
+    "reminded_at": 1798625069.2
    },
    "Riki": {
     "pc": "Lambert Georgroch",
