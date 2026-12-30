@@ -1,0 +1,698 @@
+{
+ "build": "encumbrance-nan",
+ "thread": "Build the Book of Grudges",
+ "why": "Eleven trappings on four sheets have no Encumbrance, so WFRP4e shows the whole load as NaN: give each the Core book's number",
+ "worldCli": "1.4.0",
+ "pcs": [
+  "Gundrik Gimlisnev",
+  "Lambert Georgroch",
+  "Miri Starling"
+ ],
+ "pcsWord": {
+  "words": "fix that (to: \"Encumbrance shows NaN on Gundrik, Lambert, Miri and Otto, so their load isn't counted. Shall I fix that\")",
+  "date": "2026-12-27"
+ },
+ "steps": [
+  {
+   "id": "gundrik-1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gundrik Gimlisnev"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Sling Bag containing 2 Candles",
+      "of": {
+       "$id": {
+        "actor": "Gundrik Gimlisnev"
+       }
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "encumbrance": {
+       "value": 0
+      }
+     }
+    }
+   },
+   "note": "Sling Bag containing 2 Candles: Sling Bag 1, slung over the shoulder it counts as worn: 0 (Core pp. 293, 301); its contents are not counted"
+  },
+  {
+   "id": "gundrik-2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gundrik Gimlisnev"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "1d10 Matches",
+      "of": {
+       "$id": {
+        "actor": "Gundrik Gimlisnev"
+       }
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "encumbrance": {
+       "value": 0
+      }
+     }
+    }
+   },
+   "note": "1d10 Matches: Match 0 (Core p. 308)"
+  },
+  {
+   "id": "gundrik-3",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gundrik Gimlisnev"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "a Hood or Mask",
+      "of": {
+       "$id": {
+        "actor": "Gundrik Gimlisnev"
+       }
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "encumbrance": {
+       "value": 0
+      }
+     }
+    }
+   },
+   "note": "a Hood or Mask: Hood or Mask 0 (Core p. 302)"
+  },
+  {
+   "id": "gundrik-4",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gundrik Gimlisnev"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Stolen Goods worth 3d10 Shillings",
+      "of": {
+       "$id": {
+        "actor": "Gundrik Gimlisnev"
+       }
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "encumbrance": {
+       "value": 0
+      }
+     }
+    }
+   },
+   "note": "Stolen Goods worth 3d10 Shillings: no number in the book: counted as 0"
+  },
+  {
+   "id": "lambert-1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Lambert Georgroch"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Alcohol",
+      "of": {
+       "$id": {
+        "actor": "Lambert Georgroch"
+       }
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "encumbrance": {
+       "value": 0
+      }
+     }
+    }
+   },
+   "note": "Alcohol: a pint of spirits or a bottle of wine 0 (Core p. 302)"
+  },
+  {
+   "id": "lambert-2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Lambert Georgroch"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Book",
+      "of": {
+       "$id": {
+        "actor": "Lambert Georgroch"
+       }
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "encumbrance": {
+       "value": 1
+      }
+     }
+    }
+   },
+   "note": "Book: every book 1 (Core p. 304)"
+  },
+  {
+   "id": "lambert-3",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Lambert Georgroch"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Sling Bag containing Writing Kit and 1d10 sheets of Parchment",
+      "of": {
+       "$id": {
+        "actor": "Lambert Georgroch"
+       }
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "encumbrance": {
+       "value": 0
+      }
+     }
+    }
+   },
+   "note": "Sling Bag containing Writing Kit and 1d10 sheets of Parchment: as Gundrik's Sling Bag: 0"
+  },
+  {
+   "id": "lambert-4",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Lambert Georgroch"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Opinions",
+      "of": {
+       "$id": {
+        "actor": "Lambert Georgroch"
+       }
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "encumbrance": {
+       "value": 0
+      }
+     }
+    }
+   },
+   "note": "Opinions: weigh nothing"
+  },
+  {
+   "id": "miri-1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Miri Starling"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Backpack containing Tinderbox",
+      "of": {
+       "$id": {
+        "actor": "Miri Starling"
+       }
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "encumbrance": {
+       "value": 1
+      }
+     }
+    }
+   },
+   "note": "Backpack containing Tinderbox: Backpack 2, on the back it counts as worn: 1 (Core pp. 293, 301)"
+  },
+  {
+   "id": "miri-2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Miri Starling"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Rations (1 day)",
+      "of": {
+       "$id": {
+        "actor": "Miri Starling"
+       }
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "encumbrance": {
+       "value": 0
+      }
+     }
+    }
+   },
+   "note": "Rations (1 day): Rations, 1 day 0 (Core p. 302)"
+  },
+  {
+   "id": "otto-1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Otto Lindner",
+      "in": "Tutorial characters"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Pedlar's goods",
+      "of": {
+       "$id": {
+        "actor": "Otto Lindner",
+        "in": "Tutorial characters"
+       }
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "encumbrance": {
+       "value": 0
+      }
+     }
+    }
+   },
+   "note": "Pedlar's goods: pins, ribbons, needles and tin trinkets: 0 (Core p. 302, pins)"
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.item.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gundrik Gimlisnev"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Sling Bag containing 2 Candles",
+      "of": {
+       "$id": {
+        "actor": "Gundrik Gimlisnev"
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "item.system.encumbrance.value": 0
+    }
+   },
+   "note": "Gundrik Gimlisnev, Sling Bag containing 2 Candles"
+  },
+  {
+   "read": "actor.item.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gundrik Gimlisnev"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "1d10 Matches",
+      "of": {
+       "$id": {
+        "actor": "Gundrik Gimlisnev"
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "item.system.encumbrance.value": 0
+    }
+   },
+   "note": "Gundrik Gimlisnev, 1d10 Matches"
+  },
+  {
+   "read": "actor.item.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gundrik Gimlisnev"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "a Hood or Mask",
+      "of": {
+       "$id": {
+        "actor": "Gundrik Gimlisnev"
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "item.system.encumbrance.value": 0
+    }
+   },
+   "note": "Gundrik Gimlisnev, a Hood or Mask"
+  },
+  {
+   "read": "actor.item.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gundrik Gimlisnev"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Stolen Goods worth 3d10 Shillings",
+      "of": {
+       "$id": {
+        "actor": "Gundrik Gimlisnev"
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "item.system.encumbrance.value": 0
+    }
+   },
+   "note": "Gundrik Gimlisnev, Stolen Goods worth 3d10 Shillings"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gundrik Gimlisnev"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "exists": "actor.prepared.system.status.encumbrance.current"
+   },
+   "note": "Gundrik Gimlisnev: the load is a number again"
+  },
+  {
+   "read": "actor.item.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Lambert Georgroch"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Alcohol",
+      "of": {
+       "$id": {
+        "actor": "Lambert Georgroch"
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "item.system.encumbrance.value": 0
+    }
+   },
+   "note": "Lambert Georgroch, Alcohol"
+  },
+  {
+   "read": "actor.item.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Lambert Georgroch"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Book",
+      "of": {
+       "$id": {
+        "actor": "Lambert Georgroch"
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "item.system.encumbrance.value": 1
+    }
+   },
+   "note": "Lambert Georgroch, Book"
+  },
+  {
+   "read": "actor.item.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Lambert Georgroch"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Sling Bag containing Writing Kit and 1d10 sheets of Parchment",
+      "of": {
+       "$id": {
+        "actor": "Lambert Georgroch"
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "item.system.encumbrance.value": 0
+    }
+   },
+   "note": "Lambert Georgroch, Sling Bag containing Writing Kit and 1d10 sheets of Parchment"
+  },
+  {
+   "read": "actor.item.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Lambert Georgroch"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Opinions",
+      "of": {
+       "$id": {
+        "actor": "Lambert Georgroch"
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "item.system.encumbrance.value": 0
+    }
+   },
+   "note": "Lambert Georgroch, Opinions"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Lambert Georgroch"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "exists": "actor.prepared.system.status.encumbrance.current"
+   },
+   "note": "Lambert Georgroch: the load is a number again"
+  },
+  {
+   "read": "actor.item.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Miri Starling"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Backpack containing Tinderbox",
+      "of": {
+       "$id": {
+        "actor": "Miri Starling"
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "item.system.encumbrance.value": 1
+    }
+   },
+   "note": "Miri Starling, Backpack containing Tinderbox"
+  },
+  {
+   "read": "actor.item.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Miri Starling"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Rations (1 day)",
+      "of": {
+       "$id": {
+        "actor": "Miri Starling"
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "item.system.encumbrance.value": 0
+    }
+   },
+   "note": "Miri Starling, Rations (1 day)"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Miri Starling"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "exists": "actor.prepared.system.status.encumbrance.current"
+   },
+   "note": "Miri Starling: the load is a number again"
+  },
+  {
+   "read": "actor.item.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Otto Lindner",
+      "in": "Tutorial characters"
+     }
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Pedlar's goods",
+      "of": {
+       "$id": {
+        "actor": "Otto Lindner",
+        "in": "Tutorial characters"
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "item.system.encumbrance.value": 0
+    }
+   },
+   "note": "Otto Lindner, Pedlar's goods"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Otto Lindner",
+      "in": "Tutorial characters"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "exists": "actor.prepared.system.status.encumbrance.current"
+   },
+   "note": "Otto Lindner: the load is a number again"
+  }
+ ],
+ "notes": "Only the Encumbrance number changes: no name, quantity or other field. Otto Lindner is the tutorial's ready-made Pedlar (the master sheet). New sheets get the number from malus-narrator/weight.js."
+}

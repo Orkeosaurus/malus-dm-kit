@@ -6,7 +6,7 @@
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs           about twelve minutes, four sandbox DM turns
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --second  number 5 alone, about three minutes
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --stop    number 6 alone, about four minutes, two or three DM turns
-//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --xp      number 7 alone, about three minutes, one or two DM turns
+//   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --xp      number 7 alone, about three minutes, two DM turns
 //   node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs --keep    no sandbox reset at the end
 // The other three fixes are tested by the case files on the real Haiku (../gate/test-gate.mjs --only 1 and
 // ../rule-zero-check/trial.mjs, with --evening too) and by a second rehearsal (../campaign-rehearsal/rehearse.mjs).
@@ -17,12 +17,13 @@
 //   2  a reply that is right: no line
 //   3  the quiet timer in a fight: the DM is told who the table waits for, and asks that player
 //   4  a hidden foe's turn: no line, whatever the reply says of turns, so nothing gives it away
-//   5  a foe whose Action this Round is made attacks again: refused by code, the DM told so, nobody struck
+//   5  a foe whose Action this Round is made attacks again: refused by code, the DM told so, nobody struck (only with no
+//      Gamemaster window in: the test marks that Action in the hidden login's own memory, so that login must be the table)
 //   6  a player asks to stop while a reply's fight lines are still to be played: they are dropped, nobody is struck, the DM is
 //      told which, goes on with none of it, and leaves the fight on the tracker for next time (part 7); the quiet timer after
 //      that plays no turn either
-//   7  a reply that says the XP is with Dustin and has no xp line: the DM is asked for the lines and writes them (they wait in
-//      the sandbox's own proposal, moved aside at the end)
+//   7  a reply that says the XP is with Dustin and has no xp line: the DM is asked for the lines at once and writes them (they
+//      wait in the sandbox's own proposal, moved aside at the end)
 //   8  back to the start
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import path from "node:path";
@@ -203,12 +204,17 @@ async function xpSaid() {
   await quiet();
   const gate = (v, seconds) => post("/do", { mode: MODE, set: { sandbox_awards: v }, seconds }), aside = () => post("/awards", { mode: MODE, op: "aside" });
   await aside().catch(() => null);                 // a left-over proposal of an earlier run
-  await gate("ask", 900);
   try {
+    // The sentence is planted. Asked by a player to say it, the DM wrote its lines at once when his OK was asked for (nothing left
+    // to ask), and refused to say it when it was not. A planted one is not in the DM's own conversation: the request, which quotes
+    // it, has more to overcome here than at a table.
+    await post("/say", { mode: MODE, kind: "player", text: `[As ${PC}${setup.pc.player ? `, played by ${setup.pc.player}` : ""}] I share my bread with the guard at the gate and thank him for his help tonight.` });
+    await quiet(15);
+    await gate("ask", 900);
     const from = await count(), t = Date.now();
-    const p = await rz({ plant: "That is the night, all. Thank you for playing.\n\n**XP:** tonight's XP is with Dustin for his OK: something for each of you for holding the yard together." });
+    const p = await rz({ plant: "That is the night, all. Thank you for playing.\n\n**XP:** tonight's XP is with Dustin for his OK." });
     check(p?.ok, "7. a reply that says the XP is with Dustin is planted", p);
-    const rows = await until(async () => { const v = await get(`/awards?mode=${MODE}`); return v.rows?.length ? v.rows : null; }, 5 * 60000, 2000);
+    const rows = await until(async () => { const v = await get(`/awards?mode=${MODE}`); return v.rows?.length ? v.rows : null; }, 3 * 60000, 2000);
     check(!!rows, "7. the DM is asked for the lines it left out, and writes them: they wait on the card", rows ?? (await since(from)).map((e) => String(e.text).slice(0, 200)));
     for (const r of rows ?? []) info(`7. ${r.pc}, ${r.kind} +${r.amount}: ${r.reason}`);
     await quiet();
@@ -228,7 +234,10 @@ try {
   else {
     const only = ["--second", "--stop", "--xp"].find((x) => process.argv.includes(x));
     if (!only) await checks();
-    if (!only || only === "--second") await secondAction();
+    if (!only || only === "--second") {
+      if (engine.user === "Claude") await secondAction();
+      else info(`5. left out: which foe has acted is kept in the table's own window, ${engine.user}'s, and this test can write it in the hidden login's alone`);
+    }
     if (!only || only === "--stop") await stopped();
     if (!only || only === "--xp") await xpSaid();
   }
