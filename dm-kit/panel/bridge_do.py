@@ -160,10 +160,11 @@ class DoPart:
         dc = B.do_cfg(self.mode)
         if kind == "fix" or kind in RF.KINDS or dc["lines"] == "off" or AW.gate(dc, self.mode) != "ask":
             return []
-        if not AW.says_waiting("\n".join(self.turn_text or [])) or not B.awards_book(self.mode).none_since(float(dc["session_gap_hours"])):
+        said = AW.says_waiting("\n".join(self.turn_text or []))
+        if not said or not B.awards_book(self.mode).none_since(float(dc["session_gap_hours"])):
             return []
         B._append(B.AWARDS_LOG, f"{self.mode}: the DM said the XP is with Dustin and wrote no line: it is asked to")
-        return [{"n": 1, "text": "> Do: xp", "result": AW.UNWRITTEN, "why": None}]
+        return [{"n": 1, "text": "> Do: xp", "result": AW.UNWRITTEN, "why": None, "said": said}]
 
     def _awards_block(self, now=None):
         """What this prompt carries about XP (an "ask" mode only): what Dustin approved while no session was live,
@@ -425,7 +426,12 @@ class DoPart:
             return None
         self.turn_alerts = []
         parts = [W.HEADER + "\n" + "\n".join(facts)] if facts else []
-        parts.append(DL.fail_block([DL.fail_line(i) for i in fails], fix=True))
+        owed = [i for i in fails if i.get("said")]          # XP announced and never written: its own words, with no way out
+        failed = [i for i in fails if not i.get("said")]
+        if failed:
+            parts.append(DL.fail_block([DL.fail_line(i) for i in failed], fix=True))
+        if owed:
+            parts.append(AW.OWED.format(said=owed[0]["said"]))
         if B._told_off(fails):
             self.do_told_off = True
         B.log(f"fix turn ({self.mode}): {len(fails)} failed line(s)")     # (the blocks waiting in prefix wait for a

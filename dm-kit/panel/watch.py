@@ -74,6 +74,11 @@ FIGHT_NUDGE_NPC = ("[DM Helper: quiet table. Nobody typed this.]\n"
 WAITING_NUDGE = ("[DM Helper: quiet table. Nobody typed this.]\n"
                  "Nobody has typed or moved for {minutes} minutes, and your question has had no answer: \"{asked}\" Put it again now, "
                  "shorter and to one player by name, or offer a simple way on. Never answer it for them.")
+STOPPED_NUDGE = ("[DM Helper: quiet table. Nobody typed this.]\n"
+                 "A player asked to stop or pause {since} minutes ago, and you have played no fight line since. Play nothing on, and call nobody to "
+                 "a turn: a fight still on waits on the tracker for next time. If the table has stopped and something of "
+                 "guide/session/closing.md is still owed (the questions to each player, the XP lines, the log), do that now. If they play "
+                 "on after all, one small push is yours as usual. Otherwise reply with only: > (quiet)")
 UNANSWERED_MINUTES = 10     # a question of the DM's without an answer for this long is put again, whatever the table hand thinks
 QUIET_LOOKS = 12            # looks at one silence, quiet_minutes apart: after that the table has gone
 
