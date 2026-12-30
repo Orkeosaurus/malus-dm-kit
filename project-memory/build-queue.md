@@ -38,6 +38,7 @@ Keep this file to OPEN items. When a build passes, move its line to [[build-queu
 - #149 Malus did not open at its first real sign-in (needs-triage; on the outage list as item 6).
 - #84 a walk-in still playing in the Gamemaster window (needs-triage; `tokenMid` is on the outage list's item 4).
 - #169 to #173, the practice fight night's faults of 12-29 (a late Fortune reroll, a sheet attack at no target, an undone wound's infection test, the DM's notes told to the table, five small ones; [[practice-fight-night-build]]).
+- #175 the live Rule Zero check cuts the DM's answer when it retells what a PC did in an old session (needs-triage; found by the memory test 12-30, [[memory-test-build]]).
 - #138: the night of 12-29 showed the stand-ins' hands working; Die Another Day itself did not come up. Its own thread closes it or not.
 - His own looks: #40 three things at the next sandbox night; #43 the 25 "not sure" music tracks; #59 the fight effects; a real fight for the fight desk #33 and the hidden-window fix #52; a look at a sandbox night for most builds since 12-04 (each build file says what).
 - The DM's "do you aim scenes?" wording slip: kept, NOT queued, NOT filed.

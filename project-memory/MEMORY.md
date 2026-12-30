@@ -35,7 +35,7 @@
 - EVERY DESIGN BELOW HAS HIS ANSWERS ("recc"): don't re-ask; read its design file. A finished build's state, commits and owed looks are in its build file and in the index-detail file named on its line.
 - PRACTICE FIGHT NIGHT: played 12-29, five issues #169-#173 filed, NOT placed; what it did not prove (practice-fight-night-build.md).
 - CAMPAIGN REHEARSAL: all its fixes #139-#143, #145-#147 LIVE, PASSED, closed 12-30 (campaign-rehearsal-build.md).
-- MEMORY TEST (map #3): first pass PASSED on the PC 12-30, nothing invented; the fix waits on its branch, NOT on main, for his card and a free PC (memory-test-build.md; answers in memory-test-design.md). ENCUMBRANCE NaN: fixed, LIVE 12-30 (encumbrance-nan-fix.md).
+- MEMORY FIX (map #3): LIVE 12-30, met every bar on the PC (old sessions filed by code, 14 of 14 found, nothing invented); Check Malus's reading row stays yellow until the plan is filed; #175 found, not placed (memory-test-build.md, memory-test-design.md). ENCUMBRANCE NaN: fixed, LIVE 12-30 (encumbrance-nan-fix.md).
 - BUG HUNT 12-28 (cloud, last two weeks' code): fixes wait on branch claude/project-thread-23att7, NOT on main, each needs a PC test (his go is in 12-30, at the END of the line); issues #150-#152, #161-#163; what was checked clean (bug-hunt-dec28.md).
 - BUG HUNT 2, 12-28 (cloud, bridge and records code): fixes for #164-#167 wait on branch claude/project-thread-4udw59, NOT on main; his go for the PC tests is in (12-30), at the END of the line (bug-hunt-bridge-records.md).
 - RULES AUDIT 12-28 (cloud, code vs his books): eight slips filed #153-#160, needs-triage, nothing fixed, not placed; what matched and what could not be checked (rules-audit.md).
