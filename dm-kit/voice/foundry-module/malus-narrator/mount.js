@@ -33,6 +33,7 @@ import * as Own from "./vehicle-own.js";     // the same, a player's own
 import * as Road from "./vehicle-road.js";
 import * as Wreck from "./vehicle-wreck.js";
 import * as Boat from "./boat.js";           // river boats (#131, Build 3)
+import * as Ships from "./ship-token.js";    // big ships drawn from above (12-27)
 
 const MOD = "malus-narrator";
 const FLAG = E.FLAG;
@@ -839,7 +840,7 @@ export function initMount() {
   try { fight = Fight.initMountFight(K) ?? {}; } catch (e) { console.error("Malus mount | mounted fights failed to load", e); }
   try { Aboard.initAboard(K); } catch (e) { console.error("Malus mount | people aboard failed to load", e); }
   try { Sky.initSky(K); } catch (e) { console.error("Malus mount | skycraft failed to load", e); }
-  try { Land.initVehicle(K); Own.initOwn(K); Road.initRoad(K); Wreck.initWreck(K); Boat.initBoat(K); } catch (e) { console.error("Malus mount | vehicles failed to load", e); }
+  try { Land.initVehicle(K); Own.initOwn(K); Road.initRoad(K); Wreck.initWreck(K); Boat.initBoat(K); Ships.initShips(K); } catch (e) { console.error("Malus mount | vehicles failed to load", e); }
   globalThis.MalusMount = {
     ...fight, pair,
     build: E.BUILD, engine: E, linkOf, animalsOf, rowFor, press, paid, sold, careDawn, ridersOf, mountFor, pace, line, arrive,

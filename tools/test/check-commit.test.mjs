@@ -73,6 +73,32 @@ test("staged files: book text, a big file and a key are each blocked", (t) => {
   assert.deepEqual(readdirSync(r.temp), []);
 });
 
+// review item 26 (2026-12-25): session zero tells each player their note is kept on the host's PC
+test("staged files: a player's taste note and a spotlight sheet are blocked; the folder's README and template pass", (t) => {
+  const NOTES = ["dm-kit/players/sable.md", "dm-kit/players/practice/bo.md", "dm-kit/players/spotlight-campaign.json",
+    "dm-kit/players/practice/spotlight-tutorial.json", "dm-kit/players/sable.md.tmp"];
+  const KEPT = ["dm-kit/players/README.md", "dm-kit/players/_template.md", "dm-kit/players/practice/README.md", "dm-kit/players-guide.md"];
+  const r = makeRepo(t);
+  for (const f of KEPT) r.put(f, "kept\n");
+  r.git("add", "-A");
+  assert.equal(r.check().code, 0, "what explains the folder is committed");
+  for (const f of NOTES) r.put(f, "a note\n");
+  r.git("add", "-A");
+  const out = r.check();
+  assert.equal(out.code, 1);
+  for (const f of NOTES) assert.match(out.err, new RegExp(`BLOCKED: ${f.replace(/[.]/g, "\\.")}:`), out.err);
+  for (const f of KEPT) assert.doesNotMatch(out.err, new RegExp(`BLOCKED: ${f.replace(/[.]/g, "\\.")}:`), out.err);
+});
+
+test(".gitignore keeps the notes and sheets out and the folder's README and template in", () => {
+  const ignored = (f) => spawnSync("git", ["check-ignore", "-q", "--no-index", f], { cwd: ROOT }).status === 0;
+  for (const f of ["dm-kit/players/sable.md", "dm-kit/players/practice/bo.md", "dm-kit/players/spotlight-campaign.json",
+    "dm-kit/players/practice/spotlight-tutorial.json", "dm-kit/players/sable.md.tmp"]) assert.ok(ignored(f), f);
+  for (const f of ["dm-kit/players/README.md", "dm-kit/players/_template.md", "dm-kit/players/practice/README.md"]) assert.ok(!ignored(f), f);
+  const tracked = spawnSync("git", ["ls-files", "dm-kit/players"], { cwd: ROOT, encoding: "utf8" }).stdout.trim().split("\n").sort();
+  assert.deepEqual(tracked, ["dm-kit/players/README.md", "dm-kit/players/_template.md", "dm-kit/players/practice/README.md"]);
+});
+
 test("--range: checks the files changed between two commits, as they are at the second", (t) => {
   const r = makeRepo(t);
   const a = r.git("rev-parse", "HEAD");

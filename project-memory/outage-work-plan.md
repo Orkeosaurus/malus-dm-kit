@@ -18,13 +18,12 @@ journeys #148 Build 1 (Build 2 follows by his placing).
    Roadmap artifact updated, finished issues closed (#78 built 11-27). Review item 9.
 2. Rules audit by the book: every number and table the code uses checked against the books, slips filed, nothing fixed.
 3. Missing practice scenes: 58 test card lines had none on 12-26 (34 scenarios in `dm-kit/practice/scenarios/`).
-4. Small fixes build: CODED 12-28 on branch `claude/project-thread-y6b8rt` (98eb2c1), not on main, PC step owed
-   (its merge removes the tracked note files: copy aside first). Quiet-player reminder repeats, Sandbox check
+4. Small fixes build: LIVE, PC step PASSED 12-30 (main 28149cb). Quiet-player reminder repeats, Sandbox check
    `do-options`, #84's `tokenMid`, taste notes out of git, players' guide /tastes and /food
    (small-fixes-outage-build.md). Review 18, 26, 28.
-5. Game night safety: CODED 12-28 on branch `claude/project-thread-06sh63` (67c8dea), not on main, PC step owed:
-   world copy every 30 min while it changes, each copy opened; put-back script; bridge answers only the game's own
-   origin (game-night-safety-build.md). Review 22, 24.
+5. Game night safety: DONE, LIVE, PC step PASSED 12-30 (main 8280129): world copy every 30 min while it changes,
+   each copy opened; put-back script; bridge answers only the game's own origin (game-night-safety-build.md).
+   Review 22, 24.
 6. #149 Malus not opening at sign-in: fix from the issue's three leads.
 7. Adventure packs for owned 4e adventures not loaded: If Looks Could Kill, Rough Nights and Hard Days, One Shots of
    the Reikland (only enemy-in-shadows and night-of-blood have packs). Stories kept from Dustin.

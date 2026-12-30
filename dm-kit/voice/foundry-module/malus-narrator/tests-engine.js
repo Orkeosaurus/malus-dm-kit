@@ -39,6 +39,20 @@ export function difficultyKey(word) {
   return DIFF_WORDS[w] ?? null;
 }
 
+// The difficulty in the parts of a "> Test" line after the test's name (#162). A part that is one by itself, with or without its
+// number ("Hard", "Hard (-20)", "Average (+20) in this light"), is the DM's; the last one written stands. A part that only opens
+// with such a word ("hard to see through the fog", "difficult ground") is a reason: it sets the difficulty only on a line that
+// names none by itself. -> {difficulty: the system's key ("challenging" when none), at: that part's index or -1}
+const DIFF_OPENS = new RegExp(`^(${Object.keys(DIFF_WORDS).sort((a, b) => b.length - a.length).join("|")})\\b`, "i");
+const DIFF_ALONE = /^\s*(?:\(|[+-]\s*\d|[.!]*$)/;
+const diffOpens = (part) => { const p = one(String(part ?? "").replace(/[−–]/g, "-")), m = DIFF_OPENS.exec(p); return m ? { key: DIFF_WORDS[lc(m[1])], alone: DIFF_ALONE.test(p.slice(m[0].length)) } : null; };
+export const isDifficulty = (part) => !!diffOpens(part)?.alone;
+export function lineDifficulty(parts) {
+  const read = [...(parts ?? [])].map((p, at) => ({ at, d: diffOpens(p) })).filter((x) => x.d);
+  const pick = read.filter((x) => x.d.alone).at(-1) ?? read.at(-1);
+  return pick ? { difficulty: pick.d.key, at: pick.at } : { difficulty: "challenging", at: -1 };
+}
+
 // The characteristics by the names the DM may write: the system's keys.
 export const CHARS = { "weapon skill": "ws", ws: "ws", "ballistic skill": "bs", bs: "bs", strength: "s", s: "s", toughness: "t",
   t: "t", initiative: "i", i: "i", agility: "ag", ag: "ag", dexterity: "dex", dex: "dex", intelligence: "int", int: "int",

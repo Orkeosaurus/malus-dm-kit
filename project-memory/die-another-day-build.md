@@ -10,9 +10,12 @@ Thread "Fix Fate point not leaving the fight" (Opus 5.6, 12-26), on Dustin's "ge
 
 **State: LIVE, PC step PASSED 12-26 (main 7cc49a7 + test fix 2a96ab2, tested at d5df4fbd; his card "Yes, now, before the
 practice fight" 21:16Z).** Run 1 had one FAIL, a wrong line in the test: a foe that struck early is told its Action is made.
-OWED, #138 stays open for it: the stand-ins' hands (defence popup, no 2-minute pause after a move, "End my turn"), which only
-a night with players shows. The practice fight night plays `death-fate` second (its thread's yes, 12-26) and writes to this
-thread how it went; it waits for the rehearsal fixes and Dustin's Gamemaster window. Clean: close #138.
+Practice fight night 12-29 (night 2026-12-29_2257, by its own records): "End my turn" 22 of 22, How Did That Miss? played
+right, Die Another Day not chosen (the PC test proves it). Two small slips of the stand-ins' hands left, both mended 12-30 and only
+tested in the cloud: a defence named "Melee (Basic)" was refused 2 of 19 times (practice-engine.js `fightButton`), and four
+refused steps used up the acts in a row, so two waits of 2 minutes (b5a7424, pace.mjs).
+OWED, #138 stays open for it: the next practice night with a fight shows neither. Then close #138.
+**Trap:** report-night.md leaves refused acts out; read `actions` in the night's run-*.json (J:, panel/logs/practice).
 
 **What it does:** `> Do: fate <PC>, another day | missed[, spent]`, `> Do: fate <PC>, undo` (`fate.js`). Another day: off the
 tracker, a mark on the fight (`world.malusOut`, `MalusNPC.isOut`), nothing strikes, hurts or names them until it ends. Missed:

@@ -23,6 +23,8 @@ export function vehicleWord(p) {
   const s = String(p ?? "").trim().toLowerCase().replace(/[.!]+$/, "").replace(/^(?:it\s+is|it's|it|while)\s+/, "").replace(/^(?:a|the)\s+(.+)\s+vehicle$/, "$1");
   if (/^(?:moving|on the move|in motion)$/.test(s)) return { moving: true };
   if (/^(?:not moving|stationary|stopped|parked|stands? still|standing still)$/.test(s)) return { moving: false };
+  const side = s.match(/^(?:(?:coming|shot|fired|struck|attacking)\s+)?from\s+(?:the\s+|her\s+|its\s+)?(?:front|bow|ahead|head[- ]on|side|port|starboard|flank|beam|abeam|below|above|rear|behind|stern|aft|astern|back)$/);
+  if (side) return { part: side[0] };   // where an attack on an airship came from (#148 Build 2: air-fight-engine.js fromWord reads it)
   const m = s.match(/^([+-]\s*\d+)?\s*(?:a\s+)?called shot\s+(?:at|to|on|against)\s+(?:(?:the|its|a)\s+)?(?:\w+\s+)?(harness|traces|shafts?|poles?|wheels?|axles?|seats?|seating|cargo)\b/);
   return m ? { called: Number((m[1] ?? "0").replace(/\s/g, "")), part: m[2] } : null;
 }
@@ -88,7 +90,9 @@ export function vehicleCrit({ name, book, moving = false, flying = "", done = nu
 const MISHAP = "It was moving: its driver takes a Drive Test at -20, or you roll on the Vehicle Mishap table.";
 // What a vehicle at 0 Wounds is -> {text, down: it is out of the fight, which only the Dwarfs book says ("destruction")}.
 // done: as in vehicleCrit
-export function vehicleDown({ name, book, moving = false, done = null } = {}) {
+// air: an airship or a War Balloon, whose own pages have her fight on (#148 Build 2)
+export function vehicleDown({ name, book, moving = false, done = null, air = false } = {}) {
+  if (air) return { text: `${name} is at 0 Wounds: every hit on her from now on is a Critical on the part it strikes. Whether she still flies is yours to tell.`, down: false };
   if (book === "boat") return { text: `${name} is at 0 Wounds: every hit from now on is a Critical Hit on it (Sea of Claws, "Boat Critical Hits").`, down: false };
   if (book === "dwarfs") return { text: `${name} is at 0 Wounds: destroyed (Dwarfs, Vehicle Rules). What becomes of those aboard is yours to tell.`, down: true };
   return { text: [`${name} is at 0 Wounds.`, done ?? (moving ? MISHAP : ""), "What is left of it is yours to tell."].filter(Boolean).join(" "), down: false };

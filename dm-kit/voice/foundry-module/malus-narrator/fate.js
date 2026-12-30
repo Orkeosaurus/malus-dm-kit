@@ -15,7 +15,7 @@ import { OUT, fightOn, isDown, isOut, pcTokens } from "./npc.js";
 import { isPC, inGame } from "./party.js";
 import { fateLines } from "./fight.js";
 
-export const BUILD = "fate 2026-12-26 #138";
+export const BUILD = "fate 2026-12-30 #138, How Did That Miss? takes the blow off the infection record #171";
 const first = (a) => String(a?.name ?? "").split(/\s+/)[0] || a?.name || "?";
 const fateOf = (a) => Number(a?.system?.status?.fate?.value ?? 0) || 0;
 const setFate = (a, n) => a.update({ "system.status.fate.value": n });
@@ -23,14 +23,16 @@ const tokenOn = (actor, scene) => [...(scene?.tokens ?? [])].find((t) => t.actor
 const already = (name) => `${name} is out of this encounter already, by an earlier Fate point (Core p. 170): nothing can hurt them in it, so no other point is spent`;
 const onTracker = (c, td) => [...(c?.combatants ?? [])].find((x) => x.tokenId === td?.id) ?? null;
 
-// what would have killed them: off the sheet. -> {died: there was something, text: its names told}
+// what would have killed them: off the sheet. -> {died: there was something, text: its names told, items: their ids}
 async function takeDeathOff(actor) {
   const dead = !!actor.hasCondition?.("dead");
   if (dead) await actor.removeCondition("dead");
   const deaths = [...(actor.items ?? [])].filter((i) => i.type === "critical" && /^\s*death\s*$/i.test(String(i.system?.wounds?.value ?? "")));
   if (deaths.length) await actor.deleteEmbeddedDocuments("Item", deaths.map((i) => i.id));
-  return { died: dead || !!deaths.length, text: deaths.length ? ` The Critical Wound that was Death (${deaths.map((i) => i.name).join(", ")}) is off the sheet.` : "" };
+  return { died: dead || !!deaths.length, items: deaths.map((i) => i.id), text: deaths.length ? ` The Critical Wound that was Death (${deaths.map((i) => i.name).join(", ")}) is off the sheet.` : "" };
 }
+// the blow never landed: no infection test after the fight for it (sick.js, #171). -> what came off the fight's record, or null
+const noInfection = async (td, items) => { try { return (td && (await globalThis.MalusSick?.missed?.(td, items))) || null; } catch (e) { console.warn("Malus DM | the infection record", e); return null; } };
 const letGo = async (td, how) => { try { return (td && (await globalThis.MalusFight?.letGo?.(td, how))) || 0; } catch (e) { console.warn("Malus DM | a waiting hit", e); return 0; } };
 // what would still kill them once the fight's rounds are counted again (rounds.js): the DM takes it off, by a line each
 const KILLS = ["Bleeding", "Poisoned", "Ablaze"];
@@ -49,7 +51,8 @@ async function undo(actor, td, c) {
   const mark = td && isOut(td) ? c?.getFlag?.("world", OUT)?.[td.id] : null;
   const missed = mark ? null : { ...actor.getFlag?.("world", MISSED) };
   if (missed?.at && Date.now() - missed.at < UNDO_MS) {
-    await missedMark(actor, { at: 0, took: false });
+    await missedMark(actor, { at: 0, took: false, sick: null });
+    if (missed.sick) await globalThis.MalusSick?.missedBack?.(missed.sick);
     if (missed.took) await setFate(actor, fateOf(actor) + 1);
     const name = td?.name ?? actor.name;
     return `ok: ${name}'s How Did That Miss? is taken back${missed.took ? `, and the Fate point is back (${fateOf(actor)})` : ""}. The blow landed after all: write what it did, "> Damage: ${name}, N" and what else came off the sheet for it.`;
@@ -70,17 +73,20 @@ export async function line(actor, { how, spent = false }, { scene }) {
   const had = fateOf(actor);
   if (!spent && had < 1) return `refused: ${name} has no Fate left: nothing was spent`;
   if (!spent) await setFate(actor, had - 1);
-  const { died, text: wound } = await takeDeathOff(actor), day = how === "another day";
+  const { died, items, text: wound } = await takeDeathOff(actor), day = how === "another day";
   const head = `ok: ${name} spent 1 Fate (${fateOf(actor)} left) on ${day ? "Die Another Day" : "How Did That Miss?"} (Core p. 170)`;
   if (!day) {
     const cb = onTracker(c, td);
     if (cb?.defeated) await cb.update({ defeated: false });
-    await missedMark(actor, { at: Date.now(), took: !spent });
     // a point that answers a death answers the blow that killed them: a later one on its way still comes
     const waited = died ? 0 : await letGo(td, { waiting: false });
+    const sick = waited ? null : await noInfection(td, items);
+    await missedMark(actor, { at: Date.now(), took: !spent, sick });
+    // a Critical Wound of that blow's that was not Death is on the sheet still: no line takes one off (guide injuries.md)
+    const also = (sick?.off ?? []).map((x) => (x.item ? actor.items?.get?.(x.item)?.name : null)).filter(Boolean);
     await tableLine(actor, "How Did That Miss? The blow never landed.");
     if (waited) return `${head}: the blow never landed, and they carry on. The hit still waiting to land is gone: nothing to put back.`;
-    return `${head}: the blow never landed, and they carry on.${wound} Put back what else it did: Wounds with "> Heal: ${name}, N, it missed", a Condition with "> Do: condition ${name}, <Condition>, off".`;
+    return `${head}: the blow never landed, and they carry on.${wound} Put back what else it did: Wounds with "> Heal: ${name}, N, it missed", a Condition with "> Do: condition ${name}, <Condition>, off"${also.length ? `, its Critical Wound (${also.join(", ")}) by taking it off their sheet` : ""}.${sick ? " Code takes the infection test it would have brought off the fight's record." : ""}`;
   }
   let out = "";
   if (c && td) {

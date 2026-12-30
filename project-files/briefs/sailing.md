@@ -233,6 +233,8 @@ card, Push it, My job aboard and the Endeavours.
   ship (`deckOf`, `sail-engine.js`, by her name or her sheet's in the book); a steamer and a ship of no known kind keep the barge.
   A map that is a picture alone brings its walls in its marks (`marks.walls`, `placement.js` `wallsOf`), and the Scene Maker makes the
   scene of it (`pictureScene`). No token walks between decks drawn side by side: a deck below is opened as a second place.
+  PASSED in Foundry the same night (main 323bf74, test-sea-map 68 of 68; the marks mended after the look, 67b57b7, 25 of 25). The last
+  few marks (5c6e2d2: the galley's outer stairs and side rails, the poop's guns) were measured there and tested in the cloud only.
   The fight's Rounds on the deck burn and fill both ships. The book has no boarding rule: the party's own foes are on the
   tracker, the rest of both crews are the DM's (one opposed Leadership test of the captains a Round, a ruling), losses by
   `sail {op: "crew", lost: N}`.
@@ -283,6 +285,55 @@ What its PC runs taught:
   none at the oars, -30 on Boat Handling (in a Crew Test on the Helm's roll alone).
 - `hull {hole: N}` and `{fire: N}` on the DM's word were not asked for: they are there for what the story does to a ship (a torch, a
   rock), since only guns and Criticals would make either otherwise.
+
+### The big ships' pictures (2026-12-27, branch claude/project-thread-8stt0v)
+
+Dustin, 2026-12-26: "find ship pictures, base it off man o war", then "i could just have chatgpt generate them" and "Yes, save the ship
+pictures and move them to B". Eighteen pictures from above, one for each big ship of the Sea of Claws and the Dwarf book, made in his
+ChatGPT in the look of Warhammer Man O' War. They are his art: they lie on B:, `Data\assets\ship-maps\malus-man-o-war`, never in the repo.
+
+- **What it is for:** a ship that lies in a harbour, off a beach or beside another on a map the DM opens. A fight between ships is still
+  told without a map, and boarding still opens a deck.
+- **How:** `ship-token.js`. A ship cast by her name is as long as the book has her at 2 yards a square (a Knarr 8 squares, a Greatship
+  30, a Cathayan Gem Ship 65), bow the way `facing` says, and one too long for the map is refused with the numbers. Dragged, she turns
+  the way she went, about her middle. Her sheet keeps the round badge, and so does her marker on a deck.
+- **Lengths** are the books' own Size and Length columns, not the crew's. The width follows the picture (`wide`, printed by the tool).
+- **The tool:** `dm-kit/build-test/sailing/ship-pictures.mjs`: `--find` looks for the saved files by their names (`malus-ship-<ship>.png`,
+  `malus-deck-<ship>.png`) wherever Chrome put them, `--find --move` moves them to B:, `--cut` cuts each ship to her outline and checks her width
+  against `SHIPS`, `--decks` draws the deck maps, each with a proof beside it: the same with its marks over it.
+- **Its PC step:** the push, `--find --move`, `--cut`, `--decks`, the sheet and the proofs looked at, then `dm-kit/build-test/sailing/test-ship-pictures.mjs`, whose screenshots
+  a person looks at (does every bow point the way her line says?), then test-sea-map, test-big-ship and test-boats as they stood.
+- **Fleets the books have no sheets for** (Dustin, 2026-12-28: "you still need orc, vampire coast, bretonnian, skaven"): Bretonnian Buccaneer
+  and Corsair; Orc Hulk, Drillakilla, Bigchukka; Doombringer, Warp-raider, Deathburner; Bloody Reaver, Vampire Coast Galleon, Shadewraith. No
+  numbers are made up for them: `like` in `ship-token.js` names the Sea of Claws' hull nearest to each. Cast by her own name she gets that
+  hull's sheet under her name, her own picture at that hull's length, and the DM's answer says whose sheet it is. What she shoots is the DM's.
+- **Bretonnian warships** are "floating wooden castles and use catapults" (Dustin, the same evening). Sea of Claws gives its galleon
+  cannon; his word goes, and the guide says to give her Up in Arms' catapults.
+- **Not in it:** moving a ship by her Crew Test on a map; ships of the Elves and of Chaos.
+
+### A deck for every ship (2026-12-28, the same branch)
+
+Dustin, 2026-12-27 7:54 PM ET: "you also need deck plans for every ship so that they can be a map", and "an airship deck plan could be cool".
+
+- **The drawings:** ChatGPT's again, in his chat, one picture a ship: the bow to the right, the open deck above, the deck below it under
+  that, no sails, no people, no grid. His art, on B: in `Data\assets\ship-maps\malus-decks`, never in the repo.
+- **From drawing to map:** `tools/marks/ship_decks.py` lays the open deck on water (an airship's on sky) and the one below in the dark, 100
+  pixels a square of 2 yards by her length in the books, and writes `deck-<ship>` into `map-catalogue.json` from `tools/marks/ship-decks.json`, where
+  a person has written down what the drawing shows, in the drawing's own pixels. `ship-pictures.mjs --decks` draws the maps by the same
+  numbers (`ship_decks.py lay`) and says when a drawing is not the one its numbers were read from. A ship too small for people to pass on
+  is drawn longer than she is (`drawn`): eleven of them, the Knarr 28 yards for 15, a Bretonnian Corsair 56 for 35.
+- **Which deck:** `deckOf` (`sail-engine.js`) names hers by her kind. Four kinds keep Limithron's free decks, live since 12-27: Longship,
+  Greatship, Wargalley, Arabyan Xebec. The river barge stands for a ship whose kind nobody named.
+- **Every deck has the same ways in:** "over the port side", "over the starboard side", "down below". The deck below is opened as a second place.
+- **An airship** twice from one picture: 45 yards (large) and 30 yards (medium), the medium one drawn as big as the large. Over her rail is a fall; the guide warns the DM.
+- **Guide:** `guide/sailing/ship-maps.md`, brought with `sail board`. **Tests:** `tools/test/ship-decks.test.mjs`; on the PC `test-ship-pictures.mjs`, step 4 (`--only 4 --decks "<ship>"` for one).
+
+**Both PASSED in Foundry, 2026-12-30** (724ffbf to 4452a67; Dustin's "Yes, save the ship pictures and move them to B" and "done playing"): the
+27 deck maps drawn to the pixel, test-ship-pictures every deck line above and below and 69 of 69 on the water, test-sea-map 68 of 68,
+test-boats 87 of 87, test-big-ship 65 of 65, the Sandbox check green. What Foundry found: a ship set aside by `stack.js` turned her bow the way
+she was pushed (`malusStack` is now left alone by `ship-token.js`); a line between two deck plans may bend (`seam` in `ship-decks.json`, the Steam
+Barge's wheel house); the drawing window needs `--disable-gpu`, or a game on the same card stops it; test-big-ship missed "Now pass {"
+when a gale asked for three Crew Tests in a row (mended, no gale since). Left: on some decks a person starts on a hatch or grating.
 
 ## Build 1 as built (2026-12-23, branch claude/project-thread-p45e80)
 

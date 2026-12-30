@@ -24,11 +24,26 @@ the fixes change what the live game does. It touches `bridge.py`, `bridge_fight.
 - #166 FIXED (dec0032): the sandbox DM's NPC card block said `Card: npcs\<slug>.md` and "NPC cards on file (npcs\)", the campaign's
   folder its rules forbid. `npc_cards.Recall/summary/names_line` take `rel`; the bridge passes `NPC_REL[mode]`. Same slip in nemesis
   `get`, `forget` and the to-do line. Campaign text unchanged. PC test: `npc-cards/test-cards.mjs`, `nemesis/test-nemesis.mjs`.
-- #167 NOT FIXED (needs-triage): a night begun before midnight whose FIRST scene summary is filed after midnight has every summary
-  read 24 h early (`world_cards.read_scenes` adds a day only when the clock goes back). Cost: the scribe's notes pass reads the whole
-  night each time, a fresh conversation's block is larger, a new session that night starts a new scene file. Needs a heading format
-  choice (suggested `## 1. 00:20 +1d`); `scribe.bullets_after` has the mirror fault.
-At dec0032 the branch is green in the cloud: 2,395 Python, 2,917 node tests.
+- #167 FIXED 12-30 (a788123): a night begun before midnight whose FIRST scene summary is filed after midnight had every summary
+  read 24 h early (`world_cards.read_scenes` added a day only when the clock went back). Now a heading past midnight carries its
+  day, `## 1. 00:20 +1d` (the format is Dustin's "recc" of 12-30); a heading without one reads as before. The scribe's notes
+  headings carry the same mark (`### 00:05 to 00:20 +1d`); its side only failed when the night's notes file was begun again after
+  midnight. Also touches `scribe.py`, `world_cards.py`, `dm-kit/scenes/README.md`. PC test: `world-cards/test-world-cards.mjs`.
+At a788123 the branch is green in the cloud: 2,400 Python, 2,917 node tests.
+
+**Dustin's "recc" 12-30 02:01 AM ET (coordinator's items 9 to 11, don't re-ask):** #167's heading format as above; #165's forgotten
+note STAYS UNFILED and the DM is told (as coded); go for this branch's PC tests and the first hunt's, at the END of the PC line (the
+coordinator keeps the order; the first hunt's thread was told).
+
+**LIVE 12-30, PC step run 8:28 to about 9:10 AM ET** (main a16b36f = the four fixes rebased; PC commit 7465f71; bridge restarted
+8:29:41 AM ET). PASSED: sync green, deploy clean, GM window reloaded, 2,507 panel unit tests on the PC's Python, `test-cards.mjs`,
+`test-private-whispers.mjs` (with the fresh-browser player), `test-nemesis.mjs` (BUILD "nemesis 2026-12-28 B2"). NOT shown live:
+no test leaves a `[/whisper]` or a block unclosed or files a summary past midnight, so #164, #165, #167 rest on their unit tests.
+Failed checks, none in the fixes' code, filed as **#192** (needs-triage): world cards test, the inn scene's reminder did not ride on
+the prompt after the map change (maybe spent on a Rule Zero "write it again" prompt: `SceneWatch.due()` gives it to the next prompt
+composed; not settled, the bridge logs no seams); notes test, the DM once wrote a new card with Write, not a `[card]` block; and two
+slips of the notes test itself, fixed in 99cbe0f, not yet run again (turn count included `rulezero` usage lines; `- none` counted
+as a note). The remote branch now equals main; nothing waits on it.
 
 **Read and found right (don't read again):** `notes.py` filing (append_under, entry, find_card, set_meta, card_lines); `npc_cards.py`
 parse, match, says, shown, Recall.block; `refresh.py`, `bridge_refresh.py`, `bridge_records.py`, `bridge_do.py`, `bridge_prompt.py`,

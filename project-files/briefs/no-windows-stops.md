@@ -3,7 +3,9 @@
 Thread "Review the whole project for changes" (Opus 5.6, 2026-12-25 ET). Item 23 of the project review; Dustin: "23"
 (10:48 PM ET). One small build in the cloud, then one PC step.
 
-**Status: LIVE, PASSED on the PC 2026-12-26 1:05 AM ET (main 5ecd61f0). Owed: one real sign-in to Windows (check 4).**
+**Status: LIVE, PASSED on the PC 2026-12-26 1:05 AM ET (main 5ecd61f0). Check 4 FAILED at the first real sign-in, 12-27
+(issue #149); its fix is LIVE and PASSED its PC test 2026-12-30 12:22 AM ET (below, "The sign-in fix"). Owed: one real
+sign-in to Windows.**
 
 ## Goal
 
@@ -78,3 +80,47 @@ On the PC, with no player in the game:
   started nothing twice. Off: `schtasks /change /tn "Malus start at sign-in" /disable`.
 - Check Malus: "Windows restart" green, no red row. The panel suite: all 2,266 OK with 10a155f3 in.
 - Not run: the start from nothing (check 4). It comes with the next restart of the PC: `panel\logs\sign-in.log` must end in PASS.
+
+## The sign-in fix (issue #149, thread "Fix Malus not opening at sign-in", 2026-12-28, cloud only)
+
+**Cause, shown in the cloud.** `start-foundry.mjs` asked "was I the file node was started with?" by comparing its own
+address with the command line. Node gives a script its real path and keeps the command line as typed. The task names the
+clone by `C:\Users\daldr\repos\...`, which was the clone itself when the task passed (12-26 1:05 AM) and has been a link
+to `J:\Malus\repos\...` since the clone moved (12-26 1:53 PM). Through the link the two no longer match, so the script
+did nothing and ended with code 0 and no line: just what the two sign-ins of 12-27 showed. By hand it was run from the J:
+folder, where they match. Run through a link in the cloud, the old file prints nothing and exits 0; the new one runs.
+
+**The weekly copy had the same fault.** `sync-hidden.vbs` starts `weekly-copy.mjs` by the C: path too, so no weekly zip
+has gone to OneDrive since the clone moved. The same fix covers it.
+
+**What changed.** `tools/run-as-main.mjs` (new) compares both by their real path; the nine tools that asked the old way
+use it (`start-foundry`, `weekly-copy`, `lint/lint`, six in `adventure/`), and a test refuses the old way in any tool.
+`sign-in-start.vbs` now writes the log's first line itself (the time and its own path), keeps the log of the start before
+as `sign-in-before.log`, and adds "node ended, code N" as the last line. The task itself is unchanged, so nothing is
+made again in Windows.
+
+**Not changed:** the two tasks still name the C: link. That works with this fix; naming J: would mean making both
+tasks again, a lasting Windows change that takes Dustin's typed words.
+
+**Cloud checks:** `tools/test/run-as-main.test.mjs`, `sign-in-start.test.mjs`; the node suite, 2,920 of 2,920.
+
+**PC test (owed, after the power is back and the world compare of pc-unclean-restarts.md):**
+
+Steps 2 and 3 by one script (added 12-30, Dustin's yes and "go" 12-29): `node dm-kit/build-test/sign-in/test-sign-in.mjs`.
+It closes Foundry, the bridge and the hidden login the safe way, so his Gamemaster window goes with them.
+
+1. Take the push in. No deploy is needed (tools only).
+2. With Foundry, the bridge and the hidden login closed and no player in: `schtasks /run /tn "Malus start at sign-in"`.
+   `panel\logs\sign-in.log` begins with the time and "sign-in start", and within 8 minutes ends in a PASS line and
+   "node ended, code 0". Malus is open with Claude in.
+3. The same `/run` again with everything open: PASS in seconds, nothing started twice, `sign-in-before.log` holds step 2's log.
+4. `wscript.exe` cannot be watched for an error box: if the log has a first line and no more after a minute, the `cmd`
+   line in the `.vbs` is at fault (its quotes), not node.
+5. The weekly copy: after the next sync run, `J:\Malus\MalusRepoSync\weekly-copy.log` has a new line.
+6. Still owed after that, by itself: one real sign-in to Windows ends the same way.
+
+**As run (2026-12-30, 12:17 to 12:25 AM ET, main 82021903):** `test-sign-in.mjs`, all PASS. With everything closed the task
+opened Malus and logged Claude in within 20 seconds (first line 12:22:12, PASS and "node ended, code 0" after it; new world
+backup `malus-2026-12-30_002215`). Run again with everything open: PASS, nothing started twice, the same Foundry and
+bridge, `sign-in-before.log` held the first log. The weekly copy's last line was still of 12-23; a new one is owed by a
+sync run. Not run: a real sign-in to Windows (step 6); issue #149 stays open for it.

@@ -254,7 +254,9 @@ export const SHOTS = {
 // shots: the first is what it is loaded with when nobody says
 const GUNS = [{ re: /ballista/, shots: ["bolt"], accurate: true }, { re: /(?<!flame )cannon/, shots: ["ball", "grape"], dangerous: true }, { re: /mortar/, shots: ["bomb", "incendiary"] }, { re: /swivel/, shots: ["bullets", "small"], dangerous: true }];
 const gunKind = (gun) => GUNS.find((k) => k.re.test(lc(gun))) ?? { shots: ["own"] };
-export const shotOf = (word) => Object.keys(SHOTS).find((k) => SHOTS[k].re.test(lc(word))) ?? null;
+// the word the DM gave it: the rarer word first, for "incendiary bomb" is no Bomb and "a round of grapeshot" no ball (#163)
+const SHOT_READ = ["incendiary", "grape", "small", "bullets", "bomb", "bolt", "ball", "own"];
+export const shotOf = (word) => SHOT_READ.find((k) => SHOTS[k].re.test(lc(word))) ?? null;
 export const firesShot = (gun, word) => gunKind(gun).shots.includes(shotOf(word));
 export const loadOf = (gun, word = null) => (word && firesShot(gun, word) ? shotOf(word) : gunKind(gun).shots[0]);
 // what the Gunner is called on: powder by its own Skill (Engineering serves it as well), a ballista by Crossbow. guns: those

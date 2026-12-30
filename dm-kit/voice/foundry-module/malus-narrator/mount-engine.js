@@ -14,7 +14,7 @@
 
 import { astounding } from "./tests-engine.js";
 
-export const BUILD = "mounts B2, a team in harness, boats #131 B3 2026-12-25 c, a Fumble is Astounding #159 2026-12-30";
+export const BUILD = "mounts B2, a team in harness, boats #131 B3 2026-12-30 e, a Fumble is Astounding #159";
 export const FLAG = "malusMount";      // on an owned animal's actor: {owner, state, place, carer, item, space, neglect, made}
 export const STATES = ["ridden", "led", "left", "hitched"];   // hitched: in harness to a vehicle (vehicle-own.js)
 const lc = (s) => String(s ?? "").trim().toLowerCase();

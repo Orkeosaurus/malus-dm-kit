@@ -10,7 +10,7 @@
 
 import { astounding } from "./tests-engine.js";
 
-export const BUILD = "boats #131 B3, at sea #132 B3 2026-12-30 c";
+export const BUILD = "boats #131 B3, at sea #132 B3 2026-12-30 d";
 export const FLAG = "malusBoat";
 
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);

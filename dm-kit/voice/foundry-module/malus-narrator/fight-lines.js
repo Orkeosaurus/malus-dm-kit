@@ -51,7 +51,7 @@ export function parseAttackLine(line) {
     if (odds) { a.outnumber = odds; continue; }
     if (RAM_WORD.test(p)) { a.ram = true; continue; }   // a vehicle driven at someone (#131)
     const veh = vehicleWord(p);      // "moving", "standing still", "called shot at the wheels": a vehicle attacked in melee (#129)
-    if (veh) { Object.assign(a, veh); addModifier(a, veh.called ?? 0); continue; }
+    if (veh) { const both = veh.part && a.part ? [a.part, veh.part].join(", ") : null; Object.assign(a, veh, both ? { part: both } : {}); addModifier(a, veh.called ?? 0); continue; }   // "called shot at the wheels, from behind": both words kept
     if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(p)) a.free = true;
     else if (EXTRA_WORD.test(p)) a.extra = true;
     else if (GROUP_WORD.test(p)) a.group = true;

@@ -7,7 +7,7 @@ import { take as takeWindow } from "./taken.js";            // one mark per test
 import { lc, strip, locationName, fallCount, fallProne, parseDamageLine, tokenNamed } from "./fight-lines.js";
 import { advantageAfterLoss, parseApplied, locOfTable, heldHit } from "./fight-rules.js";
 import { fightSettled, settledInfo } from "./fight-settle.js";
-import { critAtZero, vehicleCritical, vehicleAtZero } from "./fight-vehicle.js";
+import { critAtZero, vehicleCritical, vehicleAtZero, airAtZero } from "./fight-vehicle.js";
 import { advOf, gained, G, CHANNEL, sleep, isPCActor, rollerOf, nameOf, config, until, MACHINE, wounds, fightOn, tellDM, tbOf, afterCrits, playersScene, recs,
   roundAndNext, tokenFacts, isVehicle, isOut } from "./fight-table.js";
 import { TAG, deathLine, unloaded, failLine, heldRefusal, damageLine, refusedLine, outRefusal, outUnhurt } from "./fight-words.js";
@@ -242,6 +242,7 @@ async function harmBy(tok, d, scene) {
   const f = { who: tok.name, amount: d.amount, loc: d.loc && d.loc !== "roll" ? locationName(d.loc, actor) : "", ignore: d.ignore,
     lost: ap.lost ?? Math.max(0, before - wounds(actor)), before, after: wounds(actor), ward: ap.ward, crits: [], notes: [...d.notes.map((n) => `(${n})`)], fall };
   if (ap.crit && critAtZero(actor, before)) f.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? d.loc ?? "body", ap.crit.modifier));
+  else if (airAtZero(actor, before)) f.crits.push(await critical(actor, "body"));   // an airship at 0 Wounds: every hit is a Critical, its part by d100 (#148 Build 2)
   f.after = await afterCrits(actor, f.crits, f.after);
   if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(advantageAfterLoss(actor));   // losing Wounds loses all Advantage (Core p. 164)
   await atZero(actor, before, f.notes, scene);
@@ -271,6 +272,7 @@ export async function spellHarm(tok, amount, { test = null, item = null, loc = "
     Object.assign(out, { before, after: wounds(actor), lost: ap.lost ?? Math.max(0, before - wounds(actor)), ward: ap.ward });
     if (extraCrit && before > wounds(actor)) out.crits.push(await critical(actor, loc, Number(test?.result?.critModifier ?? 0)));
     if (ap.crit && critAtZero(actor, before)) out.crits.push(await critical(actor, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
+    else if (airAtZero(actor, before)) out.crits.push(await critical(actor, loc));   // an airship at 0 Wounds (#148 Build 2)
     out.after = await afterCrits(actor, out.crits, out.after);
     if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(advantageAfterLoss(actor));   // losing Wounds loses all Advantage (Core p. 164)
     await atZero(actor, before, out.notes, scene);

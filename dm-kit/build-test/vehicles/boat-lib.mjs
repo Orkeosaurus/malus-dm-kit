@@ -115,8 +115,8 @@ export function onTheWater({ T, KEY, DECK, PLACE, everyone, only = null }) {
   }, { id, skills });
 
   // a ready map (a river barge's, or the one named) as this boat's deck, shown to the table, the copies on it
-  async function openDeck(name, { map = "river-barge", place = PLACE, key = DECK } = {}) {
-    const said = await inPage(async (args) => String(await game.macros.getName("Scene Maker").execute({ args })), { space: "sandbox", action: "open", place, map, boat: name, card: false, mood: false }, 120000);
+  async function openDeck(name, { map = "river-barge", place = PLACE, key = DECK, at = undefined } = {}) {
+    const said = await inPage(async (args) => String(await game.macros.getName("Scene Maker").execute({ args })), { space: "sandbox", action: "open", place, map, boat: name, at, card: false, mood: false }, 120000);
     info(`   open: ${said.replace(/\n/g, " | ").slice(0, 700)}`);
     const got = await inPage(async ({ place, key }) => { const s = game.scenes.find((x) => x.name === place && !x.getFlag("world", "buildBin")); if (!s) return null; await s.setFlag("world", "vehiclesTest", key); await window.__vt.sleep(1500); return { active: s.active, water: s.flags.world.sceneMaker?.water?.length ?? 0 }; }, { place, key });
     if (!got) { fail(`the map ${map} opens`, said); return null; }

@@ -10,6 +10,9 @@ At the Crooked Mill: Miri and Gundrik searched the cellar; Hans Muller watched f
 They found the brass key under the millstone. (GM) Hans saw them take it.
 ```
 
+The heading is the bridge's: the summary's number, the real clock and the game date. A summary filed past midnight
+carries its day after the clock, `## 4. 00:20 +1d`, so its real time can be read back (#167).
+
 Where, who, what happened, what changed. What the players said their PCs did, never a PC's thought, feeling or plan
 (Rule Zero). A line the DM alone should know is marked "(GM)". GM only: never shown to a player.
 

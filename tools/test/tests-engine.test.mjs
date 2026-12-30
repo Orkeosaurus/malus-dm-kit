@@ -63,6 +63,27 @@ test("difficultyKey, charKey, isAttack, skillOn", () => {
   assert.equal(E.skillOn(["Cool"], "Charm"), null);
 });
 
+test("lineDifficulty: the difficulty a Test line names, never a reason that only opens with such a word (#162)", () => {
+  // the DM's difficulty, by itself or with its number, wherever it stands
+  assert.deepEqual(E.lineDifficulty(["Hard (-20)", "+10 good lantern light"]), { difficulty: "hard", at: 0 });
+  assert.deepEqual(E.lineDifficulty(["the strongroom lock", "Very Hard"]), { difficulty: "vhard", at: 1 });
+  assert.deepEqual(E.lineDifficulty(["Average (+20) in this light"]), { difficulty: "average", at: 0 });
+  // a reason beside it changes nothing: the roll keeps the difficulty the DM gave
+  for (const why of ["hard to see through the fog", "difficult ground", "easy pickings", "average light", "hard rain", "Hardy folk"]) {
+    assert.deepEqual(E.lineDifficulty(["Challenging", why]), { difficulty: "challenging", at: 0 }, why);
+    assert.deepEqual(E.lineDifficulty([why, "Easy (+40)"]), { difficulty: "easy", at: 1 }, why);
+  }
+  // no difficulty by itself: a part that opens with one is read as it, as before
+  assert.deepEqual(E.lineDifficulty(["hard because of the dark"]), { difficulty: "hard", at: 0 });
+  assert.deepEqual(E.lineDifficulty(["a slick roof", "very hard in this rain"]), { difficulty: "vhard", at: 1 });
+  // none at all: the book's default, and no part is taken
+  assert.deepEqual(E.lineDifficulty(["a crumbling bank and a quick current", "+10 a rope"]), { difficulty: "challenging", at: -1 });
+  assert.deepEqual(E.lineDifficulty(["Hardy folk", "easygoing"]), { difficulty: "challenging", at: -1 });
+  assert.deepEqual(E.lineDifficulty([]), { difficulty: "challenging", at: -1 });
+  // two by themselves: the last one written stands (as the panel always read them)
+  assert.deepEqual(E.lineDifficulty(["Hard", "Average (+20)"]), { difficulty: "average", at: 1 });
+});
+
 test("the owed list: add once, find, drop, and it is plain data (it survives a reload as JSON)", () => {
   let list = [];
   let r = E.addOwed(list, entry("o1", miri, fear()));
