@@ -33,8 +33,9 @@ one: where a sentence could be story it is shown.
 The narrator module's `late-spend`, `fight-luck`, `fight-settle`, `fight-attack`, `fight-handback` (new), `fight-table`,
 `fight`, `blows-engine`, `options`, `panel`, `hands`, `sick`, `sick-engine`, `fate`, `combat`, `turn-check`, `chat-kind`, `npc`,
 `magic-pc`, and the BUILD line of `hand`, `hands-engine` and `magic`; the bridge's `bridge`, `bridge_turns`, `bridge_reader`, `tracker` and `working_notes` (new); one guide line, one guide part, the players' guide.
-No sheet or scene is changed. Conflicts to settle once the branches before it are on main: `cfm96h` (fight files, `panel.js`),
-`rsefyx` (`combat.js`, the bridge, the guide), `6gauve` (`fight-settle.js`), `23att7` (`panel.js`).
+No sheet or scene is changed. Conflicts to settle once the branches before it are on main (tried with `git merge-tree` on
+2026-12-30): `cfm96h` (`fight`, `fight-attack`, `fight-settle`, `panel`, `sick`, `magic`, `magic-pc`) and `6gauve` (`fight-settle`).
+`rsefyx`, `23att7` and `5sbgjq` meet it in no file of its own.
 
 ## PC step (docs/agents/pc-step.md, steps 1 to 3 first)
 
