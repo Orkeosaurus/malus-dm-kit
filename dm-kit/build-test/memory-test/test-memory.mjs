@@ -11,6 +11,7 @@
 //                                                                          list, GET /reading, a chapter, Check Malus's row)
 //   add --quiz-only to skip session 5 (a run again after a fix: session 100 and the twenty questions)
 //   node dm-kit/build-test/memory-test/test-memory.mjs --restore           puts everything back after a power cut
+//   node dm-kit/build-test/memory-test/test-memory.mjs --judge t3=right ... a reader's verdicts on the newest run, and its bars again
 //
 // What it does, all in the sandbox (no campaign file and no campaign flag is read or written):
 // 0. Foundry in the Malus world, no player in, the bridge answering; no earlier run left unfinished.
@@ -59,6 +60,9 @@ const STAYS = ["handouts", "handover.md"];                          // what stay
 const WATCHED = [...RECORD, ...STAYS];                              // what is compared before and after
 const JOURNAL = "DM Helper (Sandbox)", LEDGER = "Party ledger (Sandbox)";
 const FLAGS = ["dmHelperAccounts", "dmHelperClocks"];
+// The players' journals a Gamemaster window keeps in step with the cards: they list the test's people and places
+// while it runs, and must list the sandbox's own again once the cards are back.
+const SYNCED = ["People you've met (Sandbox)", "What we know (Sandbox)"];
 const WHY = "the memory test has the sandbox's records aside (dm-kit/build-test/memory-test/test-memory.mjs)";
 const sha = (v) => crypto.createHash("sha256").update(JSON.stringify(v ?? null)).digest("hex");
 const readJSON = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return null; } };
@@ -85,7 +89,8 @@ const WORLD = (back) => `(() => {
   const dates = []; for (let a = 0; a <= ${back}; a++) dates.push(text(today - a));
   const j = game.journal.getName(${JSON.stringify(JOURNAL)}), l = game.journal.getName(${JSON.stringify(LEDGER)});
   return { today, dates, journal: !!j, flags: Object.fromEntries(${JSON.stringify(FLAGS)}.map((k) => [k, j?.flags?.world?.[k] ?? null])),
-    ledger: l ? l.pages.map((p) => ({ id: p.id, name: p.name, content: p.text?.content ?? "" })) : null };
+    ledger: l ? l.pages.map((p) => ({ id: p.id, name: p.name, content: p.text?.content ?? "" })) : null,
+    synced: Object.fromEntries(${JSON.stringify(SYNCED)}.map((n) => { const s = game.journal.getName(n); return [n, s ? s.pages.map((p) => p.name).sort() : null]; })) };
 })()`;
 // A flag is taken off before it is set: Foundry merges an object into the one already there.
 const setFlags = (f, flags) => f.ev(`(async () => {
@@ -143,6 +148,12 @@ async function restore(st, f) {
         else pass(`7. the ${JOURNAL} journal's accounts and clocks are as they were`);
         const n = await setLedger(f, st.ledger);
         if (n) info(`7. the party ledger's page was put back (${n} page(s) had the test's accounts on them)`);
+        if (st.synced) {                                  // they follow the cards by themselves, within a minute, while a Gamemaster window is in
+          let now = null, same = false;
+          for (let i = 0; i < 14 && !same; i++) { now = (await f.ev(WORLD(0))).synced; same = sha(now) === sha(st.synced); if (!same) await sleep(5000); }
+          if (same) pass(`7. the players' journals that follow the cards list what they listed before (${SYNCED.join(", ")})`);
+          else fail(`7. the players' journals that follow the cards list what they listed before (they follow once a Gamemaster window is in: look again then)`, { before: st.synced, now });
+        }
       } catch (e) { bad("7. the sandbox journal is back", said(e)); }
     }
   }
@@ -158,6 +169,36 @@ async function restore(st, f) {
   fs.mkdirSync(dir, { recursive: true });
   fs.renameSync(STATE, path.join(dir, `state-done-${Date.now()}.json`));
   return true;
+}
+
+// ---------- --judge: what a reader made of the answers the words could not judge ----------
+// node dm-kit/build-test/memory-test/test-memory.mjs --judge b7=right t3=right t6=right [--stamp <YYYYMMDD-HHMMSS>]
+// Needs no Foundry. It writes each reading beside the script's own verdict in that run's result.json (logs, not the
+// repo) and says the bars again. A verdict is right, missed or invented.
+if (process.argv.includes("--judge")) {
+  const runs = fs.existsSync(LOGS) ? fs.readdirSync(LOGS).filter((n) => /^memory-test-\d{8}-\d{6}$/.test(n)).sort() : [];
+  const stamp = arg("--stamp") ?? runs.at(-1)?.replace("memory-test-", "");
+  const file = path.join(LOGS, `memory-test-${stamp}`, "result.json"), res = readJSON(file);
+  if (!res?.results) { fail(`a run's result.json is there to judge (${path.relative(KIT, file)})`); done(); }
+  const read = process.argv.slice(process.argv.indexOf("--judge") + 1).map((a) => /^([bt]\d+)=(right|missed|invented)$/.exec(a)).filter(Boolean);
+  for (const [, id, v] of read) {
+    const r = res.results.find((x) => x.id === id);
+    if (!r) { fail(`${id} is a question of that run`); continue; }
+    if (r.verdict !== v) { r.byWords = r.byWords ?? r.verdict; r.verdict = v; r.read = true; }
+    info(`${id}: ${v} by a reader's eye${r.byWords && r.byWords !== v ? ` (the words alone said "${r.byWords}")` : ""}`);
+  }
+  const sc = score(res.results), kept = res.layout === "kept", ids = (v) => res.results.filter((r) => r.verdict === v).map((r) => r.id);
+  writeJSON(file, { ...res, score: sc, judged: res.results.filter((r) => r.read).map((r) => `${r.id}=${r.verdict}`) });
+  info(`the run of ${stamp} (${res.layout}): ${sc.right} of ${sc.asked} right; of the ${sc.answerable} with an answer ${sc.found} found and ${sc.missed} "not in my notes"; invented ${sc.invented}; unjudged ${sc.look}`);
+  check(sc.nothingInvented, "nothing invented", ids("invented"));
+  check(sc.look === 0 && sc.none === 0, "every answer is judged", [...ids("look"), ...ids("none")]);
+  if (kept) {
+    check(sc.found >= 12, `at least 12 of the ${sc.answerable} answerable questions found (${sc.found})`, res.results.filter((r) => r.fact && r.verdict !== "right").map((r) => r.id));
+    const c5 = res.readings?.[5]?.count, c100 = res.readings?.[100]?.count;
+    if (c100?.total) check(c100.total <= c100.limit, `the records read at session 100 are within the limit (${num(c100.total)} of ${num(c100.limit)} characters)`);
+    if (c5?.total && c100?.total) check(c100.total <= 1.5 * c5.total, `the reading at session 100 is no more than half again session 5's (${num(c100.total)} against ${num(c5.total)} characters)`);
+  }
+  done();
 }
 
 if (RESTORE) {
@@ -256,7 +297,7 @@ try {
   const before = listing(SANDBOX, WATCHED);
   W = await go(f.ev(WORLD(BACK), 60000));
   copyAside(SANDBOX, path.join(DIR, "kept-copies"), STAYS);
-  st = { ...st, phase: "kept", before: [...before], flags: W.flags, ledger: W.ledger, was: RECORD.filter((n) => fs.existsSync(path.join(SANDBOX, n))) };
+  st = { ...st, phase: "kept", before: [...before], flags: W.flags, ledger: W.ledger, synced: W.synced ?? null, was: RECORD.filter((n) => fs.existsSync(path.join(SANDBOX, n))) };
   writeJSON(STATE, st);                                   // before anything moves
   const aside = stepAside(SANDBOX, path.join(DIR, "kept"), RECORD);
   pass(`2. the sandbox's record stepped aside to ${path.relative(KIT, path.join(DIR, "kept"))}: ${aside.join(", ") || "it had none"}`);
@@ -299,7 +340,7 @@ try {
     // b. a second run moves nothing
     try {
       const again = JSON.parse(py("import sessions; print(json.dumps(sessions.run(sys.argv[2], sandbox=True)))", KIT));
-      check(!again.moved?.length && !again.joined && !again.left?.length, `${label}: a second filing run moves nothing`, again);
+      check(!again.moved?.length && !again.joined?.length && !again.left?.length, `${label}: a second filing run moves nothing`, again);
     } catch (e) { fail(`${label}: a second filing run moves nothing`, said(e).slice(0, 300)); }
     // c. the first prompt carried the active list, and the bridge counts the reading
     const lines = logSince(logMark).split(/\r?\n/);

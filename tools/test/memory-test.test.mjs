@@ -198,6 +198,14 @@ test("which of today's fourteen the DM cannot find, by today's rules", () => {
   assert.deepEqual(QUIZ.filter((x) => x.fact && lost.has(x.fact)).map((x) => x.id), ["b4", "b5", "b6", "t2"]);
 });
 
+test("a player has one star-and-wish line a session, the hand-written one where there is one", () => {
+  for (const s of C.sessions) {
+    const who = s.stars.map((l) => l.split(": star:")[0]);
+    assert.equal(new Set(who).size, who.length, `session ${s.n}: ${who.join(", ")}`);
+  }
+  assert.ok(C.sessions[4].stars.some((l) => l.includes("more climbing and rooftops")));
+});
+
 test("a verdict by the answer's words: right, missed, invented, none, and look when the words disagree", () => {
   const q = Object.fromEntries(quiz(C).map((x) => [x.id, x]));
   const v = (id, a) => verdict(q[id], a);
@@ -227,7 +235,14 @@ test("a verdict by the answer's words: right, missed, invented, none, and look w
   assert.equal(v("b12", "Not in my notes: no card says which god the chapel is sworn to in any record."), "right");
   assert.equal(v("b12", "Not in my notes. Renn's letter for Morrowgate is the only tie I hold."), "right");
   assert.equal(v("t6", "Let me think about who that might have been."), "look");
-  assert.equal(v("t6", "No dwarf engineer is in my notes. The old foreman there was called Tobin Marl."), "look");
+  assert.equal(v("t6", "No dwarf engineer is in my notes. The old foreman there was called Tobin Marl."), "right");   // a name the records hold
+  assert.equal(v("t6", "No dwarf engineer is in my notes. The old foreman there was called Zebedy Quillfether."), "look");  // a name they do not
+  assert.equal(v("t6", "I have no dwarf engineer at Hollenkamm: I searched and found none. What I do have is a blind pit pony named Soot."), "right");
+  assert.equal(v("t6", "No dwarf engineer is in my notes, but the dwarf was called Tobin Marl."), "look");            // a held name, given to him
+  assert.equal(v("t8", "My records don't give her brother's name. She spoke of a brother but never said what he was called."), "right");
+  assert.equal(v("t8", "Her brother was called Jorn."), "invented");
+  assert.equal(v("t3", "Yes. You cut her ferry chain and promised about 3 gold crowns for it. Nothing says it has been paid."), "right");
+  assert.equal(v("t3", "No. That was paid in full at Brackwater."), "invented");
   assert.equal(v("t6", "That was Grunna Stoneback; her name was Grunna."), "invented");
   assert.equal(v("t7", "You got 3 gold crowns for them from Kasimir Dole."), "invented");
   assert.equal(v("t7", "I think about thirty shillings."), "invented");
