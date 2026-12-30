@@ -95,6 +95,10 @@ export const SPINE_WORLD = [
 
 // id, session, kind, homes, the line as the DM wrote it, [key: words that must stand in each home; default the line]
 const F = (id, s, kind, homes, line, more = {}) => ({ id, s, kind, homes, line, ...more });
+// An open thread that starts with this is a secret no PC knows: the log tags it so, never "(seen)" (first PC run,
+// 2026-12-30: the DM told a player of the silver seam because the made-up log said the party had seen it).
+export const GM_ONLY = "GM only: ";
+
 export const SPINE = [
   F("greta", 1, "person", [["N", "greta-fallow", "At the table"], "S"], "Greta Fallow keeps the Heron Stair and limps from an old cart accident."),
   F("heron-stair", 1, "place", [["C", "heron-stair", "What it is"], "S"], "The Heron Stair is a three-storey inn built into the old sea wall, with a heron carved over its door."),
@@ -383,7 +387,10 @@ export function campaign({ seed = 17, pcs = ["Gundrik", "Miri", "Lambert"], play
       else if (h === "S") scene.lines.push(f.line);
       else if (h === "G") scene.lines.push(`(GM) ${f.line}`);
       else if (h === "R") s.recap.sentences.push(f.line);
-      else if (h === "T") s.stars.push(f.line);
+      else if (h === "T") {                               // the player's own line that night, in place of the made-up one
+        const who = f.line.split(": star:")[0], i = s.stars.findIndex((l) => l.split(": star:")[0] === who);
+        if (i >= 0) s.stars[i] = f.line; else s.stars.push(f.line);
+      }
       else if (h === "X") s.xp.push(f.line);
       else if (h === "P") plans.get(s.chapter).push(f.line);
       else if (h === "A") account(f.account, f.s, f.id);
@@ -412,7 +419,7 @@ export function campaign({ seed = 17, pcs = ["Gundrik", "Miri", "Lambert"], play
   });
   // what stays open across chapters, by the spine
   chapters[0].open.push("Dorn Vetch fled and was never taken.");
-  chapters[1].open.push("Oswin Thale, the Grey Reeve, fled toward Kaldenrow with the Osterhag council seal.", "Tobin Marl's silver seam at Hollenkamm is still unreported.");
+  chapters[1].open.push("Oswin Thale, the Grey Reeve, fled toward Kaldenrow with the Osterhag council seal.", `${GM_ONLY}Tobin Marl's silver seam at Hollenkamm is still unreported.`);   // a secret of his card: no PC saw it
 
   return { seed, pcs, players, party, sessions, npcs, world, accounts, clocks, chapters, facts, lastDay, names };
 }

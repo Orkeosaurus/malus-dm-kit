@@ -188,11 +188,13 @@ class RefreshPart:
             whispers = list(st.get("whispers") or [])
         texts = [note_text or ""] + [str(e.get("text") or "") for g in groups for e in g]
         # the world cards start over too (#114): the place's card, and the cards the note and the kept exchanges name
-        world = self._world_block([], B.cfg(), extra=texts)
-        npc = self._npc_block(texts, B.cfg(), brought=world["npcs"])   # a first prompt: the card memory starts over,
-        self.pages.reset()                         # the names are listed; the look-ups too: a fresh conversation has
+        listed = B.cfg().get("active_list", True)   # the active list where the lists of names stood (active.py)
+        world = self._world_block([], B.cfg(), extra=texts, names=not listed)
+        npc = self._npc_block(texts, B.cfg(), brought=world["npcs"], names=not listed)   # a first prompt: the card memory
+        self.pages.reset()                         # starts over; the look-ups too: a fresh conversation has
         adv = self._adventure_block(texts, B.cfg())  # been brought none; the started adventures, with the map's notes
-        npc = "\n\n".join(x for x in (npc, adv, world["block"]) if x)
+        active = self._active_block(world["place"], B.cfg()) if listed else ""
+        npc = "\n\n".join(x for x in (npc, adv, world["block"], active) if x)
         tonight, since = self._tonight()           # tonight's scene summaries, word for word (#114)
         off = DL.OFF_LINE if B.do_cfg(self.mode)["lines"] == "off" else ""
         self.do_told_off = bool(off)                # a fresh conversation knows only what its start-up prompt says

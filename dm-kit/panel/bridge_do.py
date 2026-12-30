@@ -431,7 +431,7 @@ class DoPart:
         if failed:
             parts.append(DL.fail_block([DL.fail_line(i) for i in failed], fix=True))
         if owed:
-            parts.append(AW.OWED.format(said=owed[0]["said"]))
+            parts += ([AW.SANDBOX_ASK] if self.mode == "tutorial" else []) + [AW.OWED.format(said=owed[0]["said"])]
         if B._told_off(fails):
             self.do_told_off = True
         B.log(f"fix turn ({self.mode}): {len(fails)} failed line(s)")     # (the blocks waiting in prefix wait for a

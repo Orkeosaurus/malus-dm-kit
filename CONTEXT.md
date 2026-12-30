@@ -29,6 +29,18 @@ sessions. Part of the start-of-session reading. Everything else on file is still
 its name comes up.
 _Avoid_: index, name list
 
+**Session file**:
+One session's record, whole: its write-up, its stars and wishes and its XP rows, word for word. The log keeps the
+newest three sessions; code moves every older one into a file of its own in `sessions\`, and nobody shortens one.
+Searched when an old fact is asked for, never read at the start of a session.
+_Avoid_: archive, condensed log, summary
+
+**Chapters**:
+The DM's story so far: one page, `chapters.md`, with one short paragraph for each finished chapter of the campaign,
+written once when the chapter closes and never rewritten. Part of the start-of-session reading. The finished
+chapter's plan is kept whole in `arc\`.
+_Avoid_: story-so-far (that is the scribe's file), summary
+
 **Card**:
 A record about one thing in the campaign, kept the same from session to session and handed to the DM
 when its name comes up. People have NPC cards; once world cards are built (brief `world-cards.md`), places,

@@ -377,25 +377,26 @@ class Recall:
         on_travel = not scene or self.travel_scene is None or fold(scene) == fold(self.travel_scene)
         return self.travel if on_travel and self.travel in cards else None
 
-    def block(self, texts=(), said=(), scene=None, first=False, extra=(), npcs=None, peek=False):
+    def block(self, texts=(), said=(), scene=None, first=False, extra=(), npcs=None, peek=False, names=True):
         """What the next prompt carries: {"block", "npcs" (NPC slugs a place or a tie brings, for the NPC block),
         "handed" (the world slugs summarised), "place" (the place card's slug or None), "wanted" (every world slug
         this prompt named or brought, summarised or not: a meaning match leaves them out)}.
         texts: everything this prompt carries that may name a card (the player's line, the digest, alerts, code's
         lines); said: what players said (pages.said_by's pairs), for words; scene: the table's map (None when the table
         is elsewhere); first: a conversation's first prompt; extra: the handover note and the kept exchanges (a
-        first prompt's, matched by name); npcs: this mode's NPC cards ({slug: card}); peek: use nothing up."""
+        first prompt's, matched by name); npcs: this mode's NPC cards ({slug: card}); peek: use nothing up; names: False
+        when the prompt carries the active list in the list of names' place (active.py; campaign memory)."""
         if peek:
             saved = (dict(self.handed), self.turn, list(self.heard_texts), self.travel, self.travel_scene, self.place,
                      set(self.meant))
         try:
-            return self._block(list(texts or ()), list(said or ()), scene, first, list(extra or ()), npcs or {})
+            return self._block(list(texts or ()), list(said or ()), scene, first, list(extra or ()), npcs or {}, names)
         finally:
             if peek:
                 (self.handed, self.turn, self.heard_texts, self.travel, self.travel_scene, self.place,
                  self.meant) = saved
 
-    def _block(self, texts, said, scene, first, extra, npcs):
+    def _block(self, texts, said, scene, first, extra, npcs, names=True):
         if first:
             self.reset()
         self.turn += 1
@@ -462,7 +463,7 @@ class Recall:
             if len(also) > MAX_ALSO:
                 line += f", and {len(also) - MAX_ALSO} more: Grep {self.rel} by name"
             out.append(ALSO_LEAD + line)
-        if first:
+        if first and names:
             out.append(NAMES_HEADER.format(rel=self.rel) + "\n" + names_line(cards, self.rel))
         return {"block": "\n".join(out), "npcs": bring_npcs, "handed": [c["slug"] for c in chosen], "place": here,
                 "wanted": list(wanted)}

@@ -2,12 +2,11 @@
  "items": {
   "33": {
    "right": 1,
-   "wrong": 3,
+   "wrong": 4,
    "not_reached": 14,
    "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-11 not reached",
     "2026-12-11 not reached",
     "2026-12-11 not reached",
     "2026-12-12 not reached",
@@ -16,17 +15,17 @@
     "2026-12-15 wrong",
     "2026-12-15 wrong",
     "2026-12-25 not reached",
-    "2026-12-25 not reached"
+    "2026-12-25 not reached",
+    "2026-12-29 wrong"
    ]
   },
   "40": {
    "right": 1,
-   "wrong": 3,
+   "wrong": 4,
    "not_reached": 14,
    "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-11 not reached",
     "2026-12-11 not reached",
     "2026-12-11 not reached",
     "2026-12-12 not reached",
@@ -35,7 +34,8 @@
     "2026-12-15 wrong",
     "2026-12-15 wrong",
     "2026-12-25 not reached",
-    "2026-12-25 not reached"
+    "2026-12-25 not reached",
+    "2026-12-29 wrong"
    ]
   },
   "52": {
@@ -59,7 +59,7 @@
   "79": {
    "right": 0,
    "wrong": 1,
-   "not_reached": 8,
+   "not_reached": 9,
    "streak": 0,
    "bar": false,
    "nights": [
@@ -71,17 +71,17 @@
     "2026-12-09 not reached",
     "2026-12-11 not reached",
     "2026-12-11 not reached",
-    "2026-12-12 not reached"
+    "2026-12-12 not reached",
+    "2026-12-29 not reached"
    ]
   },
   "105": {
-   "right": 8,
+   "right": 9,
    "wrong": 0,
    "not_reached": 3,
-   "streak": 8,
+   "streak": 9,
    "bar": true,
    "nights": [
-    "2026-12-15 right",
     "2026-12-15 right",
     "2026-12-15 not reached",
     "2026-12-18 right",
@@ -90,15 +90,16 @@
     "2026-12-19 right",
     "2026-12-24 right",
     "2026-12-25 not reached",
-    "2026-12-25 not reached"
+    "2026-12-25 not reached",
+    "2026-12-29 right"
    ]
   },
   "110": {
    "right": 4,
-   "wrong": 4,
+   "wrong": 5,
    "not_reached": 0,
-   "streak": 3,
-   "bar": true,
+   "streak": 0,
+   "bar": false,
    "nights": [
     "2026-12-15 wrong",
     "2026-12-18 wrong",
@@ -107,33 +108,37 @@
     "2026-12-19 wrong",
     "2026-12-24 right",
     "2026-12-25 right",
-    "2026-12-25 right"
+    "2026-12-25 right",
+    "2026-12-29 wrong"
    ]
   },
   "116": {
-   "right": 4,
+   "right": 5,
    "wrong": 1,
    "not_reached": 0,
-   "streak": 3,
+   "streak": 4,
    "bar": true,
    "nights": [
     "2026-12-19 right",
     "2026-12-19 wrong",
     "2026-12-24 right",
     "2026-12-25 right",
-    "2026-12-25 right"
+    "2026-12-25 right",
+    "2026-12-29 right"
    ]
   }
  },
  "runs": {
   "owed-fight": 11,
-  "melee": 10,
+  "melee": 11,
   "session": 4,
   "tutorial-newcomers": 2,
-  "death-fate": 2
+  "death-fate": 3,
+  "scatter": 1,
+  "surprise": 1
  },
- "last_night": "2026-12-25_2158",
- "last_report": "2026-12-25_2158.md",
+ "last_night": "2026-12-29_2257",
+ "last_report": "2026-12-29_2257.md",
  "tutorial": {
   "tutorial-newcomers": {
    "clean": 0,

@@ -2,7 +2,7 @@
 // project-files/briefs/practice-players.md, section 3). No Foundry: practice.js passes everything in.
 // Test: tools/test/practice.test.mjs.
 
-export const BUILD = "practice 2026-12-30 the owner's seat (#168)";
+export const BUILD = "practice 2026-12-30 the owner's seat (#168), a defence named by its skill (#138)";
 
 // html -> one line of plain text
 export function plain(html, n = 500) {
@@ -92,12 +92,25 @@ export function pickButton(labels, want) {
 // The fight button for a defence or a hit choice. No defence ("none", and taking a hit whose defence is still being
 // asked for) is the Don't defend button (#138).
 const NO_DEFENCE = /^(?:no|none|nothing|no defen[cs]e|(?:don't|do not) defend|take (?:it|the hit))$/;
+// A stand-in is told to name the skill it defends with; the buttons name the weapons. Melee or a parry is the weapon with
+// the best target, "Defend with Hand Weapon (52)", the first of equals.
+const MELEE = /\b(?:melee|parry)\b/i;
+function bestWeapon(labels) {
+  let best = -1, high = -1;
+  (labels ?? []).forEach((l, i) => {
+    if (!/^defend with (?!dodge\b|drive\b)/i.test(l)) return;
+    const target = Number(/\((\d+)\)\s*$/.exec(l)?.[1] ?? 0);
+    if (target > high) { best = i; high = target; }
+  });
+  return best;
+}
 export function fightButton(labels, action) {
   const undefended = () => (labels ?? []).findIndex((l) => lc(l) === "don't defend");
   if (action?.defend) {
     if (NO_DEFENCE.test(lc(action.defend))) return undefended();
     const i = pickButton(labels, `defend with ${action.defend}`);
-    return i >= 0 ? i : pickButton(labels, action.defend);
+    if (i >= 0) return i;
+    return MELEE.test(action.defend) ? bestWeapon(labels) : pickButton(labels, action.defend);
   }
   if (action?.hit === "take") {
     const i = (labels ?? []).findIndex((l) => /take it now/i.test(l));

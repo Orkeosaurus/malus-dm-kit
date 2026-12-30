@@ -133,11 +133,14 @@ troll cause Terror 2".
 
 Say "Restore" and your character's name to put the copy back.
 
-## Stop 4. A boat on the river (about 10 minutes)
+## Stop 4. A boat on the river, a ship at sea (about 20 minutes)
 
 - [ ] **Boats drawn from above** (#131). Say "Sell me a row boat; we row across". Look for: the boat
       wears a picture from above, the right size for its squares, with its bow pointing the way the
       boat heads when it turns.
+- [ ] **Your ships and their decks** (ships after Man O' War, 12-30). Say "Put a Wolfship and an Orc Hulk off the beach", then
+      "Open the Bretonnian galleon's deck, we stand aboard" and "We go below". Look for: each ship whole and as long as she should be,
+      her bow the way she sails; the walls and doors lie on the painted ones, above and below deck; the deck feels big enough to fight on.
 
 ## Stop 5. Magic and the dark (about 40 minutes, last because it ends your character)
 
@@ -189,6 +192,28 @@ night" is ticked.
 - **The branching timeline** (#45): the first time the party changes a world event in real play.
 - **The tastes quiz** (#77): at the campaign's session zero.
 - **Malus opening by itself at a Windows sign-in** (#149): after its fix has had its PC test.
+- **The world copies made during play** (game night safety): the morning after a night at the table, say
+  "show me last night's world copies". There should be one for about every half hour the world
+  changed, each marked as opened. At the next Start Malus, Check Malus's "World backup" row should name
+  the newest one.
+- **The DM's memory** (map #3): after the campaign's fourth session, open `Malus DM\campaign-log.md`. It should
+  hold the newest three sessions, and `Malus DM\sessions\` the first one, whole. Until the DM has filed the first
+  part of its plan, Check Malus's row "Start-of-session reading" is yellow (the plan is over its share): that is
+  known and stops nothing.
+
+- **Background sounds** (#174, Build 1): after its PC test, at any sandbox night. Walk the wood map by day, then set
+  the hour to night and make it rain: the sounds should change by themselves, under the narrator's voice. Foundry's
+  Environment slider is their volume. Then run the "Sounds" macro and play each one: say which are wrong, too loud,
+  too quiet, or loop badly. The far horn has no sound yet, and the "battle" sound is drum music.
+  In the inn, sit a few minutes: talk, laughter, a burp or a hiccup should come now and then, under the music. Say
+  if the talk is words you can follow, or if any of it is too much.
+
+- **Journeys by air** (#148, Build 1): at any sandbox night, ask the DM for a flight in an airship with you at the
+  controls. You should be asked fins or steam and how high, roll your own take-off, see the wind's dice and the coal
+  burned after each watch, and in a gale be offered land, ride it out or run, never have it chosen for you.
+- **Fights in the air** (#148, Build 2): on the same flight, have something shoot at the airship, with a flaming arrow if
+  you can, and see that the line names the part struck, that a fire burns each Round, and that fighting it with a
+  canister or cloth works. A Bomb on the deck should give you a Dodge in your own window.
 
 ## Not yours
 

@@ -240,14 +240,15 @@ class TestBridgeGate(BridgeBase):
         self.dm.turn_text = ["Good night, all.", "**XP:** tonight's XP is with Dustin for his OK: +50 each for holding the bridge."]
         self.dm.do_fails = self.dm._xp_unwritten("player")
         p = self.dm._fix_prompt()
-        self.assertIn('told the table: "XP: tonight\'s XP is with Dustin for his OK: +50 each for holding the bridge."', p)
-        self.assertIn('"> (quiet)" is no answer to this', p)
+        self.assertIn(AW.SANDBOX_ASK, p)                                    # (its own rule says that XP goes on at once)
+        self.assertIn('read this in your reply: "XP: tonight\'s XP is with Dustin for his OK: +50 each for holding the bridge."', p)
+        self.assertIn('Neither "> (quiet)" nor a denial answers this', p)
         self.assertNotIn(DL.FIX_TAIL, p)                                    # in the PC test the DM took its way out
         self.assertIsNone(self.dm._fix_prompt())
         failed = {"n": 1, "text": "> Do: sheet Miri, fate +x", "result": "failed: +x is no number", "why": None}
         self.dm.do_fails = [failed] + self.dm._xp_unwritten("player")
         p = self.dm._fix_prompt()                                           # another failed line keeps its own words, first
-        self.assertLess(p.index(DL.FIX_TAIL), p.index("is no answer to this"))
+        self.assertLess(p.index(DL.FIX_TAIL), p.index("nor a denial answers this"))
         self.assertNotIn("> Do: xp\": you told", p)
 
     def test_where_xp_goes_on_at_once_nothing_is_asked_for(self):

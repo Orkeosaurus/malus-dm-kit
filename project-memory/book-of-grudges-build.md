@@ -31,7 +31,7 @@ the module's code, 7.2.0), extras at `world.malusGrudges`. Extra Fortune is take
 
 **My calls, told to him:** legacy XP rounded down to 5; creation XP left out; the roll's card does not say whose name it is.
 
-**Owed:** his look at the book on his own dwarf at a sandbox night. Found on the way, not this build's: Encumbrance reads NaN on
-the real sheets of Gundrik, Lambert, Miri and Otto (trappings with no Encumbrance number); offered to him, not started.
+**Owed:** his look at the book on his own dwarf at a sandbox night. Found on the way: Encumbrance read NaN on four sheets, fixed
+12-30 ([[encumbrance-nan-fix]]).
 
 Related: [[book-of-grudges-design]], [[pc-step]], [[build-queue]]
