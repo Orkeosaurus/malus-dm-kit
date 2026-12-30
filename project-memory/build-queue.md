@@ -25,7 +25,6 @@ plays a game on the PC; it resumes only on his word.
 3. Airship journeys B1, branch 0fi58j: `cmsg_01KARzM13gEMfH6PzGapfBBVVjCBpmKxAPiJNZdouxEfRR` ([[airship-journeys-build]])
 4. Airship fights B2, branch 6gauve: `cmsg_01KARzM13gEMfH6PzGapfBBV44CFqAw9ZpnAcsJYFkA3ZH` ([[airship-journeys-build]])
 5. One window as a player #168, branch rsefyx: `cmsg_01KARzM13gEMfH6PzGapfBBVBNwAP2Xdy8jekSD3C1jCVu` ([[one-window-player-build]])
-6. Trailer filming: `cmsg_01KARzM13gEMfH6PzGapfBBVG5KbTzSib3437yQ4o6ahfe` ([[trailer]])
 7. Practice night's fight slips #169 to #173, branch tvjfct: `cmsg_01KARzM13gEMfH6PzGapfBBVPTdDfpaQpbh1HTkR3Tr234` ([[fight-slips-build]])
 8. Packed bags (Book of Grudges thread), branch 5sbgjq: `cmsg_01KARzM13gEMfH6PzGapfBBVR2UCroQRXNtMaQqbRT3Kn9`; HIS YES IS IN ("yes", 12-30 2:03 AM ET, don't re-ask), about 5 minutes, no tutorial running ([[encumbrance-nan-fix]])
 9. Small fixes, branch y6b8rt: `cmsg_01KARzM13gEMfH6PzGapfBBV2nchKcFGb69U8PwxieMJRQ` ([[small-fixes-outage-build]])
