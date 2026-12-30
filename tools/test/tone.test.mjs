@@ -66,14 +66,14 @@ function fakes(answer, tone = null) {
 test("toneDialog: Set reads the box and posts it with the login's name; Clear clears; Cancel sends nothing", async () => {
   const set = fakes((opts) => opts.buttons.find((b) => b.action === "set").callback({}, { form: { elements: { tone: { value: "Grim" } } } }));
   assert.deepEqual(await T.toneDialog(set.deps), { text: "Grim", since: 1, by: "Dustin" });
-  assert.deepEqual(set.calls, [["/tone?mode=tutorial", undefined], ["/tone", { text: "Grim", user: "Dustin", user_id: "u1", gm: true }]]);
+  assert.deepEqual(set.calls, [["/tone?mode=tutorial", undefined], ["/tone", { text: "Grim", user: "Dustin", user_id: "u1" }]]);
   assert.deepEqual(set.shown().buttons.map((b) => b.action), ["set", "cancel"], "no Clear while none is set");
   assert.match(set.shown().window.title, /sandbox/);
   assert.equal(set.notes[0][0], "info");
 
   const clear = fakes("clear", TONE);
   assert.equal(await T.toneDialog(clear.deps), null);
-  assert.deepEqual(clear.calls.at(-1), ["/tone", { clear: true, user: "Dustin", user_id: "u1", gm: true }]);
+  assert.deepEqual(clear.calls.at(-1), ["/tone", { clear: true, user: "Dustin", user_id: "u1" }]);
   assert.deepEqual(clear.shown().buttons.map((b) => b.action), ["set", "clear", "cancel"]);
 
   const cancel = fakes("cancel", TONE);

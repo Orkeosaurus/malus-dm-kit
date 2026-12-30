@@ -30,7 +30,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { FIGHT, turnCame, bannerNote } from "./banner.mjs";
 import { goesOn } from "./pace.mjs";
-import { notNow, foreign, soundWindows } from "./who.mjs";
+import { notNow, notYet, foreign, soundWindows } from "./who.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));    // dm-kit\practice, whatever the working folder
 const PANEL = path.join(HERE, "..", "panel");
@@ -154,7 +154,7 @@ function stateFn() {
   const copies = game.actors.filter(isCopy).sort((x, y) => (order(x) - order(y)) || x.name.localeCompare(y.name));
   const hub = game.scenes.find((s) => flag(s, "tutorial") && flag(s, "sandboxFixed") === "hub");
   return {
-    ready: !!game.ready, self: game.user.name, build: globalThis.MalusPractice?.build ?? null,
+    ready: !!game.ready, self: game.user.name, build: globalThis.MalusPractice?.build ?? null, knowsSeat: !!globalThis.MalusPractice?.ownSeat,
     present: game.users.filter((u) => u.active && !u.isGM && !flag(u, "practice") && !seat(u)).map((u) => u.name),
     seats: game.users.filter((u) => u.active && seat(u)).map((u) => u.name),
     gms: game.users.filter((u) => u.active && u.isGM && u.name !== "Claude").map((u) => u.name),
@@ -282,6 +282,7 @@ async function main() {
   }
   if (!s?.ready) return refuse("the hidden Claude login is not in the world yet");
   if (s.build !== BUILD) {
+    if (notYet(s)) return refuse(notYet(s));
     log(`the hidden Claude login runs ${s.build ?? "no practice.js"}: reloading it`);
     try { await claude("setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch {}
     claudePage = null;

@@ -39,6 +39,8 @@ const sit = (id) => { game.user = U(id); };
 sit("owner");
 const P = await load("party.js"), O = await load("owner.js");
 const settled = async () => { for (let i = 0; i < 20; i++) await null; };
+const every = globalThis.setInterval;
+globalThis.setInterval = (...a) => every(...a).unref();   // a page's own look every few seconds holds no test open
 // what one window sent, heard by the window the test sits at now
 async function hear({ from, msg }) { for (const fn of sockets) fn(structuredClone(msg), from); await settled(); }
 beforeEach(() => { sent.length = 0; U("gm").active = false; U("cl").active = true; P.ownersAre([]); sit("owner"); });
@@ -133,11 +135,37 @@ test("a second press of the same thing while the first is on its way is not sent
   const first = O.ownerDo("light", { on: 1 }), n = sent.filter((x) => x.msg.malusPress).length;
   const second = await O.ownerDo("light", { on: 1 });
   assert.equal(second.ok, false);
+  assert.match(second.error, /on its way/);
+  assert.equal(second.told, undefined, "nobody has said so yet: the button does");
   assert.equal(sent.filter((x) => x.msg.malusPress).length, n);
   sit("cl"); await hear(sent.find((x) => x.msg.malusPress));
   const reply = sent.find((x) => x.msg.ownerAnswer);
   sit("owner"); await hear(sent.find((x) => x.msg.malusTook)); await hear(reply);
   assert.equal((await first).ok, true);
+});
+
+test("the table's window goes away in the middle of a press it took: the button says so and is free again (#168)", async () => {
+  const gone = (id, on) => { for (const fn of hooks.userConnected ?? []) fn(U(id), on); };
+  const first = O.ownerDo("light", { on: 2 }, { what: "your lamp" });
+  let done = null; first.then((a) => (done = a));
+  gone("cl", false); await settled();
+  assert.equal(done, null, "not taken yet: it waits for the next table by itself (table.js)");
+  const press = sent.find((x) => x.msg.malusPress);
+  await hear({ from: "cl", msg: { malusTook: { id: press.msg.malusPress.id, to: "owner" } } });
+  gone("p1", false); await settled();
+  assert.equal(done, null, "another player leaving is nothing to it");
+  gone("cl", false); await settled();
+  assert.equal(done?.ok, false);
+  assert.match(done.error, /went away in the middle of your lamp.*Look/);
+  assert.equal(done.told, undefined);
+  gone("cl", true);
+  await hear({ from: "cl", msg: { malusTable: { op: "in", known: [] } } });   // it is back
+  sent.length = 0;
+  const again = O.ownerDo("light", { on: 2 });
+  assert.ok(sent.some((x) => x.msg.malusPress), "and the button works again");
+  await hear({ from: "cl", msg: { ownerAnswer: { id: sent.find((x) => x.msg.malusPress).msg.malusPress.m.id, to: "owner", answer: { ok: true } } } });
+  assert.equal((await again).ok, true);
+  await hear({ from: "cl", msg: { malusTook: { id: sent.find((x) => x.msg.malusPress).msg.malusPress.id, to: "owner" } } });
 });
 
 // ---------------------------------------------------------------- the ready check, the quiz, the practice night, the tutorial
@@ -253,7 +281,7 @@ test("the XP card opens on the owner's seat, its approval goes to the bridge wit
   assert.ok(globalThis.MalusAwards.view()?.rows.length === 1, "it shows on the seat");
   await globalThis.MalusAwards.act("approve");
   const sentUp = calls.find(([p]) => p === "/awards")[1];
-  assert.equal(sentUp.user_id, "owner"); assert.equal(sentUp.op, "approve"); assert.equal(sentUp.gm, false);
+  assert.equal(sentUp.user_id, "owner"); assert.equal(sentUp.op, "approve"); assert.equal("gm" in sentUp, false, "what the window says of itself counts for nothing, so it is not sent");
   assert.equal(sent.filter((x) => x.msg.malusApi || x.msg.malusPress).length, 0, "never over the relay, never by way of the table");
   await A.poll();
   globalThis.MalusAwards.open("campaign");
@@ -278,7 +306,7 @@ test("the Tone from the owner's seat: read and set at the bridge, with the login
   const D = { wait: async (o) => o.buttons.find((b) => b.action === "set").callback({}, { form: { elements: { tone: { value: "Grim" } } } }) };
   const deps = { api: async (p, body) => (await fetch(p, body && { body: JSON.stringify(body) })).json(), mode: () => "campaign", D, notify: { info() {}, warn() {} } };
   await Tone.toneDialog({ ...deps, user: U("owner") });
-  assert.deepEqual(calls.at(-1), ["/tone", { text: "Grim", user: "The Owner", user_id: "owner", gm: false }]);
+  assert.deepEqual(calls.at(-1), ["/tone", { text: "Grim", user: "The Owner", user_id: "owner" }]);
   U("gm").active = true; calls.length = 0;
   assert.equal(await Tone.toneDialog({ ...deps, user: U("owner") }), null);
   assert.equal(calls.length, 0, "with a Gamemaster window in it is that window's");

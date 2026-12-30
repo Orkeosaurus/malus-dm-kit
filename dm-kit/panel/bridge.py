@@ -13,6 +13,8 @@ its start and end) and main(). The rest is split by job (2026-12, brief project-
   bridge_routes.py    Every address the panel, the players' windows and the PC tests ask: the web server's own part.
   bridge_say.py       A line typed at the DM: in, held for the table (gather.py), sent on; who is at the table; the
                       table hand's state and Check Malus's health block.
+  bridge_seat.py      The game with no Gamemaster window open: the hidden login kept in (login_watch.py), the table's lines
+                      read on from where the last window stopped, whose the owner's seat is.
   bridge_gate.py      The gatekeeper (gate.py): a typed line sorted before it reaches the DM, the table's chores.
   bridge_rule_zero.py The Rule Zero check (rule_zero.py): what the DM and its desks write is read before the table sees
                       it, and a line that acts for a player character is cut.
@@ -286,6 +288,10 @@ TASTES_LOCK = threading.Lock()  # one read at a time; the note files
 # Spotlight moments (spotlight.py, issue #100 Build 2): the sheet is dm-kit/players/spotlight-<mode>.json, private as
 # the notes are (in the DM's prompts only; a log line holds counts, never a name or a kind)
 SPOT_LOCK = threading.Lock()    # one change to a sheet at a time
+FOUNDRY = "http://localhost:30000"
+CLAUDE_LOGIN = os.path.join(HERE, "claude-login.mjs")      # brings the hidden login in (login_watch.py, #168)
+TABLE_READ = {}                 # (mode, reader) -> how many replies the table's window has read (bridge_seat.table_replies)
+TABLE_LEFT_SECONDS = 600        # a line that waited longer for a table is not done late: the login watch's second try is in
 SEAT_TEST = {"owners": [], "until": 0.0}   # the PC test's made-up owners (#168), never written to hand-config.json
 SPOT_TEST_TABLE = {}            # the PC test's made-up table for the sandbox: {mode: {login name: PC}}
 SPOT_LIVE = False               # set by main(): a bridge imported by a unit test never writes a sheet
@@ -461,8 +467,10 @@ def claude_exe():
 sys.modules["bridge"] = sys.modules[__name__]
 from bridge_routes import peer_gone, Handler  # noqa: E402
 from bridge_say import (last_reply_seconds, last_player_line, awake_for, health, hand_status, HAND_TEST_SYSTEM, hand_test, hand_capped, hand_alive,
-    table_heard, foundry_up, login_start, login_back, owners_listed, for_the_owner, _hand_states, hand_user, is_owner, who_asks, gather_hold,
+    _hand_states, hand_user, is_owner, who_asks, gather_hold,
     SayPart)  # noqa: E402
+from bridge_seat import (TABLE_READERS, table_heard, foundry_up, login_start, login_back, table_replies, owners_listed, for_the_owner,
+    seat_test)  # noqa: E402
 from bridge_gate import gate_system, gate_status, gate_hold, gate_kill, GatePart  # noqa: E402
 from bridge_rule_zero import (TurnGone, rule_zero_crew, rule_zero_held, rule_zero_status, rule_zero_hold, rule_zero_kill,  # noqa: E402
                               RuleZeroPart)
@@ -495,7 +503,7 @@ from bridge_sandbox import (FACT_SKIP, FINDING_NUM, action_log_tail, next_findin
     _tutorial_save, tutorial_op, _tutorial_kept, tutorial_prompt_line, tutorial_desk_line, sandbox_check_op)  # noqa: E402
 from bridge_practice import (PRACTICE_LOG, PRACTICE_WINDOWS, practice_log, practice_call, practice_commit,
     practice_running, practice_refuse, PRACTICE_REFUSED, PracticeTutorial, PracticeTastes, practice_fresh,
-    practice_start, seat_test, practice_op, PRACTICE_IDS, practice_save_logins, practice_ids, practice_page)  # noqa: E402
+    practice_start, practice_op, PRACTICE_IDS, practice_save_logins, practice_ids, practice_page)  # noqa: E402
 from bridge_magi import (FAILED_SECONDS, _magi_turns, _magi_vote, _magi_voting, _magi_melchior, _magi_balthasar,
     _magi_emergencies, magi_look, magi_loop)  # noqa: E402
 from bridge_vote import (CLERK_SOURCE, VOTE_MINDS, vote_run, vote_stand_in, vote_read, vote_held, vote_hold, vote_records, vote_status, VotePart)  # noqa: E402
@@ -857,8 +865,6 @@ PRACTICE_PROC = None            # windows.mjs, started by the button
 AWAKE = AK.Keeper(lambda: awake_for(), log=log)       # main() starts it
 AWAKE_TABLE = AK.Table()
 # ... and the hidden login kept in, so a game goes on with no Gamemaster window (login_watch.py, #168)
-FOUNDRY = "http://localhost:30000"
-CLAUDE_LOGIN = os.path.join(HERE, "claude-login.mjs")
 LOGIN_WATCH = LW.Watch(lambda: table_heard(), lambda: foundry_up(), lambda: login_start(), lambda: login_back(), log=log)   # main() starts it
 
 

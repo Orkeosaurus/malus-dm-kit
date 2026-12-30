@@ -10,7 +10,7 @@
 // Gamemaster window in, the push deployed. Run it from the clone's top folder, after probe-music.mjs. It backs the world up
 // first, plays no music and spends no DM turn (parts 0 to 9): the sandbox DM is held off by the bridge's own test switch.
 // The seat is a sandbox copy's player login that is not one of the table's own: the bridge is told for the test alone, in
-// memory, that it is (POST /seat-test {owners}, over by itself within the hour). hand-config.json is never written.
+// memory, that it is (POST /seat-test {owners}, five minutes at a time). hand-config.json is never written.
 //   0  the table; which logins are the table's own now (the setting "PC played from the GM login")
 //   1  that login as a plain player: no owner's button, no card, no line
 //   2  listed as the owner's: the four buttons come by themselves within 15 seconds
@@ -19,8 +19,8 @@
 //   5  a health line reaches the seat; a story line only as a count
 //   6  another login's private words to the DM never reach the seat
 //   7  "> Combat: start", "next" and "end" in a DM reply run once each, in the hidden login's window
-//   8  the hidden login's Edge is closed: the bridge brings it back within 2 minutes, the ready check pressed while
-//      none is the table opens, and the table reads one line
+//   8  the hidden login's Edge is closed: the bridge brings it back within 2 minutes; the ready check pressed and the
+//      "> Combat: start" written meanwhile are done once it is the table again, and the table reads one line
 //   9  the tutorial starts and ends from the seat
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import path from "node:path";
@@ -64,7 +64,14 @@ if (!cast.seat || !cast.other) { fail("0. a plain player login with a sandbox co
 info(`0. the seat for this test: ${cast.seat.name}; the other login: ${cast.other.name}`);
 
 const P = playerWindow({ port: 9355, ready: "!!globalThis.MalusTable?.state().in && !!globalThis.MalusReady && !!globalThis.MalusAwards && !!document.querySelector('#malus-dm')" });
-const own = (seconds) => post("/seat-test", { owners: seconds ? [cast.seat.id] : [], seconds });
+// that login listed as the owner's: five minutes at a time, so a run that dies leaves nothing behind for long
+let listing = null;
+function own(on) {
+  clearInterval(listing);
+  const say = () => post("/seat-test", { owners: on ? [cast.seat.id] : [], seconds: on ? 300 : 0 });
+  if (on) { listing = setInterval(() => say().catch(() => null), 120000); listing.unref(); }
+  return say();
+}
 const buttons = () => P.run((names) => names.filter((n) => { const b = document.querySelector(`#malus-dm .mdm-${n}`); return b && !b.hidden; }), BUTTONS);
 const click = (sel) => P.run((sel) => { const b = document.querySelector(sel); b?.click(); return !!b; }, sel);
 // what this window shows of the DM's conversation: its log and the line under the panel
@@ -77,7 +84,7 @@ try {
 } catch (e) { fail("the run stopped", String(e?.stack ?? e)); }
 
 // ---------- the end, whatever happened ----------
-for (const f of [cancelReady, () => own(0), () => post("/do", { mode: MODE, set: { sandbox_awards: "now" }, seconds: 0 }),
+for (const f of [cancelReady, () => own(false), () => post("/do", { mode: MODE, set: { sandbox_awards: "now" }, seconds: 0 }),
   () => P.close(), async () => { if (!(await ev("!!window.__ft", 5000).catch(() => false))) await pageAgain(); }, () => fight && backToStart(prevScene), () => post("/awards", { mode: MODE, op: "aside" }),
   () => !PRACTICE && post("/digest", { mode: MODE, clear: true }), () => !PRACTICE && post("/new", { mode: MODE }), () => !PRACTICE && post("/dm-stopped", { mode: MODE, fail: null })])
   await Promise.resolve().then(f).catch((e) => info(`tidying up: ${e.message}`));
@@ -100,13 +107,13 @@ async function parts() {
   toneWas = (await get(`/tone?mode=${MODE}`)).tone ?? null;
 
   // ---------- 1. a plain player ----------
-  await own(0);
+  await own(false);
   await P.open(cast.seat.name);
   await sleep(6000);
   check((await buttons()).length === 0, `1. ${cast.seat.name} as a plain player has none of the owner's buttons`, await buttons());
 
   // ---------- 2. the owner's seat ----------
-  check((await own(3000)).ok, "2. the bridge takes that login as the owner's for this test");
+  check((await own(true)).ok, "2. the bridge takes that login as the owner's for this test");
   const four = await until(async () => (await buttons()).length === 4, 15000);
   check(!!four, "2. the four buttons came by themselves", await buttons());
 
@@ -169,9 +176,11 @@ async function parts() {
   await holdTheDM();
   const fightNow = () => inPage(() => { const c = game.combats.find((c) => c.scene?.id === window.__ft.hub()?.id && c.combatants.size);
     return c ? { started: c.started, round: c.round, turn: c.turn, id: c.combatant?.id ?? null, names: c.combatants.map((x) => x.name) } : null; });
-  await post("/seat-test", { line: "dm", text: `PC test ${TAG}: steel is drawn.\n\n> Combat: start ${FOE}` });
+  // the armed copy by its token's name: it joins whoever's it is (the seat of this test is another login's)
+  const START = `> Combat: start ${FOE}, ${fight.pc.token}`;
+  await post("/seat-test", { line: "dm", text: `PC test ${TAG}: steel is drawn.\n\n${START}` });
   const on = await until(async () => { const c = await fightNow(); return c?.started ? c : null; }, 30000);
-  check(!!on && on.names.includes(FOE), `7. "> Combat: start ${FOE}" starts the fight in the hidden login's window`, on);
+  check(!!on && on.names.includes(FOE) && on.names.length > 1, `7. "${START}" starts the fight in the hidden login's window`, on);
   await sleep(5000);
   // from the foe's turn: a PC's is left only on its player's word (#110)
   await inPage(async (FOE) => { const c = game.combats.find((c) => c.scene?.id === window.__ft.hub()?.id && c.combatants.size); await c?.update({ turn: c.turns.findIndex((x) => x.name === FOE) }); return true; }, FOE);
@@ -191,18 +200,24 @@ async function parts() {
   check(await browserClose(CDP_PORT), "8. the hidden login's Edge is closed by the test");
   await sleep(1500);
   info(`8. the seat's window without a table: ${await P.run(() => (game.users.activeGM ? "Foundry still names a Gamemaster" : "no Gamemaster is in"))}`);
-  // a press is given up after 60 seconds (table.js): it is made when the new login is on its way
+  await click("#malus-dm .mdm-readybtn");                       // it waits the whole time: three minutes at most (table.js)
+  await post("/seat-test", { line: "dm", text: `PC test ${TAG}: again.\n\n${START}` });
   await until(async () => (await get("/login-watch")).starts > starts, 100000, 1000);
   const w = await get("/login-watch");
   check(w.starts === starts + 1, `8. the bridge started the hidden login again after ${since()} s`, w);
-  await sleep(5000);
-  await click("#malus-dm .mdm-readybtn");
-  const back = await until(async () => { const { page } = await findGamePage(); return page && evaluate(page, "!!globalThis.MalusTable?.state().in && game.user.name === 'Claude'", 5000); }, 120000 - (Date.now() - t0), 1000);
+  const hidden = (what, ms) => until(async () => { const { page } = await findGamePage(); return page && evaluate(page, what, 5000); }, ms, 1000);
+  const back = await hidden("!!globalThis.game?.ready && game.user.name === 'Claude'", 120000 - (Date.now() - t0));
   check(!!back, `8. it is back in the world after ${since()} s (within 2 minutes)`);
-  const through = await until(async () => { const r = (await now()).ready; return r?.open ? r : null; }, 45000);
-  check(!!through, `8. the ready check pressed while no window was the table went through`, (await now()).ready);
+  const table = await hidden("!!globalThis.MalusTable?.state().me", 60000);
+  check(!!table, `8. and is the table again after ${since()} s`);
+  const through = await until(async () => { const r = (await now()).ready; return r?.open ? r : null; }, 30000);
+  check(!!through, "8. the ready check pressed while no window was the table went through", (await now()).ready);
   await cancelReady();
   await pageAgain();
+  const late = await until(async () => { const c = await fightNow(); return c?.started ? c : null; }, 30000);
+  check(!!late, `8. "> Combat: start" written meanwhile starts the fight`, late);
+  await post("/seat-test", { line: "dm", text: `PC test ${TAG}: over again.\n\n> Combat: end` });
+  await until(async () => !(await fightNow())?.started, 30000);
   const told = await until(() => inPage(() => game.messages.contents.slice(-30).filter((m) => /table's window was gone for a moment/.test(m.content)).length), 45000, 2000);
   await sleep(15000);
   const lines = await inPage(() => game.messages.contents.slice(-30).filter((m) => /table's window was gone for a moment/.test(m.content)).length);
@@ -223,7 +238,7 @@ async function parts() {
 
 // ---------- 10. a short practice night from the seat ----------
 async function practiceNight() {
-  await own(3600);
+  await own(true);
   await P.open(cast.seat.name);
   const night = (m) => P.run(async ({ MOD, m }) => (await import(`${MOD}/owner.js`)).ownerDo("practice", m, { what: "the practice night" }), { MOD, m }, 60000);
   const hub = await inPage(() => !!game.scenes.active?.getFlag("world", "tutorial"));

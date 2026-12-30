@@ -66,7 +66,7 @@ export async function toneDialog(deps) {
   const ask = request(choice, tone);
   if (!ask) return tone;
   let r;
-  try { r = await api("/tone", { ...ask, user: user.name, user_id: user.id, gm: !!user.isGM }); }
+  try { r = await api("/tone", { ...ask, user: user.name, user_id: user.id }); }
   catch { notify.warn("The DM isn't running. Use the Start Malus shortcut."); return tone; }
   if (!r?.ok) { notify.warn(`Tone: ${r?.error ?? "the DM did not take it"}`); return tone; }
   notify.info(ask.clear ? `Tone cleared for the ${LABEL[m]} DM.` : `Tone set for the ${LABEL[m]} DM.`);

@@ -9,7 +9,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const M = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator");
-const { createTable } = await import(pathToFileURL(path.join(M, "table.js")).href);
+const { createTable, repliesPath, newReplies } = await import(pathToFileURL(path.join(M, "table.js")).href);
 
 // ---------------------------------------------------------------- several windows, one server
 const LOGINS = [{ id: "gm", name: "Gamemaster", isGM: true }, { id: "cl", name: "Claude", isGM: true }, { id: "p1", name: "Sable", isGM: false }];
@@ -315,13 +315,35 @@ test("a player who logs in while the Gamemaster window runs the old module: that
 
 test("a press nobody takes is given up after a minute, in words", async () => {
   const w = new World(), sable = await w.open("p1");
+  w.connect("gm");                                              // it loads, and never comes in
   sable.table.press("letGo", { what: "the handles" }, { what: "your roll" });
   await w.pass(70000);
   assert.match(sable.told.at(-1).text, /your roll did not reach the table/i);
   assert.equal(sable.told.at(-1).how, "warn");
-  const gm = await w.open("gm");
+  const claude = await w.open("cl");
   await w.pass(20000);
-  assert.deepEqual(gm.did, [], "given up is given up: it never lands later");
+  assert.deepEqual(claude.did, [], "given up is given up: it never lands later");
+});
+
+test("a press made while no Gamemaster login is in at all waits for the bridge to bring the hidden one back (#168)", async () => {
+  const w = new World(), claude = await w.open("cl"), p = await w.open("p1");
+  w.close(claude);
+  p.table.press("letGo", { what: "the handles" }, { what: "your roll" });
+  assert.match(p.told.at(-1).text, /gone for the moment: your roll goes through by itself/);
+  await w.pass(80000);                                          // the bridge has only now started it
+  const back = w.connect("cl");
+  await w.pass(30000);
+  assert.equal(p.told.length, 1, "110 seconds, and it is not given up while that page loads");
+  await w.ready(back); await w.allIn(back);
+  await w.pass(5000);
+  assert.deepEqual(back.did, ["the handles"]);
+  assert.match(p.told.at(-1).text, /Your roll has gone through/);
+  w.close(back);
+  p.table.press("letGo", { what: "x" }, { what: "your roll" });
+  await w.pass(170000);
+  assert.doesNotMatch(p.told.at(-1).text, /did not reach/);
+  await w.pass(15000);
+  assert.match(p.told.at(-1).text, /your roll did not reach the table/i, "after three minutes it is");
 });
 
 test("the table's own press runs here; a window that runs the old module is sent it once, as before this build", async () => {
@@ -453,6 +475,21 @@ test("the DM's \"> Combat:\" lines (#168): the hidden login plays them when no G
   } finally { globalThis.fetch = get; }
 });
 
+test("a window that becomes the table with nobody to tell it how far the last one came asks the bridge, which knows (#168)", () => {
+  assert.equal(repliesPath("combat", "tutorial", undefined), "/state?mode=tutorial&table=combat", "no place of its own: the bridge's");
+  assert.equal(repliesPath("fight", "campaign", 0), "/state?mode=campaign&table=fight&since=0");
+  const e = [{ text: "written while no window was the table" }];
+  assert.deepEqual(newReplies({ count: 5, left: 4, history: e }, undefined), e);
+  assert.deepEqual(newReplies({ count: 5, history: e }, undefined), [], "a bridge from before this build sends them all: none is new");
+  assert.deepEqual(newReplies({ count: 5, left: 4, history: e }, 4), e);
+  assert.deepEqual(newReplies({ count: 2, left: 2, history: e }, 4), [], "a new session");
+  // every reader of the DM's lines asks so, under a name of its own the bridge knows (bridge_seat.py TABLE_READERS)
+  const known = fs.readFileSync(path.join(ROOT, "dm-kit/panel/bridge_seat.py"), "utf8").match(/^TABLE_READERS = \(([^)]*)\)/m)[1].match(/\w+/g);
+  const used = fs.readdirSync(M).filter((f) => f.endsWith(".js") && f !== "table.js")
+    .flatMap((f) => [...fs.readFileSync(path.join(M, f), "utf8").matchAll(/repliesPath\("(\w+)"/g)].map((m) => m[1]));
+  assert.deepEqual(used.sort(), [...known].sort());
+});
+
 test("a hit held for a player's answer is answered by the window that holds it, though the table has passed on", async () => {
   const p = page("cl", ["cl"], { messages: { contents: [], get: () => null }, actors: [], combats: [] });
   const { choose } = await import(pathToFileURL(path.join(M, "fight.js")).href).then((F) => ({ choose: F.F?.choose ?? globalThis.MalusFight.choose }));
@@ -487,9 +524,15 @@ test("a press is done with who sent it, by the socket's word: never the id the m
   assert.deepEqual(got.at(-1), [3, "cl"], "the table's own press is its own");
 });
 
-test("a press that is given up says so to the part that sent it", async () => {
+test("a press that is taken, or given up, says so to the part that sent it", async () => {
   const w = new World(), sable = await w.open("p1");
   let lost = 0;
+  const claude = await w.open("cl"), took = [];
+  sable.table.press("letGo", { what: "x" }, { took: (id) => took.push(id), lost: () => lost++ });
+  await w.pass(10);
+  assert.deepEqual([took, lost], [["cl"], 0], "with the login whose window took it");
+  w.close(claude);
+  w.connect("gm");
   sable.table.press("letGo", { what: "x" }, { lost: () => lost++ });
   await w.pass(50000);
   assert.equal(lost, 0);

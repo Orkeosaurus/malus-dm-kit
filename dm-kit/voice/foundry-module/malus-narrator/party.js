@@ -137,6 +137,8 @@ export const ownSeat = (user) => !!user && !user.isGM && (listed.has(user.id) ||
 // Is this the login the owner's things are at now? A person's Gamemaster login, always; the owner's seat while no such
 // window is open (in, or still loading), so that nothing is there twice. Never the hidden login.
 export const ownerHere = (user) => !!user && (user.isGM ? user.name !== "Claude" : ownSeat(user) && !hostUser());
+// the same, at the owner's seat and no Gamemaster login: what is shown there leaves out what may spoil the story
+export const atSeat = (user) => !!user && !user.isGM && ownerHere(user);
 
 // Who a name the DM wrote means: a PC's name or first name, or a player's login name.
 // player: that PC's player login (may be offline or missing). user: the login it should reach

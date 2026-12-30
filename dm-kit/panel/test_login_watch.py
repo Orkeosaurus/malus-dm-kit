@@ -1,7 +1,9 @@
 """Tests for login_watch.py, the bridge keeping the hidden login in (issue #168, brief
 project-files/briefs/one-window-player.md, decision 7): python -m unittest test_login_watch -v"""
 import inspect
+import threading
 import time
+import types
 import unittest
 
 import bridge
@@ -139,6 +141,20 @@ class TheWatch(unittest.TestCase):
         n.go(50)
         self.assertEqual(n.started, [])
 
+    def test_a_start_somebody_else_has_begun_is_left_to_them(self):
+        """A practice night's windows.mjs and a PC step run claude-login.mjs too: the second one would close the first's."""
+        n = Night()
+        n.go(600)
+        n.drop()
+        n.go(50)
+        n.w.coming()
+        t = n.t
+        n.go(100)
+        self.assertEqual(n.started, [])
+        n.go(100)
+        self.assertEqual(len(n.started), 1, "it did not come in two minutes")
+        self.assertGreaterEqual(n.started[0] - t, 110)
+
     def test_the_pc_tests_hold_and_an_error_in_a_look_or_a_start(self):
         n = Night()
         n.go(600)
@@ -186,6 +202,59 @@ class InTheBridge(unittest.TestCase):
         self.assertEqual(got["table_login"], "gone: restart Malus")
         self.assertIsInstance(got["owners"], list)
         self.assertIn("for_the_owner()", inspect.getsource(bridge.DM.snapshot))
+
+
+class TheTablesReading(unittest.TestCase):
+    """The table's window reads the DM's replies on (combat.js, fight-run.js, panel.js). When it went without a word the next
+    one asks with no place of its own, and what was written meanwhile is done once all the same."""
+
+    def setUp(self):
+        self.lines = []
+        view = lambda since=0: {"count": len(self.lines), "history": self.lines[since:]}
+        self.dm = types.SimpleNamespace(mode="tutorial", lock=threading.RLock(), state={"history": self.lines}, snapshot=view)
+        bridge.TABLE_READ.clear()
+        self.addCleanup(bridge.TABLE_READ.clear)
+
+    def add(self, text, ago=0):
+        self.lines.append({"role": "dm", "text": text, "t": time.time() - ago})
+
+    def read(self, reader="combat", since=None):
+        got = bridge.table_replies(self.dm, reader, since)
+        return [e["text"] for e in got["history"]]
+
+    def test_a_line_written_while_no_window_was_the_table_is_read_once_by_the_next(self):
+        self.add("old")
+        self.assertEqual(self.read(), [], "nobody has read here since the bridge began: from what is new now")
+        self.add("start")
+        self.assertEqual(self.read(since=1), ["start"], "a window that knows its place asks by it")
+        self.add("next")
+        self.add("end")
+        self.assertEqual(self.read(), ["next", "end"])
+        self.assertEqual(self.read(), [], "and only once")
+
+    def test_each_reader_has_its_own_place(self):
+        self.read("combat"), self.read("fight")
+        self.add("start")
+        self.assertEqual(self.read("combat"), ["start"])
+        self.assertEqual(self.read("fight"), ["start"])
+        self.assertEqual(self.read("ooc"), [], "one that never read here before")
+
+    def test_a_line_of_a_game_that_has_moved_on_is_not_done_late(self):
+        self.read()
+        self.add("hours ago", ago=3 * 3600)
+        self.add("just now", ago=100)
+        self.assertEqual(self.read(), ["just now"])
+
+    def test_a_new_session_begins_afresh(self):
+        self.add("one"), self.add("two")
+        self.read()
+        self.lines[:] = []
+        self.add("new")
+        self.assertEqual(self.read(), [])
+
+    def test_a_place_beyond_the_end_reads_nothing(self):
+        self.add("one")
+        self.assertEqual(self.read(since=7), [])
 
 
 if __name__ == "__main__":

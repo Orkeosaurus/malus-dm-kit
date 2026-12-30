@@ -83,6 +83,9 @@ info(`Foundry ${s0.core}, Foundry Tube ${s0.tube}; the scene's sound before the 
 // ---------- 1. the hidden login's Edge, with the switch ----------
 const had = edgeArgs(PROFILE, PORT, `${FOUNDRY}/join`), args = had.includes(FLAG) ? had : [...had.slice(0, -1), FLAG, had.at(-1)];
 info("the switch is", had.includes(FLAG) ? "in the login's own start already" : "added by this test");
+// the bridge leaves the login to this start (login_watch.py; a bridge from before this build has no such address)
+await fetch("http://127.0.0.1:30777/login-watch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ starting: true }),
+  signal: AbortSignal.timeout(3000) }).catch(() => {});
 const closed = await closeEdge({ pids: () => edgePids(NAME), portOpen: () => portOpen(PORT), browserClose: () => browserClose(PORT), kill: stopPids, sleep });
 if (closed.closed === "stuck") stop("the hidden Edge would not close");
 const how = await startEdge({ outside: () => startOutside(commandLine(EDGE, args), dirname(EDGE)),

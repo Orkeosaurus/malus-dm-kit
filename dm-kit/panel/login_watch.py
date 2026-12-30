@@ -8,18 +8,19 @@ again it reads one "Table help" line; when the last start brought nothing, the o
 (panel.js, from GET /state "table_login").
 
 It never starts one while a window is the table, while Foundry is closed, in the first minutes of a Malus or a Foundry that
-is still starting, or in the first minute after the PC slept. Pure but for the thread: what it looks at and does is handed in
-(bridge_say.py). test_login_watch.py.
+is still starting, in the first minute after the PC slept, or while somebody else's claude-login.mjs is bringing one in (it
+says so: two at once would close each other's window). Pure but for the thread: what it looks at and does is handed in
+(bridge_seat.py). test_login_watch.py.
 """
 import threading
 import time
 
-EVERY = 10            # s between two looks
+EVERY = 5             # s between two looks
 GONE = 60             # s with no window as the table: an F5 takes less, and so does a change of table
 FIRST = 300           # s from the bridge's own start in which Start Malus brings the first one in
 UP = 120              # s the same from when Foundry answers again (tools\start-foundry.mjs logs one in too)
 AGAIN = 300           # s between two starts
-COMES = 120           # s a start is given to bring the table back
+COMES = 120           # s a start, its own or another's, is given to bring the table back
 PER_NIGHT, NIGHT = 3, 12 * 3600
 TROUBLE = "The table's window is gone and did not come back: restart Malus (close Foundry, then the Start Malus shortcut)."
 BACK = "The table's window was gone for a moment and is back. If something you pressed did not happen, press it again."
@@ -87,6 +88,10 @@ class Watch:
         """The PC test's own switch: nothing is started while it is on. In memory only."""
         self.held = bool(on)
         self.quiet_from = max(self.quiet_from, self.now())
+
+    def coming(self):
+        """claude-login.mjs has begun, whoever ran it."""
+        self.quiet_from = max(self.quiet_from, self.now() + COMES - GONE)
 
     def run(self):
         while True:

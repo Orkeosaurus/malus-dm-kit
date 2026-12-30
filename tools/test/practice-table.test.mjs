@@ -23,6 +23,14 @@ test("who may be in: the owner at their seat or at a Gamemaster window when the 
   assert.deepEqual(W.soundWindows({ present: [], gms: ["Gamemaster"], seats: ["The Owner"] }), ["Gamemaster", "The Owner"]);
 });
 
+test("a hidden login on an older build is not loaded again under a player who is in: the night is refused first", () => {
+  const s = (present, knowsSeat) => ({ present, gms: [], seats: [], knowsSeat });
+  assert.match(W.notYet(s(["A Player"], true)), /A Player/);
+  assert.equal(W.notYet(s([], true)), null);
+  assert.equal(W.notYet(s(["The Owner"], false)), null, "that page can't tell whose login it is: asked again on the new one");
+  assert.match(W.notYet(s(["The Owner", "A Player"], false)), /A Player/, "two can't both be the owner");
+});
+
 // ---------------------------------------------------------------- one window of the night
 class Users extends Array {
   static get [Symbol.species]() { return Array; }

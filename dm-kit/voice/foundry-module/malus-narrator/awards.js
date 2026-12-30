@@ -189,7 +189,7 @@ async function act(what) {
   let r;
   try {
     r = await call("/awards", { mode: shownMode, op: "approve", rev: v.rev, rows: approveRows(v, edits),
-      user: game.user.name, user_id: game.user.id, gm: game.user.isGM === true });
+      user: game.user.name, user_id: game.user.id });
   } catch { return draw("The DM's bridge isn't reachable. Start it with the Start Malus shortcut."); }
   if (r?.rows) views[shownMode] = { ...v, ...r };
   if (!r?.ok) return draw(r?.error ?? "Not approved.");

@@ -302,7 +302,8 @@ _Avoid_: the GM (on its own), the GM window
 The player login the game's owner plays from while no Gamemaster window is open: one of the table's own logins that is a
 player's (`party.js` `ownSeat`, #168). It has the owner's buttons, the XP card and the machine's health lines, each
 press done by the table GM's window; no Gamemaster power, and no line that may spoil the story.
-_Avoid_: the player window (every player has one), seat (on its own: that is a mind's, in a vote)
+_Short form_: "the seat", in the code and texts that are about it alone (elsewhere a seat is a mind's, in a vote)
+_Avoid_: the player window (every player has one)
 
 **Test engine**:
 The one place in our code that gives a test to a character because a rule demands it. An NPC's is

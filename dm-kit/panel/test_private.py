@@ -217,6 +217,20 @@ class Endpoint(Base):
         e = st["history"][-1]
         self.assertEqual((e["private"], e["by"], e["who"]), (True, "uSable", "Sable (Miri)"))
 
+    def test_the_tables_window_reads_on_from_where_the_last_one_stopped(self):
+        def get(more):
+            with urllib.request.urlopen(f"{self.url}/state?mode=campaign{more}", timeout=5) as r:
+                return json.loads(r.read())
+        B.TABLE_READ.clear()
+        self.addCleanup(B.TABLE_READ.clear)
+        self.assertEqual(get("&table=combat")["history"], [])
+        self.dm.add("dm", "Steel is drawn.\n\n> Combat: start")
+        self.assertNotIn("left", get("&since=0"), "a panel's own look is no reading of the table's")
+        got = get("&table=combat")
+        self.assertEqual([len(got["history"]), got["left"], got["count"]], [1, got["count"] - 1, got["count"]])
+        self.assertEqual(get("&table=combat")["history"], [])
+        self.assertEqual(len(get(f"&table=combat&since={got['left']}")["history"]), 1)
+
     def test_the_table_hears_when_play_was_asked_to_stop(self):
         def at():
             with urllib.request.urlopen(self.url + "/state?since=0&mode=campaign", timeout=5) as r:

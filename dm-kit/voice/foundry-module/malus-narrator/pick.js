@@ -25,7 +25,7 @@ export function choices(copies, userId, users = new Map()) {
   }).sort((p, q) => p.name.localeCompare(q.name));
 }
 
-// a claim run on this window (a GM window: the macro runs here)
+// a claim run on this window (a Gamemaster window: the macro runs here)
 async function runClaim(userId, actorId) {
   const m = game.macros.getName("Sandbox setup");
   if (!m) return "The Sandbox setup macro is missing.";
@@ -33,7 +33,7 @@ async function runClaim(userId, actorId) {
   catch (e) { return `The claim failed: ${e.message}`; }
 }
 
-// take a character for this login: a GM window runs the claim itself; a player's window asks the table's
+// take a character for this login: a Gamemaster window runs the claim itself; a player's window asks the table's
 export function pickFor(actorId) {
   if (game.user.isGM) return runClaim(game.user.id, actorId);
   const id = foundry.utils.randomID();
@@ -84,10 +84,9 @@ export function initPick() {
     if (t?.answer !== undefined && t.to === game.user.id) waits.get(t.id)?.(t.answer);
   });
   onPress(KEY, async (t, from) => {
-    if (!t?.claim) return;                                    // (an answer to another window)
-    const who = from ?? t.user;                               // the socket's own word for who sent it
-    const answer = await (queue = queue.then(() => runClaim(who, t.claim)));   // one claim at a time: no two for one character
-    game.socket.emit(CH, { malusTutorial: { answer, id: t.id, to: who } });
+    if (!t?.claim || !from) return;                           // (an answer to another window); from: the socket's own word for who sent it
+    const answer = await (queue = queue.then(() => runClaim(from, t.claim)));   // one claim at a time: no two for one character
+    game.socket.emit(CH, { malusTutorial: { answer, id: t.id, to: from } });
   });
   for (const h of ["createActor", "deleteActor"]) Hooks.on(h, drawSoon);
   Hooks.on("updateActor", (a, ch) => { if (ch?.flags?.world || ch?.ownership) drawSoon(); });

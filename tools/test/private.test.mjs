@@ -159,8 +159,8 @@ test("the owner's seat reads the machine's own lines, a story line only as a cou
     { role: "note", text: "The fight desk told this fight; it is back with the DM (handed back: the ogre begs).", secret: true, health: "The fight desk told this fight; it is back with the DM.", t: 2 },
     { role: "note", text: "A line failed twice: sheet Old Hob, wounds 0", secret: true, health: false, t: 3 },
     { role: "note", text: "A line from before this build, unsorted", secret: true, t: 4 },
-    { role: "note", text: "The DM sent Miri a private note.", secret: true, health: false, t: 5 },
-    { role: "player", text: "I steal it", private: true, by: "uSable", who: "Sable (Miri)", t: 6 },
+    { role: "note", text: "The DM sent Anna a private note.", secret: true, health: false, t: 5 },
+    { role: "player", text: "I steal it", private: true, by: "uOther", who: "Robin (Anna)", t: 6 },
     { role: "roll", text: "[Fight, from the DM Helper. Goblin 4 Wounds left.]", t: 7 },
     { role: "dm", text: "The door creaks.", t: 8 },
   ];
@@ -168,7 +168,7 @@ test("the owner's seat reads the machine's own lines, a story line only as a cou
   assert.deepEqual(seat.map((e) => e.role), ["note", "note", "kept", "kept", "hidden", "hidden", "hidden", "dm"]);
   assert.equal(seat[0].text, h[0].text);
   assert.equal(seat[1].text, "The fight desk told this fight; it is back with the DM.", "without the desk's own words");
-  assert.ok(!/ogre|Hob|unsorted|Miri|steal|Goblin/.test(JSON.stringify(seat)), JSON.stringify(seat));
+  assert.ok(!/ogre|Hob|unsorted|Anna|steal|Goblin/.test(JSON.stringify(seat)), JSON.stringify(seat));
   assert.deepEqual(forViewer(h, OWNER).map((e) => e.role), ["hidden", "hidden", "hidden", "hidden", "hidden", "hidden", "hidden", "dm"], "with a Gamemaster window in, it is a player's view");
   assert.equal(forViewer(h, GM)[1].text, h[1].text, "a Gamemaster login reads it whole");
   assert.deepEqual(forViewer(seat, OWNER, { seat: true }).map((e) => e.role), seat.map((e) => e.role), "filtered twice (the relay, then the panel): the same");

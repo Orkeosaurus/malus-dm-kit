@@ -62,11 +62,11 @@ class TestWhatIsHeld(unittest.TestCase):
                          or AW.amount_ok("fate", 6) or AW.amount_ok("xp", True) or AW.amount_ok("xp", "50"))
 
     def test_who_may_approve(self):
-        gm, sable, ask = {"id": "g", "name": "Gamemaster"}, {"id": "p", "name": "Sable"}, {"user_id": "g"}      # every kind: test_owners.py
+        gm, player, ask = {"id": "g", "name": "Gamemaster"}, {"id": "p", "name": "Robin"}, {"user_id": "g"}     # every kind: test_owners.py
         self.assertIsNone(AW.approver_refused(ask, gm, "login"))
         self.assertIn("PC itself", AW.approver_refused({**ask, "via": "relay"}, gm, "login"))
         self.assertIn("Claude", AW.approver_refused(ask, {"id": "c", "name": "Claude"}, "login"))
-        self.assertIn("Gamemaster login", AW.approver_refused({"user_id": "p"}, sable, ""))
+        self.assertIn("Gamemaster login", AW.approver_refused({"user_id": "p"}, player, ""))
         self.assertTrue(AW.approver_refused({}, {}, ""))
 
 

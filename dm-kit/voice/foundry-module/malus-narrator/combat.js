@@ -19,7 +19,7 @@ const VOICE = "malus-combat/";
 import { bannerCount, touchesAdvantage } from "./advantage-engine.js";   // each fighter's Advantage on the banner (#86)
 import { leftWords } from "./stack-engine.js";   // a fight's start names two tokens still on one square (#106)
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { tableGM, bookmark, busy } from "./table.js";   // the window that acts as the table, and what it hands on (#135)
+import { tableGM, bookmark, busy, repliesPath, newReplies } from "./table.js";   // the window that acts as the table, and what it hands on (#135)
 import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame, claimUserOf, isPlayCopy } from "./party.js";
 import { isCounter, isFight, SCOPE } from "./rounds-engine.js";
 import { holdFor, isHeld, endMyTurn, playersAt } from "./hands.js";   // a PC's turn ends only on its player's word (#110)
@@ -203,14 +203,14 @@ export async function pollDM() {
   for (const mode of ["campaign", "tutorial"]) {
     let st;
     const from = place[mode].get();
-    try { st = await bridge(`/state?mode=${mode}&since=${from ?? 0}`); } catch { return; }   // bridge not running
+    try { st = await bridge(repliesPath("combat", mode, from)); } catch { return; }   // bridge not running
     // the table passed on, or an earlier look read the same replies, while the bridge answered: they are played there
     if (!tableGM() || place[mode].get() !== from) return;
     place[mode].set(st.count);
-    if (from === undefined || st.count < from) continue;   // first look, or a new session
-    for (const entry of st.history ?? []) turnWatch.heard(mode, entry);
+    const replies = newReplies(st, from);
+    for (const entry of replies) turnWatch.heard(mode, entry);
     playing++;
-    try { await playReplies(mode, st.history ?? []); } finally { playing--; }
+    try { await playReplies(mode, replies); } finally { playing--; }
     if (tableGM()) checkTurn(mode, !!st.busy);
   }
 }

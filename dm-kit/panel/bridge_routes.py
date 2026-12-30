@@ -165,9 +165,12 @@ Table extras (2026-11-18):
                         for the pre-session check (check_malus.py). No turn, no model.
   GET  /awake           {held, why: ["players" | "practice"], trouble}: is the PC kept from sleeping (awake.py)
   GET  /login-watch     {table_heard_ago, starts, last_start_ago, waiting, held, trouble}: the hidden login kept in when no
-                        window is the table (login_watch.py, #168);  POST {hold: true | false} the PC test's hold, in memory
+                        window is the table (login_watch.py, #168);  POST {hold: true | false} the PC test's hold, in memory;
+                        POST {starting: true} from claude-login.mjs: it is bringing the login in now, so leave it to it
   POST /seat-test       {owners: [login ids], seconds} | {line: health|story|dm, text}: the PC test of the owner's seat, in
-                        memory and the sandbox alone (bridge_practice.py seat_test)
+                        memory only, the lines in the sandbox's history (bridge_seat.py seat_test)
+  GET  /state           ?table=combat|fight|ooc  the table's window reading the DM's replies on: with no since, from where
+                        the table last read, and "left" says where that was (bridge_seat.py table_replies)
   GET  /state           also "owners": the login ids listed as the table's own, and "table_login": the red line for the
                         owner's window when the hidden login could not be brought back, or null
   GET  /roster          ?mode=  the last "Who is here" post from npc.js, nothing handed (NPC movement, the PC test)
@@ -421,7 +424,10 @@ class Handler(BaseHTTPRequestHandler):
                 since = int(q.get("since", ["0"])[0])
             except ValueError:
                 since = 0
-            return self._send(200, B.dm_for(q.get("mode", ["campaign"])[0]).snapshot(since))
+            dm, reader = B.dm_for(q.get("mode", ["campaign"])[0]), q.get("table", [""])[0]
+            if reader in B.TABLE_READERS:                # the table's window reads the DM's replies on (#168)
+                return self._send(200, B.table_replies(dm, reader, since if "since" in q else None))
+            return self._send(200, dm.snapshot(since))
         q = parse_qs(urlparse(self.path).query)
         if self.path.startswith("/tutorial"):
             return self._send(200, B.tutorial_op({"op": "status"}))
@@ -566,8 +572,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, B.tutorial_op(data))
         if self.path == "/seat-test":              # the owner's seat's PC test (#168): never over the relay
             return self._send(200, B.seat_test(data))
-        if self.path == "/login-watch":            # the PC test's hold: nothing is started while it is on (memory only)
-            B.LOGIN_WATCH.hold(data.get("hold") is True)
+        if self.path == "/login-watch":            # memory only
+            if data.get("starting") is True:       # claude-login.mjs, whoever ran it
+                B.LOGIN_WATCH.coming()
+            if "hold" in data:                     # the PC test's: nothing is started while it is on
+                B.LOGIN_WATCH.hold(data["hold"] is True)
             return self._send(200, {"ok": True, **B.LOGIN_WATCH.status()})
         if self.path == "/practice":               # practice nights (#100): the button, the macro and windows.mjs, on the PC only
             return self._send(200, B.practice_op(data))

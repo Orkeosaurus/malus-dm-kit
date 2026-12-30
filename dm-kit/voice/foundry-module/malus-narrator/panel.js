@@ -2,8 +2,8 @@
 // Talks to the Malus DM bridge (panel\bridge.py) on this PC, which runs Claude Code as the GM.
 const BRIDGE = "http://127.0.0.1:30777";
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { tableGM, tableUser, bookmark } from "./table.js";   // which window acts as the table (#135)
-import { pcOf, pcNameOf, tutorialCopyOf, isPC, tutorialRunning, playCopies, playCopyOf, claimedCopies, ownerHere, ownSeat, ownersAre } from "./party.js";
+import { tableGM, tableUser, bookmark, repliesPath, newReplies } from "./table.js";   // which window acts as the table (#135)
+import { pcOf, pcNameOf, tutorialCopyOf, isPC, tutorialRunning, playCopies, playCopyOf, claimedCopies, ownerHere, atSeat, ownSeat, ownersAre } from "./party.js";
 import { ownerAct, ownerDo } from "./owner.js";   // the owner's buttons, from the GM login or the owner's seat (#168)
 import { pickFor } from "./pick.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
@@ -161,6 +161,7 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
     if (q && q.to === game.user.id) {
       // only the bridge's own calls, only from a logged-in user of this world
       if (!/^\/(state|say|new|stop-voice|rules|rules-quick|rules-show|bug|ready|typing|tastes)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
+      if (/[?&]table=/.test(q.path)) return;     // how far the table has read is the table's own window's to say (table.js)
       // a rules question, a bug report or a ready check answer: the sender is whoever sent it over the socket, never what the body says
       if (/^\/(rules|rules-show|bug|ready)(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
       // from a player's computer a ready check can only be answered (ready.js); the GM windows start and close it
@@ -187,9 +188,11 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
       catch (e) { reply = { error: String(e?.message ?? e) }; }
       // the conversation as the asking player may see it: never another player's private message to the DM
       // (this answer goes out over the socket to every window, so it is filtered here, before it leaves)
-      if (reply.result && /^\/state(?![\w-])/.test(q.path)) { const u = game.users.get(q.from); reply.result = stateForViewer(reply.result, u, { seat: !u.isGM && ownerHere(u) }); }
-      // a player's own note goes to that user's sockets alone (Foundry's socket recipients), never past the others
-      if (tastes) game.socket.emit(RELAY, { malusApiReply: { id: q.id, to: q.from, ...reply } }, { recipients: [q.from] });
+      const seat = /^\/state(?![\w-])/.test(q.path) && atSeat(game.users.get(q.from));
+      if (reply.result && /^\/state(?![\w-])/.test(q.path)) reply.result = stateForViewer(reply.result, game.users.get(q.from), { seat });
+      // a player's own note, and the machine's lines at the owner's seat, go to that user's sockets alone (Foundry's socket
+      // recipients), never past the others
+      if (tastes || seat) game.socket.emit(RELAY, { malusApiReply: { id: q.id, to: q.from, ...reply } }, { recipients: [q.from] });
       else game.socket.emit(RELAY, { malusApiReply: { id: q.id, to: q.from, ...reply } });
     }
   });
@@ -274,7 +277,7 @@ export function seatLine(notes, now = Date.now() / 1000) {
 function drawSeat() {
   const line = el?.querySelector(".mdm-seat");
   if (!line) return;
-  const text = !game.user.isGM && ownerHere(game.user) ? seatLine(seatNotes) : "";
+  const text = atSeat(game.user) ? seatLine(seatNotes) : "";
   if (line.textContent !== text) line.textContent = text;
   line.hidden = !text;
 }
@@ -319,7 +322,7 @@ async function poll() {
     online = true;
     ownersAre(st.owners);                         // the logins listed as the table's own (party.js, #168)
     drawOwner();
-    const seat = !game.user.isGM && ownerHere(game.user);
+    const seat = atSeat(game.user);
     forViewer(st.history, game.user, { seat }).forEach((e, i) => {
       if (e.role === "hidden") return;            // another player's private message (private.js): not here
       if (seat) noteForSeat(e);
@@ -1263,11 +1266,10 @@ function initChatBridge() {
     if (!tableGM()) return;
     for (const m of ["campaign", "tutorial"]) {
       try {
-        const from = place[m].get(), st = await direct(`/state?since=${from ?? 999999}&mode=${m}`);
+        const from = place[m].get(), st = await direct(repliesPath("ooc", m, from));
         if (!tableGM() || place[m].get() !== from) return;   // the table passed on while the bridge answered
         place[m].set(st.count);
-        if (from === undefined || st.count < from) continue;   // first look, or a new session
-        for (const e of st.history) {
+        for (const e of newReplies(st, from)) {
           if (e.role !== "dm" || !e.text?.trim()) continue;
           // only the out-of-character answers go to the chat
           const ooc = e.text.split("\n").filter((l) => /^>\s*\(OOC\)/i.test(l.trim()))

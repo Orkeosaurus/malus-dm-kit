@@ -5,7 +5,7 @@
 // A whisper to "GM" takes its readers from gmReaders(key, users); tools/test/owners-seat.test.mjs fails on one that asks
 // for the Gamemaster logins itself or whose key has no entry. The bridge's own lines are sorted where it writes them
 // (health= in bridge_*.py); private.js reads that.
-import { ownSeat, ownerHere } from "./party.js";
+import { atSeat } from "./party.js";
 import { keptLine } from "./private.js";
 
 export const GM_LINES = {
@@ -15,7 +15,7 @@ export const GM_LINES = {
   whispers: { who: "story", what: "a player's private words to the DM" },
 };
 
-const seats = (users) => [...(users ?? [])].filter((u) => u && !u.isGM && ownSeat(u) && ownerHere(u)).map((u) => u.id);
+const seats = (users) => [...(users ?? [])].filter(atSeat).map((u) => u.id);
 // the user ids a line of this kind is whispered to
 export const gmReaders = (key, users) => [...[...(users ?? [])].filter((u) => u?.isGM).map((u) => u.id),
   ...(GM_LINES[key]?.who === "health" ? seats(users) : [])];

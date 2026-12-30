@@ -53,7 +53,7 @@ class Refused(unittest.TestCase):
         gm, ask = {"id": "g", "name": "Gamemaster"}, {"user_id": "g"}
         self.assertIsNone(TN.refused(ask, gm, "login"))
         self.assertIn("PC itself", TN.refused({**ask, "via": "relay"}, gm, "login"))
-        self.assertIn("Gamemaster", TN.refused({"user_id": "p"}, {"id": "p", "name": "Sable"}, ""))
+        self.assertIn("Gamemaster", TN.refused({"user_id": "p"}, {"id": "p", "name": "Robin"}, ""))
         self.assertIn("Claude", TN.refused(ask, {"id": "c", "name": "Claude"}, "login"))
         self.assertIn("names no login", TN.refused({"gm": True}, {}, ""))
 

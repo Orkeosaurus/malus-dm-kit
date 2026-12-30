@@ -2,15 +2,13 @@
 
 A part of bridge.py, which holds the map and the rules of the parts.
 """
-import json, shutil, subprocess, time, urllib.request
+import json, time
 import awake as AK
 import blows as BL
 import gate as G
 import gather as GA
-import login_watch as LW
 import pages as PG
 import scene as SC
-import table_hand as TH
 import watch as W
 
 import bridge as B
@@ -102,45 +100,6 @@ def hand_alive():
     """hand.js on the table GM's window was heard from lately (its state, or its asking for chores): someone is there
     to post "Table help" and run requests."""
     return time.time() - B.table_heard() < B.HAND_STATE_SECONDS
-
-
-# ---------- the hidden login kept in (login_watch.py, #168) ----------
-def table_heard():
-    """When a window was last heard as the table: its map (POST /hand-state) or its asking for chores. 0 for never."""
-    return max(B.HAND_SEEN["t"], B.CHORES.polled or 0)
-
-
-def foundry_up():
-    """Foundry answers and its world is open."""
-    try:
-        with urllib.request.urlopen(B.FOUNDRY + "/api/status", timeout=4) as r:
-            return json.loads(r.read().decode("utf-8", "replace")).get("active") is True
-    except (OSError, ValueError):
-        return False
-
-
-def login_start():
-    """claude-login.mjs: it closes what is left of the hidden window, opens a new one and logs it in (its own log:
-    logs\\claude-login.log)."""
-    subprocess.Popen([shutil.which("node") or "node", B.CLAUDE_LOGIN], cwd=B.HERE, stdin=subprocess.DEVNULL,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=TH.NOWIN)
-
-
-def login_back():
-    """The table is told, once, by the window that is the table again."""
-    B.CHORES.add(B.TABLE.get("mode") or "campaign", "post", {"text": LW.BACK}, why="the hidden login was started again")
-
-
-def owners_listed():
-    """The login ids listed as the table's own: hand-config.json gate.owners, and for a while a PC test's (SEAT_TEST)."""
-    own = G.config(B.HAND.cfg() if B.HAND else {})["owners"]
-    return own + [i for i in B.SEAT_TEST["owners"] if i not in own] if time.time() < B.SEAT_TEST["until"] else own
-
-
-def for_the_owner():
-    """What GET /state says for the owner's seat (party.js, panel.js): the ids listed as the table's own logins, and the red
-    line when no window is the table and none could be brought back."""
-    return {"owners": B.owners_listed(), "table_login": B.LOGIN_WATCH.trouble}
 
 
 def _hand_states():
