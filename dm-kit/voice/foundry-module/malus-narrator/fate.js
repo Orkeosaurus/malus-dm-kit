@@ -82,9 +82,11 @@ export async function line(actor, { how, spent = false }, { scene }) {
     const waited = died ? 0 : await letGo(td, { waiting: false });
     const sick = waited ? null : await noInfection(td, items);
     await missedMark(actor, { at: Date.now(), took: !spent, sick });
+    // a Critical Wound of that blow's that was not Death is on the sheet still: no line takes one off (guide injuries.md)
+    const also = (sick?.off ?? []).map((x) => (x.item ? actor.items?.get?.(x.item)?.name : null)).filter(Boolean);
     await tableLine(actor, "How Did That Miss? The blow never landed.");
     if (waited) return `${head}: the blow never landed, and they carry on. The hit still waiting to land is gone: nothing to put back.`;
-    return `${head}: the blow never landed, and they carry on.${wound} Put back what else it did: Wounds with "> Heal: ${name}, N, it missed", a Condition with "> Do: condition ${name}, <Condition>, off".${sick ? " Code takes the infection test it would have brought off the fight's record." : ""}`;
+    return `${head}: the blow never landed, and they carry on.${wound} Put back what else it did: Wounds with "> Heal: ${name}, N, it missed", a Condition with "> Do: condition ${name}, <Condition>, off"${also.length ? `, its Critical Wound (${also.join(", ")}) by taking it off their sheet` : ""}.${sick ? " Code takes the infection test it would have brought off the fight's record." : ""}`;
   }
   let out = "";
   if (c && td) {

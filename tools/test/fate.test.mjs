@@ -215,5 +215,12 @@ test("How Did That Miss? takes the blow's infection test off the fight, with the
     globalThis.MalusFight = { letGo: async () => 1 };
     await run("missed");
     assert.equal(asked.length, 2);
+    // a Critical Wound of that blow's that was not Death is on the sheet still: the DM is told which
+    globalThis.MalusFight = { letGo: async () => 0 };
+    await miri.createEmbeddedDocuments("Item", [{ name: "Broken Nose", type: "critical", system: { wounds: { value: "1" } } }]);
+    const nose = [...miri.items].at(-1).id;
+    globalThis.MalusSick.missed = async (t) => ({ combat: "c1", off: [{ d: t.id, item: nose, last: true }] });
+    await run("undo");
+    assert.match(await run("missed"), /its Critical Wound \(Broken Nose\) by taking it off their sheet\. Code takes the infection test/);
   } finally { delete globalThis.MalusSick; delete globalThis.MalusFight; }
 });

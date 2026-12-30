@@ -220,6 +220,35 @@ test("a failed shot: its reroll in a later turn is given back, whether it hits o
   assert.deepEqual(w.updates.filter((u) => u[0] === "unopposed"), []);
 });
 
+test("a hit of the PC's own is applied and done: its card takes no more Fortune, unless it was at several foes", async () => {
+  const w = world();
+  const A = w.roll("a1", { hit: true });
+  w.handler("h1", A);
+  await onResult(w.result("h1", A));
+  assert.equal(L.spendShut(A.message), "landed");
+  const two = world(), B = two.roll("a1", { hit: true });
+  B.context.targets.push({ token: "tG", scene: "s1" });
+  two.handler("h1", B);
+  await onResult(two.result("h1", B));
+  assert.equal(L.spendShut(B.message), null, "at two foes: the other may still be to come");
+});
+
+test("a shot that went astray into the melee is marked with its turn too", async () => {
+  const w = world({ ranged: true });
+  const A = w.roll("st1", { hit: false });
+  A.result.roll = 50; A.result.target = 42;                   // 50 against 42 with the -20: 62 without it
+  A.preData.options.engagedModifier = -20;
+  const other = { ...w.foe, id: "Rat", uuid: "Actor.Rat", name: "Rat" };
+  w.scene.tokens.contents.push({ id: "tR", name: "Rat", actor: other, actorId: "Rat", parent: w.scene, x: 0, y: 0 });
+  let strayed = 0;
+  w.pc.setupWeapon = async () => ({ preData: { options: {} }, context: {}, async roll() { strayed++; } });
+  globalThis.MalusNPC = { engagedWith: () => [w.scene.tokens.contents.at(-1)], isGone: () => false, isDown: () => false };
+  try { await onFailedShot({ type: "text", content: "OPPOSED.FailedRanged", flags: { "dice-so-nice": { linkedTo: "st1" } } }); } finally { delete globalThis.MalusNPC; }
+  assert.equal(strayed, 1, "it hit the rat");
+  assert.equal(w.said.length, 0, "the stray hit's own card tells it");
+  assert.deepEqual([flagsOf(A.message).turn?.round, flagsOf(A.message).turn?.who], [5, "cbG"]);
+});
+
 test("spendShut: a landed hit, a passed turn or a roll at nobody closes the card's spends; any other is open", () => {
   const w = world();
   const card = (f) => ({ flags: { "malus-narrator": f } });

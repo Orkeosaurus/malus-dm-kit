@@ -18,35 +18,44 @@ import rule_zero as RZ
 
 WORDS = re.compile(r"[\w'’-]+")
 # what only the DM's side of the screen has. (never a word a story uses by itself: "the guide" may be a man who knows the
-# pass, "the map" one of parchment, a sheet lies on a bed, and Nuln has foundries)
-MACHINE = re.compile(r"\b(?:DM Helper|Scene Maker|macros?|compendium|stat ?blocks?|tool calls?|(?:actor|token|scene|macro) ?ids?"
-                     r"|(?:in|to|from|on) Foundry(?!['’]?s? [A-Z]))\b", re.I)
+# pass, "the map" one of parchment, a sheet lies on a bed; and "make a Dodge roll in Foundry" is said to a player)
+MACHINE = re.compile(r"\b(?:DM Helper|Scene Maker|macros?|compendium|stat ?blocks?|tool calls?|(?:actor|token|scene|macro) ?ids?)\b", re.I)
 GLITCH = re.compile(r"\bglitch(?:ed|es|y)?\b", re.I)
 # the things the DM works on, said as such
-STAGE = r"(?:the|a|an|this|that|its|their|both|all|two|three|four|\d+)?\s*(?:\w+\s+){0,2}?" \
-        r"(?:maps?|tokens?|scenes?|fight|combat|tracker|encounter|ambush|sheets?|order|foes?|actors?|goblins? on the map)\b"
+THINGS = r"(?:maps?|tokens?|scenes?|fight|combat|tracker|encounter|ambush|sheets?|foes?|actors?)"
+STAGE = r"(?:the|a|an|this|that|its|their|both|all|two|three|four|\d+)?\s*(?:\w+\s+){0,2}?" + THINGS + r"\b"
+ON_IT = r"(?:[\w'’-]+\s+){1,7}?(?:to|on|onto|from|off|in|into)\s+(?:the\s+(?:map|scene|tracker|fight)|Foundry)\b"   # "three goblins to the map"
+COUNTED = r"(?:the\s+)?(?:two|three|four|five|six|seven|eight|\d+)\s+(?:[\w'’-]+\s+){1,4}?(?:north|south|east|west|beside|behind|around|near)\b"
+# a sentence with a verb of its own tells something: "Starting a fight in here would be madness."
+TELLS = r"(?!.*\b(?:is|are|was|were|be|has|had|would|will|could|can|might|may|must|means?|takes?|costs?|seems?|looks?|feels?|sounds?|proves?" \
+        r"|brings?|makes?|opens?|turns?|breaks?|wakes?|lets?|draws?|gives?|leaves?)\b)"
+FIRST = r"(?:now |first |next |then |ok(?:ay)?[,:]? |good[,:]? |right[,:]? )?"
 NOTES = [re.compile(p, re.I) for p in (
-    # "Setting up the ambush as an order.", "Placing two goblins on the map."
-    r"^(?:now |first |next |then |ok(?:ay)?[,:]? |good[,:]? |right[,:]? )?(?:setting(?: up)?|placing|putting|moving|adding|removing|loading|"
-    r"updating|starting|revealing|creating|making|casting|checking|fixing|opening|pulling up|looking up|saving) " + STAGE + r"[^,]*$",
-    # "Retrying once.", "Trying that again."
+    # "Setting up the ambush as an order.", "Placing two goblins on the map.", "Creating the actors, then the scene."
+    r"^" + FIRST + TELLS + r"(?:setting(?: up)?|placing|putting|moving|adding|removing|loading|updating|starting|revealing|creating|making|casting|"
+    r"checking|fixing|opening|pulling up|looking up|saving) (?:" + STAGE + r"|" + ON_IT + r")[^,]*(?:, (?:and )?then [^,]*)?$",
+    # "Placing the three road walkers east of the boulders."
+    r"^" + FIRST + TELLS + r"(?:placing|adding|creating|spawning) " + COUNTED + r"[^,]*$",
+    # "Retrying once.", "Trying that again.", "Trying the other tool."
     r"^(?:re-?trying|trying(?: (?:it|that|this|once))? (?:again|more)|one more try|second try)\b(?:\s+[\w'’-]+){0,4}\s*[.:!…]*$",
+    r"^" + FIRST + r"trying (?:the|a|an)(?: \w+)? (?:tool|command|script|call)\b[^,]*$",
     # "Reveal them, then start the fight.", "Start the fight.", "Now place the tokens."
     r"^(?:now |first |next |then |and )?(?:reveal|unhide|spawn)\s+(?:them|him|her|it|the\s+\w+|both|all)\b",
-    r"^(?:now |first |next |then |and )?(?:start|begin|set up|open|load|end|make|place|put|add|move|update|check)\s+(?:up\s+)?"
+    r"^(?:now |first |next |then |and )?(?:start|begin|set up|load|end|make|place|put|add|move|update)\s+(?:up\s+)?"
     r"the\s+(?:fight|combat|encounter|tracker|tokens?|scene|ambush|map|sheets?)\b",
     # "First the map.", "Now the tokens:"
     r"^(?:first|now|next|then|and then|after that)[,:]?\s+(?:for\s+)?(?:the|their|its)\s+(?:maps?|tokens?|scene|fight|combat|tracker|sheets?|encounter|foes)\s*[.:!…]*$",
-    # what a tool answered: "Nothing was added.", "That call failed."
-    r"^(?:nothing|none of (?:it|them)|not all of (?:it|them)) (?:was|were|has been|have been|got) (?:added|created|updated|placed|saved|loaded)\s*[.:!…]*$",
-    r"^(?:the|that|this) (?:call|tool|script|request|command|lookup|look-up|search) (?:failed|errored|timed out|did not|didn['’]t|came back|returned|worked|went through)\b",
+    # what a tool answered: "Nothing was added.", "That call failed.", "The add failed, so I do it one at a time."
+    r"^(?:nothing|none of (?:it|them)|not all of (?:it|them)) (?:was|were|has been|have been) (?:added|created|updated)\s*[.:!…]*$",
+    r"^(?:the|that|this) (?:tool|script|look-?up|request) (?:failed|errored|timed out|did not (?:work|answer)|didn['’]t (?:work|answer)|returned)\b",
+    r"^(?:the|that|this) (?:add|call|command|update) (?:errored|timed out|failed)\s*(?:[.:!…]*$|[,;:]\s*(?:so |and )?(?:I|re-?trying|trying)\b)",
     # "Per the guide, a generic foe is ..."
-    r"\b(?:per|as per) the (?:guide|rules|book|kit|instructions|brief)\b",
+    r"^(?:as )?per the (?:guide|kit|instructions|brief)\b",
 )]
-# "Let me check the sheet first.", "I'll place the tokens now."
+# "Let me check the sheet first.", "I'll place the tokens now.", "I'll add three goblins to the map."
 PLANS = [re.compile(p, re.I) for p in (
     r"^(?:ok(?:ay)?[,:.]? |good[,:.]? |right[,:.]? |now |first[,:]? )?(?:let me|i['’]ll|i will|i need to|i should|i have to|i['’]m going to|i am going to) (?:now |first |just |quickly )?"
-    r"(?:set up|place|put|move|add|remove|load|update|start|reveal|create|make|check|fix|open|pull up|look up|look at|read|find|spawn|get) " + STAGE,
+    r"(?:set up|place|put|move|add|remove|load|update|start|reveal|create|make|check|fix|open|pull up|look up|look at|read|find|spawn|get) (?:" + STAGE + r"|" + ON_IT + r")",
     r"^(?:ok(?:ay)?[,:.]? |good[,:.]? |right[,:.]? |now |first[,:]? )?(?:let me|i need to|i should) (?:now |first |just |quickly )?"
     r"(?:look (?:that|this|it) up|try (?:that|this|it)?\s*again|retry|double-check|check (?:the|what the) (?:rules?|guide|book|helper)|read the (?:guide|rules?))\b",
 )]

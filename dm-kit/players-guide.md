@@ -147,7 +147,7 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
 - **Spending Fortune:** the note's "Reroll" and "+1 SL" buttons, or right-click your roll's card in the
   chat: "Use a Fortune point to reroll" or "... to add +1 SL". A Dark Deal is in the same menu (reroll
   for 1 Corruption point). Your sheet changes by itself. An attack that missed can be rerolled while your
-  turn lasts, or for 15 seconds after it was told; later the button goes dark and no point is taken.
+  turn lasts, or for 15 seconds after it was told, but not into your next turn; later the button goes dark and no point is taken.
 - **Spending Resolve to drop a Condition:** the note's "Spend 1 Resolve: drop one Stunned" button.
   The point and one level come off, the table sees one line, and the DM is told.
 - **Spending Resolve for a round:** after a failed Fear or Terror test or a Broken, the note's "Spend 1

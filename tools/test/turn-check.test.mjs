@@ -109,11 +109,11 @@ test("the note says where the tracker stands and how to put it right, for a play
 test("the note says when the Action is made already: a PC is offered no other, a foe's turn is ended (#173)", () => {
   const acted = (i) => fight({ turn: i, key: `c1:2:${i}`, turns: TURNS.map((t, k) => ({ ...t, acted: k === i })) });
   const n = T.note(acted(1), { who: "Ysolde", round: null });
-  assert.match(n, /Brakka Ironfist's Action this Round is made: offer no other\. If Brakka Ironfist's player has ended their turn, write "> Combat: next" and nothing else\./);
+  assert.match(n, /Brakka Ironfist's Action this Round is made: offer no other, unless a line of code's has just given them a Deathblow or a second strike\. If Brakka Ironfist's player has ended their turn, write "> Combat: next" and nothing else\./);
   assert.match(n, /ask Brakka Ironfist only whether they still move or are done\./);
   assert.doesNotMatch(n, /what they do/);
   const g = T.note(acted(0), { who: "Ysolde", round: null });
-  assert.match(g, /Goblin 2's Action this Round is made: write "> Combat: next" and nothing else\./);
+  assert.match(g, /Goblin 2's Action this Round is made: once any Deathblow is done, write "> Combat: next" and nothing else\./);
   assert.doesNotMatch(g, /play its turn/);
 });
 

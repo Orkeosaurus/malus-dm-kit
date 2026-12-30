@@ -378,7 +378,7 @@ export function initOptions() {
   for (const h of ["updateCombat", "deleteCombat"]) Hooks.on(h, redraw);
   Hooks.on("updateChatMessage", (m, ch) => {
     const f = ch?.flags?.[MOD];
-    if (!f || !["turn", "landed", "nobody", "-=nobody"].some((k) => k in f)) return;
+    if (!f || !["turn", "landed", "nobody"].some((k) => k in f)) return;
     redraw();
     if (f.turn?.until) setTimeout(redraw, Math.max(0, f.turn.until - Date.now()) + 600);
   });

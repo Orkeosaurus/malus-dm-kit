@@ -138,13 +138,15 @@ const orList = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0
 export function sheetFact({ pc = "", why = "", could = [], at = "", by = "engaged", refusal = "", error = "", near = [] } = {}) {
   const head = ` (From the sheet on ${pc}'s turn, at no target.`;
   const tail = " Code resolved nothing: read the roll as one you did not call.)";
+  // a shot the rules shut (Core p. 161): the roll is at nobody, so it takes no Fortune, and stands only should that change this turn
+  const shut = " Code resolved nothing: that shot is not made. Ask what they do instead, and ask for no Reroll of it.)";
   // the roll waits for its foe while the turn lasts (fight-handback.js, #170)
   const wait = " Code resolved nothing yet: when their player targets one foe (T), this same roll becomes the attack on it. Ask which foe they mean and have them target it; ask for no second roll and no Reroll.)";
   const found = by === "target" ? `the foe ${pc}'s player targets` : by === "beside" ? `the only foe in ${pc}'s reach` : `the only foe Engaged with ${pc}`;
   if (why === "many") return `${head} Could be meant: ${orList(could)}, each Engaged with ${pc}.${wait}`;
   if (why === "beside") return `${head} Could be meant: ${orList(could)}, each in ${pc}'s reach.${wait}`;
   if (why === "targets") return `${head} Could be meant: ${orList(could)}, whom ${pc}'s player targets now (code takes only one foe targeted).${wait}`;
-  if (why === "refused") return `${head} At ${at}, ${found}, but ${String(refusal).trim()}${tail}`;
+  if (why === "refused") return `${head} At ${at}, ${found}, but ${String(refusal).trim()}${shut}`;
   if (why === "failed") return `${head} At ${at}, ${found}, but code could not set the attack up (${error}).${tail}`;
   return `${head} Could be meant: no foe, as ${pc} is Engaged with none and targets none${near.length ? ` (nearest: ${near.join(", ")})` : ""}.${wait}`;
 }

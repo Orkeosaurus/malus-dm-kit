@@ -36,7 +36,7 @@
 //   fight-handback.js A sheet attack at no target that code handed back: a foe targeted afterwards takes the same roll (#170).
 //   fight-finish.js   A foe's blow at a player character who lies Unconscious: the MAGI vote decides, and a killing blow comes one Turn after its warning (#113).
 //   fight-chain.js    A second blow in the same Turn: Deathblow (Core p. 160) and Dual Wielder's second strike (Core p. 136).
-//   fight-luck.js     Fortune around a hit: a nemesis's lost defence held for the DM, a player's spend after the hit landed.
+//   fight-luck.js     Fortune around a hit: a nemesis's lost defence held for the DM, a player's spend after the hit landed or the attack's turn passed.
 //   fight-settle.js   An attack ends: the opposed result or the failed shot, applied once and told in one line.
 //   fight-blast.js    A misfire on the shooter, a missed throw's scatter and a Blast, on the map and the sheets.
 //   fight-run.js      The DM's replies: read every 2 seconds, a reply's lines played in the order written.
@@ -117,7 +117,7 @@ export function initFight() {
   H.on("deleteCombat", (c) => { if (watching()) keepUp.end(c); if (isTableGM()) onCombatEnd(c).catch(() => {}); });
   busy("a fight", () => linesPlaying() || holdsHit() || misfireHolds.size > 0);
   handOver("fight", () => [...gained], (ids) => { for (const id of ids) gained.add(id); });   // who gained Advantage this Round
-  handOver("fight actions", actedOver, takeActed);   // which foes have had their Action (#141)
+  handOver("fight actions", actedOver, takeActed);   // who has had their Action: foes (#141), and a PC by their own attack or spell (#173)
   G().socket.on(CHANNEL, (msg) => {
     if (msg?.fight) onOffer(msg.fight);
     if (msg?.fightChoice) onChoice(msg.fightChoice);

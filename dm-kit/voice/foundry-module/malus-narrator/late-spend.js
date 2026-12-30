@@ -1,7 +1,7 @@
 // Malus Narrator: a Fortune spend after the hit has landed (practice night slips #105, part B; brief
 // project-files/briefs/practice-night-slips.md). Once the fight engine has applied a hit (fight.js settle), a
 // reroll, a +1 SL or a Dark Deal on that defence changes nothing and costs nothing:
-//   B1  the three entries are not offered on the roll's right-click menu of a defence whose hit has landed; where a
+//   B1  the three entries are not offered on the roll's right-click menu of a defence, or an attack, whose hit has landed; where a
 //       spend gets through anyway, fight.js's late branch gives the point back through the table's GM and whispers
 //       that player one line (TOO_LATE);
 //   B2  a reroll of such a defence is the engine's business, not a roll for the DM: panel.js does not send it;
@@ -12,7 +12,7 @@
 // it is at someone (#170, fight-handback.js).
 // How a window knows: when the engine applies a hit, the table GM's window flags the defence's own roll message
 // flags["malus-narrator"].landed = {at, actor, skill, hid}; every window sees that flag arrive.
-// The pure parts are tested in tools/test/late-spend.test.mjs; the glue in the PC step
+// The pure parts are tested in tools/test/late-spend.test.mjs and late-turn.test.mjs; the glue in the PC step
 // (dm-kit/build-test/practice-slips/test-practice-slips.mjs). Campaign-neutral: no scene, actor or player name here.
 export const MOD = "malus-narrator";
 export const LANDED_MS = 180000;   // a reroll this long after its defence's hit landed is still read as that defence's
