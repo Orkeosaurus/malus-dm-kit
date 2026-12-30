@@ -1,0 +1,245 @@
+# Brief: areas and several targets by code (spells and prayers, creatures and guns, then the pictures)
+
+Status: **READY.** Dustin answered all seven questions on 2026-12-30 (4:15 AM ET, "recc" to every one), so every answer
+under "Decisions" is his: do not re-ask.
+Spec issue: #178.
+Asked for by Dustin, 2026-12-30: "yes check area of effect for everything", then "what about melee".
+Thread: "Check area of effect for everything" (look and design, on Opus 5.6, not Fable: the thread was started on it).
+Builds: three, each coded in the cloud on its own branch and then its PC step (workflow rules 1, 5, 8 and 9).
+Place in the queue: at the END, all three, in order (his answer 7).
+
+## Goal
+
+Whatever hits an area or several targets finds everyone it reaches by itself, for the DM's casters and creatures and for a
+player's character. Damage, Conditions and resisting Tests land by the book on each one. An area that lasts stays on the
+map where all can see it, works on whoever walks in, and ends on time. The DM writes one line and counts nobody. A player
+picks their own spot. Generic: any caster, any creature, any map.
+
+## What is there now (read from main on 2026-12-30, not played in Foundry)
+
+**Works, leave alone:** weapon Blast, bombs, scatter and Incendiary (`fight-blast.js`, `blast-engine.js`); shooting into a
+melee or a group; Deathblow, bigger creatures, Swarm, Dual Wielder (`fight-chain.js`). The system's own auras follow their
+bearer (Distracting).
+
+**Magic.** `land()` in `magic.js` puts damage and `target` effects on each token the DM names or the player targets.
+Nothing measures the area. Of the area spells and prayers in his modules (Lore copies counted once):
+
+| Kind | How many | Now |
+| --- | --- | --- |
+| Scripted area effect | 62 | Somebody must place it with the mouse from the system's magic card |
+| Aura on the caster | 15 | Works once the caster is named or targeted as its target |
+| Scripted for one target | 10 | On each one named |
+| Damage only (Blast) | 6 | On each one named |
+| No script | 18 | By the text |
+
+The names are in the project's files, `area-of-effect/area-spells-by-state.md`.
+
+- The DM has no mouse. The magic card is made in the table's Gamemaster window (`use()`), and the system lets only a
+  message's author or owner place the area (`canEdit`), so a player's click should be refused too.
+- **Three spells come out wrong.** Firewall (Core and Winds of Magic) hurts its target twice: once by `land()`, once by its
+  own script. Soul Vortex does its damage to the living, though the book gives it to the Undead alone, and never gives its
+  Broken. Twin-tailed Comet counts Toughness and armour, which it ignores, and sets nobody Ablaze.
+- The same double count waits in every spell whose area script does the damage itself (Great Fires of U'Zhul, Tzeentch's
+  Firestorm, A Bite of Midges, Magma Storm) as soon as its area is really placed. Flock of Doom's damage lands at the
+  cast, not at the end of the Round.
+- 26 Dome and Arrow Shield copies ask a yes or no box in the window that takes the damage. Nobody answers it there.
+- About 25 area scripts call a Test for the one inside through the system's own dialog, in the Gamemaster's window.
+
+**Creatures and guns.** One attack line hits one target. Breath (20 sheets), Vomit (10): the rest of the area is missed,
+the Advantage is not charged, and a defender may parry (the trait is stored as melee; the book says Dodge). Ghostly Howl
+needs the mouse. Corrosive Blood only posts a line. Spread changes the Damage and leaves the other targets to the DM.
+Whirlwind of Death spends the Fortune and rolls against one.
+
+**Pictures.** A spell is a circle under the caster and a mark on each target. Nothing is the size of its area. Breath,
+spit and web are `none: true` in `effects-data.js`.
+
+## What the books say (own words; the page is the source)
+
+| Thing | Rule | Where |
+| --- | --- | --- |
+| A spell's area | "AoE (n yards)" is a **diameter**. Everyone in it is affected | Core p. 238 |
+| A prayer's area | Yards around the one praying, or around the point the text names | Core pp. 221-228 |
+| Magic missile | One location for the cast (its dice reversed); Damage plus Willpower Bonus (Core adds the SL; under Winds of Magic, which is on, the SL is overcast); armour and Toughness count | Core p. 236, Winds of Magic |
+| Overcasting | Spare SL widens the area, each column once a cast; channelled power never overcasts | Winds of Magic |
+| Random vortex | Starts beside the caster; an Average (+20) Willpower Test for its first way; 2d10 yards a Round after that by the vortex table, everything in its path affected; a 1 ends it | Winds of Magic |
+| Chain Attack | A target brought to 0 Wounds passes it on, within Willpower Bonus yards and the spell's range, at most Willpower Bonus times | Core p. 243 |
+| The Amber Spear | A straight line: each in turn at 1 less Damage until one takes no Wound | Core p. 246 |
+| Push | All living within Willpower Bonus yards are pushed that far and Prone; into a wall, Damage by the yards travelled | Core p. 244 |
+| Lore of Heavens | A damaging spell arcs to all others within 2 yards at Willpower Bonus Damage, not to anyone with Arcane Magic (Heavens) | Core p. 248 |
+| Breath | 2 Advantage, a Free Attack. A target it can see within 20 + Toughness Bonus yards; all within Strength Bonus yards of it and all between. One Ballistic Skill roll against each one's Dodge. The type's Conditions. Its own kind of breath never hurts it | Core p. 338 |
+| Vomit | 3 Advantage, a Free Attack. A target within Toughness Bonus yards and all within 2 yards; Easy (+40) against Dodge; Toughness Bonus + 4; Stunned; the text's harm to gear | Core p. 343 |
+| Ghostly Howl | All Advantage, at least 2, a Free Attack. All living within Initiative yards: 3 Deafened, 1d10 Wounds past Toughness and armour, Average (+20) Endurance or Broken | Core p. 340 |
+| Corrosive Blood | Each time it is Wounded, all Engaged with it take 1d10 less Toughness Bonus and armour, at least 1 | Core p. 339 |
+| Spread | Point Blank: one target, +Rating Damage. Short to Long: the target and the next (Rating) nearest it can see, no two more than (Rating) yards apart. Extreme: the same at -Rating Damage | Up in Arms p. 89 |
+| Whirlwind of Death | 1 Fortune and the Action: one attack, one foe picked to oppose it, the same Damage and location to all Engaged; no Criticals but those at 0 Wounds | Dwarf Player's Guide |
+
+## Decisions
+
+**1. Who is hit ("recc").** Code finds everyone inside, friends too, whenever the book says everyone. A spell for allies
+reaches allies only.
+
+**2. Who picks the spot ("recc").** The player clicks it on the map. The DM names a person or a place. A spot out of range
+is refused.
+
+**3. Before a player catches a friend ("recc").** The circle follows their mouse and names who they can **see** inside,
+before the click.
+
+**4. Lasting areas ("recc").** They stay on the map as a visible ring, affect whoever walks in, and end by themselves.
+
+**5. Breath, Vomit and Howl ("recc").** One line from the DM hits everyone the book says. Each player rolls their own
+defence. The Advantage is charged.
+
+**6. The rest ("recc").** Spread guns, Whirlwind of Death, Corrosive Blood and the Heavens arc are all by code.
+
+**7. The queue ("recc").** Three builds at the end: spells and prayers with the three wrong ones put right, then creatures
+and guns, then area-sized pictures from the free effects pack he has.
+
+**Older answers that stand.** A spell with no script stays by hand, the DM applies its text (12-04). A hidden token, or one
+behind a wall that stops movement, is named and left to the DM, as for a Blast. The DM never picks for a player.
+
+## The design
+
+Taken from the book or the existing code, told to him, not asked: code names who is inside for an unscripted area too; a
+Push moves a player's token, since the book moves them; no Advantage, no breath.
+
+### Build 1: spells and prayers
+
+**One engine.** New `area-engine.js` (pure) and `area.js` (the glue, in the table's Gamemaster window). It takes a shape, a
+centre and a map, and gives back who is inside, nearest first, with the hidden and the walled-off kept apart. Shapes: a
+circle, a line one square wide, a wall (Firewall). It starts from `caught()` in `blast-engine.js`, moved here and shared,
+so a bomb and a Blast spell judge the same token the same way.
+
+**One table of exceptions.** What a spell does comes from its own item: the yards, the overcast area, the damage, the
+effect. A row is written only where the item is not enough: who counts (allies, enemies, living, Undead, not the caster,
+not that Lore's own wizards), when the damage falls (now, the end of the Round, the start of a turn), who does it (`land()`
+or the script, **never both**), the Test its script would ask for, the shape. The three wrong spells, Flock of Doom, Comet
+of Casandora and every script that does its own damage or calls a Test get a row. A test reads the list of area spells and
+fails when one that needs a row has none.
+
+**The size.** A spell's yards are halved into a radius, a prayer's are the radius, and the area an overcast bought is
+counted. Taken from the cast's own result, as the system does.
+
+**A player's cast.** After the miscast, the spare SL and any dispel, the gold button reads "Blast: click where it lands".
+The circle follows the mouse at its true size. Beside it: the names of those inside whom that player can see. Out of range
+it turns red and the click does nothing. Right click goes back to the button. A spell centred on the caster needs no click:
+the button itself names who is inside. A hidden token inside is never shown or hinted at. The DM's digest names it. The
+window sends the point; the table's Gamemaster window does the rest.
+
+**An NPC's cast.** `> Cast: <caster>, <spell> on <target>` centres the area on that target. `at <place>` centres it on a
+place, in the Scene Maker's place words. Several names: the middle of them when all fit, else the first. No target for a
+spell that needs a spot: refused, with what to write. The answer names everyone caught, friends marked as such. The
+dice are thrown: a line whose circle took in a friend is not taken back.
+
+**An area that is over at once** goes through `land()` for each one found: one roll and one location for the cast, each
+one's own armour, Toughness, Critical Wounds and resisting Test, a player's owed to them as now.
+
+**An area that lasts** is a Region made by code in the system's own form (the flags `AreaTemplate.fromEffect` writes), so
+the system keeps putting its effect on whoever enters and taking it off whoever leaves. Ours on top: the ring in its Lore's
+colour, seen by everyone; damage at the moment the row says; the Test given by `tests.js` to the one inside, a player's
+owed. It ends with its Rounds on the tracker, or on the game clock outside a fight; `> Do: area end <caster>[, <spell>]`
+ends one early; a dispel ends it. A changed map leaves it behind, and it still ends on time. The table state lists each one
+with who stands in it.
+
+- **Moving ones.** Flock of Doom: the caster's Action and their Charm Animal Test, a player's from the panel, an NPC's by
+  `> Do: area move <caster>, <spell> to <place>`. A random vortex moves by code at the end of its caster's turn, by the
+  book's table, and everything it passes over is affected.
+- **Dome and Arrow Shield.** Code answers the box: did the attack start outside, is it ranged or magical, is the missile an
+  arrow or a bolt. Another missile is the DM's word, asked in the digest, and the blow goes on meanwhile as not stopped.
+- **Auras** go on the caster by themselves: `needsTarget` in `magic-engine.js` no longer asks for a target when the spell
+  is an aura.
+- **Comet of Casandora** waits on its point to the end of the next Round, then its caster's Perception Test moves it (a
+  player's owed) and it lands.
+
+**More than one target without an area.** Chain Attack leaps by code; a player picks each next one from those it can reach,
+an NPC's goes to the nearest foe unless the line named one. The Amber Spear, Gaze of Mork and Burning Head take everyone on
+their line, in order. The Heavens arc follows every damaging Heavens spell, a single target's too.
+
+**No script** (18): code finds and names those inside in the answer, then "apply it by the spell's text", as now.
+
+### Build 2: creatures and guns
+
+- **Breath, Vomit, Howl.** `> Attack: <creature>, Breath on <target>` as any other line. Code checks the Advantage (short of
+  it: refused, with what it has), the range and that it can see the target, takes the Advantage, finds everyone with
+  `area-engine.js`, rolls once and sets that roll against each one's own Dodge. Each player gets their own defence button at
+  the same time, Dodge alone on it. NPCs dodge by code. The blow is settled for each one as they answer, and the DM gets one
+  line for the lot when the last has. It is a Free Attack: it does not use the Action. The creature itself is never hit.
+  Howl has no roll to hit. The spells Breath and Stream of Corruption end here too, with nothing to pay.
+- The breath's type comes from the trait (`flags.wfrp4e.breath`). "Various" or none: the line says which (`, fire`). Its box
+  about damaged gear is answered yes, since the book says all armour and weapons carried.
+- **Smoke** leaves a ring that blocks sight for its Rounds. Whether v14 can do it without drawing walls is a probe. If not,
+  the ring stands and the DM says so.
+- **Spread.** The first target as now, then the next ones by the book: seen, nearest, no two too far apart. One roll, each
+  one's own defence. Friends count. The player sees who the shot takes in before they roll, in the dialog's notes.
+- **Whirlwind of Death.** The player presses the talent on the sheet, the DM picks who opposes it
+  (`> Do: whirlwind <foe>`; the nearest if it has not in the time a defence waits), then the same Damage and location go to
+  all Engaged. An NPC's: `> Attack: <name>, whirlwind on <foe>`.
+- **Corrosive Blood** follows each Wound its bearer loses, whatever did it: one 1d10 for each one Engaged, in the open.
+- **Also here, as rows:** the Grudgebuster Bomb's second blasts, Animal Carcass (Blast 3 and the Test out to 20 yards), Bone
+  Smasher (10 yards at a kill), Large Bullet and Powder (2 yards around the one firing).
+
+### Build 3: pictures the size of the area
+
+- A burst at the true width for each Lore when an area spell lands, and a loop inside the ring for the lasting ones, faint
+  enough to see the tokens. A cone or a line for Breath by its type, a ring for the Howl, a spray for Spread, a sweep for
+  Whirlwind, the arc between those it jumps to. All from the JB2A free keys (`effects-jb2a-free-keys.txt`: the breath cones
+  and lines, the energy walls, the circles). A type with no free picture gets the nearest one tinted, never made art.
+- They use the point and the radius `area.js` hands over, in the places `effects.js` already plays from, under its one
+  switch. A film of each goes with the effects video's way of filming, so he can judge them without a fight.
+
+## Out of scope
+
+- Summoned creatures (#176) and the 18 spells with no script, beyond naming who is inside.
+- Advantage for the other Free Attacks (Bite, Tail Attack, Tentacles, Horns). They hit one target and are not an area.
+- Ship guns' Spread (`ship-guns.js` has its own). Sounds (#174 has the fight sounds). Fire that spreads to the scenery.
+- New art, new rules, new spells.
+
+## What it touches
+
+- **New:** `area-engine.js`, `area.js`, `guide/magic/areas.md` with its event, `tools/test/area-engine.test.mjs`,
+  `dm-kit/build-test/magic/test-areas.mjs`; Build 2 `guide/fights/areas.md` and `dm-kit/build-test/fight-rules` parts.
+- **Build 1 changes:** `magic.js`, `magic-pc.js`, `magic-engine.js`, `blast-engine.js`, `fight-blast.js` (the shared finder),
+  `tests.js`, `round-end.js` (what falls due), `do.js` and its options list, `panel.js` (the button), `guide/magic/npc-casting.md`
+  ("placed from the system's magic card" goes).
+- **Build 2 changes:** `fight-attack.js`, `fight-offers.js`, `fight-settle.js`, `fight-chain.js`, `fight-words.js`, `do.js`.
+- **Build 3 changes:** `effects.js`, `effects-data.js`.
+- **The click on the map** is also what a player's Raise Dead needs (#176 Build 1, ahead of this one). Whichever is built
+  first writes it as its own file, `map-point.js`, and the other uses it.
+- **Shares** the magic, fight and panel files with builds waiting for their PC tests (`claude/project-thread-cfm96h`,
+  `tvjfct`) and with #176. It starts from main once those are on it.
+- One guide line at most. The rest goes in the parts.
+
+### To read in Foundry before coding (the PC step's probe)
+
+1. A Region made by code with the system's flags: does the effect go on those inside, come off those who leave, and go when
+   the Region is deleted? Does `region.tokens` count the same tokens as `caught()` on the 2 yard grid?
+2. Whether a player's click really is refused on a card made in the Gamemaster's window.
+3. What the sustained scripts do at `endRound`, `startTurn` and `endTurn` when the tracker moves by code.
+4. `moveVortex` reads `scene.templates`, which v14 may not have.
+5. That Firewall's damage lands twice today, and Soul Vortex's on the living: the proof for the fix.
+6. Whether a Region can block sight in v14 (Smoke).
+
+## How to check it worked
+
+**In the cloud:** the engine's tests (circle, line and wall; a token half in; Large ones; height; the halved diameter; the
+overcast; allies only; the walled and the hidden kept apart), the list of area spells against the table's rows, magic mocks
+for an NPC's and a player's cast, the attack mocks for Breath with three defenders, the code checker.
+
+**On the PC, on sandbox copies, no player in, music silent:**
+
+1. An NPC's Blast on one PC with another PC, a friend of the caster and a hidden token near: all in the circle take it, the
+   hidden one is only named to the DM, those a yard outside are untouched.
+2. A player's Blast from the player window: the circle, the names, red past the range, no hint of the hidden token.
+3. Great Fires: the target, those around it, the ring. Someone walks in at the start of a Round. It ends on its Round. No
+   damage comes twice.
+4. Firewall once, not twice. Soul Vortex on a man and a Skeleton. Twin-tailed Comet on an armoured one: Ablaze, no armour
+   counted.
+5. Flock of Doom hurts at the end of the Round and moves on the Charm Animal Test. A vortex moves by itself.
+6. A Dome with an arrow from outside, one from inside and a sword: no box opens in any window.
+7. A Dragon's Breath over two PCs and an NPC: 2 Advantage gone, one roll, two Dodge buttons, one line at the end. With 1
+   Advantage it is refused.
+8. The Banshee's Howl, a Troll's Vomit, a blunderbuss at Short, Point Blank and Extreme, Whirlwind on three, Corrosive Blood
+   from a sword blow.
+9. The Blast, scatter and Incendiary tests, the magic tests and the Sandbox check still pass.
+
+**His own look** goes on `project-files/playtest/sandbox-night.md`: an enemy wizard's lasting fire in one fight, a Dragon's
+breath, and whether the circle under the mouse is easy to place.
