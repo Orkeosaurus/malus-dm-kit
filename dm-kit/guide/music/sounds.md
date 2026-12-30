@@ -8,6 +8,7 @@ When: the story needs a sound (a howl, a bell, a scream), a battle rages around 
   `> Do: sound wolf howl`. The names: `wolf howl`, `scream`, `far horn`, `bell`, `thunderclap`, `raven`,
   `door slammed`, `crowd roar`. Everyone hears it once. Play one only when the thing really happens in the world:
   the players will take it for a sign. Tell it in words too; the sound comes with your words, not instead of them.
+  A name with no sound file yet (today `wolf howl`) comes back as a change that did not happen: your words carry it alone.
 - **A wider battle around the party** (a siege, a riot, two lines meeting): `> Do: sound battle` when it starts,
   `> Do: sound battle off` when it is over or the party is out of earshot. Not for the party's own fight.
 - **The place's sounds are wrong, or the place changes inside one map**: `> Do: sound <bed>` switches them until

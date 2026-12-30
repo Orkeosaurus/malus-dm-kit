@@ -33,3 +33,25 @@ test("every file a layer, a small sound or a named sound uses has a level to mea
   const levels = F.levelsOf(DATA);
   for (const f of Object.keys(DATA.files)) assert.ok(levels[f] > 0, f);
 });
+
+test("one file out of a pack's zip: stored and deflated members, a name that is not there", async () => {
+  const { deflateRawSync } = await import("node:zlib");
+  const entry = (name, data, deflate) => {
+    const body = deflate ? deflateRawSync(data) : data, n = Buffer.from(name);
+    const local = Buffer.alloc(30); local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(deflate ? 8 : 0, 8); local.writeUInt32LE(body.length, 18); local.writeUInt32LE(data.length, 22); local.writeUInt16LE(n.length, 26);
+    return { name: n, body, local: Buffer.concat([local, n, body]), method: deflate ? 8 : 0, size: data.length };
+  };
+  const a = entry("pack/a.ogg", Buffer.from("OggS stored bytes"), false), b = entry("pack/b b.ogg", Buffer.from("OggS deflated bytes ".repeat(50)), true);
+  const dir = [];
+  let off = 0;
+  for (const e of [a, b]) {
+    const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(e.method, 10); c.writeUInt32LE(e.body.length, 20); c.writeUInt32LE(e.size, 24); c.writeUInt16LE(e.name.length, 28); c.writeUInt32LE(off, 42);
+    dir.push(Buffer.concat([c, e.name])); off += e.local.length;
+  }
+  const cd = Buffer.concat(dir), end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(2, 8); end.writeUInt16LE(2, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(off, 16);
+  const zip = Buffer.concat([a.local, b.local, cd, end]);
+  assert.equal(F.unzipOne(zip, "pack/a.ogg").toString(), "OggS stored bytes");
+  assert.equal(F.unzipOne(zip, "pack/b b.ogg").toString(), "OggS deflated bytes ".repeat(50));
+  assert.equal(F.unzipOne(zip, "pack/c.ogg"), null);
+  assert.throws(() => F.unzipOne(Buffer.from("not a zip at all, just words"), "x"), /not a zip/);
+});

@@ -1,6 +1,7 @@
 // Puts the sound files of dm-kit/foundry/sound-beds.json on Dustin's PC, in Foundry's Data\assets\malus-ambient
 // (background sounds #174, Build 1; brief project-files/briefs/background-sounds.md). Audio is never in the repo: the
-// data file names each file's download link and sha256, and this fetches and checks them.
+// data file names each file's download link and sha256 (and, for a file out of a pack, its name inside the zip), and
+// this fetches and checks them. The sha256 is always the sound file's own.
 //
 //   node tools/fetch-sounds.mjs check    what is there now, each file's sha256 against the data, and (with ffmpeg on
 //                                        the PATH) its length and loudness with the level that would put it in the
@@ -16,12 +17,34 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { inflateRawSync } from "node:zlib";
 import { runAsMain } from "./run-as-main.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const BAND = [-34, -26];            // a bed's loudness as played (mean dB of the file plus its level's gain): well under a voice
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 const r1 = (n) => Math.round(n * 10) / 10;
+
+// One file out of a zip held in memory (a pack's page gives one zip): stored or deflated, no zip64. -> Buffer | null
+export function unzipOne(zip, member) {
+  let e = zip.length - 22;
+  while (e >= 0 && zip.readUInt32LE(e) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("not a zip file");
+  let at = zip.readUInt32LE(e + 16);
+  for (let n = zip.readUInt16LE(e + 10); n > 0; n--) {
+    if (zip.readUInt32LE(at) !== 0x02014b50) throw new Error("a broken zip directory");
+    const method = zip.readUInt16LE(at + 10), size = zip.readUInt32LE(at + 20), nameLen = zip.readUInt16LE(at + 28), extra = zip.readUInt16LE(at + 30), comment = zip.readUInt16LE(at + 32);
+    const local = zip.readUInt32LE(at + 42), name = zip.subarray(at + 46, at + 46 + nameLen).toString("utf8");
+    if (name === member) {
+      const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28), raw = zip.subarray(start, start + size);
+      if (method === 0) return Buffer.from(raw);
+      if (method === 8) return inflateRawSync(raw);
+      throw new Error(`"${member}" is packed in a way this tool does not read (method ${method})`);
+    }
+    at += 46 + nameLen + extra + comment;
+  }
+  return null;
+}
 
 // the level (0 to 1) that puts a file of that mean loudness in the middle of the band
 export function levelFor(meanDb, band = BAND) {
@@ -43,7 +66,7 @@ export function rows(data, have) {
     const sha = have(file);
     if (e.wanted) return { file, state: sha ? "there, not picked in the data" : "not picked yet", ok: false, wanted: e.wanted };
     if (e.have) return { file, state: sha ? "there" : "MISSING (it was put there by hand)", ok: !!sha };
-    if (!sha) return { file, state: "to fetch", ok: false, fetch: true, url: e.url, sha256: e.sha256 };
+    if (!sha) return { file, state: "to fetch", ok: false, fetch: true, url: e.url, member: e.member ?? null, sha256: e.sha256 };
     return sha === e.sha256 ? { file, state: "there, sha256 right", ok: true } : { file, state: `there, but another file (sha256 ${sha.slice(0, 12)}, the data says ${String(e.sha256).slice(0, 12)})`, ok: false };
   });
 }
@@ -70,10 +93,17 @@ async function main() {
     if (stage === "files") {
       const g = pc.gameState();
       if (g !== "off") throw new Error(`game check says "${g}": nothing is fetched while a player is in (or when it cannot tell)`);
+      const got1 = new Map();               // a pack is downloaded once for all its files
+      const download = async (url) => {
+        if (!got1.has(url)) { const res = await fetch(url, { redirect: "follow" }); got1.set(url, res.ok ? Buffer.from(await res.arrayBuffer()) : `HTTP ${res.status}`); }
+        return got1.get(url);
+      };
       for (const r of rows(data, have).filter((x) => x.fetch)) {
-        const res = await fetch(r.url, { redirect: "follow" });
-        if (!res.ok) { say(`${r.file}: download failed (HTTP ${res.status})`); continue; }
-        const buf = Buffer.from(await res.arrayBuffer()), got = sha256(buf);
+        const body = await download(r.url);
+        if (typeof body === "string") { say(`${r.file}: download failed (${body})`); continue; }
+        let buf = body;
+        if (r.member) { try { buf = unzipOne(body, r.member); } catch (e) { buf = null; say(`${r.file}: ${e.message}`); } if (!buf) { say(`${r.file}: "${r.member}" is not in the pack`); continue; } }
+        const got = sha256(buf);
         if (got !== r.sha256) { say(`${r.file}: the download is another file (sha256 ${got}); not kept`); continue; }
         mkdirSync(path.dirname(at(r.file)), { recursive: true });
         writeFileSync(`${at(r.file)}.part`, buf);

@@ -54,7 +54,7 @@ after(() => setTimeout(() => process.exit(process.exitCode ?? 0), 50));   // the
 test("a window plays the bed of the scene it shows, from world state alone", async () => {
   await settle();
   assert.deepEqual(playing(), ["day birds", "leaves"]);
-  assert.deepEqual(calls.filter((c) => c[0] === "start").map((c) => c.slice(1)), [[`${A}beds/leaves.ogg`, 0.3, true, 3000], [`${A}beds/birds-day.ogg`, 0.25, true, 3000]]);
+  assert.deepEqual(calls.filter((c) => c[0] === "start").map((c) => c.slice(1)), [[`${A}beds/autumn-forest.mp3`, 1, true, 3000], [`${A}beds/birds.ogg`, 1, true, 3000]]);
   assert.equal(B.state().words, "wood by day: leaves, day birds");
   assert.equal(B.statusPart(), " Sound bed: wood by day: leaves, day birds.");
 });
@@ -64,7 +64,7 @@ test("the hour turns: the birds fade out over 3 seconds, the crickets in; the le
   world.time = 23 * 3600; fire("updateWorldTime");
   await settle();
   assert.deepEqual(playing(), ["crickets", "leaves"]);
-  assert.deepEqual(calls, [["stop", `${A}beds/birds-day.ogg`, 3000], ["start", `${A}beds/crickets.ogg`, 0.25, true, 3000]]);
+  assert.deepEqual(calls, [["stop", `${A}beds/birds.ogg`, 3000], ["start", `${A}beds/crickets.mp3`, 1, true, 3000]]);
 });
 
 test("the weather flag: rain joins, the crickets stop", async () => {
@@ -107,14 +107,16 @@ test("a battle's din lies over the bed until battle off", async () => {
 
 test("a named sound is asked of every window once and played here; it changes no bed", async () => {
   calls.length = 0; sent.length = 0;
-  assert.equal(await B.line("wolf howl"), "ok");
+  assert.equal(await B.line("wolf howl"), 'failed: "wolf howl" has no sound file yet: tell it in words alone');   // the one sound with no file picked
+  assert.equal(sent.length, 0);
+  assert.equal(await B.line("far horn"), "ok");
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].beds.named.name, "wolf howl");
-  assert.deepEqual(calls, [["start", `${A}named/wolf-howl.ogg`, 0.5, false, 0]]);
+  assert.equal(sent[0].beds.named.name, "far horn");
+  assert.deepEqual(calls, [["start", `${A}named/horn.ogg`, 0.45, false, 0]]);
   assert.equal(wood.flags.world.soundBed, undefined);
   assert.equal((await B.hear({ name: "bell", id: "x" })).played, true);          // as another window hears it
   assert.equal((await B.hear({ name: "kazoo" })).skipped, "no such sound here");
-  assert.deepEqual(B.state().heard.map((h) => h.name), ["wolf howl", "bell", "kazoo"]);
+  assert.deepEqual(B.state().heard.map((h) => h.name), ["far horn", "bell", "kazoo"]);
 });
 
 test("a people place: silence here (its own track plays), and only the rain when it rains, low under its roof", async () => {
@@ -172,14 +174,14 @@ test("the world switch off: nothing plays, a line is refused, the plan is still 
 });
 
 test("a file that is not on the PC is left out and said, the rest plays; a test's mute silences all", async () => {
-  world.missing.add(`${A}beds/crickets.ogg`);
+  world.missing.add(`${A}beds/crickets.mp3`);
   world.time = 23 * 3600; fire("updateWorldTime");
   await settle();
   assert.deepEqual(playing(), ["leaves"]);
   assert.equal(B.statusPart(), " Sound bed: wood by night: leaves, crickets (not on this PC: crickets).");
   const d = await B.decode();
-  assert.equal(d.find((x) => x.file === "beds/crickets.ogg").ok, false);
-  assert.equal(d.find((x) => x.file === "beds/leaves.ogg").seconds, 61);
+  assert.equal(d.find((x) => x.file === "beds/crickets.mp3").ok, false);
+  assert.equal(d.find((x) => x.file === "beds/autumn-forest.mp3").seconds, 61);
   world.missing.clear();
   B.mute(true);
   await settle();
@@ -205,7 +207,7 @@ test("a window whose sound is locked starts its bed at the first click", async (
 
 test("the sound board plays one thing in this window and stops the last", async () => {
   calls.length = 0;
-  assert.equal(await B.board({ layer: "rain" }), `playing ${A.slice(0, 0)}beds/rain.ogg`);
+  assert.equal(await B.board({ layer: "rain" }), `playing ${A.slice(0, 0)}beds/rain.mp3`);
   assert.equal(await B.board({ named: "bell" }), "playing named/bell.ogg");
   assert.equal(await B.board({ stop: true }), "stopped");
   assert.equal(await B.board({ layer: "kazoo" }), "no such sound");

@@ -203,6 +203,7 @@ export async function line(words, { sceneId = null, test = false } = {}) {   // 
   if (c.error) return `failed: ${c.error}`;
   if (!bedsOn() && !test) return 'refused: the world setting "Background sounds" is off';
   if (c.op === "named") {
+    if (data.files?.[data.named[c.name].file]?.wanted) return `failed: "${c.name}" has no sound file yet: tell it in words alone`;
     const msg = { name: c.name, id: Math.random().toString(36).slice(2), ...(test ? { quiet: true } : {}) };
     G().socket.emit(CHANNEL, { beds: { named: msg } });
     await hear(msg);

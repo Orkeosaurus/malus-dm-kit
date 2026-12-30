@@ -41,9 +41,9 @@ test("a wood: leaves always, the hour's layer by the clock", () => {
   assert.deepEqual(names(plan({ bed: "wood", hour: 23 })), ["crickets", "leaves"]);
   const dusk = plan({ bed: "wood", hour: 20 });
   assert.deepEqual(names(dusk), ["crickets", "day birds", "leaves"]);
-  assert.equal(level(dusk, "day birds"), 0.1);          // 0.25 at a factor of 0.4
+  assert.equal(level(dusk, "day birds"), 0.4);          // 1 at a factor of 0.4
   assert.equal(dusk.part, "dusk");
-  assert.equal(dusk.layers[0].file, "assets/malus-ambient/beds/leaves.ogg");
+  assert.equal(dusk.layers[0].file, "assets/malus-ambient/beds/autumn-forest.mp3");
 });
 
 test("a bed with a fixed hour keeps it whatever the clock says", () => {
@@ -55,7 +55,7 @@ test("rain: the birds stop, the rain plays; under a roof it is low; underground 
   assert.deepEqual(names(out), ["leaves", "rain"]);
   assert.equal(out.weather, "rain");
   const room = plan({ bed: "quiet room", weather: "rain" });
-  assert.equal(level(room, "rain"), 0.1225);            // 0.35 at the roof's 0.35
+  assert.equal(level(room, "rain"), 0.35);              // 1 at the roof's 0.35
   assert.deepEqual(names(plan({ bed: "cave", weather: "thunderstorm" })), ["drips", "wind"]);
 });
 
@@ -74,7 +74,7 @@ test("the same layer from the place and the weather plays once, at the louder le
 test("a people place keeps its own track and gains only the weather", () => {
   assert.deepEqual(names(plan({ people: true })), []);
   assert.deepEqual(names(plan({ people: true, weather: "rain" })), ["rain"]);
-  assert.equal(level(plan({ people: true, indoor: true, weather: "rain" }), "rain"), 0.1225);
+  assert.equal(level(plan({ people: true, indoor: true, weather: "rain" }), "rain"), 0.35);
   assert.deepEqual(names(plan({ people: true, underground: true, weather: "rain" })), []);
 });
 
