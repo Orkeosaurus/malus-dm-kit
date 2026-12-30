@@ -387,7 +387,10 @@ export function campaign({ seed = 17, pcs = ["Gundrik", "Miri", "Lambert"], play
       else if (h === "S") scene.lines.push(f.line);
       else if (h === "G") scene.lines.push(`(GM) ${f.line}`);
       else if (h === "R") s.recap.sentences.push(f.line);
-      else if (h === "T") s.stars.push(f.line);
+      else if (h === "T") {                               // the player's own line that night, in place of the made-up one
+        const who = f.line.split(": star:")[0], i = s.stars.findIndex((l) => l.split(": star:")[0] === who);
+        if (i >= 0) s.stars[i] = f.line; else s.stars.push(f.line);
+      }
       else if (h === "X") s.xp.push(f.line);
       else if (h === "P") plans.get(s.chapter).push(f.line);
       else if (h === "A") account(f.account, f.s, f.id);
