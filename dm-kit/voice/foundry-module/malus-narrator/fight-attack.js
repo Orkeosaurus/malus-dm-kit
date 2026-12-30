@@ -13,7 +13,7 @@ import { turnBack } from "./fight-luck.js";
 import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
 import { dropBlow, unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, catchUp, isPCActor, modeOf, ensureOppose, rec,
-  takeWanted, forced, fightOn, tokenDoc, tokenOf, sleep, engagedTokens, localized, tellDM, setFlag, gained, roundAndNext, takeTurn, noteActed, config, isOut, isVehicle } from "./fight-table.js";
+  takeWanted, forced, fightOn, tokenDoc, rollerToken, sleep, engagedTokens, localized, tellDM, setFlag, gained, roundAndNext, takeTurn, noteActed, config, isOut, isVehicle } from "./fight-table.js";
 import { lateTurn, turnOf } from "./late-spend.js";   // an attack whose turn has passed (#169)
 import { driveDefence, meetBlow, runDown } from "./fight-vehicle.js";
 import { runDownLine, outRefusal, outNoPart, outUnhurt, strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
@@ -172,7 +172,7 @@ export async function onHandler(msg) {
     await setFlag(G().messages.get(id), { state: "dropped", at: Date.now() });
     return turnBack(A, late, r.mode);
   }
-  r.turn = turnOf(A, fightOn(sceneOf(A.context?.speaker)));
+  r.turn = turnOf(A, fightOn(rollerToken(A)?.parent));
   if (isOut(by) || isOut(target)) {   // rolled from the sheet by, or at, one who is out of the encounter (#138): it is played on nobody
     if (actor.flags?.oppose?.opposeMessageId === id) await actor.clearOpposed?.();
     await dropBlow(r);
@@ -224,7 +224,7 @@ const foeOf = (a, b) => { try { return !!globalThis.MalusNPC?.foes?.(a, b); } ca
 export function sheetCaseOf(test) {
   try {
     const actor = test?.actor, ctx = test?.context ?? {};
-    const td = tokenDoc(ctx.speaker) ?? tokenOf(actor);
+    const td = rollerToken(test);
     const c = td ? fightOn(td.parent) : null;
     // Fortune on a roll at nobody yet: the new roll is as open as the first was (#170)
     const again = !!(ctx.reroll || ctx.fortuneUsedReroll || ctx.fortuneUsedAddSL) && !waitsForFoe(G().messages?.get?.(ctx.previousMessage));

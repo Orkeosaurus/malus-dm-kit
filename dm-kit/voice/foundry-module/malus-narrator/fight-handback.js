@@ -9,7 +9,7 @@
 // off (another attack took its place)}, null once it is at someone. All of it runs in the roller's own window.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { keepSheetAttack } from "./fight-attack.js";
-import { G, MOD, fightOn, isAttack, tokenDoc } from "./fight-table.js";
+import { G, MOD, fightOn, isAttack, rollerToken } from "./fight-table.js";
 
 const TARGET_MS = 400;   // pointing at another foe lets go of the first: read the targets once they stand still
 const flagOf = (m) => m?.flags?.[MOD]?.nobody ?? null;
@@ -45,7 +45,7 @@ export async function atTarget(offered = () => false) {
   if ((G().user?.targets?.size ?? 0) !== 1) return null;
   const m = waiting().at(-1), test = testOf(m);
   if (!test?.actor || offered(test.actor)) return null;
-  const td = tokenDoc(test.context?.speaker);
+  const td = rollerToken(test);
   if (!td) return null;
   const r = await keepSheetAttack(test, td);
   if (r?.refusal) globalThis.ui?.notifications?.warn?.(r.refusal);

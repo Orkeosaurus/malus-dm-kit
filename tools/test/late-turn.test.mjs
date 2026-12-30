@@ -249,6 +249,20 @@ test("a shot that went astray into the melee is marked with its turn too", async
   assert.deepEqual([flagsOf(A.message).turn?.round, flagsOf(A.message).turn?.who], [5, "cbG"]);
 });
 
+test("a card whose speaker names no scene: a miss, a shot or a blow, is marked and is their Action all the same", async () => {
+  for (const ranged of [false, true]) {
+    const w = world({ ranged });
+    w.combat.id = `c-noscene-${ranged}`;
+    globalThis.game.combats.get = (id) => (id === w.combat.id ? w.combat : null);
+    const id = `ns-${ranged}`, A = w.roll(id, { hit: false });
+    A.context.speaker = { actor: "Gundrik", token: "tG", alias: "Gundrik" };
+    if (ranged) await onFailedShot({ type: "text", content: "OPPOSED.FailedRanged", flags: { "dice-so-nice": { linkedTo: id } } });
+    else { w.handler("h1", A); await onResult(w.result("h1", A)); }
+    assert.deepEqual([flagsOf(A.message).turn?.round, flagsOf(A.message).turn?.who], [5, "cbG"], `ranged ${ranged}`);
+    assert.equal(hasActed(w.combat, "tG", 5), true, `ranged ${ranged}`);
+  }
+});
+
 test("spendShut: a landed hit, a passed turn or a roll at nobody closes the card's spends; any other is open", () => {
   const w = world();
   const card = (f) => ({ flags: { "malus-narrator": f } });

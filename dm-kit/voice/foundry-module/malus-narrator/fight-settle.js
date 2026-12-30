@@ -17,7 +17,7 @@ import { offer } from "./fight-offers.js";
 import { condsNow } from "./fight-rounds.js";
 import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
-  playersScene, sleep, tellDM, fightOn, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, noteOwn, told, isVehicle, isOut, recs, RUN } from "./fight-table.js";
+  playersScene, sleep, tellDM, fightOn, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, rollerToken, noteOwn, told, isVehicle, isOut, recs, RUN } from "./fight-table.js";
 import { airAtZero, airHit, blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { deathLine, resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
@@ -340,7 +340,7 @@ export async function settle(hid) {
           atkIn: !!combatantOf(scene?.tokens?.get?.(aTok)), defIn: !!combatantOf(scene?.tokens?.get?.(dTok)) }) });
     } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
     if (!r.applied && !r.stray && isPCActor(atk)) await markTurn(A, r.turn ?? turnOf(A, fightOn(scene)), poolsOf(atk));   // how long Fortune may still change this miss (#169)
-    if (!r.free && isPCActor(atk)) noteOwn(scene, A.context?.speaker?.token);
+    if (!r.free && isPCActor(atk)) noteOwn(scene, rollerToken(A)?.id);
     const ans = await tellDM(r.mode, withSheets(line, f), blow);
     if (blow) await afterBlow(r.mode, blow, ans, scene);
   } catch (e) {
@@ -419,8 +419,9 @@ export async function onFailedShot(msg) {
   if (!isAttack(A) || !isRanged(A.item)) return;
   told.add(aid);
   const late = lateTurn(A);   // Fortune on a shot of a turn long past, and it failed again: the first stands (#169)
-  if (late) return turnBack(A, late, modeOf(sceneOf(A.context?.speaker))).catch((e) => console.warn("Malus fight | late spend", e));
-  const turn = turnOf(A, fightOn(sceneOf(A.context?.speaker)));   // before any wait below: the turn it was shot in
+  const me = rollerToken(A);
+  if (late) return turnBack(A, late, modeOf(me?.parent)).catch((e) => console.warn("Malus fight | late spend", e));
+  const turn = turnOf(A, fightOn(me?.parent));   // before any wait below: the turn it was shot in
   const item = A.item, o = A.preData?.options ?? {}, who = A.context?.speaker?.alias ?? nameOf(A.actor);
   const aTok = A.context?.speaker?.token ?? null;
   const strays = strayShot({ roll: A.result?.roll, target: A.result?.target, engagedModifier: o.engagedModifier, outcome: A.result?.outcome, autoFail: autoRoll().autoFail });
@@ -485,7 +486,7 @@ export async function onFailedShot(msg) {
           atkIn: !!combatantOf(td.parent?.tokens?.get?.(aTok)), defIn: !!combatantOf(td) }) });
     } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
     const mode = modeOf(td.parent);
-    if (isPCActor(A.actor)) { await markTurn(A, turn, poolsOf(A.actor)); noteOwn(td.parent, aTok); }
+    if (isPCActor(A.actor)) { await markTurn(A, turn, poolsOf(A.actor)); noteOwn(td.parent, me?.id); }
     const ans = await tellDM(mode, withSheets(resultLine(f), f), blow);
     if (blow) await afterBlow(mode, blow, ans, td.parent);
   }

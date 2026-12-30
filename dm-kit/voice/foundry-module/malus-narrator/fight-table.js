@@ -295,6 +295,8 @@ export const isDown = (td) => { const a = td?.actor; return !a || isOut(td) || w
 export const engagedOn = () => { try { return !!globalThis.MalusNPC?.engagedStatusOn?.(); } catch { return false; } };
 export const engagedTokens = (td) => { try { return globalThis.MalusNPC?.engagedWith?.(td) ?? []; } catch { return []; } };
 export const tokenOf = (actor, scene = playersScene()) => actor?.token ?? [...(scene?.tokens ?? [])].find((t) => t.actorId === actor?.id) ?? null;
+// The token a roll is by. A sheet roll's card may name the token and no scene (seen in the Claude login, 2026-12-30, #170)
+export const rollerToken = (test) => tokenDoc(test?.context?.speaker) ?? tokenOf(test?.actor);
 export const playerName = (a) => String(rollerOf(a)).replace(/\s*\(player\)\s*$/i, "");
 export async function setFlag(m, v) { try { if (m) await m.setFlag(MOD, "fight", v); } catch (e) { console.warn("Malus fight | flag", e); } }
 export const tokenFacts = (scene, id) => { const t = id ? scene?.tokens?.get?.(id) : null; return { tokenId: t ? id : null, hidden: !!t?.hidden }; };

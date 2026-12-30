@@ -14,19 +14,20 @@ const H = await import(MOD("fight-handback.js"));
 const { spendShut } = await import(MOD("late-spend.js"));
 
 // Gundrik (g) on his turn, two goblins in his reach, a sheet attack of his at no target
-function world({ ranged = false } = {}) {
+// speaker: what the system writes on a roll's card. On the PC (2026-12-30) a sheet roll's named the token and no scene
+function world({ ranged = false, speaker = { scene: "s1", token: "g" } } = {}) {
   const told = [], opened = [];
   const scene = { id: "s1" };
   const users = [{ id: "u1", name: "Bo", isGM: false, active: true, targets: new Set() }, { id: "gm", name: "Gamemaster", isGM: true, active: true }, { id: "cl", name: "Claude", isGM: true, active: true }];
-  const tok = (id, name, side) => ({ id, name, parent: scene, side, actor: { speakerData: () => ({ token: id, scene: "s1" }) } });
+  const tok = (id, name, side) => ({ id, name, actorId: id, parent: scene, side, actor: { speakerData: () => ({ token: id, scene: "s1" }) } });
   const toks = [tok("g", "Gundrik", 1), tok("b1", "Goblin 1", -1), tok("b2", "Goblin 2", -1), tok("p2", "Lambert", 1)];
   scene.tokens = { get: (id) => toks.find((t) => t.id === id), contents: toks, [Symbol.iterator]: () => toks[Symbol.iterator]() };
   const combat = { id: "c1", started: true, scene, round: 2, turn: 0, flags: {}, getFlag: () => undefined, combatant: { id: "cbG", tokenId: "g" } };
-  const actor = { type: "character", name: "Gundrik", uuid: "Actor.g", isOpposing: false, flags: {}, getFlag: () => undefined, statuses: new Set() };
+  const actor = { id: "g", type: "character", name: "Gundrik", uuid: "Actor.g", isOpposing: false, flags: {}, getFlag: () => undefined, statuses: new Set() };
   const item = { type: "weapon", name: ranged ? "Bow" : "Axe", system: { isRanged: ranged, properties: { qualities: {} } } };
   const messages = [];
   const roll = (id, { prev = null, targets = [] } = {}) => {
-    const t = { item, actor, context: { messageId: id, targets, opposedMessageIds: [], speaker: { scene: "s1", token: "g" }, ...(prev ? { previousMessage: prev, reroll: true, fortuneUsedReroll: true } : {}) },
+    const t = { item, actor, context: { messageId: id, targets, opposedMessageIds: [], speaker, ...(prev ? { previousMessage: prev, reroll: true, fortuneUsedReroll: true } : {}) },
       async createOpposedMessage(td) { opened.push([id, td.name]); this.context.opposedMessageIds.push(`h-${td.id}`); } };
     const m = { id, author: users[0], system: { test: t }, flags: {}, async setFlag(s, k, v) { (this.flags[s] ??= {})[k] = structuredClone(v); } };
     messages.push(m);
@@ -56,6 +57,16 @@ test("two foes in reach: the roll waits, and the foe targeted afterwards gets th
   w.target("b1");
   assert.equal(await H.atTarget(), null, "pointing at another foe afterwards starts nothing");
   assert.equal(w.opened.length, 1);
+});
+
+test("a card whose speaker names no scene, or no token, is the PC's all the same (the first PC step)", async () => {
+  for (const speaker of [{ actor: "g", token: "g" }, { actor: "g", token: "g", scene: null }, { actor: "g" }]) {
+    const w = world({ speaker });
+    await F.sheetRoll(w.roll("m1"));
+    w.target("b1");
+    assert.equal(await H.atTarget(), "Goblin 1", JSON.stringify(speaker));
+    assert.deepEqual(w.opened, [["m1", "Goblin 1"]]);
+  }
 });
 
 test("no target, two targets or an ally targeted: it waits on", async () => {

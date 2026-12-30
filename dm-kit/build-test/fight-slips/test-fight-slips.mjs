@@ -163,7 +163,13 @@ async function nobody() {
   let f = await flagsOf(a.aid);
   check(!!f.nobody && f.blocked, "nobody. its card waits for a foe and takes no Fortune", f);
   await force([{ roll: OPEN }]);
-  await inPage((id) => { const o = canvas.tokens?.get(id); if (!o) return false; o.setTarget(true, { releaseOthers: true }); return true; }, setup.foe.token);
+  const at = await inPage(async (id) => {
+    const hub = window.__ft.hub();
+    if (canvas.scene?.id !== hub.id) { await hub.view(); await window.__ft.sleep(1500); }
+    canvas.tokens?.get(id)?.setTarget(true, { releaseOthers: true });
+    return [...game.user.targets].map((t) => t.name);
+  }, setup.foe.token);
+  check(at.length === 1 && at[0] === FOE, "nobody. set-up: this login targets the Bandit", at);
   check(await line(t0, new RegExp(`attacked ${FOE}\\b.*: ${HIT} against`)), "nobody. its player targets the Bandit: the same roll is the attack on it", await lines(t0));
   f = await flagsOf(a.aid);
   check(f.nobody === null || f.nobody === undefined, "nobody. and waits no more", f);
@@ -222,13 +228,18 @@ async function tracker() {
   }, THUG);
   check(!r.met, "tracker. two Rounds round, never on the foe who is down", r.seen);
   await fresh();
-  const acted = () => inPage((pc) => { const c = game.combats.find((x) => x.getFlag("world", "fightTest")), t = c.turns.find((x) => x.actor?.id === pc.id); return MalusFight.hasActed(c, t.tokenId, c.round); }, setup.pc);
-  const t0 = Date.now() - 500, here = await ev(`MalusFight.tableGM()`), first = await acted();   // a Round nobody has struck in yet
+  // who has acted is kept by the table's window, whichever that is: asked of the engine
+  const acted = async () => {
+    const at = await inPage((pc) => { const c = game.combats.find((x) => x.getFlag("world", "fightTest")); return { key: `${c.id}:${c.round}`, id: c.turns.find((x) => x.actor?.id === pc.id).tokenId }; }, setup.pc);
+    const list = (await ev(`MalusFight.ask("state")`, 15000)).acted;
+    return Array.isArray(list) ? list.some(([k, ids]) => k === at.key && ids.includes(at.id)) : null;
+  };
+  const t0 = Date.now() - 500, first = await acted();   // a Round nobody has struck in yet
   await force([{ roll: DODGED }]);
   await attack({ roll: MISS });
   await line(t0, /Miss:/);
-  if (here) check(first === false && await acted(), "tracker. the copy's own attack is their Action this Round", { first });
-  else info("tracker. a Gamemaster window is the table, and keeps who has acted: that check needs this login alone in the game");
+  const then = await acted();
+  check(first === false && then === true, "tracker. the copy's own attack is their Action this Round", { first, then });
 }
 
 async function words() {
