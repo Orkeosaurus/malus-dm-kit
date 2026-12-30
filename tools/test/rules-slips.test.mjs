@@ -72,3 +72,53 @@ test("Point Blank where the system names no band: a Ranged trait's own yards, or
   assert.equal(near(bow, 4, { rangeBand: "short" }), false, "what the dialog found stands");
   assert.equal(near({ type: "trait", name: "Weapon", system: {} }, 1), false, "a blow is no shot");
 });
+
+// ---- #153 and #154: a nerve tested after the blow (the tests themselves: psych-foundry.test.mjs)
+function nerves() {
+  const asked = [];
+  globalThis.MalusPsych = { nerve: async (td, kind, o) => { asked.push([td.name, kind, o.by, !!o.wounded]); return `(${td.name} tests its nerve)`; } };
+  return asked;
+}
+function gunner(name = "Gunner", o = {}) {
+  const a = shooter(name, null, o);
+  a.itemTypes.weapon[0].system.properties.qualities.blackpowder = {};
+  return a;
+}
+test("a fleer hit by the free attack tests their nerve; a miss, or a blow that is no free attack, asks nothing (Core p. 165)", async () => {
+  for (const [line, dice, want] of [["> Attack: Orc on Goblin, free", [21], [["Goblin", "fled", "Orc", true]]], ["> Attack: Orc on Goblin, free", [92], []], ["> Attack: Orc on Goblin", [21, 95], []]]) {
+    const orc = actor("Orc"), goblin = actor("Goblin");
+    world([orc, goblin], { dice });
+    const asked = nerves(), said = await strike(line);
+    assert.deepEqual(asked, want, line);
+    assert.equal(/tests its nerve/.test(said), want.length > 0, said);
+  }
+  delete globalThis.MalusPsych;
+});
+test("whoever a Blackpowder weapon is aimed at tests their nerve, hit or miss; a crossbow's target does not (Core p. 297)", async () => {
+  for (const [who, dice, want] of [[gunner(), [21], [["Goblin", "powder", "Gunner", true]]], [gunner(), [72], [["Goblin", "powder", "Gunner", false]]], [shooter("Gunner"), [72], []]]) {
+    const goblin = actor("Goblin");
+    world([who, goblin], { dice });
+    const asked = nerves(), said = await strike("> Attack: Gunner on Goblin");
+    assert.deepEqual(asked, want);
+    assert.equal(/tests its nerve/.test(said), want.length > 0, said);
+  }
+  delete globalThis.MalusPsych;
+});
+test("a reroll of the same shot is no second shot, and one who is down tests nothing", async () => {
+  const { nerveNotes } = await import("../../dm-kit/voice/foundry-module/malus-narrator/fight-nerve.js");
+  const gun = gunner(), goblin = actor("Goblin"), w = world([gun, goblin]), asked = nerves();
+  const shot = (context = {}) => ({ actor: gun, item: gun.itemTypes.weapon[0], context: { speaker: { token: "t-Gunner", scene: "s1", alias: "Gunner" }, ...context } });
+  assert.equal((await nerveNotes(shot(), w.tok("Goblin"), {})).length, 1);
+  assert.equal((await nerveNotes(shot({ fortuneUsedReroll: true }), w.tok("Goblin"), {})).length, 0, "the shot they already tested for");
+  assert.equal((await nerveNotes(shot(), w.tok("Goblin"), {})).length, 1, "the next shot");
+  goblin.system.status.wounds.value = 0;
+  assert.equal((await nerveNotes(shot(), w.tok("Goblin"), {})).length, 0);
+  assert.equal(asked.length, 2);
+  delete globalThis.MalusPsych;
+});
+test("the system's own button for the blackpowder Test goes, so nobody is asked twice; its other Qualities keep theirs", async () => {
+  const { dropShock } = await import("../../dm-kit/voice/foundry-module/malus-narrator/fight-nerve.js");
+  const config = { propertyEffects: { blackpowder: {}, engineering: {}, accurate: {} } };
+  dropShock(config);
+  assert.deepEqual(Object.keys(config.propertyEffects), ["accurate"]);
+});

@@ -34,6 +34,7 @@
 //   fight-vehicle.js  A blow at a vehicle in melee (#129): what it counts, who opposes it, how its damage lands, a Critical and 0 Wounds on any vehicle.
 //   fight-attack.js   An attack begins: the DM's line, a PC's button, a roll from the sheet, a stray shot, a touch; and the defence rolled for it.
 //   fight-finish.js   A foe's blow at a player character who lies Unconscious: the MAGI vote decides, and a killing blow comes one Turn after its warning (#113).
+//   fight-nerve.js    Who tests their nerve after an attack: one hit while fleeing (Core p. 165), one shot at with blackpowder (Core p. 297).
 //   fight-chain.js    A second blow in the same Turn: Deathblow (Core p. 160) and Dual Wielder's second strike (Core p. 136).
 //   fight-luck.js     Fortune around a hit: a nemesis's lost defence held for the DM, a player's spend after the hit landed.
 //   fight-settle.js   An attack ends: the opposed result or the failed shot, applied once and told in one line.

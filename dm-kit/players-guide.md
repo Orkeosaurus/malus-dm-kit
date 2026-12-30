@@ -181,7 +181,8 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   uses your Action. How you defend is always your choice.
 - **A shot at you** usually gets no defence roll. You can oppose one only with a large enough shield,
   or when it is shot from point blank range, a tenth of the weapon's range: then any melee defence
-  counts, and Dodge too (Core p. 160). When you may, the Defend buttons appear.
+  counts, and Dodge too (Core p. 160). When you may, the Defend buttons appear. A blackpowder weapon
+  aimed at you, hit or miss, opens an Average (+20) Cool test: fail and you are Broken (Core p. 297).
 - **When a hit lands** you get "Hit, <place>: take it now", which lands by itself after a few seconds.
   Your note says what you could spend first (reroll your defence, +1 SL on it, and what that would
   do). "Give me a moment" makes that hit wait 2 minutes instead, once. On a
@@ -566,8 +567,8 @@ DM hand it out: a number you type on your sheet, your token or a roll window is 
   yards away (within your Run) and you gain +1 Advantage.
 - **Disengage:** with more Advantage than your foes, drop to 0 Advantage and walk away freely.
   Otherwise use your Action for an Opposed Dodge or Melee test to get clear.
-- **Flee:** turn and run. Each foe gets +1 Advantage and a free attack at +20; if it hits, a Cool test
-  or you gain Broken.
+- **Flee:** turn and run. Each foe gets +1 Advantage and a free attack at +20; if it hits, a
+  Challenging (+0) Cool test opens for you: a fail is 1 Broken, and 1 more for each SL below 0.
 - **Sprint:** use your Action for an Average (+20) Athletics test: Run + SL extra yards.
 - **Outnumbering:** two on one gives the two +20 to hit, three on one +40, and the outnumbered lose
   1 Advantage a round.

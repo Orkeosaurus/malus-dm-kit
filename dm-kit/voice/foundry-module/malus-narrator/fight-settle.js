@@ -18,6 +18,7 @@ import { condsNow } from "./fight-rounds.js";
 import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
   playersScene, sleep, tellDM, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, told, isVehicle, isOut, recs, RUN } from "./fight-table.js";
+import { nerveNotes } from "./fight-nerve.js";
 import { blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { deathLine, resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
@@ -182,7 +183,7 @@ export async function settle(hid) {
     }
     if (!f.def) f.unopposed = r.unopposed ?? (way ? "its driver did not oppose the blow" : unopposedWhy(def, A.item, r));
     if (r.stray) f.notes.push(strayText(r.stray));
-    if (r.stray?.surpriseNote) f.notes.push(r.stray.surpriseNote);
+    if (r.stray?.aimedNote) f.notes.push(r.stray.aimedNote);
     const grp = f.ranged ? A.preData?.options?.malusGroup ?? null : null;   // Shooting into a Group (afterSetup)
     if (grp) f.notes.push(groupText(grp));
     // an unopposed attack hits only on a success (Core p. 159); the system lets a failed roll at 0 SL through
@@ -288,6 +289,7 @@ export async function settle(hid) {
       const n = await endSurprise(def, f.defender);
       if (n) f.notes.push(n);
     }
+    f.notes.push(...await nerveNotes(A, struck, { fled: !!r.free && !f.ranged && !!f.hit, aimed: !r.stray, wounded: woundedDef }));
     // a stray shot was aimed at someone else: the shooter gains nothing by it; the one it hit loses all Advantage when it
     // wounds them (Core p. 164), as anyone who loses Wounds does
     const moves = r.stray ? (woundedDef ? [{ who: "defender", op: "zero" }] : []) : advantageMoves({ opposed: !!f.def, winner: f.winner, wounded: woundedDef });
@@ -446,11 +448,11 @@ export async function onFailedShot(msg) {
       failedShot: true, winner: "defender", crits: [], oops: [], notes: [], advantage: {} };
     if (o.malusGroup) f.notes.push(groupText(o.malusGroup));
     // a missed shot is an attempt to attack them too: a Surprised target's Surprise ends (Core p. 169, #123)
-    const surpriseNote = await endSurprise(td.actor, td.name);
-    if (surpriseNote) f.notes.push(surpriseNote);
+    const aimedAt = [await endSurprise(td.actor, td.name), ...await nerveNotes(A, td)].filter(Boolean);   // their nerve too, though it missed (Core p. 297)
+    f.notes.push(...aimedAt);
     // Shooting into Melee: a miss that only the -20 made is a hit on one of the target's Engaged opponents; that hit's own
     // line says it all (an Oops! cannot come with it: a roll that passes without the -20 is no Fumble)
-    if (strays && await strayHit(A, td, f, surpriseNote)) continue;
+    if (strays && await strayHit(A, td, f, aimedAt.join(" "))) continue;
     const caught = strays || misfire || scatter ? "" : await coverCaught(A, td);   // their cover aboard a wagon takes it (#131)
     if (caught) f.notes.push(caught);
     if (A.result?.fumble) f.oops.push(await oops(A.actor));

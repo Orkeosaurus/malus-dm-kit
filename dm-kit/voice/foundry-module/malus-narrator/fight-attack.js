@@ -107,10 +107,10 @@ async function borrowShot(item) {
 }
 // A failed shot the -20 alone made fail hits one of the target's Engaged opponents: a second attack card from the same
 // shooter, at the same roll against the target without the -20, on that one, unopposed. -> true when it was rolled.
-// surpriseNote: the aimed-at target's Surprise ended with this shot (#123), said in the stray hit's line
-export async function strayHit(A, td, f, surpriseNote = "") {
+// aimedNote: what the shot did to the one it was aimed at (their Surprise ended, #123; their nerve, #154), said in the stray hit's line
+export async function strayHit(A, td, f, aimedNote = "") {
   const o = A.preData?.options ?? {};
-  const s = { at: td.name, roll: A.result?.roll, target: A.result?.target, unmod: Number(A.result?.target) - Number(o.engagedModifier || 0), surpriseNote };
+  const s = { at: td.name, roll: A.result?.roll, target: A.result?.target, unmod: Number(A.result?.target) - Number(o.engagedModifier || 0), aimedNote };
   const others = meleeOthers(td, A.context?.speaker?.token ?? null);
   if (!others.length) { f.notes.push(`${strayText(s).replace(/, so it hit .*$/, "")}, and nobody else is Engaged with ${td.name} now: it flies wide.`); return false; }
   const actor = A.actor, item = A.item;
