@@ -84,7 +84,7 @@ const sections = [...new Set(plan.map((s) => s.section))], of = (x) => plan.filt
 if (short) {
   const by = new Map(plan.map((s) => [s.id, s]));
   const pick = async (ids, long) => { for (const id of ids) { const s = by.get(id); if (!s) throw new Error(`no look ${id}`); const late = Math.min(...s.pieces.slice(1).map((p) => p.delay)) / 1000; await shot(s, { from: Math.max(0.2, late - 0.45), long }); } };
-  await card(`<h1>Spell effects</h1><i></i><p>One look for each spell, each Wind, each god</p>`, 2.6, "Spell effects");
+  await card(`<h1>Spell effects</h1><i></i><p>86 spells with a look of their own, and a set for every Wind and god</p>`, 2.6, "Spell effects");
   await pick(["spell-fire-crown-of-flame", "spell-fire-great-fires-of-u-zhul", "spell-fire-burning-head", "spell-heavens-comet-of-casandora", "spell-heavens-t-essla-s-arc", "spell-metal-gilded-cage", "spell-metal-golden-touch",
     "spell-beasts-flock-of-doom", "spell-beasts-amber-talons", "spell-life-forest-of-thorns", "spell-life-geyser", "spell-light-banishment", "spell-light-net-of-amyntok", "spell-death-soul-vortex", "spell-death-scythe-of-shyish",
     "spell-shadow-pit-of-tarnus", "spell-shadow-choking-shadows"], 2.35);
@@ -95,7 +95,8 @@ if (short) {
   await card(`<h1>Every spell’s look</h1><i></i><p>${plan.length} looks. Hand-picked spells first in each Wind, then its kinds of spell.</p>`, 3.2, "Every spell's look");
   for (const x of sections) {
     const all = of(x), named = all.filter((s) => s.look === "name"), rest = all.filter((s) => s.look !== "name"), colour = colourOf(all[0]);
-    const line = { "Arcane spells": "Any wizard’s, in the caster’s own Wind", Miscasts: "A crackle in the Wind’s own colour", Prayers: "One small look for each god" }[x] ?? all.find((s) => s.look === "kind")?.line ?? "";
+    const same = new RegExp(`^(the )?${x.replace(/^the /i, "")}$|^none`, "i");   // a second line that only says the title again, or that there is no Wind
+    const line = { "Arcane spells": "Any wizard’s, in the caster’s own Wind", Miscasts: "A crackle in the Wind’s own colour", Prayers: "One small look for each god" }[x] ?? (same.test(all.find((s) => s.look === "kind")?.line) ? "" : all.find((s) => s.look === "kind")?.line ?? "");
     await card(`<h1>${esc(x)}</h1><i></i><p>${esc(line)}</p>`, 1.5, x, x === "Arcane spells" ? undefined : colour);
     for (const s of named) await shot(s, { small: x === "Arcane spells" ? `Arcane, cast here in the ${plan.find((o) => o.lore === s.lore && o.look === "kind")?.section ?? s.lore}` : x });
     const order = ["missile", "touch", "curse", "bless", "ward", "self", "area"];
@@ -109,7 +110,7 @@ if (short) {
 await browser.close();
 
 // ---------- the pieces, then one film ----------
-const X264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-threads", "1", "-pix_fmt", "yuv420p", "-r", String(FPS), "-video_track_timescale", "15360", "-an"];
+const X264 = ["-c:v", "libx264", "-preset", "veryfast", "-crf", short ? "22" : "25", "-threads", "1", "-pix_fmt", "yuv420p", "-r", String(FPS), "-video_track_timescale", "15360", "-an"];
 async function piece(j, i) {
   j.out = path.join(tmp, `${String(i).padStart(3, "0")}.mp4`);
   const n = Math.round(j.secs * FPS), inputs = [], end = "format=yuv420p";
