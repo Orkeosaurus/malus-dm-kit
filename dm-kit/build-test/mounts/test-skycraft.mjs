@@ -358,7 +358,8 @@ try {
     for (const p of game.packs.filter((x) => x.documentName === "Actor")) for (const e of p.index) if (e.type === "vehicle") out.vehicles.push(`${p.collection}: ${e.name}`);
     const pick = (re) => out.vehicles.map((x) => x.split(": ").slice(1).join(": ")).filter((n) => re.test(n)).sort((a, b) => a.length - b.length)[0] ?? null;
     out.wagon = pick(/\b(?:wagon|cart|coach|carriage)\b/i);
-    out.boat = pick(/\b(?:barge|\w*boat|\w*ship)\b/i);
+    // a boat with no deck first: one with a deck has a map of her own since #131 B3 and is not cast as a token
+    out.boat = pick(/^(?:rowboat|skiff|coracle)$/i) ?? pick(/\b(?:barge|\w*boat|\w*ship)\b/i);
     return out;
   });
   info(`1. ${J(probe)}`);

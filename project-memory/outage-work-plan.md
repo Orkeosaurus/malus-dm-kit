@@ -18,19 +18,25 @@ journeys #148 Build 1 (Build 2 follows by his placing).
    Roadmap artifact updated, finished issues closed (#78 built 11-27). Review item 9.
 2. Rules audit by the book: every number and table the code uses checked against the books, slips filed, nothing fixed.
 3. Missing practice scenes: 58 test card lines had none on 12-26 (34 scenarios in `dm-kit/practice/scenarios/`).
-4. Small fixes build: quiet-player reminder repeats (`spotlight.py`), Sandbox check `do-options` false alarm, #84's
-   `tokenMid`, taste notes `dm-kit/players/*.md` no longer committed (move aside on the PC first), players' guide
-   /tastes and /food. Review 18, 26, 28.
-5. Game night safety: world copy every 30 min in play with proof it opens; bridge answers only the game's own
-   origin. Review 22, 24.
+4. Small fixes build: CODED 12-28 on branch `claude/project-thread-y6b8rt` (98eb2c1), not on main, PC step owed
+   (its merge removes the tracked note files: copy aside first). Quiet-player reminder repeats, Sandbox check
+   `do-options`, #84's `tokenMid`, taste notes out of git, players' guide /tastes and /food
+   (small-fixes-outage-build.md). Review 18, 26, 28.
+5. Game night safety: DONE, LIVE, PC step PASSED 12-30 (main 8280129): world copy every 30 min while it changes,
+   each copy opened; put-back script; bridge answers only the game's own origin (game-night-safety-build.md).
+   Review 22, 24.
 6. #149 Malus not opening at sign-in: fix from the issue's three leads.
 7. Adventure packs for owned 4e adventures not loaded: If Looks Could Kill, Rough Nights and Hard Days, One Shots of
    the Reikland (only enemy-in-shadows and night-of-blood have packs). Stories kept from Dustin.
 8. Second bug hunt: bridge and records code, after the first.
-9. One page for his sandbox night: every look he owes (~14), ordered for one evening. Review 15.
-10. Design: play as a player without two Foundry windows (his 11-20 idea).
+9. One page for his sandbox night: DONE 12-28, on main, `project-files/playtest/sandbox-night.md` (five stops, about
+   three hours, stops 1 and 2 first; ends in his calls on ranges #81, fight desk #33, roll desk #54, MAGI vote #113;
+   a later build's owed look is added to that page). Review 15.
+10. Design: play as a player without two Foundry windows (his 11-20 idea). DONE 12-29: his "recc" to all eight, brief
+    `project-files/briefs/one-window-player.md` READY, spec #168, one build at the END (one-window-player-design.md).
 11. Design: the DM asks a clerk for rules and lore (#58); its usage count waits for the PC.
-12. Port list for WFRP4e 10.2.1 (18 files lean on 10.1.2); the hold stays.
+12. Port list for WFRP4e 10.2.1: DONE 12-28, on main, `project-files/briefs/wfrp4e-10-2-port-list.md` (31 files name
+    10.1.2; 3 must change, plus two breaks in files that name no version); the hold stays (wfrp4e-10-2-port-list.md).
 
 Left out on purpose: local AI (hold), rules index (dropped), tightened English #117 (parked), memory tickets #14, #15,
 #16, #18 (set aside 12-26), things only he or the PC can do. Background sounds waits on its eight questions.

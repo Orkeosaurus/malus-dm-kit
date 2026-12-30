@@ -356,6 +356,8 @@ class TheTriggers(unittest.TestCase):
         import world_cards as WC
         self.assertEqual(P.events_in([WC.HEADER + "\nThe Old Toll Inn (place; standing)"]), ["world_card"])
         self.assertEqual(P.events_in([WC.NAMES_HEADER.format(rel="world\\") + "\nThe Old Toll Inn"]), ["world_card"])
+        import active as AC
+        self.assertEqual(P.events_in([AC.HEADER + "\nWhere the party is (The Old Toll Inn):"]), ["world_card"])
         self.assertEqual(P.events_in([WC.REMIND.format(why="a fight ended")]), ["scene_seam"])
         self.assertEqual(P.events_in([WC.REMIND_LONG.format(n=20)]), ["scene_seam"])
         self.assertEqual(P.events_in(["Miri says the world cards are on the table; a scene summary, please"]), [])
@@ -395,6 +397,30 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in(["[As Gundrik] I take off in the gyrocopter"]), [])
         part = [p for p in P.load(KIT) if p["file"] == "guide/mounts/skycraft.md"][0]
         self.assertIn("skycraft", part["event"])
+
+    def test_air_fight_lines_as_air_fight_engine_writes_them(self):
+        """air-fight-engine.js S: an airship or a War Balloon in a fight (airship journeys #148 Build 2)."""
+        js = source("voice", "foundry-module", "malus-narrator", "air-fight-engine.js")
+        for bit in ("It strikes ${v}'s ${part} (${rolled ? `1d100 = ${d100}` : `the dice reversed, ${d100}`}, from ",
+                    "A Critical on ${v}'s Hull (", "A Critical on ${v}'s Deck", "A Critical on ${v}'s Engine (",
+                    " is at 0 Wounds: every hit on her from now on is a Critical", " the coal in ${v}'s hull alight: ${fire(n)}",
+                    "${v}'s ${part} burns: ${fire(n)}", "${v} burns: ${s(wounds, \"Wound\")} off her (", "Fire Intensity, ${part} (",
+                    "Dodge Test to get clear of the Blast on the deck",
+                    " takes a Challenging (+0) Dexterity Test or goes overboard"):
+            self.assertIn(bit, js, "air-fight-engine.js changed: update pages.TRIGGERS")
+        for line in ("- It strikes Skyship's balloon (the dice reversed, 50, from the side).",
+                     "A Critical on Skyship's Engine (1 now): she is a quarter slower for each",
+                     "Skyship is at 0 Wounds: every hit on her from now on is a Critical on the part it strikes.",
+                     "Flaming Bolt sets the coal in Skyship's hull alight: 5 Ablaze.",
+                     "Skyship's deck burns: 3 Ablaze.",
+                     "Skyship burns: 4 Wounds off her (16 of 20), 4 Enc of coal gone (26 left).",
+                     "Fire Intensity, hull (6): it burns hotter by 3, 7 Ablaze now.",
+                     "Gundrik owes a Challenging (+0) Dodge Test to get clear of the Blast on the deck: failed, its 9 damage lands by code.",
+                     "ok: Skyship strikes: everyone aboard takes a Challenging (+0) Dexterity Test or goes overboard, a fall of 20 yards."):
+            self.assertIn("air_fight", P.events_in([line]), line)
+        self.assertEqual(P.events_in(["[As Gundrik] I shoot at the airship's balloon"]), [])
+        part = [p for p in P.load(KIT) if p["file"] == "guide/mounts/air-fights.md"][0]
+        self.assertEqual(part["event"], ["air_fight"])
 
     def test_vehicle_lines_as_vehicle_drive_writes_them(self):
         """vehicle-drive.js S and vehicle-road.js plan: a cart, wagon or coach bought, hitched, driven, left outside, cast

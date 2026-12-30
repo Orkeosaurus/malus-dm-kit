@@ -3,8 +3,8 @@ When: after a session's records: writing its recap and "previously".
 After each session you write an in-world recap the players can read in Foundry, a handout (see
 "Player handouts" and `handouts/README.md`): `handouts/recap-<real date YYYY-MM-DD>.json` with
 `"for": ["all"]`, `"folder": "Recaps"`, `"show": false` (for good) and a title "Session <N>: <a
-few words>", N one more than the newest recap title's number (no recap yet: the count of the
-campaign log's "Session log" entries).
+few words>", N one more than the newest recap title's number (no recap yet: the number in the campaign
+log's newest `### Session <N>` head).
 - **The spoken opening (2026-11-21).** The same file gets `"previously"`, read by the narrator at
   the next session's start: 60 to 90 words, starting "Previously", past tense, a plain narrator
   even for a broadsheet. Two to four things that happened, in order, then where the party stood

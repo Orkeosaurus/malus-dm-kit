@@ -77,10 +77,10 @@ export async function nextRefresh(t, { mode = MODE, timeoutMs = 15 * 60000, onTi
   return null;
 }
 
-// The token log's lines, newest last; only those at or after t when given.
-export function usageLines(t = 0) {
+// The token log's lines, newest last; only those at or after t when given. file: another log (a test's).
+export function usageLines(t = 0, file = USAGE) {
   let text = "";
-  try { text = fs.readFileSync(USAGE, "utf8"); } catch { return []; }
+  try { text = fs.readFileSync(file, "utf8"); } catch { return []; }
   return text.split(/\r?\n/).filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } })
     .filter((l) => l && typeof l.t === "number" && l.t >= t);
 }

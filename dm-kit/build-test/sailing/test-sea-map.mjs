@@ -14,17 +14,13 @@
 // a roll decides one. Nothing is told to the DM while it runs. Prints PASS / FAIL / INFO lines; exits 1 on a FAIL. Last each of the
 // four decks is opened and drawn with its walls showing, one screenshot a deck in the temp folder: a person looks whether every wall,
 // door and rail lies on the one in the picture.
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { sleep, fail, info, check, ev, inPage } from "../fight-engine/fight-lib.mjs";
-import { cdp, screenFor, SHOT_CSS, SHOT_CSS_LIST } from "../effects/fx-lib.mjs";
 import { onTheWater } from "../vehicles/boat-lib.mjs";
 import {
   argv, at, begin, clearDigest, drive, dropOwed, end, endFight, first, forceHere, J, lastTest, look, moved, named, nextTurnOf, quiet, S, SM, sq,
   startFight, still, tableLine, target, waitFor, wheels, useMap
 } from "../vehicles/vehicle-lib.mjs";
+import { lookAtDecks } from "./decks-lib.mjs";
 import { askT, CLEAR, E, drop, helpers, learn, look as sheetOf, patch, putBoats, sail, seaDice } from "./sea-lib.mjs";
 
 const BY = "the sea on a map test (#132)", KEY = "sea", DECK = "ship", PLACE = "zz Sea test deck";
@@ -212,12 +208,12 @@ try {
   await step(7, "boarded, on her own deck, and one that goes down", async () => {
     await inPage(async (names) => { for (const n of names) { const a = window.__sea.boat(n); await a.update({ "flags.world.-=malusBoat": null }); await a.update({ "system.status.wounds.value": Number(a.system.status.wounds.max) }); } return true; }, [SHIP, FOE]);
     const by = await sail({ op: "board", by: FOE, into: SHIP });
-    check(/lies alongside/.test(by) && /40 Sailor/.test(by) && /20 Sailor/.test(by) && by.includes(`map: "ship-tartane", boat: "${SHIP}"`), "7. alongside: both crews' numbers, and how a Carrack's deck is opened", by);
+    check(/lies alongside/.test(by) && /40 Sailor/.test(by) && /20 Sailor/.test(by) && by.includes(`map: "deck-carrack", boat: "${SHIP}"`), "7. alongside: both crews' numbers, and how a Carrack's deck is opened", by);
     await aboutHull(SHIP, { hole: 2 });
     await aboutHull(FOE, { hole: 1 });
-    const o = await openDeck(SHIP, { map: "ship-tartane" }), m = o && await marker(SHIP);
+    const o = await openDeck(SHIP, { map: "deck-carrack" }), m = o && await marker(SHIP);
     if (!m) throw new Error("no marker on her deck");
-    check(/stands for the deck of/.test(o.said) && m.w === 1 && m.h === 1 && m.sheet.t === 55 && m.sheet.wounds === 90, "7. a small trader's map stands for her deck, her marker one square on her own sheet: T 55, 90 Wounds", { said: o.said, m });
+    check(/stands for the deck of/.test(o.said) && m.w === 1 && m.h === 1 && m.sheet.t === 55 && m.sheet.wounds === 90, "7. a Carrack's own deck is hers, her marker one square on her own sheet: T 55, 90 Wounds", { said: o.said, m });
     useMap(DECK);
     const dt = await onDeck(D.id);
     if (!dt) throw new Error("the party is not on her deck");
@@ -244,40 +240,8 @@ try {
   });
 
   await step(8, "the four ships' decks, each a picture with walls of its own", async () => {
-    const { findGamePage } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href), page = (await findGamePage()).page;
-    const maps = JSON.parse(fs.readFileSync("dm-kit/foundry/map-catalogue.json", "utf8")).maps.filter((m) => /^ship-/.test(m.id));
     await inPage(async (names) => { for (const n of names) await window.__sea.boat(n).update({ "flags.world.-=malusBoat": null }); return true; }, [SHIP]);
-    await cdp(page, "Page.bringToFront").catch((e) => info(`could not bring the hidden login to the front (${e.message})`));
-    await inPage(screenFor, { on: true, css: SHOT_CSS, list: SHOT_CSS_LIST });
-    try {
-      for (const { id, source: src, marks } of maps) {
-        const o = await openDeck(SHIP, { map: id, place: `zz Sea test ${id}`, key: id });
-        if (!o) continue;
-        const got = await inPage(async ({ id, src }) => {
-          const s = window.__vt.scene(id), tex = await foundry.canvas.loadTexture(src.img).catch(() => null), d = s.dimensions;
-          const shown = (s.initialLevel ?? s.levels?.contents?.[0])?.background?.src ?? s.background?.src;
-          const eng = globalThis.MalusPlacement, wet = s.flags.world.sceneMaker?.water ?? [];
-          const mid = (t) => ({ x: t._source.x + t._source.width * d.size / 2, y: t._source.y + t._source.height * d.size / 2 });
-          for (let i = 0; i < 40 && (canvas.scene?.id !== s.id || !canvas.ready); i++) await window.__vt.sleep(250);
-          return { shown, here: canvas.scene?.id === s.id, tex: tex && [tex.width, tex.height], dims: [d.sceneX, d.sceneY, d.sceneWidth, d.sceneHeight, d.size, s.grid.type], walls: s.walls.size, doors: s.walls.filter((w) => w.door).length, open: s.walls.filter((w) => w.ds === 1).length,
-            tokens: s.tokens.map((t) => ({ name: t.name, deck: MalusVehicle.isDeck(t), at: mid(t), wet: wet.some((p) => eng.inPoly(mid(t), p.map(([x, y]) => ({ x, y })))) })) };
-        }, { id, src });
-        const lines = marks.walls.reduce((n, w) => n + w.line.length - 1, 0), doors = marks.walls.filter((w) => w.door).length, open = marks.walls.filter((w) => w.open).length;
-        check(got.here && got.shown === src.img && J(got.tex) === J([src.width, src.height]) && J(got.dims) === J([0, 0, src.width, src.height, src.grid, 1]), `8. ${id}: her picture is shown at its own size, on squares`, got);
-        check(got.walls === lines && got.doors === doors && got.open === open, `8. ${id}: ${lines} walls, ${doors} of them doors`, got);
-        const crew = got.tokens.filter((t) => !t.deck);
-        check(got.tokens.some((t) => t.deck) && crew.length >= 2 && !crew.some((t) => t.wet), `8. ${id}: her marker at the tiller, the party on her deck and nobody in the sea`, got.tokens);
-        const said = await SM({ action: "check" });
-        check(/nothing in a wrong place/.test(said), `8. ${id}: nobody on a wall or a gun`, said);
-        await inPage(async ({ w, h }) => { canvas.tokens.releaseAll(); canvas.walls.activate(); await canvas.animatePan({ x: w / 2, y: h / 2, scale: Math.min(window.innerWidth / w, window.innerHeight / h) * 0.98, duration: 0 }); await window.__vt.sleep(1500); return true; }, { w: src.width, h: src.height });
-        try {
-          const file = path.join(os.tmpdir(), `malus-deck-${id}.png`);
-          fs.writeFileSync(file, Buffer.from((await cdp(page, "Page.captureScreenshot", { format: "png" })).data, "base64"));
-          info(`8. look: ${file}`);
-        } catch (e) { info(`8. ${id}: no screenshot (${e.message})`); }
-        await inPage(() => { canvas.tokens.activate(); return true; });
-      }
-    } finally { await inPage(screenFor, { on: false }).catch(() => null); }
+    await lookAtDecks({ n: 8, re: /^ship-/, ship: SHIP, openDeck });
   });
 
   await step(9, "nothing of the sea's code failed in the table's window", async () => {

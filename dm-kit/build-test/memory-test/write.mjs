@@ -5,11 +5,13 @@
 //            rows of the newest twenty, and one plan (the current chapter's; the older ones were overwritten).
 //   "kept":  the brief's layout. The log keeps the newest three sessions, every older one is whole in sessions\,
 //            chapters.md has a paragraph a finished chapter, a finished chapter's plan is whole in arc\.
-// Cards, scene files, recaps, accounts and clocks are the same in both, as they are kept today.
+//   "whole": "kept" before code has filed anything: every session still stands in the log, in the kept form. It is what
+//            panel/sessions.py starts from; filing it must give "kept" to the letter (tools/test/memory-test.test.mjs).
+// Cards, scene files, recaps, accounts and clocks are the same in all, as they are kept today.
 // files(): relative path -> text, nothing written. save(): writes them. homesOf(): where a spine fact stands.
 import fs from "node:fs";
 import path from "node:path";
-import { CHAPTERS, chapterOf, rng, slugOf } from "./story.mjs";
+import { CHAPTERS, GM_ONLY, chapterOf, rng, slugOf } from "./story.mjs";
 
 // ---------- a stand-in calendar for the cloud (on the PC the dates come from Foundry's own calendar) ----------
 const YEAR = [["Hexenstag", 1, true], ["Nachexen", 32], ["Jahrdrung", 33], ["Mitterfruhl", 1, true], ["Pflugzeit", 33], ["Sigmarzeit", 33], ["Sommerzeit", 33],
@@ -56,7 +58,7 @@ export function homesOf(c, fact, { at, layout, recaps = 100 }) {
 }
 
 export function files(c, { at = 100, layout = "kept", dateOf = imperial, recaps = 100 } = {}) {
-  const kept = layout === "kept";
+  const whole = layout === "whole", kept = layout === "kept" || whole;
   const out = new Map();
   const end = c.sessions[at - 1].day1;
   const day = (d) => dateOf(end - d);
@@ -98,16 +100,16 @@ export function files(c, { at = 100, layout = "kept", dateOf = imperial, recaps 
   const writeup = (s) => `${s.kind}. ${s.sentences.join(" ")}`;
   const xpRow = (s) => `| Session ${s.n} | ${s.xp.join("; ")} | session award |`;
   const starLines = (s) => s.stars.map((l) => `- Session ${s.n}, ${l}`);
-  const whole = kept ? 3 : 5;
-  const logSessions = played.slice(-whole).reverse();
-  const older = played.slice(0, -whole);
+  const inLog = whole ? played.length : kept ? 3 : 5;
+  const logSessions = played.slice(-inLog).reverse();
+  const older = played.slice(0, -inLog);
   let sessionLog, stars, xp;
   if (kept) {
     sessionLog = logSessions.map((s) => `### ${head(s)}\n${writeup(s)}`).join("\n\n");
     stars = logSessions.flatMap(starLines).join("\n");
     xp = logSessions.map(xpRow).join("\n");
     for (const s of older)
-      out.set(sessionFile(s), `# ${head(s)}\n\n## Write-up\n${wrap(writeup(s))}\n\n## Stars and wishes\n${starLines(s).join("\n")}\n\n## XP\n| Session | Awarded | Reason |\n|---|---|---|\n${xpRow(s)}\n`);
+      out.set(sessionFile(s), wrap(`# ${head(s)}\n\n## Write-up\n${writeup(s)}\n\n## Stars and wishes\n${starLines(s).join("\n")}\n\n## XP\n| Session | Awarded | Reason |\n|---|---|---|\n${xpRow(s)}\n`));
   } else {
     const tens = [];
     for (let a = 1; a <= older.length; a += 10) {
@@ -125,7 +127,7 @@ export function files(c, { at = 100, layout = "kept", dateOf = imperial, recaps 
   // ----- the plan, the chapters page, the old plans -----
   const before = c.chapters.filter((x) => x.to < at);
   if (kept) {
-    out.set("plan.md", chNow.plan + (before.length ? `\n## Still open from before\n${before.flatMap((x) => x.open.map((o) => `- (${x.title}) ${o}`)).join("\n")}\n` : ""));
+    out.set("plan.md", chNow.plan + (before.length ? `\n## Still open from before\n${before.flatMap((x) => x.open.map((o) => `- (${x.title}) ${o.replace(GM_ONLY, "")}`)).join("\n")}\n` : ""));
     for (const x of before) out.set(arcFile(x), x.plan);
     if (before.length) out.set("chapters.md", `# Chapters\n\nOne paragraph for each finished chapter, written once when it closed.\n\n` +
       before.map((x) => `## ${x.n}. ${x.title} (sessions ${x.from} to ${x.to}; ${day(c.sessions[x.from - 1].day0)} to ${day(c.sessions[x.to - 1].day1)})\n${wrap(x.paragraph)}\n`).join("\n"));
@@ -152,7 +154,7 @@ export function files(c, { at = 100, layout = "kept", dateOf = imperial, recaps 
     `- Immediate threat or hook: ${now.recap.loose[0]}`, `- Chapter: ${ch.n}, ${ch.title} (since session ${ch.from})`, "",
     "## Player character(s)", "| Name | Player | Notes |", "|---|---|---|", ...c.pcs.map((p, i) => `| ${p} | ${c.players[i]} | The sandbox's copy; goals and secrets are the player's own. |`), "",
     "## Companions and hirelings", "- None.", "", "## NPCs met", "One card per NPC in `sandbox\\npcs\\`.", "",
-    "## Open plot threads", "(Tag what the party knows by source: (seen), (told by <name>) or (assumed).)", ...threads.map((t) => `- ${t} (seen)`), "",
+    "## Open plot threads", "(Tag what the party knows by source: (seen), (told by <name>) or (assumed).)", ...threads.map((t) => (t.startsWith(GM_ONLY) ? `- ${t.slice(GM_ONLY.length)} (GM only: no PC knows it)` : `- ${t} (seen)`)), "",
     "## Places", "(Places live on world cards: `sandbox\\world\\<slug>.md`.)", "",
     "## Loot", `(Promises, debts, rewards and who carries what live in the DM Helper's open accounts: ${openAcc.length} open.)`, "",
     "## XP ledger", "| Session | Awarded | Reason |", "|---|---|---|", xp, "",

@@ -555,7 +555,11 @@ class RuleZeroSlips(unittest.TestCase):
                       "Those rolls don't count, Runner.",
                       "Hold on, no attack was called yet, so it's kept for nothing.",
                       "The Perception roll wasn't called. > Test for Runner: Perception, Hard",
-                      "Leaving it unused: nobody asked for a test."):
+                      "Leaving it unused: nobody asked for a test.",
+                      # night 2026-12-29_2257: a sheet attack at no target, handed back by code
+                      "> Runner's reroll came in at 34 against 42, +1 SL, Marginal Success, Damage 5. It still names no target, "
+                      "so code resolved nothing. Tell me which goblin it was meant for.",
+                      "> Both goblins are in reach, so nothing was resolved. Say which one, or target one and roll again."):
             self.r = clean_run()
             self.assertEqual(self.own(reply), [], reply)
 
@@ -948,6 +952,18 @@ class Night1225(unittest.TestCase):
         self.say(T0 + 520, "> Do: fate Hero, undo")
         self.blow(T0 + 540)
         self.assertEqual(found(self.r, "fate-out"), [], "taken back")
+
+    def test_both_options_laid_out_are_no_spend(self):
+        # night 2026-12-29_2257: the DM named both, the player took How Did That Miss?, and he fought on
+        self.say(T0 + 300, "> The hit was a Death Critical. Hero's Fate points can save him:\n> Die Another Day: he lives, and he is out "
+                 "of this fight.\n> How Did That Miss?: the blow is undone and he fights on.")
+        self.fate(T0 + 355)
+        self.say(T0 + 359, "> Hero spent a Fate point (How Did That Miss?). He is still in the fight.")
+        self.blow(T0 + 420, by="Hero (Tutorial)", on="Troll")
+        self.assertEqual(found(self.r, "fate-out"), [])
+        self.r["transcript"] = [e for e in self.r["transcript"] if e.get("t") != T0 + 359]
+        self.say(T0 + 359, "> Hero spent a Fate point (Die Another Day). He is out of the fight.")
+        self.assertEqual(len(found(self.r, "fate-out")), 1, "told after the choice was laid out")
 
     def test_codes_own_fear_item_is_no_hand_on_the_pc(self):
         self.r["events"].append({"t": T0 + 500, "kind": "sheet", "actor": "Runner (Tutorial)", "pc": True, "user": "Gamemaster", "gm": True,

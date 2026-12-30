@@ -24,7 +24,8 @@ With a `[Tutorial running ...]` line on the prompt, read `sandbox/tutorial/TUTOR
   `pass` as usual. If `pass` refuses because the clock belongs to the campaign, the active scene is a
   campaign scene: say so in one `> ` line.
 - **Your record:** `sandbox/sandbox-log.md` ("Now", "Tests tried", "Notes"). NPC cards in `sandbox/npcs/`, world
-  cards in `sandbox/world/`, scene summaries in `sandbox/scenes/`, handouts and recaps in `sandbox/handouts/`
+  cards in `sandbox/world/`, scene summaries in `sandbox/scenes/`, old sessions in `sandbox/sessions/` and chapters on
+  `sandbox/chapters.md` (only when a test keeps a session log), handouts and recaps in `sandbox/handouts/`
   (format: `handouts/README.md`; the folders become "Sandbox handouts" and "Sandbox recaps" by themselves). The
   players' journals are the "(Sandbox)" ones. The handover note (the handover prompt names it) is
   `sandbox\handover.md`.

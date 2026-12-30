@@ -27,7 +27,8 @@ class Pure(unittest.TestCase):
         struck = dict(FIGHT, turn="Goblin 1", pc=False, acted=True)
         self.assertIn("Goblin 1's turn (yours, its Action this Round made: once any Deathblow is done, end its turn with "
                       "\"> Combat: next\")", TR.line(state(struck)))
-        self.assertIn("only their player ends it", TR.line(state(dict(FIGHT, acted=True))))
+        self.assertIn("Brakka's turn (a player character, their Action this Round made, so offer no other but a Deathblow or a second strike code has told you of: only their player ends it)",
+                      TR.line(state(dict(FIGHT, acted=True))))
 
     def test_no_fight_or_an_old_report_says_nothing(self):
         for st in (None, {}, state(None), state(ago=TR.SECONDS + 1), {"t": time.time()}):
@@ -73,6 +74,18 @@ class OnThePrompt(SceneCase):
         B.HAND_STATE["campaign"] = state()
         self.assertNotIn("leave the fight", self.prompt("[As Ysolde, played by Kim] One more thing: I swing at it."))      # once
 
+    def test_a_stop_stands_until_the_dm_plays_the_fight_on(self):
+        B.HAND_STATE["campaign"] = state()
+        for line, reply, stands in (("(DM, can we stop here for tonight?)", "Good night, all.", True),
+                                    ("Thanks, good night!", "Sleep well.\n\n> Combat: end", True),
+                                    ("Wait, one more Round!", "It swings.\n\n> Attack: Goblin 1 on Brakka", False)):
+            self.replies = [reply]
+            self.prompt("[As Ysolde, played by Kim] " + line)
+            self.assertEqual(self.d._table_stopped(time.time()), stands, line)
+        self.prompt("[As Ysolde, played by Kim] (DM, can we stop here for tonight?)")
+        self.d.set_table("break", "the DM")                                 # the break's own state holds the nudges
+        self.assertFalse(self.d._table_stopped(time.time()))
+
     def test_no_line_without_a_fight(self):
         B.HAND_STATE["campaign"] = state(None)
         self.assertNotIn("[Tracker now:", self.prompt())
@@ -101,6 +114,14 @@ class ASilentTable(SceneCase):
             d.inbox.put(("quiet", ""))
             self.prompts(n + 1, d)
             self.assertEqual(d.sched.quiet_armed, armed, reply)
+        d.sched.activity(time.time() - 300)
+        d.sched.fired("quiet", time.time())
+        d.stop_stands = time.time() - 300                                   # a table that has stopped is asked once
+        self.replies = ["> (quiet)"]
+        n = sum(len(p.prompts) for p in self.procs)
+        d.inbox.put(("quiet", W.STOPPED_NUDGE.format(since=5)))
+        self.assertNotIn(W.QUIET_TAIL, self.prompts(n + 1, d)[-1])
+        self.assertFalse(d.sched.quiet_armed)
 
 
 if __name__ == "__main__":

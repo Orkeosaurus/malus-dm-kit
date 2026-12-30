@@ -1,16 +1,18 @@
 # Brief: background sounds (nature and weather beds, sounds of a fight, sounds at a spot on the map)
 
-Status: **DRAFT, not READY.** Round 1 (eight questions, each with a recommended answer) was put to Dustin on 2026-12-27,
-about 10:05 PM ET. He has answered one: on question 3, at 11:20 PM ET, "Get the whfrp sounds anyway". The other seven are
-open. Everything else under "Decisions" is the RECOMMENDED answer, written down so the brief can be finished fast; none
-of it is his decision until his answer is noted beside it. Do not build from this draft.
-His card, 2026-12-28, 12:51 AM ET: "Our code plays the pack's sounds". The pack's Tools module stays out. Do not re-ask.
-The PC has no power until about 2026-12-30 (`project-memory/pc-unclean-restarts.md`): nothing here reaches the PC before then.
-Spec issue: none yet (filed when the brief is READY).
+Status: **READY.** Dustin has answered all eight round 1 questions (asked 2026-12-27, about 10:05 PM ET, each with a
+recommended answer). Question 3, 2026-12-27, 11:20 PM ET: "Get the whfrp sounds anyway". His card, 2026-12-28, 12:51 AM
+ET: "Our code plays the pack's sounds". Questions 1, 2 and 4 to 8, 2026-12-30, 2:01 AM ET, in the project chat: "recc",
+to the coordinator's list of the seven in short form (its wording is quoted under each decision where it is shorter
+than the question he was first asked). Every answer under "Decisions" is his decision: do not re-ask.
+Spec issue: #174.
 Asked for by Dustin, 2026-12-27, 9:53 PM ET, in the project chat: "lets add background sounds", "like nature, sounds of
 battle, etc", "i mean to the game itself".
 Thread: "Add background sounds to the game" (design, Fable 5.2 at high effort).
-Builds: three, each a cloud thread and then its PC step (workflow rules 1, 5, 8 and 9). Place in the queue: not asked yet.
+Builds: three, each coded in the cloud on its own branch and then its PC step (workflow rules 1, 5, 8 and 9).
+Place in the queue: each build's PC test goes at the end of the line (the coordinator's placing, 2026-12-30, on his
+"swarm it"; he can move it). Build 1 is CLOUD-DONE (2026-12-30) on `claude/project-thread-vz6yuz`.
+What Build 1 built, and where it differs from the design below, is under "Build 1 as built" at the end.
 
 ## Goal
 
@@ -65,37 +67,40 @@ Generic: any map, any campaign, no campaign names.
   - It adds a scene-controls tab for every player (roll statistics, macros), a Defensive status, a hint in the roll
     dialog and a flag on every test message.
 
-## Decisions (RECOMMENDED; his answer goes beside each)
+## Decisions (all his; do not re-ask)
 
 1. **Three builds, in this order.** Build 1: nature and weather beds from real sound files with no music in them, and
-   door sounds. Build 2: sounds of a fight. Build 3: sounds at a spot on the map. *(his answer: )*
+   door sounds. Build 2: sounds of a fight. Build 3: sounds at a spot on the map. *(his answer: "recc", 12-30)*
 2. **Sounds of battle.** Every blow gets a sound with the effect it already shows: a swing, steel on steel on a parry,
    the thud of a hit, a bowstring, a gunshot, a spell, a prayer, a miscast. This replaces his 11-23 "no sounds" answer.
-   The din of a wider battle plays only when the DM says one rages around the party. *(his answer: )*
+   The din of a wider battle plays only when the DM says one rages around the party. *(his answer: "recc", 12-30)*
 3. **Where the sounds come from.** Foundry's own first: its built-in door sounds for doors. **The "WFRP4e - Sounds"
    pack for blows, spells and prayers: HIS DECISION** (2026-12-27, 11:20 PM ET: "Get the whfrp sounds anyway", after
    being told it needs a second module, is verified on Foundry 13 only and is built for another WFRP4e than his 10.1.2).
    Do not re-ask. Public-domain (CC0) files for nature, weather, travel and anything the pack lacks. Nothing paid,
    nothing from YouTube, nothing generated. PSFX, recommended before his answer, is not needed now and is left out.
-   *(his answer on the rest: )*
+   *(the rest stands with his "Get the whfrp sounds anyway": he took the pack and changed nothing else)*
    - **Who plays the pack's files: HIS DECISION** (card, 2026-12-28, 12:51 AM ET: "Our code plays the pack's sounds";
      the other option was both modules on for a sandbox trial). Our own code plays them (Build 2 below). The pack's
      module is never switched on and "WFRP4e - Tools" is not installed.
 4. **The game picks.** From the kind of place, indoors or out, the hour, the weather, a lit fire, a cart on the road, a
-   boat, the sea, an airship. The DM only overrides, with a line, and never announces it. *(his answer: )*
+   boat, the sea, an airship. The DM only overrides, with a line, and never announces it. *(his answer: "recc",
+   12-30, to "the game picks by place, indoors or out, hour, weather, fire, cart or boat, and the DM only overrides")*
 5. **A sound a player could take for a clue plays only when the DM puts it in the story.** By itself the game plays only
    harmless things (birds, gusts, a creaking beam, a log popping). A howl, a scream, a far horn, a tolling bell, the din
-   of a battle: the DM's call, every time. Code never invents a clue. *(his answer: )*
+   of a battle: the DM's call, every time. Code never invents a clue. *(his answer: "recc", 12-30)*
 6. **The YouTube scene tracks.** Where there is a bed (forest, road, river, rain, snow, cave, camp, swamp), it replaces
    the YouTube track, and music comes from the score. YouTube stays for places whose sound is people: tavern, market
    street, village, docks, temple, city at night. This changes part of his 2026-11-17 answer (table extras Q7: "a
-   scene's YouTube soundscape replaces the built-in ambience there"). *(his answer: )*
+   scene's YouTube soundscape replaces the built-in ambience there"). *(his answer: "recc", 12-30, to "where a
+   real-sound bed exists (forest, road, river, rain, snow, cave, camp), it replaces the YouTube track. Taverns, markets,
+   temples and cities keep YouTube"; village and docks keep YouTube too, as first asked on 12-27)*
 7. **Spot sounds.** On maps the Scene Maker makes: a campfire, hearth, forge or river sounds from where it stands,
    louder as a token nears it, muffled through walls (Foundry's own AmbientSound). Pre-made maps get them later. Travel
-   and town maps get none. *(his answer: )*
+   and town maps get none. *(his answer: "recc", 12-30)*
 8. **Loudness.** Everything sits under the narrator and the music. Beds use Foundry's Environment slider, so each
    player sets their own level. Blow sounds get a switch for each player beside the effects switches, on by default.
-   *(his answer: )*
+   *(his answer: "recc", 12-30)*
 
 Settled already by his standing rules, not asked:
 
@@ -105,7 +110,7 @@ Settled already by his standing rules, not asked:
 - Audio never goes into the repo. A module is confirmed for Foundry 14 and WFRP4e before it is installed.
 - Never announce a sound change (DM guide, "Ambient sound").
 
-Still to ask (round 2, with his round 1 answers): where the three builds go in the build queue. Recommended: at the end.
+Nothing is open. The place in the queue is the coordinator's (see the top); ask him only if two builds want the PC at once.
 
 ## Design (mine; the builds may change how, not what)
 
@@ -243,3 +248,66 @@ out silences its sound; `rebuild` and a sandbox reset put them back; a wall stan
 
 **Then his ears,** at a sandbox night of his choosing, with the "Sounds" macro: which files are wrong, too loud or too
 quiet. Changes after that go to a new thread.
+
+## Build 1 as built (2026-12-30, cloud; branch `claude/project-thread-vz6yuz`, not on main; nothing proved on the PC)
+
+**Parts.** `malus-narrator/beds-engine.js` (the picker, pure) and `beds.js` (each window plays its own bed from world
+state); data `dm-kit/foundry/sound-beds.json`; `bed`, `indoor` and `underground` on the moods in
+`soundscape-moods.json`; the Do line `> Do: sound <name>` (`do_lines.py`, `do.js`); world setting "Background sounds"
+(`malus-narrator.bedsOn`, on by default); scene flag `world.soundBed`; GM macro "Sounds" (a board that plays one layer
+or sound in his own window); door sounds in `scene-maker.js`; `tools/fetch-sounds.mjs`; the guide part
+`dm-kit/guide/music/sounds.md` and one clause on the guide's Music and sound row.
+
+**Where it differs from the design above.**
+- **Travel (decision 4).** A boat the PCs' tokens are aboard on the map sounds by itself (river boat, or ship when the
+  craft is on a voyage). A cart, a coach and a skycraft sound only on the DM's word (`> Do: sound cart`): the world holds
+  no "under way" fact for them yet. Dustin was told.
+- **Old doors.** The Scene Maker action `door-sounds` (`{ all: true }`, `dry` first) gives a sound to every door that
+  has none, after a world backup. It is not a world change file: the sound depends on the kind of place, which is code.
+- **PC check 4** (a bed mood starts no YouTube track) is proved by the node tests and his ears, not by the PC test: the
+  PC test plays nothing.
+- **Levels.** Each picked file's mean loudness was measured in the cloud (ffmpeg) and its level set so a bed plays at
+  about -30 dB and a named sound at about -22 dB. Several quiet files sit at level 1.
+
+**Sound files.** opengameart.org is reachable from the cloud since 2026-12-30 (Dustin allowed the host). Nineteen CC0
+files were picked there. Each has its link, sha256, page, author, measured level and what the listening model heard in
+the data, and each link was proved by a second download; four come out of one pack's zip (82 MB download), six out of
+small packs (`member` in the data). About 40 MB on the PC in all.
+
+**Every sound is judged by a listening model (Dustin's rule, 2026-12-30: "have it judge every sound", "note that as a
+rule").** Claude cannot hear, so `python3 tools/judge-sounds.py <files>` runs YAMNet over each file in the cloud and
+says what it hears. Its first run threw out 8 of the first 20 picks (a "steamboat engine" that is a train with a horn,
+a "horn" that is synthesizer music, a bicycle bell, a "scream" that is a whoosh) and found a real wolf howl. A later
+build judges its files the same way before it uses them. What is still weak, to listen for first:
+- `far horn` and `bell`: no file. Their Do lines answer "failed" and the DM tells them in words alone.
+- The wider battle (`combat/medieval-battle.mp3`, on the PC since 11-14): drum music by the model, not a battle din.
+  No free din was found. It plays only on the DM's word.
+- The model cannot tell what these are: the cart (hooves), the crowd, and the older wind, tree creak and fire files.
+- The wolf howl is 1.3 seconds long. Dawn uses the day birds file. The marsh is a night river with crickets and
+  frogs. Boat timber is the tree creak.
+The WFRP4e pack's 291 files are judged in `project-files/research/wfrp-sounds-judged.md`, for Build 2.
+To change a file: judge it, then put its link, `member` if it is in a zip, sha256, page and author in
+`sound-beds.json`, add its row to `foundry-assets/malus-ambient/CREDITS.md`, and run the fetch tool on the PC.
+
+**Sounds out of the WFRP4e pack for real things (Dustin, 2026-12-30, about 4:08 AM ET: "you could use some of them
+for actual stuff like ducks and cows etc", "occassional burps in tavern scenes etc", "and indistinct talking", "and
+laughter", "same for markets").** A file entry with `pack` in `sound-beds.json` is played straight out of the pack's
+folder (`modules/wfrp4e-sounds/sounds/`), so nothing of the pack is copied. Fourteen are used:
+- Named sounds, on the DM's word only: `rooster`, `cow`, `horse`, `growl`, `applause`, and `bell` (the pack's church
+  bell). Only `far horn` is left without a file. No clean duck is in the pack.
+- A people place has no bed, but its mood may name small sounds (`shots` in `soundscape-moods.json`), played at long
+  uneven gaps under its music track: a tavern gets talk, laughter, a burp, a hiccup or cough; a market street gets
+  talk, laughter and coins. About one small sound a minute in all. The DM's `sound off` silences them.
+- To listen for: the laughter is an opengameart file the model only half hears as laughter; the talk (the pack's two
+  "gossip" files) may be words one can follow.
+
+**The PC step, in this order** (sandbox, no player in, nothing is heard):
+1. Sync, merge the branch into `main` (`docs/agents/pc-step.md`), deploy, reload the hidden login.
+2. `node dm-kit/build-test/background-sounds/test-beds.mjs --switch off`, then F5 any other open window.
+3. The pack first, since Build 1 plays 14 of its files: `node tools/wfrp-sounds/install.mjs files`, then `check`
+   (291 files, the module off, Tools not there). Then `node tools/fetch-sounds.mjs files` (not on the allow-list: it asks him once; the big pack takes some minutes).
+   It must end with every picked file there and its sha256 right; the horn is listed as not picked.
+4. `node dm-kit/build-test/background-sounds/test-beds.mjs` (the plans on each sandbox map, the Do lines, a named sound
+   asked of every window once, every file decodes; it also reads the keys of `CONFIG.Wall.doorSounds`).
+5. `node dm-kit/build-test/background-sounds/test-beds.mjs --doors` (backs the world up, then the old doors).
+6. The Sandbox check is green. `test-beds.mjs --switch on`.

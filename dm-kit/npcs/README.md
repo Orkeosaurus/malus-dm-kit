@@ -14,9 +14,9 @@ What reads them:
   or an `aliases` entry, whole words, any case, a possessive such as "Marthe's" too), the DM is
   handed that card's short summary, after the DM Helper's digest: at most 3 summaries per prompt,
   each again only when the file has changed or 20 turns have passed. Any more cards named in the
-  same prompt come as one line of names with their card paths. A new conversation's first prompt
-  lists the card names, most recently changed first, up to 40; past that it says how many older
-  cards there are and to Grep `npcs\` by name or place. A card a load wrote for an adventure (its
+  same prompt come as one line of names with their card paths. A session's first prompt lists the cards
+  in play (`[Active cards ...]`: at the party's place, named in the last three sessions or in the
+  open plot threads) and says how many more are on file, to Grep `npcs\` by name or place. A card a load wrote for an adventure (its
   `adventure: <slug>` line) is left out of the summaries and of the list while that adventure
   waits to be started, unless the card says `met: true` or the table is on a map that adventure
   prepared: any number of adventures can sit loaded, and only the people of the ones in play

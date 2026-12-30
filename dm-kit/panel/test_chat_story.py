@@ -117,7 +117,7 @@ class Events(Base):
     def test_get_events_streams_a_reply_within_a_moment(self):
         r = urllib.request.urlopen(self.url + "/events", timeout=5)
         self.assertEqual(r.headers.get("Content-Type"), "text/event-stream")
-        self.assertEqual(r.headers.get("Access-Control-Allow-Origin"), "*")
+        self.assertIsNone(r.headers.get("Access-Control-Allow-Origin"))      # a script; the game's pages: test_origins.py
         self.assertTrue(r.readline().startswith(b"retry: "))
         r.readline()
         began = time.time()

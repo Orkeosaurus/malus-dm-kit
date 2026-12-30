@@ -1,12 +1,13 @@
 ---
 name: memory-test-design
-description: 100-session memory test and its fix (map #3, #17): Dustin's nine answers, the two builds, state, how to run
+description: 100-session memory test and its fix (map #3, #17): Dustin's nine answers, what the two builds are
 metadata:
   type: project
 ---
 
 Thread "Test the DM's memory over 100 sessions" (12-26, Fable). Brief `project-files/briefs/campaign-memory.md` (the
 brief map #3 names as its end). Map and older answers: [[campaign-memory-design]], [[campaign-memory-reading]].
+**State, PC results and what is next: [[memory-test-build]].**
 
 **Dustin 12-26 11:07 PM ET: "recc" to all nine (don't re-ask):**
 1. The test lives in the sandbox; its records step aside and come back, compared; the campaign is never touched.
@@ -23,11 +24,11 @@ brief map #3 names as its end). Map and older answers: [[campaign-memory-design]
 Not now (stood with them): #14 what each PC knows, #15 more for players to look up, #16 local model writing
 records, #18 a checking pass after each session.
 
-**Build 1 (the test):** `dm-kit/build-test/memory-test/` (story.mjs seed 17, write.mjs layouts "today"/"kept",
-quiz.mjs, aside.mjs, test-memory.mjs) + `dm-kit/panel/reading.py` (the 60 KB count by ticket #8's shares).
+**Build 1 (the test):** `dm-kit/build-test/memory-test/` (story.mjs seed 17, write.mjs layouts "today", "kept" and
+"whole", quiz.mjs, aside.mjs, test-memory.mjs) + `dm-kit/panel/reading.py` (the 60 KB count by ticket #8's shares).
 PC run: `node dm-kit/build-test/memory-test/test-memory.mjs --look`, then the run (`--layout today` baseline,
-`--layout kept` after Build 2, `--quiz-only`, `--restore`); ~25 sandbox DM turns; holds the repo sync; needs a world
-backup and Dustin's yes; its turn is AFTER the campaign rehearsal and the practice fight night.
+`--layout kept` after Build 2, `--quiz-only`, `--restore`); about 15 sandbox DM turns, 3 minutes; holds the repo
+sync; takes its own world backup; needs Dustin's yes for each PC test.
 By today's rules four of the 14 stand in no record (b4, b5, b6, t2: old XP, a wish, an old plan, an old write-up).
 
 **Found:** the campaign's real plan is already over its share (16,322 of 14,000 chars) before session 1.
@@ -43,10 +44,3 @@ but the newest three whole into `sessions\<NNN>-<date>.md`; switch `session_file
 the Check Malus row "Start-of-session reading" (green or yellow; YELLOW from day one: the plan is over its share),
 guide part `guide/records/old-facts.md`. A session head's real date must be `YYYY-MM-DD`. What was settled while
 building is in the brief ("Settled while building").
-
-**State 12-27:** Build 1's kit is on main (f48d538 to 4f11ca8), cloud-tested and reviewed, NOT yet run on the PC
-(inert until run). Build 2 is coded, reviewed (two readers) and cloud-tested on branch
-`claude/project-thread-b02w9f` (8d2e00a, 58692d6), NOT on main: it changes game files, so it is pushed only when
-its PC step can follow. Dustin's card "Run the memory test's first pass on the PC when its turn comes?" is open.
-Order on the PC: Build 1's run (`--layout today`), then push Build 2 (rebase on main first), deploy, restart the
-bridge, the memory test again with `--layout kept`. #9, #11, #12, #17 are closed as answered (12-27, each with the settled answer); map #3 stays open until the test has passed after the fix.

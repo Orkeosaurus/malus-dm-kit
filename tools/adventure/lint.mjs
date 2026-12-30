@@ -17,7 +17,7 @@
 // GENERIC: it knows no adventure. The words in its messages are the pack's own ids and file names.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { runAsMain } from "../run-as-main.mjs";
 import { ADVENTURES, KEYS, LIST_TYPES, NPCS, ROOT, SCENE_HEADINGS, SCENE_KEYS, cli, fileHash, firstPartNo, isMarkdown, PLAY_SECTIONS, packDir, parseBookRef, parseCard,
   parseHead, PACK_JSON, pcNames, readPack, sections, sheetNameOf, tryJson } from "./pack.mjs";
 import { GAP_KINDS as GAP_WORDS, countPack } from "./report.mjs";
@@ -565,6 +565,6 @@ async function main(argv) {
   return bad ? 1 : 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (runAsMain(import.meta.url)) {
   main(process.argv).then((c) => process.exit(c), (e) => { console.error(e.message); process.exit(2); });
 }

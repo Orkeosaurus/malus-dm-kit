@@ -19,6 +19,7 @@ import table_hand as TH
 import tastes as TS
 import usage as U
 import watch as W
+import working_notes as WN
 
 import bridge as B
 
@@ -146,6 +147,7 @@ class ReaderPart:
                         self.tools[c.get("id")] = (n, c.get("input"))
                         if desk is not None:            # (by id: a block can come twice)
                             desk.calls[c.get("id")] = (n, c.get("input"))
+                        self.tooled = len(self.turn_text)
                         self._early_beat()
                         if self.turn_kind not in RF.KINDS:
                             self.status = ("checking Foundry" if n.startswith("mcp__foundry") else
@@ -208,8 +210,12 @@ class ReaderPart:
             self.opening_hold()                # the opening's clip is read to its end first (opening.py)
         raw = "\n\n".join(self.turn_text).strip()
         text = "\n\n".join(self.turn_text[self.delivered:]).strip()
-        if not text and not self.delivered:
+        if text and desk is None and not ev.get("is_error"):
+            text = self._without_working_notes()   # what the DM said to itself between its tools (#172)
+        elif not text and not self.delivered:
             text = (ev.get("result") or "").strip()
+        if not text and self.turn_text and desk is None and not ev.get("is_error"):
+            self.turn_outcome = "spoke" if self.early_sent else "nothing"     # (all of it shown early, or working notes)
         if text and not ev.get("is_error"):
             text = self._take_notes(text)      # notes for the records first: cut, and filed (notes.py)
             text = self._take_do(text)         # then Do lines: cut, and run by code (do_lines.py)
@@ -460,6 +466,8 @@ class ReaderPart:
         seq = self.turn_do_seq if self.turn_do_seq is not None and self.turn_do_seq == self.turn_seq else None
         voiced = B.voiced_beats(beats)
         orders, self.turn_orders = self.turn_orders, None    # this piece's fight lines, played in the order written (#88)
+        if orders and self.turn_began > self.stop_at and any(o["line"].lower() != "> combat: end" for o in orders):
+            self.stop_stands = 0.0                           # the fight goes on: an earlier stop is over (bridge_eyes.py)
         # began: when this turn started, so the fight engine can tell a "> Damage:" written before a held hit landed (#103)
         self.add("dm", text, clip=clip, beats=beats, voiced=voiced, began=getattr(self, "turn_began", None) or None,
                  **({"follows": True} if follows else {}),
@@ -485,6 +493,26 @@ class ReaderPart:
             self._render_beats(clip, beats)
         return text
 
+    def _cut_working_notes(self, text, before_tool):
+        text, cut = WN.take(text, before_tool)
+        for note in cut:
+            B.log(f"the DM's working note ({self.mode}), not shown: {note[:200]}")
+        return text
+
+    def _without_working_notes(self):
+        """What the finished reply has left to show, without the DM's notes to itself (working_notes.py): the texts a tool
+        call followed are read for all of them, the last one only for a word about a glitch."""
+        at = max(self.delivered, self.tooled)
+        early = "\n\n".join(self.turn_text[self.delivered:at]).strip()
+        last = "\n\n".join(self.turn_text[at:]).strip()
+        whole = WN.open_block(early)                 # (a block a tool call interrupted: the rest of it follows)
+        early = self._cut_working_notes(early, True)
+        if not whole:
+            kept = WN.take(last, False)[0]
+            if kept or early or self.early_sent:     # (a reply that is nothing else is still the table's answer)
+                last = self._cut_working_notes(last, False)
+        return "\n\n".join(t for t in (early, last) if t)
+
     def _early_beat(self):
         """A tool call is starting: show the text the turn already has (the story beat and the
         question) now, so the table reads it while the tools run. Players' turns only (the chat
@@ -506,6 +534,8 @@ class ReaderPart:
             if FD.open_brief(raw) or RD.open_brief(raw) or RD.open_quiet(raw) or NT.open_block(raw) or BL.open_block(raw):
                 return                               # a fight or roll brief, or a note, still being written: never shown in part
             self.delivered = len(self.turn_text)
+            if desk is None:
+                raw = self._cut_working_notes(raw, True)     # (a note alone: the next text can still be the early beat)
             text = self._take_table(self._take_whispers(self._take_roll_briefs(self._take_do(self._take_notes(raw)))))
             if text and not W.is_quiet_reply(text):
                 B.log(f"early beat ({self.mode}): {len(text)} chars before the tools")

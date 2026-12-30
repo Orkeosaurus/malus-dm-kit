@@ -8,11 +8,14 @@
 // tracked), then back, then check. Any later build may run aside before it touches the folder.
 // Test: tools/test/keep-notes.test.mjs.
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
-const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+// On the PC dm-kit is a link to the live folder, which has no .git above it: the kit's files are found from this file,
+// git is asked in the folder the command was started in (the clone's top, as every PC step runs it).
+const SELF = fileURLToPath(import.meta.url);
+const KIT = path.resolve(path.dirname(SELF), "../..");
 const STAMP = /^\d{4}-\d{2}-\d{2}_\d{6}$/;
 
 // the same files tools/check-commit.sh refuses and .gitignore names; rel is inside dm-kit/players
@@ -60,8 +63,8 @@ function storeDir() {
   return path.join(path.dirname(cfg.backups), "player-notes");      // beside the world backups, which Start Malus prunes by name
 }
 function git(args) {
-  const r = spawnSync("git", args, { cwd: path.dirname(KIT), encoding: "utf8", windowsHide: true });
-  return r.status === null ? null : r.stdout.split(/\r?\n/).filter(Boolean);
+  const r = spawnSync("git", args, { cwd: process.cwd(), encoding: "utf8", windowsHide: true });
+  return r.status === 0 ? r.stdout.split(/\r?\n/).filter(Boolean) : null;
 }
 function main(op) {
   const players = path.join(KIT, "players");
@@ -73,6 +76,7 @@ function main(op) {
     console.log(`from ${out.from}: ${out.put.length} put back, ${out.kept.length} already there and left as they are`);
   } else if (op === "check") {
     const here = listNotes(players);
+    if (!existsSync(path.join(process.cwd(), "dm-kit", "players"))) { console.log("FAIL: start it in the clone's top folder"); process.exitCode = 1; return; }
     const tracked = git(["ls-files", "--", "dm-kit/players"])?.map((f) => f.replace(/^dm-kit\/players\//, "")).filter(isNote);
     const loose = git(["ls-files", "--others", "--exclude-standard", "--", "dm-kit/players"])?.map((f) => f.replace(/^dm-kit\/players\//, "")).filter(isNote);
     console.log(`${here.length} notes and sheets in dm-kit/players`);
@@ -85,6 +89,6 @@ function main(op) {
     process.exitCode = 2;
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(SELF)) {
   try { main(process.argv[2]); } catch (e) { console.log(`FAIL: ${e.message}`); process.exitCode = 1; }
 }
