@@ -168,7 +168,7 @@ try {
   info(`0. the cast: ${cast.replace(/\n/g, " | ").slice(0, 500)}`);
   gob = await waitFor(() => named(GOB), 10000); hand = await named(HAND); bomber = await named(BOMBER);
   if (!gob || !hand || !bomber) throw new Error(`the cast is not on the map: ${J({ gob, hand, bomber })}`);
-  await aboard(D.token, ship.token, 1, 1); await aboard(H.token, ship.token, 2, 1); await aboard(hand.id, ship.token, 3, 1);
+  await aboard(D.token, ship.token, 1, 1); await aboard(H.token, ship.token, 2, 1); await aboard(hand.id, ship.token, 0, 1);   // within the Bomb's 5 yards (at 3, 1 the deckhand stood 6.3 yards off: PC run 3)
   const people = await aboard(bomber.id, ship.token, 9, 1);
   check([D.name, H.name, HAND, BOMBER].every((n) => people.includes(n)), "0. the two copies, the deckhand and the bomber are aboard her", people);
   const armed = await give(gob.uuid, ["Arrow", "Bow"]), skill = await giveRangedSkill(gob.uuid, "bow", 10);
@@ -297,11 +297,13 @@ try {
     // from her own deck the column is the side: dice 15, reversed 51, is her deck
     const told = await attack(`> Attack: ${BOMBER} on ${SHIP}, Bomb`, [{ roll: 15, hitloc: 50, blastLoc: 50 }]);
     check(struck("deck", 51, "side").test(told), "6. the Bomb strikes her deck", told);
-    check(new RegExp(`${DN}[^.]*owes [^.]*Dodge Test to get clear of the Blast on the deck`).test(told) && new RegExp(`${HN}[^.]*owes [^.]*Dodge`).test(told), "6. each copy's Dodge is owed, named in the line", told);
+    check(new RegExp(`${DN}[^.]*on the deck, owes [^.]*Dodge Test to get clear of the Blast`).test(told) && new RegExp(`${HN}[^.]*owes [^.]*Dodge`).test(told), "6. each copy's Dodge is owed, named in the line", told);
     const od = await owedOf(D.id), oh = await owedOf(H.id);
     check(od.length === 1 && oh.length === 1 && /Dodge/.test(String(od[0].skill)) && od[0].difficulty === "difficult", "6. a Bomb's Blast 5: a Difficult (-10) Dodge, in each player's own window", { od, oh });
     check(await woundsOf(D.uuid ?? `Actor.${D.id}`) === w0.d && await woundsOf(H.uuid ?? `Actor.${H.id}`) === w0.h, "6. no harm to a copy before their roll");
     info(`6. the NPCs: ${(told.match(/[^.]*(?:throws themselves clear|could not get clear|dodged|Dodge)[^.]*\./g) ?? []).join(" ").slice(0, 600)}; ${HAND}'s Wounds ${w0.hand} before, ${await woundsOf(hand.uuid)} after`);
+    { const w1 = await woundsOf(hand.uuid), clear = new RegExp(`${HAND}, on the deck, got clear of the Blast`).test(told), hurt = new RegExp(`${HAND}, [^:]*on the deck \\([^)]*Dodge Test failed\\)`).test(told);
+      check((clear && w1 === w0.hand) || (hurt && w1 < w0.hand), "6. the deckhand's Dodge is rolled by code: clear and unhurt, or failed and hurt", { clear, hurt, before: w0.hand, after: w1 }); }
     const a = await rolled(PD, D, 5, /clear of the Blast/);
     check(/throws themselves clear of the Blast on the deck: no harm/.test(a) && await woundsOf(D.uuid ?? `Actor.${D.id}`) === w0.d, `6. ${DN} passes: no harm`, a);
     const b = await rolled(PH, H, 99, /clear of the Blast/), wh = await waitFor(async () => { const w = await woundsOf(H.uuid ?? `Actor.${H.id}`); return w < w0.h ? w : null; }, 10000);
