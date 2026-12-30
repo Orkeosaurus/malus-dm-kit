@@ -33,9 +33,9 @@
   },
   "casting": {
    "question": "How do I cast a spell?",
-   "answer": "To cast a spell, your character must have it memorised, or read it from a grimoire with both hands free (its CN doubles). Speak or sing, then make a Language (Magick) Test, the Casting Test. If it succeeds, its SL must equal or beat the spell's CN, or the spell fails. Doubles on a success cause a Critical Casting: roll on the Minor Miscast Table (unless you have Instinctive Diction), and you may pick one extra effect. Doubles on a failure are a Fumble, which also means a Minor Miscast. Channelling first lowers the CN by one per SL gathered.\n\nTable rules: the Winds of Magic casting rules replace the Core ones here.\n\nSource: Winds of Magic, 'New and Revised Spellcasting Rules'; table rule",
-   "stamp": "fa10eddc5102d698",
-   "made": "2026-12-27 18:13"
+   "answer": "Casting is a **Language (Magick) Test**, rolled from your sheet. The spell must be memorised, or read from a grimoire (its CN doubles, and both hands must be free). Speak or sing it, with Line of Sight to the target.\n\n1. Succeed, and your SL must equal or beat the spell's CN, or it fails.\n2. Doubles on a success cause a Critical Casting and a Minor Miscast, unless you have Instinctive Diction. Doubles on a failure are a Fumble and a Minor Miscast.\n3. Optionally, Channel first: take an action for an Extended Channelling Test. Each SL lowers the CN by 1. If the Casting Test then fails, the stored power is lost and you roll a Minor Miscast.\n4. Spare SL can Overcast Range, Targets, Area, Duration or Damage.\n\nMetal or leather armour gives -1 SL per Armour Point to Casting and Channelling Tests.\n\nSource: Winds of Magic, 'New and Revised Spellcasting Rules'; table rule",
+   "stamp": "37d5d53bee2c7b7a",
+   "made": "2026-12-30 03:46"
   }
  },
  "failed": {}
