@@ -31,3 +31,44 @@ test("a deflected Critical: the armour loses its AP first, so the blow costs one
   assert.equal(lost(gund), 8, "12 damage, less Toughness Bonus 3 and the 1 AP the armour has left (Core p. 299)");
   assert.match(said()[0], /Gundrik's Mail Shirt took 1 damage instead of a Critical Wound to the left arm \(Critical Deflection, Core p\. 299\)/);
 });
+
+// ---- #155: a shot at Point Blank (Core p. 160; Point Blank is Range / 10, p. 297)
+const DODGES = { skills: { Dodge: 60 } };
+function shooter(name, band = null, o = {}) {
+  const a = actor(name, { weapon: "Crossbow", group: "crossbow", ...o });
+  a.itemTypes.weapon[0].band = band;
+  return a;
+}
+test("a shot at Point Blank is opposed like a blow, Dodge too; one from farther off is not", async () => {
+  // 21 of 45 passes at +2 SL; the Dodge's 05 of 60 is +6 SL: the shot is dodged
+  const near = shooter("Archer", "pb"), goblin = actor("Goblin", DODGES);
+  world([near, goblin], { dice: [21, 5] });
+  assert.match(await strike("> Attack: Archer on Goblin"), /Dodge/);
+  assert.equal(lost(goblin), 0);
+  const far = shooter("Archer", "short"), other = actor("Goblin", DODGES);
+  world([far, other], { dice: [21, 5] });
+  assert.match(await strike("> Attack: Archer on Goblin"), /no defence against a shot without a shield/);
+  assert.equal(lost(other), 6, "damage 7 + 2 SL, less Toughness Bonus 3");
+});
+test("a player shot at Point Blank gets their Defend buttons, Dodge among them, and may take it without a roll", async () => {
+  const near = shooter("Archer", "pb"), gund = actor("Gundrik", { type: "character", wounds: 20, ...DODGES });
+  world([near, gund], { dice: [21] });
+  await F.npcAttack(F.parseAttackLine("> Attack: Archer on Gundrik"), "tutorial");
+  await until(() => F.fightOffers().length);
+  assert.deepEqual(F.fightOffers().map((o) => o.label), ["Defend with Dodge (60)", "Defend with Sword (45)", "Don't defend"]);
+  await F.fightOffers().at(-1).run();
+  await until(() => said().length);
+  assert.match(said()[0], /no defence/);
+  assert.doesNotMatch(said()[0], /without a shield/);
+});
+test("Point Blank where the system names no band: a Ranged trait's own yards, or a weapon's bands, and how far apart they stand", () => {
+  const w = world([actor("Goblin"), actor("Gundrik")], {}), by = w.tok("Goblin"), at = w.tok("Gundrik");
+  const near = (item, yards, options = {}) => { globalThis.MalusNPC = { apart: () => ({ yards }) }; try { return F.pointBlank({ item, preData: { options } }, by.id, at); } finally { delete globalThis.MalusNPC; } };
+  const spit = { type: "trait", name: "Ranged (50)", system: { isRanged: true } };
+  assert.deepEqual([near(spit, 5), near(spit, 6)], [true, false], "50 yards: 5 are Point Blank");
+  const band = (from, to) => ({ range: [from, to], modifier: 0 });
+  const bow = { type: "weapon", name: "Bow", system: { isRanged: true, range: { bands: { pb: band(0, 5), short: band(5, 25), normal: band(25, 50), long: band(50, 100), extreme: band(100, 150) } } } };
+  assert.deepEqual([near(bow, 4), near(bow, 8)], [true, false], "a shot rolled from the sheet at nobody");
+  assert.equal(near(bow, 4, { rangeBand: "short" }), false, "what the dialog found stands");
+  assert.equal(near({ type: "trait", name: "Weapon", system: {} }, 1), false, "a blow is no shot");
+});

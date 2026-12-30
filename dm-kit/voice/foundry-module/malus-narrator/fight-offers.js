@@ -5,11 +5,11 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { pcOf, claimUserOf, isPlayCopy } from "./party.js";
 import { defenceOptions, rollDefence } from "./fight-attack.js";
 import { holdSay } from "./fight-luck.js";
-import { closeShot } from "./fight-odds.js";
+import { howAt } from "./fight-odds.js";
 import { longerWait, defencesAgainst } from "./fight-rules.js";
 import { settle } from "./fight-settle.js";
 import { driverDefence } from "./fight-vehicle.js";
-import { G, MOD, YOUNG_MS, engineRunning, isAttack, applying, isPCActor, CHANNEL, isTableGM, recs, nameOf, isRanged, ensureOppose } from "./fight-table.js";
+import { G, MOD, YOUNG_MS, engineRunning, isAttack, applying, isPCActor, CHANNEL, isTableGM, recs, nameOf, ensureOppose } from "./fight-table.js";
 
 // ---------------------------------------------------------------- the guard (every client)
 // Find the result message an applyDamage call is for (each one embeds both tests' data).
@@ -100,11 +100,10 @@ export function seeHandler(m) {
   const drive = driverDefence(A, t);   // a blow at a moving vehicle is its driver's to oppose (#129)
   const actor = drive?.token.actor ?? t.actor;
   if (!mine(actor)) return;
-  const ranged = isRanged(A.item);
-  const close = closeShot(A.item, A.context?.speaker?.token ?? null, t);
-  if (!drive && !defencesAgainst(defenceOptions(t.actor), { ranged, close }).length || t.actor.hasCondition?.("surprised") || t.actor.hasCondition?.("unconscious")) return;   // the engine resolves it unopposed
+  const how = howAt(A, A.context?.speaker?.token ?? null, t);
+  if (!drive && !defencesAgainst(defenceOptions(t.actor), how).length || t.actor.hasCondition?.("surprised") || t.actor.hasCondition?.("unconscious")) return;   // the engine resolves it unopposed
   if (offers.has(m.id)) return;
-  offers.set(m.id, { kind: "defend", handlerId: m.id, actor, ranged, close, ...(drive ? { opts: [drive.opt], vehicle: t.name } : {}), from: A.context?.speaker?.alias ?? nameOf(A.actor), weapon: A.item?.name ?? "" });
+  offers.set(m.id, { kind: "defend", handlerId: m.id, actor, how, ...(drive ? { opts: [drive.opt], vehicle: t.name } : {}), from: A.context?.speaker?.alias ?? nameOf(A.actor), weapon: A.item?.name ?? "" });
   try { globalThis.ui?.notifications?.info(`${A.context?.speaker?.alias ?? nameOf(A.actor)} attacks ${t.name}: choose your defence in the Talk to the DM panel, or roll it from your sheet.`); } catch {}
   changed();
 }
@@ -114,7 +113,7 @@ export function fightOffers() {
   const out = [];
   for (const o of offers.values()) {
     if (o.kind === "defend") {
-      const opts = o.opts ?? defencesAgainst(defenceOptions(o.actor), { ranged: o.ranged, close: o.close });
+      const opts = o.opts ?? defencesAgainst(defenceOptions(o.actor), o.how);
       for (const x of opts) out.push({
         label: `Defend with ${x.name}${x.target ? ` (${x.target})` : ""}`,
         title: `${o.from} attacks ${o.vehicle ? `the ${o.vehicle} you steer` : "you"}${o.weapon ? ` with ${o.weapon}` : ""}. Your choice and your roll (from your sheet counts the same).`,

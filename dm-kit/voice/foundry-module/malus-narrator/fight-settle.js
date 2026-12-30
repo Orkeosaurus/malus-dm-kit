@@ -33,12 +33,13 @@ function factsOf(ot) {
     winner: r.winner, diff: Number(r.differenceSL ?? 0), crits: [], oops: [], notes: [], advantage: {},
   };
 }
-export function unopposedWhy(actor, item, free, stray = false) {
+// free: a free attack; near: a shot that a Melee skill could have opposed (Point Blank, or Engaged with the shooter)
+export function unopposedWhy(actor, item, { free = false, stray = null, near = false } = {}) {
   if (stray) return "a stray shot: it was not aimed at them";
   if (free) return "a free attack";
   if (actor?.hasCondition?.("unconscious")) return "Unconscious";
   if (actor?.hasCondition?.("surprised")) return "Surprised";
-  if (isRanged(item)) return "no defence against a shot without a shield";
+  if (isRanged(item) && !near) return "no defence against a shot without a shield";
   return "no defence";
 }
 
@@ -179,7 +180,7 @@ export async function settle(hid) {
       if (f.def) f.def.how = `${f.defender}'s ${f.def.how}`;
       f.defender = vehicle.name;
     }
-    if (!f.def) f.unopposed = r.unopposed ?? (way ? "its driver did not oppose the blow" : unopposedWhy(def, A.item, r.free, !!r.stray));
+    if (!f.def) f.unopposed = r.unopposed ?? (way ? "its driver did not oppose the blow" : unopposedWhy(def, A.item, r));
     if (r.stray) f.notes.push(strayText(r.stray));
     if (r.stray?.surpriseNote) f.notes.push(r.stray.surpriseNote);
     const grp = f.ranged ? A.preData?.options?.malusGroup ?? null : null;   // Shooting into a Group (afterSetup)

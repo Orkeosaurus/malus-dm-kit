@@ -70,7 +70,7 @@ export { defenceOptions, clearStaleOppose, engineTakes, preparePCAttack, isStray
   touchAttack } from "./fight-attack.js";
 export { openTable, critReply, critAsk, putCrit, reload, namedDamage, hurt, spellHarm } from "./fight-harm.js";
 export { offhandOf, secondAction, deathblow } from "./fight-chain.js";
-export { shotBlocked, shotBlockedFor, closeShot, testShotRefusal, meleeOthers, groupShot, unsayEngaged, unsayLine, sayModifier, strayCard, offhandOdds, heldOdds,
+export { shotBlocked, shotBlockedFor, closeShot, pointBlank, testShotRefusal, meleeOthers, groupShot, unsayEngaged, unsayLine, sayModifier, strayCard, offhandOdds, heldOdds,
   rangedLabel, vehicleOdds, afterSetup } from "./fight-odds.js";
 export { LUCK_MS } from "./fight-luck.js";
 export { meleeResolved, fightSettled, defenceKind, itemFacts, settledInfo } from "./fight-settle.js";

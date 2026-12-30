@@ -116,6 +116,7 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
       const t = new SysTest(this, i, this.system.characteristics.ws.value, { ...ctx, speaker: { token: W.of(this).id, scene: "s1", alias: W.of(this).name },
         targets: (ctx.targets ?? []).map((x) => ({ token: x.id, scene: "s1" })), breakdown: { modifier: 0, modifiersBreakdown: "" } });
       t.preData.testModifier = Number(ctx.fields?.modifier) || 0;
+      if (i.band) t.preData.options.rangeBand = i.band;   // the band the system's dialog found for the shot ("pb": Point Blank)
       const victim = ctx.targets?.[0]?.actor;
       if (victim && FASTER[size] < victim.sizeNum) { t.preData.options.sizeModifier = 10; t.preData.testModifier += 10; }
       return t;

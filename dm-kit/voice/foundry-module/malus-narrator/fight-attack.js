@@ -7,7 +7,7 @@ import { duals, dualLive, dualName, offhandOf } from "./fight-chain.js";
 import { blowAtFallen } from "./fight-finish.js";
 import { reload } from "./fight-harm.js";
 import { lc, tokenNamed, normName, strip } from "./fight-lines.js";
-import { groupShot, straying, strayCard, meleeOthers, pickOne, closeShot, shotBlocked, afterSetup } from "./fight-odds.js";
+import { groupShot, straying, strayCard, meleeOthers, pickOne, howAt, shotBlocked, afterSetup } from "./fight-odds.js";
 import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
 import { dropBlow, unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, catchUp, isPCActor, modeOf, ensureOppose, rec,
@@ -170,16 +170,17 @@ export async function onHandler(msg) {
   const ranged = isRanged(A.item);
   if (isVehicle(actor) && !ranged) return meetBlow(id, r, A, target);   // a blow at a vehicle (#129)
   const cannot = r.free || !!r.stray || actor.hasCondition?.("unconscious") || actor.hasCondition?.("surprised");
-  const close = closeShot(A.item, r.attackerTokenId, target);   // a Pistol at the foe it is Engaged with: a Melee skill may oppose it
-  if (cannot || !defencesAgainst(defenceOptions(actor), { ranged, close }).length) {
-    r.unopposed = unopposedWhy(actor, A.item, r.free, !!r.stray);
+  const how = howAt(A, r.attackerTokenId, target);   // Point Blank, or a Pistol at the foe it is Engaged with: more may oppose the shot
+  r.near = how.close || how.pointBlank;
+  if (cannot || !defencesAgainst(defenceOptions(actor), how).length) {
+    r.unopposed = unopposedWhy(actor, A.item, r);
     await until(() => actor.flags?.oppose, 3000);
     await ensureOppose(actor, id);
     await G().messages.get(id).system.opposedHandler.resolveUnopposed();
     return;
   }
   if (isPCActor(actor)) { r.waitingFor = actor.uuid; return; }   // Rule Zero: their player defends (Defend button or sheet)
-  const choice = defenceChoice(defenceOptions(actor), { ranged, close, override: w?.defend });
+  const choice = defenceChoice(defenceOptions(actor), { ...how, override: w?.defend });
   if (!choice) return;
   await until(() => actor.flags?.oppose, 3000);
   await rollDefence(actor, choice, id, { open: true });

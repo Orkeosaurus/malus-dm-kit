@@ -5,6 +5,7 @@ import { vehicleShot } from "./sky-engine.js";                  // a shot at a v
 import { weaponFacts, offhandFix, heldModifier } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
 import { DUAL_FLAG, thisTurn, dualName } from "./fight-chain.js";
 import { firstName, attackTarget } from "./fight-lines.js";
+import { bandAt } from "./ranges-engine.js";
 import { attackWeapon, groupBonus, MELEE_SHOT } from "./fight-rules.js";
 import { blowOdds, shotOdds } from "./fight-vehicle.js";
 import { isRanged, hasPistol, engagedOn, engagedTokens, tokenOf, isPCActor, playersScene, isDown, MACHINE, localized, MOD, advOf, config, G, tokenDoc,
@@ -27,6 +28,22 @@ export function closeShot(item, shooterTokenId, td) {
   if (!isRanged(item) || !shooterTokenId || !td || !engagedOn()) return false;
   return engagedTokens(td).some((o) => o.id === shooterTokenId);
 }
+// Was it shot at Point Blank (Range / 10, Core p. 297)? The system's dialog says which band a weapon's shot at its target
+// was in. Where it found none (a Ranged trait, whose yards are in its name; a shot rolled from the sheet at nobody), the
+// yards between the two are read (#155).
+export function pointBlank(test, shooterTokenId, td) {
+  const item = test?.item, band = test?.preData?.options?.rangeBand;
+  if (!isRanged(item) || band) return isRanged(item) && band === "pb";
+  const by = td?.parent?.tokens?.get?.(shooterTokenId);
+  if (!by) return false;
+  try {
+    const yards = globalThis.MalusNPC?.apart?.(by, td)?.yards;
+    if (item.type === "trait") return yards <= Number(String(item.name ?? "").match(/^ranged\b.*\((\d+)\)/i)?.[1]) / 10;
+    return bandAt(item.system?.range?.bands, yards) === "pb";
+  } catch (e) { console.warn("Malus fight | Point Blank", e); return false; }
+}
+// how an attack came at this token, for what may oppose it (fight-rules.js defencesAgainst)
+export const howAt = (test, attackerTokenId, td) => ({ ranged: isRanged(test?.item), close: closeShot(test?.item, attackerTokenId, td), pointBlank: pointBlank(test, attackerTokenId, td) });
 // "> Test for <PC>: Attack on <token>" for a PC who may not shoot: the line to the DM, or null. Nothing is offered in
 // the player's window (panel.js reads shotBlockedFor there).
 export function testShotRefusal(line) {

@@ -179,9 +179,9 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
 - **When you are attacked**, "Defend with ..." buttons appear on the DM's newest message: pick one, or
   roll your defence from your sheet. "Don't defend" takes the attack without a roll. Defending never
   uses your Action. How you defend is always your choice.
-- **A shot at you** usually gets no defence roll. The book lets you oppose one only with a shield, or
-  at point blank range (Core p. 160); today the table offers Defend buttons against a shot only when
-  you carry a shield.
+- **A shot at you** usually gets no defence roll. You can oppose one only with a large enough shield,
+  or when it is shot from point blank range, a tenth of the weapon's range: then any melee defence
+  counts, and Dodge too (Core p. 160). When you may, the Defend buttons appear.
 - **When a hit lands** you get "Hit, <place>: take it now", which lands by itself after a few seconds.
   Your note says what you could spend first (reroll your defence, +1 SL on it, and what that would
   do). "Give me a moment" makes that hit wait 2 minutes instead, once. On a
