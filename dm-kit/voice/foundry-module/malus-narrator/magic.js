@@ -21,10 +21,11 @@ import * as E from "./magic-engine.js";
 import { tokenNamed, openTable, locationName, isOut, outWhy, takeTurn, noteActed } from "./fight.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { RUN_WAIT_MS } from "./blows-engine.js";
+import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off a roll (#156)
 import * as PC from "./magic-pc.js";
 import * as D from "./magic-dispel.js";
 
-export const BUILD = "magic 2026-12-26 #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-30 the -30 and +60 limit held at the roll, Advantage on top (#156); #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -300,13 +301,11 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   const st = PC.standingFor(actor, scene, p.kind === "pray" ? "praying" : "casting", own, windsOf(own));
   if (st.none) return refuse(mode, what, `${ct.name} cannot ${p.kind === "pray" ? "pray" : "cast or channel"} now: ${E.standingWords(st.none)} (a standing modifier; "> Do: ${st.none.kind} ${st.none.on === "here" ? "here" : ct.name}, off" takes it off).`);
   if (st.count) {
-    const add = E.withinLimits({ base: modifier, add: st.tens });
-    modifier += add; slBonus += st.sl;
+    modifier += st.tens; slBonus += st.sl;   // limits.js holds everything together to -30 and +60 at the roll (#156)
     for (const w of st.words) mods.push(`${w} (a standing modifier)`);
-    if (add !== st.tens) mods.push(`the standing modifiers' ${st.tens} cut to ${add} by the book's limits (Core p. 153)`);
   }
   const same = p.kind === "cast" ? sameLore(scene, targets, actor, item) : null;
-  if (same) { modifier += E.withinLimits({ base: modifier, add: same.tens }); mods.push(same.note); }
+  if (same) { modifier += same.tens; mods.push(same.note); }
   const flag = influenceOf(scene);
   const influenced = p.kind !== "pray" && E.ticksInfluence({ flag, lores, winds });
   if (influenced) mods.push(E.influenceWords(flag));
@@ -325,7 +324,9 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
   const sinOf = () => { const s = actor.system?.status?.sin; const n = Number(typeof s === "object" ? s?.value : s); return Number.isFinite(n) ? n : null; };
   const sinBefore = p.kind === "pray" ? sinOf() : null;
   forcedDie(test);
+  if (same && test.preData?.options) test.preData.options.malusAdvantage = same.tens;   // of the modifier: Advantage, outside that limit
   await test.roll();
+  mods.push(limitWords(test));
   const r = test.result ?? {};
   note({ what, roll: r.roll, sl: r.SL, outcome: r.castOutcome ?? r.outcome, critical: !!r.critical });
   f.test = { roll: r.roll, target: r.target, sl: Number(String(r.SL ?? 0).replace(/^\+/, "")) || 0 };

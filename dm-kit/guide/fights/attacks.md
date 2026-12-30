@@ -16,8 +16,7 @@ When: a fight runs: the "Combat started ... Initiative order" message, or a figh
   attack (`> Attack: Bandit 2 on <PC>, Crossbow, -10 long range`): code rolls
   it, a PC's player defends (Rule Zero), and the result comes back. That can take a minute or two:
   never send the same attack again before its result comes. `charge` +1 Advantage, `free` a
-  free attack on one who flees (Core p. 165; if it hits, code gives them the Cool Test for Broken, as it does
-  anyone a blackpowder weapon is aimed at, p. 297), `group` a shot that does not care whom it hits (`guide/rules/shooting-melee.md`); other
+  free attack (Core p. 165), `group` a shot that does not care whom it hits (`guide/rules/shooting-melee.md`); other
   modifiers as for `> Test:`. A PC attacks with `> Test for <PC>: Attack on <token>,
   Challenging[, defend: Dodge][, group]` (`defend:` picks the NPC's defence).
   NPCs come into a fight with their pistols and crossbows loaded; after a shot, an `> Attack:`

@@ -433,8 +433,9 @@ like?"). "Pass" is always fine.
 | Hard | -20 |
 | Very Hard | -30 |
 
-Situational modifiers (darkness, cover, range) stack with it, but the total never goes past -30 or
-+60.
+Situational modifiers (darkness, cover, range) stack with it, but penalties together stop at -30 and
+bonuses at +60 (Core p. 162). Your Advantage goes on top of that. The roll does this for you, and its
+card says when it did.
 
 ### What the SL means outside a fight (the Outcomes Table, Core p. 152)
 
@@ -581,7 +582,8 @@ DM hand it out: a number you type on your sheet, your token or a roll window is 
   SL. If you lose more Wounds than your Toughness Bonus, you are also Prone.
 
 ### Conditions (Core pp. 167-169)
-Gaining any Condition loses you all your Advantage. A Resolve point removes one.
+Gaining any Condition loses you all your Advantage. A Resolve point removes one. The same Condition
+twice stacks; different ones do not: only the highest penalty counts, and the roll works it out.
 
 | Condition | In short |
 | --- | --- |

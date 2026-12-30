@@ -16,6 +16,8 @@ import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
 import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll } from "./fight.js";
+import { patchRolls } from "./limits.js";   // every roll's modifiers held to the book (#156, #157)
+import { limitWords } from "./limits-engine.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
@@ -394,6 +396,8 @@ function describe(test) {
   // an injury's or a Critical Wound's penalty the roll's own window counted (disease and healing #94 Build 2)
   const cnt = globalThis.MalusSick?.counted?.(test) ?? "";
   if (cnt) s += ` (${cnt})`;
+  const held = limitWords(test);   // Conditions that do not stack, the book's -30 and +60 (limits.js, #156, #157)
+  if (held) s += ` (${held})`;
   return s;
 }
 
@@ -1246,6 +1250,7 @@ export function initPanel() {
     if (msg?.flags?.world?.malusDM?.kind === "story") setTimeout(drawPending, 0);
   });
   patchSetup();
+  patchRolls();
   poll();
   setInterval(poll, 1500);
   Hooks.on("canvasReady", () => poll());

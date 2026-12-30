@@ -572,7 +572,7 @@ Every action in the world, timestamped, for looking back: `guide/records/action-
   with no name is read from its paragraph (one PC named there gets it, otherwise every PC does), so
   leave the name out only when one PC is in play. One line per test.
   Fold the situation into the Difficulty and keep extra +/-N small: the total never goes past
-  Very Hard (-30) or Very Easy (+60) (see `digests/foundry-auto-modifiers.md`).
+  Very Hard (-30) or Very Easy (+60): code holds it there, Advantage on top (`digests/foundry-auto-modifiers.md`).
   Use the skill's sheet name ("Melee (Basic)", "Lore (Reikland)"); "Attack on <token>": the PC's
   equipped weapon, resolved by code (above); characteristics by full name ("Toughness",
   "Willpower"). What Foundry adds by itself

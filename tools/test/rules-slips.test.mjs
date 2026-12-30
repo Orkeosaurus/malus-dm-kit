@@ -105,7 +105,7 @@ test("whoever a Blackpowder weapon is aimed at tests their nerve, hit or miss; a
   delete globalThis.MalusPsych;
 });
 test("a reroll of the same shot is no second shot, and one who is down tests nothing", async () => {
-  const { nerveNotes } = await import("../../dm-kit/voice/foundry-module/malus-narrator/fight-nerve.js");
+  const { nerveNotes } = F;
   const gun = gunner(), goblin = actor("Goblin"), w = world([gun, goblin]), asked = nerves();
   const shot = (context = {}) => ({ actor: gun, item: gun.itemTypes.weapon[0], context: { speaker: { token: "t-Gunner", scene: "s1", alias: "Gunner" }, ...context } });
   assert.equal((await nerveNotes(shot(), w.tok("Goblin"), {})).length, 1);
@@ -117,8 +117,44 @@ test("a reroll of the same shot is no second shot, and one who is down tests not
   delete globalThis.MalusPsych;
 });
 test("the system's own button for the blackpowder Test goes, so nobody is asked twice; its other Qualities keep theirs", async () => {
-  const { dropShock } = await import("../../dm-kit/voice/foundry-module/malus-narrator/fight-nerve.js");
+  const { dropShock } = F;
   const config = { propertyEffects: { blackpowder: {}, engineering: {}, accurate: {} } };
   dropShock(config);
   assert.deepEqual(Object.keys(config.propertyEffects), ["accurate"]);
+});
+
+// ---- #156 and #157: what a roll's modifiers add up to (the rules themselves: limits.test.mjs)
+const { patchRolls } = await import("../../dm-kit/voice/foundry-module/malus-narrator/limits.js");
+const condition = (name, label) => ({ name, isCondition: true, scripts: [{ trigger: "dialog", options: {}, Label: label }] });
+const LONG = ["Range - Long", -10], MOVED = ["Moved this Round", -10], MELEE = ["Target engaged in melee", -20];
+test("a foe Fatigued and Prone attacks at -20, and the DM's line says what was put back (Core p. 167)", async () => {
+  const orc = actor("Orc"), goblin = actor("Goblin");
+  orc.effects = [condition("Fatigued", "Penalty to all Tests (Fatigued)"), condition("Prone", "Tests related to movement of any kind")];
+  orc.itemTypes.weapon[0].lines = [["Penalty to all Tests (Fatigued)", -10], ["Tests related to movement of any kind", -20]];
+  world([orc, goblin], { dice: [21, 95] });
+  patchRolls();
+  assert.match(await strike("> Attack: Orc on Goblin"), /\(Sword\): 21 against 25 \(\+0 SL; Fatigued and Prone do not stack: only the highest penalty counts, \+10 put back \(Core p\. 167\)\)/);
+});
+test("a shot into a melee with more against it than -30: it goes astray only where the melee still cost it the hit (Core p. 162)", async () => {
+  // Weapon Skill 45 stands in for the shot: -40 held at -30 is 15; without the melee it would be 25
+  for (const [die, astray] of [[24, true], [32, false]]) {
+    const archer = shooter("Archer"), goblin = actor("Goblin"), orc = actor("Orc");
+    archer.itemTypes.weapon[0].lines = [LONG, MOVED, MELEE];
+    archer.itemTypes.weapon[0].engaged = -20;
+    world([archer, goblin, orc], { dice: [die] });
+    patchRolls();
+    globalThis.MalusNPC = { engagedWith: (td) => (td.name === "Goblin" ? [W.tok("Orc")] : []) };
+    const line = await strike("> Attack: Archer on Goblin");
+    delete globalThis.MalusNPC;
+    assert.equal(lost(orc) > 0, astray, `${die}: ${line}`);
+  }
+});
+test("a stray shot's card leaves out what the melee cost it, the limit's own line too", () => {
+  const list = (...x) => x.map(([l, n]) => `<p>&#8226; ${l} (${n >= 0 ? "+" : ""}${n} Modifier)</p>`).join("");
+  const LOW = ["Penalties together: -30 at most (Core p. 162)", 10];
+  const first = { preData: { options: { malusLimits: { low: 10, lowAstray: 0 } } }, context: { breakdown: { modifier: -30, modifiersBreakdown: list(LONG, MOVED, MELEE, LOW) } } };
+  const stray = { context: { breakdown: { modifier: 5, modifiersBreakdown: "" } } };
+  F.strayCard(stray, first, -10);
+  assert.equal(stray.context.breakdown.modifier, -20);
+  assert.equal(stray.context.breakdown.modifiersBreakdown, list(LONG, MOVED));
 });

@@ -28,9 +28,11 @@ class SysTest {
   }
   get outcomeFailed() { return this.result.outcome === "failure"; }
   get failed() { return this.outcomeFailed; }
+  async runPreEffects() {}
   async roll() {
+    await this.runPreEffects();   // limits.js holds the modifiers there
     const roll = this.preData.roll ?? W.dice.shift();
-    const target = this.base + (this.preData.testModifier ?? 0);
+    const target = this.preData.target ?? this.base + (this.preData.testModifier ?? 0);
     const ok = roll <= 5 || (roll <= target && roll < 96);
     let sl = Math.floor(target / 10) - Math.floor(roll / 10);
     if (ok && sl < 0) sl = 0;
@@ -117,6 +119,12 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
         targets: (ctx.targets ?? []).map((x) => ({ token: x.id, scene: "s1" })), breakdown: { modifier: 0, modifiersBreakdown: "" } });
       t.preData.testModifier = Number(ctx.fields?.modifier) || 0;
       if (i.band) t.preData.options.rangeBand = i.band;   // the band the system's dialog found for the shot ("pb": Point Blank)
+      for (const [label, n] of i.lines ?? []) {   // what the system's dialog found, on the card's list as it writes it
+        t.preData.testModifier += n;
+        t.context.breakdown.modifier += n;
+        t.context.breakdown.modifiersBreakdown += `<p>&#8226; ${label} (${n >= 0 ? "+" : ""}${n} Modifier)</p>`;
+      }
+      if (i.engaged) t.preData.options.engagedModifier = i.engaged;
       const victim = ctx.targets?.[0]?.actor;
       if (victim && FASTER[size] < victim.sizeNum) { t.preData.options.sizeModifier = 10; t.preData.testModifier += 10; }
       return t;
@@ -201,7 +209,7 @@ export function world(actors, { pilot = null, aboard = {}, boarded = null, moved
   globalThis.foundry = { utils: { deepClone: (x) => structuredClone(x) } };
   globalThis.game = W.game = { user: users[0], users, messages, scenes: Object.assign(new Coll([["s1", scene]]), { active: scene }), combats: fight ? [combat] : [], actors: new Coll(actors.map((a) => [a.id, a])),
     settings: { get: (m, k) => (k === "fightEngine" ? true : undefined) }, socket: { on: () => {}, emit: (c, x) => { W.sent = x; } }, i18n: { localize: (k) => k, format: (k) => k },
-    wfrp4e: { config: { actorSizeNums: FASTER }, rolls: { CharacteristicTest: StandIn } } };
+    wfrp4e: { config: { actorSizeNums: FASTER }, rolls: { TestWFRP: SysTest, CharacteristicTest: StandIn } } };
   const who = pilot ? { token: W.tok(pilot.by), item: W.tok(pilot.by).actor.itemTypes.skill.find((s) => /sail/i.test(s.name)) ?? null, skill: "Sail (Skycraft)" } : null;
   globalThis.MalusSky = { vehicleNames: (td) => td.name, critLine: () => "" };
   globalThis.MalusAboard = { driverOf: (td) => (pilot && td.id === `t-${pilot.craft}` ? who : null), aboardOf: (td) => td.flags.world?.malusAboard ?? null };

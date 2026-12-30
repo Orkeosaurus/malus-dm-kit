@@ -16,6 +16,8 @@ automatically.
   (or a 99 or 100) is a Fumble, an Astounding Failure whatever its SL. Foundry's roll card says so.
   In a fight an attack's double still works as Core pp. 159-160 say (a Critical Wound or the Oops!
   table). The SL still decides an Opposed Test and counts toward an Extended Test.
+- Advantage and the limit on modifiers (table rule, Dustin, 2026-12-29; Core pp. 162, 164): penalties
+  together stop at -30 and bonuses at +60, and each Advantage still adds its +10 past that.
 - ON (Dustin, 2026-11-27): Deathblow (Core p. 160). A character who kills a melee opponent in a
   single blow may move into the space it held and attack another opponent, if one is there; they
   may keep doing this as many times as their Weapon Skill Bonus, and never attack the same

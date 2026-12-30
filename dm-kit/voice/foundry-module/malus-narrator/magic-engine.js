@@ -297,7 +297,6 @@ export const PRAY_WAIT_TAG = "[Magic, from the DM Helper: a player's prayer wait
 // read by panel\do_lines.py into args {kind, who, here, off, tens, sl, lore, none, for: {n, unit} | null, why}.
 // casting counts for Casting and Channelling Tests, praying for Pray Tests (brief, "A standing modifier").
 export const STANDING_KINDS = ["casting", "praying"];
-export const MOD_LIMITS = { lo: -30, hi: 60 };   // every modifier together, Very Hard to Very Easy (Core pp. 153, 162)
 export const UNITS = { rounds: 10, minutes: 60, hours: 3600, days: 86400 };   // seconds; a Round is about 10 seconds (Core p. 156)
 export function standingCheck(a = {}) {
   const kind = lc(a.kind);
@@ -340,14 +339,6 @@ export function standingSum(list, { kind = "casting", lores = [], winds = [] } =
     out.count++;
   }
   return out;
-}
-// what code may add to a test's modifier so that everything together stays inside the book's limits; it only ever
-// takes off code's own part, never pushes the player's own the other way
-export function withinLimits({ base = 0, add = 0, lo = MOD_LIMITS.lo, hi = MOD_LIMITS.hi } = {}) {
-  const b = Number(base) || 0, a = Number(add) || 0;
-  if (a < 0) return Math.max(a, Math.min(0, lo - b));
-  if (a > 0) return Math.min(a, Math.max(0, hi - b));
-  return 0;
 }
 // how long a standing modifier lasts: rounds in a fight by its rounds, else by the game clock. -> the effect's duration,
 // our own record of when it ends (the table GM's window takes it off then), and the words

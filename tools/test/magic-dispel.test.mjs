@@ -479,6 +479,7 @@ test("the same Lore on one target in a Round: +1 Advantage for the second caster
   asTable();
   assert.equal(adv(w.lambert), 1);
   assert.deepEqual([t.preData.testModifier, t.preData.target], [10, 65]);
+  assert.equal(t.preData.options.malusAdvantage, 10, "outside the +60 limit (limits.js)");
   assert.ok(t.preData.options.malusFill.notes.some((x) => /^\+1 Advantage: Goblin already had a spell of the same Lore \(fire\) cast on it this Round/.test(x)), t.preData.options.malusFill.notes.join(" | "));
   NEXT.push(cast(2, 0, { damage: 2 }));
   await w.M.line("> Cast: Cult Magus, Dart on Goblin", "tutorial");

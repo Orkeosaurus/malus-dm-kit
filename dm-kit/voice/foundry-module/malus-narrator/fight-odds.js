@@ -6,6 +6,7 @@ import { weaponFacts, offhandFix, heldModifier } from "./two-weapon-engine.js"; 
 import { DUAL_FLAG, thisTurn, dualName } from "./fight-chain.js";
 import { firstName, attackTarget } from "./fight-lines.js";
 import { bandAt } from "./ranges-engine.js";
+import { HELD_ADVANTAGE, LOW_LINE } from "./limits-engine.js";   // taken back, it is no penalty for the -30 limit (#156)
 import { attackWeapon, groupBonus, MELEE_SHOT } from "./fight-rules.js";
 import { blowOdds, shotOdds } from "./fight-vehicle.js";
 import { isRanged, hasPistol, engagedOn, engagedTokens, tokenOf, isPCActor, playersScene, isDown, MACHINE, localized, MOD, advOf, config, G, tokenDoc,
@@ -101,6 +102,10 @@ export function strayCard(test, first, engaged) {
   if (!b || !was) return;
   for (const k of ["modifier", "modifiersBreakdown", "difficulty", "characteristic"]) if (k in was) b[k] = was[k];
   unsayEngaged(test, engaged);
+  const held = first?.preData?.options?.malusLimits;   // the -30 limit's own line is for the shot with the -20 in it (#156)
+  if (!held?.low || held.low === held.lowAstray) return;
+  unsayLine(test, LOW_LINE, held.lowAstray);
+  if (held.lowAstray) sayModifier(test, held.lowAstray, LOW_LINE);
 }
 // A line of the system's taken off the card's list of modifiers ("<label> (N Modifier)"), its N off the card's figure
 export function unsayLine(test, label, m) {
@@ -155,7 +160,7 @@ export function heldOdds(test) {
     o.malusHeld = n;
     if (!n) return 0;
     test.preData.testModifier = (Number(test.preData.testModifier) || 0) + n;
-    sayModifier(test, n, `${dualName()}: the first strike's Advantage, only if both hit (Core p. 136)`);
+    sayModifier(test, n, `${dualName()}: ${HELD_ADVANTAGE}`);
     return n;
   } catch (e) { console.warn("Malus fight | Dual Wielder's held Advantage", e); return 0; }
 }

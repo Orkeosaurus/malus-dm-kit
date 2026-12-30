@@ -45,14 +45,6 @@ test("standing modifiers add up for their own kind; a Lore's SL only for that Lo
   assert.equal(stop.none.why, "Speak in Tongues");
 });
 
-test("the book's limits: code's part is cut so that everything stays -30 to +60, never pushed the other way", () => {
-  assert.equal(E.withinLimits({ base: -20, add: -20 }), -10);
-  assert.equal(E.withinLimits({ base: 0, add: -20 }), -20);
-  assert.equal(E.withinLimits({ base: -40, add: -10 }), 0, "the player's own already past it: code adds nothing more");
-  assert.equal(E.withinLimits({ base: -40, add: 0 }), 0, "and never lifts the player's own");
-  assert.equal(E.withinLimits({ base: 50, add: 20 }), 10);
-});
-
 test("how long it lasts: rounds of this fight, else the game clock; when it is over", () => {
   const c = { id: "c1", round: 3, turn: 1 };
   const r = E.standingTime({ n: 2, unit: "rounds" }, { combat: c, worldTime: 1000 });

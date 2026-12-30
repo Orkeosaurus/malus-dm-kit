@@ -22,6 +22,7 @@
 // magic.js loads it (initPCMagic) and hands it its own helpers. PC step: dm-kit/build-test/magic/test-pc-casting.mjs, test-pc-praying.mjs.
 import * as E from "./magic-engine.js";
 import { openTable, sayModifier } from "./fight.js";
+import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off a roll (#156)
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableDue, onStart, busy } from "./table.js";   // which window acts as the table (#135)
@@ -196,21 +197,16 @@ function sayNotes(test, notes, tens = 0) {
 export function addFill(test, f) {
   const pd = test?.preData;
   if (!pd || !f) return null;
-  let tens = 0;
-  const notes = [...f.notes];
-  if (f.tens) {
-    const diff = Number(config().difficultyModifiers?.[pd.difficulty] ?? 0) || 0;
-    tens = E.withinLimits({ base: (Number(pd.testModifier) || 0) + diff, add: f.tens });
-    if (tens) {
-      pd.testModifier = (Number(pd.testModifier) || 0) + tens;
-      if (Number(pd.target)) pd.target = Number(pd.target) + tens;
-    }
-    if (tens !== f.tens) notes.push(`the standing modifiers' ${signed(f.tens)} cut to ${signed(tens)}: every modifier together stays within -30 to +60 (Core p. 153)`);
+  const tens = Number(f.tens) || 0, notes = [...f.notes];   // limits.js holds everything together to -30 and +60 at the roll (#156)
+  if (tens) {
+    pd.testModifier = (Number(pd.testModifier) || 0) + tens;
+    if (Number(pd.target)) pd.target = Number(pd.target) + tens;
   }
   if (f.sl) pd.slBonus = (Number(pd.slBonus) || 0) + f.sl;
   if (f.influence) pd.malignantInfluence = true;
   if (f.noUntil) for (const k of Object.keys(pd)) if (/until/i.test(k) && pd[k]) pd[k] = false;
   pd.options = pd.options ?? {};
+  if (f.advantage) pd.options.malusAdvantage = f.advantage;   // of the tens: Advantage, outside that limit
   pd.options.malusFill = { notes, sl: f.sl, tens, influence: !!f.influence };
   sayNotes(test, notes, tens);
   return pd.options.malusFill;
@@ -227,7 +223,7 @@ async function fillAndSetup(actor, orig, kind, item, context, options) {
   // a second spell of one Lore at the same target this Round: +1 Advantage as they cast (its +10 in this roll; the
   // Advantage itself is given once the dialog is submitted, so a closed one leaves nothing to take back)
   const scene = sceneOfActor(actor), more = kind === "cast" ? api.sameLore?.(scene, myTargets().map((t) => scene?.tokens?.get?.(t.id)).filter(Boolean), actor, item) : null;
-  if (more) { f.tens += more.tens; f.notes.push(more.note); }
+  if (more) { f.tens += more.tens; f.advantage = more.tens; f.notes.push(more.note); }
   const ctx = f.influence ? { ...context, fields: { ...(context.fields ?? {}), malignantInfluence: true } } : context;
   const mine = { actorId: actor.id, notes: f.notes, influence: f.influence, noUntil: f.noUntil, at: Date.now() };
   P.pending = mine;
@@ -477,7 +473,7 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
   const tabs = E.tablesToRoll(base.wrath ? { ...res, wrath: null } : res);
   const fill = test.preData?.options?.malusFill ?? null;
   const passed = res.outcome === "success";
-  const f = { pc: true, kind, caster, spell, mods: [...(fill?.notes ?? [])],
+  const f = { pc: true, kind, caster, spell, mods: [...(fill?.notes ?? []), limitWords(test)],
     notes: [prev ? "A reroll: it stands in place of the first roll." : "", first && base.wrath && res.wrath ? E.wrathDoneText : "", before?.state === "told" ? E.changedText({ was: before.sl, now: base.sl }) : ""].filter(Boolean),
     test: { roll: res.roll, target: res.target, sl: base.sl }, cn: Number(item?.system?.cn?.value ?? 0),
     outcome: kind === "channel" ? "channelled" : kind === "pray" ? (ok ? "granted" : "refused") : ok ? "cast" : "failed", nulled: owed?.f?.nulled ?? (before ? [] : tabs.nulled), tables: owed?.f?.tables ?? [], targets: [] };

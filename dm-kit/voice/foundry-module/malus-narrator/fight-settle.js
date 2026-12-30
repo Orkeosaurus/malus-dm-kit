@@ -11,6 +11,7 @@ import { strikeBlast, applyMisfire, misfireWait, scatterShot, blastAt } from "./
 import { deathblow, dualStrike } from "./fight-chain.js";
 import { moveAdvantage, undoAdvantage, critical, oops, atZero, failed } from "./fight-harm.js";
 import { locationName, lc } from "./fight-lines.js";
+import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off a roll (#156)
 import { luckHold, poolsOf, lateBack, holdSay, lateSkill, holdEnd } from "./fight-luck.js";
 import { meleeOthers } from "./fight-odds.js";
 import { offer } from "./fight-offers.js";
@@ -26,7 +27,7 @@ import { deathLine, resultLine, blastText, strayText, groupText, misfireAloneLin
 function factsOf(ot) {
   const A = ot.attackerTest, D = ot.defenderTest, r = ot.result ?? {};
   const unopposed = !!D?.context?.unopposed;
-  const t = (x) => ({ roll: x?.result?.roll, target: x?.result?.target, sl: Number(x?.result?.SL ?? 0), crit: !!x?.result?.critical, fumble: !!x?.result?.fumble });
+  const t = (x) => ({ roll: x?.result?.roll, target: x?.result?.target, sl: Number(x?.result?.SL ?? 0), crit: !!x?.result?.critical, fumble: !!x?.result?.fumble, held: limitWords(x) });
   const defName = unopposed ? nameOf(D?.actor) : (D?.context?.speaker?.alias ?? nameOf(D?.actor));
   return {
     attacker: A?.context?.speaker?.alias ?? nameOf(A?.actor), defender: defName, weapon: A?.item?.name ?? "", ranged: isRanged(A?.item),
@@ -444,7 +445,7 @@ export async function onFailedShot(msg) {
     if (!td?.actor) continue;
     await clearStaleOppose(td.actor);
     const f = { attacker: who, defender: td.name, weapon: item?.name, ranged: true,
-      atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), crit: !!A.result?.critical, fumble: !!A.result?.fumble },
+      atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), crit: !!A.result?.critical, fumble: !!A.result?.fumble, held: limitWords(A) },
       failedShot: true, winner: "defender", crits: [], oops: [], notes: [], advantage: {} };
     if (o.malusGroup) f.notes.push(groupText(o.malusGroup));
     // a missed shot is an attempt to attack them too: a Surprised target's Surprise ends (Core p. 169, #123)

@@ -64,7 +64,10 @@ The button runs the same calculation as the dialog. With `skipDialog`, warhammer
 - **Beyond extreme range** (over 3 times the weapon's range): Foundry lets the shot be rolled with no penalty, and the shooter's own screen gets a plain warning that it cannot reach (nothing is blocked). The shot isn't possible; don't call for it.
 - **Encumbrance for Gundrik, Miri and Lambert:** some trappings on their sheets have no weight, so Foundry can't count their load and adds no penalty at all. `sheet-check` names those items.
 
-## Foundry adds too much (both ways): put the difference back
+## Foundry adds too much: code puts it right (since 2026-12-30, #156 and #157). Never write a correction
 
-- **Different Conditions:** Foundry adds them all together (Fatigued 2 + Poisoned 1 gave -30). By the book, different Conditions don't stack: only the highest penalty counts; the same Condition several times does stack (p.167). Example: Fatigued + Prone on a Dodge is -30 in Foundry and -20 by the book, so write `+10 Conditions don't stack`.
-- **No cap:** the book caps penalties at -30 and bonuses at +60 in total (p.162). Foundry doesn't (point blank at an Enormous target gave +80). When the total passes the cap, put the excess back, e.g. `-20 bonus cap`.
+On every roll, a PC's and an NPC's, from the sheet, a button or a line, as the last step before the dice:
+- **Different Conditions** do not stack: only the highest penalty counts; the same Condition taken several times does stack (p. 167). Fatigued and Prone on a Dodge is -20, not -30.
+- **The limit** (Combining Difficulties, p. 162): penalties together stop at -30 and bonuses together at +60, the test's Difficulty among them, and the two sides are then added (-30 and +20 is -10). **Advantage goes on top**, +10 each (Dustin, 2026-12-29).
+
+The card's list of modifiers and the roll's line to you name what was put back or taken off. A `+10 Conditions don't stack` or a `-20 bonus cap` in your line would count twice.

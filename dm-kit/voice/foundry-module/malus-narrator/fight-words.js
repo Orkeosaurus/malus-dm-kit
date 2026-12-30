@@ -51,7 +51,7 @@ export function failLine({ error, applied = false, card = null, blastSaid = "" }
   return `${TAG} An attack could not be finished by code (${error}). ${said ? `${said} ` : ""}${next}`;
 }
 
-const testText = (t) => `${t.roll} against ${t.target} (${signed(t.sl)} SL${t.crit ? ", a Critical" : ""}${t.fumble ? ", a Fumble" : ""})`;
+const testText = (t) => `${t.roll} against ${t.target} (${signed(t.sl)} SL${t.crit ? ", a Critical" : ""}${t.fumble ? ", a Fumble" : ""}${t.held ? `; ${t.held}` : ""})`;
 function critText(c) {
   if (c.vehicle) return c.text;   // a vehicle takes no Critical Wound: what the books have instead (#129)
   if (c.deflected) return `${c.on}'s ${c.deflected} took 1 damage instead of a Critical Wound to the ${c.loc} (Critical Deflection, Core p. 299).`;
