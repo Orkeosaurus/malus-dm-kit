@@ -639,6 +639,12 @@
    "tool": []
   },
   {
+   "file": "guide/music/sounds.md",
+   "when": "the story needs a sound (a howl, a bell, a scream), a battle rages around the party, or the place's own sounds are wrong.",
+   "event": [],
+   "tool": []
+  },
+  {
    "file": "guide/music/soundscapes.md",
    "when": "the party arrives at a scene with no soundscape, or the place changes inside one map.",
    "event": [],

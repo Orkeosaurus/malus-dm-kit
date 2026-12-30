@@ -12,7 +12,9 @@ When: the party arrives at a scene with no soundscape, or the place changes insi
   and the weather change an outdoor scene's ambience by themselves (2026-11-19): a forest or a road
   at night, rain and storm, snow. When the weather turns, set it with DM Tools `fx` (or the Scene
   Maker's `weather`) and the sound follows. A mood you switched with `op: "play"` stays until
-  `resume` or the next scene. Never announce a sound change. "Tension:" playlists play on
+  `resume` or the next scene. A mood of the wild (forest, road, river, rain, snow, cave, campfire,
+  swamp, a quiet interior) now plays as real sounds on every player's screen with no YouTube track
+  (`sounds.md`); `set`, `play` and `resume` work the same. Never announce a sound change. "Tension:" playlists play on
   top of either and are never stopped by a soundscape. Dustin has the "Soundscape" macro to
   keep his own pick for a scene; `op: "keep"` does the same for you.
 
