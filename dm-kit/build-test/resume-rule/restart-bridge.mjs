@@ -147,7 +147,8 @@ async function main() {
   const now = newPid ? proc(newPid) : null;
   if (now && now.started > fileTime) pass("the running bridge started after bridge.py last changed");
   else fail("the running bridge started after bridge.py last changed");
-  const sand = await get("/state?mode=tutorial&since=1000000");
+  let sand = null;                 // tried again too: seen once with no answer in the 4 s after the start, and there 10 s later
+  for (let i = 0; i < 10 && !sand; i++) sand = (await get("/state?mode=tutorial&since=1000000")) ?? (await sleep(500), null);
   if (sand) pass("the sandbox conversation answers too");
   else fail("the sandbox conversation answers too");
   note(`campaign conversation: ${up.session || "none (a fresh one starts with the next message)"}, ${up.count} entries in the panel`);

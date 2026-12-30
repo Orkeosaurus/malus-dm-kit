@@ -7,3 +7,7 @@ export const HANDS_IN_A_ROW = 3;        // then it waits for news: a stand-in th
 
 // action: what it just did; before: how many of these it did in a row before this one
 export const goesOn = (action, before = 0) => before < HANDS_IN_A_ROW && Object.keys(action ?? {}).some((k) => HANDS.has(k));
+
+// How many it has done in a row now. A refused one is no act: four refused steps used up the three, and every step after them
+// waited two minutes for news (night 2026-12-29_2257, a fight that stood seven minutes on one turn).
+export const handsNow = (action, before = 0, refused = false) => (refused ? before : goesOn(action) ? before + 1 : 0);

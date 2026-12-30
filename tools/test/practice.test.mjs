@@ -54,6 +54,12 @@ test("pickButton, fightButton and pickName", () => {
   assert.equal(E.fightButton(ls, { hit: "take" }), 3);
   assert.equal(E.fightButton(ls, { hit: "deflect" }), 4);
   assert.equal(E.fightButton(ls, { hit: "other" }), -1);
+  // the night 2026-12-29_2257: two weapons in hand, and the stand-in named the skill it was told to name (#138)
+  const armed = ["Defend with Dodge (30)", "Defend with Dagger (42)", "Defend with Hand Weapon (52)", "Don't defend"];
+  for (const defend of ["Melee (Basic)", "melee", "Parry", "Defend with Melee (Basic)", "parry with my best"]) assert.equal(E.fightButton(armed, { defend }), 2, defend);
+  assert.equal(E.fightButton(armed, { defend: "Dagger" }), 1);
+  assert.equal(E.fightButton(["Defend with Dodge (30)", "Don't defend"], { defend: "Melee (Basic)" }), -1, "no weapon in hand: it is told its buttons");
+  assert.equal(E.fightButton(["Roll Melee (Basic)", "Defend with Fist (30)"], { defend: "Melee (Basic)" }), 1, "a defence, never the test's button");
   assert.equal(E.pickName(["Goblin Archer", "Snotling"], "the snotling"), 1);
   assert.equal(E.pickName(["Goblin Archer", "Snotling"], "archer"), 0);
   assert.equal(E.pickName(["Goblin Archer"], ""), -1);
@@ -233,4 +239,7 @@ test("#138: a stand-in that only used its hands goes on at its own pace; words, 
   for (const a of [{ say: "Hold!" }, { me: "spits" }, { roll: "Dodge" }, { defend: "Dodge" }, { end: true }, { wait: 30 }, null])
     assert.equal(PACE.goesOn(a, 0), false, JSON.stringify(a));
   assert.equal(PACE.goesOn({ look: true }, PACE.HANDS_IN_A_ROW), false, "not for ever on its hands alone");
+  assert.equal(PACE.handsNow({ move: "east" }, 1), 2);
+  assert.equal(PACE.handsNow({ move: "east" }, 1, true), 1, "a refused step is no act");
+  assert.equal(PACE.handsNow({ say: "Ho!" }, 2), 0);
 });

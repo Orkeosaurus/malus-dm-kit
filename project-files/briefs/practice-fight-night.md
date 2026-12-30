@@ -3,9 +3,7 @@
 Thread "Play a practice fight on current code" (Opus 5.6, 2026-12-26; workflow rule 1 asks for Fable, this thread runs on
 Opus). Item 14 of the project review's second pass (2026-12-25), started on Dustin's "sawrm it" (2026-12-26 02:50 UTC).
 
-**Status: on main since 2026-12-26 (0515d5d). Dustin said yes to the PC night (card "Yes, several fights", 03:33 UTC). Not
-run yet: it waited for his Gamemaster window overnight, and now goes after #138 and the campaign rehearsal's fixes, so that
-it plays those too. Ask him for the window when the PC is free.**
+**Status: played 2026-12-29 (his card "Yes, several fights"); five issues filed, two checks corrected. See Result, at the end.**
 
 ## Goal
 
@@ -18,7 +16,8 @@ into one file a job (#128). Each passed its own test with set dice; no fight ran
 
 1. **No new harness.** `dm-kit/build-test/guide-room/fight-night.mjs` ran the nights of 12-15 and runs this one: practice
    players on Sonnet, sandbox fights held with the Sonnet DM (as the campaign plays them), one judge a run.
-2. **One night, several fights:** `--scenario melee,death-fate,scatter,surprise,off-hand,misfire --cap 150`. Melee first, because a
+2. **One night, several fights:** `--scenario death-fate,melee,scatter,surprise,off-hand,misfire --cap 150` (death-fate first since
+   2026-12-27, see the PC step). Melee early, because a
    whole plain fight is the point; then death-fate, the fight #138's slips came from (its thread asked on 2026-12-26: only a
    night shows that the stand-ins answer the defence popup, go on after a move, and end their turns; tell it how it went),
    in the same 150 turns Dustin said yes to; then the rules that are new since, the surest to come up first (any missed throw
@@ -63,15 +62,51 @@ Needs Dustin's own Gamemaster window logged in, and nobody else in the game. No 
 lines now go through the hidden Claude login when no Gamemaster is in, #135, but a `> Combat:` line on its own is played
 only by a person's window, `hostUser` in `combat.js`: without it the night would test another table than his.)
 
+Step 3 of pc-step.md is `node dm-kit/build-test/reload-gm/reload-gm.mjs --check` here, never a reload: a reload can leave his window
+on the login page, and only he can log it in again.
+
 1. `node dm-kit/build-test/resume-rule/restart-bridge.mjs`
-2. `node dm-kit/build-test/guide-room/fight-night.mjs --scenario melee,death-fate,scatter,surprise,off-hand,misfire --cap 150 --seed 26`
-   (up to 3 hours by its own limit; it backs the world up first). It writes `dm-kit/build-test/guide-room/report-night.md`: the checks and the transcript.
-3. (Done 2026-12-26, nothing to file: Lambert's 12 to 0 Wounds in night 2026-12-25_2000 was asked for by his own player, out
+2. After a night that was cut off (a power cut, 2026-12-27): `node dm-kit/practice/windows.mjs --cleanup` (ends in PASS), or the next
+   night refuses with "a practice login owns something before the night". It touches only the sandbox, the practice logins'
+   seats and their throwaway browser profiles.
+3. `node dm-kit/build-test/guide-room/fight-night.mjs --scenario death-fate,melee,scatter,surprise,off-hand,misfire --cap 150 --seed 26`,
+   in the background, and keep the session awake with short waiting commands until it ends: a Remote Control session sleeps when
+   it is idle, and the command with it. (Up to 3 hours by its own limit; it backs the world up first and starts a fresh sandbox
+   conversation. death-fate first since 2026-12-27: records are kept only when a fight ends, and two threads wait for that one.) It writes `dm-kit/build-test/guide-room/report-night.md`: the checks and the transcript.
+4. (Done 2026-12-26, nothing to file: Lambert's 12 to 0 Wounds in night 2026-12-25_2000 was asked for by his own player, out
    of character; today's `damage-once` flags neither his nor Gundrik's.)
-4. `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`, so the report reaches the cloud.
+5. `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`, so the report reaches the cloud.
 
 ## How to check it worked
 
 - Check 1: one run's fight went from `> Combat: start` to its end.
 - Check 8's "came up" line names what the night proved; "never came up" goes into the report to Dustin as not proved.
 - Every FAIL is read against the transcript before it is filed: real, or the check's own mistake (then the check is fixed).
+
+## Tries
+
+- 2026-12-27 7:56 PM ET: 33 of 150 DM turns of melee without a fault, then a power cut at 8:18 PM; no records.
+- 2026-12-27 8:50 PM: a second power cut before the start. 9:50 PM: refused, the first try's seats were still taken. About 10 PM: the
+  power went out for the night.
+- **2026-12-29 10:57 PM to 12:05 AM ET: played** (night `2026-12-29_2257`, kit d9fb3e3f, `dm-kit/practice/reports/2026-12-29_2257.md`).
+  death-fate, melee and scatter ran to their 45-turn limit, surprise had 15 turns: 151 DM turns, 67 minutes, $4.83 at list price.
+
+## Result
+
+Check 1 failed: no fight reached its end within 45 turns. Checks 2 to 5, 7 and 8 passed. Check 6 failed three times; read against the
+transcript, one is real (#169) and two were the check's own mistake (a player shown both Fate options was taken to have spent on the
+first; a sheet attack that code handed back, and the DM asked about, was "taken as it fell"). Both checks are corrected, with tests.
+
+| Filed (`needs-triage`, not placed) | What |
+| --- | --- |
+| #169 | A Fortune reroll pressed after the turn has passed refights the old attack and uses up the player's new turn |
+| #170 | A sheet attack at no target: setting the target and pressing Reroll spends the point on nothing |
+| #171 | How Did That Miss? undoes a Critical Wound, but its infection test is still owed |
+| #172 | The DM's notes to itself before a tool call are told to the table |
+| #173 | Five small ones |
+
+Not proved, never came up: a misfire (#119), a scatter (#120), a Blast (#121), two weapons (#122), Surprise (#123, #124), a shot into a
+melee, a fall, a hit held for Fortune; off-hand and misfire were not played.
+
+The 7 minutes scatter stood on one turn were the stand-in's: refused steps used up its three acts in a row, and each step after them
+waited two minutes for news. Mended in `pace.mjs` (a refused step is no act); not yet run on the PC.

@@ -288,7 +288,7 @@ class SayPart:
         (fight-run.js reads stopAt in /state). In a rehearsal a foe killed a PC a minute after the DM had closed."""
         line = G.bare(line)[0] if kind == "player" else str(line or "").strip()
         if G.stops_play(line, "ooc" if kind == "whisper" else G.door_of(kind, line)):
-            self.stop_at = time.time()
+            self.stop_at = self.stop_stands = time.time()
             self.stop_unheard = kind == "whisper"          # (panel and chat lines go into the next prompt, whatever it is; a whisper waits its turn)
             B.log(f"a player asks to stop ({self.mode}): fight lines not played yet are dropped")
 

@@ -570,6 +570,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "turn_began": float,
         "stop_at": float,                  # when a player asked to stop, or the DM's break began: fight lines of a reply begun earlier are dropped
         "stop_unheard": bool,              # ... in a whisper the DM has not been given yet
+        "stop_stands": float,              # when a player asked to stop, 0 once a later reply plays the fight on: until then no nudge does
         "arrivals": SC.Arrivals,           # players who joined mid-session: a private catch-up on the next turn
         # the gatekeeper (gate.py): the lines in order, who last typed when, watched lines waiting for the DM's reply
         "sorter": lambda: None,
@@ -828,6 +829,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         self.ready.cancel(time.time())
         self.seams, self.roll_pending, self.prefix, self.squeezed, self.refresh_asked = {}, False, [], False, False
         self.fight_said = None
+        self.stop_stands = 0.0
         self.do_fails, self.do_facts, self.do_pending = [], [], []
         self.do_told_off = False
         self._roll_forget()

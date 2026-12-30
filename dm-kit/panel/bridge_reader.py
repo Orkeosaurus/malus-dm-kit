@@ -460,6 +460,8 @@ class ReaderPart:
         seq = self.turn_do_seq if self.turn_do_seq is not None and self.turn_do_seq == self.turn_seq else None
         voiced = B.voiced_beats(beats)
         orders, self.turn_orders = self.turn_orders, None    # this piece's fight lines, played in the order written (#88)
+        if orders and self.turn_began > self.stop_at and any(o["line"].lower() != "> combat: end" for o in orders):
+            self.stop_stands = 0.0                           # the fight goes on: an earlier stop is over (bridge_eyes.py)
         # began: when this turn started, so the fight engine can tell a "> Damage:" written before a held hit landed (#103)
         self.add("dm", text, clip=clip, beats=beats, voiced=voiced, began=getattr(self, "turn_began", None) or None,
                  **({"follows": True} if follows else {}),
