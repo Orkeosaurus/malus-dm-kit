@@ -39,10 +39,7 @@ group: The Old Toll Inn
 
 ## What happened
 - 2026-11-19 (sandbox start): the party took rooms for a week
-- 2026-12-30 (1 Pflugzeit evening): told Gundrik of the Lantern Men (old carters she pays in ale to walk the high road at night); told Gundrik and Miri the drowned toll-keeper's bell tale; admitted to Gundrik she still holds the toll gate's iron seal and warned him off if he works for the cousins (she did not say where it is kept). Told Gundrik the ford is over a man's waist and rising.
 
 ## Players know
 A broad, brisk woman who keeps the Old Toll Inn. She counts the candles on every table and wants
 her twelve shillings for the week's board.
-
-## Notes from play (to file)

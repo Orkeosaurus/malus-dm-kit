@@ -4,7 +4,7 @@ The test sandbox DM's own record (sandbox/SANDBOX.md). Never canon; the campaign
 A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "Tests tried".
 
 ## Now
-- Where: the party's copies are in the Old Toll Inn's stable yard, a walled roadside inn, evening of 1 Pflugzeit 2512 IC (18:00), raining hard. Kettleford was visited briefly and the map moved back.
+- Where: the party's copies are at the Old Toll Inn, a walled roadside inn on a spring morning.
 - Date: the sandbox's own (the calendar shows it while a sandbox scene is active).
 - Ticking: a hireling on wages (payday in two days), a debt to Marta Holz, a promise to Udo Brenner,
   two offstage clocks, the visible threat clock "Sandbox: The river rises".
@@ -18,4 +18,3 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
 - 2026-12-19: world cards and scene summaries build test (Lantern Men, Horse Charm, Drowned Bell, Iron Seal, wading ruling): played.
 
 ## Notes
-- 2026-12-30 evening of 1 Pflugzeit 2512: Gundrik and Miri took the hearth table; Marta behind the bar, a lone cloaked woman (made up, unnamed, token Genevieve Weilhoffer) at the middle table.
