@@ -545,6 +545,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         if not any(e.get("role") == "dm" for e in self.state["history"]):
             self.mark_scene(SC.NEW_SESSION)        # a session with no opening yet (a resumed one has had it)
         self.delivered = 0        # turn_text parts already shown this turn (the early beat)
+        self.tooled = 0           # turn_text parts a tool call followed (working_notes.py)
         self.early_sent = False
         threading.Thread(target=self._worker, daemon=True).start()
 
