@@ -492,6 +492,21 @@ test("Foundry: How Did That Miss? takes the blow that never landed off the fight
   await MS.missed(bo, ["k4"]);
   assert.deepEqual(rec().infected.map((x) => x.d), ["taA", "taB"]);
   assert.equal(await MS.missed({ id: "nobody" }, ["k1"]), null, "no fight of theirs");
+  // a blow whose Critical Wound was not Death: its mark goes with the blow, an earlier blow's stays
+  const w2 = await world(), c2 = fight(w2, [w2.ada, w2.thug]), rec2 = () => globalThis.MalusSick.fightRecord(c2).crits, missed = () => globalThis.MalusSick.missed(ada, []);
+  crit(w2.ada, "k5"); blow("aT", "aA", 6, [{ on: "defender" }]); await settle();
+  crit(w2.ada, "k6"); blow("aT", "aA", 4, [{ on: "defender" }]); await settle();
+  assert.deepEqual((await missed()).off.map((x) => x.item), ["k6"]);
+  assert.deepEqual(rec2(), ["taA"], "the first Critical Wound still owes its test");
+  assert.equal(await missed(), null);
+  // a plain blow after it, or a Critical Wound no blow told of (one put on by hand): not the last blow's
+  const w3 = await world(), c3 = fight(w3, [w3.ada, w3.thug]);
+  crit(w3.ada, "k7"); blow("aT", "aA", 6, [{ on: "defender" }]); await settle();
+  blow("aT", "aA", 2); await settle();
+  assert.equal(await missed(), null, "the blow undone brought none");
+  crit(w3.ada, "k8"); blow("aA", "aT", 0, [{ on: "attacker" }]); await settle();   // a defender's Critical on Ada, who struck
+  assert.deepEqual((await missed()).off.map((x) => x.item), ["k8"]);
+  assert.deepEqual(globalThis.MalusSick.fightRecord(c3).crits, ["taA"]);
 });
 
 test("Foundry: a fight with no Critical Wound and no Infected creature tells nothing", async () => {

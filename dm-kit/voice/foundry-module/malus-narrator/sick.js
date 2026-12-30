@@ -740,8 +740,9 @@ export function dueText(actor) {
 // ====================================================================================================================
 const FIGHT = "malusSickFight";      // on the fight: {crits: [token id], infected: [{d, by}], diseased: [{d, by, what}], log} (sick-engine.js critOn, hitOn)
 const ASK_INF = "sick-infection", ASK_CATCH = "sick-catch";
-const recOf = (c) => { const r = c?.getFlag?.("world", FIGHT) ?? c?.flags?.world?.[FIGHT] ?? {}; return { crits: [...(r.crits ?? [])], infected: [...(r.infected ?? [])], diseased: [...(r.diseased ?? [])] }; };
-const logged = (c) => ({ ...recOf(c), log: (c?.getFlag?.("world", FIGHT)?.log ?? []).map((x) => ({ ...x })) });
+const flagOf = (c) => c?.getFlag?.("world", FIGHT) ?? c?.flags?.world?.[FIGHT] ?? {};
+const recOf = (c) => { const r = flagOf(c); return { crits: [...(r.crits ?? [])], infected: [...(r.infected ?? [])], diseased: [...(r.diseased ?? [])] }; };
+const logged = (c) => ({ ...recOf(c), log: (flagOf(c).log ?? []).map((x) => ({ ...x })) });
 const fights = () => [...(game.combats ?? [])].filter((c) => isFight(c));
 const traitOf = (a, word) => [...(a?.items ?? [])].find((i) => E.isTraitNamed(i, word)) ?? null;
 let recording = Promise.resolve();
@@ -769,15 +770,17 @@ function onCritical(item) {
 }
 function onSettled(info) {
   try {
-    const hurt = Number(info?.wounds) > 0;
-    if (!tableGM() || !(hurt || (info?.crits ?? []).some((x) => x.on === "defender"))) return;
+    const critsOn = (side) => (info?.crits ?? []).filter((x) => x.on === side).length;
+    const hurt = Number(info?.wounds) > 0, crits = critsOn("defender"), back = critsOn("attacker");
+    if (!tableGM() || !(hurt || crits || back)) return;
     const scene = game.scenes?.get?.(info.sceneId);
     const ta = scene?.tokens?.get?.(info.attacker?.tokenId), td = scene?.tokens?.get?.(info.defender?.tokenId);
-    if (!td) return;
-    const c = fights().find((x) => (x.scene?.id ?? x.sceneId) === scene.id);
+    const c = scene && fights().find((x) => (x.scene?.id ?? x.sceneId) === scene.id);
     if (!c) return;
+    if (ta && back) record(c, (r) => E.hitOn(r, { d: ta.id, crits: back }));   // a defender's Critical, on the one who struck
+    if (!td || !(hurt || crits)) return;
     const inf = ta?.actor ? traitOf(ta.actor, "Infected") : null, dis = ta?.actor ? traitOf(ta.actor, "Disease") : null;
-    record(c, (r) => E.hitOn(r, { d: td.id, by: ta?.name ?? "", inf: hurt && !!inf, what: hurt && dis ? E.diseaseOfTrait(dis.name, dis.system?.specification?.value) : null }));
+    record(c, (r) => E.hitOn(r, { d: td.id, crits, by: ta?.name ?? "", inf: hurt && !!inf, what: hurt && dis ? E.diseaseOfTrait(dis.name, dis.system?.specification?.value) : null }));
   } catch (e) { console.warn("Malus DM | sick: a blow", e); }
 }
 // fate.js: the last blow at this token never landed (How Did That Miss?, #171). items: the ids of the Critical Wounds that

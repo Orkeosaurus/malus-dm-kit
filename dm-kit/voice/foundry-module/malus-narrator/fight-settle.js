@@ -240,6 +240,9 @@ export async function settle(hid) {
           for (const x of [opp, atk]) if (isPCActor(x)) r.pools[x.uuid] = { ...poolsOf(x), used: { ...((x === opp ? D : A)?.fortuneUsed ?? {}) } };
           const dMsg = f.def ? (D.message ?? (D.context?.messageId ? G().messages.get(D.context.messageId) : null)) : null;
           if (dMsg && isPCActor(opp)) await markLanded(dMsg, { actor: opp.uuid, skill: lateSkill(D), hid });
+          // a PC's own hit takes no Fortune now either; an attack at several stays open for the others
+          const aMsg = isPCActor(atk) && (A.context?.targets?.length ?? 1) < 2 ? A.message ?? G().messages.get(A.context?.messageId) : null;
+          if (aMsg) await markLanded(aMsg, { hid });
         } catch (e) { console.warn("Malus fight | landed mark", e); }
         try { await msg.system.updateResultMessage(html); } catch (e) { console.warn("Malus fight | card", e); }
         let ap = {};
@@ -462,6 +465,7 @@ export async function onFailedShot(msg) {
     if (surpriseNote) f.notes.push(surpriseNote);
     // Shooting into Melee: a miss that only the -20 made is a hit on one of the target's Engaged opponents; that hit's own
     // line says it all (an Oops! cannot come with it: a roll that passes without the -20 is no Fumble)
+    if (strays && isPCActor(A.actor)) await markTurn(A, turn, poolsOf(A.actor));   // its line comes with the stray hit's card: the shot's own is marked here
     if (strays && await strayHit(A, td, f, surpriseNote)) continue;
     const caught = strays || misfire || scatter ? "" : await coverCaught(A, td);   // their cover aboard a wagon takes it (#131)
     if (caught) f.notes.push(caught);

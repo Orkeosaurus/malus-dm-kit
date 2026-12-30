@@ -82,6 +82,21 @@ class Take(unittest.TestCase):
                      "Nuln is a city of foundries and smoke."):
             self.assertEqual(WN.take(text), (text, []))
 
+    def test_other_notes_of_the_same_kind_go(self):
+        for text in ("I'll add three goblins to the map.", "Placing two bandits on the map.", "Creating the actors, then the scene.",
+                     "Placing the three road walkers east of the boulders.", "Trying the other tool.",
+                     "The add failed, so I do it one at a time.", "Putting the wagon onto the map.", "The lookup returned nothing.",
+                     "Let me check the sheet first.", "Now the tokens:"):
+            self.assertEqual(WN.take(text), ("", [text]))
+
+    def test_a_story_or_a_word_to_a_player_beside_them_stays(self):     # the review of 2026-12-30
+        for text in ("Nothing was saved.", "None of them were saved.", "None of them were loaded.", "The search came back empty.",
+                     "The call came back from the far side of the pass.", "The command went through the ranks like a wave.",
+                     "Starting a fight in here would be madness.", "Per the rules, the Troll's bite costs Gundrik his Advantage.",
+                     "Bo, make a Dodge roll in Foundry.", "Placing the three stones opens the door to the north.",
+                     "The call failed to wake anyone.", "Opening the old map takes both hands."):
+            self.assertEqual(WN.take(text), (text, []))
+
     def test_never_read_a_line_of_code_speech_a_block_or_a_question(self):
         for text in ("> Combat: start", "> (OOC) Set-up: the tokens are placed in Foundry.",
                      "{Otto} Start the fight, then! I dare you.", "\"Reveal them, or I burn it down,\" he says.",
