@@ -1548,6 +1548,8 @@ switch (act) {
   }
 
   case "travel": {
+    { const air = ["power", "feet", "takeoff", "land", "gale", "coal", "spill", "fire", "crit", "rounds"].filter(k => a[k] !== undefined);   // a skycraft's own words with no skycraft of that name: say so, not a road answer (#148 B2)
+      if (a.by && air.length && globalThis.MalusSky?.journey && !onAir(a)) return `travel by: there is no skycraft "${a.by}" here (${air.join(", ")} are a skycraft's words). Give her token's name on this map, or her sheet's name.`; }
     if (a.stages !== undefined || a.stage !== undefined) return await travelStages(a);   // Enemy in Shadows Stage mode
     if (a.hazard !== undefined) return await travelHazard(a);                            // a river's hazard for a boat (#131 Build 3)
     if (a.miles !== undefined && a.by) return await travelMiles(a);                      // so many miles by river or by air: hours under way

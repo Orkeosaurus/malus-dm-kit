@@ -310,3 +310,12 @@ test("two Blasts on her deck owe a PC two Dodges, each with its own harm", async
   assert.notEqual(mine[0].why, mine[1].why);
   assert.deepEqual(mine.map((g) => g.data.amount), [9, 6]);
 });
+
+test("on a map she answers to her sheet's name too, when her token wears another (the PC test's first run, 2026-12-30)", () => {
+  const a = craft(), { c } = onMap(a);
+  c.name = "Airship (Medium) (1)";
+  assert.equal(air.takes(a.name, "campaign"), true);
+  assert.equal(air.takes(a.name, "campaign", true), true);
+  assert.equal(air.takes("Airship (Medium) (1)", "campaign"), true);
+  assert.equal(air.takes("no such craft", "campaign"), false);
+});
