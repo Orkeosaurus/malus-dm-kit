@@ -449,6 +449,51 @@ test("Foundry: a fight's end gives the infection tests: a PC's owed, a hireling'
   assert.match(SENT.at(-1).text, /clean dressings: no Infection comes of these wounds \(the owed Endurance Test against infection is dropped\)/);
 });
 
+test("Foundry: How Did That Miss? takes the blow that never landed off the fight's record, and only that one; its undo puts it back (#171)", async () => {
+  const w = await world();
+  const rat = Object.assign(actor({ id: "aR", name: "Giant Rat", type: "creature" }), { prototypeToken: { actorLink: false } });
+  rat.items.push(item(rat, { name: "Infected", type: "trait", system: {} }), item(rat, { name: "Disease (Ratte Fever)", type: "trait", system: {} }));
+  game.actors.push(rat);
+  const c = fight(w, [w.ada, w.bo, w.thug, rat]);
+  const MS = globalThis.MalusSick, ada = { id: "taA" }, bo = { id: "taB" }, rec = () => MS.fightRecord(c);
+  const crit = (a, id) => HOOKS.createItem({ id, type: "critical", parent: a });
+  const blow = (by, on, wounds, crits = []) => HOOKS.malusFightSettled({ sceneId: "s1", attacker: { tokenId: `t${by}` }, defender: { tokenId: `t${on}` }, wounds, crits });
+  // the night's case: his only Critical Wound of the fight was the Death that How Did That Miss? undid
+  crit(w.ada, "k1"); blow("aT", "aA", 8, [{ on: "defender", death: true }]);
+  await settle();
+  assert.deepEqual(rec().crits, ["taA"]);
+  const off = await MS.missed(ada, ["k1"]);
+  assert.deepEqual(rec(), { crits: [], infected: [], diseased: [] });
+  await MS.missedBack(off);
+  assert.deepEqual(rec().crits, ["taA"], "undone: owed again");
+  await MS.missed(ada, ["k1"]);
+  // another Critical Wound of the same fight stays
+  crit(w.bo, "k2"); crit(w.bo, "k3");
+  await settle();
+  await MS.missed(bo, ["k3"]);
+  assert.deepEqual(rec().crits, ["taB"]);
+  // Wounds from an Infected creature: the last blow's mark goes, an earlier one's stays
+  blow("aR", "aA", 2); await settle();
+  blow("aR", "aA", 3); await settle();
+  assert.deepEqual(rec().infected, [{ d: "taA", by: "Giant Rat" }]);
+  const two = await MS.missed(ada, []);
+  assert.deepEqual(rec().infected, [{ d: "taA", by: "Giant Rat" }], "the first bite stands");
+  assert.equal(two.off.length, 1);
+  assert.equal(await MS.missed(ada, []), null, "nothing of a last blow is left to take off");
+  blow("aR", "aB", 2); await settle();
+  assert.deepEqual([rec().infected.length, rec().diseased.length], [2, 2]);
+  const bite = await MS.missed(bo, []);
+  assert.deepEqual([rec().infected.map((x) => x.d), rec().diseased.map((x) => x.d)], [["taA"], ["taA"]]);
+  await MS.missedBack(bite);
+  assert.deepEqual(rec().diseased.at(-1), { d: "taB", by: "Giant Rat", what: "Ratte Fever" });
+  // a bandit's blow after the bite: missing that one leaves the bite
+  crit(w.bo, "k4"); blow("aT", "aB", 0, [{ on: "defender", death: true }]);
+  await settle();
+  await MS.missed(bo, ["k4"]);
+  assert.deepEqual(rec().infected.map((x) => x.d), ["taA", "taB"]);
+  assert.equal(await MS.missed({ id: "nobody" }, ["k1"]), null, "no fight of theirs");
+});
+
 test("Foundry: a fight with no Critical Wound and no Infected creature tells nothing", async () => {
   const w = await world();
   const c = fight(w, [w.ada, w.thug]);

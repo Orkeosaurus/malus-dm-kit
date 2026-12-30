@@ -61,8 +61,9 @@ export function noteTurn(c, userId = null) {
   tellEnded(c, u, before.name, "tracker").catch((e) => console.warn("Malus hands | ended", e));
 }
 
-// what the PC's players did since `since` (ms): their rolls (a defence is no Action, so not those), and the lines they
-// typed. A roll's card is marked "code" by made-by.js (nobody typed it), so rolls are read before that mark.
+// what the PC's players did since `since` (ms): their rolls (a defence is no Action, so not those; nor a reroll, which is
+// Fortune on a roll that counted in its own turn, #169), and the lines they typed. A roll's card is marked "code" by
+// made-by.js (nobody typed it), so rolls are read before that mark.
 function actsSince(actor, users, since) {
   const ids = new Set(users.map((u) => u.id));
   const base = isTutorialCopy(actor) ? actor.getFlag("world", "tutorialOf") : null;
@@ -75,7 +76,7 @@ function actsSince(actor, users, since) {
     if (author.isGM && ![actor.id, base].includes(m.speaker?.actor)) continue;
     if (m.isRoll || m.type === "test" || m.system?.test || (m.rolls?.length ?? 0) > 0) {
       const ctx = m.system?.test?.context ?? m.system?.context ?? {};
-      if (!ctx.defending) out.push({ roll: true });
+      if (!ctx.defending && !ctx.previousMessage) out.push({ roll: true });
       continue;
     }
     if (m.flags?.[MOD]?.by === "code" || m.flags?.[MOD]?.machine) continue;

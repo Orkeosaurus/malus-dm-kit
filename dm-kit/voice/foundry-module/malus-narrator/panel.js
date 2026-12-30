@@ -15,7 +15,7 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged } from "./fight.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
@@ -1262,6 +1262,8 @@ export function initPanel() {
   for (const h of ["createItem", "updateItem", "deleteItem"]) Hooks.on(h, (it) => {   // an Extended Test of this PC's (#90 Build 2)
     try { if (it?.type === "extendedTest" && it.parent?.id === pc()?.id) drawPending(); } catch {}
   });
+  // a foe targeted after a sheet attack at nobody (#170): that roll is the attack on it, unless the DM's line offers one
+  Hooks.on("targetToken", (user) => { if (user?.id === game.user.id) targetsChanged((a) => pending.some((t) => t.on && offerFor(t, a.name))); });
   // Any test a character rolls on this client (panel button or character sheet) goes to the DM.
   Hooks.on("wfrp4e:rollTest", (test) => {
     try {
@@ -1279,7 +1281,7 @@ export function initPanel() {
         pending = markRolled(pending, describe(test)).filter((t) => t.everyone || !t.on || (t.names ?? []).some((n) => !(t.done ?? []).includes(firstName(n))));
         drawPending();
       };
-      if (engineTakes(test)) return engineHas();
+      if (engineTakes(test)) { anotherAttack(test); return engineHas(); }
       // a player's cast or channel (#93 Build 2a): the table's window tells the DM the whole of it in one turn
       if (globalThis.MalusMagic?.takes?.(test)) return engineHas();
       if (globalThis.MalusShip?.takes?.(test)) return;   // Fortune on a part of a Crew Test (ship.js, sailing #132)
@@ -1335,7 +1337,7 @@ export function initPanel() {
         kept.then((r) => {
           if (r?.carried) return engineHas();
           if (r?.untold) {   // it was at nobody: the player is told too
-            try { ui.notifications?.warn?.("Your attack had no target, so it has hit nobody yet. Tell the DM whom you meant. Next time point at the foe and press T before you roll."); } catch {}
+            try { ui.notifications?.warn?.("Your attack had no target, so it has hit nobody yet. Point at the foe you meant and press T: this same roll becomes the attack on it."); } catch {}
           }
           return send(text + (r?.fact ?? ""), "roll", fields);
         })
