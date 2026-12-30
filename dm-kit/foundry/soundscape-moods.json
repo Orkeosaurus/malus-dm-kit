@@ -5,7 +5,13 @@
    "url": "https://youtu.be/2P8J7Cx1plA",
    "title": "Medieval Tavern Ambience | Traditional Medieval Music and Instrumental Inn Melodies",
    "minutes": 202,
-   "indoor": true
+   "indoor": true,
+   "shots": [
+    "talk",
+    "laughter",
+    "burp",
+    "hiccup"
+   ]
   },
   "quiet interior": {
    "url": "https://youtu.be/E1UZi0_RaDM",
@@ -46,7 +52,12 @@
   "market street": {
    "url": "https://youtu.be/Ch4rFfqd5BQ",
    "title": "Marketplace Ambience | Medieval Fantasy | D&D & RPG Soundscape for Streaming or Playing at Home",
-   "minutes": 148
+   "minutes": 148,
+   "shots": [
+    "talk",
+    "laughter",
+    "coins"
+   ]
   },
   "city at night": {
    "url": "https://youtu.be/FvgV3G-EnnQ",

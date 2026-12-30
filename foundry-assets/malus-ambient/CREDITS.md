@@ -45,3 +45,8 @@ judged by a listening model before it was picked (`tools/judge-sounds.py`; what 
 | shots/gull.wav | https://opengameart.org/content/solo-seagull-sound-effects | Rango Mango |
 | named/scream.wav | https://opengameart.org/content/girly-scream | KasunL |
 | named/door-close.wav (from the pack: door_close.wav) | https://opengameart.org/content/various-sound-effects | laleksic |
+
+Fourteen more sounds (a rooster, a cow, a horse, a growl, applause, a church bell, burps, a hiccup, a cough, talk, coins)
+are not in this folder: the game plays them straight out of the WFRP4e - Sounds pack (`Data/modules/wfrp4e-sounds`,
+https://github.com/nPocToI4eJI/wfrp4e-sounds; its page says its sounds are from Freesound, CC0, and Pixabay). Which
+file is which is in `sound-beds.json` (`pack`).

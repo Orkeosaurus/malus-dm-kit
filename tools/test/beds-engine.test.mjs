@@ -178,3 +178,27 @@ test("the plan in words, for the DM's status and the test's record", () => {
   assert.equal(E.words(plan({ bed: "wood", override: { off: true } })), "off (the DM's word)");
   assert.equal(E.words(plan({ people: true, weather: "rain" })), "the place's own track, in rain: rain");
 });
+
+test("a file of the WFRP4e - Sounds pack is played from the pack's own folder; the rest from the ambient folder", () => {
+  assert.equal(E.srcOf("pack/bell.ogg", DATA), "modules/wfrp4e-sounds/sounds/prayer/pray_cast_1.ogg");
+  assert.equal(E.srcOf("beds/rain.ogg", DATA), "assets/malus-ambient/beds/rain.ogg");
+  const bad = E.check({ ...DATA, files: { ...DATA.files, "pack/x.ogg": { pack: "../../worlds/malus/x.ogg", page: "p", author: "a", licence: "l" } } });
+  assert.ok(bad.some((b) => /names no plain file of the pack/.test(b)));
+  assert.deepEqual(E.command("a rooster", DATA), { op: "named", name: "rooster" });
+  assert.deepEqual(E.command("moo", DATA), { op: "named", name: "cow" });
+});
+
+test("a people place has no bed, only the small sounds its mood names: a tavern its talk, laughter, burps and hiccups", () => {
+  for (const [name, m] of Object.entries(MOODS.moods)) for (const s of m.shots ?? []) assert.ok(DATA.shots[s], `${name}: no small sound "${s}"`);
+  assert.deepEqual(MOODS.moods.tavern.shots, ["talk", "laughter", "burp", "hiccup"]);
+  assert.deepEqual(MOODS.moods["market street"].shots, ["talk", "laughter", "coins"]);
+  const inn = plan({ people: true, indoor: true, shots: MOODS.moods.tavern.shots, hour: 21 });
+  assert.deepEqual([inn.layers, inn.shots], [[], ["talk", "laughter", "burp", "hiccup"]]);
+  assert.deepEqual(plan({ people: true, indoor: true, shots: ["talk"], weather: "rain" }).shots, ["talk"]);   // rain on the roof changes nothing
+  assert.deepEqual(plan({ people: true, shots: ["talk"], override: { off: true } }).shots, []);              // the DM's silence
+  assert.deepEqual(plan({ people: true, shots: ["talk"], override: { bed: "cave" } }).shots, []);            // the DM's own bed: only its sounds
+  assert.deepEqual(plan({ bed: "wood", shots: ["talk"] }).shots.includes("talk"), false);                     // never in a wood
+  let n = 0;
+  for (let slot = 0; slot < 180; slot++) n += E.shotsDue(inn.shots, DATA, { slot, seed: "inn" }).length;      // an hour in a tavern
+  assert.ok(n > 30 && n < 120, `${n} small sounds in an hour`);
+});

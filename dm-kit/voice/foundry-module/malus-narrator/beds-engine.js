@@ -31,6 +31,9 @@ export function weatherOf(word, data) {
   return (data.weather ?? []).find((row) => row.words.some((x) => w.includes(lc(x)))) ?? null;
 }
 
+// where a file of the data is: in the ambient folder, or (an entry with "pack") in the WFRP4e - Sounds pack's folder
+export const srcOf = (f, data = {}) => (data.files?.[f]?.pack ? `${data.pack ?? ""}${data.files[f].pack}` : `${data.base ?? ""}${f}`);
+
 export function plan(facts = {}, data = {}) {
   const o = facts.override ?? {};
   const none = { bed: null, travel: null, weather: null, part: null, by: null, off: false, people: false, layers: [], shots: [] };
@@ -53,8 +56,8 @@ export function plan(facts = {}, data = {}) {
       const { name, factor: f } = pair(e), layer = data.layers?.[name];
       if (!layer) continue;
       const level = r4(Number(layer.level) * f * factor);
-      if (level > 0 && level > (got.get(name)?.level ?? 0)) got.set(name, { layer: name, file: `${data.base ?? ""}${layer.file}`, level });
-      else if (level > 0 && !got.has(name)) got.set(name, { layer: name, file: `${data.base ?? ""}${layer.file}`, level });
+      if (level > 0 && level > (got.get(name)?.level ?? 0)) got.set(name, { layer: name, file: srcOf(layer.file, data), level });
+      else if (level > 0 && !got.has(name)) got.set(name, { layer: name, file: srcOf(layer.file, data), level });
     }
   };
   if (bed && !travel?.alone) {
@@ -64,7 +67,8 @@ export function plan(facts = {}, data = {}) {
   if (travel) add(travel.layers);
   if (w) add(w.layers, indoor ? Number(w.indoor) || 0 : 1);
   if (o.battle && data.battle?.layer) add([data.battle.layer]);
-  const shots = [...(bed && !travel?.alone ? bed.shots ?? [] : []), ...(travel?.shots ?? [])].filter((n, i, all) => {
+  // a people place has no bed, only its own small sounds (a tavern: a burp, a hiccup, talk), named on its mood
+  const shots = [...(bed && !travel?.alone ? bed.shots ?? [] : []), ...(people && !o.bed && !travel?.alone ? facts.shots ?? [] : []), ...(travel?.shots ?? [])].filter((n, i, all) => {
     const s = data.shots?.[n];
     return !!s && all.indexOf(n) === i && !(s.parts && (indoor || !s.parts.includes(part))) && !(s.dry && w);
   });
@@ -112,7 +116,7 @@ export function shotsDue(names, data = {}, { slot = 0, seed = "" } = {}) {
     if (!s?.files?.length) continue;
     const key = `${seed}|${slot}|${n}`;
     if (unit(key) >= SLOT / Math.max(SLOT, Number(s.gap) || 180)) continue;
-    out.push({ shot: n, file: `${data.base ?? ""}${s.files[Math.floor(unit(`${key}|file`) * s.files.length)]}`, level: Number(s.level) || 0.3,
+    out.push({ shot: n, file: srcOf(s.files[Math.floor(unit(`${key}|file`) * s.files.length)], data), level: Number(s.level) || 0.3,
       delay: Math.floor(unit(`${key}|at`) * SLOT * 1000) });
   }
   return out.slice(0, 1);                      // never two at once
@@ -124,7 +128,8 @@ export function check(data = {}) {
   const layer = (e, where) => { const { name, factor } = pair(e); if (!layers[name]) bad.push(`${where}: no layer "${name}"`); if (!(factor > 0 && factor <= 1.5)) bad.push(`${where}: factor ${factor}`); };
   for (const [f, e] of Object.entries(files)) {
     if (!/^[a-z0-9-]+\/[a-z0-9-]+\.(ogg|wav|mp3)$/.test(f)) bad.push(`files: "${f}" is not a plain path`);
-    if (!e.have && !e.wanted && !(e.url && /^[0-9a-f]{64}$/.test(e.sha256 ?? ""))) bad.push(`files: "${f}" has no url and sha256`);
+    if (e.pack && !(data.pack && /^[a-z]+\/(?:funny\/)?[A-Za-z0-9_]+\.ogg$/.test(e.pack))) bad.push(`files: "${f}" names no plain file of the pack`);
+    if (!e.have && !e.wanted && !e.pack && !(e.url && /^[0-9a-f]{64}$/.test(e.sha256 ?? ""))) bad.push(`files: "${f}" has no url and sha256`);
     if (!e.wanted && !(e.page && e.author && e.licence)) bad.push(`files: "${f}" needs page, author and licence`);
   }
   for (const [n, l] of Object.entries(layers)) { file(l.file, `layer ${n}`); if (!(l.level > 0 && l.level <= 1)) bad.push(`layer ${n}: level ${l.level}`); }

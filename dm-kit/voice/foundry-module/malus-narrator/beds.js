@@ -78,7 +78,7 @@ export function factsOf(scene, moods = {}) {
   return {
     mood: mood || null, bed, people: !!mood && !bed,
     indoor: !!(sm.indoor || sm.rec?.indoor || m?.indoor), underground: !!(sm.underground || sm.rec?.underground || m?.underground),
-    hour: hourNow(), weather: scene?.getFlag?.("world", "weather") ?? null, travel: travelOn(scene),
+    shots: Array.isArray(m?.shots) ? m.shots : [], hour: hourNow(), weather: scene?.getFlag?.("world", "weather") ?? null, travel: travelOn(scene),
     override: scene?.getFlag?.("world", FLAG) ?? null,
   };
 }
@@ -187,7 +187,7 @@ export async function hear(msg) {
   const data = await bedsData(), n = data.named?.[msg?.name];
   if (msg?.quiet) return note("heard", { name: msg.name ?? null, id: msg.id ?? null, skipped: "a test's ask: nothing is played" });
   if (!n) return note("heard", { name: msg?.name ?? null, id: msg?.id ?? null, skipped: "no such sound here" });
-  return note("heard", { name: msg.name, id: msg.id ?? null, ...(await once(`${data.base ?? ""}${n.file}`, Number(n.level) || 0.5)) });
+  return note("heard", { name: msg.name, id: msg.id ?? null, ...(await once(E.srcOf(n.file, data), Number(n.level) || 0.5)) });
 }
 
 // ---------- the DM's line (the table's window) ----------
@@ -261,7 +261,7 @@ async function answer(q) {
 export async function decode() {
   const data = await bedsData(), out = [];
   for (const [f, e] of Object.entries(data.files ?? {})) {
-    try { out.push({ file: f, wanted: !!e.wanted, ...(await audio().decode(`${data.base ?? ""}${f}`)) }); }
+    try { out.push({ file: f, wanted: !!e.wanted, ...(await audio().decode(E.srcOf(f, data))) }); }
     catch (err) { out.push({ file: f, wanted: !!e.wanted, ok: false, why: String(err?.message ?? err) }); }
   }
   return out;
@@ -276,7 +276,7 @@ export async function board(a = {}) {
   const src = l?.file ?? n?.file ?? sh?.files?.[0];
   if (!src) return "no such sound";
   if (A.locked()) return "sound is locked in this window: click in it once";
-  try { trying = await A.start(`${data.base ?? ""}${src}`, Number((l ?? n ?? sh).level) || 0.3, !!l, 300); return `playing ${src}`; }
+  try { trying = await A.start(E.srcOf(src, data), Number((l ?? n ?? sh).level) || 0.3, !!l, 300); return `playing ${src}`; }
   catch (e) { return `not on this PC: ${src} (${String(e?.message ?? e)})`; }
 }
 export function mute(on) { S.mute = !!on; sync(); return S.mute; }

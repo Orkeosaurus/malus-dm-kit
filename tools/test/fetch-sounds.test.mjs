@@ -18,6 +18,9 @@ test("each file's state: there by hand, to fetch, right, another file, not picke
   assert.deepEqual([r["a/have.ogg"].ok, r["a/gone.ogg"].ok, r["b/new.ogg"].fetch, r["b/right.ogg"].ok, r["b/other.ogg"].ok, r["c/later.ogg"].ok], [true, false, true, true, false, false]);
   assert.match(r["b/other.ogg"].state, /another file/);
   assert.equal(r["c/later.ogg"].state, "not picked yet");
+  const p = F.rows({ files: { "pack/in.ogg": { pack: "skill/a.ogg" }, "pack/out.ogg": { pack: "skill/b.ogg" } } }, (f) => (f === "pack/in.ogg" ? "11" : null));
+  assert.deepEqual(p.map((x) => [x.ok, x.fetch ?? false]), [[true, false], [false, false]]);     // a pack file is never fetched here
+  assert.match(p[1].state, /wfrp-sounds\/install\.mjs/);
 });
 
 test("the level that puts a file in the band, and what a level makes of a file", () => {

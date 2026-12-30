@@ -208,7 +208,8 @@ test("a window whose sound is locked starts its bed at the first click", async (
 test("the sound board plays one thing in this window and stops the last", async () => {
   calls.length = 0;
   assert.equal(await B.board({ layer: "rain" }), `playing ${A.slice(0, 0)}beds/rain.ogg`);
-  assert.equal(await B.board({ named: "bell" }), "playing named/bell.ogg");
+  assert.equal(await B.board({ named: "bell" }), "playing pack/bell.ogg");
+  assert.equal(calls.at(-1)[1], "modules/wfrp4e-sounds/sounds/prayer/pray_cast_1.ogg");   // straight out of the pack's folder
   assert.equal(await B.board({ stop: true }), "stopped");
   assert.equal(await B.board({ layer: "kazoo" }), "no such sound");
   assert.deepEqual(calls.map((c) => c[0]), ["start", "stop", "start", "stop"]);

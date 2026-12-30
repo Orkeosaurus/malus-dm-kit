@@ -65,6 +65,7 @@ export function rows(data, have) {
   return Object.entries(data.files ?? {}).map(([file, e]) => {
     const sha = have(file);
     if (e.wanted) return { file, state: sha ? "there, not picked in the data" : "not picked yet", ok: false, wanted: e.wanted };
+    if (e.pack) return { file, state: sha ? "there (in the WFRP4e - Sounds pack)" : "MISSING: it comes with the pack (node tools/wfrp-sounds/install.mjs files)", ok: !!sha, pack: true };
     if (e.have) return { file, state: sha ? "there" : "MISSING (it was put there by hand)", ok: !!sha };
     if (!sha) return { file, state: "to fetch", ok: false, fetch: true, url: e.url, member: e.member ?? null, sha256: e.sha256 };
     return sha === e.sha256 ? { file, state: "there, sha256 right", ok: true } : { file, state: `there, but another file (sha256 ${sha.slice(0, 12)}, the data says ${String(e.sha256).slice(0, 12)})`, ok: false };
@@ -84,7 +85,7 @@ async function main() {
   const stage = process.argv[2];
   const data = JSON.parse(readFileSync(path.join(HERE, "..", "dm-kit", "foundry", "sound-beds.json"), "utf8"));
   const DIR = path.join(pc.DATA, "Data", ...String(data.base).split("/").filter(Boolean));
-  const at = (f) => path.join(DIR, ...f.split("/"));
+  const at = (f) => (data.files?.[f]?.pack ? path.join(pc.DATA, "Data", ...`${data.pack}${data.files[f].pack}`.split("/").filter(Boolean)) : path.join(DIR, ...f.split("/")));
   const have = (f) => (existsSync(at(f)) ? sha256(readFileSync(at(f))) : null);
   const report = { stage, startedAt: new Date().toISOString(), dir: DIR, files: [], ok: false };
   const say = (s) => console.log(s);
