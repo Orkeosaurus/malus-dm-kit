@@ -18,7 +18,7 @@ creation makes such items for starting trappings that are no compendium entry ("
 
 **Loads on 12-30:** Gundrik 1.02 of 8, Lambert 2.13 of 6, Miri 3.18 of 5.
 
-**Packed bags: LIVE, PASSED 12-30 8:15 AM ET** (main 3f39225a; his "yes" 12-30 2:03 AM ET, which also covers resolving the thread).
+**Packed bags: LIVE, PASSED 12-30 8:04 AM ET** (main 3f39225a; his "yes" 12-30 2:03 AM ET, which also covers resolving the thread).
 Three of the six ready-made tutorial characters started over their limit, because nothing was packed or marked worn. Now
 `characters.json` has `worn` and `in` per item and `sandbox.js` `packMaster` sets them on a new master, and once on the six already
 made (flag `tutorialPacked`). `tools/tutorial/check.mjs` adds the load up by the book. All six are under their limit (Anke 2 of 7,
