@@ -626,6 +626,20 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(sorted(P.events_in([tag["TAG"] + said])), ["dispel", "magic_cast"])
         self.assertEqual(sorted(P.events_in([tag["PC_TAG"] + said.replace("dispelled", "tried to dispel")])), ["dispel", "pc_cast"])
 
+    def test_area_lines_as_area_engine_writes_them(self):
+        """#178: what an area on the map did, a cast that lands on one, and a line that says no spot bring areas.md."""
+        folder = ("voice", "foundry-module", "malus-narrator")
+        js, glue = source(*folder, "area-engine.js"), source(*folder, "area.js")
+        tag = re.search(r'export const TAG = "([^"]+)";', js).group(1)
+        magic = "[Magic, from the DM Helper. Rolled and applied by code: do not roll or apply any of it again.]"
+        self.assertEqual(P.events_in([tag + " Smoke (Cult Magus) is over: it has run its time."]), ["area"])
+        self.assertIn("The area: ${f.where}.", js, "area-engine.js changed: update pages.TRIGGERS")
+        for words in ("A random vortex, ", "Its mark is on the map, ", "needs a spot: ", "needs a way to go: "):
+            self.assertIn(words, glue, "area.js changed: update pages.TRIGGERS")
+            self.assertEqual(sorted(P.events_in([magic + " Cult Magus's Blast " + words + "x"])), ["area", "magic_cast"], words)
+        self.assertEqual(sorted(P.events_in(["[Magic, from the DM Helper: a player's cast. x] It is cast. The area: 8 yards across."])), ["area", "pc_cast"])
+        self.assertEqual(P.events_in(["The area: a wide, open square."]), [])
+
     def test_code_blocks_on_top_raise_their_moments(self):
         import do_lines as DL
         import roll_desk as RD

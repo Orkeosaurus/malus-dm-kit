@@ -1079,6 +1079,14 @@
    "tool": []
   },
   {
+   "file": "guide/magic/areas.md",
+   "when": "a spell or prayer with an area is about to be cast, one lands or stands on the map, or a `[Areas, from the DM Helper.` line comes in (code brings this).",
+   "event": [
+    "area"
+   ],
+   "tool": []
+  },
+  {
    "file": "guide/adventures/running.md",
    "when": "starting a loaded adventure, a `[Started adventures ...]` block, a part done or the last part loaded near its end, an adventure finished (code brings this with an `adventure` answer and with that block).",
    "event": [

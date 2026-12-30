@@ -289,6 +289,17 @@ test("spot names a place in play; cast takes it; forget takes it back", async ()
   assert.match(await SM({ action: "spot", place: "The Bell", op: "forget", name: "the dark corner" }), /Forgot/);
 });
 
+test("point: a place in the map's own words as one point, for an area spell (#178); nothing changes", async () => {
+  const scene = makeScene(); world(scene);
+  const ask = async (where) => JSON.parse(await SM({ action: "point", sceneId: scene.id, at: where }));
+  assert.deepEqual(await ask("west table"), { x: O + 400, y: O + 650, name: "west table" });
+  assert.deepEqual(await ask("the taproom"), { x: O + 500, y: O + 600, name: "taproom" });
+  assert.deepEqual(await ask("the store room door"), { x: O + 1150, y: O + 400, name: "beside the store room door" });
+  assert.match((await ask("the moon")).error, /no spot, room or way in called "the moon"/);
+  assert.match((await ask("hidden")).error, /no place "hidden" on this map/);
+  assert.equal(scene.tokens.length, 0);
+});
+
 test("dress hangs a notice board flat on a wall, and refuses one with no wall near", async () => {
   const scene = makeScene(); world(scene);
   const r = await SM({ action: "dress", place: "The Bell", props: [{ kind: "notice-board", at: [2.6, 12] }] });

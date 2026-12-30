@@ -269,7 +269,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, grudge, advantage, fate, yards, luck, influence, casting, praying, interrupt, vent, dispel, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, grudge, advantage, fate, yards, luck, influence, casting, praying, interrupt, vent, dispel, area, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -1019,9 +1019,31 @@ def _dispel(rest):
     return {"form": "dispel", "args": {"who": name, "on": word == "on"}}
 
 
+def _area(rest):
+    """A spell's area that stands on the map (issue #178): "area end Cult Magus, Flock of Doom" (", dispelled": the row's own
+    aftermath), "area move Cult Magus, Flock of Doom to the well". The spell may be left out when the caster has one there.
+    A PC's is moved by their player (area-lasting.js)."""
+    how = 'write it as "area end <caster>, <spell>" (", dispelled" after it when a dispel ended it) or "area move <caster>, <spell> to <token or place>"'
+    text = re.sub(r"[*_`]", "", rest).strip().rstrip(".")
+    op, _, body = text.partition(" ")
+    op = op.lower()
+    args = {"op": op}
+    if op == "move":
+        body, _, to = re.sub(r"\s+", " ", body).partition(" to ")
+        args["to"] = to.strip()
+    parts = [p.strip() for p in body.split(",")]
+    if op == "end" and len(parts) > 1 and parts[-1].lower() == "dispelled":
+        args["dispelled"] = True
+        parts.pop()
+    name, spell = clean_name(parts[0]), ", ".join(parts[1:])
+    if op not in ("end", "move") or not name or (op == "move" and not args["to"]):
+        return _err(how)
+    return {"form": "area", "args": {**args, "who": name, **({"spell": spell} if spell else {})}}
+
+
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
          "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "grudge": _grudge, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "fate": _fate, "yards": _yards, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
-         "casting": _standing("casting"), "praying": _standing("praying"), "interrupt": _interrupt, "vent": _vent, "dispel": _dispel}
+         "casting": _standing("casting"), "praying": _standing("praying"), "interrupt": _interrupt, "vent": _vent, "dispel": _dispel, "area": _area}
 
 
 # ---------- what came back ----------

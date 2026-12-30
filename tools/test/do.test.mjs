@@ -224,6 +224,15 @@ test("sin (#93 Build 2b): on the sheet, a PC's told to the table with its reason
   assert.match(await run(w, "dispel", { who: "Innkeeper", on: true }), /^failed: magic by code is not loaded/);
 });
 
+test("area (#178): the line goes to magic's areas with the players' map; not loaded says so", async () => {
+  const w = world(), asked = [];
+  w.env.magic = { area: async (a, o) => { asked.push([a.op, a.who, !!o.scene]); return "ok: it is over"; } };
+  assert.equal(await run(w, "area", { op: "end", who: "Cult Magus" }), "ok: it is over");
+  assert.deepEqual(asked, [["end", "Cult Magus", true]]);
+  w.env.magic = null;
+  assert.match(await run(w, "area", { op: "end", who: "Cult Magus" }), /^failed: magic by code is not loaded/);
+});
+
 test("corruption (#92): the line goes to Corruption's code with the players' scene and the space; not loaded says so", async () => {
   const w = world();
   const asked = [];

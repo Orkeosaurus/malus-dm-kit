@@ -17,7 +17,7 @@ import * as R from "./area-rules.js";
 import * as O from "./area-ops.js";
 import * as S from "./area-lasting.js";
 import { isSelf, isTouch, targetText } from "./magic-engine.js";
-import { tokenNamed } from "./fight-lines.js";
+import { tokenNamed } from "./fight.js";
 import { pick } from "./map-point.js";
 import { onStart } from "./table.js";   // when this window becomes the table (#135)
 
@@ -123,7 +123,7 @@ export async function aim(plan, { ct, scene, item, targets = [], places = [], sa
       const p = await placeAt(scene, bare(places[0]));
       if (p.error) return { error: `${p.error}: name a token, or a place of the map the Scene Maker knows ("${eg} at <place>").` };
       if (plan.need === "somebody") return { error: `${spell} is centred on a creature, not on a bare spot: write "${eg} on <target>".` };
-      Object.assign(area, { point: { x: p.x, y: p.y }, z: 0, where: p.name });
+      Object.assign(area, { point: { x: p.x, y: p.y }, z: 0, where: p.name, place: true });
     } else return { error: plan.need === "way" ? `${spell} needs a way to go: write "${eg} on <target>" (towards them), "${eg} at <place>" or ", north".` : `${spell} needs a spot: write "${eg} on <target>"${plan.need === "somebody" ? "" : ` or "${eg} at <place>"`}.` };
     const off = E.yardsApart(from, area.point, per);
     if (["spot", "somebody"].includes(plan.need) && plan.range && off > plan.range + 0.5 && !far) return { error: `${spell} reaches ${plan.range} yards, and ${area.where} is ${Math.round(off)} yards away. Nothing was rolled: move closer, name another spot, or add "overcast range".` };
@@ -277,7 +277,7 @@ export async function land({ mode, scene, ct, actor, item, test, f, boon = null,
   const shape = shapeOf(plan, { ct, scene, at: area.point, turn: area.turn, z: area.z });
   x.at = shape.kind === "circle" ? shape.at : null;
   const colour = S.colourOf(item, O.api.spellLoresOf?.(actor, item) ?? []);
-  const where = plan.need === "none" ? `centred on ${ct.name}` : plan.need === "way" ? `towards ${area.where ?? "where they clicked"}` : area.where ? `on ${area.where}` : "where they clicked";
+  const where = plan.need === "none" ? `centred on ${ct.name}` : plan.need === "way" ? `towards ${area.where?.replace(/^(?:near|beside) /, "") ?? "where they clicked"}` : !area.where ? "where they clicked" : !area.place ? `on ${area.where}` : /^(?:near|beside) /.test(area.where) ? area.where : `at ${area.where}`;
   if (plan.vortex) return vortex({ plan, x, scene, ct, actor, f, shape, area, colour, where });
   if (plan.delay) return comet({ plan, x, scene, f, shape, area, colour, where });
   const got = caughtIn(plan, shape, { ct, scene, choice });

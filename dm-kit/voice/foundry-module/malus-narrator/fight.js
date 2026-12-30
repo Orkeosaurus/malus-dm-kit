@@ -74,7 +74,7 @@ export { shotBlocked, shotBlockedFor, closeShot, testShotRefusal, meleeOthers, g
   rangedLabel, vehicleOdds, afterSetup } from "./fight-odds.js";
 export { LUCK_MS } from "./fight-luck.js";
 export { meleeResolved, fightSettled, defenceKind, itemFacts, settledInfo } from "./fight-settle.js";
-export { applyMisfire, misfireWait, misfireRerolled, scatterShot, blastAt, strikeBlast } from "./fight-blast.js";
+export { applyMisfire, misfireWait, misfireRerolled, scatterShot, blastAt, strikeBlast, gridSize, perYard, centreOf, wallAt, reachable } from "./fight-blast.js";
 export { noteTestLine, playOrders, pollDM } from "./fight-run.js";
 export { primeFight, advantageLoss } from "./fight-rounds.js";
 export { guard, fightOffers } from "./fight-offers.js";

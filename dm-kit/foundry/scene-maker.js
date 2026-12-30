@@ -2788,7 +2788,7 @@ switch (act) {
   default:
     return "actions: find {want, indoor?} | open {place, map?, floor?, way_in?, at?, time?, season?, weather?, mood?, without?, bring?, go?, camp?} | " +
       "cast {place?, who: [{name, count?, role?, at?, of?, hidden?, side?, together?, pack?, label?, as?, card?, picture?, face?: hidden, known?}]} | reveal {who, hidden?, place?} | where {place?} | " +
-      "move {place?, who, to?, role?, force?} (NPCs only) | spot {place?, name, at, kind?, cap?} | spot {op: forget, name} | check {place?, fix?: true | [names], all?} | " +
+      "move {place?, who, to?, role?, force?} (NPCs only) | spot {place?, name, at, kind?, cap?} | spot {op: forget, name} | point {at, sceneId?} (one place as px, for code) | check {place?, fix?: true | [names], all?} | " +
       "meet {who, name?, picture?, card?, place?, known?} | meet {op: sweep, dry?, undo?} | meet {op: untie, who} | disguise {who, as, face?, picture?} | faces {want?, who?} | " +
       "places {older?} | catalogue {op: list|show|scan, id?} | journey {op: show|where|set|halt|bring|pin|arrive|maps, map?, who?, at?, to?, why?, name?, note?, visited?} | " +
       "town {place, map?, op?: open|move|pin|where, at?, to?, name?, note?} | dress {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add|douse|light} | " +

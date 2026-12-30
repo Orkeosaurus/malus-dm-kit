@@ -54,6 +54,8 @@
 //                                                only on their player's word)
 //   dispel {who, on}                             whether code dispels the spells cast at that NPC (#93 Build 2b,
 //                                                magic-dispel.js); a PC refused (their player picks)
+//   area {op: end | move, who, spell?, to?, dispelled?}   a spell's area that stands on the players' map (#178,
+//                                                area.js): ended, or moved by its caster's will (a PC's: their player's click)
 //   disease {actor, disease, op, skill?, difficulty?, by?}   an illness (issue #94 Build 2): op add puts the owned compendium's
 //                                                disease item on the sheet, test gives the resist test first (a PC's owed, a
 //                                                fail adds it), days changes what is left, cured ends it (sick.js diseaseLine)
@@ -546,6 +548,13 @@ export async function runLine(line, env) {
     if (!g?.influence) return "failed: magic by code is not loaded in the table's window (press F5 there)";
     if (!scene) return "failed: no map is up for the players";
     return String((await g.influence(!!a.on, a.why ?? "")) ?? "failed: no answer");   // on the map casts are rolled on
+  }
+
+  if (form === "area") {                                    // a spell's area on the map (area.js, #178)
+    const g = env.magic === undefined ? globalThis.MalusMagic : env.magic;
+    if (!g?.area) return "failed: magic by code is not loaded in the table's window (press F5 there)";
+    if (!scene) return "failed: no map is up for the players";
+    return String((await g.area(a, { scene })) ?? "failed: no answer");
   }
 
   if (["casting", "praying", "interrupt", "vent", "dispel"].includes(form)) {   // magic-pc.js, magic-dispel.js (#93 Build 2)

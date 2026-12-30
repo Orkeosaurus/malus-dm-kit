@@ -203,6 +203,16 @@ class TestParseShort(unittest.TestCase):
         for bad in ("dispel", "dispel Cult Magus", "dispel Cult Magus, maybe", "dispel , off", "dispel Cult Magus, off, he is tired"):
             self.assertIn("dispel <NPC token>, off", self.p(bad)["error"], bad)
 
+    def test_area(self):   # areas on the map #178
+        self.assertEqual(self.p("area end Cult Magus, Flock of Doom"), {"form": "area", "args": {"op": "end", "who": "Cult Magus", "spell": "Flock of Doom"}})
+        self.assertEqual(self.p("area end the Cult Magus")["args"], {"op": "end", "who": "Cult Magus"})
+        self.assertEqual(self.p("Area end Cult Magus, Mystic Mist, dispelled.")["args"], {"op": "end", "dispelled": True, "who": "Cult Magus", "spell": "Mystic Mist"})
+        self.assertEqual(self.p("area move Cult Magus, Flock of Doom to the road to the mill")["args"],
+                         {"op": "move", "to": "the road to the mill", "who": "Cult Magus", "spell": "Flock of Doom"})
+        self.assertEqual(self.p("area move Cult Magus to Gundrik")["args"], {"op": "move", "to": "Gundrik", "who": "Cult Magus"})
+        for bad in ("area", "area end", "area move Cult Magus, Flock of Doom", "area stop Cult Magus"):
+            self.assertIn("area move <caster>", self.p(bad)["error"], bad)
+
     def test_fear_and_terror(self):
         self.assertEqual(self.p("fear 2, Troll"), {"form": "fear", "args": {"op": "start", "kind": "fear", "rating": 2, "source": "Troll",
                          "on": None, "difficulty": "challenging", "modifier": 0, "reason": ""}})

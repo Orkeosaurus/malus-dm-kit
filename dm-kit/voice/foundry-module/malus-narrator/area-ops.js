@@ -7,7 +7,7 @@
 import * as E from "./area-engine.js";
 import * as R from "./area-rules.js";
 import { harmWords } from "./magic-engine.js";
-import { gridSize, perYard, centreOf, wallAt, reachable } from "./fight-blast.js";
+import { gridSize, perYard, centreOf, wallAt, reachable } from "./fight.js";
 import { backOff, keepInside } from "./blast-engine.js";
 
 export const MOD = "malus-narrator";
