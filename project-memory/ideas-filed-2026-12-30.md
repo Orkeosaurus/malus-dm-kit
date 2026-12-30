@@ -19,7 +19,7 @@ Each issue has what exists now, the book pages and the open questions.
 **Language barrier ("1, checked against the books"): NOT filed, it is already in the game** since 2026-11-20 (Polyglot,
 `common-tongue.js`, DM Tools `say`; [[module-search-v14]]). A player picks the tongue in the chat's language box; only
 characters who know it can read the line. It matches Core p. 124: Reikspiel and the native tongue are free, any other needs
-the Language Skill. **Possible leak, seen in the code only, not tested, not filed:** `bubbles.js` hands the line's plain text to
+the Language Skill. **Possible leak, seen in the code only, not tested, filed as bug #185 ("file as a bug i guess", 12-30), not placed:** `bubbles.js` hands the line's plain text to
 its own bubble, or to the line at the bottom of the screen, when the speaker's message carries no token on the map being
 viewed, so someone who does not know the tongue may read it there. Told to Dustin 12-30.
 
