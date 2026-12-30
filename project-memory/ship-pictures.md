@@ -27,14 +27,15 @@ names each ship's deck (`deckOf`, sail-engine.js). A deck below is opened as a s
   `malus-deck-<ship>.png`, `malus-deck-_sea.png`, `_sky.png`). His Chrome's downloads do not land in `C:\Users\daldr\Downloads`; where they go is
   unknown (asked 4 times). `ship-pictures.mjs --find` looks for them. Not found: draw them out of the chat once more (the page's
   cut-out copies died with the PC at 9:55 PM; the shadewraith needs its dark haze cleaned again).
-- PC down 12-27 8:18, 8:50 and 9:55 PM ET ([[pc-unclean-restarts]]).
+- PC down 12-27 8:18, 8:50 and 9:55 PM ET, five minutes after the save: a file may be full of zero bytes ([[pc-unclean-restarts]]).
+  `--find` tells a whole picture from a spoilt one. Power back 12-29 10:20 PM ET.
 - One batch in his Chrome stays under 60 s. Chrome jobs pop up over what he watches: warn first.
 - Airship JOURNEYS with wind and coal: a build of its own.
 
-**Code on branch `claude/project-thread-8stt0v` (2acd7d1), all cloud tests pass, NOT on main** (it names files that must lie on B: first):
+**Code on branch `claude/project-thread-8stt0v` (main of 12-29 merged in), all cloud tests pass, NOT on main** (it names files that must lie on B: first):
 `ship-token.js` (29 ships, true lengths, widths measured), `deckOf` with a deck per kind, `tools/marks/ship_decks.py` with `ship-decks.json` (every
 deck's walls, doors, ways in), guide part `guide/sailing/ship-maps.md`.
-**Next, one PC step (~40 min), after the practice fight night:** push to main; `node dm-kit/build-test/sailing/ship-pictures.mjs --find`, `--find --move`, `--cut`,
+**Next, one PC step (~40 min), in its place in [[build-queue]] (before the airship builds; the thread before tells this one):** push to main; `node dm-kit/build-test/sailing/ship-pictures.mjs --find`, `--find --move`, `--cut`,
 `--decks` (sheet `malus-man-o-war\raw\_sheet.jpg` and `malus-decks\proofs\` to be looked at); then `test-ship-pictures.mjs` (step 4 opens every
 deck), test-sea-map, test-big-ship, test-boats.
 Lengths in yards: Sea of Claws' Size column and the Dwarf book's Length, not the crew column beside it (misread once).

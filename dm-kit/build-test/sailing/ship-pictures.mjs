@@ -16,6 +16,7 @@ import path from "node:path";
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { inflateSync } from "node:zlib";
 
 const MODULE = "dm-kit/voice/foundry-module/malus-narrator/ship-token.js";
 export const DIR = "assets/ship-maps/malus-man-o-war";
@@ -41,6 +42,18 @@ export async function find(roots, { ms = 120000, done = () => false } = {}) {
     level = next;
   }
   return { found, folders, whole: !level.length };
+}
+// a PNG that is all there: a power cut leaves a file its full size but part or all zero bytes (seen 2026-12-27)
+export function whole(file) {
+  const b = fs.readFileSync(file), data = [];
+  if (b.length < 8 || b.readUInt32BE(0) !== 0x89504e47) return false;
+  for (let i = 8, n; i + 12 <= b.length; i += 12 + n) {
+    n = b.readUInt32BE(i);
+    const kind = b.toString("latin1", i + 4, i + 8);
+    if (kind === "IDAT") data.push(b.subarray(i + 8, i + 8 + n));
+    if (kind === "IEND") try { return inflateSync(Buffer.concat(data)).length > 0; } catch { return false; }        // its own checksum is in there
+  }
+  return false;
 }
 // found, against the names there should be -> {take: the newest of each, missing: ["ship-cog"], odd: files under no known name}
 export function sort(found, ships, decks) {
@@ -181,7 +194,9 @@ async function run(argv) {
     const plans = [...new Set(Object.values(lay).map((d) => d.file)), "_sea", "_sky"], all = (f) => !sort(f, known, plans).missing.length;
     const drives = [..."CDEFGHIJ"].map((d) => `${d}:\\`).filter((d) => fs.existsSync(d)), me = os.homedir();
     const near = await find([path.join(me, "Downloads"), me], { ms: 30000, done: all }), far = all(near.found) ? null : await find(drives, { ms: 90000, done: all });
-    const { take, missing, odd } = sort([...near.found, ...(far?.found ?? [])].filter((f) => !f.file.startsWith(DATA)), known, plans);
+    const got = [...near.found, ...(far?.found ?? [])].filter((f) => !f.file.startsWith(DATA)), broken = got.filter((f) => !whole(f.file));
+    const { take, missing, odd } = sort(got.filter((f) => !broken.includes(f)), known, plans);
+    if (broken.length) console.log(`INFO ${broken.length} not whole (cut off while they were saved), left where they lie: ${broken.map((f) => f.file).join(", ")}`);
     for (const dir of new Set(take.map((f) => path.dirname(f.file)))) console.log(`INFO ${dir}: ${take.filter((f) => path.dirname(f.file) === dir).length} of them, and ${fs.readdirSync(dir).filter((n) => /^ChatGPT Image .*\.png$/i.test(n)).length} named "ChatGPT Image"`);
     say(!missing.length, missing.length ? `${missing.length} not found${far && !far.whole ? " (the drives were not looked through to the end)" : ""}: ${missing.join(", ")}` : `all ${take.length} found`);
     if (odd.length) console.log(`INFO under no ship's name: ${odd.join(", ")}`);

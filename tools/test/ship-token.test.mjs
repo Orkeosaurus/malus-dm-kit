@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { carry, find, sort } from "../../dm-kit/build-test/sailing/ship-pictures.mjs";
+import { deflateSync } from "node:zlib";
+import { carry, find, sort, whole } from "../../dm-kit/build-test/sailing/ship-pictures.mjs";
 import { actor, scene, token, reset, wait, load } from "./small-foundry.mjs";
 
 const ML = await load("move-limit.js");
@@ -124,11 +125,15 @@ test("the pictures are found by their names wherever Chrome put them, the newest
     lay("saved/malus-ship-yacht.png", "x", 1000);
     lay("saved/malus-trailer-cut1.mp4", "x", 1000);
     lay("node_modules/malus-ship-knarr.png", "x", 1000);
-    const { found, whole } = await find([dir]), got = sort(found, ["cog", "knarr"], ["_sea"]);
-    assert.ok(whole);
+    const { found, whole: all } = await find([dir]), got = sort(found, ["cog", "knarr"], ["_sea"]);
+    assert.ok(all);
     assert.deepEqual(got.take.map((f) => [f.kind, f.ship, f.file]), [["ship", "cog", cog], ["deck", "_sea", sea]]);
     assert.deepEqual([got.missing, got.odd], [["ship-knarr"], ["ship-yacht"]]);
     assert.equal((await find([dir], { ms: 0 })).found.length, 0, "it stops when its time is up");
+    const chunk = (kind, data) => { const b = Buffer.alloc(12 + data.length); b.writeUInt32BE(data.length); b.write(kind, 4, "latin1"); data.copy(b, 8); return b; };
+    const noise = Buffer.from(Array.from({ length: 4000 }, (_, i) => (i * i * 31) % 251)), png = Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IDAT", deflateSync(noise)), chunk("IEND", Buffer.alloc(0))]), cut = Buffer.from(png);
+    cut.fill(0, Math.floor(png.length / 2));
+    assert.deepEqual([png, cut, Buffer.alloc(png.length), png.subarray(0, png.length - 20)].map((b, i) => { const f = path.join(dir, `w${i}.png`); fs.writeFileSync(f, b); return whole(f); }), [true, false, false, false], "a picture the power cut spoilt is no picture");
     const from = path.join(dir, "a.png"), to = path.join(dir, "raw", "cog.png");
     fs.writeFileSync(from, "one");
     assert.deepEqual([carry(from, to), fs.existsSync(from), fs.readFileSync(to, "utf8")], [{ ok: true }, false, "one"]);
