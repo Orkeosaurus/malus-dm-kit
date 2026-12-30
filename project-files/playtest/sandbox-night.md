@@ -204,7 +204,9 @@ night" is ticked.
 - **Background sounds** (#174, Build 1): after its PC test, at any sandbox night. Walk the wood map by day, then set
   the hour to night and make it rain: the sounds should change by themselves, under the narrator's voice. Foundry's
   Environment slider is their volume. Then run the "Sounds" macro and play each one: say which are wrong, too loud,
-  too quiet, or loop badly. The far horn and the bell have no sound yet, and the "battle" sound is drum music.
+  too quiet, or loop badly. The far horn has no sound yet, and the "battle" sound is drum music.
+  In the inn, sit a few minutes: talk, laughter, a burp or a hiccup should come now and then, under the music. Say
+  if the talk is words you can follow, or if any of it is too much.
 
 - **Journeys by air** (#148, Build 1): at any sandbox night, ask the DM for a flight in an airship with you at the
   controls. You should be asked fins or steam and how high, roll your own take-off, see the wind's dice and the coal

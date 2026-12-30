@@ -289,13 +289,25 @@ The WFRP4e pack's 291 files are judged in `project-files/research/wfrp-sounds-ju
 To change a file: judge it, then put its link, `member` if it is in a zip, sha256, page and author in
 `sound-beds.json`, add its row to `foundry-assets/malus-ambient/CREDITS.md`, and run the fetch tool on the PC.
 
+**Sounds out of the WFRP4e pack for real things (Dustin, 2026-12-30, about 4:08 AM ET: "you could use some of them
+for actual stuff like ducks and cows etc", "occassional burps in tavern scenes etc", "and indistinct talking", "and
+laughter", "same for markets").** A file entry with `pack` in `sound-beds.json` is played straight out of the pack's
+folder (`modules/wfrp4e-sounds/sounds/`), so nothing of the pack is copied. Fourteen are used:
+- Named sounds, on the DM's word only: `rooster`, `cow`, `horse`, `growl`, `applause`, and `bell` (the pack's church
+  bell). Only `far horn` is left without a file. No clean duck is in the pack.
+- A people place has no bed, but its mood may name small sounds (`shots` in `soundscape-moods.json`), played at long
+  uneven gaps under its music track: a tavern gets talk, laughter, a burp, a hiccup or cough; a market street gets
+  talk, laughter and coins. About one small sound a minute in all. The DM's `sound off` silences them.
+- To listen for: the laughter is an opengameart file the model only half hears as laughter; the talk (the pack's two
+  "gossip" files) may be words one can follow.
+
 **The PC step, in this order** (sandbox, no player in, nothing is heard):
 1. Sync, merge the branch into `main` (`docs/agents/pc-step.md`), deploy, reload the hidden login.
 2. `node dm-kit/build-test/background-sounds/test-beds.mjs --switch off`, then F5 any other open window.
-3. `node tools/fetch-sounds.mjs files` (not on the allow-list: it asks him once; the big pack takes some minutes).
-   It must end with every picked file there and its sha256 right; the horn and the bell are listed as not picked.
+3. The pack first, since Build 1 plays 14 of its files: `node tools/wfrp-sounds/install.mjs files`, then `check`
+   (291 files, the module off, Tools not there). Then `node tools/fetch-sounds.mjs files` (not on the allow-list: it asks him once; the big pack takes some minutes).
+   It must end with every picked file there and its sha256 right; the horn is listed as not picked.
 4. `node dm-kit/build-test/background-sounds/test-beds.mjs` (the plans on each sandbox map, the Do lines, a named sound
    asked of every window once, every file decodes; it also reads the keys of `CONFIG.Wall.doorSounds`).
 5. `node dm-kit/build-test/background-sounds/test-beds.mjs --doors` (backs the world up, then the old doors).
 6. The Sandbox check is green. `test-beds.mjs --switch on`.
-7. The pack: `node tools/wfrp-sounds/install.mjs files`, then `check` (291 files, the module off, Tools not there).
