@@ -1,8 +1,8 @@
 // Tests for the look of each spell and prayer (2026-12-30, issue #180, brief project-files/briefs/spell-looks.md):
 // malus-narrator/spell-looks.js, the table and its look-ups, and what effects.js makes of it (planMagic, build).
 // Run anywhere with Node 18+:  node --test tools/test/spell-looks.test.mjs
-// spell-list.json: every spell and prayer in Dustin's modules, names and numbers only. spell-clips.json: how many seconds
-// each animation runs, measured from the pack's own files.
+// spell-list.json: every spell and prayer in Dustin's modules, by name, with what picks its look and no book text or numbers.
+// spell-clips.json: how many seconds each animation runs, measured from the pack's own files.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -14,6 +14,7 @@ const MOD = (f) => pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/ma
 const L = await import(MOD("spell-looks.js"));
 const E = await import(MOD("effects.js"));
 const D = await import(MOD("effects-data.js"));
+const V = await import(pathToFileURL(path.join(ROOT, "dm-kit/build-test/effects-video/shots.mjs")).href);
 const json = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, "tools/test", f), "utf8"));
 const LIST = json("spell-list.json"), SECONDS = json("spell-clips.json").seconds;
 const KEYS = new Set(fs.readFileSync(path.join(ROOT, "project-files/briefs/effects-jb2a-free-keys.txt"), "utf8").split(/\r?\n/).filter(Boolean));
@@ -71,13 +72,13 @@ test("no two hand-picked spells look alike, and each is a spell the books have",
     seen.set(k, name);
   }
   const books = new Set(LIST.spells.map((s) => L.plain(s.name).replace(/^the /, "")));
-  for (const name of [...Object.keys(L.SPELLS), ...L.CURSES]) assert.ok(books.has(L.plain(name).replace(/^the /, "")), name);
+  for (const name of [...Object.keys(L.SPELLS), ...L.CURSES, ...L.HELPS]) assert.ok(books.has(L.plain(name).replace(/^the /, "")), name);
   assert.ok(Object.keys(L.SPELLS).length >= 60);
 });
 
 test("every spell in his modules finds a look, and every one-god prayer its god's", () => {
   for (const s of LIST.spells) {
-    const lore = E.loreKey(/any|,/i.test(s.lore) ? "" : s.lore);
+    const lore = E.loreKey(E.castLore(s.lore, []));
     assert.ok(L.SETS[lore], `${s.name}: ${s.lore} -> ${lore}`);
     const got = L.spellLook(lore, s);
     assert.ok(got.pieces?.length, s.name);
@@ -99,6 +100,18 @@ test("kindOf: from the spell's own data; a curse by the list, or by the Test its
   assert.equal(k({ resisted: true }), "curse");
   assert.equal(k({ name: "Curse of Fate" }), "curse");
   assert.equal(k({ name: "Entangle (Life)" }), "curse", "a copy for one Lore");
+  assert.equal(k({ name: "Flaming Hearts", area: true }), "bless", "an area that helps the people in it");
+  assert.equal(k({ name: "Create Familiar", range: "", target: "" }), "self", "a ritual shows on the one who works it");
+  assert.equal(k({ name: "Hex of Mine", range: "", target: "", resisted: true }), "curse");
+  assert.equal(L.spellLook("undivided", spell({ name: "Slave to Darkness", range: "Touch" })).pieces, L.SETS.undivided.curse, "a curse by touch, in a lore with no touch of its own");
+  for (const n of L.HELPS) assert.ok(LIST.spells.some((s) => s.area && L.kindOf(s) === "bless" && L.plain(s.name) === L.plain(n)), n);
+});
+
+test("castLore: the spell's own lore; for an Arcane one, a channelling or a ritual of any or several Lores, the caster's", () => {
+  const fire = [{ name: "Arcane Magic (Fire)" }];
+  assert.equal(E.castLore("death", fire), "death");
+  for (const v of ["", null, "Any", "Any Lore", "Any Lore of the Eight Winds", "Any Dark Lore", "Death, Life, Shadows, Hedgecraft, Witchcraft"]) assert.equal(E.castLore(v, fire), "fire", String(v));
+  assert.deepEqual([E.castLore("Any Lore", []), E.castLore("Any Dark Lore", [])], ["", D.LORE_DEFAULT]);
 });
 
 test("spellLook: a well-known spell by its name however it is written, any other by its Wind and kind, bigger with its Casting Number", () => {
@@ -121,7 +134,7 @@ test("godOf: the one god a prayer names; of several, the caster's own from their
   assert.equal(L.godOf(many, [{ name: "Holy Visions" }, { name: "Invoke (Morr)" }]), "morr");
   assert.equal(L.godOf("", [{ name: "Bless (Shallya)" }]), "shallya");
   assert.equal(L.godOf("Taal", [{ name: "Bless (Rhya)" }]), "taal");
-  assert.equal(L.godOf("Grungni"), "", "a god with no look of its own");
+  assert.equal(L.godOf("Grungni", [{ name: "Bless (Sigmar)" }]), "", "a god with no look of its own is not taken for the caster's");
 });
 
 test("colourOf: a turn round the wheel, the shortest way; a piece that takes the Wind's hue; white and grey Winds lose the colour", () => {
@@ -161,6 +174,11 @@ test("planMagic: an area once, in the middle of those it takes in; a spell on on
   assert.deepEqual(round.at(-1).at, { mid: ["caster"] }, "an area round the caster");
   const me = E.planMagic(facts({ targets: [{ tokenId: "C" }], spell: spell({ target: "You" }) }));
   assert.ok(me.every((x) => x.at === "caster"));
+  const small = E.planMagic(facts({ lore: "undivided", spell: spell({ target: "You" }) }));
+  assert.ok(small.every((x) => x.at === "caster"), "a small lore's blessing stands in for its own: still at the caster, not at whoever is targeted");
+  const ritual = E.planMagic(facts({ targets: [], spell: spell({ name: "Invocate Daemon", range: "", target: "" }) }));
+  assert.ok(ritual.length > 1 && ritual.every((x) => x.at === "caster"), "a ritual shows more than its circle");
+  assert.ok(!parts(E.planMagic(facts({ targets: [{ tokenId: "C" }], spell: spell({ missile: true }) }))).includes("shot"), "nothing flies from the caster to the caster");
   const b = E.planMagic(facts({ targets: [], spell: spell() }));
   assert.equal(b[1].at, "caster");
   assert.deepEqual(parts(E.planMagic(facts({ targets: [], spell: spell({ name: "Curse of Fate" }) }))), ["circle"], "a curse on nobody named marks nobody");
@@ -175,7 +193,7 @@ test("planMagic: nothing at a hidden token, in the middle of an area either; a h
 });
 
 test("planMagic: an Arcane spell of the hand-picked is turned to its caster's Wind; what flies back flies from the target", () => {
-  const dome = (lore) => E.planMagic(facts({ lore, targets: [], spell: spell({ name: "Dome", area: true }) }))[1].filter;
+  const dome = (lore) => E.planMagic(facts({ lore, targets: [], spell: spell({ name: "Dome", area: true, range: "You" }) }))[1].filter;
   assert.deepEqual(dome("life"), { hue: 110 - 185 });
   assert.equal(dome("shadow"), D.FILTERS.grey);
   const back = E.planMagic(facts({ lore: "death", targets: [{ tokenId: "T1" }], spell: spell({ name: "Steal Life", missile: true }) })).find((x) => x.part === "shot");
@@ -199,6 +217,25 @@ test("planMagic: a prayer has its god's light and mark; a god with none of its o
   assert.equal(s[2].file, L.GODS.sigmar.hit[0].file);
   assert.deepEqual(pray("").map((x) => x.file), [D.PRAYER.light, D.PRAYER.hit]);
   assert.notDeepEqual(pray("ulric"), pray("morr"));
+});
+
+test("every shot of the video (each kind, hand-picked spell, god and miscast), as the game plans and builds it: over in time, each area round a caster or on somebody", () => {
+  const tok = (id, x) => ({ id, center: { x, y: 0 }, w: 100, h: 100 });
+  const list = V.shots(E, D, L).filter((s) => s.look);
+  assert.ok(list.length > 200);
+  for (const s of list) {
+    for (const p of s.plan) {
+      const natural = (SECONDS[p.file] * 1000) / (p.rate ?? 1), end = (p.delay ?? 0) + (p.ms ?? natural);
+      assert.ok(end <= L.LONGEST || (s.look === "miscast" && end <= 5000), `${s.id}: ${p.file} ends at ${Math.round(end)} ms`);
+    }
+    const tokens = Object.fromEntries(V.CASTS[s.cast].who.map((w, i) => [w.role, tok(w.role, i * 100)]));
+    assert.equal(E.build(s.plan, { Sequence: MockSequence, tokens, users: ["p1"], grid: 100 }).sections.length, s.plan.length, s.id);
+  }
+  // an area piece lies round the caster only when the spell's range is "You": a hand-picked one needs that, or people to lie on
+  for (const s of LIST.spells) {
+    const look = L.spellLook(E.loreKey(E.castLore(s.lore, [])), s);
+    if (look.by === "name" && s.range === "You") assert.ok(E.planMagic(facts({ lore: s.lore, targets: [], spell: s })).length > 1, `${s.name} shows on the caster with nobody named`);
+  }
 });
 
 test("magicFacts: the spell's name, number and kind, a prayer's god, from the card; nothing made up when the card has none", () => {

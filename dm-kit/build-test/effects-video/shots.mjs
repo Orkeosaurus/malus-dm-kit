@@ -8,6 +8,10 @@
 // L is spell-looks.js: each Wind's set by kind, each well-known spell, each god's prayer, a miscast in each Wind (#180). A
 // spell's shot carries look ("kind", "name", "god" or "miscast") and lore as well, and a kind's the spells it stands for.
 import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+// the clone's top folder: the PC step runs from there. Not from this file: dm-kit is a link on the PC (region-travel/look.mjs)
+const REPO = fs.existsSync(path.join(process.cwd(), "tools", "claude-login.mjs")) ? process.cwd() : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const T = (f) => `modules/wfrp4e-core/tokens/${f}.webp`;
 
 // Pictures: the first one the PC has is worn (film.mjs asks for each); the last is one every install has.
@@ -72,7 +76,7 @@ const KINDS = { missile: "A missile", ward: "A ward", self: "On oneself", touch:
 // The facts of a spell of each kind, for the kinds' own shots (Casting Number 4: the size as the table has it)
 const OF_KIND = { missile: { missile: true }, ward: { name: "Ward", target: "You" }, self: { target: "You" }, touch: { range: "Touch" }, curse: { resisted: true }, bless: {}, area: { area: true } };
 const GODS = { sigmar: "Sigmar", ulric: "Ulric", morr: "Morr", shallya: "Shallya", verena: "Verena", myrmidia: "Myrmidia", manann: "Manann", taal: "Taal", rhya: "Rhya", ranald: "Ranald", "spider god": "the Spider-God" };
-const BOOKS = JSON.parse(fs.readFileSync(new URL("../../../tools/test/spell-list.json", import.meta.url), "utf8"));
+const BOOKS = JSON.parse(fs.readFileSync(path.join(REPO, "tools", "test", "spell-list.json"), "utf8"));
 const NAMED = { fire: "Fire", smoke: "Smoke", explosion: "Explosion", flash: "Flash", lightning: "Lightning", sparks: "Sparks", rockfall: "Rockfall", splash: "Splash", blood: "Blood", glow: "Glow" };
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -102,7 +106,7 @@ export function shots(E, D, L) {
   for (const [anim, title, line, group, cast] of SHOTS) add("Shots and throws", `shot-${anim}`, title, line, cast, blow({ item: item(title, group, true) }), { anim });
   add("Shots and throws", "shot-bomb-wide", "A bomb that misses", "it goes off where it comes down", "gun", blow({ item: item("Bomb", "explosives", true), winner: "defender", wounds: 0 }));
   // 5. spells: each lore's kinds, then its well-known spells (an Arcane one, which has no lore, under the Arcane magic)
-  const cast = (o) => E.planMagic({ kind: "cast", cast: true, miscast: "", caster: T, targets: [T], ...o }, D.DATA);
+  const cast = (o) => E.planMagic({ kind: "cast", cast: true, miscast: "", caster: { tokenId: "caster", hidden: false }, targets: [T], ...o }, D.DATA);
   const slug = (t) => L.plain(t).replaceAll(" ", "-");
   const named = new Map(Object.keys(L.SPELLS).map((n) => [L.plain(n), n]));
   const books = BOOKS.spells.map((x) => ({ ...x, key: E.loreKey(x.lore), shown: named.get(L.plain(x.name)) }))

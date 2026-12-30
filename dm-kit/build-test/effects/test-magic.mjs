@@ -16,8 +16,8 @@
 //       under the Bandit, then the look of that spell (spell-looks.js, #180) as the plan worked out here from the card
 //       has it, the grey and white filters on Ulgu and Hysh; a witchcraft cast crackles too (the system miscasts every
 //       witchcraft cast)
-//   8l. hand-picked spells (#180), one for each thing a look can do: they come one after another as planned, and what
-//       Sequencer made on this screen has the delay, speed, tint, size, colour and fall the plan gave it
+//   8l. hand-picked spells (#180), one for each thing a look can do: they come one after another as planned; what Sequencer
+//       made of each piece on this screen (delay, speed, tint, size, colour, fall) is printed to be read, not judged
 //   8b. an Arcane spell (no lore of its own): the plain cast, then the Wind of the caster's Arcane Magic talent
 //   8c. a fumbled cast (a minor miscast: the crackle), a fumbled witchcraft cast (a major one: the crackle and the
 //       blast), a fumbled channelling; a failed cast with no miscast shows nothing
@@ -29,7 +29,7 @@
 //   8g. Ablaze on the Bandit: a flame while it burns, gone when hidden, back when seen, gone when the Condition goes;
 //       this login's own "Show effects on my screen" off takes the burning flame off its screen alone, and back
 //   8h. "Effects on the map" off: no cast plays, the named effect is refused, the flame goes; on again: it is back
-//   8i. on the hidden login's map: the fire circle, the copy's mark, Hysh's and Ulgu's circles, the flame and a named
+//   8i. on the hidden login's map: the fire circle, the spell's look at the copy, Hysh's and Ulgu's circles, the flame and a named
 //       smoke put pixels there; the screenshots show whether Hysh reads white and Ulgu grey
 //   8j. a flame with no burning token under it (as a crash leaves one) is gone after the engine's window reloads, and
 //       the burning Bandit has one flame after it, not two

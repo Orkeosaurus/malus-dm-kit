@@ -3,7 +3,7 @@
 # Backgrounds: the first frame of each lore's clip in the film of 2026-12-30 (spell-<lore>.png, prayer.png): the sandbox map,
 # the real wizard and the orc, nothing playing yet. A piece is placed, sized, sped up, faded and recoloured as Sequencer
 # does it: PIXI's ColorMatrix sums (hue, saturate, brightness), a tint before them, premultiplied alpha. What lies under the
-# tokens is drawn first and the tokens laid over it again. --still: three moments of each in one row, to look at.
+# tokens is drawn first and the tokens laid over it again. --still: four moments of each in one row, to look at.
 import sys, os, json, subprocess, math
 import numpy as np, cv2
 from concurrent.futures import ProcessPoolExecutor

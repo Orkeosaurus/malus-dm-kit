@@ -161,11 +161,12 @@ export const SHAKE = {
 // When the next piece starts: this many ms before the swing or shot ends (Sequencer's waitUntilFinished), so the
 // impact lands as the blow does. Nothing in the fight waits for any of it.
 // circle: how long a spell's circle shows (ms), its fade at the end, and how much faster it is drawn (whole after 1.5 s). miscast: a spell that is cast and miscast as well
-// crackles this many ms after its circle; wrath: the lightning of a prayer both heard and punished.
-export const TIMING = { swing: -700, shot: -150, onTarget: -500, circleMs: 3000, circleFade: 600, circleRate: 2, miscast: 2000, wrath: 1200 };
+// crackles this many ms after its circle; wrath: the lightning of a prayer both heard and punished; prayerMs: the plain gold light
+// of a god with no look of its own, whose clip is longer than that.
+export const TIMING = { swing: -700, shot: -150, onTarget: -500, circleMs: 3000, circleFade: 600, circleRate: 2, miscast: 2000, wrath: 1200, prayerMs: 3200 };
 
 // ---------------------------------------------------------------- Build 2: spells, prayers, miscasts
-// A cast spell: a circle under the caster in the colour of its Wind, and a mark in that colour on each target. The
+// A cast spell: a circle under the caster in the colour of its Wind, then what spell-looks.js has for the spell. The
 // colours are the books' (Core pp. 230-232, "The Eight Lores", and the Winds' own pages in Winds of Magic): Aqshy the
 // red wind, Azyr the blue, Chamon the gold (WoM: "a yellowish tinge ... motes of gold dust"), Ghur the amber (WoM:
 // "approaches yellow ... a deep earthy brown"), Ghyran the jade (WoM: "a bright green"), Hysh the white, Shyish the

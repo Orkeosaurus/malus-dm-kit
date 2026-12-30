@@ -5,13 +5,14 @@
 // not say which spell it was has its Wind's touch. Every animation is from the free JB2A pack, recoloured where the pack has no such
 // colour. The colours are the books' (see effects-data.js). No shake, no sound, nothing longer than about four seconds.
 //
-// A piece: { file, on, scale, after, ms, rate, below, spin, turn, hue, wind, filter, tint }
-//   on      "target" (each target, the default), "caster", "shot" (flies from the caster to each target), "area" (once, in the middle of the targets), "own"
-//           (the targets, or the caster when nobody is named: a blessing on oneself)
+// A piece: { file, on, scale, after, ms, rate, below, back, fall, wide, hue, wind, filter, tint }
+//   on      "target" (each target, the default), "caster", "shot" (flies from the caster to each target), "area" (once: round the
+//           caster when the spell's range is "You", else in the middle of the targets), "own" (the targets; the caster when nobody
+//           is named or the spell is one on oneself)
 //   scale   times the token's size (an area: times a square); a bigger Casting Number makes it bigger (SIZES), a shot not
 //   after   ms after the cast begins (the circle is first; AFTER is when the rest starts)
 //   ms      cut to this long, with a short fade (without it: the clip's own length); rate: played this many times faster
-//   below   under the tokens; spin: any way round; back: the shot flies from the target to the caster; fall: it comes down
+//   below   under the tokens; back: the shot flies from the target to the caster; fall: it comes down
 //           from above in this many ms; wide: a picture that is not square keeps its shape
 //   hue     turn the clip's colours this many degrees round the wheel
 //   wind    the clip's own hue: turned to the hue of the spell's Wind (white and grey Winds: the colour taken out)
@@ -41,7 +42,7 @@ export const HUES = { fire: 15, heavens: 210, metal: 48, beasts: 32, life: 110, 
 // Added to effects-data.js LORES. also: other words the system or a talent may use. filter/hue: on the circle; a cast's below: under the tokens, long: cut to a circle's time.
 const circle = (school, colour) => `jb2a.magic_signs.circle.02.${school}.complete.${colour}`;
 export const MORE_LORES = {
-  necromancy: { wind: "Dhar, to raise the dead", circle: circle("necromancy", "dark_green") },
+  necromancy: { wind: "Dhar, to raise the dead", circle: circle("necromancy", "dark_green"), hue: 25 },
   witchcraft: { wind: "Dhar, a witch's hexes", circle: circle("enchantment", "pink"), hue: 40 },
   daemonology: { wind: "Dhar, to call daemons", circle: circle("evocation", "dark_red") },
   tzeentch: { wind: "the Changer of Ways", circle: circle("divination", "blue"), hue: 90 },
@@ -250,10 +251,10 @@ export const SPELLS = {
   // the Lore of Fire
   "Flaming Sword of Rhuin": [own("spiritual_weapon.longsword.01.spectral.02.green", { hue: -140, scale: 2.4, ms: 2800 }), own("flames.04.complete.orange", { after: 1200, scale: 1.3, ms: 2300 })],
   "Crown of Flame": [caster("fire_ring.500px.red", { scale: 1.5, ms: 3000 }), caster("shield_themed.above.fire.01.orange", { after: 1100, scale: 1.2, ms: 2500 })],
-  "Firewall": [area("wall_of_fire.300x100.yellow", { scale: 5, ms: 3000, wide: true })],
+  "Firewall": [area("wall_of_fire.300x100.yellow", { scale: 5, ms: 3000, wide: true, below: true })],
   "Great Fires of U'Zhul": [shot("fireball.beam.orange", { rate: 2 }), area("fireball.explosion.orange", { after: 1800, scale: 4.2, rate: 1.7 })],
-  "Flamestorm": [area("eruption.orange.01", { scale: 3.5, ms: 3000, rate: 2 }), area("flames.04.complete.orange", { scale: 3, ms: 3000 })],
-  "Magma Storm": [area("lava_spout.001.001.complete.orangeyellow", { scale: 3.6, ms: 3200, rate: 1.6 }), area("impact.ground_crack.orange.01", { scale: 6, ms: 3200, below: true })],
+  "Flamestorm": [area("eruption.orange.01", { scale: 3.5, ms: 3000, rate: 2, below: true }), area("flames.04.complete.orange", { scale: 3, ms: 3000, below: true })],
+  "Magma Storm": [area("lava_spout.001.001.complete.orangeyellow", { scale: 3.6, ms: 3200, rate: 1.6, below: true }), area("impact.ground_crack.orange.01", { scale: 6, ms: 3200, below: true })],
   "Burning Head": [shot("fire_bolt.orange"), p("icon.skull.purple", { hue: 95, after: 1200, scale: 1.6, ms: 2300 }), p("flames.04.complete.orange", { after: 1200, scale: 1.6, ms: 2400 })],
   "Body of Fire": [caster("flaming_sphere.orange.02", { scale: 1.7, ms: 2800, below: true }), caster("flames.04.complete.orange", { scale: 1.4, ms: 2900 })],
   "Purge": [area("wall_of_fire.Ring.yellow", { scale: 4.5, ms: 3000, below: true }), area("fireball.explosion.orange", { after: 1200, scale: 3, rate: 1.7 })],
@@ -261,7 +262,7 @@ export const SPELLS = {
   "Comet of Casandora": [area("celestial_bodies.asteroid.single.iron.red.01", { scale: 1.2, ms: 1200, fall: 1200 }), area("fireball.explosion.orange", { after: 1900, scale: 3.8, rate: 1.8 }), area("impact.ground_crack.orange.01", { after: 1950, scale: 5.5, ms: 2300, below: true })],
   "T'Essla's Arc": [shot("chain_lightning.primary.blue"), shot("witch_bolt.blue", { hue: -30, after: 1100, ms: 1500 }), p("static_electricity.01.blue", { after: 1400, scale: 1.8 })],
   "Thorsen's Thunderstorm": [area("whirlwind.bluegrey", { scale: 5, ms: 3200, below: true }), area("call_lightning.low_res.blue", { after: 1000, scale: 4.5, ms: 3000, below: true }), p("lightning_strike.blue", { after: 1700, scale: 2.2 })],
-  "Starshine": [caster("markers.circle_of_stars.blue", { scale: 5, ms: 3200, below: true }), caster("twinkling_stars.points07.white", { after: 1000, scale: 1.2, ms: 2200 })],
+  "Starshine": [area("markers.circle_of_stars.blue", { scale: 5, ms: 3200, below: true }), caster("twinkling_stars.points07.white", { after: 1000, scale: 1.2, ms: 2200 })],
   "Mistral From the Stratosphere": [shot("cone_of_cold.blue", { rate: 1.4 }), p("impact.frost.white.01", { after: 1700, scale: 1.4, ms: 2200 })],
   "Cerulean Shield": [caster("shield.01.complete.01.blue", { scale: 1.7, ms: 3000, rate: 1.2 }), caster("static_electricity.01.blue", { after: 1000, scale: 1.8 })],
   "Azure Blades": [caster("cloud_of_daggers.daggers.yellow", { hue: 165, scale: 2.6, ms: 3000 })],
@@ -283,14 +284,14 @@ export const SPELLS = {
   "Forest of Thorns": [area("entangle.02.complete.02.green", { scale: 4.5, ms: 3300, rate: 1.5 }), area("vine.complete.nature.group.01.green", { after: 1100, scale: 2.4, ms: 2800, rate: 1.6 })],
   "Geyser": [area("water_splash.circle.01.blue", { scale: 4.5, ms: 3200, rate: 1.4 }), area("liquid.splash.blue", { after: 1100, scale: 3, rate: 1.4 })],
   "Whirlpool": [area("template_circle.vortex.loop.blue", { hue: -20, scale: 5, ms: 3200, below: true })],
-  "Earthblood": [caster("ground_cracks.orange.01", { hue: 80, scale: 4, below: true }), caster("particles.swirl.greenyellow.01.01", { after: 1100, scale: 2.4, ms: 2700 })],
+  "Earthblood": [area("ground_cracks.orange.01", { hue: 80, scale: 4, below: true }), caster("particles.swirl.greenyellow.01.01", { after: 1100, scale: 2.4, ms: 2700 })],
   "Flesh of Stone": [p("falling_rocks.top.1x1.grey", { scale: 1.6, ms: 2900, rate: 1.2 }), p("impact.ground_crack.orange.01", { filter: "grey", after: 1100, scale: 2.2, ms: 2500, below: true })],
   "Dwellers Below": [area("impact.ground_crack.orange.01", { hue: 70, scale: 5.5, ms: 3200, below: true }), area("arms_of_hadar.dark_purple", { hue: 190, after: 1200, scale: 4.5, ms: 2700, below: true })],
   // the Lore of Light
-  "Banishment": [caster("detect_magic.circle.blue", { filter: "white", scale: 5, rate: 1.4 }), caster("divine_smite.caster.standard.blueyellow", { filter: "white", scale: 3, after: 900 })],
+  "Banishment": [area("detect_magic.circle.blue", { filter: "white", scale: 5, rate: 1.4 }), area("divine_smite.caster.standard.blueyellow", { filter: "white", scale: 3, after: 900 })],
   "Net of Amyntok": [p("web.complete.002.white", { filter: { saturate: -1, brightness: 1.8 }, scale: 2, ms: 3100, rate: 1.6 }), p("ward.star.yellow.01", { filter: "white", after: 1200, scale: 1.5, ms: 2300 })],
   "Blinding Light": [caster("shatter.blue", { filter: "white", scale: 5, ms: 1300 }), caster("twinkling_stars.points07.white", { after: 1000, scale: 2.4, ms: 1900 })],
-  "Pha's Protection": [caster("moonbeam.01.complete.blue", { filter: "white", scale: 4.5, ms: 3200, below: true }), caster("ward.star.yellow.01", { filter: "white", after: 1100, scale: 2, ms: 2700 })],
+  "Pha's Protection": [area("moonbeam.01.complete.blue", { filter: "white", scale: 4.5, ms: 3200, below: true }), caster("ward.star.yellow.01", { filter: "white", after: 1100, scale: 2, ms: 2700 })],
   "Healing Light": [own("markers.light_orb.complete.blue", { filter: "white", scale: 1.8, ms: 3000 }), own("on_token_buff.001.001.white", { after: 1500, scale: 1.7 })],
   // the Lore of Death
   "Scythe of Shyish": [caster("spiritual_weapon.scythe.01.spectral.02.green", { hue: 115, scale: 2.6, ms: 3200 }), caster("markers.smoke.ring.loop.bluepurple", { hue: 15, scale: 1.8, ms: 3000 })],
@@ -307,8 +308,8 @@ export const SPELLS = {
   // the Arcane spells any wizard knows, in the caster's own Wind
   "Breath": [shot("breath_weapons.fire.cone.orange.01", { wind: 20, ms: 3000, rate: 1.9 })],
   "Chain Attack": [shot("chain_lightning.primary.blue", { wind: 205 }), p("static_electricity.01.blue", { wind: 205, after: 1300, scale: 1.7 })],
-  "Dome": [caster("energy_field.01.blue", { wind: 185, scale: 4, ms: 3100, below: true }), caster("shield.01.complete.01.blue", { wind: 200, after: 1000, scale: 3.6, ms: 2600 })],
-  "Arrow Shield": [caster("antilife_shell.blue_no_circle", { wind: 215, scale: 4, ms: 3000 })],
+  "Dome": [area("energy_field.01.blue", { wind: 185, scale: 4, ms: 3100, below: true }), area("shield.01.complete.01.blue", { wind: 200, after: 1000, scale: 3.6, ms: 2600 })],
+  "Arrow Shield": [area("antilife_shell.blue_no_circle", { wind: 215, scale: 4, ms: 3000 })],
   "Aethyric Arms": [caster("spiritual_weapon.greatsword.01.spectral.02.green", { wind: 165, scale: 2.4, ms: 3000 })],
   "Push": [caster("thunderwave.center.blue", { wind: 200, scale: 6 }), caster("soundwave.01.blue", { wind: 220, after: 1000, scale: 6 })],
   "Teleport": [caster("misty_step.01.blue", { wind: 215, scale: 2.4, rate: 1.1 }), caster("particle_burst.01.star.bluepurple", { wind: 245, after: 1700, scale: 2.2 })],
@@ -320,7 +321,7 @@ export const SPELLS = {
   "Sleep": [p("sleep.target.pink", { scale: 1.6, ms: 2900 })],
   "Light": [caster("dancing_light.yellow", { scale: 1.6, ms: 3000 })],
   "Marsh Lights": [own("dancing_light.green", { scale: 1.1, ms: 2900 }), own("fireflies.many.01.green", { scale: 2.6, ms: 3000 })],
-  "Gust": [caster("wind_stream.white", { scale: 5, ms: 3000 }), caster("smoke.puff.ring.01.white", { scale: 2.6 })],
+  "Gust": [caster("wind_stream.white", { scale: 3.2, ms: 3000 }), caster("smoke.puff.ring.01.white", { scale: 2 })],
   "Sounds": [own("template_circle.out_pulse.01.burst.bluewhite", { scale: 3.2, rate: 1.2 })],
   "Magic Flame": [caster("flames.04.complete.orange", { scale: 1.2, ms: 3000 })],
   "Drain": [shot("energy_strands.range.standard.purple.01", { hue: 80, back: true }), p("liquid.splash02.red", { scale: 1.3 })],
@@ -344,7 +345,7 @@ export const SPELLS = {
   "Curse of Da Bad Moon": [area("celestial_bodies.planet.no_atmo.03.grey", { tint: "#b6d84a", scale: 2.8, ms: 2700 }), area("eyes.01.dark_green.single", { hue: -80, after: 1200, scale: 2.5, ms: 2200 })],
   "Night Shroud": [area("darkness.black", { scale: 5, ms: 3200, below: true }), area("eyes.01.dark_green.many", { after: 1200, scale: 4, ms: 2700 })],
   "Gift of the Spider-God": [area("web.complete.002.white", { scale: 4.5, ms: 3200, rate: 1.5, below: true }), own("markers.poison.dark_green.03", { after: 1100, scale: 1.6, ms: 2600 })],
-  "Toothcracker": [caster("falling_rocks.top.1x1.grey", { scale: 2.4, ms: 3000, rate: 1.2 }), caster("bite.200px.red", { after: 1500, scale: 2.6 })],
+  "Toothcracker": [area("falling_rocks.top.1x1.grey", { scale: 3.2, ms: 3000, rate: 1.2 }), area("bite.200px.red", { after: 1500, scale: 3.6 })],
   "A Bite of Midges": [p("bats.complete.01.red", { filter: { saturate: -1, brightness: 0.2 }, scale: 1.6, ms: 3100 }), area("particles.swirl.greenyellow.01.01", { filter: { saturate: -1, brightness: 0.2 }, scale: 4, ms: 3000, rate: 1.3 }), area("particles.inward.greenyellow.01.03", { filter: { saturate: -1, brightness: 0.2 }, scale: 4, ms: 3000, rate: 1.3 })],
 };
 
@@ -373,10 +374,14 @@ export const CURSES = ["Drop", "Entangle", "Acquiescence", "Net of Amyntok", "Th
   "Destroy Lesser Demon", "Rot", "Starcrossed", "Curse of Crippling Pain", "Creeping Menace", "Mindslip", "Animal Friend", "Choking Shadows",
   "Curse of Ill–Fortune", "Treason of Tzeentch", "Obsession", "The Purple Hand", "Mindfire", "Word of Tzeentch", "The Flickering Flames of Fickle Fate",
   "Curse of Tzeentch", "Transformation of Tzeentch", "Living Mire", "Behave!", "Nikkit!", "The Hand of Gork", "Itchy Nuisance", "Mork Wants Ya!",
-  "Gork'll Fix It", "Brainbursta", "Tide of Years", "Cursecraft", "Invocate Daemon", "Death's Release", "Assault of Stone", "Bind Monstrous Beast",
+  "Gork'll Fix It", "Brainbursta", "Tide of Years", "Death's Release", "Assault of Stone", "Slave to Darkness",
   "Turned Around", "Abulla's Snare", "Bewilder", "Curse of Rust", "Hush", "Musk Spray", "Traitor of Tarn", "Despondent Slough", "Ignite",
-  "The Crossed Scythes", "Writhing Worm", "Disrupt Magic", "Fault of Form", "Curse of Fate", "Collapse Construct", "Captivating Flame", "Choleric",
-  "Amber Trance", "Crevasse", "Limbwither", "Taste of Death", "Fly-Infested Rotweed", "Detect Daemon"];
+  "Writhing Worm", "Disrupt Magic", "Fault of Form", "Curse of Fate", "Collapse Construct", "Captivating Flame", "Choleric",
+  "Amber Trance", "Crevasse", "Limbwither", "Taste of Death", "Fly-Infested Rotweed"];
+// The areas that help the people in them (the system says only that a spell takes in an area): a blessing on each, not the Wind's blow
+export const HELPS = ["Bless With Filth", "Silence", "Hunter's Moons", "Merciw's Monstrous Regiment", "The Ox Stands", "WAAAGH!", "'Ere We Go!", "Acceptance of Fate",
+  "Sanctify", "Flaming Hearts", "Bilebrew", "Get Some Guts", "Fantastic Foresight", "Fate's Fickle Fingers", "Goodwill", "Invigorating Chant",
+  "Paranoth's Pathway", "Verdant Apotheosis", "Meissner's Instantaneous Librarian", "Time Amok", "Sneaky Stabbin'", "Goldsteel Shielding", "Meteoric Ironclad"];
 // Words that make a spell on oneself a ward: armour, a shield, a cloak
 const WARD = /\b(armou?r|shield|aegis|ward|skin|hide|robe|cloak|casket|coat|shielding|protective|protection|hood|barkskin|ironclad|mutable|pall|as nails|careful)\b/;
 
@@ -385,19 +390,22 @@ const WARD = /\b(armou?r|shield|aegis|ward|skin|hide|robe|cloak|casket|coat|shie
 export const plain = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const nameKey = (s) => plain(s).replace(/^the /, "");
 const NAMED = new Map(Object.entries(SPELLS).map(([k, v]) => [nameKey(k), v]));
-const CURSED = new Set(CURSES.map(nameKey));
+const CURSED = new Set(CURSES.map(nameKey)), HELPING = new Set(HELPS.map(nameKey));
 // a spell's own name, or without the brackets a copy for one Lore carries ("Blast (Fire)")
 const names = (n) => [nameKey(n), nameKey(String(n ?? "").replace(/\s*\([^)]*\)\s*$/, ""))];
 
 // spell: { name, cn, missile, area, range, target, resisted } (effects.js spellFacts) -> its kind
+const isCurse = (spell) => !!spell.resisted || names(spell.name).some((n) => CURSED.has(n));
 export function kindOf(spell = {}) {
-  const [full, bare] = names(spell.name);
+  const range = plain(spell.range), target = plain(spell.target);
   if (spell.missile) return "missile";
-  if (spell.area) return "area";
-  if (/^(you|self)$/.test(plain(spell.target))) return WARD.test(full) ? "ward" : "self";
-  if (/^touch/.test(plain(spell.range))) return "touch";
-  return CURSED.has(full) || CURSED.has(bare) || spell.resisted ? "curse" : "bless";
+  if (spell.area) return names(spell.name).some((n) => HELPING.has(n)) ? "bless" : "area";
+  if (/^(you|self)$/.test(target)) return WARD.test(nameKey(spell.name)) ? "ward" : "self";
+  if (!range && !target && !isCurse(spell)) return "self";   // a ritual says neither: it shows on the one who works it
+  if (/^touch/.test(range)) return "touch";
+  return isCurse(spell) ? "curse" : "bless";
 }
+export const onSelf = (spell) => ["ward", "self"].includes(kindOf(spell ?? {}));
 export const sizeOf = (cn) => (SIZES.find(([to]) => Number(cn || 0) <= to) ?? SIZES.at(-1))[1];
 // the look of a spell in a Wind (a key of SETS): { by: "name", a kind, or null when nothing says which spell it is; pieces, size }
 export function spellLook(lore, spell) {
@@ -405,8 +413,8 @@ export function spellLook(lore, spell) {
   const size = sizeOf(spell.cn);
   for (const n of names(spell.name)) if (NAMED.has(n)) return { by: "name", pieces: NAMED.get(n), size };
   const set = SETS[lore];
-  let kind = kindOf(spell);
-  const by = kind;
+  const by = kindOf(spell);
+  let kind = by === "touch" && !set?.touch && isCurse(spell) ? "curse" : by;
   for (let i = 0; set && !set[kind] && i < 4; i++) kind = NEXT[kind];
   return { by, pieces: set?.[kind] ?? [], size };
 }
@@ -417,6 +425,7 @@ export function godOf(value, talents = []) {
   const own = talents.map((t) => /^\s*(?:bless|invoke)\b[^(]*\(([^)]*)\)/i.exec(String(t?.name ?? ""))?.[1]).filter(Boolean).flatMap(find);
   const listed = find(value);
   if (listed.length === 1) return listed[0];
+  if (!listed.length && plain(value)) return "";   // a god with no look of its own
   return own.find((g) => !listed.length || listed.includes(g)) ?? "";
 }
 // A piece's colour in a Wind, as Sequencer's ColorMatrix values (undefined: as the clip is)

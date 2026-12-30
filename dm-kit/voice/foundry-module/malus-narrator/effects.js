@@ -26,7 +26,7 @@
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import { DATA, databaseNames } from "./effects-data.js";
-import { AFTER, FADE, GODS, MISCASTS, areaSize, colourOf, godOf, plain, spellLook } from "./spell-looks.js";   // what each spell and prayer looks like (#180)
+import { AFTER, FADE, GODS, MISCASTS, areaSize, colourOf, godOf, onSelf, plain, spellLook } from "./spell-looks.js";   // what each spell and prayer looks like (#180)
 import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name
 
 const MOD = "malus-narrator";
@@ -276,7 +276,7 @@ export function loreKey(value, data = DATA) {
 // An Arcane spell has no lore of its own: the caster's "Arcane Magic" (or "Chaos Magic") talent says which, in the brackets of its name.
 // WFRP4e keeps a talent's specification in its name ("Arcane Magic (Fire)"); its talents have no field for it (PC step,
 // 2026-11-27). The brackets may name the lore ("Fire", "Lore of Fire", "Shadows") or its Wind ("Aqshy", from the
-// table's wind names). A table key, or the words for a lore the table has not (necromancy: Dhar later); "" with no
+// table's wind names). A table key, or the words for a lore the table has not (necromancy; loreKey reads them); "" with no
 // such talent, or only the talent's own placeholder ("Any", "Arcane Lore").
 const NO_LORE = new Set(["", "arcane", "arcane lore", "lore"]);   // and anything that starts "any" ("Any", "Any Arcane Lore")
 export function arcaneLore(talents, data = DATA) {
@@ -291,6 +291,14 @@ export function arcaneLore(talents, data = DATA) {
     return k === data.LORE_DEFAULT ? inside : k;
   }
   return "";
+}
+
+// The lore a cast takes its look from: the spell's own; for an Arcane spell, a channelling, or a ritual of "Any Lore" or of several,
+// the caster's (a ritual of "Any Dark Lore" on a caster with none: Dhar)
+export function castLore(value, talents, data = DATA) {
+  const w = words(value);
+  if (w && !/^any\b/.test(w) && !String(value).includes(",")) return value;
+  return arcaneLore(talents, data) || (/\bdark\b/.test(w) ? data.LORE_DEFAULT : "");
 }
 
 // The pieces a spell, a channelling or a prayer plays, from magicFacts (with hidden added, as the canvas has it now, and
@@ -310,18 +318,19 @@ export function planMagic(f, data = DATA) {
   const T = data.TIMING, out = [], targets = (f.targets ?? []).map((_, i) => `target:${i}`);
   const lore = f.kind === "prayer" ? null : loreKey(f.lore, data);
   // a look's pieces (spell-looks.js) as the plan has them; first: when they start; late: all of them this much later; size: the Casting Number's
-  const add = (pieces, { size = 1, first = AFTER, late = 0, round = false, part = {} } = {}) => {
+  // round: an area lies round the caster; self: a spell on oneself, whoever is targeted; as: the part a piece on the caster is
+  const add = (pieces, { size = 1, first = AFTER, late = 0, round = false, self = false, as = "own" } = {}) => {
     for (const x of pieces) {
       const filter = colourOf(x, lore, data.FILTERS);
       const all = { file: x.file, delay: (x.after ?? first) + late, ...(x.ms ? { ms: x.ms, fadeOut: FADE } : {}), ...(x.rate ? { rate: x.rate } : {}), ...(x.below ? { below: true } : {}),
-        ...(filter ? { filter } : {}), ...(x.tint ? { tint: x.tint } : {}), ...(x.fall ? { fall: x.fall } : {}), ...(x.wide ? { wide: true } : {}), ...(x.spin ? { spin: true } : {}) };
+        ...(filter ? { filter } : {}), ...(x.tint ? { tint: x.tint } : {}), ...(x.fall ? { fall: x.fall } : {}), ...(x.wide ? { wide: true } : {}) };
       const scale = Math.round((x.scale ?? 1) * size * 1000) / 1000, on = x.on ?? "target";
-      const mine = () => out.push({ part: part.caster ?? "own", at: "caster", ...all, scale });
-      if (on === "shot") for (const t of targets) out.push({ part: "shot", ...(x.back ? { from: t, to: "caster" } : { from: "caster", to: t }), ...all });
+      const mine = () => out.push({ part: as, at: "caster", ...all, scale });
+      if (on === "shot") for (const t of targets.filter((y) => who(y)?.tokenId !== f.caster.tokenId)) out.push({ part: "shot", ...(x.back ? { from: t, to: "caster" } : { from: "caster", to: t }), ...all });
       else if (on === "area") {
         const mid = round ? ["caster"] : targets.filter(seen);
         if (mid.length) out.push({ part: "area", at: { mid }, ...all, scale: Math.round((x.scale ?? 1) * areaSize(size) * 1000) / 1000 });
-      } else if (on === "caster" || (on === "own" && !targets.length)) mine();
+      } else if (on === "caster" || (on === "own" && (self || !targets.length))) mine();
       else for (const t of targets) out.push({ part: "hit", at: t, ...all, scale });
     }
   };
@@ -330,14 +339,14 @@ export function planMagic(f, data = DATA) {
     const part = l.circle ? "circle" : "cast";
     out.push({ part, file: l.circle ?? l.cast, at: "caster", ...(l.circle || l.below ? { below: true } : {}), ...(l.circle || l.long ? { ms: T.circleMs, fadeOut: T.circleFade } : {}), ...(l.circle ? { rate: T.circleRate } : {}),
       ...(filter ? { filter } : {}), scale: Math.round(data.PIECES[part].scale * look.size * 1000) / 1000 });
-    add(look.pieces, { size: look.size, round: plain(f.spell?.range) === "you" });
+    add(look.pieces, { size: look.size, round: plain(f.spell?.range) === "you", self: onSelf(f.spell) });
   }
   if ((f.kind === "cast" || f.kind === "channel") && f.miscast)
-    for (const part of f.miscast === "minor" ? ["crackle"] : ["crackle", "blast"]) add([MISCASTS[part]], { first: 0, late: f.cast ? T.miscast : 0, part: { caster: part } });
+    for (const part of f.miscast === "minor" ? ["crackle"] : ["crackle", "blast"]) add([MISCASTS[part]], { first: 0, late: f.cast ? T.miscast : 0, as: part });
   if (f.kind === "prayer") {
     const god = GODS[f.god];
-    if (f.prayed && god) { add(god.light, { part: { caster: "light" } }); add(god.hit); }
-    else if (f.prayed) { out.push({ part: "light", file: data.PRAYER.light, at: "caster" }); for (const at of targets) out.push({ part: "hit", file: data.PRAYER.hit, at, delay: AFTER }); }
+    if (f.prayed && god) { add(god.light, { as: "light" }); add(god.hit); }
+    else if (f.prayed) { out.push({ part: "light", file: data.PRAYER.light, at: "caster", ms: T.prayerMs, fadeOut: FADE }); for (const at of targets) out.push({ part: "hit", file: data.PRAYER.hit, at, delay: AFTER }); }
     if (f.wrath) out.push({ part: "wrath", file: data.PRAYER.wrath, at: "caster", ...(f.prayed ? { delay: T.wrath } : {}) });
   }
   return visible(out, seen);
@@ -573,7 +582,7 @@ function magicPlan(f, scene, c) {
   const mine = (f.kind === "cast" && (f.lore === null || !f.spell)) || (f.kind === "prayer" && f.prayer === null) ? c?.actor?.items?.get?.(f.itemId) : null;
   let lore = f.lore;
   if (f.kind === "cast" && lore === null) lore = String(mine?.system?.lore?.value ?? "");   // no spell data on the card
-  if (f.kind !== "prayer" && !lore) lore = arcaneLore(talents);   // an Arcane spell, or a channelling: the caster's lore
+  if (f.kind !== "prayer") lore = castLore(lore, talents);
   const now = { ...f, lore, spell: f.kind === "cast" ? f.spell ?? spellFacts(mine) : null,
     god: f.kind === "prayer" ? godOf(f.prayer ?? mine?.system?.god?.value, talents) : null,
     caster: { tokenId: c ? c.id : null, hidden: !!c?.hidden }, targets: targets.map(({ t, d }) => ({ tokenId: d ? t.tokenId : null, hidden: !!d?.hidden })) };

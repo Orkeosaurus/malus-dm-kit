@@ -27,15 +27,16 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fxcut-"));
 // ---------- how close, how long ----------
 // The film is wide, so every effect fits; the cut moves in to where its kind of effect plays: [times closer, middle across, middle down].
 const VIEW = { "How a blow lands": [1.7, 0.49, 0.55], Weapons: [1.7, 0.49, 0.55], "Teeth and claws": [1.7, 0.53, 0.55], "Shots and throws": [1.5, 0.52, 0.48],
-  Magic: [1.7, 0.46, 0.545], Prayer: [1.7, 0.46, 0.545], "On a token": [1.6, 0.5, 0.55], "The DM's own": [2, 0.5, 0.54] };
+  "On a token": [1.6, 0.5, 0.55], "The DM's own": [2, 0.5, 0.54] };
+const MAGIC = [1.7, 0.46, 0.545];   // every lore's part, the prayers and the miscasts (a shot with a look)
 const VIEW_OF = { ablaze: [2.4, 0.5, 0.55], "named-lightning-bolt": [1.5, 0.52, 0.55] };
 // Gone in under about half a second: these play once as in the game, then once more at half speed, and the caption says so.
-const TWICE = new Set(["named-sparks", "named-flash", "named-blood", "named-lightning", "spell-petty", "wrath"]);
+const TWICE = new Set(["named-sparks", "named-flash", "named-blood", "named-lightning", "wrath"]);
 // These two begin while the long one before them is still fading off the map (ms into the clip): they start once it has gone.
 const START_AT = { "named-smoke": 700, "named-explosion": 300 };
 // The screen shake moves the player's window, not the map's picture, so the film can't hold it (measured: not one pixel). The cut
 // adds it with the game's own numbers (SHAKE in effects-data.js), from the moment the piece beside it in the shot's plan showed.
-const plans = new Map(shots(E, D, L).map((s) => [s.id, s.plan]));
+const game = shots(E, D, L), plans = new Map(game.map((s) => [s.id, s.plan])), looks = new Set(game.filter((s) => s.look).map((s) => s.id));
 function shakeOf(s, a) {
   const plan = plans.get(s.id) ?? [], k = plan.findIndex((p) => p.part === "shake");
   if (k < 0) return null;
@@ -78,7 +79,7 @@ for (const s of list) {
   const png = await caption(s.line.toLowerCase() === s.title.toLowerCase() ? "" : s.line, s.id);
   // from a little before the first animation shows to a little after the last has gone
   const first = Math.min(...s.made.map((m) => m.at), s.played + 1000), a = (START_AT[s.id] ?? Math.max(0, first - 350)) / 1000, b = Math.min(s.length, s.over + 250) / 1000;
-  const [zoom, x, y] = VIEW_OF[s.id] ?? VIEW[s.section] ?? [1, 0.5, 0.5], name = `${String(s.n).padStart(3, "0")}-b-${s.id}`;
+  const [zoom, x, y] = VIEW_OF[s.id] ?? VIEW[s.section] ?? (looks.has(s.id) ? MAGIC : [1, 0.5, 0.5]), name = `${String(s.n).padStart(3, "0")}-b-${s.id}`;
   const shake = shakeOf(s, a), jolt = (seed) => (shake ? `+if(between(t,${shake.from.toFixed(3)},${(shake.from + shake.duration / 1000).toFixed(3)}),${(shake.strength / zoom).toFixed(2)}*sin(n*${seed})*(1-(t-${shake.from.toFixed(3)})/${shake.duration / 1000}),0)` : "");
   const near = `crop=iw/${zoom}:ih/${zoom}:'iw*${(x - 0.5 / zoom).toFixed(4)}${jolt(127.1)}':'ih*${(y - 0.5 / zoom).toFixed(4)}${jolt(311.7)}'`;
   const job = { name, clip: s.from, a, secs: Math.max(1.4, s.timedOut ? Math.min(LONG, b - a) : b - a), png, part: s.section, near, fade: s.timedOut };
