@@ -3,6 +3,15 @@
 Thread "Make a video trailer of the project", 2026-12-27. Dustin: "generate a video trailer of the project so far and
 ask me questions". This replaces the trailer plan he dropped on 2026-11-23.
 
+## Where it ended (2026-12-30)
+
+**Finished at cut 2a.** Dustin, 12-30 2:41 AM ET: "i did i like it", "you can end that thread". The trailer is
+`malus-trailer-cut2a.mp4` in the project's shared files (`/mnt/project-files/trailer/`): the picture below, cut to the
+song (decision 14). The narrator's voice (decision 4) and the real footage (decision 5) were never made; he ended the
+build before its PC step, so nothing is owed. The filming tools named under "How it is made"
+(`dm-kit/build-test/trailer/`, `tools/test/trailer-record.test.mjs`) are only on branch `claude/project-thread-fzvyur`:
+green in the cloud, never run on the PC, not on `main`. A new cut starts from his word, this brief and that branch.
+
 ## The goal
 
 One video of 60 to 75 seconds that shows Sable and Riki what the game is: an AI Dungeon Master that runs real WFRP by
