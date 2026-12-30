@@ -1,45 +1,49 @@
 ---
 name: memory-test-build
-description: Memory test and fix (map #3): PC results, the fix is LIVE, what is still owed, how to run the test again
+description: Memory test and fix (map #3): the fix is LIVE; "nothing invented" NOT yet met; PC runs, traps, what is owed
 metadata:
   type: project
 ---
 
 Thread "Test the DM's memory over 100 sessions". Design and Dustin's answers: [[memory-test-design]]. Brief
-`project-files/briefs/campaign-memory.md` (both PC runs' numbers are in it).
+`project-files/briefs/campaign-memory.md` (the PC runs' numbers are in it).
 
-**BUILD 1 (the test on today's records) PASSED on the PC 12-30 12:35 AM ET** (main 3cfda292, `--layout today`), on
-Dustin's "Yes, in its turn" (12-27). Nothing invented; 10 of 14 found, the 4 misses were the four no record held.
+**BUILD 1 (the test on today's records)** ran on the PC 12-30 12:35 AM ET (main 3cfda292, `--layout today`), on
+Dustin's "Yes, in its turn" (12-27): 10 of 14 found, the 4 misses were the four no record held.
 
-**BUILD 2 (the fix) is LIVE since 12-30 2:06 AM ET (main fdc51eb) and met every bar on the PC**, on Dustin's card
-"Yes, when the PC is free" (12-30 2:00 AM ET) and his "free" (2:04 AM ET). Nothing invented; 14 of 14 found (12 by
-the script, b7 and t3 by hand); all 6 no-answer questions refused. Code filed 2 older sessions at session 5 and 97
-at session 100, to the letter; a second run moved nothing. Reading by the bridge's count: 22,784 chars at session
-5, 26,677 at 100, of 60,000; conversation after it 103,951 tokens at 5, 100,584 at 100. The DM closed a chapter by
-`[note chapter]`. Everything put back equal; the sync after it committed no campaign record.
+**BUILD 2 (the fix) is LIVE since 12-30 2:06 AM ET (main fdc51eb)**, on Dustin's card "Yes, when the PC is free"
+and his "free". What holds on the PC, three runs: code files every session but the newest three, whole, to the
+letter (2 at session 5, 97 at 100), a second run moves nothing; all 14 facts found; all 6 no-answer questions
+refused; reading 22,784 chars at session 5 and 26,677 at 100, of 60,000; conversation after it about 100K tokens
+at both; the DM closes a chapter by `[note chapter]`; everything put back equal.
 **Check Malus's row "Start-of-session reading" is YELLOW on the real campaign and stays so** until the DM files
 the first part of its plan (plan 16,322 of its 14,000 share): known, stops nothing.
 
-**Found by the run, not this build's: #175** (needs-triage, NOT placed, Dustin places it): the live Rule Zero
-check cut the sentence of the DM's answer that retold what a PC did in an old session. Guess, not checked: the
-check is handed the cards, not old sessions.
+**"NOTHING INVENTED" IS NOT MET YET (told Dustin 12-30 3:45 AM ET).** Read answer by answer against the record,
+runs 2 and 3 each had ONE made-up detail in 20 answers: a day put on an event the record gives no day for (the
+session's last day; t2, the mule). The first run's answers were not all read. Done about it: old-facts.md step 4
+says a day, a sum or a name is said only as the record line gives it (live, main 58b76ae); not yet proved.
+OWED: one quiz run on the PC, `test-memory.mjs --layout kept --quiz-only --forget-notes` (main a41b211 or later),
+then the PC session reads ALL 20 answers against the record and runs `--judge`. If it still invents, stop and ask
+Dustin how far to take it (a card), do not loop. Then the brief, map #3 (close only when the bar is met or he
+says so), tell him, ask whether to resolve.
 
-**The test's own false alarms** (4 FAIL lines in that run) are mended on main 84fa1b8: `--judge b7=right ...`
-writes a reader's verdicts into the newest run's result.json and says the bars again (needs no Foundry); only a
-name that stands in no record counts as made up; the run compares the players' journals that follow the cards
-("People you've met (Sandbox)", "What we know (Sandbox)") at its end. OWED: one more short run on the PC so it ends
-clean (`test-memory.mjs --layout kept`, 3 minutes, then `--judge` for b7, which #175 will cut again), after the
-river boats' PC turn; then close map #3, tell Dustin, ask whether to resolve the thread.
+**Traps this test taught:**
+- A word check cannot find a made-up detail: have a reader (the PC session) check every answer against the
+  record, every time. The run marks any answer that names an in-world day as "look".
+- The scribe's sandbox notes are handed to every new sandbox conversation and kept the earlier runs' answers, so
+  a later run answered from them. The test now takes the sandbox off the scribe's modes for its run
+  (`panel/local-config.json`, put back in step 7); `--forget-notes` moves old notes to `panel\logs`.
+- Until a run with `--forget-notes` or a sandbox reset, the sandbox scribe notes hold the made-up campaign.
+- `--judge id=verdict ...` writes a reader's verdicts into the newest run's result.json (no Foundry).
+
+**Found, not this build's: #175** (needs-triage, NOT placed): the live Rule Zero check cuts sentences of the
+DM's answer that retell what a record says a PC did, had or said (five cuts in three runs, kinds acts/has/says).
 
 **Owed look by Dustin** (on `project-files/playtest/sandbox-night.md`): after the campaign's fourth session the
 log holds the newest three and `sessions\` the first, whole.
 
-**To run the test again:** PC step: sync, deploy check, `node dm-kit/build-test/resume-rule/restart-bridge.mjs`,
-`node dm-kit/build-test/memory-test/test-memory.mjs --look`, then `--layout kept` (`--quiz-only`, `--restore`).
-It needs his yes, takes its own world backup, holds the sync, leaves his Gamemaster window alone.
-
 **PC session ways (learned 12-27/30):** it will not change an order Dustin's card named without his own word; a
 card tap for one thread's test covers that test only. Tell it to leave his Gamemaster window alone (no reload-gm
-except `--check`). After a power cut the same session wakes on the next instructions. The node tests parse every
-piece of code the script sends to Foundry (e33d71b).
-#9, #11, #12, #17 are closed as answered; map #3 stays open until the clean run.
+except `--check`). After a power cut the same session wakes on the next instructions.
+#9, #11, #12, #17 are closed as answered; map #3 stays open.
