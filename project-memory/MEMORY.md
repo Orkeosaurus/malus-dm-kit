@@ -36,7 +36,7 @@
 - PRACTICE FIGHT NIGHT: played 12-29; a SECOND night (misfires, scatter, Blasts, two weapons, Surprise) has his yes 12-30, cloud-ready on branch claude/project-thread-ktqwva, last in the PC line (practice-fight-night-build.md). Slips #169-#173: LIVE, PASSED 12-30; why the Foundry link dropped (fight-slips-build.md).
 - CAMPAIGN REHEARSAL: all its fixes #139-#143, #145-#147 LIVE, PASSED, closed 12-30 (campaign-rehearsal-build.md).
 - MEMORY FIX (map #3): LIVE and DONE 12-30 (his card "Done, keep #177 for later"; map closed): old sessions filed by code, same size at session 100; 1 to 3 small slips in 20 old-fact answers stay as #177, not placed; Check Malus's reading row stays yellow; #175 not placed (memory-test-build.md). ENCUMBRANCE NaN: fixed, LIVE 12-30 (encumbrance-nan-fix.md).
-- BUG HUNT 12-28 (cloud, last two weeks' code): fixes wait on branch claude/project-thread-23att7, NOT on main, each needs a PC test (his go is in 12-30, at the END of the line); issues #150-#152, #161-#163; what was checked clean (bug-hunt-dec28.md).
+- BUG HUNT 1 (fight and vehicle code): fixes #150-#152, #161-#163 LIVE, PASSED 12-30, closed; a PC test must not find new chat cards by time alone; #193 filed, not placed (bug-hunt-dec28.md).
 - BUG HUNT 2 (bridge and records code): fixes #164-#167 LIVE 12-30, PC step run; the checks that failed are not in the fixes, filed #192 (scene reminder missed its prompt; not placed) (bug-hunt-bridge-records.md).
 - RULES AUDIT 12-28 (cloud, code vs his books): eight slips filed #153-#160, needs-triage, nothing fixed, not placed; what matched and what could not be checked (rules-audit.md).
 - OPEN, cloud: airship journeys #148, two builds at the END after the airship deck plan (airship-journeys-design.md).

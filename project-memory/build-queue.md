@@ -26,7 +26,7 @@ plays a game on the PC; it resumes only on his word.
 (Line 8, the packed bags, PASSED and left the PC 12-30 8:04 AM ET; it told the Areas B1 thread the PC is free.)
 9. Small fixes, branch y6b8rt: `cmsg_01KARzM13gEMfH6PzGapfBBV2nchKcFGb69U8PwxieMJRQ` ([[small-fixes-outage-build]])
 10. Bridge and records bug fixes, branch 4udw59: `cmsg_01KARzM13gEMfH6PzGapfBBVEevLsNgwTQjHeSPM6xwjNi` ([[bug-hunt-bridge-records]])
-11. Fight and vehicle bug fixes, branch 23att7: `cmsg_01KARzM13gEMfH6PzGapfBBVEvBbVdHhrtHu7QLAsYMgXa` ([[bug-hunt-dec28]])
+(Line 11, the fight and vehicle bug fixes #150-#152, #161-#163, PASSED and left the PC 12-30 9:25 AM ET; it told the Areas B1 thread the PC is free. All six are on main: a branch that touches gate.py, do_lines.py, awards.py, vehicle-own.js, tests.js, tests-engine.js, panel.js or ship-engine.js meets them there.)
 12. Rules audit slips #153 to #159, branch cfm96h: `cmsg_01KARzM13gEMfH6PzGapfBBVBq7Hq3xzLGqQSSPyT4nBeM` ([[rules-slips-build]])
 13. Second practice night (misfires, scatter, Blasts, two weapons, Surprise): `cmsg_01KARzM13gEMfH6PzGapfBBVTjYiE123Cx5cP5fumztykY`; HIS YES IS IN (card 12-30 2:00 AM ET, don't re-ask), about an hour, his Gamemaster window in ([[practice-fight-night-build]])
 14. Background sounds B1 with the WFRP4e Sounds pack's install, branch vz6yuz, CLOUD-DONE 12-30: `cmsg_01KARzM13gEMfH6PzGapfBBVDB1Yov7cBgdDfX9pade6KC`; on his yes (asked 12-30), about 40 minutes, silent, one prompt for the download ([[background-sounds-build]]).

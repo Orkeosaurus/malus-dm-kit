@@ -75,3 +75,5 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 - B1 journeys by air: PASSED 12-30 4:50 AM ET (ca0c4f4 to 2b29e4a, test fixes 521cee8, b3003c9; his "go code issued"; [[airship-journeys-build]]).
 
 **Practice fight night's slips #169 to #173 (12-30 "swarm it", his "go"):** PASSED 12-30 about 8 AM ET (19f4c69, #170 mended in c50c503; the link drops' cause found, one MCP setting 30 to 45; [[fight-slips-build]]).
+
+**Bug hunt 1, fight and vehicle code (12-28 "Do cloud work"; his "recc" 12-30 to the PC test):** fixes #150 to #152, #161 to #163 PASSED 12-30 9:25 AM ET (7a7d228 to efb2e69, test fix 039936a); closed; #193 filed on the way ([[bug-hunt-dec28]]).
