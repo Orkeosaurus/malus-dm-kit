@@ -1,16 +1,17 @@
 # Brief: background sounds (nature and weather beds, sounds of a fight, sounds at a spot on the map)
 
-Status: **DRAFT, not READY.** Round 1 (eight questions, each with a recommended answer) was put to Dustin on 2026-12-27,
-about 10:05 PM ET. He has answered one: on question 3, at 11:20 PM ET, "Get the whfrp sounds anyway". The other seven are
-open. Everything else under "Decisions" is the RECOMMENDED answer, written down so the brief can be finished fast; none
-of it is his decision until his answer is noted beside it. Do not build from this draft.
-His card, 2026-12-28, 12:51 AM ET: "Our code plays the pack's sounds". The pack's Tools module stays out. Do not re-ask.
-The PC has no power until about 2026-12-30 (`project-memory/pc-unclean-restarts.md`): nothing here reaches the PC before then.
-Spec issue: none yet (filed when the brief is READY).
+Status: **READY.** Dustin has answered all eight round 1 questions (asked 2026-12-27, about 10:05 PM ET, each with a
+recommended answer). Question 3, 2026-12-27, 11:20 PM ET: "Get the whfrp sounds anyway". His card, 2026-12-28, 12:51 AM
+ET: "Our code plays the pack's sounds". Questions 1, 2 and 4 to 8, 2026-12-30, 2:01 AM ET, in the project chat: "recc",
+to the coordinator's list of the seven in short form (its wording is quoted under each decision where it is shorter
+than the question he was first asked). Every answer under "Decisions" is his decision: do not re-ask.
+Spec issue: #174.
 Asked for by Dustin, 2026-12-27, 9:53 PM ET, in the project chat: "lets add background sounds", "like nature, sounds of
 battle, etc", "i mean to the game itself".
 Thread: "Add background sounds to the game" (design, Fable 5.2 at high effort).
-Builds: three, each a cloud thread and then its PC step (workflow rules 1, 5, 8 and 9). Place in the queue: not asked yet.
+Builds: three, each coded in the cloud on its own branch and then its PC step (workflow rules 1, 5, 8 and 9).
+Place in the queue: each build's PC test goes at the end of the line (the coordinator's placing, 2026-12-30, on his
+"swarm it"; he can move it). Build 1 is coded in this thread on `claude/project-thread-vz6yuz`.
 
 ## Goal
 
@@ -65,37 +66,40 @@ Generic: any map, any campaign, no campaign names.
   - It adds a scene-controls tab for every player (roll statistics, macros), a Defensive status, a hint in the roll
     dialog and a flag on every test message.
 
-## Decisions (RECOMMENDED; his answer goes beside each)
+## Decisions (all his; do not re-ask)
 
 1. **Three builds, in this order.** Build 1: nature and weather beds from real sound files with no music in them, and
-   door sounds. Build 2: sounds of a fight. Build 3: sounds at a spot on the map. *(his answer: )*
+   door sounds. Build 2: sounds of a fight. Build 3: sounds at a spot on the map. *(his answer: "recc", 12-30)*
 2. **Sounds of battle.** Every blow gets a sound with the effect it already shows: a swing, steel on steel on a parry,
    the thud of a hit, a bowstring, a gunshot, a spell, a prayer, a miscast. This replaces his 11-23 "no sounds" answer.
-   The din of a wider battle plays only when the DM says one rages around the party. *(his answer: )*
+   The din of a wider battle plays only when the DM says one rages around the party. *(his answer: "recc", 12-30)*
 3. **Where the sounds come from.** Foundry's own first: its built-in door sounds for doors. **The "WFRP4e - Sounds"
    pack for blows, spells and prayers: HIS DECISION** (2026-12-27, 11:20 PM ET: "Get the whfrp sounds anyway", after
    being told it needs a second module, is verified on Foundry 13 only and is built for another WFRP4e than his 10.1.2).
    Do not re-ask. Public-domain (CC0) files for nature, weather, travel and anything the pack lacks. Nothing paid,
    nothing from YouTube, nothing generated. PSFX, recommended before his answer, is not needed now and is left out.
-   *(his answer on the rest: )*
+   *(the rest stands with his "Get the whfrp sounds anyway": he took the pack and changed nothing else)*
    - **Who plays the pack's files: HIS DECISION** (card, 2026-12-28, 12:51 AM ET: "Our code plays the pack's sounds";
      the other option was both modules on for a sandbox trial). Our own code plays them (Build 2 below). The pack's
      module is never switched on and "WFRP4e - Tools" is not installed.
 4. **The game picks.** From the kind of place, indoors or out, the hour, the weather, a lit fire, a cart on the road, a
-   boat, the sea, an airship. The DM only overrides, with a line, and never announces it. *(his answer: )*
+   boat, the sea, an airship. The DM only overrides, with a line, and never announces it. *(his answer: "recc",
+   12-30, to "the game picks by place, indoors or out, hour, weather, fire, cart or boat, and the DM only overrides")*
 5. **A sound a player could take for a clue plays only when the DM puts it in the story.** By itself the game plays only
    harmless things (birds, gusts, a creaking beam, a log popping). A howl, a scream, a far horn, a tolling bell, the din
-   of a battle: the DM's call, every time. Code never invents a clue. *(his answer: )*
+   of a battle: the DM's call, every time. Code never invents a clue. *(his answer: "recc", 12-30)*
 6. **The YouTube scene tracks.** Where there is a bed (forest, road, river, rain, snow, cave, camp, swamp), it replaces
    the YouTube track, and music comes from the score. YouTube stays for places whose sound is people: tavern, market
    street, village, docks, temple, city at night. This changes part of his 2026-11-17 answer (table extras Q7: "a
-   scene's YouTube soundscape replaces the built-in ambience there"). *(his answer: )*
+   scene's YouTube soundscape replaces the built-in ambience there"). *(his answer: "recc", 12-30, to "where a
+   real-sound bed exists (forest, road, river, rain, snow, cave, camp), it replaces the YouTube track. Taverns, markets,
+   temples and cities keep YouTube"; village and docks keep YouTube too, as first asked on 12-27)*
 7. **Spot sounds.** On maps the Scene Maker makes: a campfire, hearth, forge or river sounds from where it stands,
    louder as a token nears it, muffled through walls (Foundry's own AmbientSound). Pre-made maps get them later. Travel
-   and town maps get none. *(his answer: )*
+   and town maps get none. *(his answer: "recc", 12-30)*
 8. **Loudness.** Everything sits under the narrator and the music. Beds use Foundry's Environment slider, so each
    player sets their own level. Blow sounds get a switch for each player beside the effects switches, on by default.
-   *(his answer: )*
+   *(his answer: "recc", 12-30)*
 
 Settled already by his standing rules, not asked:
 
@@ -105,7 +109,7 @@ Settled already by his standing rules, not asked:
 - Audio never goes into the repo. A module is confirmed for Foundry 14 and WFRP4e before it is installed.
 - Never announce a sound change (DM guide, "Ambient sound").
 
-Still to ask (round 2, with his round 1 answers): where the three builds go in the build queue. Recommended: at the end.
+Nothing is open. The place in the queue is the coordinator's (see the top); ask him only if two builds want the PC at once.
 
 ## Design (mine; the builds may change how, not what)
 
