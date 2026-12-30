@@ -596,7 +596,7 @@ async function applyCast(msg, test, p, targets, scene, tok, area = null) {
   if (u?.error) f.notes.push(`(The system's magic card was not made: ${u.error}.)`);
   f.scripted = !!api.scripted?.(item); f.damaging = !!api.damaging?.(item);
   if (area) {
-    const { leap = null } = await api.areas.land({ mode: p.mode, scene, ct: tok, actor: test.actor, item, test, f, boon: p.boon, msg: u?.msg, area });
+    const { leap = null } = await api.areas.land({ mode: p.mode, scene, ct: tok, actor: test.actor, item, test, f, boon: p.boon, msg: u?.msg, area, cardId: msg.id });
     await setState(msg, { ...p, state: leap ? "leap" : "applied", waits: [], leap, cardId: u?.msg?.id ?? null });
     return { applied: true, said: await say(p.mode, E.answerLine(f)) };
   }

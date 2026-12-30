@@ -283,10 +283,13 @@ export async function line(text, mode = "campaign") {
   const item = items.find((i) => i.name === head.name);
   const plan = A.planOf({ item, ct, scene });   // an area (area.js, #178): somebody named or a place says where it goes
   // the targets: the head's, then the parts after it that name a token (the rest are notes)
-  const names = [...head.targets], notes = [...p.notes], places = [...head.places], aimed = !!plan && !["none", "target"].includes(plan.need);
+  const names = [...head.targets], notes = [...p.notes], places = [], aimed = !!plan && !["none", "target"].includes(plan.need);
+  // "towards Otto" names Otto, "at the well" the well
+  const where = (x) => (tokenNamed(toks, A.bare(x)) ? names.push(A.bare(x)) : places.push(x));
+  head.places.forEach(where);
   for (const x of p.more) {   // "Gundrik and Otto": each name a token, or the part is a note
     const parts = E.targetsIn(x), hits = parts.filter((n) => tokenNamed(toks, n));
-    if (!hits.length) { (aimed && !places.length && E.saysWhere(x) ? places : notes).push(x); continue; }
+    if (!hits.length) { if (aimed && !places.length && E.saysWhere(x)) where(x); else notes.push(x); continue; }
     if (hits.length < parts.length) return refuse(mode, what, `no single token "${parts.find((n) => !tokenNamed(toks, n))}" on ${scene.name}.`);
     names.push(...parts);
   }

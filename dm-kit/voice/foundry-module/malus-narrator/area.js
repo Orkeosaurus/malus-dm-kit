@@ -74,8 +74,8 @@ export function caughtIn(plan, shape, { ct, scene, choice = null }) {
   const rule = { who: choice?.who ?? plan.row.who ?? null, species: plan.row.species ?? null };
   for (const h of got.hit) {
     const t = byId(scene, h.id);
-    if (!t?.actor) continue;
-    if (!O.takesIn(t, from, rule)) { if (!t.hidden) out.spared.push(t.name); continue; }
+    if (!t?.actor || (plan.shape === "line" && t.id === ct.id)) continue;   // a line starts at its caster
+    if (!O.takesIn(t, from, rule)) { if (!t.hidden && t.id !== ct.id) out.spared.push(t.name); continue; }
     if (t.hidden && t.id !== ct.id) out.hidden.push(t.name); else out.tokens.push(t);
   }
   for (const h of got.sheltered) (h.hidden ? out.hidden : out.sheltered).push(h.name);
@@ -94,7 +94,7 @@ export async function placeAt(scene, words) {
     return Number.isFinite(num(r.x, NaN)) && Number.isFinite(num(r.y, NaN)) ? { x: r.x, y: r.y, name: r.name ?? words } : { error: r.error ?? `no place "${words}" on this map` };
   } catch (e) { return { error: `no place "${words}" on this map (${String(e?.message ?? e).slice(0, 80)})` }; }
 }
-const bare = (s) => String(s ?? "").trim().replace(/^(?:at|on|to|towards?|by|over)\s+/i, "").trim();
+export const bare = (s) => String(s ?? "").trim().replace(/^(?:at|on|to|towards?|by|over)\s+/i, "").trim();
 // targets: the tokens the line named; places: its words that name none; said: its other notes; far: it buys more range
 // -> {error} (what to write) | {area: plain data for land(), tokens: who is in it now, notes}
 export async function aim(plan, { ct, scene, item, targets = [], places = [], said = [], far = false }) {
@@ -247,9 +247,9 @@ export async function arcsFrom({ scene, ct, item, test, harmed, f }) {
   f.targets.push(...a.targets);
   if (a.hidden.length) f.notes.push(`(Hidden within its arc, no player was told, left to you: ${E.listNames(a.hidden)}.)`);
 }
-function contextOf({ plan, ct, item, test, mode, boon = null, msg = null }) {
+function contextOf({ plan, ct, item, test, mode, boon = null, msg = null, cardId = null }) {
   return { row: plan.row ?? {}, key: plan.key, c: { ...plan.c, caster: ct?.name ?? plan.c.caster }, from: { id: ct?.id, side: sideOf(ct) }, at: null, caster: ct?.name ?? "", actorId: ct?.actor?.id ?? null, test, item,
-    loc: test?.result?.hitloc?.result ?? "body", effects: [], cardId: test?.message?.id ?? test?.context?.messageId ?? null, msgId: msg?.id ?? null, itemUuid: item?.uuid ?? null, mode, boon, msg, harmed: new Set() };
+    loc: test?.result?.hitloc?.result ?? "body", effects: [], cardId: cardId ?? test?.message?.id ?? test?.context?.messageId ?? null, msgId: msg?.id ?? null, itemUuid: item?.uuid ?? null, mode, boon, msg, harmed: new Set() };
 }
 const say = (f, got, { where, ct, shape, scene, unscripted }) => {
   const names = got.tokens.map((t) => t.name), friends = got.tokens.filter((t) => t.id !== ct.id && sideOf(t) === sideOf(ct)).map((t) => t.name);
@@ -257,12 +257,12 @@ const say = (f, got, { where, ct, shape, scene, unscripted }) => {
   f.area = [E.foundText({ where: `${size}${where ? `, ${where}` : ""}`, names, friends: f.kindly ? [] : friends, friendWord: f.pc ? "Their own side" : "The caster's own side", spared: got.spared, sheltered: got.sheltered, hidden: got.hidden }),
     unscripted && names.length ? `In it: ${E.listNames(names)}.` : ""].filter(Boolean).join(" ");
 };
-// f: the DM's answer as magic-engine.js answerLine takes it: filled with who it caught and what came of it.
+// cardId: the roll's own card. f: the DM's answer as magic-engine.js answerLine takes it: filled with who it caught and what came of it.
 // -> {leap} when a player's Chain Attack has somewhere to go next, else {}
-export async function land({ mode, scene, ct, actor, item, test, f, boon = null, msg = null, area }) {
+export async function land({ mode, scene, ct, actor, item, test, f, boon = null, msg = null, area, cardId = null }) {
   const plan = planOf({ item, test, ct, scene });
   if (!plan || !area) { f.notes.push("(Its area could not be measured any more: apply it by the spell's text.)"); return {}; }
-  const x = contextOf({ plan, ct, item, test, mode, boon, msg }), { row } = plan, choice = choiceOf(plan, area.choice);
+  const x = contextOf({ plan, ct, item, test, mode, boon, msg, cardId }), { row } = plan, choice = choiceOf(plan, area.choice);
   if (row.note) { const n = row.note(plan.c); if (n) f.notes.push(n); }
   if (plan.shape === "chain") return chain({ plan, x, scene, ct, f, at: byId(scene, area.tokenId), leaps: area.leaps ?? [], left: plan.c.other || plan.c.wpb, done: [] });
   if (plan.shape === "self") {

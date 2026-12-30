@@ -69,6 +69,7 @@ export async function make(scene, shape, x, { colour, time = null, who = null, s
   const [region] = await scene.createEmbeddedDocuments("Region", [data]);
   if (!region) return null;
   L.live.set(region.id, rec);
+  for (const t of scene.tokens ?? []) whereWas(t);                    // from here on a move is a walk from where they stand now
   return { region, rec };
 }
 async function redraw(region, rec, shape) { rec.shape = shape; await save(region, rec, { shapes: shapesOf(region.parent, shape) }); }
