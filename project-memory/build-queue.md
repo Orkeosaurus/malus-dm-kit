@@ -20,8 +20,7 @@ Keep this file to OPEN items. When a build passes, move its line to [[build-queu
 **THE PC LINE (coordinator's order, 12-30 2:02 AM ET; it replaces "at the END" and any other place named further down).** One at a time;
 each test on his card or his yes; whoever is off the PC messages the NEXT thread here and takes its own line out. Paused while Dustin
 plays a game on the PC; it resumes only on his word.
-3. Airship journeys B1, branch 0fi58j: `cmsg_01KARzM13gEMfH6PzGapfBBVVjCBpmKxAPiJNZdouxEfRR` ([[airship-journeys-build]])
-4. Airship fights B2, branch 6gauve: `cmsg_01KARzM13gEMfH6PzGapfBBV44CFqAw9ZpnAcsJYFkA3ZH` ([[airship-journeys-build]])
+4. Airship fights B2, branch 6gauve: `cmsg_01KARzM13gEMfH6PzGapfBBV44CFqAw9ZpnAcsJYFkA3ZH` ([[airship-journeys-build]]); told the PC is free 12-30 4:50 AM ET, when B1 passed
 5. One window as a player #168, branch rsefyx: `cmsg_01KARzM13gEMfH6PzGapfBBVBNwAP2Xdy8jekSD3C1jCVu` ([[one-window-player-build]])
 7. Practice night's fight slips #169 to #173, branch tvjfct: `cmsg_01KARzM13gEMfH6PzGapfBBVPTdDfpaQpbh1HTkR3Tr234` ([[fight-slips-build]])
 8. Packed bags (Book of Grudges thread), branch 5sbgjq: `cmsg_01KARzM13gEMfH6PzGapfBBVR2UCroQRXNtMaQqbRT3Kn9`; HIS YES IS IN ("yes", 12-30 2:03 AM ET, don't re-ask), about 5 minutes, no tutorial running ([[encumbrance-nan-fix]])
@@ -47,10 +46,10 @@ plays a game on the PC; it resumes only on his word.
 - #84 a walk-in still playing in the Gamemaster window (needs-triage; `tokenMid` is on the outage list's item 4).
 - #169 to #173, the practice fight night's faults of 12-29 (a late Fortune reroll, a sheet attack at no target, an undone wound's infection test, the DM's notes told to the table, five small ones; [[practice-fight-night-build]]).
 - #175 the live Rule Zero check cuts the DM's answer when it retells what a PC did in an old session (needs-triage; found by the memory test 12-30, [[memory-test-build]]).
-- #177 old facts: 1 to 3 small details the record does not carry still slip into 20 of the DM's answers (needs-triage; the memory fix is LIVE, its "nothing invented" bar is not met; a card is with Dustin 12-30; [[memory-test-build]]).
+- #177 old facts: 1 to 3 small details the record does not carry still slip into 20 of the DM's answers (needs-triage; the memory fix is LIVE and DONE, his card 12-30 "Done, keep #177 for later"; ways on are in the issue; [[memory-test-build]]).
 - #138: the night of 12-29 showed the stand-ins' hands working; Die Another Day itself did not come up. Its own thread closes it or not.
 - His own looks: #40 three things at the next sandbox night; #43 the 25 "not sure" music tracks; #59 the fight effects; a real fight for the fight desk #33 and the hidden-window fix #52; a look at a sandbox night for most builds since 12-04 (each build file says what).
 - The DM's "do you aim scenes?" wording slip: kept, NOT queued, NOT filed.
-- Ideas and maps: maps #3 and #60 with tickets #10, #14, #15, #16, #18 (the four memory tickets set aside 12-26).
+- Ideas and maps: map #60; tickets #10, #14, #15, #16, #18 (the four memory tickets set aside 12-26; their map #3 closed 12-30).
 
 Related: [[sandbox-design]], [[pc-step]], [[build-queue-history]]

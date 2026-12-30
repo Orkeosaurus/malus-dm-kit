@@ -7,7 +7,7 @@ metadata:
 
 Dustin, 12-30 3:14 AM ET: "create a video showing all of the effects". Made the same night:
 `/mnt/project-files/effects-video/every-effect.mp4` (4:34, 1080p, silent: the effects have no sound), 72 captioned shots
-in eight parts (chapters in the file). Attached in thread `cmsg_01KARzM13gEMfH6PzGapfBBVEETkM2rwjwqSppkhmLTyXg`; his word on it is owed.
+in eight parts (chapters in the file). Attached in thread `cmsg_01KARzM13gEMfH6PzGapfBBVEETkM2rwjwqSppkhmLTyXg`; closed on his "ok" (12-30 4:05 AM ET), nothing owed.
 
 **Refilm (PC, about 10 minutes, needs a turn in the PC line):** `node dm-kit/build-test/effects-video/film.mjs` (`--look` stills first,
 `--only id,id`). The shot list `shots.mjs` is planned by the game's own code from its own table, so a new effect joins by itself;

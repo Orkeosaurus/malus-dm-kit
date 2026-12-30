@@ -14,6 +14,7 @@
 import { first, overlap } from "./aboard-engine.js";
 import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
 import * as Boats from "./boat-engine.js";
+import { workOn as airWork } from "./air-fight-engine.js";   // aboard a burning airship: the canister, the cloth, the rigging, evasive (#148 Build 2)
 
 export const BUILD = "vehicles #131 B3 2026-12-30 n";
 export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, and in a fight loose, walks, rammed, tried: vehicle-wreck.js}; an owned one's ACTOR: stateOf() below
@@ -381,7 +382,7 @@ export function mendingWhat(why) {
   return m ? m[1].replace(/[.,;]+$/, "").trim() : null;
 }
 // the same, and what else a test may do to a river boat -> {op: "mend" | "patch" | "pull", what} | null
-export const workOn = (why) => { const what = mendingWhat(why); return what === null ? Boats.workOn(why) : { op: "mend", what }; };
+export const workOn = (why) => { const what = mendingWhat(why); return what === null ? Boats.workOn(why) ?? airWork(why) : { op: "mend", what }; };
 
 // ---------------------------------------------------------------- a cast's team in words
 // "4 Draught Horse", "2 Ponies, 1 Mule", ["2 Mules", "Pony"] -> [{name, n}]

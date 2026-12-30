@@ -16,7 +16,7 @@ import { strengthAt, directionAt, windAt, windShift, windWords, STRENGTHS } from
 import { journeyOf, SAIL, first } from "./sky-engine.js";
 export { strengthAt, directionAt, windAt, windShift, windWords, journeyOf, SAIL };
 
-export const BUILD = "air journeys #148 B1 2026-12-28 b";
+export const BUILD = "air journeys #148 B2 2026-12-30 a";
 export const FLAG = "malusAir";      // on the craft's ACTOR: see stateOf
 const H = 3600;
 const num = (x) => Number(x?.value ?? x) || 0;
@@ -35,7 +35,7 @@ export const BALLOON_FEET = 500;     // off her ceiling for each Balloon Critica
 export const ENGINE_SLOWS = 0.25;    // of her speed, for each Engine Critical
 export const REPAIR_MINUTES = 15, REPAIR_ROUNDS = REPAIR_MINUTES * ROUNDS_A_MINUTE;
 export const SPLINTERS = 5;          // a Deck Critical: Challenging (+0) Athletics or a Strength 5 hit
-export const KIT = { canisters: 2, cloths: 2, repairs: 3 };   // the book's craft: taken as any Dwarf airship's
+export const KIT = { canisters: 2, cloths: 2, repairs: 3, used: 0 };   // the book's craft: taken as any Dwarf airship's
 export const PARTS = ["hull", "deck", "engine", "balloon"];
 export const TESTS = {
   takeoff: { skill: SAIL, difficulty: "average", why: "take off" },             // Dwarfs: always Average (+20)
@@ -52,7 +52,8 @@ export const TESTS = {
 // direction, at: the watch it was last checked in}, crits: {hull, deck, engine, balloon}, left: miles still to go | null, off:
 // {miles, side} | null, kit, burned: the part of an Enc of coal used up, at: world seconds flown to, steamed: hours on a
 // gyrocopter's or a War Balloon's coal, said: "low" | null, night: the night watch a lone pilot was last tested for,
-// pilot, crew: actor ids}
+// pilot, crew: actor ids, fires: {hull, deck, balloon} Ablaze in each (Build 2, air-fight-engine.js), rigging: the actor ids
+// of those up in her rigging to fight a balloon fire; party: the PCs' actor ids a call last put aboard; kit.used: the uses her damp cloths have had}
 export function stateOf(flag) {
   const f = flag ?? {}, c = f.crits ?? {};
   return {
@@ -62,6 +63,7 @@ export function stateOf(flag) {
     left: f.left === null || f.left === undefined ? null : Math.max(0, num(f.left)), off: f.off?.miles ? { miles: num(f.off.miles), side: f.off.side === "port" ? "port" : "starboard", base: f.off.base === null || f.off.base === undefined ? null : num(f.off.base) } : null,
     kit: { ...KIT, ...(f.kit ?? {}) }, burned: Math.max(0, num(f.burned)), at: num(f.at), steamed: Math.max(0, num(f.steamed)), said: f.said ?? null,
     night: Number.isFinite(Number(f.night)) ? Number(f.night) : null, pilot: f.pilot ?? null, crew: [...(f.crew ?? [])],
+    fires: Object.fromEntries(["hull", "deck", "balloon"].map((p) => [p, Math.max(0, Math.round(num(f.fires?.[p])))])), rigging: [...(f.rigging ?? [])], party: [...(f.party ?? [])],
   };
 }
 

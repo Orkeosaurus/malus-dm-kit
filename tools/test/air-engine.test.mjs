@@ -177,7 +177,7 @@ test("the plan: hours, watches and days on fins and on steam, and the coal it bu
 
 test("her state reads safely from an empty flag, and a part is found in the DM's words", () => {
   const st = E.stateOf(undefined);
-  assert.deepEqual([st.up, st.feet, st.power, st.wind, st.left, st.kit], [false, 0, "fins", null, null, { canisters: 2, cloths: 2, repairs: 3 }]);
+  assert.deepEqual([st.up, st.feet, st.power, st.wind, st.left, st.kit], [false, 0, "fins", null, null, { canisters: 2, cloths: 2, repairs: 3, used: 0 }]);
   assert.equal(E.stateOf({ up: true }).feet, 100);
   assert.deepEqual([E.partOf("Thunderer, the engine"), E.partOf("Thunderer"), E.partOf("her Balloon")], ["engine", null, "balloon"]);
   assert.deepEqual(E.mended({ crits: { hull: 1, engine: 2 } }, "engine").engine, 1);

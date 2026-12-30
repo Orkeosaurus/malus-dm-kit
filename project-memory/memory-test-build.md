@@ -27,9 +27,10 @@ answers: one PC's knowledge given to "the party", a "my notes don't say" without
 who holds a secret, an NPC "told you" a fact the card only states. In all four runs the 6 no-answer questions were
 refused: no made-up person, place or event. Each run shows different slips, so wording will not finish it.
 **Filed as #177** (needs-triage, NOT placed; ways on: a checking pass before the table sees an old-facts answer,
-close to set-aside ticket #18; more wording; leave it). **A decision card is with Dustin (12-30 ~3:55 AM ET): call
-the fix done with #177 open, design the checking pass, or more wording.** No more PC runs until he answers (four
-were run; a fifth needs his card anyway). Map #3 stays open until he says. Then ask whether to resolve.
+close to set-aside ticket #18; more wording; leave it).
+**DUSTIN 12-30 4:04 AM ET (his card): "Done, keep #177 for later" (don't re-ask).** The fix stays live as it is,
+map #3 is CLOSED, #177 stays open for him to place; no more PC runs of this test are owed. Asked him whether to
+resolve the thread.
 
 **Traps this test taught:**
 - A word check cannot find a made-up detail: have a reader (the PC session) check every answer against the
@@ -49,4 +50,4 @@ log holds the newest three and `sessions\` the first, whole.
 **PC session ways (learned 12-27/30):** it will not change an order Dustin's card named without his own word; a
 card tap for one thread's test covers that test only. Tell it to leave his Gamemaster window alone (no reload-gm
 except `--check`). After a power cut the same session wakes on the next instructions.
-#9, #11, #12, #17 are closed as answered; map #3 stays open.
+#9, #11, #12, #17 and the map #3 are closed; open: #177, #175, and the set-aside #14, #15, #16, #18.

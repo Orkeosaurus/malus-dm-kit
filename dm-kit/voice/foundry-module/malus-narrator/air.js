@@ -19,6 +19,7 @@
 import * as E from "./air-engine.js";
 import * as Aboard from "./aboard.js";
 import { throwOpen, hurt } from "./vehicle-wreck.js";
+import { initAirFight } from "./air-fight.js";   // Build 2: the same craft in a fight
 
 const S = E.S;
 const G = () => globalThis.game;
@@ -32,6 +33,8 @@ const ASKER = "air_sail";
 const sheetOf = (uuid) => { try { return globalThis.fromUuidSync?.(uuid) ?? null; } catch { return null; } };
 const namesIn = (x) => [].concat(x ?? []).flatMap((s) => String(s).split(/\s*,\s*|\s+and\s+/)).map((s) => s.trim()).filter(Boolean);
 let K = null, Sky = null;            // mount.js's kit; sky.js's own hands (what a craft is, its token up and down)
+let Fight = null;                    // air-fight.js: a hit's part, Criticals, fire, a crash (Build 2)
+const has = (x) => x !== undefined && x !== null && x !== "";
 
 // ---------------------------------------------------------------- the craft meant
 const flagOf = (a) => a?.flags?.world?.[E.FLAG] ?? null;
@@ -90,7 +93,9 @@ function rigFor(x, { pcs = [], aboard = null, driver = null, folk: given = null 
   const can = folk.filter((p) => sailOf(p) > 0).sort((p, q) => sailOf(q) - sailOf(p));
   const at = named ?? (v ? Aboard.driver(v)?.actor : null) ?? G().actors.get(st.pilot) ?? null, pilot = at && can.includes(at) ? at : can[0] ?? null;
   // picked: nobody was named or sits at her controls, so code took the best: a plan may show them, a flight may not (Rule Zero)
-  return { a, v, name, rules, st, folk, pilot, picked: !!pilot && pilot !== at, pilots: pilot ? [pilot, ...can.filter((p) => p !== pilot)] : [], load: loadOf(a, folk.length) };
+  // party: the PCs a call put aboard (kept on her flag: with no map, a crash asks them; Build 2)
+  return { a, v, name, rules, st, folk, pilot, picked: !!pilot && pilot !== at, pilots: pilot ? [pilot, ...can.filter((p) => p !== pilot)] : [], load: loadOf(a, folk.length),
+    party: !given && (pcs.length || aboard) ? folk.filter((p) => K.playsPC(p)).map((p) => p.id) : null };
 }
 function rig(by, o = {}) {
   const all = crafts(o.space ?? "campaign"), hits = byName(all, by);
@@ -101,7 +106,7 @@ function rig(by, o = {}) {
 async function save(r) {
   const st = r.st;
   await r.a.update({ [`flags.world.${E.FLAG}`]: { up: st.up, down: st.down, feet: st.feet, power: st.power, wind: st.wind, crits: st.crits, left: st.left, off: st.off, kit: st.kit, burned: st.burned, at: st.at, steamed: st.steamed,
-    said: st.said, night: st.night, pilot: r.pilot?.id ?? st.pilot, crew: r.folk.filter((p) => !K.playsPC(p)).map((p) => p.id) } });
+    said: st.said, night: st.night, pilot: r.kept ? st.pilot : r.pilot?.id ?? st.pilot, crew: r.kept ? st.crew : r.folk.filter((p) => !K.playsPC(p)).map((p) => p.id), fires: st.fires, rigging: st.rigging, party: r.party ?? st.party } });
 }
 const now = () => num(G()?.time?.worldTime);
 const weighs = (r) => r.rules.coal === "weight";
@@ -120,11 +125,11 @@ export async function plan(by, { miles = 0, ...o } = {}) {
 
 // ---------------------------------------------------------------- tests and dice
 // key: air-engine.js TESTS. A PC's is owed in their player's window (data rides with it to onSail); an NPC's is rolled now.
-async function give(r, who, key, data = {}) {
+async function give(r, who, key, data = {}, over = {}) {
   const t = tests();
   if (!t?.giveTest) return { state: "failed", why: "the test engine is not loaded in the table's window (press F5 there)" };
-  const sail = E.TESTS[key].skill === E.SAIL, sl = sail ? E.sailSL({ load: r.load.penalty, engine: r.st.crits.engine }) : 0;
-  const spec = { ...E.TESTS[key], why: `${E.TESTS[key].why} (${r.name})`, ...(sl ? { slBonus: sl } : {}) };
+  const sail = (over.skill ?? E.TESTS[key]?.skill) === E.SAIL && !over.characteristic, sl = sail ? E.sailSL({ load: r.load.penalty, engine: r.st.crits.engine }) : 0;
+  const base = { ...E.TESTS[key], ...over }, spec = { ...base, why: `${base.why} (${r.name})`, ...(sl ? { slBonus: sl } : {}) };
   const got = (await (K.playsPC(who) ? t.giveTest(who, { ...spec, asker: ASKER, data: { ...data, key, craft: r.a.uuid, name: r.name, folk: r.folk.map((p) => p.uuid), who: who.uuid } }) : t.rollNPC(who, spec))) ?? { state: "failed", why: "no answer" };
   return got;
 }
@@ -397,7 +402,8 @@ async function deckSays(t, names) {
 
 // ---------------------------------------------------------------- a Stage, or any call on the way
 // hours: under way; power: "fins" | "steam"; feet; takeoff, land: true; gale: "land" | "ride" | "run" | "steam" (minutes);
-// night: "on"; coal: Enc aboard ("+N" adds); spill: Rounds (hold: Enc held on to); deck: names; repairs: N -> the lines
+// night: "on"; coal: Enc aboard ("+N" adds); spill: Rounds (hold: Enc held on to); deck: names; repairs: N; fire: "<part> N";
+// crit: "<part>" | "roll"; rounds: N Round ends of her fires and her spill with no fight on -> the lines
 export async function stage(by, o = {}) {
   const r = rig(by, o);
   if (r.error) return [`By air: ${r.error}.`];
@@ -405,19 +411,21 @@ export async function stage(by, o = {}) {
   try {
     if (o.coal !== undefined && o.coal !== null && o.coal !== "" && weighs(r)) await coalSays(t, o.coal);
     if (o.repairs !== undefined && o.repairs !== null) r.st.kit = { ...r.st.kit, repairs: Math.max(0, Math.round(num(o.repairs))) };
-    if (o.spill) await spillSays(t);
+    if (Fight && (has(o.fire) || has(o.crit) || has(o.rounds))) await Fight.says(t);   // a fire, a Critical or Rounds by the DM's word (Build 2)
+    else if (o.spill) await spillSays(t);
     else if (o.deck) await deckSays(t, o.deck);
     else if (!r.pilot) t.lines.push(S.noPilot(r.name));
     else if (r.picked && K.playsPC(r.pilot) && (hours > 0 || o.takeoff || o.land || t.choice)) t.lines.push(S.askPilot(r.name, r.pilots.map(nameOf)));
     else if (o.land && !t.choice && r.st.up && r.rules.wind && E.isGale(r.st.wind)) { t.choice = "land"; await fly(t, 0); }
     else if (o.land && !t.choice) await landNow(t);
     else if ((!o.takeoff || (await takeoffNow(t))) && (hours > 0 || t.choice || !t.lines.length)) await fly(t, hours);
-  } finally { await save(r); }
+  } finally { await save(r); if (t.after) await t.after(); }
   return t.lines.length ? t.lines : [r.st.up ? S.aloft(r.name, r.st.feet, weighs(r) ? coalLeft(r) : null) : S.onGround(r.name, r.st.down)];
 }
 // an owed test came back (the table GM's window): what it made of the flight rides on the DM's result line
 async function onSail({ entry, actor, result }) {
   const d = entry?.data ?? {}, a = sheetOf(d.craft), ok = !!result?.ok;
+  if (Fight?.KEYS.has(d.key)) return Fight.onTest({ d, actor, ok });
   if (d.key === "night") return nightSays(actor, ok);
   if (d.key === "deck") return ok ? S.deckRolled(nameOf(actor), true) : splinters(actor);
   if (!a) return S.gone;
@@ -507,6 +515,8 @@ export function initAir(kit, hands) {
   K = kit;
   Sky = hands;
   try { tests()?.onResult?.(ASKER, onSail); } catch (e) { console.warn("Malus air | the journey's tests", e); }
+  try { Fight = initAirFight({ K, Sky, crafts, byName, rigFor, save, rulesOf, weighs, coalOn, coalLeft, goodsOn, setCoal, burnCoal, give, whyNot, nameOf, splinters, goDown, tokenOf }); }
+  catch (e) { console.error("Malus air | fights in the air failed to load", e); }
   if (!initAir.done) { initAir.done = true; globalThis.Hooks?.on?.("canvasReady", () => { onCanvas().catch((e) => console.warn("Malus air | canvas", e)); }); }
-  return { build: E.BUILD, engine: E, takes, plan, stage, pace, run, hazard, mend, landed, stateOf: (a) => E.stateOf(flagOf(a)), coalOn };
+  return { build: E.BUILD, engine: E, takes, plan, stage, pace, run, hazard, mend, landed, stateOf: (a) => E.stateOf(flagOf(a)), coalOn, fight: Fight };
 }

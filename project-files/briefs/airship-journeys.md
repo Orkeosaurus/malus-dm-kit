@@ -384,3 +384,49 @@ Known limits:
 - A craft in the air whose map is opened is lifted by the skycraft code, which primes a gyrocopter's map coal clock anew.
 - To prove on the PC (the test prints them): the Coal item's type (`trapping`) and that the system weighs it; the
   sheet's `details.motivePower`; `status.encumbrance`.
+
+## Build 2 as built (cloud, 2026-12-28; not yet proved on the PC)
+Thread "Build airship fights in the air", branch `claude/project-thread-6gauve` (main with Build 1's branch merged in), NOT
+on main. Cloud checks pass (node tests, panel tests, lint). The PC step, after Build 1's: `test-fight-rules.mjs`,
+`test-wrecks.mjs` and `test-skycraft.mjs` as they stood, then `node dm-kit/build-test/mounts/test-air-fight.mjs`, then the
+Sandbox check. Deploy carries `dm-helper.js` (the travel words `fire`, `crit`, `rounds`); the bridge restarts (`pages.py`
+has the event `air_fight`).
+New: `air-fight-engine.js` (the rules), `air-fight.js` (their hands, handed over as `MalusSky.journey.fight`), their tests,
+the guide part `dm-kit/guide/mounts/air-fights.md`, the PC test. Changed: `air.js`, `air-engine.js` (her state keeps her
+fires, who is in the rigging, the party a call put aboard, the cloths used), `fight-vehicle.js`, `fight-settle.js`,
+`fight-blast.js`, `fight-words.js`, `vehicle-engine.js`, `vehicle-drive.js`, `vehicle-own.js`, `do.js`, `dm-helper.js` (one
+line), `pages.py`, `parts.json`, the guide's look-up line. NOT touched, though the brief named them: `round-end.js` and
+`vehicle-wreck.js` (the Round's end aboard her is `air-fight.js`'s own hook, as the boats' is); nor `fate.js`, `tests.js`,
+`panel.js`, `do_lines.py`, nor any of the river boats thread's files.
+
+Readings and deviations (Dustin may change any of them):
+- **Where a hit came from.** On a map code reads her token's last move for her heading (within 45 degrees of it is the
+  front, past 135 the rear, else the side). With no move to read, the DM's word in the attack line (`, from the front`);
+  with neither, the side. A blow from her own deck is the side.
+- **"As strong as the damage dealt"** is the Wounds the flaming hit cost her. A War Balloon always has coal to catch.
+- **A fire's harm each Round** is its Ablaze off her Wounds; only a hull fire eats coal (as much as its Ablaze). A War
+  Balloon's coal is on a clock, so code tells the DM and burns nothing.
+- **A canister or a cloth is used up only by a passed Test.** A Fortune reroll of a Test that already did its work does
+  nothing more aboard.
+- **A fire in the balloon** needs the climb first (Challenging Athletics, its own Test line); whoever is up stays up
+  until that fire is out.
+- **At 0 Wounds** she is not called destroyed: every hit is a Critical, and whether she still flies is the DM's to tell.
+- **A crash never moves or harms a PC.** A PC who fails the Dexterity Test gets no fall by code: the DM asks their player
+  (the fall, or a Fate point for the branches) and code gives both lines. An NPC who fails falls 20 yards by code. The
+  hit on anyone under the wreck is the DM's `> Damage:` line.
+- **A Blast on her deck** is one whose attack struck her Deck. Those on her token may Dodge; a PC's harm waits for
+  their roll.
+- **An evasive manoeuvre** is a Sail Test whose reason says so: 1 Enc burned, passed or failed. What it gains is the DM's.
+- **The DM's Ablaze Condition** on her (an Incendiary, a ruling) becomes a hull fire if she has coal, and code takes the
+  Condition off again: left on, the Round's end would burn her a second time by a person's Ablaze rule. So her token
+  shows no flames; her fires are on her flag and in the DM's lines. A fire is ended by `travel {by, fire: "hull 0"}`.
+- **A crash sets her down** (her state, and her token with whoever is still on it), reason "crashed".
+- **An evasive Round and the climb** count only for someone aboard her, at her controls or of her crew or party: the same
+  words on a cart's or a ship's Test do nothing here.
+- **A fight never changes who flies or crews her:** its saves keep the pilot and crew the journeys set.
+- **With no fight on** the DM counts Rounds (`travel {by, rounds: N}`); in a fight code does at each Round's end.
+
+Known limits: the fight engine's own files (`fight-vehicle.js`, `fight-settle.js`, `fight-blast.js`) have no cloud test and
+are proved only by the PC step; whether Foundry keeps a movement history for a token moved outside a fight is printed as
+INFO there. A fire does not spread to people on deck. Fires burn on after a fight until someone puts them out or the DM
+ends them.

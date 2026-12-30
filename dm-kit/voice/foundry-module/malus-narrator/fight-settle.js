@@ -18,7 +18,7 @@ import { condsNow } from "./fight-rounds.js";
 import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
   playersScene, sleep, tellDM, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, told, isVehicle, isOut, recs, RUN } from "./fight-table.js";
-import { blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
+import { airAtZero, airHit, blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { deathLine, resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
 // the facts of an opposed result, before anything is applied
@@ -248,9 +248,11 @@ export async function settle(hid) {
         }
         const n0 = f.crits.length;
         if (isVehicle(def)) {   // one line of the book's, never a Critical Wound (#129)
-          const c = !ap.refused && (A.result?.critical || (ap.crit && critAtZero(def, before)))
-            ? await vehicleCritical(def, { moving: way?.moving, part: (way ?? A.preData?.options?.malusShot)?.part ?? null, damage: dmg, before, dull: !!dull }) : null;
+          const c = !ap.refused && (A.result?.critical || (ap.crit && critAtZero(def, before)) || airAtZero(def, before))
+            ? await vehicleCritical(def, { moving: way?.moving, part: way?.part ?? A.preData?.options?.malusShot?.part ?? null, damage: dmg, before, dull: !!dull }) : null;
           if (c) f.crits.push(c);
+          const lit = dull || burns ? "" : await airHit(def, A, f.hit.wounds);   // a flaming hit on an airship's hull (#148 Build 2)
+          if (lit) f.notes.push(lit);
           ap.crit = null;
         } else if (A.result?.critical) {
           const arm = r.deflect ? def.physicalNonDamagedArmourAtLocation?.(loc)?.[0] : null;
