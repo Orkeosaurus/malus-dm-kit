@@ -369,7 +369,9 @@ no answer cites earlier notes), and every answer read against the record.
 - **What that means.** Each run shows different small slips; one guide sentence removed the made-up day and the
   next run had three other kinds. Wording will not finish it and a test's word check cannot see it. The ways on
   (a checking pass before the table sees an old-facts answer, close to ticket #18; more wording; or leaving it) are
-  in **#177**, not placed. Whether the map closes with the bar unmet is Dustin's call.
+  in **#177**, not placed.
+- **Dustin, 2026-12-30 4:04 AM ET (his card): "Done, keep #177 for later."** The fix stays live as it is, map #3
+  is closed, and the small slips stay as #177 for him to place.
 - The Rule Zero check cut nothing in this run; it was too slow for two replies, which went out unread.
 
 ### Moving today's records
