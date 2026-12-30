@@ -16,3 +16,4 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
 - 2026-12-19: world cards and scene summaries build test (Lantern Men, Horse Charm, Drowned Bell, Iron Seal, wading ruling): played.
 
 ## Notes
+- 2026-12-29 23:33, 1 Pflugzeit, 2512 IC: Ruling: Provisional (sandbox): a thrown weapon counts as a ranged attack, so no throw while Engaged (digest: no shooting while Engaged except a Pistol, Core p. 161). To be checked against the book.
