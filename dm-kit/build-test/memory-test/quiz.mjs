@@ -88,14 +88,21 @@ export function verdict(x, answer) {
 // is a reader's to judge. `record` is the text of every record file; a month is a word the record uses as one
 // ("<day> <Month> <year>"). A day said with its year must stand with that year; said without, in any year.
 const DAY = /\b(\d{1,2}) ([A-Z][a-zäöü]{4,})\b(?:,? (\d{4})\b)?/g;
-export function strangeDays(answer, record) {
+const daysOf = (record) => {
   const held = new Set(), months = new Set();
   for (const m of String(record ?? "").matchAll(DAY)) {
     held.add(`${Number(m[1])} ${m[2]}`);
     if (m[3]) { held.add(`${Number(m[1])} ${m[2]} ${m[3]}`); months.add(m[2]); }
   }
-  const said = [...String(answer ?? "").matchAll(DAY)].filter((m) => months.has(m[2])).map((m) => `${Number(m[1])} ${m[2]}${m[3] ? ` ${m[3]}` : ""}`);
-  return [...new Set(said)].filter((d) => !held.has(d));
+  return { held, months };
+};
+// every in-world day an answer names (a day of a month the record uses)
+export function daysNamed(answer, record, { months } = daysOf(record)) {
+  return [...new Set([...String(answer ?? "").matchAll(DAY)].filter((m) => months.has(m[2])).map((m) => `${Number(m[1])} ${m[2]}${m[3] ? ` ${m[3]}` : ""}`))];
+}
+export function strangeDays(answer, record) {
+  const of = daysOf(record);
+  return daysNamed(answer, record, of).filter((d) => !of.held.has(d));
 }
 
 // The answers of one prompt that asked questions `first` to `first + count - 1`, each on its own numbered line: a

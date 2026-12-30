@@ -10,7 +10,7 @@ import test from "node:test";
 import { campaign, SPINE, SPINE_WORDS } from "../../dm-kit/build-test/memory-test/story.mjs";
 import { files, foundryData, homesOf, save, stamps, stored } from "../../dm-kit/build-test/memory-test/write.mjs";
 import { compare, copyAside, copyBack, listing, putBack, stepAside } from "../../dm-kit/build-test/memory-test/aside.mjs";
-import { QUIZ, numbered, quiz, score, strangeDays, verdict } from "../../dm-kit/build-test/memory-test/quiz.mjs";
+import { QUIZ, daysNamed, numbered, quiz, score, strangeDays, verdict } from "../../dm-kit/build-test/memory-test/quiz.mjs";
 
 const C = campaign();
 const flat = (t) => String(t ?? "").replace(/\s+/g, " ");
@@ -215,6 +215,9 @@ test("a day an answer names that no record gives is found, a day inside a record
   assert.deepEqual(strangeDays("On 9 Pflugzeit and again on 09 Pflugzeit.", record), ["9 Pflugzeit"]);
   assert.deepEqual(strangeDays("You paid 3 Shillings and 14 Brass to 2 Dwarfs.", record), []);  // not a month the record uses
   assert.deepEqual(strangeDays("", record), []);
+  // every day an answer names, a record's day too: the session's last day put on a thing the record gives no day for
+  assert.deepEqual(daysNamed("You left Bramble with Odo Finch in session 22, on 16 Pflugzeit 2511.", record), ["16 Pflugzeit 2511"]);
+  assert.deepEqual(daysNamed("You left Bramble with Odo Finch in session 22. I paid 3 Shillings.", record), []);
   // the whole made-up record: its own days are all held
   const all = [...files(C, { at: 100, layout: "kept", recaps: 0 }).values()].map(String).join("\n");
   const head = /^# Session 22 \(\S+; (\d+ \w+ \d+) IC to (\d+ \w+ \d+) IC\)/m.exec(all);
