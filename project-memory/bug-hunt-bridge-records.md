@@ -35,6 +35,16 @@ At a788123 the branch is green in the cloud: 2,400 Python, 2,917 node tests.
 note STAYS UNFILED and the DM is told (as coded); go for this branch's PC tests and the first hunt's, at the END of the PC line (the
 coordinator keeps the order; the first hunt's thread was told).
 
+**LIVE 12-30, PC step run 8:28 to about 9:10 AM ET** (main a16b36f = the four fixes rebased; PC commit 7465f71; bridge restarted
+8:29:41 AM ET). PASSED: sync green, deploy clean, GM window reloaded, 2,507 panel unit tests on the PC's Python, `test-cards.mjs`,
+`test-private-whispers.mjs` (with the fresh-browser player), `test-nemesis.mjs` (BUILD "nemesis 2026-12-28 B2"). NOT shown live:
+no test leaves a `[/whisper]` or a block unclosed or files a summary past midnight, so #164, #165, #167 rest on their unit tests.
+Failed checks, none in the fixes' code, filed as **#192** (needs-triage): world cards test, the inn scene's reminder did not ride on
+the prompt after the map change (maybe spent on a Rule Zero "write it again" prompt: `SceneWatch.due()` gives it to the next prompt
+composed; not settled, the bridge logs no seams); notes test, the DM once wrote a new card with Write, not a `[card]` block; and two
+slips of the notes test itself, fixed in 99cbe0f, not yet run again (turn count included `rulezero` usage lines; `- none` counted
+as a note). The remote branch now equals main; nothing waits on it.
+
 **Read and found right (don't read again):** `notes.py` filing (append_under, entry, find_card, set_meta, card_lines); `npc_cards.py`
 parse, match, says, shown, Recall.block; `refresh.py`, `bridge_refresh.py`, `bridge_records.py`, `bridge_do.py`, `bridge_prompt.py`,
 `bridge_say.py`, `bridge_reader.py`, `bridge_turns.py`, `reading.py`, `world_cards.py` (bar #167), `scribe.py` (bar #167);
