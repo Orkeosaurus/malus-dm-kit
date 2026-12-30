@@ -105,6 +105,9 @@ tasks again, a lasting Windows change that takes Dustin's typed words.
 
 **PC test (owed, after the power is back and the world compare of pc-unclean-restarts.md):**
 
+Steps 2 and 3 by one script (added 12-30, Dustin's yes and "go" 12-29): `node dm-kit/build-test/sign-in/test-sign-in.mjs`.
+It closes Foundry, the bridge and the hidden login the safe way, so his Gamemaster window goes with them.
+
 1. Take the push in. No deploy is needed (tools only).
 2. With Foundry, the bridge and the hidden login closed and no player in: `schtasks /run /tn "Malus start at sign-in"`.
    `panel\logs\sign-in.log` begins with the time and "sign-in start", and within 8 minutes ends in a PASS line and
