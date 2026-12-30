@@ -72,3 +72,5 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 
 **Airship journeys #148 (12-27 "recc" to all 14: two builds at the END):**
 - B1 journeys by air: PASSED 12-30 4:50 AM ET (ca0c4f4 to 2b29e4a, test fixes 521cee8, b3003c9; his "go code issued"; [[airship-journeys-build]]).
+
+**Practice fight night's slips #169 to #173 (12-30 "swarm it", his "go"):** PASSED 12-30 about 8 AM ET (19f4c69, #170 mended in c50c503; the link drops' cause found, one MCP setting 30 to 45; [[fight-slips-build]]).
