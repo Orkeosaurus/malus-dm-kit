@@ -186,8 +186,8 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   Your note says what you could spend first (reroll your defence, +1 SL on it, and what that would
   do). "Give me a moment" makes that hit wait 2 minutes instead, once. On a
   Critical Wound to a place your armour covers you may also get "Deflect it": the armour there loses
-  1 Armour Point and you take no Critical Wound from that hit, though you still lose the Wounds
-  (Critical Deflection, Core p. 299).
+  1 Armour Point and you take no Critical Wound from that hit. You still lose the Wounds, usually one
+  more, because the armour is already a point weaker (Critical Deflection, Core p. 299).
 - **Code does the sums**: Wounds, Critical Wounds, Advantage, falling Prone at 0 Wounds. Never change
   your sheet for a hit.
 - **At the end of each round** Bleeding, Poisoned and Ablaze are applied by code. When your character

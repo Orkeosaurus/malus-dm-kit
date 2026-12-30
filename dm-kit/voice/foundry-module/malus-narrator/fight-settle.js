@@ -222,6 +222,10 @@ export async function settle(hid) {
         if (gh?.less) f.notes.push(`Only the group bonus made it hit, so it is a hit at +0 SL${burns ? "" : `: ${gh.less} less damage than the card's`} (Core p. 162).`);
         const dmg = gh ? gh.damage : res.damage?.value;
         if (res.sizeNote) f.notes.push(res.sizeNote);   // a larger attacker on a vehicle: more than the card's damage (#129)
+        // Critical Deflection (Core p. 299): the armour there loses its AP before the damage is counted, "and given your APs
+        // are now 1 point lower, you probably suffer an extra Wound" (#158)
+        const arm = !isVehicle(def) && A.result?.critical && r.deflect ? def.physicalNonDamagedArmourAtLocation?.(loc)?.[0] ?? null : null;
+        if (arm) await arm.system.damageItem(1, [loc]);
         let html = dull ? dull : burns ? `The ${A.item?.name ?? "Incendiary"} does no damage of its own (Core p. 295, Damage: Special): only its Ablaze, given by the DM Helper.` : null;
         if (!burns && !dull) {
           applying.add(hid);
@@ -253,11 +257,7 @@ export async function settle(hid) {
           if (c) f.crits.push(c);
           ap.crit = null;
         } else if (A.result?.critical) {
-          const arm = r.deflect ? def.physicalNonDamagedArmourAtLocation?.(loc)?.[0] : null;
-          if (arm) {
-            await arm.system.damageItem(1, [loc]);
-            f.crits.push({ on: nameOf(def), loc: locationName(loc, def), deflected: arm.name });
-          } else f.crits.push(await critical(def, loc, Number(A.result?.critModifier ?? 0)));
+          f.crits.push(arm ? { on: nameOf(def), loc: locationName(loc, def), deflected: arm.name } : await critical(def, loc, Number(A.result?.critModifier ?? 0)));
         }
         if (ap.crit) f.crits.push(await critical(def, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
         f.hit.after = await afterCrits(def, f.crits.slice(n0), f.hit.after);

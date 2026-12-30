@@ -128,7 +128,7 @@ export function fightOffers() {
         run: () => choose(o.handlerId, "take") });
       if (!o.extended) out.push({ label: "Give me a moment", title: `The hit waits 2 minutes from now instead of ${s} s, once. It still lands by itself.`,
         run: () => choose(o.handlerId, "moment") });
-      if (o.canDeflect) out.push({ label: "Deflect it: your armour there loses 1 AP", title: "Critical Deflection (Core p. 299): the armour on that location takes 1 damage and you take no Critical Wound from this hit.",
+      if (o.canDeflect) out.push({ label: "Deflect it: your armour there loses 1 AP", title: "Critical Deflection (Core p. 299): the armour on that location loses 1 AP before the hit is counted, so you may lose 1 Wound more, and you take no Critical Wound from this hit.",
         run: () => choose(o.handlerId, "deflect") });
     }
   }
