@@ -17,7 +17,7 @@
 // are never written; <date>-load-<slug>-module-check.json reads each back by id and by name instead (moduleCheck).
 import { writeFileSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { runAsMain } from "../run-as-main.mjs";
 import { CHARS, DETAILS_FILE, INDEX_FILE, KEYS, METHODS_FILE, ROOT, baseName, chosenPart, cli, entryOf, finalName, loadIndex, packDir, partOf, partTag, readJson, readPack, sceneParts, sheetNameOf, slug, tryJson } from "./pack.mjs";
 export { finalName };
 import { lint } from "../world-cli/runner.mjs";
@@ -371,6 +371,6 @@ async function main(argv) {
   return 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (runAsMain(import.meta.url)) {
   main(process.argv).then((c) => process.exit(c), (e) => { console.error(e.message); process.exit(2); });
 }

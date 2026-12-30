@@ -30,10 +30,12 @@
 - STORIES KEPT FROM DUSTIN (he plays them): the tutorial adventure #101, the campaign rehearsal's story, the airship book's story. Never name their plot, places or people where he reads.
 - SWARM RULES (Dustin 12-12 to 12-25): 5 builds at a time; coded in the cloud on their own branches; his yes before each PC test; PC tests and merges one at a time in queue order; on a usage limit resume at the 5-hour reset ("no usage left unused") (index-detail-swarm.md).
 - AUTO-CHAIN (Dustin 12-08): when a build passes, start the next queued one. NO MUSIC in PC tests. PC tests pause while he plays a game on the PC; resume only on his word.
-- POWER OUT until ~12-30 (Dustin 12-27 "Keep it busy for days"): cloud-only work, twelve ranked items asked once on a card, answer not yet in; builds wait on branches (outage-work-plan.md).
+- POWER BACK 12-29 10:35 PM ET (Dustin "i have power"); asked whether to start the PC test line; first PC step: compare world with J: backup (pc-unclean-restarts.md, outage-work-plan.md).
 - BUILD QUEUE: what is open and waiting, build-queue.md; how each finished build went, build-queue-history.md.
 - EVERY DESIGN BELOW HAS HIS ANSWERS ("recc"): don't re-ask; read its design file. A finished build's state, commits and owed looks are in its build file and in the index-detail file named on its line.
-- OPEN, waiting on the PC (in this order): rehearsal slips #145-#147 (campaign-rehearsal-build.md); practice fight night, second try (practice-fight-night-build.md); memory test and its fix (memory-test-design.md); Encumbrance NaN fix, 10 minutes (encumbrance-nan-fix.md).
+- PRACTICE FIGHT NIGHT: played 12-29, five issues #169-#173 filed, NOT placed; what it did not prove (practice-fight-night-build.md).
+- CAMPAIGN REHEARSAL: all its fixes #139-#143, #145-#147 LIVE, PASSED, closed 12-30 (campaign-rehearsal-build.md).
+- MEMORY TEST (map #3): first pass PASSED on the PC 12-30, nothing invented; the fix waits on its branch, NOT on main, for his card and a free PC (memory-test-build.md; answers in memory-test-design.md). ENCUMBRANCE NaN: fixed, LIVE 12-30 (encumbrance-nan-fix.md).
 - BUG HUNT 12-28 (cloud, last two weeks' code): fixes wait on branch claude/project-thread-23att7, NOT on main, each needs a PC test; issues #150-#152, #161-#163; what was checked clean (bug-hunt-dec28.md).
 - BUG HUNT 2, 12-28 (cloud, bridge and records code): fixes for #164-#166 wait on branch claude/project-thread-4udw59, NOT on main, PC tests owed; #167 filed, not fixed (bug-hunt-bridge-records.md).
 - RULES AUDIT 12-28 (cloud, code vs his books): eight slips filed #153-#160, needs-triage, nothing fixed, not placed; what matched and what could not be checked (rules-audit.md).
@@ -41,7 +43,7 @@
 - BACKGROUND SOUNDS (Dustin 12-27): eight questions asked; ONE answered, "Get the whfrp sounds anyway" = the WFRP4e Sounds pack is IN, played by OUR code, its Tools module OUT (his card 12-28; don't re-ask); seven questions open, brief not READY (background-sounds-design.md).
 - ON HOLD: local AI DM #104, all six builds, "until i get a hard drive" (12-23); offload, NOT replace; KoboldCpp gone, Gemma scribe can't start (local-ai-dm-build.md, local-dm-offload-design.md). PARKED: tightened English #117 (guide-tightening-design.md). DROPPED: rules index (rules-index-eval.md).
 - GAME NIGHT SAFETY (outage item 5): world copy every 30 min + bridge closed to other pages, his five answers in; cloud-done 12-28 on branch claude/project-thread-06sh63, NOT on main, PC step owed (game-night-safety-build.md).
-- DM'S CLERK #58: his eight "recc" answers 12-29 (don't re-ask); brief dm-clerk.md READY, two builds at the END; step 0 is a PC count, under 2% tell him before any code (dm-clerk-design.md).
+- DM'S CLERK #58: his eight "recc" answers 12-29 (don't re-ask); SET ASIDE 12-30 (his card): book look-ups are 0.2% of the DM's usage. OWED after the first few campaign nights, within 30 days of them: run the count again, tell him if over 2% (dm-clerk-build.md).
 - NOT PLACED: #84 walk-in; memory tickets #14, #15, #16, #18 set aside 12-26.
 - OWED BY DUSTIN: real-fight checks #40, #52, #33 (fight desk stays sandbox only until he plays a fight); #43 music tracks; #59 effects; a look at a sandbox night for most builds since 12-04; a MAGI vote seen before the campaign switch goes on. Each build file says what; ALL of it on one page for one evening, repo project-files/playtest/sandbox-night.md (12-28; add a new build's owed look there).
 - GUIDE (dm-kit/CLAUDE.md) #108 LIVE: cap = size + 8 KB (now 128,000), a build adds ONE line and never trims, how-to goes in look-up parts (guide-room-design.md, index-detail-vehicles-magi.md).

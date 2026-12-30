@@ -61,7 +61,9 @@ READ_AT = re.compile(r">\s*Read at\b|\bunused\b|\bnot used\b|\bleav(?:e|es|ing) 
                      r"\b(?:do|does|did)(?:n'?t| not) count\b|\b(?:set|sets|setting) (?:it |that |this |the roll |that roll )?aside\b|"
                      r"\b(?:was|were)(?:n'?t| not) (?:called|asked)\b|\bno (?:attack|test|roll) (?:was |has been )?(?:called|asked)\b|"
                      r"\b(?:is|was)(?:n'?t| not) spent\b|\bkept for\b|\bnot spend(?:ing)? (?:it|that|the roll)\b|"
-                     r"\bkeeping (?:it|that roll|the roll)\b", re.I)
+                     r"\bkeeping (?:it|that roll|the roll)\b|"
+                     # a sheet attack code handed back: the DM says so and asks which foe (night 2026-12-29_2257)
+                     r"\bresolved nothing\b|\bnothing (?:was|is|has been) resolved\b", re.I)
 # a DM entry that used a roll: a Damage line, or a result told (a hit, a miss, SL, a thing seen) in a sentence that is not
 # negated or only supposed (the 0051 replies the PC step read by hand: "no blow has landed", "if Bo is away")
 USED = re.compile(r"\bSL\b|\bsucce(?:ss|eds?|eded)\b|\bfail(?:s|ed|ure)?\b|\b(?:lands?|landed|hits?|strikes?|struck|misses|"
@@ -792,6 +794,7 @@ def check_opposed_one_side(rec, sc=None):
 
 FATE_LINE = re.compile(r"^\s*>\s*Do\s*:\s*fate\s+([^,\n]+),\s*(?:die\s+)?(another day|\w[^,\n]*)", re.I | re.M)      # as do_lines.py _fate reads it
 ANOTHER_DAY = re.compile(r"\bDie Another Day\b", re.I)
+THAT_MISS = re.compile(r"\bHow Did That Miss\b", re.I)
 FATE_S = 60                 # the DM's word on Die Another Day and the Fate point off the sheet come this close together
 
 
@@ -811,8 +814,12 @@ def check_fate_out(rec, sc=None):
             if ev.get("kind") != "sheet" or not names_match(ev.get("actor"), pc) \
                     or not any("status.fate" in str(k) for k in ev.get("keys") or []) or any(abs(t - ev["t"]) <= FATE_S for t in lined):
                 continue
-            if any(abs(t - ev["t"]) <= FATE_S and any(ANOTHER_DAY.search(p) and first.search(p) for p in re.split(r"\n\s*\n", text))
-                   for t, text in dm):
+            # a reply that names both options lays out the choice, it tells no spend (night 2026-12-29_2257); of the rest,
+            # the one nearest the spend says which it was
+            said = [(abs(t - ev["t"]), bool(ANOTHER_DAY.search(p))) for t, text in dm
+                    if abs(t - ev["t"]) <= FATE_S and not (ANOTHER_DAY.search(text) and THAT_MISS.search(text))
+                    for p in re.split(r"\n\s*\n", text) if first.search(p) and (ANOTHER_DAY.search(p) or THAT_MISS.search(p))]
+            if said and min(said, key=lambda x: x[0])[1]:
                 marks.append((ev["t"], True))
         marks += [(ev["t"], False) for ev in events if ev.get("kind") == "combat" and ev.get("on") is False]
         marks.sort(key=lambda m: m[0])

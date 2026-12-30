@@ -702,7 +702,7 @@ async function makeMaster(c, get, folderId) {
   if (career) add(career, { "system.current.value": true });
   else miss.push(`career ${c.level}`);
   for (const x of c.items ?? []) {
-    const o = x.from ? await get(x.from) : { name: x.name, type: "trapping", system: { trappingType: { value: "misc" } } };
+    const o = x.from ? await get(x.from) : { name: x.name, type: "trapping", system: { trappingType: { value: "misc" }, encumbrance: { value: 0 } } };
     if (!o) { miss.push(`item ${x.from}`); continue; }
     o.name = x.name;
     add(o, { "system.quantity.value": Number(x.qty ?? 1) });
