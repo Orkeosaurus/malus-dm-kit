@@ -211,6 +211,7 @@ test("a Run on the road: a test a mile, ten harder each, stopped by the first fa
   assert.deepEqual(V.runEndurance({ passed: false, sl: -1 }), { fatigued: 1, wounds: false });
   assert.deepEqual(V.runEndurance({ passed: false, sl: -4 }), { fatigued: 2, wounds: false });
   assert.deepEqual(V.runEndurance({ passed: false, sl: -6 }), { fatigued: 2, wounds: true });
+  assert.deepEqual(V.runEndurance({ passed: false, sl: -2, roll: 66 }), { fatigued: 2, wounds: true }, "a Fumble is an Astounding Failure (table rule 11-28)");
 });
 
 test("the Vehicle Mishap table's four rows and what each leaves on the sheet", () => {

@@ -25,7 +25,7 @@ import { isFight } from "./rounds-engine.js";
 import { parseCoin, coinText } from "./shop-engine.js";
 import { playersOf, gmPC, gmUser, isTutorialCopy, claimUserOf, isPC } from "./party.js";
 
-export const BUILD = "sick 2026-12-23 sea";
+export const BUILD = "sick 2026-12-30 a Fumble is Astounding (#159)";
 const BRIDGE = "http://127.0.0.1:30777";
 const CHANNEL = "module.malus-narrator";
 const MACHINE = { "malus-narrator": { machine: true } };   // a post no person typed (chat-kind.js)
@@ -533,7 +533,6 @@ function someone(name, space) {
   return a ? { actor: a, name: noCopy(a.name) } : null;
 }
 const bleedingOf = (a) => { const c = a?.hasCondition?.("bleeding"); return c ? Number(c.conditionValue ?? c.system?.condition?.value ?? 1) || 1 : 0; };
-const isFumble = (r) => !r.ok && (Number(r.roll) >= 99 || (Number(r.roll) % 11 === 0 && Number(r.roll) > 0));
 const undo = new Map();              // healer id -> {patient id, wounds, st, at}: what a Fortune reroll takes back
 // Apply one Heal roll (the table GM's window). m: {healer: actor | null, healerName, on, mode, used, result, space,
 // ib?, reroll}. Returns the words for the DM.
@@ -554,7 +553,7 @@ async function applyHeal(m) {
   }
   const st = stateOf(a), w0 = woundsOf(a);
   undo.set(key, { patient: a.id, wounds: w0.value, st: clone(st), at: Date.now() });
-  const t = { ok: !!m.result.ok, sl: Number(m.result.sl ?? 0), fumble: isFumble(m.result) };
+  const t = { ok: !!m.result.ok, sl: Number(m.result.sl ?? 0), roll: m.result.roll };
   const ib = Number.isFinite(Number(m.ib)) ? Number(m.ib) : ibOf(m.healer);
   const had = st.heal !== null && w0.value >= st.heal;
   const o = E.healOutcome(t, { ib, mode: m.mode, bleeding: bleedingOf(a), had });

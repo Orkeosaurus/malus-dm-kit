@@ -283,3 +283,18 @@ test("a rule's window for a PC (#94): its title's effect, the test it asks for, 
   assert.match(E.ruleResultLine({ entry, result: { roll: 20, target: 40, sl: 2, ok: true } }), /passed\. Resisted: Spite gives them nothing/);
   assert.match(E.ruleResultLine({ entry, result: { roll: 90, target: 40, sl: -5, ok: false } }), /failed\. Not resisted, and this roll put nothing on by code/);
 });
+
+test("an Astounding Failure: -6 SL or worse, or a Fumble (a failed double, 99 or 100) whatever its SL (Core p. 153, table rule 11-28)", () => {
+  assert.equal(E.astounding({ ok: false, sl: -6, roll: 87 }), true);
+  assert.equal(E.astounding({ ok: false, sl: -5, roll: 87 }), false);
+  assert.equal(E.astounding({ ok: false, sl: -1, roll: 55 }), true);
+  assert.equal(E.astounding({ ok: false, sl: 0, roll: 99 }), true);
+  assert.equal(E.astounding({ ok: false, sl: 0, roll: 100 }), true);
+  assert.equal(E.astounding({ ok: true, sl: 1, roll: 33 }), false, "a double that passes is a Critical");
+  assert.equal(E.astounding({ ok: false, sl: -2 }), false, "a result with no dice on it goes by its SL");
+  assert.equal(E.astounding(null), false);
+  assert.equal(E.failWords({ ok: false, sl: -2, roll: 61 }), "-2 SL");
+  assert.equal(E.failWords({ ok: false, sl: -1, roll: 55 }), "-1 SL, a Fumble on 55: an Astounding Failure");
+  assert.equal(E.failWords({ ok: false, sl: 0, roll: 41 }), "0 SL", "a roll just over");
+  assert.equal(E.failWords({ ok: false, sl: -7, roll: 97 }), "-7 SL", "the SL says it by itself");
+});

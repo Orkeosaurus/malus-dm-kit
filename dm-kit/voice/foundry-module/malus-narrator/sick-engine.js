@@ -11,9 +11,11 @@
 //   - Wounds the book holds back: one for each Wounded symptom (p. 189); one for each amputated part no surgeon has
 //     treated (pp. 180-181; counted from Build 2).
 //   - Lingering (p. 189): at a disease's end an Endurance Test at the Difficulty the symptom names. Passed, it is over;
-//     0 to -1 SL, 1d10 more days; -2 to -5 SL, a Festering Wound; -6 SL or worse, Blood Rot.
+//     0 to -1 SL, 1d10 more days; -2 to -5 SL, a Festering Wound; an Astounding Failure, Blood Rot.
 //   - A symptom with a step each day (pp. 188-190): dm-kit/foundry/symptoms.json names them; the consequence is the DM's.
 // Campaign-neutral: no scene, actor or plot name.
+
+import { astounding } from "./tests-engine.js";
 
 export const FLAG = "malusSick";          // on each counted sheet: {day, offer, heal, tend, clock}
 export const SPACE_FLAG = "dmHelperSick"; // on the space's DM Helper journal: {last}
@@ -197,12 +199,10 @@ export const DEFAULT_SYMPTOMS = [
 
 // ---------- the Lingering test's result (p. 189) ----------
 // {end: true} | {extend: true} (1d10 more days) | {add: "Festering Wound" | "Blood Rot"} (the disease itself ends)
-export function lingering({ ok, sl }) {
-  const n = Math.trunc(num(sl));
-  if (ok) return { end: true };
-  if (n >= -1) return { extend: true };
-  if (n >= -5) return { end: true, add: "Festering Wound" };
-  return { end: true, add: "Blood Rot" };
+export function lingering(result) {
+  if (result.ok) return { end: true };
+  if (astounding(result)) return { end: true, add: "Blood Rot" };
+  return Math.trunc(num(result.sl)) >= -1 ? { extend: true } : { end: true, add: "Festering Wound" };
 }
 
 // ---------- the Heal skill ----------
@@ -224,13 +224,12 @@ export function healEnds(parts) {
   }
   return out.on ? out : null;
 }
-// What a Heal roll does. t: {ok, sl, fumble (a failed double, read as an Astounding Failure)}; p: {ib (the healer's
+// What a Heal roll does. t: {ok, sl, roll}; p: {ib (the healer's
 // Intelligence Bonus), mode, bleeding (the patient's Bleeding), had (the patient has had their one Heal roll since
 // they last lost Wounds)}
 // -> {refused: text} | {heal, cost, infection, bleedOff, tend, dressed}
 export function healOutcome(t, p = {}) {
   const sl = Math.trunc(num(t.sl)), ok = !!t.ok, mode = HEAL_MODES.includes(p.mode) ? p.mode : "heal";
-  const astounding = !ok && (sl <= -6 || !!t.fumble);
   const out = { mode, heal: 0, cost: 0, infection: false, bleedOff: 0, tend: false, dressed: false };
   if (mode === "staunch") { if (ok) out.bleedOff = Math.min(Math.max(0, num(p.bleeding)), 1 + Math.max(0, sl)); return out; }
   if (mode === "tend") { out.tend = ok; return out; }
@@ -239,7 +238,7 @@ export function healOutcome(t, p = {}) {
   const total = Math.max(0, num(p.ib)) + sl;
   if (ok) { out.heal = Math.max(0, total); out.dressed = mode === "dressed"; }
   else if (total < 0) out.cost = -total;
-  out.infection = astounding;
+  out.infection = astounding(t);
   return out;
 }
 

@@ -13,6 +13,19 @@ const cap = (s) => String(s ?? "").replace(/^./, (c) => c.toUpperCase());
 const signed = (n) => `${Number(n) >= 0 ? "+" : ""}${Number(n) || 0}`;
 const join = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0] ?? "");
 
+// ---------------------------------------------------------------- how badly a test failed
+// Criticals & Fumbles on every Test (Core p. 153; a table rule since 2026-11-28): a test that fails on a double, or rolls 99
+// or 100, is an Astounding Failure whatever its SL; so is -6 SL or worse (p. 152). The system says so only in the words on
+// its card: its own outcome is "success" or "failure". So a rule whose book names an Astounding Failure asks here.
+// result: {ok, sl, roll?}, a test's as tests.js hands it on
+export function fumbled(result) {
+  const n = Number(result?.roll) || 0;
+  return !!result && !result.ok && (n >= 99 || (n > 0 && n % 11 === 0));
+}
+export const astounding = (result) => !!result && !result.ok && (Number(result.sl) <= -6 || fumbled(result));
+// "-2 SL"; "-1 SL, a Fumble on 55: an Astounding Failure" where the SL alone does not show it
+export const failWords = (r) => `${Number(r?.sl) || 0} SL${fumbled(r) && !(Number(r.sl) <= -6) ? `, a Fumble on ${r.roll}: an Astounding Failure` : ""}`;
+
 // The system's difficulty keys (WFRP4e config.difficultyModifiers) and the words the DM may write for them.
 export const DIFFICULTY = { veasy: 60, easy: 40, average: 20, challenging: 0, difficult: -10, hard: -20, vhard: -30 };
 const DIFF_WORDS = { "very easy": "veasy", veasy: "veasy", easy: "easy", average: "average", challenging: "challenging",

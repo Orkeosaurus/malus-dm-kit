@@ -8,8 +8,10 @@
 //   - the panel's buttons, and the lines the table and the DM's digest hear (what a wrong call gets back stands where it is read)
 // A boat's state lies on its sheet, world.malusBoat (stateOf). A boat's lines call it "she", as the river does.
 
-export const BUILD = "boats #131 B3, at sea #132 B3 2026-12-27 a";
+export const BUILD = "boats #131 B3, at sea #132 B3 2026-12-30 c";
 export const FLAG = "malusBoat";
+import { astounding } from "./tests-engine.js";
+
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -128,7 +130,7 @@ export function sailed(wind, passed) {
 // ---------------------------------------------------------------- the miles of a Stage
 export const DRIFT = 0.25;           // of her speed, down the river (DotR)
 // A Boat Handling Test by nobody with Sail: at the start of each day an Agility Test (DotR) -> the share of her speed that day
-export const dayShare = ({ ok, sl = 0 } = {}) => (ok ? 1 : num(sl) <= -6 ? 0.5 : 0.75);
+export const dayShare = (result) => (result?.ok ? 1 : astounding(result) ? 0.5 : 0.75);
 // Miles an hour: her Move is what she makes in still water; the river's and the wind's per cents are added together (a reading).
 // river: "down" | "up" | null. pct, drift: sailed()'s; day: dayShare's; turns: shipped water, a per cent each
 export function milesAnHour({ move = 0, river = null, pct = 0, drift = false, day = 1, turns = 0 } = {}) {

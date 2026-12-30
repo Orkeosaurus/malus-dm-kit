@@ -739,7 +739,7 @@ async function onMishapResult({ entry, actor, result }) {
   const yards = Number(entry?.data?.yards) || 2, animal = G().actors.get(entry?.data?.animal);
   if (actor && animal && ridden(actor, animal)) await getOff(actor, animal);
   const scene = G().scenes.active, td = scene ? tokenOn(scene, actor, { live: true }) : null;
-  const dragged = /astounding/i.test(String(result?.outcome ?? "")) ? " An Astounding Failure: the book's Being Dragged applies (Enemy in Shadows), yours to run." : "";
+  const dragged = E.seatResult(result).dragged ? " An Astounding Failure: the book's Being Dragged applies (Enemy in Shadows), yours to run." : "";
   if (td && globalThis.MalusFight?.damage) {
     try { await globalThis.MalusFight.damage(`> Damage: ${td.name}, fall of ${yards} yards`, entry?.data?.mode ?? "campaign"); return `${first(actor?.name)} falls ${yards} yards (the fall rolled by code).${dragged}`; }
     catch (e) { console.warn("Malus mount | fall", e); }
