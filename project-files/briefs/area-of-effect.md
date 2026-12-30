@@ -1,12 +1,13 @@
 # Brief: areas and several targets by code (spells and prayers, creatures and guns, then the pictures)
 
-Status: **READY.** Dustin answered all seven questions on 2026-12-30 (4:15 AM ET, "recc" to every one), so every answer
-under "Decisions" is his: do not re-ask.
+Status: **READY.** Dustin answered all seven questions on 2026-12-30 (4:15 AM ET, "recc" to every one), changed the place
+in the queue at 4:18 and added Bite and Tail at 4:19. Every answer under "Decisions" is his: do not re-ask.
 Spec issue: #178.
 Asked for by Dustin, 2026-12-30: "yes check area of effect for everything", then "what about melee".
 Thread: "Check area of effect for everything" (look and design, on Opus 5.6, not Fable: the thread was started on it).
 Builds: three, each coded in the cloud on its own branch and then its PC step (workflow rules 1, 5, 8 and 9).
-Place in the queue: at the END, all three, in order (his answer 7).
+Place in the queue: FIRST, all three, in order. His words, 2026-12-30 4:18 AM ET: "once aoe is designed, please make the
+building of it a priority". Build 1 runs in the thread "Build area of effect Build 1".
 
 ## Goal
 
@@ -91,8 +92,11 @@ defence. The Advantage is charged.
 
 **6. The rest ("recc").** Spread guns, Whirlwind of Death, Corrosive Blood and the Heavens arc are all by code.
 
-**7. The queue ("recc").** Three builds at the end: spells and prayers with the three wrong ones put right, then creatures
-and guns, then area-sized pictures from the free effects pack he has.
+**7. The builds ("recc", then his own words).** Three: spells and prayers with the three wrong ones put right, then creatures
+and guns, then area-sized pictures from the free effects pack he has. They go first in the queue: "once aoe is designed,
+please make the building of it a priority" (this replaced "at the end").
+
+**8. Bite and Tail ("recc", 4:19 AM ET).** A creature's extra Bite or Tail attack costs its 1 Advantage by code. In Build 2.
 
 **Older answers that stand.** A spell with no script stays by hand, the DM applies its text (12-04). A hidden token, or one
 behind a wall that stops movement, is named and left to the DM, as for a Blast. The DM never picks for a player.
@@ -174,6 +178,13 @@ their line, in order. The Heavens arc follows every damaging Heavens spell, a si
   (`> Do: whirlwind <foe>`; the nearest if it has not in the time a defence waits), then the same Damage and location go to
   all Engaged. An NPC's: `> Attack: <name>, whirlwind on <foe>`.
 - **Corrosive Blood** follows each Wound its bearer loses, whatever did it: one 1d10 for each one Engaged, in the open.
+- **Bite, Tail and Tongue (decision 8).** Each is a Free Attack for 1 Advantage on the creature's turn (Core pp. 338, 342,
+  343). A line that names one takes the 1 Advantage and leaves the creature its Action; short of it, the line is refused
+  with what it has. Tentacles are Free Attacks at no cost (p. 342), Horns come with a Charge (p. 340): neither is charged.
+  Two traps. A line that names no weapon takes the first attack trait on the sheet (`npcAttack`), which can be the Bite: it
+  must take the Weapon trait first. And three sheets he owns have no Weapon trait at all (Bog Octopus, Skin Wolf, Caledair):
+  the DM's guide has such a creature attack with its own traits, so its first blow of a turn is its Action and costs
+  nothing.
 - **Also here, as rows:** the Grudgebuster Bomb's second blasts, Animal Carcass (Blast 3 and the Test out to 20 yards), Bone
   Smasher (10 yards at a kill), Large Bullet and Powder (2 yards around the one firing).
 
@@ -189,7 +200,7 @@ their line, in order. The Heavens arc follows every damaging Heavens spell, a si
 ## Out of scope
 
 - Summoned creatures (#176) and the 18 spells with no script, beyond naming who is inside.
-- Advantage for the other Free Attacks (Bite, Tail Attack, Tentacles, Horns). They hit one target and are not an area.
+- Stomp, Chill Grasp and Petrifying Gaze: one target each, and they stay as they are.
 - Ship guns' Spread (`ship-guns.js` has its own). Sounds (#174 has the fight sounds). Fire that spreads to the scenery.
 - New art, new rules, new spells.
 
@@ -202,10 +213,11 @@ their line, in order. The Heavens arc follows every damaging Heavens spell, a si
   ("placed from the system's magic card" goes).
 - **Build 2 changes:** `fight-attack.js`, `fight-offers.js`, `fight-settle.js`, `fight-chain.js`, `fight-words.js`, `do.js`.
 - **Build 3 changes:** `effects.js`, `effects-data.js`.
-- **The click on the map** is also what a player's Raise Dead needs (#176 Build 1, ahead of this one). Whichever is built
-  first writes it as its own file, `map-point.js`, and the other uses it.
+- **The click on the map** is also what a player's Raise Dead needs (#176 Build 1, now after this one). Build 1 here writes
+  it as its own file, `map-point.js`, and #176 uses it.
 - **Shares** the magic, fight and panel files with builds waiting for their PC tests (`claude/project-thread-cfm96h`,
-  `tvjfct`) and with #176. It starts from main once those are on it.
+  `tvjfct`) and with #176. It no longer waits for them (his "priority"): it starts from main, keeps its edits in those
+  files small, and whichever branch goes to main later settles the conflicts.
 - One guide line at most. The rest goes in the parts.
 
 ### To read in Foundry before coding (the PC step's probe)
@@ -239,7 +251,9 @@ for an NPC's and a player's cast, the attack mocks for Breath with three defende
    Advantage it is refused.
 8. The Banshee's Howl, a Troll's Vomit, a blunderbuss at Short, Point Blank and Extreme, Whirlwind on three, Corrosive Blood
    from a sword blow.
-9. The Blast, scatter and Incendiary tests, the magic tests and the Sandbox check still pass.
+9. A Bear's Bite with 1 Advantage: gone after it, and its Action still there. With none: refused. An attack line with no
+   weapon named uses its Weapon trait.
+10. The Blast, scatter and Incendiary tests, the magic tests and the Sandbox check still pass.
 
 **His own look** goes on `project-files/playtest/sandbox-night.md`: an enemy wizard's lasting fire in one fight, a Dragon's
 breath, and whether the circle under the mouse is easy to place.
