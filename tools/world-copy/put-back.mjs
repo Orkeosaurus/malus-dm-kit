@@ -10,7 +10,8 @@
 import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync } from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { runAsMain } from "../run-as-main.mjs";
 import { COPY, madeAt, prove, stamp } from "./copy.mjs";
 
 // { state: "ready" | "done" | "refused" | "failed", lines: [...] }. `running` says whether Foundry is up.
@@ -71,7 +72,7 @@ function foundryUp(port) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (runAsMain(import.meta.url)) {
   const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
   const c = JSON.parse(readFileSync(path.join(REPO, "dm-kit", "panel", "check-config.json"), "utf8"));
   const args = process.argv.slice(2), opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
