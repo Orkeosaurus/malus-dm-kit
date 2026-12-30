@@ -77,3 +77,6 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 **Practice fight night's slips #169 to #173 (12-30 "swarm it", his "go"):** PASSED 12-30 about 8 AM ET (19f4c69, #170 mended in c50c503; the link drops' cause found, one MCP setting 30 to 45; [[fight-slips-build]]).
 
 **Bug hunt 1, fight and vehicle code (12-28 "Do cloud work"; his "recc" 12-30 to the PC test):** fixes #150 to #152, #161 to #163 PASSED 12-30 9:25 AM ET (7a7d228 to efb2e69, test fix 039936a); closed; #193 filed on the way ([[bug-hunt-dec28]]).
+
+**Background sounds #174 (12-27 "lets add background sounds"; "recc" 12-30; three builds):**
+- B1 nature and weather beds, door sounds, the DM's sound lines, with the WFRP4e Sounds pack: PASSED 12-30 about 11:05 AM ET (92028ec, test fixes a8264cd; his "looks good send it" after its video); switched ON; #174 stays open for B2 and B3 ([[background-sounds-build]]).
