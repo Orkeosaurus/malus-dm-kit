@@ -252,20 +252,22 @@ def tone_get(mode):
 
 
 def tone_post(data):
-    """POST /tone {mode, text | clear: true, user, gm}: set or clear the mode's Tone, from a human Gamemaster window on
-    the PC itself (tone.refused). The next story prompt of that mode ends with it, or no longer does."""
+    """POST /tone {mode, text | clear: true, user_id, user}: set or clear the mode's Tone, from the game's owner on the PC
+    itself (tone.refused). The next story prompt of that mode ends with it, or no longer does."""
     mode = "tutorial" if data.get("mode") == "tutorial" else "campaign"
-    why_not = TN.refused(data)
+    login, owner = B.who_asks(data)
+    by = login.get("name") or data.get("user")
+    why_not = TN.refused(data, login, owner)
     if why_not:
         B.log(f"tone ({mode}): refused for {data.get('user')!r}: {why_not}")
         return {"ok": False, "error": why_not}
     if data.get("clear"):
         r = B.TONE.clear(mode)
-        B.log(f"tone ({mode}): cleared by {data.get('user')}")
+        B.log(f"tone ({mode}): cleared by {by}")
     else:
-        r = B.TONE.set(mode, data.get("text"), data.get("user"))
+        r = B.TONE.set(mode, data.get("text"), by)
         if r.get("ok"):
-            B.log(f"tone ({mode}): set by {data.get('user')}: {r['tone']['text']}")
+            B.log(f"tone ({mode}): set by {by}: {r['tone']['text']}")
     return {**r, "mode": mode, "tone": B.TONE.get(mode)}
 
 

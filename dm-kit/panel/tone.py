@@ -1,14 +1,13 @@
 """The Tone line (world cards #114 Build 2, decision 14; brief project-files/briefs/world-cards.md, "Build 2: the Tone
-line"). SillyTavern's "author's note", inside the kit: a short line Dustin sets or clears from the DM panel in his
-Gamemaster window (the Tone button), at most 150 characters, one for the campaign and one for the sandbox. Until he
+line"). SillyTavern's "author's note", inside the kit: a short line Dustin sets or clears from the DM panel where he sits,
+his Gamemaster window or the owner's seat (the Tone button; owners.py, #168), at most 150 characters, one for the campaign and one for the sandbox. Until he
 clears it, every prompt to the story DM (Casper: player lines, rolls, nudges, alerts, fixes, the start-up prompt)
 ends with one hidden line:
 
   [Tone, from Dustin, until he clears it: <text>. Mood only: never above Rule Zero, the rules or a book's facts.]
 
 Not on handover turns, the fight desk or the roll desk, Haiku jobs, practice stand-ins or the rules clerk. Players
-never see it: it is not in /state, the relay never carries /tone, and the panel shows the button only in a human GM
-window. Check Malus shows it while it is set. Kept in panel\\tone.json (runtime state, never in the repo).
+never see it: it is not in /state, the relay never carries /tone, and the panel shows no other player the button. Check Malus shows it while it is set. Kept in panel\\tone.json (runtime state, never in the repo).
 Pure code, no Foundry or Claude: python -m unittest test_tone -v
 """
 import json
@@ -16,13 +15,17 @@ import os
 import re
 import threading
 import time
+import owners as OW
 
 MAX_CHARS = 150
 HEAD = "[Tone, from Dustin, until he clears it: "
 TAIL = " Mood only: never above Rule Zero, the rules or a book's facts.]"
 MODES = ("campaign", "tutorial")
 LABEL = {"campaign": "Campaign", "tutorial": "Sandbox"}
-NEVER = ("claude",)          # the hidden Claude login never sets it: the line says it is Dustin's
+# the hidden Claude login never sets it: the line says it is Dustin's
+REFUSED = {"relay": "the Tone is set only on the PC itself", "nobody": "the request names no login", "unknown": OW.UNKNOWN,
+           "claude": "the Claude login never sets the Tone: the game's owner does",
+           "player": "only the game's owner sets the Tone, from a Gamemaster login or the owner's own seat"}
 
 
 def clean(text):
@@ -58,20 +61,11 @@ def with_line(prompt, text):
     return prompt.rstrip("\n") + "\n\n" + line_for(text)
 
 
-def refused(data):
-    """Why setting or clearing from this caller is refused, or None. Only a human Gamemaster login on the PC itself:
-    never over the players' relay, never a player's window, never the hidden Claude login."""
-    data = data or {}
-    if str(data.get("via") or "") == "relay":
-        return "the Tone is set only from a Gamemaster window on the PC itself"
-    who = str(data.get("user") or "").strip()
-    if not who:
-        return "the request names no login"
-    if data.get("gm") is not True:
-        return "only a Gamemaster login sets the Tone"
-    if who.lower() in NEVER:
-        return "the Claude login never sets the Tone: Dustin's own Gamemaster window does"
-    return None
+def refused(data, login, owner):
+    """Why setting or clearing from this caller is refused, or None. Only the game's owner on the PC itself (owners.py;
+    login and owner are the bridge's own look at the id, bridge who_asks): never over the players' relay, never another
+    player's window, never the hidden Claude login."""
+    return REFUSED.get(OW.why_not(data, login, owner))
 
 
 class Tone:

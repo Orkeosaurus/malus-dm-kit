@@ -50,6 +50,12 @@ def fight_hold(mode, setting, seconds):
     return {"ok": True, "mode": mode, "setting": setting, "held": True}
 
 
+def desk_health(failed, how):
+    """health= of the line that a fight is back with the DM (test_health_lines.py): code's own words when the desk failed
+    or the fight ended; handed back, the line quotes the desk's reason, so the owner's seat reads these instead."""
+    return True if failed or how == "ended" else "The fight desk told this fight; it is back with the DM."
+
+
 class FightPart:
     """Methods of bridge.DM. The fight desk (fight_desk.py): a fight told by its own short conversation."""
 
@@ -168,7 +174,8 @@ class FightPart:
         elif ctx >= FD.WARN_TOKENS and not desk.warned:
             desk.warned = True
             self.add("note", f"The fight desk's conversation is at {RF.k(ctx)}: past {RF.k(FD.WARN_TOKENS)} each turn costs "
-                             f"five times as much, and past {RF.k(FD.LIMIT_TOKENS)} the DM takes the fight back.", secret=True)
+                             f"five times as much, and past {RF.k(FD.LIMIT_TOKENS)} the DM takes the fight back.",
+                     secret=True, health=True)
             B.log(f"fight desk ({self.mode}): {RF.k(ctx)}, the GM logins were told")
         return True
 
@@ -278,7 +285,7 @@ class FightPart:
                "seconds": round(time.time() - desk.t0, 1), "log": rel}
         self.desk_last = dict(rec, at=time.strftime("%Y-%m-%d %H:%M:%S"))
         U.log_line(B.USAGE_LOG, rec)
-        self.add("note", f"The fight desk told this fight; it is back with the DM ({said}).", secret=True)
+        self.add("note", f"The fight desk told this fight; it is back with the DM ({said}).", secret=True, health=B.desk_health(failed, how))
         B.log(f"fight desk ({self.mode}): back to the DM, {said}; {desk.turns} turns, {RF.k(desk.ctx)}; log {rel}")
 
     def _desk_drop(self, why):

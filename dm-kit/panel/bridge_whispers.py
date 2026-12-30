@@ -133,7 +133,7 @@ class WhispersPart:
                 self.note_whisper(dir="out", to=names, text=body)
                 self.feed("whisper_out", to=names, text=body)
                 self._render_beats(w["clip"], w["beats"])
-                self.add("note", f"The DM sent {' and '.join(names)} a private note.", secret=True)   # GM logins only
+                self.add("note", f"The DM sent {' and '.join(names)} a private note.", secret=True, health=False)   # GM logins only
         return self._take_handouts(re.sub(r"\n{3,}", "\n\n", B.WHISPER_BLOCK.sub("", text)).strip())
 
     # ---------- papers (handouts.py, brief project-files/briefs/handouts.md, issue #28) ----------

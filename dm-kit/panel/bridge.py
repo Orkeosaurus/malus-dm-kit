@@ -111,6 +111,7 @@ import meaning as MN  # noqa: E402
 import magi as MG  # noqa: E402
 import magi_vote as V  # noqa: E402
 import awake as AK  # noqa: E402
+import login_watch as LW  # noqa: E402
 import dm_stopped as DS  # noqa: E402
 
 PORT = 30777
@@ -459,7 +460,8 @@ def claude_exe():
 sys.modules["bridge"] = sys.modules[__name__]
 from bridge_routes import peer_gone, Handler  # noqa: E402
 from bridge_say import (last_reply_seconds, last_player_line, awake_for, health, hand_status, HAND_TEST_SYSTEM, hand_test, hand_capped, hand_alive,
-    _hand_states, hand_user, is_owner, gather_hold, SayPart)  # noqa: E402
+    table_heard, foundry_up, login_start, login_back, for_the_owner, _hand_states, hand_user, is_owner, who_asks, gather_hold,
+    SayPart)  # noqa: E402
 from bridge_gate import gate_system, gate_status, gate_hold, gate_kill, GatePart  # noqa: E402
 from bridge_rule_zero import (TurnGone, rule_zero_crew, rule_zero_held, rule_zero_status, rule_zero_hold, rule_zero_kill,  # noqa: E402
                               RuleZeroPart)
@@ -470,7 +472,7 @@ from bridge_do import _told_off, do_cfg, do_count, do_record, do_hold, do_status
 from bridge_refresh import RefreshPart  # noqa: E402
 from bridge_eyes import scribe_model, observe, alert_loop, scribe_step, scribe_loop, EyesPart  # noqa: E402
 from bridge_opening import OpeningPart  # noqa: E402
-from bridge_fight import fight_build, fight_hold, FightPart  # noqa: E402
+from bridge_fight import fight_build, fight_hold, desk_health, FightPart  # noqa: E402
 from bridge_blows import blows_status, blows_hold, BlowsPart  # noqa: E402
 from bridge_rolls import roll_system, roll_build, roll_ok, roll_status, roll_hold, RollsPart  # noqa: E402
 from bridge_nudges import NudgesPart  # noqa: E402
@@ -760,6 +762,8 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         os.replace(tmp, self.state_file)
 
     def add(self, role, text, **extra):
+        """A line of the table's one history. secret=True: Gamemaster logins only, and then health= says what the owner's
+        seat reads of it (private.js, #168): True the line, words of code's own instead, or False, a story line."""
         with self.lock:
             entry = {"role": role, "text": text, "t": time.time(), **extra}
             self.state["history"].append(entry)
@@ -792,6 +796,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
                     "ready": self.ready.view(time.time()),
                     "voting": bool((self.vote_now or {}).get("shown")),       # "The MAGI are voting..." (never a plot vote)
                     "tastes": self.tastes_q.view(),      # who is asked and who answered: never a note's text
+                    **for_the_owner(),                    # the owner's seat (#168)
                     "mode": self.mode, "opening": self.opening.view() if self.opening is not None else None}
 
     # ---------- DM Helper eyes ----------
@@ -850,6 +855,10 @@ PRACTICE_PROC = None            # windows.mjs, started by the button
 # ---------- the PC kept awake while a game is on (awake.py) ----------
 AWAKE = AK.Keeper(lambda: awake_for(), log=log)       # main() starts it
 AWAKE_TABLE = AK.Table()
+# ... and the hidden login kept in, so a game goes on with no Gamemaster window (login_watch.py, #168)
+FOUNDRY = "http://localhost:30000"
+CLAUDE_LOGIN = os.path.join(HERE, "claude-login.mjs")
+LOGIN_WATCH = LW.Watch(lambda: table_heard(), lambda: foundry_up(), lambda: login_start(), lambda: login_back(), log=log)   # main() starts it
 
 
 def dm_for(mode):
@@ -891,6 +900,7 @@ def main():
     MEANING = MN.Host(DM_DIR, WORLD_CONFIG, MEANING_CACHE, WC.load, N.load, cards_now=meaning_all_cards, log=log)
     MEANING.start()                               # matching by meaning (#114 Build 3): the model loads in the background
     AWAKE.start()                                 # no sleep while a player is in the game (awake.py)
+    LOGIN_WATCH.start()                           # the hidden login comes back by itself (login_watch.py)
     threading.Thread(target=alert_loop, daemon=True).start()
     threading.Thread(target=scribe_loop, daemon=True).start()
     threading.Thread(target=tastes_loop, daemon=True).start()   # the night's read of what each player enjoys (#77)

@@ -256,6 +256,21 @@ test("locked sound: music waits for the first click in the Gamemaster window, th
   assert.equal(t.players[0].state, 1);
 });
 
+test("the hidden login has nobody to click in it: it unlocks its own sound with a key that does nothing, any other window waits (#168)", async () => {
+  const t = await setup({ locked: true });
+  const keys = [];
+  globalThis.KeyboardEvent = class { constructor(type, o) { Object.assign(this, o, { type }); } };
+  document.dispatchEvent = (e) => { keys.push(e); t.unlock(); };
+  assert.equal(t.mod.wakeSound(), false, "a person's window keeps waiting for the person");
+  game.user.name = "Claude";
+  assert.equal(t.mod.wakeSound(), true);
+  assert.deepEqual(keys.map((k) => [k.type, k.bubbles]), [["keydown", true]]);
+  assert.equal(t.mod.wakeSound(), false, "once is enough");
+  assert.equal(keys.length, 1);
+  assert.doesNotMatch(await t.run({ op: "music", name: "foundry" }), /waiting/);
+  delete globalThis.KeyboardEvent;
+});
+
 test("theme end after the Gamemaster window was reloaded still ends a theme left on layer 1", async () => {
   const t = await setup();
   t.L1().playlist = LIB.themes["gundrik's deal"].tracks.map((x) => ({ id: x.id, title: x.title })); t.L1().currentIndex = 1;

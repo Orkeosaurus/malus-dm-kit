@@ -818,10 +818,10 @@ class ToneLine(BridgeCase):
         self.saved_tone = B.TONE
         B.TONE = TN.Tone(os.path.join(_TMP.name, "tone.json"))
         B.TONE_SEEN.clear()
-        B.tone_post({"mode": self.MODE, "text": "Bleak, wet and afraid", "user": "Dustin", "gm": True})
+        B.TONE.set(self.MODE, "Bleak, wet and afraid", "Dustin")
 
     def tearDown(self):
-        B.tone_post({"mode": self.MODE, "clear": True, "user": "Dustin", "gm": True})
+        B.TONE.clear(self.MODE)
         B.TONE = self.saved_tone
         B.TONE_SEEN.clear()
         super().tearDown()

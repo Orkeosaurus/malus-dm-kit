@@ -277,6 +277,15 @@ function waitForUnlock() {
   for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, go, { once: true, capture: true });
 }
 
+// Nobody clicks in the hidden login's window, and with no Gamemaster window open it is the one that runs the music (#168).
+// Its Edge lets a video start without a click (login-edge.mjs); what is left is Foundry's own wait for a first click or
+// key, so it gets a key no one has bound. -> did it have to
+export function wakeSound() {
+  if (game.user?.name !== "Claude" || !game.audio?.locked) return false;
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "F24", code: "F24", bubbles: true }));
+  return true;
+}
+
 let chain = Promise.resolve();
 const serial = (fn) => (chain = chain.then(fn, fn));
 let timer = null;
@@ -742,6 +751,7 @@ export function initSoundscape() {
     const n = isNight(hourNow());
     if (n !== S.night) { S.night = n; reapply(); }
   });
+  wakeSound();
   onStart(() => {
     if (!tableGM()) return;
     setTimeout(() => serial(() => apply()), 4000);              // after a reload: the active scene's track

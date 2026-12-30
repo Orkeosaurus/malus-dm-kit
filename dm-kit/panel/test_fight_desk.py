@@ -1262,10 +1262,10 @@ class ToneNeverAtTheDesk(DeskCase):
         self.saved_tone = B.TONE
         B.TONE = TN.Tone(os.path.join(_TMP.name, "tone.json"))
         B.TONE_SEEN.clear()
-        B.tone_post({"mode": self.MODE, "text": "Grim", "user": "Dustin", "gm": True})
+        B.TONE.set(self.MODE, "Grim", "Dustin")
 
     def tearDown(self):
-        B.tone_post({"mode": self.MODE, "clear": True, "user": "Dustin", "gm": True})
+        B.TONE.clear(self.MODE)
         B.TONE = self.saved_tone
         B.TONE_SEEN.clear()
         super().tearDown()

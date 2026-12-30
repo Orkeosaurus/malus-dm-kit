@@ -7,6 +7,7 @@ import awards as AW  # noqa: E402
 import do_lines as DL  # noqa: E402
 import bridge  # noqa: E402
 from test_do_lines import BridgeBase, ok_all, until  # noqa: E402
+from test_owners import LOGINS  # noqa: E402
 
 
 def held(body):
@@ -61,11 +62,12 @@ class TestWhatIsHeld(unittest.TestCase):
                          or AW.amount_ok("fate", 6) or AW.amount_ok("xp", True) or AW.amount_ok("xp", "50"))
 
     def test_who_may_approve(self):
-        self.assertIsNone(AW.approver_refused({"user": "Gamemaster", "gm": True}))
-        self.assertIn("PC itself", AW.approver_refused({"user": "Gamemaster", "gm": True, "via": "relay"}))
-        self.assertIn("Claude", AW.approver_refused({"user": "Claude", "gm": True}))
-        self.assertIn("Gamemaster login", AW.approver_refused({"user": "Sable", "gm": False}))
-        self.assertTrue(AW.approver_refused({}))
+        gm, sable, ask = {"id": "g", "name": "Gamemaster"}, {"id": "p", "name": "Sable"}, {"user_id": "g"}      # every kind: test_owners.py
+        self.assertIsNone(AW.approver_refused(ask, gm, "login"))
+        self.assertIn("PC itself", AW.approver_refused({**ask, "via": "relay"}, gm, "login"))
+        self.assertIn("Claude", AW.approver_refused(ask, {"id": "c", "name": "Claude"}, "login"))
+        self.assertIn("Gamemaster login", AW.approver_refused({"user_id": "p"}, sable, ""))
+        self.assertTrue(AW.approver_refused({}, {}, ""))
 
 
 class TestSaysWaiting(unittest.TestCase):
@@ -191,8 +193,12 @@ class TestBridgeGate(BridgeBase):
         bridge.awards_path = lambda mode: os.path.join(self.tmp, f"state-awards-{mode}.json")
         bridge.AWARDS.clear()
         bridge.AWARDS_LOG = os.path.join(self.tmp, "awards.log")
+        self.saved_hand = dict(bridge.HAND_STATE)
+        bridge.HAND_STATE["tutorial"] = {"t": time.time(), "users": LOGINS}
 
     def tearDown(self):
+        bridge.HAND_STATE.clear()
+        bridge.HAND_STATE.update(self.saved_hand)
         bridge.awards_path = self.saved_path
         bridge.AWARDS.clear()
         super().tearDown()
@@ -243,7 +249,7 @@ class TestBridgeGate(BridgeBase):
         rev = self.approve_setup()
         h = self.start_hand()
         self.dm.state["last_turn_end"] = time.time() - 60                  # a session is live
-        r = self.dm.awards_op({"op": "approve", "rev": rev, "user": "Gamemaster", "gm": True,
+        r = self.dm.awards_op({"op": "approve", "rev": rev, "user": "Gamemaster", "user_id": "g",
                                "rows": [{"id": "r2", "amount": 25}, {"id": "r3", "struck": True}]})
         self.assertTrue(r["ok"], r)
         self.assertFalse(r["open"])
@@ -261,7 +267,7 @@ class TestBridgeGate(BridgeBase):
         rev = self.approve_setup()
         self.start_hand()
         self.dm.state["last_turn_end"] = time.time() - 10 * 3600
-        r = self.dm.awards_op({"op": "approve", "rev": rev, "user": "Gamemaster", "gm": True})
+        r = self.dm.awards_op({"op": "approve", "rev": rev, "user": "Gamemaster", "user_id": "g"})
         self.assertTrue(r["ok"])
         self.assertEqual(self.queued(), [])
         prompt = self.dm._compose("player", "hello", self.cfg)
@@ -271,8 +277,7 @@ class TestBridgeGate(BridgeBase):
     def test_the_claude_login_and_the_relay_are_refused(self):
         rev = self.approve_setup()
         h = self.start_hand()
-        for who in ({"user": "Claude", "gm": True}, {"user": "Gamemaster", "gm": True, "via": "relay"},
-                    {"user": "Sable", "gm": False}):
+        for who in ({"user_id": "c"}, {"user_id": "g", "via": "relay"}, {"user_id": "p"}, {"user": "Gamemaster", "gm": True}):
             r = self.dm.awards_op({"op": "approve", "rev": rev, **who})
             self.assertFalse(r["ok"])
         self.assertEqual(h.got, [])
@@ -281,7 +286,7 @@ class TestBridgeGate(BridgeBase):
     def test_an_unreachable_table_keeps_every_row(self):
         rev = self.approve_setup()
         bridge.TABLE["mode"] = "campaign"
-        r = self.dm.awards_op({"op": "approve", "rev": rev, "user": "Gamemaster", "gm": True})
+        r = self.dm.awards_op({"op": "approve", "rev": rev, "user": "Gamemaster", "user_id": "g"})
         self.assertTrue(r["ok"])
         self.assertEqual(len(r["rows"]), 3)
         self.assertTrue(all(x["error"] for x in r["rows"]))

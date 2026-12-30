@@ -2,13 +2,15 @@
 
 A part of bridge.py, which holds the map and the rules of the parts.
 """
-import json, time
+import json, shutil, subprocess, time, urllib.request
 import awake as AK
 import blows as BL
 import gate as G
 import gather as GA
+import login_watch as LW
 import pages as PG
 import scene as SC
+import table_hand as TH
 import watch as W
 
 import bridge as B
@@ -93,13 +95,46 @@ def hand_capped(mode, n):
     d = B.DMS.get(mode) or B.DMS.get("campaign")
     if d is not None:
         d.add("note", f"The table hand has made its {n} calls this hour: until the hour turns, small chores go back to "
-                      "the DM (quiet nudges, music moods, names on tokens).", secret=True)
+                      "the DM (quiet nudges, music moods, names on tokens).", secret=True, health=True)
 
 
 def hand_alive():
     """hand.js on the table GM's window was heard from lately (its state, or its asking for chores): someone is there
     to post "Table help" and run requests."""
-    return time.time() - max(B.HAND_SEEN["t"], B.CHORES.polled or 0) < B.HAND_STATE_SECONDS
+    return time.time() - B.table_heard() < B.HAND_STATE_SECONDS
+
+
+# ---------- the hidden login kept in (login_watch.py, #168) ----------
+def table_heard():
+    """When a window was last heard as the table: its map (POST /hand-state) or its asking for chores. 0 for never."""
+    return max(B.HAND_SEEN["t"], B.CHORES.polled or 0)
+
+
+def foundry_up():
+    """Foundry answers and its world is open."""
+    try:
+        with urllib.request.urlopen(B.FOUNDRY + "/api/status", timeout=4) as r:
+            return json.loads(r.read().decode("utf-8", "replace")).get("active") is True
+    except (OSError, ValueError):
+        return False
+
+
+def login_start():
+    """claude-login.mjs: it closes what is left of the hidden window, opens a new one and logs it in (its own log:
+    logs\\claude-login.log)."""
+    subprocess.Popen([shutil.which("node") or "node", B.CLAUDE_LOGIN], cwd=B.HERE, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=TH.NOWIN)
+
+
+def login_back():
+    """The table is told, once, by the window that is the table again."""
+    B.CHORES.add(B.TABLE.get("mode") or "campaign", "post", {"text": LW.BACK}, why="the hidden login was started again")
+
+
+def for_the_owner():
+    """What GET /state says for the owner's seat (party.js, panel.js): the ids listed as the table's own logins, and the red
+    line when no window is the table and none could be brought back."""
+    return {"owners": G.config(B.HAND.cfg() if B.HAND else {})["owners"], "table_login": B.LOGIN_WATCH.trouble}
 
 
 def _hand_states():
@@ -126,6 +161,14 @@ def is_owner(user_id, u=None):
     if str(user_id) in G.config(B.HAND.cfg() if B.HAND else {})["owners"]:
         return "config"
     return "login" if (u if u is not None else B.hand_user(user_id)).get("owner") else ""
+
+
+def who_asks(data):
+    """(login, owner) of the login a request names by its id: what hand_user and is_owner say, never the caller's word
+    (owners.py)."""
+    uid = str((data or {}).get("user_id") or "").strip()
+    login = B.hand_user(uid)
+    return login, B.is_owner(uid, login)
 
 
 def gather_hold(mode, setting, seconds):

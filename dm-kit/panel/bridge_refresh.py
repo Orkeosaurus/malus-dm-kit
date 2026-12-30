@@ -242,7 +242,7 @@ class RefreshPart:
             line = f"Fresh conversation at {hm}, {RF.k(before)} down to {RF.k(after)}"
         else:
             line = f"Fresh conversation at {hm}: the last one could not be picked up again, so the DM started from its notes"
-        self.add("note", line, secret=True, refresh=True)      # GM logins only, never spoken
+        self.add("note", line, secret=True, health=True, refresh=True)      # GM logins and the owner's seat, never spoken
         B.log(f"{self.mode}: {line} ({why}, {reason}; {len(groups)} exchanges, {len(whispers)} whispers, "
             f"note {len(note_text or '')} chars)")
         return True
@@ -263,7 +263,7 @@ class RefreshPart:
         self._record(rec)
         if n and n >= rc["max_failures"]:
             self.add("note", f"Fresh conversations are off for tonight: the handover failed {n} times in a row "
-                             f"({why}). The DM carries on in one conversation.", secret=True, refresh=True)
+                             f"({why}). The DM carries on in one conversation.", secret=True, health=True, refresh=True)
 
     def _record(self, rec):
         """logs\\refresh-<mode>-<stamp>.json, a line in usage.jsonl, and GET /refresh's "last"."""

@@ -49,13 +49,13 @@ class Line(unittest.TestCase):
 
 
 class Refused(unittest.TestCase):
-    def test_only_a_human_gm_window_on_the_pc(self):
-        self.assertIsNone(TN.refused({"user": "Dustin", "gm": True}))
-        self.assertIn("PC itself", TN.refused({"user": "Dustin", "gm": True, "via": "relay"}))
-        self.assertIn("Gamemaster", TN.refused({"user": "Sable", "gm": False}))
-        self.assertIn("Gamemaster", TN.refused({"user": "Sable"}))
-        self.assertIn("Claude", TN.refused({"user": "Claude", "gm": True}))
-        self.assertIn("names no login", TN.refused({"gm": True}))
+    def test_only_the_games_owner_on_the_pc(self):               # every kind of caller: test_owners.py
+        gm, ask = {"id": "g", "name": "Gamemaster"}, {"user_id": "g"}
+        self.assertIsNone(TN.refused(ask, gm, "login"))
+        self.assertIn("PC itself", TN.refused({**ask, "via": "relay"}, gm, "login"))
+        self.assertIn("Gamemaster", TN.refused({"user_id": "p"}, {"id": "p", "name": "Sable"}, ""))
+        self.assertIn("Claude", TN.refused(ask, {"id": "c", "name": "Claude"}, "login"))
+        self.assertIn("names no login", TN.refused({"gm": True}, {}, ""))
 
 
 class Store(unittest.TestCase):

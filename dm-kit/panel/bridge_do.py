@@ -196,8 +196,8 @@ class DoPart:
         return "\n".join(parts)
 
     def awards_op(self, data):
-        """POST /awards: {op: "view"} the card's rows; {op: "approve", rev, rows: [{id, amount?, struck?}], user, gm}
-        from a human GM login on the PC itself; {op: "later"} only logs. The kept rows run as Do lines, one chore."""
+        """POST /awards: {op: "view"} the card's rows; {op: "approve", rev, rows: [{id, amount?, struck?}], user_id, user}
+        from the game's owner on the PC itself (owners.py); {op: "later"} only logs. The kept rows run as Do lines, one chore."""
         op = str(data.get("op") or "view")
         book = B.awards_book(self.mode)
         if op == "view":
@@ -219,7 +219,7 @@ class DoPart:
             return {"ok": True, "moved_to": dst}
         if op != "approve":
             return {"ok": False, "error": f"no such awards op: {op!r}"}
-        no = AW.approver_refused(data)
+        no = AW.approver_refused(data, *B.who_asks(data))
         if no:
             B._append(B.AWARDS_LOG, f"{self.mode}: approval refused ({no})")
             return {"ok": False, "error": no}
@@ -404,7 +404,7 @@ class DoPart:
                "fix": "a fix turn"}[how] + "): " + " | ".join(f"{i['text']} -> {i['result']}" for i in failed)[:600])
         if job["kind"] == "fix":
             self.add("note", DL.GM_NOTE.format(lines="; ".join(f"{i['text'][6:]} ({DL.why_of(i['result'])})"
-                                                                for i in failed))[:600], secret=True)
+                                                                for i in failed))[:600], secret=True, health=False)   # quotes the line
         if how == "fix":
             self.inbox.put(("fix", ""))
 
