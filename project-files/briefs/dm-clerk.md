@@ -1,6 +1,8 @@
 # Build brief: the DM asks a clerk for rules and lore
 
-Status: **COUNTED 2026-12-30, 0.2% (under the 2% line): no code until Dustin says.** READY 2026-12-29. Design thread "Design a rules and lore clerk for the DM" (outage plan item 11).
+Status: **SET ASIDE 2026-12-30 (Dustin's card: "Set aside, count again in the campaign").** The count found 0.2% of the
+DM's usage, under the 2% line ("As counted" below), so nothing is built. After the first few campaign nights, and within 30
+days of them, run the count again with `--since` the first night; tell him if it has passed 2%. The brief itself is READY. Design thread "Design a rules and lore clerk for the DM" (outage plan item 11).
 Spec #58. Dustin's eight answers: "Recc to all eight" on the decision card (2026-12-29, 10:35 PM ET). Placed by
 decision 8: at the END of the build queue, and its first step is a count on the PC that can still end it. Two
 builds. Build on Fable at medium effort (workflow rule 1), following the implement skill's steps (rule 9).
@@ -130,8 +132,8 @@ top folder. It needs no Foundry, starts no model and changes nothing in the game
 ### As counted
 
 Run on the PC 2026-12-30 (script at `e287a26`, from a copy outside the clone, 1.8 s, nothing in the game touched).
-**UNDER 2%, far under: 4 book look-ups in 1,783 DM turns.** By decision 8 no clerk code is written until Dustin has
-said what he wants.
+**UNDER 2%, far under: 4 book look-ups in 1,783 DM turns.** By decision 8 Dustin was told before
+any clerk code; he set it aside until campaign nights can be counted (2026-12-30).
 
 - Book look-ups cost **0.2%** of the DM's tokens and 0.2% at list prices (335.6M tokens, $91.51, 2577 requests, 112
   transcripts, 2026-11-16 to 2026-12-29). With the clerk: 0.0% less tokens, 0.1% less at list prices.
