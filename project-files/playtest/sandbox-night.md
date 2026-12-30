@@ -189,6 +189,10 @@ night" is ticked.
 - **The branching timeline** (#45): the first time the party changes a world event in real play.
 - **The tastes quiz** (#77): at the campaign's session zero.
 - **Malus opening by itself at a Windows sign-in** (#149): after its fix has had its PC test.
+- **The world copies made during play** (game night safety): the morning after a night at the table, say
+  "show me last night's world copies". There should be one for about every half hour the world
+  changed, each marked as opened. At the next Start Malus, Check Malus's "World backup" row should name
+  the newest one.
 
 ## Not yours
 
