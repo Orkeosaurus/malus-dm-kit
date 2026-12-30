@@ -6,6 +6,7 @@
 // (project-files/briefs/effects-jb2a-free-keys.txt) by tools/test/effects.test.mjs, and against Sequencer's database
 // by the PC step's probe. A name used for a shot is the pack's entry above its lengths (".05ft" to ".90ft"):
 // Sequencer picks the length by the distance. Generic: nothing here knows a campaign, a place or a person.
+import { MORE_LORES, lookFiles } from "./spell-looks.js";
 
 // ---------------------------------------------------------------- the attacks
 // onTarget: played on the one struck (a bite, claws), not swung from the attacker. gun: muzzle flash, smoke and a
@@ -159,9 +160,9 @@ export const SHAKE = {
 
 // When the next piece starts: this many ms before the swing or shot ends (Sequencer's waitUntilFinished), so the
 // impact lands as the blow does. Nothing in the fight waits for any of it.
-// circle: how long a spell's circle shows (ms) and its fade at the end; circle, cast, light: the marks on the targets
-// (and a miscast with the cast) start this many ms before it ends.
-export const TIMING = { swing: -700, shot: -150, onTarget: -500, circleMs: 3000, circleFade: 600, circle: -2200, cast: -600, light: -800, crackle: -400 };
+// circle: how long a spell's circle shows (ms) and its fade at the end. miscast: a spell that is cast and miscast as well
+// crackles this many ms after its circle; wrath: the lightning of a prayer both heard and punished.
+export const TIMING = { swing: -700, shot: -150, onTarget: -500, circleMs: 3000, circleFade: 600, miscast: 2000, wrath: 1200 };
 
 // ---------------------------------------------------------------- Build 2: spells, prayers, miscasts
 // A cast spell: a circle under the caster in the colour of its Wind, and a mark in that colour on each target. The
@@ -169,8 +170,9 @@ export const TIMING = { swing: -700, shot: -150, onTarget: -500, circleMs: 3000,
 // red wind, Azyr the blue, Chamon the gold (WoM: "a yellowish tinge ... motes of gold dust"), Ghur the amber (WoM:
 // "approaches yellow ... a deep earthy brown"), Ghyran the jade (WoM: "a bright green"), Hysh the white, Shyish the
 // purple, Ulgu the grey (WoM: "a thick, sombre, murky fog ... a wall of impenetrable grey"). Dhar, dark magic, is "a
-// stagnant mire" and warpstone's "queasy green glow" (Core p. 232): witchcraft, necromancy, daemonology and the Chaos
-// lores. The free pack's circles come in blue, yellow, dark yellow, red, purple and green (and pink, and a dark twin of
+// stagnant mire" and warpstone's "queasy green glow" (Core p. 232). Witchcraft, necromancy, daemonology, the Chaos gods,
+// the Waaagh! and the Great Maw have a colour each since 2026-12-30 (spell-looks.js MORE_LORES, #180), and what a spell
+// shows besides its circle is there too; hit here is the mark of a card that does not say which spell it was. The free pack's circles come in blue, yellow, dark yellow, red, purple and green (and pink, and a dark twin of
 // each); it has no white and no grey, so Hysh's and Ulgu's circle is one of them with its colour taken out (FILTERS,
 // Sequencer's ColorMatrix filter). Petty magic and hedgecraft have no Wind of their own: the small plain cast.
 // The keys are the system's lores (game.wfrp4e.config.magicLores, spell.system.lore.value); "dark" is any other.
@@ -186,16 +188,16 @@ export const LORES = {
   shadow: { wind: "Ulgu, the grey wind", circle: circle("illusion", "dark_purple"), filter: "grey", hit: "jb2a.smoke.puff.centered.grey" },
   petty: { wind: "none of its own (a cantrip)", cast: "jb2a.cast_generic.01.yellow", hit: "jb2a.impact.005.orange" },
   hedgecraft: { wind: "none of its own (hedge magic)", cast: "jb2a.cast_generic.earth.01.browngreen", hit: "jb2a.impact.005.orange" },
+  ...MORE_LORES,
   dark: { wind: "Dhar, dark magic", circle: circle("necromancy", "dark_green"), hit: "jb2a.energy_strands.in.green.01" },
 };
-export const LORE_DEFAULT = "dark";      // witchcraft, daemonology, necromancy, undivided, nurgle, slaanesh, tzeentch, any new lore
+export const LORE_DEFAULT = "dark";      // any new lore
 export const ARCANE_DEFAULT = "petty";   // a spell with no lore whose caster has no Arcane Magic talent either: the plain cast
 // Sequencer's ColorMatrix filter: saturate -1 takes every colour out, brightness lifts it to white or keeps it grey
 export const FILTERS = { white: { saturate: -1, brightness: 1.6 }, grey: { saturate: -1, brightness: 0.9 } };
 // A prayer heard: a soft light at the one praying, a mark on each target; the Wrath of the Gods: a lightning strike
 export const PRAYER = { light: "jb2a.bless.200px.intro.yellow", hit: "jb2a.healing_generic.200px.yellow", wrath: "jb2a.lightning_strike.blue" };
-// A miscast, cast or channelled: crackling at the caster; a major (or catastrophic) one blows up as well. No shake.
-export const MISCAST = { crackle: "jb2a.static_electricity.03.blue", blast: "jb2a.explosion.04.blue" };
+// (each god's own light, and a miscast in its Wind's colour, are in spell-looks.js)
 // Ablaze: a small looping flame on the token, for as long as the Condition lasts; prefix names each one by its token
 export const ABLAZE = { file: "jb2a.flames.04.loop.orange", prefix: "malus-ablaze-" };
 
@@ -223,7 +225,7 @@ export const TERROR = { over: "jb2a.icon.horror.purple", under: "jb2a.extras.tmf
   ms: 2600, fadeOut: 600, stings: ["sounds/combat/epic-start-3hit.ogg", "sounds/drums.wav"], volume: 0.6 };
 
 export const DATA = { ANIMS, NAME_WORDS, TRAIT_WORDS, TRAIT_DEFAULT, GROUPS, WEAPON_DEFAULT, PIECES, SHAKE, TIMING,
-  LORES, LORE_DEFAULT, ARCANE_DEFAULT, FILTERS, PRAYER, MISCAST, ABLAZE, NAMED, TERROR };
+  LORES, LORE_DEFAULT, ARCANE_DEFAULT, FILTERS, PRAYER, ABLAZE, NAMED, TERROR };
 
 // Every Sequencer database name the table uses (the probe asks Sequencer about each one).
 export function databaseNames(data = DATA) {
@@ -231,7 +233,7 @@ export function databaseNames(data = DATA) {
   for (const a of Object.values(data.ANIMS)) if (a.file) out.add(a.file);
   for (const p of Object.values(data.PIECES)) if (p.file) out.add(p.file);
   for (const L of Object.values(data.LORES ?? {})) for (const f of [L.circle, L.cast, L.hit]) if (f) out.add(f);
-  for (const f of [...Object.values(data.PRAYER ?? {}), ...Object.values(data.MISCAST ?? {}), data.ABLAZE?.file]) if (f) out.add(f);
+  for (const f of [...Object.values(data.PRAYER ?? {}), ...lookFiles(), data.ABLAZE?.file]) if (f) out.add(f);
   for (const n of Object.values(data.NAMED ?? {})) for (const f of [n.file, n.line]) if (f) out.add(f);
   for (const f of [data.TERROR?.over, data.TERROR?.under]) if (f) out.add(f);
   return [...out];

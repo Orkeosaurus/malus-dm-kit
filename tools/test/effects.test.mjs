@@ -13,6 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const MOD = (f) => pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator", f)).href;
 const E = await import(MOD("effects.js"));
 const D = await import(MOD("effects-data.js"));
+const { MISCASTS } = await import(MOD("spell-looks.js"));
 
 const weapon = (name, group, ranged = false) => ({ name, type: "weapon", group, ranged });
 const trait = (name, ranged = false) => ({ name, type: "trait", group: "", ranged });
@@ -563,9 +564,10 @@ test("magicFacts: a cast, a channelling, a prayer, read from the card's own data
   assert.deepEqual([E.magicFacts(bare).lore, E.magicFacts(bare).itemId], [null, "i1"], "no spell data on the card: the lore is not known there");
 });
 
-test("loreKey and arcaneLore: the system's lore keys; Chaos and any lore not in the table are Dhar; an Arcane spell takes its caster's lore", () => {
+test("loreKey and arcaneLore: the system's lore keys; any lore not in the table is Dhar; an Arcane spell takes its caster's lore", () => {
   for (const k of ["fire", "heavens", "metal", "beasts", "life", "light", "death", "shadow", "petty", "hedgecraft"]) assert.equal(E.loreKey(k), k);
-  for (const k of ["witchcraft", "daemonology", "necromancy", "undivided", "nurgle", "slaanesh", "tzeentch", "some new lore"]) assert.equal(E.loreKey(k), "dark", k);
+  for (const k of ["witchcraft", "daemonology", "necromancy", "undivided", "nurgle", "slaanesh", "tzeentch"]) assert.equal(E.loreKey(k), k, "a colour of its own since #180");
+  for (const [k, key] of [["big-waaagh", "big waaagh"], ["little-waaagh", "little waaagh"], ["greatMaw", "great maw"], ["Mòna's Marsh Magic", "marsh"], ["some new lore", "dark"]]) assert.equal(E.loreKey(k), key, k);
   assert.equal(E.loreKey("Shadows"), "shadow", "a plural, any case");
   assert.equal(E.loreKey(""), D.ARCANE_DEFAULT, "no lore known at all: the plain cast, never Dhar");
   // WFRP4e keeps a talent's specification in its name; its talents have no field for it (PC step, 2026-11-27: a
@@ -576,8 +578,10 @@ test("loreKey and arcaneLore: the system's lore keys; Chaos and any lore not in 
   assert.equal(E.arcaneLore([talent("Arcane Magic (Lore of the Heavens)")]), "heavens", "\"Lore of\" the lore");
   for (const [wind, lore] of [["Aqshy", "fire"], ["Azyr", "heavens"], ["Chamon", "metal"], ["Ghur", "beasts"], ["Ghyran", "life"], ["Hysh", "light"], ["Shyish", "death"], ["Ulgu", "shadow"]])
     assert.equal(E.arcaneLore([talent(`Arcane Magic (${wind})`)]), lore, `the Wind's own name: ${wind}`);
-  assert.equal(E.arcaneLore([talent("Arcane Magic (Witchcraft)")]), "witchcraft", "a lore the table has not: its words (Dhar later)");
-  assert.equal(E.loreKey(E.arcaneLore([talent("Arcane Magic (Necromancy)")])), "dark");
+  assert.equal(E.arcaneLore([talent("Arcane Magic (Witchcraft)")]), "witchcraft");
+  assert.equal(E.arcaneLore([talent("Arcane Magic (Ice)")]), "ice", "a lore the table has not: its words (Dhar later)");
+  assert.equal(E.arcaneLore([talent("Chaos Magic (Tzeentch)")]), "tzeentch", "a Chaos sorcerer's talent (Core p. 134)");
+  assert.equal(E.loreKey(E.arcaneLore([talent("Arcane Magic (Ice)")])), "dark");
   assert.equal(E.arcaneLore([talent("Arcane Magic (Any)")]), "", "the talent's placeholder: no lore");
   assert.equal(E.arcaneLore([talent("Arcane Magic (Any Arcane Lore)")]), "", "a career's placeholder, in other words");
   assert.equal(E.arcaneLore([talent("Arcane Magic (Arcane Lore)")]), "", "the Core pack's own placeholder");
@@ -606,7 +610,7 @@ test("the Winds' colours are the books' (Core pp. 230-232, Winds of Magic): ever
 
 test("every database name Build 2 uses is in the free JB2A pack's list", () => {
   const keys = new Set(fs.readFileSync(path.join(ROOT, "project-files/briefs/effects-jb2a-free-keys.txt"), "utf8").split(/\r?\n/).filter(Boolean));
-  const files = [...Object.values(D.LORES).flatMap((L) => [L.circle, L.cast, L.hit]), ...Object.values(D.PRAYER), ...Object.values(D.MISCAST),
+  const files = [...Object.values(D.LORES).flatMap((L) => [L.circle, L.cast, L.hit]), ...Object.values(D.PRAYER),
     D.ABLAZE.file, ...Object.values(D.NAMED).flatMap((n) => [n.file, n.line])].filter(Boolean);
   for (const f of files) assert.ok(keys.has(f), f);
   const names = D.databaseNames();
@@ -622,12 +626,12 @@ test("planMagic: a cast spell is a circle under the caster in its Wind's colour,
   assert.deepEqual(parts(p), ["circle", "hit", "hit"]);
   const [c, h1, h2] = p;
   assert.deepEqual([c.file, c.at, c.below, c.ms], [D.LORES.fire.circle, "caster", true, D.TIMING.circleMs], "below the tokens, about three seconds");
-  assert.equal(c.wait, D.TIMING.circle, "the marks land a little after the circle is drawn");
+  assert.ok(h1.delay > 0 && h1.delay < c.ms, "the marks land a little after the circle is drawn");
   assert.deepEqual([h1.at, h2.at, h1.file], ["target:0", "target:1", D.LORES.fire.hit]);
   assert.deepEqual(E.planMagic(facts({ lore: "shadow" }))[0].filter, D.FILTERS.grey, "Ulgu's circle loses its colour");
   assert.deepEqual(E.planMagic(facts({ lore: "light" }))[0].filter, D.FILTERS.white);
   assert.equal(E.planMagic(facts({ lore: "fire" }))[0].filter, undefined, "a colour of the pack's own needs no filter");
-  assert.equal(E.planMagic(facts({ lore: "tzeentch" }))[0].file, D.LORES.dark.circle);
+  assert.equal(E.planMagic(facts({ lore: "some new lore" }))[0].file, D.LORES.dark.circle);
   const petty = E.planMagic(facts({ lore: "petty", targets: [{ tokenId: "T1" }] }));
   assert.deepEqual(parts(petty), ["cast", "hit"], "a cantrip: the small plain cast");
   assert.equal(petty[0].file, D.LORES.petty.cast);
@@ -644,7 +648,7 @@ test("planMagic: a failed cast shows nothing; a miscast crackles at the caster, 
   assert.deepEqual(E.planMagic(facts({ kind: "channel", cast: false })), [], "channelling that goes well shows nothing");
   for (const m of ["minor", "major"]) assert.equal(E.planMagic(facts({ cast: false, miscast: m })).filter((x) => x.part === "shake").length, 0);
   const crackle = E.planMagic(facts({ cast: false, miscast: "major" }));
-  assert.deepEqual([crackle[0].file, crackle[1].file, crackle[1].at], [D.MISCAST.crackle, D.MISCAST.blast, "caster"]);
+  assert.deepEqual([crackle[0].file, crackle[1].file, crackle[1].at], [MISCASTS.crackle.file, MISCASTS.blast.file, "caster"]);
 });
 
 test("planMagic: a prayer heard is a soft light at the one praying and a mark at each target; the Wrath of the Gods a lightning strike", () => {
