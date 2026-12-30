@@ -165,6 +165,13 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("characteristic", r["error"])
         self.assertIn("error", self.p("sheet Gundrik, fortune"))
 
+    def test_sound(self):   # background sounds #174: the table's window knows the names
+        self.assertEqual(self.p("sound wood"), {"form": "sound", "args": {"what": "wood"}})
+        self.assertEqual(self.p("Sound  Wolf Howl."), {"form": "sound", "args": {"what": "wolf howl"}})
+        self.assertEqual(self.p("sound battle off"), {"form": "sound", "args": {"what": "battle off"}})
+        for bad in ("sound", "sound wood, loud", 'sound {"bed": "wood"}', "sound " + "x" * 41):
+            self.assertIn('"sound <bed>"', self.p(bad)["error"], bad)
+
     def test_influence(self):   # magic #93: Malignant Influence on the players' map
         self.assertEqual(self.p("influence on, a warpstone shard"), {"form": "influence", "args": {"on": True, "why": "a warpstone shard"}})
         self.assertEqual(self.p("influence on"), {"form": "influence", "args": {"on": True, "why": ""}})
@@ -347,6 +354,9 @@ class TestParseShort(unittest.TestCase):
         for words in ("missed", "miss", "How Did That Miss?", "it missed"):
             self.assertEqual(self.p(f"fate Miri Starling, {words}")["args"], {"actor": "Miri Starling", "how": "missed"}, words)
         self.assertEqual(self.p("fate Miri, undo")["args"], {"actor": "Miri", "how": "undo"})
+        # the guide's row reads ", undo for a slip" beside ", spent", which goes after the option: so written too (#151)
+        for line in ("fate Miri, another day, undo", "fate Miri, missed, undo", "fate Miri, Die Another Day, undo.", "fate Miri, another day, spent, undo"):
+            self.assertEqual(self.p(line)["args"], {"actor": "Miri", "how": "undo"}, line)
         self.assertEqual(self.p("fate Miri, another day, spent")["args"], {"actor": "Miri", "how": "another day", "spent": True})
         for bad in ("fate", "fate Miri", "fate Miri, spent", "fate Miri, -1", "fate , missed", "fate Miri, Gundrik, missed", "fate Miri, undo, spent"):
             self.assertIn("error", self.p(bad), bad)

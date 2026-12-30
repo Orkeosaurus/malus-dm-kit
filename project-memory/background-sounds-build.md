@@ -8,9 +8,19 @@ metadata:
 Thread "Add background sounds to the game" (`cmsg_01KARzM13gEMfH6PzGapfBBVDB1Yov7cBgdDfX9pade6KC`). Design and his answers:
 [[background-sounds-design]]; brief `project-files/briefs/background-sounds.md` (its "As built" section has the detail).
 
-**BUILD 1: CLOUD-DONE 12-30 on branch claude/project-thread-vz6yuz, NOT on main. Nothing proved on the PC. Its PC test
-is last in the PC line ([[build-queue]]), ON HIS YES (asked 12-30, not answered yet).** Cloud checks: node tests 3,017 of
-3,017, panel 2,470, lint clean.
+**BUILD 1: LIVE, PC step PASSED 12-30 about 11:05 AM ET (main 92028ec, test fixes a8264cd). "Background sounds" is ON
+in the world.** Checked on the PC, silently: pack installed (291 .ogg), 20 downloads with right sha256, all 40 files
+decode, the game's pick for all 19 moods at noon/night, dry/rain matches the repo's table, same plans in the Gamemaster
+window, Do lines, 1,638 old doors on 153 maps given a sound (backup `J:\Malus Backups\malus-world-change\malus-20261230-155044`),
+Sandbox check green. NOT proved: how it sounds and how loud (his ears; nobody has heard it in the game), and a real map
+with a wood or river mood (only Kettleford of the sandbox maps has a mood, a village).
+PC facts: `CONFIG.Wall.doorSounds` has woodBasic, woodCreaky, woodHeavy, stoneBasic, metal (and jail, industrial,
+sliding, magic, futuristic kinds); `systems/wfrp4e/sounds` holds only sounds.txt. PC traps: restart the hidden login
+after the sync (`node dm-kit/panel/claude-login.mjs`) or the new setting is unknown; the hidden login's sound is locked
+until a key press (test-beds.mjs sends F24 itself now); Git Bash's tar cannot read C: paths (install.mjs now calls
+Windows' tar, that line is untested on the PC); ffmpeg is not on the PC's PATH. Leftovers, his call: two download
+folders in `C:\Users\daldr\FoundryMCP\wfrp-sounds-download` (25 MB, safe to delete); the Sandbox check leaves Simple
+Weather's Wind track "playing" at volume 0. The lines below about "the branch" and "not answered yet" are history.
 
 What it is: `malus-narrator/beds-engine.js` (pure picker) + `beds.js` (each window plays its own bed from world state:
 place by the scene's mood, hour, weather flag, a boat the PCs' tokens are aboard), data `dm-kit/foundry/sound-beds.json`,

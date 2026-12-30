@@ -447,7 +447,7 @@ if (S.prev && S.prev.id !== S.hub.id) {
   await inPage(async (id) => { await game.scenes.get(id)?.activate(); }, S.prev.id);
   info(`the table is back on ${S.prev.name}`);
 }
-const turns = usage(T0).filter((x) => !String(x.kind ?? "").startsWith("hand:"));
+const turns = usage(T0).filter((x) => !/^(?:hand:|rulezero$)/.test(String(x.kind ?? "")));    // (the Rule Zero check's reads are no DM turns)
 info(`model turns in this run: ${turns.length} (${turns.map((x) => x.kind).join(", ")})`);
 check(turns.length <= 20, "the run took at most twenty DM turns", turns.length);
 const g1 = await get("/do").catch(() => null);

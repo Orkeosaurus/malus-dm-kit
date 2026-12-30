@@ -1,7 +1,14 @@
 # Small fixes from the outage list (outage item 4)
 
-Status: CLOUD-DONE 2026-12-28 on branch `claude/project-thread-y6b8rt`, NOT on main. PC step owed (the PC has no
-power until about 12-30). Thread "Make the small fixes from the outage list".
+Status: LIVE, PC step PASSED 2026-12-30 (main 28149cb). Thread "Make the small fixes from the outage list".
+
+PC step, 12-30 8:09 to 8:50 AM ET: the 8 notes copied aside (`J:\Malus Backups\player-notes\2026-12-30_080944`), the
+build taken in, all 8 put back unchanged, git holds none of them. Panel tests 2,492 OK; Sandbox check all 216 lines
+green with nobody playing (`do-options` green); token placement 29 of 29; NPC movement 39 of 39; tastes and players'
+guide pass (the journal's commands page lists `/tastes` and `/food`); spotlight 31 of 31 on a bridge started after the
+build came in. Not proved on the PC: the quiet line's second telling (the unit tests hold it, 37 OK there) and #84
+with the Gamemaster window covered (the movement tests ran as they are). `keep-notes.mjs` asks git in the clone's top
+folder, since `dm-kit` is a link on the PC.
 
 Dustin picked it on the outage plan's card ("Recc: all twelve, as ranked", 12-28). It gathers review items 18, 26
 and 28 (the project review of 12-22 and its third pass of 12-25) and the last piece of #84.

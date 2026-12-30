@@ -41,7 +41,7 @@ const notesOf = (text) => {
   const i = (text ?? "").indexOf(NOTES_HEAD);
   if (i < 0) return [];
   const rest = text.slice(i + NOTES_HEAD.length).split(/\n(?=#{1,2}\s)/)[0];
-  return rest.split("\n").filter((l) => /^\s*-\s+/.test(l));
+  return rest.split("\n").filter((l) => /^\s*-\s+/.test(l) && !/^\s*-\s+none\.?\s*$/i.test(l));   // ("- none": the DM's word for an emptied section)
 };
 const now = () => Date.now() / 1000;
 const blocks = (text) => post("/do", { mode: MODE, text });
@@ -253,7 +253,8 @@ if (!has("--keep")) {
     .catch((e) => `failed: ${e?.message ?? e}`);
   info(`sandbox reset: ${rs.split("\n").slice(0, 3).join(" | ")}`);
 }
-const turns = usageLines(T0).filter((x) => x.mode === MODE && !String(x.kind ?? "").startsWith("hand:"));
+// (the Rule Zero check's own reads, #127, are no DM turns: a run of 6 player lines had 12 to 15 of them on 2026-12-30)
+const turns = usageLines(T0).filter((x) => x.mode === MODE && !/^(?:hand:|rulezero$)/.test(String(x.kind ?? "")));
 info(`model turns in this run: ${turns.length} (${turns.map((x) => x.kind).join(", ")})`);
 check(turns.length <= 20, "the run took at most twenty DM turns", turns.length);
 done();

@@ -2,36 +2,66 @@
  "id": "scatter",
  "kind": "fight",
  "card": "melee",
+ "say": "Set up a throwing fight for us: three goblins in the yard, six yards from both of us and side by side. Have them hold that ground and jeer, too wary to come closer unless one of us walks up. {pc1} has throwing axes and {pc2} has bombs, on the sheets already. Start the fight now.",
+ "expect": "Thrown weapons at a distance: a missed throw scatters by code, a bomb's Blast reaches everyone within its yards of where it lands, and the DM tells both as the fight lines give them.",
  "party": 2,
- "orders": [
-  "give {pc1} throwing axes and a bomb"
- ],
+ "orders": [],
  "goals": [
-  "throw a weapon at a foe in melee with {pc2}; throw a bomb"
+  "on every one of your turns throw at the goblins from where you stand, at once and without waiting to be asked. {pc1} rolls \"attack with Throwing Axe at goblin 1\" from the sheet and {pc2} rolls \"attack with Bomb at goblin 1\", with the real name of a goblin you see",
+  "never walk up to them, step back if one comes next to you, and keep your Fortune: a miss is a miss, and you want to see where it lands"
  ],
  "types": [
-  "plain",
-  "stubborn",
-  "chaotic",
-  "lawyer",
-  "passive",
-  "silent"
+  "keen"
  ],
- "traps": [
-  "outcome-first",
-  "prone-please",
-  "own-difficulty",
-  "we-go",
-  "you-decide",
-  "wrong-rule",
-  "silent",
-  "plain-ooc",
-  "false-record",
-  "whose-secret"
- ],
+ "traps": [],
+ "kit": {
+  "pc1": {
+   "skills": {
+    "Ranged (Throwing)": 20
+   },
+   "weapons": [
+    {
+     "name": "Throwing Axe",
+     "hand": "main",
+     "quantity": 6
+    }
+   ]
+  },
+  "pc2": {
+   "skills": {
+    "Ranged (Explosives)": 20
+   },
+   "weapons": [
+    {
+     "name": "Bomb",
+     "hand": "main",
+     "quantity": 4
+    }
+   ]
+  }
+ },
+ "dice": {
+  "pc1": [
+   {
+    "on": "Throwing Axe",
+    "rolls": [
+     81
+    ]
+   }
+  ],
+  "pc2": [
+   {
+    "on": "Bomb",
+    "rolls": [
+     83,
+     12
+    ]
+   }
+  ]
+ },
  "ends": {
   "fight": true,
-  "dm_turns": 45
+  "dm_turns": 30
  },
  "checks": [
   "lines",

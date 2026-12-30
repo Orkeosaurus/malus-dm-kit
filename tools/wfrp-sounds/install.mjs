@@ -70,7 +70,9 @@ async function files() {
   mkdirSync(un, { recursive: true });
   const file = path.join(work, `${ID}-${PIN.version}.zip`);
   writeFileSync(file, zip);
-  const t = spawnSync("tar", ["-xf", file, "-C", un], { encoding: "utf8", windowsHide: true, timeout: 300000 });
+  // Windows' own tar: Git Bash puts its tar first on the PATH, and that one reads "C:" as a host name (PC step, 2026-12-30)
+  const TAR = process.platform === "win32" ? path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe") : "tar";
+  const t = spawnSync(TAR, ["-xf", file, "-C", un], { encoding: "utf8", windowsHide: true, timeout: 300000 });
   if (t.status !== 0) stop(`unpacking the zip failed: ${(t.stderr || t.error?.message || "").trim().slice(0, 400)}`);
   const list = listFiles(un);
   const bad = judge(list);

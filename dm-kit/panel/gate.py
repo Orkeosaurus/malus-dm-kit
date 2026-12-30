@@ -247,14 +247,19 @@ def _stops(line):
 
 # The table itself stops, so foes' moves not played yet wait too (stops_play). Much narrower than STOP, which only sends a line to
 # the DM: "can I stop him there?" and "can we finish this fight tonight?" drop nothing. TABLE_STOP says it by itself, however it
-# was typed; REST only out of character or to the DM by name, for a character may say it.
-_FOR_NOW = r"(?:tonight|for (?:tonight|today|now|the (?:night|evening)|an? (?:\w+ )?(?:bit|min|minutes?|moment|sec|seconds?|while)))"
+# was typed, for it names the real evening ("tonight", "the session"); TABLE_REST and REST only out of character or to the DM by
+# name, for a character may do or say them ("I pause for a moment", "we stop for the night", "I end the game of dice").
+_TONIGHT = r"(?:tonight|for (?:tonight|today))"
+_A_WHILE = r"for (?:now|the (?:night|evening)|an? (?:\w+ )?(?:bit|min|minutes?|moment|sec|seconds?|while))"
 _TABLE = r"(?:we|us|guys|i|let'?s|place to|time to|(?:want|have|need|got|like|going) to|gotta|wanna)"
+_HALT = r"\b(?:stop|pause|quit|break|leave it|end it)(?: (?:it|here|there|now|play|playing))?"
+_CLOSE = r"\b(?:stop|pause|end|finish|quit|close)(?: \w+)?"
 TABLE_STOP = re.compile(
-    rf"\b(?:stop|pause|quit|break|leave it|end it)(?: (?:it|here|there|now|play|playing))? {_FOR_NOW}\b"
-    r"|\b(?:stop|pause|end|finish|quit|close)(?: \w+)? (?:the|this|our|tonight'?s) (?:session|game)\b"
-    r"|\bcall(?:ing)? it (?:a (?:night|day)|quits)\b|\bdone for (?:tonight|today|the (?:night|evening))\b"
+    rf"{_HALT} {_TONIGHT}\b"
+    rf"|{_CLOSE} (?:(?:the|this|our|tonight'?s) session|(?:our|tonight'?s) game)\b"
+    r"|\bcall(?:ing)? it (?:a (?:night|day)|quits)\b|\bdone for (?:tonight|today)\b"
     r"|\bthat'?s (?:it|all|enough) for (?:tonight|today)\b", re.I)
+TABLE_REST = re.compile(rf"{_HALT} {_A_WHILE}\b|{_CLOSE} (?:the|this) game\b|\bdone for the (?:night|evening)\b", re.I)
 REST = re.compile(
     rf"\b{_TABLE} (?:(?:please|just|really|all|to|should|could|can|must) )*(?:stop|pause|break|leave it|call it)(?: (?:it|here|there|now))?"
     r"(?= please| guys| everyone|\W*$|[,.;!?)])"
@@ -272,7 +277,7 @@ def stops_play(line, door):
     said = _SPEECH.sub(" ", str(line or ""))
     if HOW_TO.search(said):
         return False
-    m = TABLE_STOP.search(said) or (REST.search(said) if door == "ooc" or W.NAMES_DM.search(said) else None)
+    m = TABLE_STOP.search(said) or ((TABLE_REST.search(said) or REST.search(said)) if door == "ooc" or W.NAMES_DM.search(said) else None)
     return bool(m) and not MUSIC.search(m.group(0)) and not _NO_STOP.search(said[:m.start()])
 
 

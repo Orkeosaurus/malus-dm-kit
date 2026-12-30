@@ -29,6 +29,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { FIGHT, turnCame, bannerNote } from "./banner.mjs";
 import { goesOn, handsNow } from "./pace.mjs";
+import { kitFn, diceFn, diceUsedFn } from "./kit.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));    // dm-kit\practice, whatever the working folder
 const PANEL = path.join(HERE, "..", "panel");
@@ -37,7 +38,7 @@ const FOUNDRY = "http://localhost:30000";
 const CLAUDE_PORT = 9333;
 const FIRST_PORT = 9351;
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const BUILD = "practice 2026-12-30 a defence named by its skill (#138)";   // practice-engine.js BUILD: the hidden login must run this
+const BUILD = "practice 2026-12-30 an attack card's Dual Wield button (#122)";   // practice-engine.js BUILD: the hidden login must run this
 // The logins file lives in J:\Malus\MalusPractice (off C: since 2026-12-25), not under AppData: the Claude desktop app is a packaged app,
 // and Windows hands its processes a private copy of AppData, so a file made from inside the app is unseen by a bridge
 // started outside it (PC step pass 6). Older copies are still found: the plain AppData one, then the app's own.
@@ -491,6 +492,14 @@ async function playRun(rs, byName, secret) {
     const copyOf = new Map(s.copies.map((c) => [c.name, c.id]));
     const seats = cast.map((c) => ({ user: c.user?.id, copy: copyOf.get(c.pc) ?? null }));
     if (seats.some((x) => !x.user || !x.copy)) failed = "a stand-in's login or sandbox copy is missing";
+    // what the scenario says its PCs have, put on their fresh copies (kit.mjs); the next reset takes it away again
+    for (const [i, c] of failed ? [] : [...cast.entries()]) {
+      const kit = rs.kit?.[c.login];
+      if (!kit) continue;
+      const got = await claude(`(${kitFn})(...${J([seats[i].copy, kit])})`, 90000).catch((e) => ({ error: e.message }));
+      log(`${c.pc} ${got.error ? `could not be set up: ${got.error}` : `is given ${got.given.join(", ")}`}`);
+      if (got.error) { failed = `${c.pc}'s set-up: ${got.error}`; break; }
+    }
     if (!failed) {
       const bad = await inClaude(seatFn, seats);
       if (bad.length) failed = bad.join("; ");
@@ -506,6 +515,9 @@ async function playRun(rs, byName, secret) {
         for (let k = 0; k < 20 && !pc; k++) { pc = await inWindow(h.w, "MalusPractice.pc()", 5000).catch(() => null); if (!pc) await sleep(1000); }
         if (pc !== h.pc) throw new Error(`${h.login}'s window plays ${pc ?? "nobody"}, not ${h.pc}`);
         await inWindow(h.w, "MalusPractice.take().length", 5000);          // what came before the run is not news
+        // the dice the scenario sets for this player (none: an earlier run's are taken off this window)
+        const dice = rs.dice?.[h.login] ?? [], heeded = await inWindow(h.w, `(${diceFn})(${J(dice)})`, 10000);
+        if (dice.length && !heeded) throw new Error(`no roll in ${h.login}'s window heeds a set die (kit.mjs diceFn)`);
       }
     } catch (e) { failed = String(e.message ?? e); }
   }
@@ -565,7 +577,9 @@ async function playRun(rs, byName, secret) {
   }
   const last = await claude("MalusPractice.record.take(false)", 10000).catch(() => null);
   if (last) events.push(...last.events);
-  const end = await bridge({ op: "run-end", records: { events }, why: why || (failed ? "failed" : ""), cut, failed });
+  const dice = [];
+  for (const h of hands) for (const d of await inWindow(h.w, `(${diceUsedFn})()`, 5000).catch(() => null) ?? []) dice.push({ ...d, login: h.login });
+  const end = await bridge({ op: "run-end", records: { events, dice }, why: why || (failed ? "failed" : ""), cut, failed });
   log(`run ${rs.run} ended (${why || failed}): ${end.findings ?? "?"} code finding(s)`);
   if (tut) await endTutorial("the run is over");      // after run-end: the bridge read the tutorial's record first
   else await inClaude(seatFn, night.seats.map((x) => ({ user: x.user, copy: null }))).catch(() => {});

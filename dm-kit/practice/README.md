@@ -15,6 +15,11 @@ tutorial played through by newcomers and by the troublesome types.
   what its own window shows and answers one action at a time (`HEAD.md`, `panel/stand_in.py`). The DM is never told.
 - **Scenarios** (`scenarios/`): one test card line each, roles `{pc1}` and `{pc2}` for names, what must be seen, which
   owed items they cover. A test card line with no scenario needs a reason in `not-practiced.json`.
+- **A scenario's set-up by code (`kit.mjs`):** a scenario may bring its own first words (`say`, with its `expect`), the
+  skills, talents and weapons its PCs have (`kit`) and dice that show a set number (`dice`), so that a rule with long odds
+  comes up: a misfire, a scatter, a Blast, a second strike, Surprise. The report names every set die that was rolled. Try
+  it in Foundry first: `node dm-kit/build-test/practice/try-kit.mjs <scenario>`. These fights (`scatter`, `misfire`,
+  `off-hand`, `surprise`, `ambushed`) use the `keen` type, no traps, and end after 22 to 30 DM turns.
 - **Grading:** code checks (`panel/practice_checks.py`), then one Sonnet judge a run against `rubric.json`'s guide
   entries; a judge finding counts only when its quote is in the transcript. The report goes to `reports/`.
 - **Settings:** `panel/practice-config.json`. Logs: `panel/logs/practice.log`, `panel/logs/practice/<night>/`.
