@@ -233,7 +233,7 @@ const upNext = (c) => {
   const turns = (c.turns ?? []).map((t) => ({ tokenId: t.tokenId, defeated: t.isDefeated ?? t.defeated }));
   return turns[nextIndex(turns, c.turn, c.combatant?.tokenId)]?.tokenId ?? null;
 };
-// Which foes have had their Action, by the Round it was for (#138): a foe that struck or cast while the tracker had not come
+// Who has had their Action, by the Round it was for (#138; a PC too, since #173): a foe that struck or cast while the tracker had not come
 // to it yet is not told to play its turn when it does. "<combat>:<round>" -> token ids; the running fight's only.
 const acted = new Map();
 // the Round an Action it makes now is for: this one's (late, too, once its turn has gone by), or the next one's once the order
@@ -251,6 +251,8 @@ export function noteActed(scene, tokenId) {
   acted.set(key, (acted.get(key) ?? new Set()).add(tokenId));
   try { globalThis.MalusHand?.soon?.(); } catch {}   // the tracker line on the DM's prompt says so (#141)
 }
+// A player character's own attack or spell, on their own turn: the DM is not to ask them for another (#173)
+export function noteOwn(scene, tokenId) { if (tokenId && fightOn(scene)?.combatant?.tokenId === tokenId) noteActed(scene, tokenId); }
 export const hasActed = (c, tokenId, round = c?.round || 1) => !!acted.get(`${c?.id}:${round}`)?.has(tokenId);
 // Is its Action made for the Round an Action now would be for? (#141)
 export const spentAction = (c, tokenId) => { const round = roundFor(c, tokenId); return !!round && hasActed(c, tokenId, round); };
