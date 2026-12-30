@@ -146,6 +146,32 @@ def offsite_state(c, now=None, attrs=lambda p: getattr(os.stat(p), "st_file_attr
     return words + (", and the weekly copy is late" if late else ""), fix
 
 
+def play_state(c, now=None):
+    """The copies made while Foundry runs (tools/play-copy.mjs, every 30 minutes when the world changed; each one is
+    opened before it counts): (words, None) when in order, (words, what to do) when the last try made no copy that
+    opens. A copy counts only with its copy.json, which is written once it has opened."""
+    now = now or time.time()
+    try:
+        with open(c["play_status"], encoding="utf-8") as f:
+            last = json.load(f)
+    except (OSError, ValueError, KeyError):
+        last = {}
+    good = [p for p in sorted(glob.glob(os.path.join(c.get("play_backups") or "", "malus-*")))
+            if WORLD.match(os.path.basename(p)) and os.path.isfile(os.path.join(p, "copy.json"))]
+    if last.get("state") == "fail":
+        when = f" {ago(now - last['at'])}" if isinstance(last.get("at"), (int, float)) else ""
+        return (f"the last copy made in play did not open{when} ({str(last.get('why') or 'no reason given')[:160]})",
+                "Tell Claude. The older copies and Start Malus's own backup are not touched; the copy is tried again every 15 minutes.")
+    if not good:
+        return "no copy made in play yet", None
+    n = len(good)
+    words = f"{n} cop{'y' if n == 1 else 'ies'} made in play, the newest {ago(now - made_at(good[-1]))}, each opened"
+    ran = last.get("ran")
+    if isinstance(ran, (int, float)) and now - ran > 3600:      # it runs every 15 minutes while the PC is on
+        words += f" (the copy job last ran {ago(now - ran)})"
+    return words, None
+
+
 def check_backup(c, st):
     newest, hours, n = backup_state(c)
     log = os.path.join(HERE, "logs", "start-malus.log")
@@ -158,6 +184,9 @@ def check_backup(c, st):
     if not newest:
         return result("backup", "World backup", "fail", "There is no backup of the world.", 'Double-click "Start Malus": it makes one each time.')
     name = os.path.basename(newest)
+    play, play_fix = play_state(c) if c.get("play_backups") else ("", None)
+    if play_fix:                      # red before any yellow below: the row stays red until a copy opens
+        return result("backup", "World backup", "fail", f"{play[0].upper()}{play[1:]}.", play_fix)
     if n == 0:
         return result("backup", "World backup", "fail", f"The newest backup ({name}) is empty.", 'Run "Start Malus" again.')
     if "had errors" in last:
@@ -165,7 +194,7 @@ def check_backup(c, st):
     if hours > c["backup_max_hours"]:
         return result("backup", "World backup", "warn", f"The newest backup is {hours:.0f} hours old ({name}).", 'Run "Start Malus" again before you play.')
     words, fix = offsite_state(c) if c.get("offsite") else ("", None)
-    made = f"Made {ago(hours * 3600)}, {n} files ({name})" + (f"; {words}." if words else ".")
+    made = f"Made {ago(hours * 3600)}, {n} files ({name})" + "".join(f"; {w}" for w in (words, play) if w) + "."
     return result("backup", "World backup", "warn" if fix else "ok", made, fix or "")
 
 

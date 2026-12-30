@@ -2,6 +2,9 @@
 
 A part of bridge.py, which holds the map and the rules of the parts.
 
+Only the game's own pages (Foundry on this PC) and programs on this PC are answered; any other web page gets 403 before
+anything runs (origins.py, `Handler._allowed`; brief game-night-safety.md).
+
 The panel talks to http://127.0.0.1:30777:
   GET  /state        history, busy flag, status line; "stopAt": when a player last asked to stop or the DM called a break
                      (the fight engine drops what is left of a reply begun before it: rehearsal-fixes.md, part 7)
@@ -360,14 +363,39 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    _origin = None      # the game's origin, once _allowed() has let its request in
+
+    def _allowed(self):
+        """Only the game's own pages and programs on this PC are answered (origins.py). Anything else gets 403 before
+        its body is read or anything runs, with no CORS header, and one line in logs\\refused-origins.log."""
+        ok, got = B.ORIGINS.check(self.command, self.path, self.headers)
+        if ok:
+            self._origin = got
+            return True
+        self._origin = None
+        B.origin_refused(f"{self.command} {self.path.split('?', 1)[0]}: {got}")
+        self.close_connection = True          # its body, if it sent one, is never read
+        body = b'{"ok": false, "error": "the bridge answers only the game on this PC"}'
+        self.send_response(403)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+        return False
+
+    def _cors(self):
+        if self._origin:
+            self.send_header("Access-Control-Allow-Origin", self._origin)
+            self.send_header("Vary", "Origin")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
+
     def _send(self, code, obj=None):
         body = json.dumps(obj or {}).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self._cors()
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Private-Network", "true")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -391,8 +419,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self._cors()
         self.end_headers()
         self.close_connection = True
 
@@ -402,9 +429,12 @@ class Handler(BaseHTTPRequestHandler):
         EV.stream(B.HUB, write, after=after)
 
     def do_OPTIONS(self):
-        self._send(204)
+        if self._allowed():
+            self._send(204)
 
     def do_GET(self):
+        if not self._allowed():
+            return
         if self.path.startswith("/events"):
             return self._events()
         if self.path.startswith("/state"):
@@ -508,6 +538,8 @@ class Handler(BaseHTTPRequestHandler):
         self._send(404)
 
     def do_POST(self):
+        if not self._allowed():
+            return
         n = int(self.headers.get("Content-Length") or 0)
         try:
             data = json.loads(self.rfile.read(n) or b"{}")
