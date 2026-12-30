@@ -10,7 +10,7 @@
 //   words    #173 3: a scatter table rolled in a player's window is no typed line
 //   leave    #173 4: a PC with more Advantage who steps out of a foe's reach: the line reaches the DM's next digest
 // #172 (the DM's working notes) is proved by dm-kit/panel/test_working_notes.py and by the next practice night: none in it.
-// Not here, the PC step reads it by hand (#173 5): what the Foundry MCP's own log says at 23:28:50 and 23:59:10 on 2026-12-29.
+// Not here: the link that dropped (#173 5), link-heartbeat.mjs beside this file.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { FOE, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart } from "../fight-engine/fight-lib.mjs";

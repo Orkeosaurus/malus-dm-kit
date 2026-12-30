@@ -16,7 +16,7 @@ the PC step. Dustin has not placed this build, so its PC test stands at the END 
 | #173 2 a PC asked to act again | A PC's own attack or spell on their own turn is noted as their Action. The DM's correction and the tracker line on its prompt say so. A Deathblow or a second strike is still theirs. No other roll of theirs counts, so an Endurance Test owed for a wound does not |
 | #173 3 a table's result as table talk | A post that no typed line made (`made-by.js` marks it) goes in the DM's digest, never as the player's words |
 | #173 4 leaving a foe's reach | By the code the line did reach the DM's digest, but it named three choices and asked for none. It now says what leaving costs by the numbers (Core p. 165) and gives the line to write. Code takes no Advantage itself: the player may have spent their Action on it |
-| #173 5 the link drops | Not found from the cloud: only the PC has that log. See the PC step |
+| #173 5 the link drops | The Foundry MCP module in the Gamemaster window cut its own link: it pings every 30 seconds and gives up at 60, and a browser lets a covered window's timers run only once a minute. Its own setting goes from 30 to 45 (`link-heartbeat.mjs`), so a covered window has 90 |
 
 **Readings.** #169 says "once the tracker has left the turn". Code moves the tracker about a second after a told miss, which
 would end nearly every reroll of a miss, so 15 seconds are left for it. A Fate point spent after the fight has ended does not
@@ -26,7 +26,7 @@ take off an infection test: it is owed by then, and the record it stood on is go
 the same turn, that roll becomes the attack on the foe. `working_notes.py` knows the kinds of notes the DM writes, not every
 one: where a sentence could be story it is shown.
 
-**Out of scope.** The link drops' mend (its cause is not known), and any change to how long a held hit waits.
+**Out of scope.** Any change to how long a held hit waits.
 
 ## What it touches
 
@@ -45,8 +45,8 @@ No player in the game, no music. The bridge changed, so restart it.
 2. `node dm-kit/build-test/fight-slips/test-fight-slips.mjs` (about 10 minutes; it backs the world up first)
 3. The neighbours: `node dm-kit/build-test/blows/test-blows.mjs --only sheet,button`,
    `node dm-kit/build-test/rehearsal-fixes/test-fixes.mjs`, `node dm-kit/build-test/square-grid/test-square-grid.mjs`
-4. The link drops: read the Foundry MCP server's own log (its folder is `ninjos-foundry-mcp`, beside the path in
-   `tools/switch-foundry-mcp.mjs`) around 23:28:50 and 23:59:10 on 2026-12-29, and report the lines word for word.
+4. `node dm-kit/build-test/fight-slips/link-heartbeat.mjs --set 45`, and the same without `--set` half an hour later: no
+   Gamemaster link opened after the change has dropped after a whole number of minutes.
 5. A practice night with a fight, when one is next played: no working note of the DM's in its transcript.
 
 ## How to check it worked
@@ -54,3 +54,6 @@ No player in the game, no music. The bridge changed, so restart it.
 Step 2 prints `all checks passed`, step 3 passes as before, and the cloud checks are green: `late-turn`, `handback`, `turn-check`,
 `npc-roster`, `hand`, `combat-join`, `sick-foundry`, `fate` in `tools/test/`, and `test_working_notes.py`, which reads every
 DM reply of the night of 2026-12-29 and cuts exactly the five lines the issue names.
+
+**PASSED on the PC 2026-12-30** at c50c5031, a Gamemaster window open: every part of the fight slips test (at 19f4c69 the part
+"nobody" failed: a sheet roll's card named its token and no scene, mended), blows, rehearsal fixes, square grid, 2,489 panel tests.
