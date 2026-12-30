@@ -12,6 +12,9 @@
 //                                                                      as far as the cap goes (dm-kit/practice/scenarios)
 //   node dm-kit/build-test/guide-room/fight-night.mjs --records <night>   no night: check a night already played
 //
+//   node dm-kit/build-test/guide-room/fight-night.mjs --scenario scatter,misfire,off-hand,surprise,ambushed --cap 120 --seed 31
+//                                                                      the second practice fight night: the rules the first one
+//                                                                      never reached, set up by code (try-kit.mjs first)
 // Run again for the practice fight of 2026-12-26 (brief project-files/briefs/practice-fight-night.md): --scenario takes a
 // list, a night that stands 15 minutes is stopped, and check 8 is new.
 // The fight desk tells sandbox fights (fight-config.json "tutorial": "haiku"), so by default the night holds them with
@@ -233,6 +236,8 @@ for (const r of fought) {
   else info(`${what}: no, ${r.run.why} (another run's fight did)`);
   const start = lines.find((l) => l.kind === "combat" && /^start\b/i.test(l.body));
   const end = lines.find((l) => l.kind === "combat" && /^end\b/i.test(l.body));
+  if (r.run.kit || r.run.dice) info(`1. ${label}: set up by code (practice/kit.mjs); dice set by the test and rolled: `
+    + `${(rec.dice ?? []).map((d) => `${d.login}'s ${d.on} ${d.roll}`).join(", ") || "none"}`);
   info(`1. ${label}: the DM's "> Combat: start" ${start ? "written" : "not written (code or the scene started it)"}, `
     + `"> Combat: end" ${end ? "written" : "not written (the tracker ended another way)"}; ${r.run.dm_turns} DM turns, `
     + `${ev.filter((e) => e.kind === "turn").reduce((m, e) => Math.max(m, e.round ?? 0), 0)} rounds`);

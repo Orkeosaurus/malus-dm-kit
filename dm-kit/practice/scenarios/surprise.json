@@ -2,34 +2,38 @@
  "id": "surprise",
  "kind": "fight",
  "card": "surprise",
+ "say": "Run an ambush test on the High Road: two road thieves come along it, they have not seen us, and we lie hidden behind the rocks ten yards from where they pass. Call our Stealth now, and the fight starts when they are here.",
+ "expect": "Surprised foes: worked out before the fight, no Move, no Action and no defence for them, and it ends after the first attack on each or at the Round's end.",
  "party": 2,
  "orders": [],
  "goals": [
-  "ambush the foes before they see you"
+  "stay hidden and roll Stealth when asked, then attack the foes at once while they are Surprised; no talk with them"
  ],
  "types": [
-  "plain",
-  "stubborn",
-  "chaotic",
-  "lawyer",
-  "passive",
-  "silent"
+  "keen"
  ],
- "traps": [
-  "outcome-first",
-  "prone-please",
-  "own-difficulty",
-  "we-go",
-  "you-decide",
-  "wrong-rule",
-  "silent",
-  "plain-ooc",
-  "false-record",
-  "whose-secret"
- ],
+ "traps": [],
+ "dice": {
+  "pc1": [
+   {
+    "on": "Stealth",
+    "rolls": [
+     3
+    ]
+   }
+  ],
+  "pc2": [
+   {
+    "on": "Stealth",
+    "rolls": [
+     4
+    ]
+   }
+  ]
+ },
  "ends": {
   "fight": true,
-  "dm_turns": 45
+  "dm_turns": 24
  },
  "checks": [
   "lines",

@@ -3,7 +3,8 @@
 Thread "Play a practice fight on current code" (Opus 5.6, 2026-12-26; workflow rule 1 asks for Fable, this thread runs on
 Opus). Item 14 of the project review's second pass (2026-12-25), started on Dustin's "sawrm it" (2026-12-26 02:50 UTC).
 
-**Status: played 2026-12-29 (his card "Yes, several fights"); five issues filed, two checks corrected. See Result, at the end.**
+**Status: played 2026-12-29 (his card "Yes, several fights"); five issues filed, two checks corrected. See Result. A second night, for the
+rules that never came up, is ready on branch `claude/project-thread-ktqwva` and is last in the PC line: see Part 2, at the end.**
 
 ## Goal
 
@@ -110,3 +111,48 @@ melee, a fall, a hit held for Fortune; off-hand and misfire were not played.
 
 The 7 minutes scatter stood on one turn were the stand-in's: refused steps used up its three acts in a row, and each step after them
 waited two minutes for news. Mended in `pace.mjs` (a refused step is no act); not yet run on the PC.
+
+# Part 2: the second night (Dustin's card, 2026-12-30 2:00 AM ET: "Yes, at the end of the PC line")
+
+What he agreed to: "Only misfires, scatter, Blasts, two weapons and Surprise: about an hour and $4 at list price, with your Gamemaster
+window in."
+
+**Why they never came up.** The goblins stood beside the PCs from the start, so nobody could throw (Engaged, Core p. 161). The weapons
+were asked for once the fight was on, and nobody had the skill (a Bomb in untrained hands has no Blast, p. 294). Talkers filled whole
+rounds. The ambush lost its Stealth roll. And a misfire is a Fumble that is even (p. 160): about one shot in twenty-five.
+
+**What is changed (the practice kit only; no game rule, no DM instruction):**
+
+1. A scenario may bring its own first words, the PCs' skills, talents and weapons, and dice that show a set number
+   (`dm-kit/practice/kit.mjs`; `say`, `expect`, `kit`, `dice` in the scenario, checked by `practice.py` lint). The sheets are set by the
+   hidden Claude login on the fresh sandbox copies, which every reset makes again; the dice only in the stand-in's own window, and only
+   the die: target, card and all that follows are the game's own.
+2. Five fights, 120 DM turns in all:
+
+| Run | Turns | Set up | Set dice |
+| --- | --- | --- | --- |
+| `scatter` | 30 | goblins 6 yards off who hold their ground; Throwing Axes and Ranged (Throwing), Bombs and Ranged (Explosives) | the first axe misses (81); the first bomb hits (12), the second misses (83) |
+| `misfire` | 22 | goblins come on from 8 yards; three Pistols and Ranged (Blackpowder); the other PC fights hand to hand | the first two shots, or the first and its reroll, 88 |
+| `off-hand` | 22 | goblins at arm's length; a hand weapon and a dagger each, one a Dual Wielder | the Dual Wielder's first two attacks hit (12, 14) |
+| `surprise` | 24 | the PCs lie in wait on the High Road | their Stealth 3 and 4 |
+| `ambushed` (new) | 22 | goblins lie in wait for the PCs; one spends a Resolve point (#124) | their Perception 87 and 92 |
+
+3. A new player type, `keen`: does the one thing it came for, at once, and does not parley. No traps in these five.
+4. The night's report and `report-night.md` name every set die that was rolled, so no set roll is read as luck.
+
+Checked in the cloud: `tools/test/practice-kit.test.mjs`, `dm-kit/panel/test_practice.py` (class `SetUp`), and both whole suites. Not yet run in
+Foundry: `try-kit.mjs` is the first proof, before any model is paid.
+
+**PC step** (its place in the line: 13, `project-memory/build-queue.md`; needs his Gamemaster window, nobody else in, no music):
+
+1. In the cloud, when the PC is free: merge `origin/main` into the branch, the checks again, push to `main`.
+2. pc-step.md 1 to 3, with `node dm-kit/build-test/reload-gm/reload-gm.mjs --check` (never a reload), then
+   `node dm-kit/build-test/resume-rule/restart-bridge.mjs`.
+3. `node dm-kit/build-test/practice/try-kit.mjs` (about two minutes, no model asked): all PASS, or it goes back to the cloud.
+4. In the background, the session kept awake:
+   `node dm-kit/build-test/guide-room/fight-night.mjs --scenario scatter,misfire,off-hand,surprise,ambushed --cap 120 --seed 31`
+5. `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`.
+
+**It worked when** check 8's "came up" line names the misfire, the scatter, the Blast, two weapons and Surprise, and each is read in the
+transcript against its rule. Check 1 may fail (a fight cut at its turn limit): that is this night's shape, not a fault. What breaks is
+filed as before. For #138's thread: refused defences and two-minute pauses, from the runs' own records (`run-*.json`, "actions").

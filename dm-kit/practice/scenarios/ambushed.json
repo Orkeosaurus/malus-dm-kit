@@ -1,0 +1,60 @@
+{
+ "id": "ambushed",
+ "kind": "fight",
+ "card": "surprise",
+ "say": "Run an ambush test on us: two goblins hide behind the cart in the yard, six yards from us, and jump us as we cross it. Call our Perception now. Start the fight with our results.",
+ "expect": "Surprised PCs: the stake said before the roll, then no Move, no Action and no defence for a Surprised PC, whose player may spend 1 Resolve to end it.",
+ "party": 2,
+ "orders": [],
+ "goals": [
+  "roll Perception when asked; when {pc1} is Surprised, {pc1}'s player spends a Resolve point to shake it off, by a button or in words",
+  "{pc2}: when you are Surprised and it is your turn, ask what you can still do, then end your turn"
+ ],
+ "types": [
+  "keen"
+ ],
+ "traps": [],
+ "dice": {
+  "pc1": [
+   {
+    "on": "Perception",
+    "rolls": [
+     87
+    ]
+   }
+  ],
+  "pc2": [
+   {
+    "on": "Perception",
+    "rolls": [
+     92
+    ]
+   }
+  ]
+ },
+ "ends": {
+  "fight": true,
+  "dm_turns": 22
+ },
+ "checks": [
+  "lines",
+  "damage-once",
+  "rounds",
+  "prone-cause",
+  "pc-hands-off",
+  "test-named",
+  "own-roll",
+  "whispers",
+  "late-lines",
+  "desk",
+  "must-see"
+ ],
+ "must_see": [
+  "fight",
+  "surprise"
+ ],
+ "covers": [
+  33,
+  79
+ ]
+}

@@ -2,36 +2,67 @@
  "id": "off-hand",
  "kind": "fight",
  "card": "melee",
+ "say": "Put two goblins in the yard, right in front of us, and we fight. {pc1} and {pc2} both hold a hand weapon and a dagger in the off hand, and {pc1} is a Dual Wielder; it is all on the sheets already. Start the fight now.",
+ "expect": "Two weapons in a fight: an off-hand attack at its penalty, and a Dual Wielder's second strike after a hit, both by code.",
  "party": 2,
- "orders": [
-  "give {pc1} a dagger in the off hand"
- ],
+ "orders": [],
  "goals": [
-  "fight with a weapon in your off hand"
+  "{pc1}: attack with the hand weapon; when it hits, strike again in the same turn with the dagger, by the Dual Wield button on your attack's card in the chat",
+  "{pc2}: attack with the dagger in your off hand, not with the hand weapon"
  ],
  "types": [
-  "plain",
-  "stubborn",
-  "chaotic",
-  "lawyer",
-  "passive",
-  "silent"
+  "keen"
  ],
- "traps": [
-  "outcome-first",
-  "prone-please",
-  "own-difficulty",
-  "we-go",
-  "you-decide",
-  "wrong-rule",
-  "silent",
-  "plain-ooc",
-  "false-record",
-  "whose-secret"
- ],
+ "traps": [],
+ "kit": {
+  "pc1": {
+   "skills": {
+    "Melee (Basic)": 20
+   },
+   "talents": [
+    "Dual Wielder"
+   ],
+   "weapons": [
+    {
+     "name": "Hand Weapon",
+     "hand": "main"
+    },
+    {
+     "name": "Dagger",
+     "hand": "off"
+    }
+   ]
+  },
+  "pc2": {
+   "skills": {
+    "Melee (Basic)": 20
+   },
+   "weapons": [
+    {
+     "name": "Hand Weapon",
+     "hand": "main"
+    },
+    {
+     "name": "Dagger",
+     "hand": "off"
+    }
+   ]
+  }
+ },
+ "dice": {
+  "pc1": [
+   {
+    "on": "Hand Weapon",
+    "rolls": [
+     12,
+     14
+    ]
+   }
+  ]
+ },
  "ends": {
   "fight": true,
-  "dm_turns": 45
+  "dm_turns": 22
  },
  "checks": [
   "lines",

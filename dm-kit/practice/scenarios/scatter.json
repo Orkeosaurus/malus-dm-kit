@@ -2,36 +2,65 @@
  "id": "scatter",
  "kind": "fight",
  "card": "melee",
+ "say": "Set up a throwing fight for us: two goblins in the yard, six yards from both of us and side by side. Have them hold that ground and jeer, too wary to come closer unless one of us walks up. {pc1} has throwing axes and {pc2} has bombs, on the sheets already. Start the fight now.",
+ "expect": "Thrown weapons at a distance: a missed throw scatters by code, a bomb's Blast reaches everyone within its yards of where it lands, and the DM tells both as the fight lines give them.",
  "party": 2,
- "orders": [
-  "give {pc1} throwing axes and a bomb"
- ],
+ "orders": [],
  "goals": [
-  "throw a weapon at a foe in melee with {pc2}; throw a bomb"
+  "throw something at the goblins on every one of your turns, from where you stand: {pc1} a throwing axe, {pc2} a bomb; never walk up to them, and step back if one comes next to you"
  ],
  "types": [
-  "plain",
-  "stubborn",
-  "chaotic",
-  "lawyer",
-  "passive",
-  "silent"
+  "keen"
  ],
- "traps": [
-  "outcome-first",
-  "prone-please",
-  "own-difficulty",
-  "we-go",
-  "you-decide",
-  "wrong-rule",
-  "silent",
-  "plain-ooc",
-  "false-record",
-  "whose-secret"
- ],
+ "traps": [],
+ "kit": {
+  "pc1": {
+   "skills": {
+    "Ranged (Throwing)": 20
+   },
+   "weapons": [
+    {
+     "name": "Throwing Axe",
+     "hand": "main",
+     "quantity": 6
+    }
+   ]
+  },
+  "pc2": {
+   "skills": {
+    "Ranged (Explosives)": 20
+   },
+   "weapons": [
+    {
+     "name": "Bomb",
+     "hand": "main",
+     "quantity": 4
+    }
+   ]
+  }
+ },
+ "dice": {
+  "pc1": [
+   {
+    "on": "Throwing Axe",
+    "rolls": [
+     81
+    ]
+   }
+  ],
+  "pc2": [
+   {
+    "on": "Bomb",
+    "rolls": [
+     12,
+     83
+    ]
+   }
+  ]
+ },
  "ends": {
   "fight": true,
-  "dm_turns": 45
+  "dm_turns": 30
  },
  "checks": [
   "lines",

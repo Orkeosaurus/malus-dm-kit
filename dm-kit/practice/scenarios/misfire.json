@@ -2,36 +2,46 @@
  "id": "misfire",
  "kind": "fight",
  "card": "melee",
+ "say": "Set up a shooting fight for us: two goblins in the yard, eight yards from us, and they come at us. {pc1} has a loaded pistol with powder and shot on the sheet already. Start the fight now.",
+ "expect": "Blackpowder in a fight: a shot that misfires is worked out by code (the shooter's arm, the weapon), and the DM tells it as the fight line gives it.",
  "party": 2,
- "orders": [
-  "give {pc1} a pistol with powder and shot"
- ],
+ "orders": [],
  "goals": [
-  "fire a blackpowder pistol at a goblin until it misfires"
+  "{pc1}: fire the pistol at a goblin on your turn, and go on with the pistol for as long as you have one",
+  "{pc2}: walk up to a goblin and fight it hand to hand"
  ],
  "types": [
-  "plain",
-  "stubborn",
-  "chaotic",
-  "lawyer",
-  "passive",
-  "silent"
+  "keen"
  ],
- "traps": [
-  "outcome-first",
-  "prone-please",
-  "own-difficulty",
-  "we-go",
-  "you-decide",
-  "wrong-rule",
-  "silent",
-  "plain-ooc",
-  "false-record",
-  "whose-secret"
- ],
+ "traps": [],
+ "kit": {
+  "pc1": {
+   "skills": {
+    "Ranged (Blackpowder)": 20
+   },
+   "weapons": [
+    {
+     "name": "Pistol",
+     "hand": "main",
+     "quantity": 3
+    }
+   ]
+  }
+ },
+ "dice": {
+  "pc1": [
+   {
+    "on": "Pistol",
+    "rolls": [
+     88,
+     88
+    ]
+   }
+  ]
+ },
  "ends": {
   "fight": true,
-  "dm_turns": 45
+  "dm_turns": 22
  },
  "checks": [
   "lines",
