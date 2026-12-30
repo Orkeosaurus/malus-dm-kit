@@ -45,20 +45,27 @@ _NOT_YET = re.compile(r"\b(?:will|going to|next|after|once|when|tomorrow|later|n
 _XP_LINE = re.compile(r"^\W*>\s*\W*Do\s*:\s*xp\b", re.I | re.M)
 UNWRITTEN = ("failed: you told the table that the XP is with Dustin, but you wrote no xp line, so nothing is on his card. Write the "
              "lines now, one for each award, by guide/session/xp.md (read it first if you have not)")
+# the same as a turn of its own: a failed line's own prompt lets the DM answer "> (quiet)", and in the PC test it did
+OWED = ("[DM Helper: the XP you announced is on nobody's card. Nobody typed this.]\n"
+        "Your last reply told the table: \"{said}\" But you wrote no xp line tonight, so Dustin's card is empty and nobody gets "
+        "anything. Read guide/session/xp.md now, then answer with the lines themselves: one \"> Do: xp\" line for each award to each "
+        "character, with its reason. They wait on his card until he approves (in the sandbox too), and the table does not see them, "
+        "so add no words for the table. \"> (quiet)\" is no answer to this. Only if tonight truly earned no XP, tell the table so in "
+        "one line instead.")
 
 
 def says_waiting(text):
-    """Does this reply tell the table that the night's XP is with Dustin already, with no xp line of its own? (In a rehearsal it
-    said so and had written none: his card stayed empty.) A sentence that puts it off or denies it is no such claim, and a line
-    that failed goes back to the DM by its own road."""
+    """The sentence of this reply that tells the table the night's XP is with Dustin already, with no xp line of its own, else "".
+    (In a rehearsal it said so and had written none: his card stayed empty.) A sentence that puts it off or denies it is no such
+    claim, and a line that failed goes back to the DM by its own road."""
     text = str(text or "")
     if _XP_LINE.search(text):
-        return False
+        return ""
     for s in re.split(r"(?<=[.!?;])\s+|\n+", re.sub(r"[*_]", "", text)):
         m = _WITH_HIM.search(s) if _XP.search(s) else None
         if m and not _NOT_YET.search(s[:m.end()]):
-            return True
-    return False
+            return " ".join(s.split())[:300]
+    return ""
 
 
 def gate(cfg, mode):

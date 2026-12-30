@@ -1,34 +1,51 @@
 {
  "night": {
-  "date": "2026-12-27",
-  "started": 1798419443.6408727,
-  "last": 1798420655.6214526,
+  "date": "2026-12-29",
+  "started": 1798603114.5432565,
+  "last": 1798605103.885034,
   "told": true,
   "players": {
    "Ansel": {
     "pc": "Lambert Georgroch",
     "kind": null,
-    "arrived": 1798419443.6408727,
+    "arrived": 1798603114.5432565,
     "given": null,
-    "lines": 0,
-    "recent": [],
-    "reminded": 0,
+    "lines": 23,
+    "recent": [
+     1798604813.9,
+     1798604830.0,
+     1798604879.4,
+     1798604925.4,
+     1798604960.9,
+     1798605005.1,
+     1798605025.2,
+     1798605048.3,
+     1798605077.9,
+     1798605099.1
+    ],
+    "reminded": 2,
     "quiet": false,
-    "told": true
+    "told": true,
+    "reminded_at": 1798604905.6
    },
    "Bo": {
     "pc": "Gundrik Gimlisnev",
     "kind": null,
-    "arrived": 1798419443.6408727,
-    "given": null,
-    "lines": 5,
+    "arrived": 1798603114.5432565,
+    "given": {
+     "t": 1798604938.4,
+     "kind": null
+    },
+    "lines": 11,
     "recent": [
-     1798420364.8,
-     1798420529.1
+     1798604903.9,
+     1798604906.8,
+     1798604980.9
     ],
-    "reminded": 0,
-    "quiet": false,
-    "told": true
+    "reminded": 2,
+    "quiet": true,
+    "told": true,
+    "reminded_at": 1798604905.6
    }
   }
  },

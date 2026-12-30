@@ -189,7 +189,7 @@ class TurnsPart:
             B.log(f"awards ({self.mode}): the reply's word on XP was not read: {e!r}")
             unwritten = []
         self.sched.turn_ended(end, c)
-        if kind == "quiet" and self.turn_outcome == "quiet":
+        if kind == "quiet" and self.turn_outcome == "quiet" and not self._table_stopped(end):
             self.sched.look_again(end)               # the DM left the table alone too: it is looked at again (#142)
         with self.lock:
             self.turn_kind = self.turn_whisper = None

@@ -266,15 +266,23 @@ class EyesPart:
         """How long the table has been silent, in words for a prompt: never less than the timer that found it."""
         return max(int(c["quiet_minutes"]), W.minutes(self.sched.silence(time.time() if now is None else now)))
 
+    def _table_stopped(self, now):
+        """A player asked to stop this session, and the DM has played no fight line since (#145)."""
+        return now - self.stop_stands < float(B.do_cfg(self.mode)["session_gap_hours"]) * 3600
+
     def _fight_nudge(self, now):
-        """The nudge for a silent fight, which waits on somebody's turn (Foundry's tracker), or ""."""
-        fight = TR.now_on(B.HAND_STATE.get(self.mode), now)
+        """The nudge for a silent fight, which waits on somebody's turn (Foundry's tracker), or "". A stopped table's fight
+        waits for next time: in the PC test this nudge told the DM to play a foe's turn five minutes after the stop."""
+        fight = None if self._table_stopped(now) else TR.now_on(B.HAND_STATE.get(self.mode), now)
         return (W.FIGHT_NUDGE_PC if fight["pc"] else W.FIGHT_NUDGE_NPC).format(
             who=fight["turn"], minutes=W.minutes(self.sched.silence(now))) if fight else ""
 
     def _silence_nudge(self, now):
         """The nudge a silence gets with nobody asked whether it is one (#142), or "": a fight's, and a question of the
-        DM's that ten minutes have not answered, unless the players have been talking to each other."""
+        DM's that ten minutes have not answered, unless the players have been talking to each other. A table that has stopped gets
+        one that plays nothing on."""
+        if self._table_stopped(now):
+            return W.STOPPED_NUDGE.format(since=W.minutes(now - self.stop_stands))
         fight, mins = self._fight_nudge(now), W.minutes(self.sched.silence(now))
         if fight:
             return fight
