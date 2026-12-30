@@ -16,5 +16,6 @@ makes folders with kept ids and no check, so a SECOND import of a premium module
 **WFRP4e HOLD at 10.1.2** until after the first real night with all three players, then an update build of its own (brief
 `wfrp4e-10-2-hold.md`; 10.2.1 is out, 18 narrator module files name facts about 10.1.2). Check Malus's Versions row warns
 when the system is not `system_pin` in `check-config.json`. Nobody presses "Update All" in Setup.
+The file-by-file reading against 10.2.1 was done ahead on 12-28 (31 files by then): [[wfrp4e-10-2-port-list]].
 
 Related: [[foundry-setup]], [[world-backups]], [[project-review-dec22]]

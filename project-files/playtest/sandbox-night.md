@@ -1,0 +1,197 @@
+# Your sandbox night: every look you still owe, in one evening
+
+Written 2026-12-28 (review item 15, outage list item 9). For Dustin.
+
+Each thing below was built and passed its test on the PC. What no test could show is how it looks,
+sounds and reads to a person in a real player's window. That part is yours, and this page puts all
+of it into one evening in the test sandbox, in an order that needs no back and forth.
+
+Nothing here touches the campaign, and no story of the tutorial, the rehearsal or any adventure is
+on this page or comes up in the night.
+
+**How to use it.** Each stop says what to type or do, then what to look for. The words in quotes
+are test orders: say them to the DM as written. When something looks wrong, press **Bug** on the
+DM's strip (or type `/bug` and what happened) and carry on. Afterwards tell any thread "sandbox
+night done" and which stops looked right; the thread ticks the issues and the records.
+
+The whole list takes about three hours. **If you only have one hour, do stops 1 and 2**: they close
+the three oldest open checks (#40, #52, #59) and decide the fight desk.
+
+## Before you sit down (10 minutes)
+
+- [ ] **Start Malus**, then **Check Malus**: every row green, and the row with the Claude plan's use
+      well under 80% (a night like this is a long one for the DM).
+- [ ] Two windows: the Foundry app (your Gamemaster window) and **Play Malus (Player)**. You play
+      from the player window all night. Most looks below are about what a *player* sees, and a
+      Gamemaster window cannot show them.
+- [ ] Sound on in the player window, and click once on the page so the browser lets it play.
+- [ ] Open the **MAGI app** and leave it open (stop 3 uses it).
+- [ ] Journal > Sandbox > **Sandbox test card** open in the player window. Every order below is a
+      line of that card.
+- [ ] Say "reset" once, so the sandbox starts clean.
+
+Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix waits for its PC test).
+
+## Stop 1. At the inn: the quiet looks (about 25 minutes)
+
+- [ ] **Your tastes note** (#77). Type `/tastes`. Look for: your own note opens, and only yours.
+- [ ] **Food on your own login** (#80). Look at the strip at the top, then type `/food`. Look for:
+      both show the food and water your character carries, and they agree with the sheet.
+- [ ] **Book of Grudges** (#144). Type `/grudges`, jot down "Udo watered my ale" and ink it, then say
+      "I walk up to Udo". Look for: the book also opens from the sheet and only for you; a Cool test
+      opens in your window when you meet him; the DM says what the test means and leaves what you do
+      to you.
+- [ ] **How people talk** (#114). Talk to Marta, Udo and Wilma in turn. Look for: each has their own
+      way of speaking and keeps it, and the narrator voices each line.
+- [ ] **A stranger with a rolled character** (#96). Ask "who else is in the common room?" and talk
+      to someone the DM makes up on the spot. Look for: a clear look and manner that are still the
+      same when you come back to them later, and no die or table in your window.
+- [ ] **Three kinds of test** (#90). One after the other:
+      "I try to charm the gate guard: make it an Opposed Test against his Cool" (you roll your side,
+      his is rolled at once, nobody rolls again);
+      "I want to pick the strongroom lock, a long job" (an Extended Test sits on your sheet, each
+      roll says where you stand, such as 2 of 5);
+      "Walk us down a road where something is hidden" (no die or card shows, and the DM never says a
+      roll was made).
+- [ ] **A failed test's private note** (#99). When one of those rolls fails, look for a private note
+      that says what you hold and has buttons for Fortune. A used button greys out.
+- [ ] **The players' side of the GM screen, and a chat line with no token** (#40, two of its three).
+      Say "let's take a break, put the table painting up". Look for: the painting with no tokens on
+      it in your player window. While it is up, type a line in the chat. Look for: a fading line at
+      the bottom of the screen in place of a speech bubble. Say "we play on" to end the break.
+- [ ] **A weapon's range** (#81). Say "give me a bow and arrows", then right-click your token, pick
+      the bow in the range list and click to pin it (Shift+click shows it to everyone, Esc clears it). Look for: thin outlines of each
+      range band with labels and no colour fill. **Your call:** does outline only read right, or
+      should the bands be filled?
+
+## Stop 2. The owed fight (about 45 minutes)
+
+**First minimize the Foundry app** and leave it minimized for the whole fight. Then say
+**"Run the owed fight"**. One fight covers all of this:
+
+- [ ] **Nothing runs late with the Foundry app hidden** (#52). Look for: turn banners, turn changes
+      and blows follow the DM's words within a couple of seconds, all fight long.
+- [ ] **The fight desk tells the fight** (#33). In the sandbox a fight is told by Haiku. Look for:
+      it reads as well as the DM does, it never acts for your character, and it gives the fight back
+      to the DM if talk, a surrender or a death comes up. **Your call:** may campaign fights go to
+      the fight desk too?
+- [ ] **No Prone from a failed roll** (#40, the third). Look for: a miss, a fumble or a failed test
+      knocks nobody down and adds no Condition unless a rule names it.
+- [ ] **Surprise** (#79). Look for: only those who lost the roll are Surprised and lose their first
+      turn; if that is you, you are told Resolve can remove it and nobody plays your turn for you.
+- [ ] **Deathblow and shots into the melee** (#79). Look for: felling a snotling brings an offer to
+      step in and attack another, asked and never taken for you; the archer's shot at you in the
+      melee is at -20 and a near miss can hit a snotling.
+- [ ] **Effects on the map** (#59). Look for: a swing or shot on every attack, sent wide on a miss;
+      a small orange impact on a hit, a spark on a parry; a red splash only when Wounds are lost,
+      bigger on a Critical Wound; shake only on a Critical Wound; nothing at a hidden token. Say if
+      any is too big, too small or easy to miss.
+- [ ] **Plain hits and misses told by code** (#88). Look for: they come at once and read well. Watch
+      for a miss that reads like a hit.
+- [ ] **Advantage chips** (#86). Look for: a blue chip over a token for each point, with the count
+      on the turn banner. Type a number into your own Advantage: it is not kept.
+- [ ] **Engaged, and outnumbering** (#85). Look for: the Engaged icon on both tokens after the first
+      blow; your bow refused while you are in the melee; with two on one, the roll's card names
+      "Outnumbering 2 to 1 (+20)" and the outnumbered side loses 1 Advantage at the Round's end.
+- [ ] **The move limit, by mouse** (#115, #106). On your turn drag your token further than your Run.
+      Look for: the whole move refused with one line saying how many yards are left, and the ruler
+      green to Walk, yellow to Run, red past it. Then drop your token on a goblin's square: refused.
+- [ ] **A held hit lands once** (#103). When a hit on you waits for your Fortune choice, look for
+      its damage coming off exactly once.
+- [ ] **Resolve on a wound** (#99). If you take a Critical Wound, look for a private note with a
+      Resolve button that lasts the round.
+- [ ] **Leaping and falling.** Climb to the archer's rock and jump down. Look for: an Athletics test
+      first, then the fall rolled in the open, and Prone only if the Wounds lost beat your Toughness
+      Bonus.
+
+Then bring the Foundry app back up.
+
+- [ ] **Searching the fallen** (#102). Say "I search the goblin's body". Look for: the body becomes
+      a pile you open by double-click; you take only what you say you take; a looted piece may carry
+      a Flaw on its sheet. A greenskin carries no purse; that is the build's reading, so say if you
+      want it otherwise.
+
+## Stop 3. The troll in the cave: Fear, Terror and a vote (about 25 minutes)
+
+Say "We go into the Drip Cave", then "Put a troll in the cave and start a fight", then "make the
+troll cause Terror 2".
+
+- [ ] **Fear and Terror** (#91). Look for: a "Fear and Terror" line in the chat before any test
+      window opens; the Cool test opens in your player window; one animation on the troll's token.
+      **Listen for:** one sting. Is it the right sound and the right loudness? The DM says what
+      Broken stops, and never moves your token or says how you run.
+- [ ] **Resolve on a failed Fear** (#99). Look for: a private note with a Resolve button for a round.
+- [ ] **A MAGI vote** (#113). Say "knock my character Unconscious beside the troll, then it is the
+      troll's turn". A character at 0 Wounds who is still awake brings no vote, so it has to be
+      Unconscious. Look for: the troll's blow is held and the strip says "The MAGI are voting" for
+      up to 15 seconds; one line gives the result and why anyone disagreed. If the vote is to finish
+      your character, you are warned first and the blow lands on the troll's next turn, with the
+      Fate offer after it. Watch that what the DM then does matches the option that won.
+      **Your call:** may the vote go on in the campaign?
+- [ ] **The MAGI board** (#112). Glance at the MAGI app while the vote runs. Look for: the feed's
+      words show the vote as it happens.
+
+Say "Restore" and your character's name to put the copy back.
+
+## Stop 4. A boat on the river (about 10 minutes)
+
+- [ ] **Boats drawn from above** (#131). Say "Sell me a row boat; we row across". Look for: the boat
+      wears a picture from above, the right size for its squares, with its bow pointing the way the
+      boat heads when it turns.
+
+## Stop 5. Magic and the dark (about 40 minutes, last because it ends your character)
+
+Your dwarf could never cast in the campaign. In the sandbox a test order may put a spell or a
+blessing on any copy, and the look is at the windows, so a poor chance on the roll does not matter.
+
+- [ ] **A player's spell** (#93). "Give me the Dart spell; I cast it." Look for: the cast window is
+      your own, with notes that say "Added by the rules when you roll" for armour and the like, and
+      those are added at the roll without you ticking anything.
+- [ ] **A player's prayer** (#93). "Give me a blessing; I pray." Look for: it runs from the sheet
+      like a spell; if the Wrath of the Gods comes, code rolls it, once, and it takes exactly 1 Sin.
+- [ ] **Corruption in your own window** (#92). "Give me 3 Corruption." Look for: the test opens in
+      your player window, and a private line tells you how many more points you can take. Nobody
+      else sees that line.
+- [ ] **A Dark Deal at the limit** (#92). Fail a roll, right-click its card and take a Dark Deal
+      when one more point takes you over. Look for: the reroll, +1 Corruption on the sheet, and the
+      mutation test opening in your window by itself.
+- [ ] **Falling to Chaos** (#82). "Corrupt me until I fall." Look for: a warning before the choice;
+      a card where you roll the mutation and choose "I Deny You!" or "Take it"; you tell your last
+      moment and nobody tells it for you; then the token is the DM's. Known and harmless: the card
+      line can show the name twice.
+- [ ] **A new character on a player login** (#82). With your character gone, press Character
+      Creation on the Actors tab in the player window, with the Foundry app still open. Look for:
+      it opens and works from a player login. If you finish it, the new character becomes yours and
+      the DM is told. You need not finish it.
+
+Say "reset" to get your character back.
+
+## When you are done: five answers
+
+1. Outline-only weapon ranges: right, or fill the bands? (#81)
+2. May campaign fights go to the fight desk? (#33)
+3. May the roll desk go on in the campaign? All night the DM's rolls outside fights were handled by
+   Haiku, as they are in the sandbox. Did they read right? (#54)
+4. May the MAGI vote go on in the campaign? (#113)
+5. Anything that looked wrong, in a line each. Bug reports are already saved.
+
+With those, #40 and #59 can close, and every build since 12-04 that says "his look at a sandbox
+night" is ticked.
+
+## Looks you owe that are not for this evening
+
+- **The 25 "not sure" music tracks** (#43). No PC needed, so this one can be done today. Read the
+  section "Not sure what these are" in `project-files/briefs/music-fit-tags.md` and say, for any of
+  them: "right", another kind, or "only when asked".
+- **Your own Practice night button** (#100): one night started from the button, and a read of its
+  report.
+- **The XP card** (#97): your look at it in your Gamemaster window, at the first real session.
+- **The branching timeline** (#45): the first time the party changes a world event in real play.
+- **The tastes quiz** (#77): at the campaign's session zero.
+- **Malus opening by itself at a Windows sign-in** (#149): after its fix has had its PC test.
+
+## Not yours
+
+These are owed, but by practice nights with the stand-ins, not by you: the stand-ins' hands (#138),
+three clean nights for token stacking (#106), and the two three-night counts from the Rule Zero and
+practice slips (#110, #116).

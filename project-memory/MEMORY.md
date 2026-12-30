@@ -2,7 +2,7 @@
 - SHORTHAND (Dustin 11-20): "recc" = recommended.
 - NO CAMPAIGN YET (Dustin 12-04): no campaign has started and there is NO campaign name; "The Runner's Warrant" was wrong, never use it.
 - GUNDRIK (Dustin 11-24): uses Grudges instead of Ambitions; will "probably reroll" the dwarf.
-- LATER IDEAS, filed: play as a player without two Foundry instances (11-20).
+- ONE WINDOW AS A PLAYER #168: his "recc" to all eight 12-29 (don't re-ask); brief one-window-player.md READY, one build at the END; its first PC step is a music probe (one-window-player-design.md).
 - WORKFLOW (Dustin 11-17, his rules are in the project instructions): design on Fable high; builds on Fable medium since 12-12 until he says otherwise; Fable capped = Opus at the same effort (12-14); tickets = GitHub issues, briefs = files (workflow-rules-and-skills.md).
 - STATUS CHECK-INS (Dustin 12-12, rule 10): a thread waiting on a long PC/device step checks in ~every 30 min and updates its status line.
 - NEVER resolve a thread yourself; ask him (thread-resolve-rule.md).
@@ -18,7 +18,7 @@
 - Goal: Claude is DM for his WFRP4e game on his own books. Three players, real rules, open dice, full lethality with warning (dm-play-setup.md).
 - DM MODEL (11-18): DM Sonnet 5.5, rules clerk Haiku 5.5.
 - Foundry "Claude" GM user, blank password (don't re-ask); NEVER use or raise Dustin's own GM password. Start Foundry: `node tools/start-foundry.mjs` (start-foundry.md).
-- PC: Foundry v14.370, DESKTOP-OSK6B1M, RC env env_01Nm7os6PWDnwa69S1u8dVUq, WFRP4e 10.1.2, core 8.0.1, world "Malus", Group Advantage OFF, 96 GB RAM (foundry-setup.md). HOLD WFRP4e at 10.1.2 (Dustin 12-22); Foundry 14.371 waits on his installer (foundry-14371-update.md).
+- PC: Foundry v14.370, DESKTOP-OSK6B1M, RC env env_01Nm7os6PWDnwa69S1u8dVUq, WFRP4e 10.1.2, core 8.0.1, world "Malus", Group Advantage OFF, 96 GB RAM (foundry-setup.md). HOLD WFRP4e at 10.1.2 (Dustin 12-22; what 10.2.1 would need: wfrp4e-10-2-port-list.md); Foundry 14.371 waits on his installer (foundry-14371-update.md).
 - NOTHING ON C: (Dustin 12-25): Foundry data B:\Malus\FoundryVTT, the rest J:\Malus, backups J:\Malus Backups, links at the old C: paths; new code names B:/J: (off-c.md, world-backups.md).
 - PC SESSION needs Dustin's TYPED words for a lasting Windows change, card taps don't reach it (pc-session-approval.md). PC stops and power cuts: read pc-unclean-restarts.md before a long PC run.
 - Don't ask for screen control again. "Start the adventure" = build maps/setup, not narrate.
@@ -34,12 +34,16 @@
 - BUILD QUEUE: what is open and waiting, build-queue.md; how each finished build went, build-queue-history.md.
 - EVERY DESIGN BELOW HAS HIS ANSWERS ("recc"): don't re-ask; read its design file. A finished build's state, commits and owed looks are in its build file and in the index-detail file named on its line.
 - OPEN, waiting on the PC (in this order): rehearsal slips #145-#147 (campaign-rehearsal-build.md); practice fight night, second try (practice-fight-night-build.md); memory test and its fix (memory-test-design.md); Encumbrance NaN fix, 10 minutes (encumbrance-nan-fix.md).
+- BUG HUNT 12-28 (cloud, last two weeks' code): fixes wait on branch claude/project-thread-23att7, NOT on main, each needs a PC test; issues #150-#152, #161-#163; what was checked clean (bug-hunt-dec28.md).
+- BUG HUNT 2, 12-28 (cloud, bridge and records code): fixes for #164-#166 wait on branch claude/project-thread-4udw59, NOT on main, PC tests owed; #167 filed, not fixed (bug-hunt-bridge-records.md).
 - RULES AUDIT 12-28 (cloud, code vs his books): eight slips filed #153-#160, needs-triage, nothing fixed, not placed; what matched and what could not be checked (rules-audit.md).
 - OPEN, cloud: airship journeys #148, two builds at the END after the airship deck plan (airship-journeys-design.md); trailer, asked for again 12-27, first cut made (trailer.md).
-- BACKGROUND SOUNDS (Dustin 12-27): eight questions asked; ONE answered, "Get the whfrp sounds anyway" = the WFRP4e Sounds pack is IN (don't re-ask); card open on who plays it; brief not READY (background-sounds-design.md).
+- BACKGROUND SOUNDS (Dustin 12-27): eight questions asked; ONE answered, "Get the whfrp sounds anyway" = the WFRP4e Sounds pack is IN, played by OUR code, its Tools module OUT (his card 12-28; don't re-ask); seven questions open, brief not READY (background-sounds-design.md).
 - ON HOLD: local AI DM #104, all six builds, "until i get a hard drive" (12-23); offload, NOT replace; KoboldCpp gone, Gemma scribe can't start (local-ai-dm-build.md, local-dm-offload-design.md). PARKED: tightened English #117 (guide-tightening-design.md). DROPPED: rules index (rules-index-eval.md).
-- NOT PLACED: #149 Malus did not open at sign-in; #84 walk-in; #58 clerk idea; memory tickets #14, #15, #16, #18 set aside 12-26.
-- OWED BY DUSTIN: real-fight checks #40, #52, #33 (fight desk stays sandbox only until he plays a fight); #43 music tracks; #59 effects; a look at a sandbox night for most builds since 12-04; a MAGI vote seen before the campaign switch goes on. Each build file says what.
+- GAME NIGHT SAFETY (outage item 5): world copy every 30 min + bridge closed to other pages, his five answers in; cloud-done 12-28 on branch claude/project-thread-06sh63, NOT on main, PC step owed (game-night-safety-build.md).
+- DM'S CLERK #58: his eight "recc" answers 12-29 (don't re-ask); brief dm-clerk.md READY, two builds at the END; step 0 is a PC count, under 2% tell him before any code (dm-clerk-design.md).
+- NOT PLACED: #84 walk-in; memory tickets #14, #15, #16, #18 set aside 12-26.
+- OWED BY DUSTIN: real-fight checks #40, #52, #33 (fight desk stays sandbox only until he plays a fight); #43 music tracks; #59 effects; a look at a sandbox night for most builds since 12-04; a MAGI vote seen before the campaign switch goes on. Each build file says what; ALL of it on one page for one evening, repo project-files/playtest/sandbox-night.md (12-28; add a new build's owed look there).
 - GUIDE (dm-kit/CLAUDE.md) #108 LIVE: cap = size + 8 KB (now 128,000), a build adds ONE line and never trims, how-to goes in look-up parts (guide-room-design.md, index-detail-vehicles-magi.md).
 - MAGI (Dustin 12-16): Melchior 1 = local AI, Balthasar 2 = Haiku, Casper 3 = Sonnet DM; only he sees the names; board = artifact "MAGI system", NOT in the game (magi-board.md). Names #112 and vote #113 LIVE; in the vote Sonnet holds Balthasar's seat, Opus Melchior's; campaign switch OFF until he says (magi-vote-build.md).
 - DM USAGE: gatekeeper on in campaign; fight desk #33 sandbox only, start under 30K #130 (dm-usage.md, index-detail-fights.md).
