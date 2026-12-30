@@ -13,7 +13,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const MOD = (f) => pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator", f)).href;
 const E = await import(MOD("effects.js"));
 const D = await import(MOD("effects-data.js"));
-const { MISCASTS } = await import(MOD("spell-looks.js"));
+const { MISCASTS, SETS } = await import(MOD("spell-looks.js"));
 
 const weapon = (name, group, ranged = false) => ({ name, type: "weapon", group, ranged });
 const trait = (name, ranged = false) => ({ name, type: "trait", group: "", ranged });
@@ -604,13 +604,13 @@ test("the Winds' colours are the books' (Core pp. 230-232, Winds of Magic): ever
   assert.match(circleOf("dark"), /\.dark_green$/, "Dhar: a stagnant mire, warpstone's queasy green glow (Core p. 232)");
   assert.ok(D.LORES.petty.cast && !D.LORES.petty.circle, "petty magic: the small plain cast, no circle");
   assert.ok(D.LORES.hedgecraft.cast && !D.LORES.hedgecraft.circle, "hedgecraft: the small plain cast");
-  for (const [k, L] of Object.entries(D.LORES)) assert.ok(L.hit, `${k} has a mark for each target`);
+  for (const [k, L] of Object.entries(D.LORES)) assert.ok(L.circle || L.cast, `${k} shows at its caster`);
   for (const f of Object.values(D.FILTERS)) assert.equal(f.saturate, -1, "the filters take the colour out");
 });
 
 test("every database name Build 2 uses is in the free JB2A pack's list", () => {
   const keys = new Set(fs.readFileSync(path.join(ROOT, "project-files/briefs/effects-jb2a-free-keys.txt"), "utf8").split(/\r?\n/).filter(Boolean));
-  const files = [...Object.values(D.LORES).flatMap((L) => [L.circle, L.cast, L.hit]), ...Object.values(D.PRAYER),
+  const files = [...Object.values(D.LORES).flatMap((L) => [L.circle, L.cast]), ...Object.values(D.PRAYER),
     D.ABLAZE.file, ...Object.values(D.NAMED).flatMap((n) => [n.file, n.line])].filter(Boolean);
   for (const f of files) assert.ok(keys.has(f), f);
   const names = D.databaseNames();
@@ -627,7 +627,7 @@ test("planMagic: a cast spell is a circle under the caster in its Wind's colour,
   const [c, h1, h2] = p;
   assert.deepEqual([c.file, c.at, c.below, c.ms], [D.LORES.fire.circle, "caster", true, D.TIMING.circleMs], "below the tokens, about three seconds");
   assert.ok(h1.delay > 0 && h1.delay < c.ms, "the marks land a little after the circle is drawn");
-  assert.deepEqual([h1.at, h2.at, h1.file], ["target:0", "target:1", D.LORES.fire.hit]);
+  assert.deepEqual([h1.at, h2.at, h1.file], ["target:0", "target:1", SETS.fire.touch[0].file], "a card that does not say which spell: its Wind's touch");
   assert.deepEqual(E.planMagic(facts({ lore: "shadow" }))[0].filter, D.FILTERS.grey, "Ulgu's circle loses its colour");
   assert.deepEqual(E.planMagic(facts({ lore: "light" }))[0].filter, D.FILTERS.white);
   assert.equal(E.planMagic(facts({ lore: "fire" }))[0].filter, undefined, "a colour of the pack's own needs no filter");
@@ -731,7 +731,7 @@ test("build: a circle under the tokens for its time, with its filter; a persiste
   assert.deepEqual(calls(circle, "filter"), [["ColorMatrix", D.FILTERS.grey]]);
   assert.deepEqual(calls(circle, "scaleToObject"), [[D.PIECES.circle.scale]]);
   assert.deepEqual(calls(hit, "atLocation"), [[TOKENS.defender]]);
-  assert.equal(calls(hit, "belowTokens").length + calls(hit, "filter").length, 0);
+  assert.equal(calls(hit, "belowTokens").length, 0, "the mark is over them");
   for (const s of seq.sections) for (const bad of ["xray", "screenSpace", "aboveLighting", "aboveInterface"]) assert.equal(calls(s, bad).length, 0, bad);
   const flame = made([{ part: "flame", file: D.ABLAZE.file, at: "token", persist: true, name: E.flameName("B") }], { tokens: { token: TOKENS.defender } }).seq.sections[0];
   assert.deepEqual(calls(flame, "attachTo"), [[TOKENS.defender]], "it follows the token");

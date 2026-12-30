@@ -22,6 +22,7 @@ const MOD_DIR = path.join(HERE, "..", "..", "voice", "foundry-module", "malus-na
 const root = (f) => pathToFileURL(path.resolve(f)).href;
 const E = await import(pathToFileURL(path.join(MOD_DIR, "effects.js")).href);
 const D = await import(pathToFileURL(path.join(MOD_DIR, "effects-data.js")).href);
+const L = await import(pathToFileURL(path.join(MOD_DIR, "spell-looks.js")).href);
 const { ev, inPage, reloadClaude, STATE, sleep } = await import("../fight-engine/fight-lib.mjs");
 const { cdp } = await import("../effects/fx-lib.mjs");
 const { findGamePage } = await import(root("tools/claude-login.mjs"));
@@ -176,7 +177,7 @@ if (!has("no-backup")) {
   try { const b = (await import(root("tools/world-cli/pc.mjs"))).backupWorld(); info(`world backup: ${b.path} (${b.files} files)`); }
   catch (e) { stop(`no world backup (${e.message}): nothing filmed`); }
 }
-const list = shots(E, D);
+const list = shots(E, D, L);
 const only = arg("only")?.split(",").map((s) => s.trim()).filter(Boolean) ?? null;
 const unknown = (only ?? []).filter((id) => !list.some((s) => s.id === id));
 if (unknown.length) stop(`no shot called ${unknown.join(", ")}`);

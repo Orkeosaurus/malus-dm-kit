@@ -31,7 +31,7 @@ test("every animation is in the free pack's list; one that flies has its lengths
     const lengths = ["05ft", "15ft", "30ft", "60ft", "90ft"].filter((n) => KEYS.has(`${x.file}.${n}`));
     assert.ok(KEYS.has(x.file) || (x.on === "shot" && lengths.length >= 4), `${who}: ${x.file}`);
   }
-  for (const [k, l] of Object.entries(L.MORE_LORES)) for (const f of [l.circle, l.cast, l.hit]) if (f) assert.ok(KEYS.has(f), `${k}: ${f}`);
+  for (const [k, l] of Object.entries(L.MORE_LORES)) for (const f of [l.circle, l.cast]) if (f) assert.ok(KEYS.has(f), `${k}: ${f}`);
   for (const f of L.lookFiles()) assert.ok(D.databaseNames().includes(f), `the probe asks Sequencer about ${f}`);
 });
 
@@ -109,7 +109,7 @@ test("spellLook: a well-known spell by its name however it is written, any other
   assert.deepEqual([L.spellLook("fire", spell({ missile: true })).by, L.spellLook("fire", spell({ missile: true })).pieces], ["missile", L.SETS.fire.missile]);
   assert.equal(L.spellLook("nurgle", spell({ range: "Touch" })).pieces, L.SETS.nurgle.bless, "a kind a small lore has not got falls to its neighbour");
   assert.deepEqual([0, 1, 4, 5, 8, 9, 12, 13, 90].map(L.sizeOf), [0.8, 1, 1, 1.2, 1.2, 1.45, 1.45, 1.7, 1.7]);
-  assert.equal(L.spellLook("fire", null).pieces, null, "a card that says nothing of the spell");
+  assert.equal(L.spellLook("fire", null).pieces, L.SETS.fire.touch, "a card that says nothing of the spell");
 });
 
 test("godOf: the one god a prayer names; of several, the caster's own from their Bless or Invoke", () => {

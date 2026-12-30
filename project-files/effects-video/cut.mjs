@@ -11,6 +11,7 @@ import { createRequire } from "node:module";
 import { promisify } from "node:util";
 import * as E from "../../dm-kit/voice/foundry-module/malus-narrator/effects.js";
 import * as D from "../../dm-kit/voice/foundry-module/malus-narrator/effects-data.js";
+import * as L from "../../dm-kit/voice/foundry-module/malus-narrator/spell-looks.js";
 import { shots } from "../../dm-kit/build-test/effects-video/shots.mjs";
 
 const run = promisify(execFile);
@@ -34,7 +35,7 @@ const TWICE = new Set(["named-sparks", "named-flash", "named-blood", "named-ligh
 const START_AT = { "named-smoke": 700, "named-explosion": 300 };
 // The screen shake moves the player's window, not the map's picture, so the film can't hold it (measured: not one pixel). The cut
 // adds it with the game's own numbers (SHAKE in effects-data.js), from the moment the piece beside it in the shot's plan showed.
-const plans = new Map(shots(E, D).map((s) => [s.id, s.plan]));
+const plans = new Map(shots(E, D, L).map((s) => [s.id, s.plan]));
 function shakeOf(s, a) {
   const plan = plans.get(s.id) ?? [], k = plan.findIndex((p) => p.part === "shake");
   if (k < 0) return null;

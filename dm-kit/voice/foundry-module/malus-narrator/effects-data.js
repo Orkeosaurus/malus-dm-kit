@@ -160,9 +160,9 @@ export const SHAKE = {
 
 // When the next piece starts: this many ms before the swing or shot ends (Sequencer's waitUntilFinished), so the
 // impact lands as the blow does. Nothing in the fight waits for any of it.
-// circle: how long a spell's circle shows (ms) and its fade at the end. miscast: a spell that is cast and miscast as well
+// circle: how long a spell's circle shows (ms), its fade at the end, and how much faster it is drawn (whole after 1.5 s). miscast: a spell that is cast and miscast as well
 // crackles this many ms after its circle; wrath: the lightning of a prayer both heard and punished.
-export const TIMING = { swing: -700, shot: -150, onTarget: -500, circleMs: 3000, circleFade: 600, miscast: 2000, wrath: 1200 };
+export const TIMING = { swing: -700, shot: -150, onTarget: -500, circleMs: 3000, circleFade: 600, circleRate: 2, miscast: 2000, wrath: 1200 };
 
 // ---------------------------------------------------------------- Build 2: spells, prayers, miscasts
 // A cast spell: a circle under the caster in the colour of its Wind, and a mark in that colour on each target. The
@@ -172,24 +172,24 @@ export const TIMING = { swing: -700, shot: -150, onTarget: -500, circleMs: 3000,
 // purple, Ulgu the grey (WoM: "a thick, sombre, murky fog ... a wall of impenetrable grey"). Dhar, dark magic, is "a
 // stagnant mire" and warpstone's "queasy green glow" (Core p. 232). Witchcraft, necromancy, daemonology, the Chaos gods,
 // the Waaagh! and the Great Maw have a colour each since 2026-12-30 (spell-looks.js MORE_LORES, #180), and what a spell
-// shows besides its circle is there too; hit here is the mark of a card that does not say which spell it was. The free pack's circles come in blue, yellow, dark yellow, red, purple and green (and pink, and a dark twin of
+// shows besides its circle is there too. The free pack's circles come in blue, yellow, dark yellow, red, purple and green (and pink, and a dark twin of
 // each); it has no white and no grey, so Hysh's and Ulgu's circle is one of them with its colour taken out (FILTERS,
 // Sequencer's ColorMatrix filter). Petty magic and hedgecraft have no Wind of their own: the small plain cast.
 // The keys are the system's lores (game.wfrp4e.config.magicLores, spell.system.lore.value); "dark" is any other.
 const circle = (school, colour) => `jb2a.magic_signs.circle.02.${school}.complete.${colour}`;
 export const LORES = {
-  fire: { wind: "Aqshy, the red wind", circle: circle("evocation", "red"), hit: "jb2a.impact.fire.01.orange" },
-  heavens: { wind: "Azyr, the blue wind", circle: circle("divination", "blue"), hit: "jb2a.impact.004.blue" },
-  metal: { wind: "Chamon, the gold wind", circle: circle("transmutation", "yellow"), hit: "jb2a.impact.007.yellow" },
-  beasts: { wind: "Ghur, the amber wind", circle: circle("conjuration", "dark_yellow"), hit: "jb2a.impact.013.001.orangeyellow" },
-  life: { wind: "Ghyran, the jade wind", circle: circle("necromancy", "green"), hit: "jb2a.healing_generic.200px.green" },
-  light: { wind: "Hysh, the white wind", circle: circle("abjuration", "blue"), filter: "white", hit: "jb2a.impact.frost.white.01" },
-  death: { wind: "Shyish, the purple wind", circle: circle("illusion", "purple"), hit: "jb2a.healing_generic.200px.purple" },
-  shadow: { wind: "Ulgu, the grey wind", circle: circle("illusion", "dark_purple"), filter: "grey", hit: "jb2a.smoke.puff.centered.grey" },
-  petty: { wind: "none of its own (a cantrip)", cast: "jb2a.cast_generic.01.yellow", hit: "jb2a.impact.005.orange" },
-  hedgecraft: { wind: "none of its own (hedge magic)", cast: "jb2a.cast_generic.earth.01.browngreen", hit: "jb2a.impact.005.orange" },
+  fire: { wind: "Aqshy, the red wind", circle: circle("evocation", "red") },
+  heavens: { wind: "Azyr, the blue wind", circle: circle("divination", "blue") },
+  metal: { wind: "Chamon, the gold wind", circle: circle("transmutation", "yellow") },
+  beasts: { wind: "Ghur, the amber wind", circle: circle("conjuration", "dark_yellow") },
+  life: { wind: "Ghyran, the jade wind", circle: circle("necromancy", "green") },
+  light: { wind: "Hysh, the white wind", circle: circle("abjuration", "blue"), filter: "white" },
+  death: { wind: "Shyish, the purple wind", circle: circle("illusion", "purple") },
+  shadow: { wind: "Ulgu, the grey wind", circle: circle("illusion", "dark_purple"), filter: "grey" },
+  petty: { wind: "none of its own (a cantrip)", cast: "jb2a.cast_generic.01.yellow" },
+  hedgecraft: { wind: "none of its own (hedge magic)", cast: "jb2a.cast_generic.earth.01.browngreen" },
   ...MORE_LORES,
-  dark: { wind: "Dhar, dark magic", circle: circle("necromancy", "dark_green"), hit: "jb2a.energy_strands.in.green.01" },
+  dark: { wind: "Dhar, dark magic", circle: circle("necromancy", "dark_green") },
 };
 export const LORE_DEFAULT = "dark";      // any new lore
 export const ARCANE_DEFAULT = "petty";   // a spell with no lore whose caster has no Arcane Magic talent either: the plain cast
@@ -232,7 +232,7 @@ export function databaseNames(data = DATA) {
   const out = new Set();
   for (const a of Object.values(data.ANIMS)) if (a.file) out.add(a.file);
   for (const p of Object.values(data.PIECES)) if (p.file) out.add(p.file);
-  for (const L of Object.values(data.LORES ?? {})) for (const f of [L.circle, L.cast, L.hit]) if (f) out.add(f);
+  for (const L of Object.values(data.LORES ?? {})) for (const f of [L.circle, L.cast]) if (f) out.add(f);
   for (const f of [...Object.values(data.PRAYER ?? {}), ...lookFiles(), data.ABLAZE?.file]) if (f) out.add(f);
   for (const n of Object.values(data.NAMED ?? {})) for (const f of [n.file, n.line]) if (f) out.add(f);
   for (const f of [data.TERROR?.over, data.TERROR?.under]) if (f) out.add(f);

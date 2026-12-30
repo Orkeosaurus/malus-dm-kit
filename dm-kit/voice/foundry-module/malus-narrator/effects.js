@@ -26,7 +26,7 @@
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import { DATA, databaseNames } from "./effects-data.js";
-import { AFTER, FADE, GODS, MISCASTS, colourOf, godOf, plain, spellLook } from "./spell-looks.js";   // what each spell and prayer looks like (#180)
+import { AFTER, FADE, GODS, MISCASTS, areaSize, colourOf, godOf, plain, spellLook } from "./spell-looks.js";   // what each spell and prayer looks like (#180)
 import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name
 
 const MOD = "malus-narrator";
@@ -314,32 +314,30 @@ export function planMagic(f, data = DATA) {
     for (const x of pieces) {
       const filter = colourOf(x, lore, data.FILTERS);
       const all = { file: x.file, delay: (x.after ?? first) + late, ...(x.ms ? { ms: x.ms, fadeOut: FADE } : {}), ...(x.rate ? { rate: x.rate } : {}), ...(x.below ? { below: true } : {}),
-        ...(filter ? { filter } : {}), ...(x.tint ? { tint: x.tint } : {}), ...(x.fall ? { fall: x.ms } : {}), ...(x.wide ? { wide: true } : {}), ...(x.spin ? { spin: true } : {}) };
+        ...(filter ? { filter } : {}), ...(x.tint ? { tint: x.tint } : {}), ...(x.fall ? { fall: x.fall } : {}), ...(x.wide ? { wide: true } : {}), ...(x.spin ? { spin: true } : {}) };
       const scale = Math.round((x.scale ?? 1) * size * 1000) / 1000, on = x.on ?? "target";
       const mine = () => out.push({ part: part.caster ?? "own", at: "caster", ...all, scale });
       if (on === "shot") for (const t of targets) out.push({ part: "shot", ...(x.back ? { from: t, to: "caster" } : { from: "caster", to: t }), ...all });
       else if (on === "area") {
         const mid = round ? ["caster"] : targets.filter(seen);
-        if (mid.length) out.push({ part: "area", at: { mid }, ...all, scale });
+        if (mid.length) out.push({ part: "area", at: { mid }, ...all, scale: Math.round((x.scale ?? 1) * areaSize(size) * 1000) / 1000 });
       } else if (on === "caster" || (on === "own" && !targets.length)) mine();
       else for (const t of targets) out.push({ part: "hit", at: t, ...all, scale });
     }
   };
-  const marks = (file) => { if (file) for (const at of targets) out.push({ part: "hit", file, at, delay: AFTER }); };
   if (f.kind === "cast" && f.cast) {
-    const l = data.LORES[lore], look = spellLook(lore, f.spell), filter = l.filter ? data.FILTERS[l.filter] : colourOf(l, lore, data.FILTERS);
+    const l = data.LORES[lore], look = spellLook(lore, f.spell), filter = l.filter ? data.FILTERS[l.filter] : colourOf({ hue: l.hue }, lore, data.FILTERS);
     const part = l.circle ? "circle" : "cast";
-    out.push({ part, file: l.circle ?? l.cast, at: "caster", ...(l.circle || l.below ? { below: true } : {}), ...(l.circle || l.long ? { ms: T.circleMs, fadeOut: T.circleFade } : {}),
+    out.push({ part, file: l.circle ?? l.cast, at: "caster", ...(l.circle || l.below ? { below: true } : {}), ...(l.circle || l.long ? { ms: T.circleMs, fadeOut: T.circleFade } : {}), ...(l.circle ? { rate: T.circleRate } : {}),
       ...(filter ? { filter } : {}), scale: Math.round(data.PIECES[part].scale * look.size * 1000) / 1000 });
-    if (look.pieces) add(look.pieces, { size: look.size, round: plain(f.spell.range) === "you" });
-    else marks(l.hit);
+    add(look.pieces, { size: look.size, round: plain(f.spell?.range) === "you" });
   }
   if ((f.kind === "cast" || f.kind === "channel") && f.miscast)
     for (const part of f.miscast === "minor" ? ["crackle"] : ["crackle", "blast"]) add([MISCASTS[part]], { first: 0, late: f.cast ? T.miscast : 0, part: { caster: part } });
   if (f.kind === "prayer") {
     const god = GODS[f.god];
     if (f.prayed && god) { add(god.light, { part: { caster: "light" } }); add(god.hit); }
-    else if (f.prayed) { out.push({ part: "light", file: data.PRAYER.light, at: "caster" }); marks(data.PRAYER.hit); }
+    else if (f.prayed) { out.push({ part: "light", file: data.PRAYER.light, at: "caster" }); for (const at of targets) out.push({ part: "hit", file: data.PRAYER.hit, at, delay: AFTER }); }
     if (f.wrath) out.push({ part: "wrath", file: data.PRAYER.wrath, at: "caster", ...(f.prayed ? { delay: T.wrath } : {}) });
   }
   return visible(out, seen);
