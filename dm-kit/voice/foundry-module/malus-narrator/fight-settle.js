@@ -17,7 +17,7 @@ import { offer } from "./fight-offers.js";
 import { condsNow } from "./fight-rounds.js";
 import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
-  playersScene, sleep, tellDM, fightOn, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, told, isVehicle, isOut, recs, RUN } from "./fight-table.js";
+  playersScene, sleep, tellDM, fightOn, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, noteOwn, told, isVehicle, isOut, recs, RUN } from "./fight-table.js";
 import { blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { deathLine, resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
@@ -335,6 +335,7 @@ export async function settle(hid) {
           atkIn: !!combatantOf(scene?.tokens?.get?.(aTok)), defIn: !!combatantOf(scene?.tokens?.get?.(dTok)) }) });
     } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
     if (!r.applied && !r.stray && isPCActor(atk)) await markTurn(A, r.turn ?? turnOf(A, fightOn(scene)), poolsOf(atk));   // how long Fortune may still change this miss (#169)
+    if (!r.free && isPCActor(atk)) noteOwn(scene, A.context?.speaker?.token);
     const ans = await tellDM(r.mode, withSheets(line, f), blow);
     if (blow) await afterBlow(r.mode, blow, ans, scene);
   } catch (e) {
@@ -478,7 +479,7 @@ export async function onFailedShot(msg) {
           atkIn: !!combatantOf(td.parent?.tokens?.get?.(aTok)), defIn: !!combatantOf(td) }) });
     } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
     const mode = modeOf(td.parent);
-    if (isPCActor(A.actor)) await markTurn(A, turn, poolsOf(A.actor));
+    if (isPCActor(A.actor)) { await markTurn(A, turn, poolsOf(A.actor)); noteOwn(td.parent, aTok); }
     const ans = await tellDM(mode, withSheets(resultLine(f), f), blow);
     if (blow) await afterBlow(mode, blow, ans, td.parent);
   }

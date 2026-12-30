@@ -4,7 +4,8 @@ change, and at least every five seconds:
     {"round": 2, "turn": "Brakka", "pc": true, "hidden": false, "acted": false, "next": "Goblin 1", "nextPC": false}
   - line()     the one line on every prompt in a fight: whose turn it is. In the campaign rehearsal the DM's words ran six
                minutes ahead of the tracker; it now reads the tracker before it writes. hidden: the players' tracker shows
-               "Someone unseen" there; only the DM is told the name. acted: a foe whose Action this Round is made.
+               "Someone unseen" there; only the DM is told the name. acted: whose turn it is has made their Action this
+               Round (a foe, or a PC by an attack or a spell).
   - now_on()   the fight a silent table waits in: bridge_eyes.py then knows whom to ask.
 Older than SECONDS it says nothing: a stale turn would be worse than none. Pure. Test: test_tracker.py."""
 import time
@@ -42,6 +43,8 @@ def line(state, now=None, stopping=False):
     if not f:
         return ""
     whose = "a player character: only their player ends it" if f["pc"] else "yours to play"
+    if f.get("acted") and f["pc"]:
+        whose = "a player character, their Action this Round made, so offer no other: only their player ends it"
     if f.get("acted") and not f["pc"]:
         whose = "yours, its Action this Round made: once any Deathblow is done, end its turn with \"> Combat: next\""
     if f.get("hidden"):

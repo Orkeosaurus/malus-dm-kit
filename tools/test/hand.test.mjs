@@ -34,6 +34,9 @@ test("machinePost: a made-up speaker, a system card or a module's message type i
   assert.equal(machinePost({ speaker: { alias: "Sable" }, type: "opposed" }, author, world), true, "a system message type");
   assert.equal(machinePost({ speaker: { alias: "Otto" }, content: "<p>Oops!</p>", flags: { "malus-narrator": { machine: true } } }, { name: "Gamemaster" }, world), true,
     "this module's own post under a token's name (fights by code)");
+  assert.equal(machinePost({ speaker: { alias: "Miri Starling", actor: "a1" }, content: "<table><tr><td>T</td></tr></table> At their feet", flags: { "malus-narrator": { by: "code" } } }, author, world), true,
+    "a scatter table rolled in the player's window, under their character's name (#173)");
+  assert.equal(machinePost({ speaker: { alias: "Miri Starling", actor: "a1" }, content: "At their feet!", flags: { "malus-narrator": { by: "typed" } } }, author, world), false, "the same words typed");
   assert.equal(machinePost(null, author, world), false);
   assert.equal(machinePost({ speaker: { alias: "Today's Weather" } }, null, world), false, "no author: counted as typed");
 });

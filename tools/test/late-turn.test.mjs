@@ -14,7 +14,7 @@ await import(MOD("fight.js"));
 const L = await import(MOD("late-spend.js"));
 const { onResult, onFailedShot } = await import(MOD("fight-settle.js"));
 const { onHandler } = await import(MOD("fight-attack.js"));
-const { recs } = await import(MOD("fight-table.js"));
+const { recs, hasActed } = await import(MOD("fight-table.js"));
 
 // ---------- the rule ----------
 const mark = (more = {}) => ({ combat: "c1", round: 5, who: "cbG", until: 20_000, fortune: 2, corruption: 0, used: {}, ...more });
@@ -121,6 +121,19 @@ test("a miss is marked with its turn, and a reroll in its time is fought as ever
   assert.equal(w.said.length, 2, "the reroll's hit is told");
   assert.deepEqual(w.updates.filter((u) => u[1] === "damage"), [["Troll", "damage"]]);
   assert.equal(w.pc.system.status.fortune.value, 1, "spent");
+});
+
+test("a player's own attack, told on their own turn, is their Action this Round; a blow of theirs on another's turn is not (#173)", async () => {
+  for (const ranged of [false, true]) for (const [turn, made] of [[0, true], [1, false]]) {
+    const w = world({ ranged });
+    w.combat.id = `c-${ranged}-${turn}`;   // what is noted is kept by the fight and the Round
+    w.combat.turn = turn;
+    const id = `own-${turn}`, A = w.roll(id, { hit: false });
+    if (ranged) await onFailedShot({ type: "text", content: "OPPOSED.FailedRanged", flags: { "dice-so-nice": { linkedTo: id } } });
+    else { w.handler("h1", A); await onResult(w.result("h1", A)); }
+    assert.equal(w.said.length > 0, true);
+    assert.equal(hasActed(w.combat, "tG", 5), made, `${ranged ? "a shot" : "a blow"}, turn ${turn}`);
+  }
 });
 
 test("the night's case: Reroll pressed in the next round changes nothing, costs nothing and tells no turn", async () => {
