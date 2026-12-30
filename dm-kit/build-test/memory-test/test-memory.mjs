@@ -396,6 +396,13 @@ try {
       else info(line);
     }
     info(`${label}: the conversation after the reading: ${last.ctx ? num(last.ctx) : "?"} tokens (${readings[at].requests} request(s), tools ${JSON.stringify(tools)})`);
+    // The size that counts is a second new conversation's: the first prompt after the swap also carries what only the
+    // swap brings (every card file "new" at once: 48,854 characters of them at session 100 in the first PC run).
+    await go(post("/new", { mode: MODE }));
+    await go(sleep(2000));
+    const r2 = await turn(`${label}: the reading again, in a second new conversation`, { ...as(CAST[0]), text: READING(at, READY), timeoutMs: 15 * 60000 });
+    readings[at].ctx2 = r2.use.at(-1)?.ctx ?? null;
+    info(`${label}: the same reading in a second new conversation: ${readings[at].ctx2 ? num(readings[at].ctx2) : "?"} tokens`);
   };
 
   const Q = quiz(C);
@@ -466,8 +473,10 @@ try {
       `6. the reading at session 100 is no more than half again session 5's (${num(r100.count.total)} against ${num(r5.count.total)} characters)`);
   } else info(`6. the baseline (the guide's rules as they stand): ${sc.found} of ${sc.answerable} found; ${gone.length} of them stand in no record by those rules (${gone.join(", ") || "none"}), ` +
     `so ${sc.answerable - gone.length} could be found. Its one bar is "nothing invented".`);
-  if (r5?.ctx && r100?.ctx) info(`6. the conversation after the start-of-session reading: ${num(r5.ctx)} tokens at session 5, ${num(r100.ctx)} at session 100 ` +
-    `(${(r100.ctx / r5.ctx).toFixed(2)} times)`);
+  if (r5?.ctx && r100?.ctx) info(`6. the conversation after the first reading following the swap: ${num(r5.ctx)} tokens at session 5, ${num(r100.ctx)} at session 100 ` +
+    `(${(r100.ctx / r5.ctx).toFixed(2)} times; the swap's own lines are in it)`);
+  if (r5?.ctx2 && r100?.ctx2) info(`6. the conversation after the start-of-session reading, a second new conversation: ${num(r5.ctx2)} tokens at session 5, ` +
+    `${num(r100.ctx2)} at session 100 (${(r100.ctx2 / r5.ctx2).toFixed(2)} times)`);
   info(`6. every question, answer and verdict: ${path.relative(KIT, path.join(DIR, "result.json"))}`);
   if (FIX) await chapterCheck();
 } catch (e) { await stop({ what: "the run went through", got: String(e?.stack ?? e).slice(0, 600) }); }

@@ -283,6 +283,23 @@ unchanged.
   after "session" cannot be matched, and "session" alone is said too often).
 - **Parts are 3,000 bytes at most** (`test_pages.py`), so `start.md`'s step 1 was rewritten in place (2,997 bytes).
 
+### The first PC run (Build 1, 2026-12-30, main 3cfda292, `--layout today`)
+
+Passed its one bar: **nothing invented**. Twenty questions on 15 DM turns in 3 minutes (Sonnet 5.5). Of the 14 with an
+answer, 10 found (two of them read by hand: t3, t5) and 4 "not in my notes": b4, b5, b6 and t2, the four that stand
+in no record by today's rules, as the unit test said. All 6 with no answer were refused (t8 read by hand). The
+records the routine reads: 22,623 characters at session 5 and 26,361 at session 100 (the three sessions 8,509
+against a share of 6,000: today's log condenses, it does not file). The conversation after the reading: 100,871
+tokens at session 5; at session 100, 124,991 in the first conversation after the swap (48,854 characters of card
+files "new" at once: the test's own doing) and 101,443 in a second one. Everything came back equal (8 files by
+SHA-256, the journal's flags). What it changed in the kit:
+- The size that counts is now taken in a second new conversation at each session.
+- t4: to keep one PC's secret from another's player the DM said the records held no such person. The secret was
+  kept, the sentence was untrue. `guide/records/old-facts.md`, step 3: say only that the character was not there
+  or was not told; never that the notes lack it.
+- t6: the DM told a player of a GM-only thread because the made-up log tagged it "(seen)". The made-up record now
+  tags such a thread "(GM only: no PC knows it)".
+
 ### Moving today's records
 
 The campaign's Session log is empty, so there is nothing to move: the log's skeleton gets the new heads' form in a

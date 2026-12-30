@@ -15,7 +15,9 @@ whole, and is searched when it is asked for. Never answer an old fact from memor
    Read a file around its hit. Never read `sessions\` or `scenes\` whole.
 3. **Tell only what the asking PC could know:** what they saw, were told or did (a card's "Players know", the
    write-ups). A GM-only fact you find on the way (a plan, a secret, a clock) stays yours. What one PC alone knew
-   goes in a whisper to that PC.
+   goes in a whisper to that PC. A fact the asking PC could not know: say only that ("> Your character was not
+   there to see that.", "> Nobody has told you."). Never say your notes lack it, or that the person or thing never
+   was: a secret is kept by saying less, never by saying what is untrue.
 4. **Nothing found after searching:** say so in one `> ` line ("> That is not in my notes: I searched the sessions
    and the cards.") and stop. Never make up the missing name, sum, place or day. Two near matches and no way to
    tell which: say which two you found, never pick one.
