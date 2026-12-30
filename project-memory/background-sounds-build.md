@@ -32,6 +32,15 @@ marsh is a night river with crickets and frogs; boat timber reuses the tree crea
 The pack's 291 files judged too: `project-files/research/wfrp-sounds-judged.md` (for Build 2: 6 files are speech, 17
 music, 5 mostly silence, outside its funny folders).
 
+**Pack sounds for real things (Dustin 12-30, about 4:08 AM ET: "you could use some of them for actual stuff like ducks
+and cows etc", "occassional burps in tavern scenes etc", "and indistinct talking", "and laughter", "same for markets";
+his decisions).** Built on the branch: a file entry with `pack` plays straight from `modules/wfrp4e-sounds/sounds/`
+(`srcOf`); named `rooster`, `cow`, `horse`, `growl`, `applause`, and `bell` is now the pack's church bell (only `far
+horn` has no file); a people place plays the small sounds its mood names (`shots` in soundscape-moods.json): tavern =
+talk, laughter, burp, hiccup; market street = talk, laughter, coins; about one a minute. No clean duck in the pack. The
+laughter is an opengameart file the model only half hears as laughter; the talk may be words one can follow: his ears.
+So the pack must be installed BEFORE test-beds.mjs in the PC step.
+
 **Gaps against his decisions, told to him 12-30:** cart, coach and skycraft sound only on the DM's word (no "under way"
 fact in the world yet; a boat the tokens are aboard sounds by itself). Old doors get their sound from the Scene Maker
 action, not a world change file.
