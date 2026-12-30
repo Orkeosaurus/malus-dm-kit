@@ -23,21 +23,17 @@ names each ship's deck (`deckOf`, sail-engine.js). A deck below is opened as a s
 - **"you also need deck plans for every ship so that they can be a map"**, an airship's too: 26 drawings, 27 deck maps, both decks on one
   picture, bow right, plus one sky and one sea. Longship, Greatship, Wargalley, Xebec keep Limithron's. Eleven small ones are drawn longer
   than true (`drawn` in ship-decks.json) so people fit.
-- **SAVED OR NOT IS UNKNOWN.** 57 files were saved by a button on the ChatGPT page 12-27 9:50 PM ET (`malus-ship-<ship>.png`,
-  `malus-deck-<ship>.png`, `malus-deck-_sea.png`, `_sky.png`). His Chrome's downloads do not land in `C:\Users\daldr\Downloads`; where they go is
-  unknown (asked 4 times). `ship-pictures.mjs --find` looks for them. Not found: draw them out of the chat once more (the page's
-  cut-out copies died with the PC at 9:55 PM; the shadewraith needs its dark haze cleaned again).
-- PC down 12-27 8:18, 8:50 and 9:55 PM ET, five minutes after the save: a file may be full of zero bytes ([[pc-unclean-restarts]]).
-  `--find` tells a whole picture from a spoilt one. Power back 12-29 10:20 PM ET.
+- **SAVED AND ON B: since 12-30 1 AM ET**: his Chrome saves to the root of `I:\`, not Downloads. All 57 whole, moved to `B:\Malus\FoundryVTT\Data\assets\ship-maps`:
+  `malus-man-o-war\<ship>.webp` (sheet `raw\_sheet.jpg`), `malus-decks\<ship>.webp` (each with its marks over it in `proofs\`).
 - One batch in his Chrome stays under 60 s. Chrome jobs pop up over what he watches: warn first.
 - Airship JOURNEYS with wind and coal: a build of its own.
 
-**Code on branch `claude/project-thread-8stt0v` (main of 12-29 merged in), all cloud tests pass, NOT on main** (it names files that must lie on B: first):
-`ship-token.js` (29 ships, true lengths, widths measured), `deckOf` with a deck per kind, `tools/marks/ship_decks.py` with `ship-decks.json` (every
-deck's walls, doors, ways in), guide part `guide/sailing/ship-maps.md`.
-**Next, one PC step (~40 min), in its place in [[build-queue]] (before the airship builds; the thread before tells this one):** push to main; `node dm-kit/build-test/sailing/ship-pictures.mjs --find`, `--find --move`, `--cut`,
-`--decks` (sheet `malus-man-o-war\raw\_sheet.jpg` and `malus-decks\proofs\` to be looked at); then `test-ship-pictures.mjs` (step 4 opens every
-deck), test-sea-map, test-big-ship, test-boats.
+**Code on main since 12-30 (724ffbf and the marks' mending after it), NOT yet tested in Foundry:** `ship-token.js` (29 ships, true lengths, widths
+measured), `deckOf` with a deck per kind, `tools/marks/ship_decks.py` with `ship-decks.json` (every deck's walls, doors, ways in), guide part
+`guide/sailing/ship-maps.md`, the tool `dm-kit/build-test/sailing/ship-pictures.mjs` (`--find`, `--move`, `--cut`, `--decks`).
+**Owed (part 2 of the PC step, ~30 min, waits for his word that he is done playing Kingdom Come):** `--decks` once more (the mended marks), then
+`test-ship-pictures.mjs` (step 4 opens every deck), test-sea-map, test-big-ship, test-boats, Sandbox check.
+Left open on purpose: boilers and turrets of the small steam ships are closed only in a strip (whole, they cut the deck in two).
 Lengths in yards: Sea of Claws' Size column and the Dwarf book's Length, not the crew column beside it (misread once).
 
 **Not bought, for later:** Limithron's paid packs ($5.99 each, shop.limithron.com): Galley pack (Dwarf and Elf looks), Galleon pack. Free,
