@@ -52,9 +52,9 @@ const made = await inPage(async () => {
   await a.update({ name: `(bin) ${a.name}`, folder: bin.id, "flags.world.buildBin": { name: "Weight Test", folder: null, by: "weight test", at: new Date().toISOString().slice(0, 10) } });
   return { first, then, binned: a.folder?.name === BIN };
 });
-check(made.first.load === "5" && made.first.items["Backpack containing Tinderbox"] === 1 && made.first.items["Sling Bag containing 2 Candles"] === 0 && made.first.items.Book === 1 && made.first.items["Lead ingot"] === 3,
+check(Number(made.first.load) === 5 && made.first.items["Backpack containing Tinderbox"] === 1 && made.first.items["Sling Bag containing 2 Candles"] === 0 && made.first.items.Book === 1 && made.first.items["Lead ingot"] === 3,
   "2. a new character's trappings get the book's numbers and its load is counted (0 + 1 + 1 + 3)", made.first);
-check(made.then.load === "5" && made.then.items["1d10 Matches"] === 0, "3. a new item with no number gets one as it is made", made.then);
+check(Number(made.then.load) === 5 && made.then.items["1d10 Matches"] === 0, "3. a new item with no number gets one as it is made", made.then);
 check(made.binned, "4. the test's character is in the Build bin");
 
 info(`sandbox reset: ${(await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000)).split("\n").slice(0, 3).join(" | ")}`);
