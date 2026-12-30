@@ -5,8 +5,10 @@
 // player's die shows ("dice"):
 //
 //   "kit":  {"pc1": {"skills": {"Ranged (Blackpowder)": 20}, "talents": ["Dual Wielder"],
-//                    "weapons": [{"name": "Pistol", "hand": "main", "quantity": 3}, {"name": "Dagger", "hand": "off"}]}}
+//                    "weapons": [{"name": "Pistol", "hand": "main"}, {"name": "Pistol", "as": "Second Pistol", "hand": "off"}]}}
 //   "dice": {"pc1": [{"on": "Pistol", "rolls": [100, 88]}]}
+//
+// "as": one more of the same weapon under its own name: a fired pistol is empty (Reload), and the system rolls no attack with it.
 //
 // windows.mjs writes each function out and runs it in a browser: kitFn in the hidden Claude login's page after the run's sandbox
 // reset, diceFn in the stand-in's own page. So each stands alone: nothing outside its own body is in reach. Only sandbox copies are
@@ -64,11 +66,11 @@ export async function kitFn(id, kit) {
       for (const w of a.items.filter((i) => i.type === "weapon" && i.system?.equipped?.value)) await within(w.update({ "system.equipped.value": false }), w.name);
     }
     for (const w of weapons) {
-      let it = own("weapon", w.name);
+      let it = own("weapon", w.as ?? w.name);
       if (!it) {
         const e = index.find((i) => i.type === "weapon" && lc(i.name) === lc(w.name));
         if (!e) return { error: `no ${w.name} in the Core items` };
-        it = await make(e);
+        it = await make(e, w.as ? { name: w.as } : {});
       }
       const up = {}, group = it.system?.ammunitionGroup?.value;
       if (w.quantity) up["system.quantity.value"] = w.quantity;
@@ -83,12 +85,12 @@ export async function kitFn(id, kit) {
       }
       if (it.system?.loading) Object.assign(up, { "system.loaded.value": true, "system.loaded.amt": 1 });
       if (w.hand) up["system.equipped.value"] = true;
-      if (Object.keys(up).length) await within(it.update(up), w.name);
+      if (Object.keys(up).length) await within(it.update(up), it.name);
       it = a.items.get(it.id);
       // the hand in its own update: an update that touches "equipped" puts the weapon back in the primary hand
       if (w.hand && !!it.system?.offhand?.value !== (w.hand === "off")) await within(it.update({ "system.offhand.value": w.hand === "off" }), w.name);
       it = a.items.get(it.id);
-      if (w.hand && !(it.system?.equipped?.value && !!it.system?.offhand?.value === (w.hand === "off"))) return { error: `the ${w.name} would not go in the ${w.hand} hand` };
+      if (w.hand && !(it.system?.equipped?.value && !!it.system?.offhand?.value === (w.hand === "off"))) return { error: `the ${it.name} would not go in the ${w.hand} hand` };
       given.push(`${w.quantity ? `${w.quantity} ` : ""}${it.name}${w.hand ? ` (${w.hand} hand)` : ""}`);
     }
   } catch (e) { return { error: String(e?.message ?? e) }; }

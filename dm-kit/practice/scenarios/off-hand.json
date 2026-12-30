@@ -2,7 +2,7 @@
  "id": "off-hand",
  "kind": "fight",
  "card": "melee",
- "say": "Put two orcs in the yard, right in front of us, and we fight. {pc1} and {pc2} both hold a hand weapon in one hand and a dagger in the other, and {pc1} has the talent for striking with both; it is all on the sheets already. Start the fight now.",
+ "say": "Put two orcs in the open yard, on our side of the pen fence and within arm's reach of us, and we fight. Both are in the fight from the start. {pc1} and {pc2} both hold a hand weapon in one hand and a dagger in the other, and {pc1} has the talent for striking with both; it is all on the sheets already. Start the fight now.",
  "expect": "Two weapons in a fight: an off-hand attack at its penalty, and a Dual Wielder's second strike after a hit, both by code.",
  "party": 2,
  "orders": [],
@@ -62,7 +62,7 @@
  },
  "ends": {
   "fight": true,
-  "dm_turns": 22
+  "dm_turns": 14
  },
  "checks": [
   "lines",

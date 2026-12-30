@@ -16,7 +16,7 @@
 //                                                                      the second practice fight night: the rules the first one
 //                                                                      never reached, set up by code (try-kit.mjs first)
 // Run again for the practice fight of 2026-12-26 (brief project-files/briefs/practice-fight-night.md): --scenario takes a
-// list, a night that stands 15 minutes is stopped, and check 8 is new.
+// list, a night that stands (STILL, below) is stopped, and check 8 is new.
 // The fight desk tells sandbox fights (fight-config.json "tutorial": "haiku"), so by default the night holds them with
 // the DM for its length (POST /fight {mode: tutorial, set: sonnet}: the PC test's own switch, never written to the
 // config, lifted at the end): the DM must run the fight from the parts code brings on "Combat started".
@@ -58,7 +58,8 @@ const LOGS = path.resolve("dm-kit/panel/logs");
 const REPORT = path.join(HERE, "report-night.md");
 const FIGHT_PARTS = ["tracker", "attacks", "engaged-advantage", "npc-turns", "round-end"].map((p) => `guide/fights/${p}.md`);
 const BREAKS = ["lines", "damage-once", "rounds", "prone-cause", "pc-hands-off", "whispers", "own-roll", "stack", "opposed-one-side", "fate-out"];
-const STILL = 15;            // minutes a night may stand with no DM turn (night 2026-12-25_2000 stood 40 on one button)
+const STILL = 20;            // minutes a night may stand with no DM turn (night 2026-12-25_2000 stood 40 on one button);
+                             // a fight that stands is ended before that and the next one plays (practice.py still_minutes)
 const TURN_MIN = 1.2;        // minutes a DM turn may take of the night's time limit (12-15: 60 turns in 36 minutes)
 // 8: the fight rules a run may reach, as code's own lines name them (fight-words.js, npc-rules.js). Stricter than MUST_SEE in
 // panel/practice_checks.py on purpose: there a word in anybody's mouth will do, here the rule has to have run.

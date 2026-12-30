@@ -127,7 +127,7 @@ rounds. The ambush lost its Stealth roll. And a misfire is a Fumble that is even
    (`dm-kit/practice/kit.mjs`; `say`, `expect`, `kit`, `dice` in the scenario, checked by `practice.py` lint). The sheets are set by the
    hidden Claude login on the fresh sandbox copies, which every reset makes again; the dice only in the stand-in's own window, and only
    the die: target, card and all that follows are the game's own.
-2. Five fights, 120 DM turns in all:
+2. Five fights, 120 DM turns in all (the table is the first go's; the second go's limits are below):
 
 | Run | Turns | Set up | Set dice |
 | --- | --- | --- | --- |
@@ -151,17 +151,35 @@ Checked in the cloud: `tools/test/practice-kit.test.mjs`, `practice-act.test.mjs
 whole suites. Not yet run in
 Foundry: `try-kit.mjs` is the first proof, before any model is paid.
 
-**PC step** (its place in the line: 13, `project-memory/build-queue.md`; needs his Gamemaster window, nobody else in, no music):
+**Half played 2026-12-30, 9:28 to 10:00 AM ET (night `2026-12-30_0928`, 29 DM turns, $2.18):** `scatter` whole (scatter and Blast came
+up), `misfire` stood still in round 2 and the night stopped itself; the other three were not played. What was wrong with the set-up:
+
+- The pen fence is 6 yards east of the party on the hub, so "eight yards" put the goblins behind it, out of sight. The first shot had no
+  target, and a shot at no target is dropped when its turn ends.
+- One item "3 Pistols" has one charge: the second shot had nothing to fire.
+- One fight that stood still ended the whole night.
+
+**The mend (practice kit only):** the foes stand in the open yard on the party's side of the fence, in plain sight; two pistols, one in
+each hand (`"as"` in a kit gives a second weapon of a kind its own name), and one more set die, so a lost shot costs no misfire; a run with
+no DM turn for 8 minutes is ended and filed as a break, and the next one plays (`still_minutes` in `practice-config.json`; the night's own
+stop is now 20 minutes); shorter turn limits (12, 14, 14, 12: 52 in all); `night-records.mjs` follows a night from an allow-listed
+command and writes down what the transcript leaves out (refused acts, waits, whispers, pauses).
+
+**PC step, second go** (its place in the line: 13, `project-memory/build-queue.md`; needs his Gamemaster window, nobody else in, no music):
 
 1. In the cloud, when the PC is free: merge `origin/main` into the branch, the checks again, push to `main`.
 2. pc-step.md 1 to 3, with `node dm-kit/build-test/reload-gm/reload-gm.mjs --check` (never a reload), then
    `node dm-kit/build-test/resume-rule/restart-bridge.mjs`.
-3. `node dm-kit/build-test/practice/try-kit.mjs` (about three minutes, no model asked; it backs the world up first): all PASS, or it goes
-   back to the cloud. (#168, place 5 in the line, lets a night run with no Gamemaster window: if it is live by then, ask for none.)
-4. In the background, the session kept awake:
-   `node dm-kit/build-test/guide-room/fight-night.mjs --scenario scatter,misfire,off-hand,surprise,ambushed --cap 120 --seed 31`
-5. `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`.
+3. `node dm-kit/build-test/practice/night-records.mjs 2026-12-30_0928 --log 09:33-09:35,09:37-10:00` (the first half's own records; reads only).
+4. `node dm-kit/build-test/practice/try-kit.mjs misfire,off-hand,surprise,ambushed` (about two minutes, no model asked; it backs the world up
+   first): all PASS, or it goes back to the cloud. (#168, place 5 in the line, lets a night run with no Gamemaster window: if it is live by
+   then, ask for none.)
+5. In the background: `node dm-kit/build-test/guide-room/fight-night.mjs --scenario misfire,off-hand,surprise,ambushed --cap 60 --seed 32`.
+   Follow it with `node dm-kit/build-test/practice/night-records.mjs --wait`, again and again until it says "over" (each run of it lasts up to
+   9 minutes and keeps the session awake; no other command is needed, so none asks Dustin).
+6. `node dm-kit/build-test/practice/night-records.mjs <the new night>`.
+7. `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`.
 
-**It worked when** check 8's "came up" line names the misfire, the scatter, the Blast, two weapons and Surprise, and each is read in the
+**It worked when** check 8's "came up" line names the misfire, two weapons and Surprise, and each is read in the
 transcript against its rule. Check 1 may fail (a fight cut at its turn limit): that is this night's shape, not a fault. What breaks is
 filed as before. For #138's thread: refused defences and two-minute pauses, from the runs' own records (`run-*.json`, "actions").

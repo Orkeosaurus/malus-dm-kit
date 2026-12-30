@@ -61,6 +61,17 @@ test("kitFn: a skill of its own Specialisation, a talent, and weapons in the han
   for (const [what, , opt] of w.asked.filter((x) => x[1] === "made")) assert.ok(opt.skipSpecialisationChoice && opt.skipExperienceChecks, `${what}: no window asks on the hidden login`);
 });
 
+test("kitFn: two of the same weapon, the second under its own name, both loaded", async () => {
+  const w = world({ items: [SWORD] });
+  const kit = { weapons: [{ name: "Pistol", hand: "main" }, { name: "Pistol", as: "Second Pistol", hand: "off" }] };
+  assert.deepEqual(await kitFn("copy", kit), { given: ["Pistol (main hand)", "Second Pistol (off hand)"] });
+  const [one, two] = [w.named("Pistol").system, w.named("Second Pistol").system];
+  assert.deepEqual([one.loaded.value, two.loaded.value, !!one.offhand.value, two.offhand.value], [true, true, false, true]);
+  assert.equal(one.currentAmmo.value, two.currentAmmo.value, "one pouch of shot for both");
+  await kitFn("copy", kit);
+  assert.equal(w.list.filter((i) => i.type === "weapon").length, 3, "a second go makes no third pistol");
+});
+
 test("kitFn: what the sheet has already is used, never taken down", async () => {
   const w = world({ items: [SWORD, { type: "skill", name: "Ranged (Blackpowder)", system: { advances: { value: 30 } } }] });
   assert.deepEqual(await kitFn("copy", { skills: { "Ranged (Blackpowder)": 20 }, weapons: [{ name: "Hand Weapon", hand: "main" }] }),
