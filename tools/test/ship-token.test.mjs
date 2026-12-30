@@ -94,6 +94,10 @@ test("moved by a hand she turns the way she went, about her middle; an update of
   await t.move([{ x: t._source.x, y: t._source.y + 300 }]);
   await wait();
   assert.equal(Ship.faceOf(t), "s");
+  // set aside off another's squares by stack.js: that is no way she sailed
+  await t.move([{ x: t._source.x + 1200, y: t._source.y }], { malusStack: true });
+  await wait();
+  assert.deepEqual([Ship.faceOf(t), ...box(t).slice(2)], ["s", w, 18]);
 });
 
 test("her berth: the way asked for, turned where only that fits, slid to lie on the map whole; too long for the map, she is refused", () => {
