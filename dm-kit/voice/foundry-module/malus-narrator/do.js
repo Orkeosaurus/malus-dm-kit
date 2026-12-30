@@ -541,6 +541,11 @@ export async function runLine(line, env) {
     return String((await p.line(a, { scene })) ?? "failed: no answer");
   }
 
+  if (form === "sound") {                                   // background sounds (#174): a bed, a named sound, battle, off, resume
+    const g = env.beds === undefined ? globalThis.MalusBeds : env.beds;
+    if (!g?.line) return "failed: background sounds are not loaded in the table's window (press F5 there)";
+    return String((await g.line(a.what)) ?? "failed: no answer");
+  }
   if (form === "influence") {                               // Malignant Influence on the players' map (magic.js, #93)
     const g = env.magic === undefined ? globalThis.MalusMagic : env.magic;
     if (!g?.influence) return "failed: magic by code is not loaded in the table's window (press F5 there)";

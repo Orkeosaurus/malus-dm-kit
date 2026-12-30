@@ -884,3 +884,31 @@ test("open: boat makes the map her deck with her marker at the tiller, and curre
     assert.deepEqual([calls, game.actors.filter((x) => x.name === "Barge").length], [["BargeA"], 1]);
   } finally { noBoats(); }
 });
+
+test("door-sounds (#174): every door with no sound gets one of Foundry's own by the place's kind; nothing else changes", async () => {
+  const scene = makeScene();
+  world(scene);
+  globalThis.CONFIG = { Wall: { doorSounds: { woodBasic: {}, woodHeavy: {}, stoneBasic: {} } } };
+  try {
+    scene.walls.get("store").doorSound = "woodHeavy";                  // a door that has one keeps it
+    const before = scene.walls.map(w => JSON.stringify({ c: w.c, door: w.door, ds: w.ds }));
+    assert.match(await SM({ action: "door-sounds", dry: true }), /^door-sounds: 1 door would get a sound on 1 scene: The Bell: 1 \(woodBasic\)\.$/);
+    assert.equal(scene.walls.get("front").doorSound, undefined);
+    assert.match(await SM({ action: "door-sounds" }), /^door-sounds: 1 door got a sound/);
+    assert.equal(scene.walls.get("front").doorSound, "woodBasic");
+    assert.equal(scene.walls.get("store").doorSound, "woodHeavy");
+    assert.deepEqual(scene.walls.map(w => JSON.stringify({ c: w.c, door: w.door, ds: w.ds })), before);
+    assert.equal(scene.walls.filter(w => !w.door && w.doorSound).length, 0);
+    assert.match(await SM({ action: "door-sounds", all: true }), /^door-sounds: 0 doors got a sound on 0 scenes\.$/);
+    // a crypt the Scene Maker made: stone
+    scene.flags.world.sceneMaker.map = "made:crypt";
+    delete scene.walls.get("front").doorSound;
+    await SM({ action: "door-sounds" });
+    assert.equal(scene.walls.get("front").doorSound, "stoneBasic");
+    // a Foundry that has no such sound: nothing is set
+    delete scene.walls.get("front").doorSound;
+    globalThis.CONFIG = { Wall: { doorSounds: {} } };
+    assert.match(await SM({ action: "door-sounds" }), /lists no door sounds/);
+    assert.equal(scene.walls.get("front").doorSound, undefined);
+  } finally { delete globalThis.CONFIG; }
+});
