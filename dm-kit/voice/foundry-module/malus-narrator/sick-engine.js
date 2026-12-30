@@ -325,6 +325,50 @@ export function fightEnd({ people = [], crits = [], infected = [], diseased = []
   }
   return { tests, diseases };
 }
+// The fight's record, {crits, infected, diseased} above, with its log: one entry a Critical Wound, {d, item}, and one a
+// blow of a creature with either trait, {d, by, inf, what}. last: is it of the last blow at d (a Critical Wound is on the
+// sheet before its blow is told, so it has none until hitOn gives it one)? The log says which blow each mark came from, so
+// a blow that never landed (How Did That Miss?, Core p. 170, #171) takes off its own marks and leaves the others'.
+// Each changes the record in place; hitOn and blowBack -> false when there was nothing to write.
+const isCrit = (x) => "item" in x;
+export function critOn(r, d, item = null) {
+  r.log.push({ d, item });
+  if (!r.crits.includes(d)) r.crits.push(d);
+}
+const marks = (r, d, x) => {
+  if (x.inf && !r.infected.some((y) => y.d === d && y.by === x.by)) r.infected.push({ d, by: x.by });
+  if (x.what != null && !r.diseased.some((y) => y.d === d && y.by === x.by)) r.diseased.push({ d, by: x.by, what: x.what });
+};
+// by: the creature's name; inf: it has the Infected trait; what: the illness its Disease trait names, null when it has none;
+// crits: how many Critical Wounds the blow brought. A blow with none of these is noted only where it follows one that had:
+// that one is no longer the last
+export function hitOn(r, { d, by = "", inf = false, what = null, crits = 0 } = {}) {
+  const mine = r.log.filter((x) => x.d === d), were = mine.filter((x) => x.last), trait = inf || what != null;
+  const fresh = mine.filter((x) => isCrit(x) && x.last === undefined), brought = crits > 0 ? fresh.slice(-crits) : [];
+  if (!trait && !were.length && !brought.length) return false;
+  for (const x of [...were, ...fresh]) x.last = false;
+  for (const x of brought) x.last = true;
+  if (trait) { r.log.push({ d, by, inf, what, last: true }); marks(r, d, { by, inf, what }); }
+}
+// the last blow at d never landed; items: the Critical Wounds that went off the sheet with it. -> the log entries taken off
+export function blowOff(r, d, items = []) {
+  const off = r.log.filter((x) => x.d === d && (x.last || (isCrit(x) && !!x.item && items.includes(x.item))));
+  if (!off.length) return [];
+  r.log = r.log.filter((x) => !off.includes(x));
+  const left = r.log.filter((x) => x.d === d);
+  if (!left.some(isCrit)) r.crits = r.crits.filter((x) => x !== d);
+  r.infected = r.infected.filter((x) => x.d !== d || left.some((y) => y.inf && y.by === x.by));
+  r.diseased = r.diseased.filter((x) => x.d !== d || left.some((y) => y.what != null && y.by === x.by));
+  return off;
+}
+export function blowBack(r, off = []) {
+  if (!off.length) return false;
+  for (const x of off) {
+    r.log.push({ ...x });
+    if (!isCrit(x)) marks(r, x.d, x);
+    else if (!r.crits.includes(x.d)) r.crits.push(x.d);
+  }
+}
 const list = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 export const infectionWhy = (t) => (t.cause === "crit" ? "a Critical Wound" : t.cause === "surgery" ? "after surgery" : `wounded by ${list(t.by)}, Infected`);
 export const infectionTest = (t) => `${DIFF_TEXT[t.difficulty]} Endurance Test`;

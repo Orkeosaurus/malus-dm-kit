@@ -11,7 +11,7 @@ Thread "Play a practice fight on current code" (Opus 5.6, 12-26), on Dustin's "s
 **PLAYED 12-29 10:57 PM to 12:05 AM ET (night `2026-12-29_2257`, kit d9fb3e3f), on his card 12-26 "Yes, several fights":** death-fate,
 melee and scatter to their 45-turn limit, surprise 15 turns; 151 DM turns, 67 minutes, $4.83 at list price. (Three tries on 12-27
 were ended by the power, [[pc-unclean-restarts]].) Code finished every attack and Critical Wound it began, no errors.
-Filed, and fixed in the cloud 12-30, PC test owed ([[fight-slips-build]]): **#169** a Fortune reroll pressed after the turn has passed uses up the new turn;
+Filed, fixed, LIVE and PASSED on the PC 12-30 ([[fight-slips-build]]): **#169** a Fortune reroll pressed after the turn has passed uses up the new turn;
 **#170** a sheet attack at no target, then a target and Reroll: the point buys nothing; **#171** a wound undone by How Did That Miss? still
 owes its infection test; **#172** the DM's notes to itself before a tool call are told to the table; **#173** five small ones.
 

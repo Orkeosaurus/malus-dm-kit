@@ -347,3 +347,96 @@ hold.
 - By the book a Hull Critical can empty about 90 Enc before one repair is done.
 - The kit of the book's craft (two canisters, two cloths, material for three repairs) is taken as any Dwarf airship's
   unless the DM says otherwise.
+
+## Build 1 as built (cloud, 2026-12-28; not yet proved on the PC)
+Thread "Build airship journeys Build 1", branch `claude/project-thread-0fi58j`, NOT on main. Cloud checks pass; the PC step
+is `node dm-kit/build-test/mounts/test-air-journey.mjs` (after `test-skycraft.mjs` as it stood), then the Sandbox check.
+New: `air-engine.js`, `air.js` (handed over as `MalusSky.journey`), their tests, the guide part
+`dm-kit/guide/mounts/air-journeys.md` (event `air_journey`), the table rule. Changed: `sky.js`, `sky-engine.js`
+(`journeyOf`), `vehicle-own.js` (mend), `dm-helper.js` (travel), `pages.py`, `parts.json`. `tests.js` was not needed.
+
+Readings and deviations (Dustin may change any of them):
+- **A call names the pilot and fins or steam.** With no `driver` and nobody at her controls, or no `power` for a PC
+  pilot's hours, code asks instead of flying (Rule Zero). A pilot once named stays; the power is asked each call. An NPC
+  pilot keeps what she flew on.
+- **Mending does not move the clock.** The line says "`pass` them" (15 minutes), as every other stop of the flight does.
+- **A hull spill** takes the coal's share off her sheet; the goods' share is told for the DM to take off.
+- **Each Engine Critical** takes a quarter of her full speed (two = half, four = none).
+- **The wind's per cent counts on fins too** (the book's table is for the craft, not the engine).
+- **Both wind dice again** when more than a watch passed since the last check (a night on the ground, a gale waited out
+  with no calls): the checks in between were never rolled.
+- **Her clock** runs from the later of the game clock and where her last flight ended, so a flight called before its hours
+  are `pass`ed still goes on from where it stopped. The watches are cut at the calendar's own midnight.
+- **Riding a gale out** still burns what her height costs; waiting on the ground burns nothing.
+- **Running before a side wind** keeps one side while the gale lasts; the way left is the straight line from where she is.
+- **`land: true` in a gale** is the gale's own landing (Challenging), not the ordinary one.
+- **A gyrocopter's eight hours and a War Balloon's week** start at each journey take-off, as the skycraft code has it on a map.
+- **The guide part** comes by its event and words and is named in the guide's table; the `travel` tool key brings the
+  road's part as before.
+- **A kept sheet** is a journey's only when it is the table's own (bought, cast, or flown before): a pack's template lying
+  in the world is not taken.
+
+Known limits:
+- A Fortune reroll of a failed ride-out Test does not undo the Critical the first roll gave: the DM puts it right
+  (`> Test` again is not needed; the craft's flag holds the count).
+- A second pilot aboard counts as the night's relief without a word from their player (the table rule asks only that one
+  is aboard).
+- A craft in the air whose map is opened is lifted by the skycraft code, which primes a gyrocopter's map coal clock anew.
+- To prove on the PC (the test prints them): the Coal item's type (`trapping`) and that the system weighs it; the
+  sheet's `details.motivePower`; `status.encumbrance`.
+
+## Build 2 as built (PC step PASSED 2026-12-30, tested at 0fee78b; LIVE on main)
+Thread "Build airship fights in the air", branch `claude/project-thread-6gauve` (main with Build 1's branch merged in), NOT
+on main. Cloud checks pass (node tests, panel tests, lint). The PC step, after Build 1's: `test-fight-rules.mjs`,
+`test-wrecks.mjs` and `test-skycraft.mjs` as they stood, then `node dm-kit/build-test/mounts/test-air-fight.mjs`, then the
+Sandbox check. Deploy carries `dm-helper.js` (the travel words `fire`, `crit`, `rounds`); the bridge restarts (`pages.py`
+has the event `air_fight`).
+New: `air-fight-engine.js` (the rules), `air-fight.js` (their hands, handed over as `MalusSky.journey.fight`), their tests,
+the guide part `dm-kit/guide/mounts/air-fights.md`, the PC test. Changed: `air.js`, `air-engine.js` (her state keeps her
+fires, who is in the rigging, the party a call put aboard, the cloths used), `fight-vehicle.js`, `fight-settle.js`,
+`fight-blast.js`, `fight-words.js`, `vehicle-engine.js`, `vehicle-drive.js`, `vehicle-own.js`, `do.js`, `dm-helper.js` (one
+line), `pages.py`, `parts.json`, the guide's look-up line. NOT touched, though the brief named them: `round-end.js` and
+`vehicle-wreck.js` (the Round's end aboard her is `air-fight.js`'s own hook, as the boats' is); nor `fate.js`, `tests.js`,
+`panel.js`, `do_lines.py`, nor any of the river boats thread's files.
+
+Readings and deviations (Dustin may change any of them):
+- **Where a hit came from.** On a map code reads her token's last move for her heading (within 45 degrees of it is the
+  front, past 135 the rear, else the side). With no move to read, the DM's word in the attack line (`, from the front`);
+  with neither, the side. A blow from her own deck is the side.
+- **"As strong as the damage dealt"** is the Wounds the flaming hit cost her. A War Balloon always has coal to catch.
+- **A fire's harm each Round** is its Ablaze off her Wounds; only a hull fire eats coal (as much as its Ablaze). A War
+  Balloon's coal is on a clock, so code tells the DM and burns nothing.
+- **A canister or a cloth is used up only by a passed Test.** A Fortune reroll of a Test that already did its work does
+  nothing more aboard.
+- **A fire in the balloon** needs the climb first (Challenging Athletics, its own Test line); whoever is up stays up
+  until that fire is out.
+- **At 0 Wounds** she is not called destroyed: every hit is a Critical, and whether she still flies is the DM's to tell.
+- **A crash never moves or harms a PC.** A PC who fails the Dexterity Test gets no fall by code: the DM asks their player
+  (the fall, or a Fate point for the branches) and code gives both lines. An NPC who fails falls 20 yards by code. The
+  hit on anyone under the wreck is the DM's `> Damage:` line.
+- **A Blast on her deck** is one whose attack struck her Deck. Those on her token may Dodge; a PC's harm waits for
+  their roll.
+- **An evasive manoeuvre** is a Sail Test whose reason says so: 1 Enc burned, passed or failed. What it gains is the DM's.
+- **The DM's Ablaze Condition** on her (an Incendiary, a ruling) becomes a hull fire if she has coal, and code takes the
+  Condition off again: left on, the Round's end would burn her a second time by a person's Ablaze rule. So her token
+  shows no flames; her fires are on her flag and in the DM's lines. A fire is ended by `travel {by, fire: "hull 0"}`.
+- **A crash sets her down** (her state, and her token with whoever is still on it), reason "crashed".
+- **An evasive Round and the climb** count only for someone aboard her, at her controls or of her crew or party: the same
+  words on a cart's or a ship's Test do nothing here.
+- **A fight never changes who flies or crews her:** its saves keep the pilot and crew the journeys set.
+- **With no fight on** the DM counts Rounds (`travel {by, rounds: N}`); in a fight code does at each Round's end.
+
+Known limits: the fight engine's own files (`fight-vehicle.js`, `fight-settle.js`, `fight-blast.js`) have no cloud test and
+are proved only by the PC step; whether Foundry keeps a movement history for a token moved outside a fight is printed as
+INFO there. A fire does not spread to people on deck. Fires burn on after a fight until someone puts them out or the DM
+ends them.
+
+What the PC step showed (2026-12-30, four passes; `test-air-fight.mjs` 57 of 57, `test-air-journey.mjs` 54 of 54,
+`test-skycraft.mjs` 77 of 77, `test-wrecks.mjs` 66 of 66, the fight rules' Blast part 41 of 41, the Sandbox check green):
+- A token moved by code keeps no movement history, so the map does not give her heading then: with no word from the DM a
+  hit counts as from the side. The DM's `, from the front|side|rear` is the sure way.
+- Fixed on the way: the DM's book-keeping words (`coal`, `fire`, `crit`, `rounds`) ask no pilot's skill (a flight still
+  does); on a map a craft answers to her sheet's name as well as her token's; `travel` with a skycraft's word and no such
+  skycraft says so instead of answering as a road journey; the Blast line says "no test to avoid it but an airship's
+  deck's Dodge" when the deck's Dodge applies.
+- Not shown on the PC: a crew member (an NPC) failing the deck's Dodge (the passed one and both PCs' were shown).

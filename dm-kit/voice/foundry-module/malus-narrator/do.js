@@ -80,7 +80,9 @@
 //   inhand {vehicle}                             "in hand <vehicle>": a runaway cart, wagon or coach under control again by
 //                                                the DM's own test (#131 Build 2, vehicle-wreck.js line)
 //   crash {vehicle}                              "crash <vehicle>": a runaway strikes something the map does not show, or its
-//                                                Rounds ran out with no fight on: Damaged at a walk, a Crash if faster
+//                                                Rounds ran out with no fight on: Damaged at a walk, a Crash if faster.
+//                                                An airship or a War Balloon in the air: lost height brought her against
+//                                                the ground, everyone aboard Dexterity or overboard (#148 Build 2, air-fight.js)
 //   advantage {token, by | value}                a fighter's Advantage, by the system's own setAdvantage (issue #86): +N or
 //                                                -N changes it, a number sets it; only in a fight on the players' map
 //                                                and only for a token in it; the answer is the fact "<name> has N"
@@ -241,7 +243,7 @@ export async function runLine(line, env) {
   if (scene && sceneSpace(scene) !== space) {
     return `failed: the players are on "${scene.name}", a ${sceneSpace(scene)} scene, and this line is the ${space}'s: nothing was changed`;
   }
-  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping", "engaged", "advantage", "yards", "mount", "dismount", "hitch", "unhitch", "inhand", "crash"].includes(form) && !scene) return "failed: no map is up for the players";
+  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping", "engaged", "advantage", "yards", "mount", "dismount", "hitch", "unhitch", "inhand"].includes(form) && !scene) return "failed: no map is up for the players";
   const where = scene ? ` on "${scene.name}"` : "";
   const tokens = () => [...(scene?.tokens ?? [])];
   const tokenNamed = (name, npcOnly) => {
@@ -460,6 +462,12 @@ export async function runLine(line, env) {
     return String((await k.line(form, a, { scene, isPlayerToken: env.isPlayerToken, pick })) ?? "failed: no answer");
   }
 
+  if (form === "crash") {                                  // an airship or a War Balloon in the air, on a map or on a journey with none (air-fight.js, #148 Build 2)
+    const air = env.air === undefined ? globalThis.MalusSky?.journey?.fight : env.air;
+    const said = air?.crash ? await air.crash(String(a.vehicle ?? ""), { space }) : null;
+    if (said) return String(said);
+    if (!scene) return "failed: no map is up for the players";
+  }
   if (form === "inhand" || form === "crash") {            // the end of a runaway (vehicle-wreck.js, #131 Build 2)
     const k = env.vehicle === undefined ? globalThis.MalusVehicle : env.vehicle;
     if (!k?.wreck?.line) return "failed: vehicles are not loaded in the table's window (press F5 there)";

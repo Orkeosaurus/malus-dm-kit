@@ -20,7 +20,8 @@ whole, and is searched when it is asked for. Never answer an old fact from memor
    was: a secret is kept by saying less, never by saying what is untrue.
 4. **Nothing found after searching:** say so in one `> ` line ("> That is not in my notes: I searched the sessions
    and the cards.") and stop. Never make up the missing name, sum, place or day. Two near matches and no way to
-   tell which: say which two you found, never pick one.
+   tell which: say which two you found, never pick one. A day, a sum or a name is said only as the line you found
+   gives it: a session that ran over three days gives no one day for what happened in it.
 5. What the table then settles is a made-up fact: log it (`[note ruling]`, or a note on the card it is about) so it
    is the same next time.
 

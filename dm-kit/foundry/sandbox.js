@@ -731,8 +731,34 @@ async function makeMaster(c, get, folderId) {
   }
   return { x, miss };
 }
+// what they wear and what is in which bag ("worn" and "in" in characters.json), on a new master and once on one made
+// before (flag tutorialPacked): by the Core a worn thing counts one less and what is in a bag does not count (pp. 293,
+// 301). Returns what could not be done, "" when all of it was.
+async function packMaster(x, c) {
+  if (x.getFlag("world", "tutorialPacked")) return "";
+  const on = (name, bag) => x.items.find(i => i.name === name && (bag ? i.type === "container" : i.type !== "skill" && i.type !== "talent"));
+  const ups = [], miss = [], want = [];
+  for (const s of (c.items ?? []).filter(i => i.worn || i.in)) {
+    const it = on(s.name), up = {};
+    if (!it) { miss.push(`${s.name} is not on the sheet`); continue; }
+    const sys = it.toObject().system ?? {};
+    // the field is a yes/no on a trapping and { value } on armour and bags
+    if (s.worn) for (const k of ["worn", "equipped"]) if (k in sys) up[sys[k] !== null && typeof sys[k] === "object" ? `system.${k}.value` : `system.${k}`] = true;
+    if (s.worn && !Object.keys(up).length) miss.push(`${s.name} cannot be worn`);
+    const bag = s.in ? on(s.in, true) : null;
+    if (s.in && !bag) miss.push(`${s.name}: no ${s.in} on the sheet`);
+    if (bag) up["system.location.value"] = bag.id;
+    if (Object.keys(up).length) { ups.push({ _id: it.id, ...up }); want.push([it, up]); }
+  }
+  if (ups.length) await x.updateEmbeddedDocuments("Item", ups);
+  for (const [it, up] of want) for (const [k, v] of Object.entries(up)) if (foundry.utils.getProperty(it, k) !== v) miss.push(`${it.name}: ${k} did not take`);
+  if (!miss.length) await x.setFlag("world", "tutorialPacked", true);
+  return miss.join("; ");
+}
 async function ensureMasters(C) {
   const have = masters();
+  const pack = async (x, c) => { const miss = await packMaster(x, c); if (miss) say(`WARNING: ${x.name}'s bags are not packed: ${miss}`); };
+  for (const x of have) { const c = C.characters.find(k => k.key === x.getFlag("world", "tutorialKey")); if (c) await pack(x, c); }
   const want = C.characters.filter(c => !have.some(x => x.getFlag("world", "tutorialKey") === c.key));
   if (!want.length) return `Tutorial characters: all ${C.characters.length} masters are there.`;
   const parent = await folder("Actor");
@@ -740,7 +766,7 @@ async function ensureMasters(C) {
   const get = await coreIndex();
   const made = [];
   for (const c of want) {
-    try { const { x, miss } = await makeMaster(c, get, f.id); made.push(x.name); if (miss.length) say(`WARNING: ${c.name} lacks ${miss.join(", ")} (not in wfrp4e-core.items)`); }
+    try { const { x, miss } = await makeMaster(c, get, f.id); made.push(x.name); await pack(x, c); if (miss.length) say(`WARNING: ${c.name} lacks ${miss.join(", ")} (not in wfrp4e-core.items)`); }
     catch (e) { say(`WARNING: ${c.name} was not made: ${e.message}`); }
   }
   return `Tutorial characters: made ${made.length} master(s) (${made.join(", ") || "none"}) in Actors > ${FOLDER} > ${TMASTER_FOLDER}.`;

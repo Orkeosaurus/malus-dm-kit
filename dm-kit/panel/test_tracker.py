@@ -27,7 +27,8 @@ class Pure(unittest.TestCase):
         struck = dict(FIGHT, turn="Goblin 1", pc=False, acted=True)
         self.assertIn("Goblin 1's turn (yours, its Action this Round made: once any Deathblow is done, end its turn with "
                       "\"> Combat: next\")", TR.line(state(struck)))
-        self.assertIn("only their player ends it", TR.line(state(dict(FIGHT, acted=True))))
+        self.assertIn("Brakka's turn (a player character, their Action this Round made, so offer no other but a Deathblow or a second strike code has told you of: only their player ends it)",
+                      TR.line(state(dict(FIGHT, acted=True))))
 
     def test_no_fight_or_an_old_report_says_nothing(self):
         for st in (None, {}, state(None), state(ago=TR.SECONDS + 1), {"t": time.time()}):

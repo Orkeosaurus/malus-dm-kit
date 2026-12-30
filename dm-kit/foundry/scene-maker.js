@@ -366,7 +366,13 @@ function pathYards(scene, path, fallback) {
   }
   return fallback;
 }
-const tokenMid = (scene, t) => { const gs = dims(scene).size; return { x: t.x + t.width * gs / 2, y: t.y + t.height * gs / 2 }; };
+// the middle of a token where the world has it (_source), not where this window draws it: a covered Gamemaster window
+// plays a walk late, and x, y and the size stay one move behind (#84; npc.js placeOf reads the same). A plain object
+// (a token just taken off, a plan) has no _source and is read as given.
+const tokenMid = (scene, t) => {
+  const gs = dims(scene).size, k = (key) => { const v = Number(t._source?.[key]); return Number.isFinite(v) ? v : t[key]; };
+  return { x: k("x") + k("width") * gs / 2, y: k("y") + k("height") * gs / 2 };
+};
 // ---------- two tokens never share a square (token stacking, 2026-12-13; brief briefs/token-stacking.md, spec #106) ----------
 // where a token stands for the engine: the end of its walk while one is still playing (Foundry's own movement record)
 function standMid(scene, t) {

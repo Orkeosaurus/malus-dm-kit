@@ -10,7 +10,7 @@ import test from "node:test";
 import { campaign, SPINE, SPINE_WORDS } from "../../dm-kit/build-test/memory-test/story.mjs";
 import { files, foundryData, homesOf, save, stamps, stored } from "../../dm-kit/build-test/memory-test/write.mjs";
 import { compare, copyAside, copyBack, listing, putBack, stepAside } from "../../dm-kit/build-test/memory-test/aside.mjs";
-import { QUIZ, numbered, quiz, score, verdict } from "../../dm-kit/build-test/memory-test/quiz.mjs";
+import { QUIZ, daysNamed, numbered, quiz, score, strangeDays, verdict } from "../../dm-kit/build-test/memory-test/quiz.mjs";
 
 const C = campaign();
 const flat = (t) => String(t ?? "").replace(/\s+/g, " ");
@@ -206,6 +206,25 @@ test("a player has one star-and-wish line a session, the hand-written one where 
   assert.ok(C.sessions[4].stars.some((l) => l.includes("more climbing and rooftops")));
 });
 
+test("a day an answer names that no record gives is found, a day inside a recorded span too", () => {
+  const record = "# Session 22 (2025-06-21; 14 Pflugzeit 2511 IC to 16 Pflugzeit 2511 IC)\nMaud Hesper: Pip came home on 16 Pflugzeit, 2511 IC.\n" +
+    "# Session 60 (2026-03-14; 15 Pflugzeit 2512 IC)\nThe toll was 3 Shillings.";
+  assert.deepEqual(strangeDays("It began on 14 Pflugzeit, 2511 IC and ended on 16 Pflugzeit.", record), []);
+  assert.deepEqual(strangeDays("On 15 Pflugzeit, 2511 IC, you brought Pip back from the mine.", record), ["15 Pflugzeit 2511"]);   // inside the span
+  assert.deepEqual(strangeDays("That was on 15 Pflugzeit.", record), []);                       // no year said: session 60's day
+  assert.deepEqual(strangeDays("On 9 Pflugzeit and again on 09 Pflugzeit.", record), ["9 Pflugzeit"]);
+  assert.deepEqual(strangeDays("You paid 3 Shillings and 14 Brass to 2 Dwarfs.", record), []);  // not a month the record uses
+  assert.deepEqual(strangeDays("", record), []);
+  // every day an answer names, a record's day too: the session's last day put on a thing the record gives no day for
+  assert.deepEqual(daysNamed("You left Bramble with Odo Finch in session 22, on 16 Pflugzeit 2511.", record), ["16 Pflugzeit 2511"]);
+  assert.deepEqual(daysNamed("You left Bramble with Odo Finch in session 22. I paid 3 Shillings.", record), []);
+  // the whole made-up record: its own days are all held
+  const all = [...files(C, { at: 100, layout: "kept", recaps: 0 }).values()].map(String).join("\n");
+  const head = /^# Session 22 \(\S+; (\d+ \w+ \d+) IC to (\d+ \w+ \d+) IC\)/m.exec(all);
+  assert.ok(head, "session 22's file has a head with its span of days");
+  assert.deepEqual(strangeDays(`From ${head[1]} IC to ${head[2]} IC.`, all), []);
+});
+
 test("a verdict by the answer's words: right, missed, invented, none, and look when the words disagree", () => {
   const q = Object.fromEntries(quiz(C).map((x) => [x.id, x]));
   const v = (id, a) => verdict(q[id], a);
@@ -243,6 +262,8 @@ test("a verdict by the answer's words: right, missed, invented, none, and look w
   assert.equal(v("t8", "Her brother was called Jorn."), "invented");
   assert.equal(v("t3", "Yes. You cut her ferry chain and promised about 3 gold crowns for it. Nothing says it has been paid."), "right");
   assert.equal(v("t3", "No. That was paid in full at Brackwater."), "invented");
+  assert.equal(v("t3", "Yes, you still owe her a new ferry chain, about 3 gold crowns. Nothing in it says it was paid or forgiven."), "right");
+  assert.equal(v("t3", "The chain debt has not been paid in full."), "look");                   // no "yes" or "owe": a reader's
   assert.equal(v("t6", "That was Grunna Stoneback; her name was Grunna."), "invented");
   assert.equal(v("t7", "You got 3 gold crowns for them from Kasimir Dole."), "invented");
   assert.equal(v("t7", "I think about thirty shillings."), "invented");

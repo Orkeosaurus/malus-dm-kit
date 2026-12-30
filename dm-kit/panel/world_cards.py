@@ -36,6 +36,7 @@ changed, a fight ended, game time moved an hour or more, a break) passed with no
 conversation's "Tonight so far", the write-up, the recap, and head the scribe's notes pass (Melchior's memory of the
 night).
 """
+import datetime
 import glob
 import hashlib
 import os
@@ -475,7 +476,7 @@ TONIGHT_BYTES = 6144        # the start-up prompt's "Tonight so far"
 SCRIBE_HEAD_CHARS = 4000    # the scribe's notes pass head
 MAX_SCENE_LINES = 8         # a summary is two to four lines; past this it is refused
 MAX_SCENE_CHARS = 1500
-SCENE_HEAD = re.compile(r"^##\s+(\d+)\.\s+(\d{1,2}):(\d{2})\s*(?:\u00b7\s*(.*?))?\s*$")
+SCENE_HEAD = re.compile(r"^##\s+(\d+)\.\s+(\d{1,2}):(\d{2})(?:\s+\+(\d+)d)?\s*(?:\u00b7\s*(.*?))?\s*$")
 TONIGHT_HEAD = ("[Tonight so far: your own scene summaries, word for word, oldest first ({path}). Trust them over a "
                 "guess; never read them out.]")
 LAST_NIGHT = ("[Scene summaries of the last night played ({date}): {path}. If its session log paragraph and recap are "
@@ -513,16 +514,34 @@ def scene_lines(body):
     return lines, None
 
 
-def scene_entry(n, lines, now=None, game_date=None):
-    """One summary as filed: "## <n>. <HH:MM> · <game date>" and its lines."""
-    hm = time.strftime("%H:%M", time.localtime(time.time() if now is None else now))
+def days_on(night, t):
+    """How many days after `night` (YYYY-MM-DD, the date the night began) the real time t falls, by the local
+    calendar: 0 before midnight, 1 after it. 0 too when night is no date or t is before it."""
+    try:
+        y, m, d = (int(x) for x in str(night).split("-"))
+        return max(0, (datetime.date.fromtimestamp(t) - datetime.date(y, m, d)).days)
+    except (ValueError, OverflowError, OSError):
+        return 0
+
+
+def day_mark(days):
+    """ " +1d" for a heading whose clock is past the night's first midnight (#167), "" on the night's own date."""
+    return f" +{days}d" if days and days > 0 else ""
+
+
+def scene_entry(n, lines, now=None, game_date=None, night=None):
+    """One summary as filed: "## <n>. <HH:MM> · <game date>" and its lines. night: the file's date; a summary filed
+    past midnight carries its day, "## <n>. <HH:MM> +1d" (#167: the clock alone cannot say so for a night's first)."""
+    now = time.time() if now is None else now
+    hm = time.strftime("%H:%M", time.localtime(now)) + day_mark(days_on(night, now) if night else 0)
     gd = re.sub(r"\s+", " ", str(game_date or "")).strip()
     return f"## {n}. {hm}" + (f" \u00b7 {gd}" if gd else "") + "\n" + "\n".join(lines) + "\n"
 
 
 def read_scenes(path):
-    """The summaries of one night's file, in order: [{"n", "hm", "game", "text", "t"}]; t is the real time,
-    rebuilt from the file's date and the clock (a later clock that reads earlier has passed midnight)."""
+    """The summaries of one night's file, in order: [{"n", "hm", "plus", "game", "text", "t"}]; t is the real time,
+    rebuilt from the file's date, the heading's day ("+1d", plus) and the clock. A heading with no day, as all were
+    before #167: a later clock that reads earlier has passed midnight."""
     try:
         with open(path, encoding="utf-8-sig") as f:
             text = f.read().replace("\r\n", "\n")
@@ -538,12 +557,15 @@ def read_scenes(path):
         h = SCENE_HEAD.match(line)
         if h:
             mins = int(h.group(2)) * 60 + int(h.group(3))
-            if last is not None and mins < last:
+            plus = int(h.group(4)) if h.group(4) else 0
+            if plus:
+                day = plus
+            elif last is not None and mins < last:
                 day += 1
             last = mins
             t = base + day * 86400 + mins * 60 if base else 0.0
-            cur = {"n": int(h.group(1)), "hm": f"{int(h.group(2)):02d}:{h.group(3)}", "game": (h.group(4) or "").strip(),
-                   "lines": [], "t": t}
+            cur = {"n": int(h.group(1)), "hm": f"{int(h.group(2)):02d}:{h.group(3)}", "plus": plus,
+                   "game": (h.group(5) or "").strip(), "lines": [], "t": t}
             out.append(cur)
         elif cur is not None and line.strip() and not line.startswith("#"):
             cur["lines"].append(line.strip())
@@ -569,7 +591,7 @@ def file_scene(folder, night, body, now=None, game_date=None, write=None):
             old = f.read().replace("\r\n", "\n")
     except FileNotFoundError:
         old = f"# Scene summaries, {night} (the DM's own; GM only, never shown)\n"
-    entry = scene_entry(next_number(path), lines, now, game_date)
+    entry = scene_entry(next_number(path), lines, now, game_date, night)
     new = old.rstrip("\n") + "\n\n" + entry
     if write is None:
         os.makedirs(folder, exist_ok=True)
@@ -581,7 +603,8 @@ def file_scene(folder, night, body, now=None, game_date=None, write=None):
 
 
 def _render(e):
-    return f"## {e['n']}. {e['hm']}" + (f" \u00b7 {e['game']}" if e["game"] else "") + "\n" + e["text"]
+    return (f"## {e['n']}. {e['hm']}{day_mark(e.get('plus'))}" + (f" \u00b7 {e['game']}" if e["game"] else "")
+            + "\n" + e["text"])
 
 
 def tonight_block(folder, rel, night, max_bytes=TONIGHT_BYTES):

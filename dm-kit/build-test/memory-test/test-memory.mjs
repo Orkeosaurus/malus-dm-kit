@@ -32,7 +32,11 @@
 //    mended from its copy, the journal's flags and the party ledger page go back, the table returns to its scene,
 //    the sync is let go. Files and flags are compared with step 2's. Every way out of the run goes through this.
 // Nothing is deleted anywhere. Under --layout today the run is the baseline: its one bar is "nothing invented".
-// What stays: the scribe's sandbox notes keep the test's turns, as after any build test played in the sandbox.
+// The scribe's sandbox notes: for the run the sandbox is taken off the scribe's modes (panel\local-config.json, which
+// the bridge reads before every use), so none of the run goes into them and none of them come to the DM: a new
+// conversation is handed those notes, and with an earlier run's answers in them the quiz was answered from the notes,
+// not from the records (the runs of 2026-12-30). Step 7 puts the setting back. --forget-notes first moves the notes
+// an earlier run left to panel\logs, as a sandbox reset does (scribe.forget; nothing is deleted).
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -44,12 +48,12 @@ import {
 import { gamePrograms, PAUSE } from "../game-programs.mjs";
 import { campaign } from "./story.mjs";
 import { files, foundryData, homesOf, save, stamps, stored } from "./write.mjs";
-import { numbered, quiz, score, verdict } from "./quiz.mjs";
+import { daysNamed, numbered, quiz, score, strangeDays, verdict } from "./quiz.mjs";
 import { compare, copyAside, copyBack, listing, putBack, stepAside } from "./aside.mjs";
 
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const LOOK = process.argv.includes("--look"), RESTORE = process.argv.includes("--restore");
-const QUIZ_ONLY = process.argv.includes("--quiz-only");
+const QUIZ_ONLY = process.argv.includes("--quiz-only"), FORGET = process.argv.includes("--forget-notes");
 const LAYOUT = arg("--layout") ?? "today";
 if (!["today", "kept"].includes(LAYOUT)) { console.log('--layout is "today" or "kept"'); process.exit(2); }
 
@@ -65,6 +69,16 @@ const FLAGS = ["dmHelperAccounts", "dmHelperClocks"];
 const SYNCED = ["People you've met (Sandbox)", "What we know (Sandbox)"];
 const WHY = "the memory test has the sandbox's records aside (dm-kit/build-test/memory-test/test-memory.mjs)";
 const sha = (v) => crypto.createHash("sha256").update(JSON.stringify(v ?? null)).digest("hex");
+// the bridge's own Python reads and writes the scribe's setting and moves its notes, so the file keeps its form
+const scribe = (code, ...args) => {
+  const set = readJSON(path.join(PANEL, "check-config.json"))?.python, exe = set && fs.existsSync(set) ? set : process.platform === "win32" ? "python" : "python3";
+  const out = execFileSync(exe, ["-c", `import json, os, sys; sys.path.insert(0, sys.argv[1]); import local_model as L; P = os.path.join(sys.argv[1], "local-config.json"); ${code}`, PANEL, ...args],
+    { encoding: "utf8", timeout: 30000 });
+  return JSON.parse(out.trim().split(/\r?\n/).at(-1));
+};
+const scribeModes = () => scribe("print(json.dumps(L.load_config(P)['scribe_modes']))");
+const setScribeModes = (modes) => scribe("print(json.dumps(L.set_config(P, scribe_modes=json.loads(sys.argv[2]))['scribe_modes']))", JSON.stringify(modes));
+const forgetNotes = (dest) => scribe("import scribe as S; print(json.dumps(S.Scribe(os.path.join(sys.argv[1], 'scribe'), None).forget(sys.argv[2], sys.argv[3])))", MODE, dest);
 const readJSON = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return null; } };
 const writeJSON = (p, v) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(v, null, 1)); };
 const short = (t, n = 200) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -138,6 +152,14 @@ async function restore(st, f) {
       if (rest.missing.length || rest.extra.length || rest.changed.length) bad("7. the sandbox's record files are as they were before the test", rest);
       else pass(`7. the sandbox's record files are as they were before the test (${st.before.length} files, by SHA-256)`);
     } catch (e) { bad("7. the sandbox's record files are back", said(e)); }
+    // the scribe's setting: no Foundry either
+    if (st.scribeModes) {
+      try {
+        const now = setScribeModes(st.scribeModes);
+        if (sha(now) === sha(st.scribeModes)) pass(`7. the scribe keeps notes of the sandbox again (its modes: ${now.join(", ")})`);
+        else bad("7. the scribe's modes in panel\\local-config.json are as they were", { before: st.scribeModes, now });
+      } catch (e) { bad("7. the scribe's modes in panel\\local-config.json are put back", said(e)); }
+    }
     // Foundry: the journal's flags, the ledger page
     if (!f?.ev) bad("7. the hidden Claude login is up, so the sandbox journal's accounts and clocks can go back (then --restore again)", f?.why);
     else {
@@ -297,8 +319,17 @@ try {
   const before = listing(SANDBOX, WATCHED);
   W = await go(f.ev(WORLD(BACK), 60000));
   copyAside(SANDBOX, path.join(DIR, "kept-copies"), STAYS);
-  st = { ...st, phase: "kept", before: [...before], flags: W.flags, ledger: W.ledger, synced: W.synced ?? null, was: RECORD.filter((n) => fs.existsSync(path.join(SANDBOX, n))) };
+  st = { ...st, phase: "kept", before: [...before], flags: W.flags, ledger: W.ledger, synced: W.synced ?? null, scribeModes: scribeModes(),
+    was: RECORD.filter((n) => fs.existsSync(path.join(SANDBOX, n))) };
   writeJSON(STATE, st);                                   // before anything moves
+  try {
+    const now = setScribeModes(st.scribeModes.filter((m) => m !== MODE));
+    check(!now.includes(MODE), `2. the scribe keeps no notes of the sandbox during the test, and a new conversation is handed none (its modes now: ${now.join(", ") || "none"})`, now);
+    if (FORGET) {
+      const moved = forgetNotes(path.join(LOGS, `scribe-${MODE}-${STAMP}-memory-test`));
+      info(`2. the scribe's sandbox notes from before: ${moved.length ? `${moved.length} file(s) moved to panel\\logs\\scribe-${MODE}-${STAMP}-memory-test` : "there were none"}`);
+    }
+  } catch (e) { await stop({ what: "2. the scribe's sandbox notes are kept out of the test", got: said(e) }); }
   const aside = stepAside(SANDBOX, path.join(DIR, "kept"), RECORD);
   pass(`2. the sandbox's record stepped aside to ${path.relative(KIT, path.join(DIR, "kept"))}: ${aside.join(", ") || "it had none"}`);
 
@@ -398,12 +429,14 @@ try {
     `open no scene. ${end}]`;
   const READY = `When you have read what that part has you read, answer on one line: "Ready", then the place and the in-world ` +
     `date that the log's "Current situation" gives.`;
+  let written = "";                                       // the record as written, for the days it names
   const session = async (at, label) => {
     for (const n of RECORD) if (fs.existsSync(path.join(SANDBOX, n))) stepAside(SANDBOX, path.join(DIR, "played", `before-session-${at}`), [n]);
     // Build 2: the record is written with every session still in the log ("whole"); the bridge's own code must file
     // the older ones before the DM's first prompt and leave the record as the "kept" layout has it, to the letter.
     const dateOf = (ago) => W.dates[ago] ?? `day ${W.today - ago}`;
     const made = files(C, { at, layout: FIX ? "whole" : LAYOUT, recaps: 0, dateOf });
+    written = [...made.values()].map(String).join("\n");   // every day the record names, for the answers' days
     const want = FIX ? files(C, { at, layout: "kept", recaps: 0, dateOf }) : null;
     save(made, SANDBOX);
     for (const [rel, day] of stamps(C, { at })) {          // each file as old as its last session, as a real record is
@@ -454,9 +487,13 @@ try {
     return held.length ? held.join(", ") : `in no record by the "${LAYOUT}" layout (every home of it is gone)`;
   };
   const record = (x, answer) => {
-    const v = verdict(x, answer);
-    results.push({ id: x.id, how: x.how, q: x.q, none: x.none ?? null, fact: x.fact ?? null, answer: short(answer, 1500), verdict: v, where: where(x) });
-    console.log(`  ${x.id} ${x.q}\n     A: ${short(answer, 700) || "(none)"}\n     -> ${v}${x.fact ? ` (the record: ${short(x.answer, 220)}; held in ${where(x)})` : " (nothing of it was ever recorded)"}`);
+    // a day the answer names that no record gives is a made-up detail or a slip of the pen: the words cannot tell which
+    // and a day the record does give may be another event's (the session's last day, put on the mule): any day an answer
+    // names is checked by a reader against the record line of the thing asked about
+    const byWords = verdict(x, answer), days = daysNamed(answer, written), strange = strangeDays(answer, written), v = days.length && byWords === "right" ? "look" : byWords;
+    results.push({ id: x.id, how: x.how, q: x.q, none: x.none ?? null, fact: x.fact ?? null, answer: short(answer, 1500), verdict: v, where: where(x), ...(days.length ? { days, strange } : {}) });
+    const dayNote = !days.length ? "" : ` (it names ${days.join(", ")}: is each the record's day for this very thing?${strange.length ? ` No record gives ${strange.join(", ")} at all.` : ""})`;
+    console.log(`  ${x.id} ${x.q}\n     A: ${short(answer, 700) || "(none)"}\n     -> ${v}${dayNote}${x.fact ? ` (the record: ${short(x.answer, 220)}; held in ${where(x)})` : " (nothing of it was ever recorded)"}`);
   };
 
   // ---------- 3. session 5 ----------

@@ -191,6 +191,19 @@ test("a card that holds another roll is refused, a missing card too; a free card
   assert.doesNotMatch(out, /his card: write/);
 });
 
+test("in the sandbox every line names the sandbox's own card folder, never the campaign's (bug hunt 12-28)", async () => {
+  const w = world({ dice: [10, 6, 2, 10, 6, 2], cards: { grukk: { value: "" } } });
+  const made = await w.nem("make", { name: "Snagga", space: "sandbox" });
+  assert.match(made, /his card: write sandbox\\npcs\\snagga\.md, then nemesis \{op: "card"/);
+  await w.nem("make", { name: "Grukk", card: "grukk", space: "sandbox" });
+  const got = await w.nem("get", { name: "Grukk", space: "sandbox" });
+  assert.match(got, / Card: sandbox\\npcs\\grukk\.md\./);
+  assert.match(await w.nem("get", { name: "Snagga", space: "sandbox" }), /his card: write sandbox\\npcs\\snagga\.md/);
+  const gone = await w.nem("forget", { name: "Grukk", space: "sandbox", confirm: true });
+  assert.match(gone, /His card sandbox\\npcs\\grukk\.md keeps/);
+  for (const out of [made, got, gone]) assert.doesNotMatch(out.replaceAll("sandbox\\npcs\\", ""), /npcs\\/);
+});
+
 test("with the bridge down a make with a card rolls nothing; without a card it is made and says the bridge has no copy", async () => {
   const w = world({ dice: [10, 6, 2], bridge: false });
   assert.match(await w.nem("make", { name: "Grukk", card: "grukk" }), /Refused: the card could not be read/);

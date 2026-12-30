@@ -42,10 +42,13 @@ function buttonEls() {
 const buttons = () => buttonEls().map((b) => b.textContent.trim());
 
 // buttons on the cards in this window's chat (a price card's Pay, a sale's Sell, a paper's Open): the newest ten
-// messages' own, never a roll preset's (those are buttonEls)
+// messages' own, never a roll preset's (those are buttonEls). The system's card buttons may be links: of those only an
+// attack card's Dual Wield counts, the second strike being its player's to take (#122)
+const DUAL = /dual.?wield/i;
 function cardEls() {
   const msgs = [...document.querySelectorAll("#chat .chat-message, .chat-log .chat-message")].slice(-10);
-  return msgs.flatMap((m) => [...m.querySelectorAll("button")])
+  return msgs.flatMap((m) => [...m.querySelectorAll("button, a.chat-button, a[data-action]")])
+    .filter((b) => b.tagName !== "A" || DUAL.test(`${b.textContent} ${b.dataset?.action ?? ""}`))
     .filter((b) => !b.disabled && b.textContent.trim() && !b.closest(".mdm-chat-preset, .mdm-preset"));
 }
 const cards = () => [...new Set(cardEls().map((b) => b.textContent.trim()))];
@@ -305,6 +308,20 @@ async function clickRoll(el, label) {
   return `pressed "${label}", and no roll came of it${sent.size ? " (its roll window was sent and rolled nothing)" : ""}: say so out of character and play on`;
 }
 
+// A button on a card in the chat clicked. One that opens a roll window of the system's (an attack card's Dual Wield, #122)
+// leaves it open unseen, as a roll button did in #136: that window is sent too, and what came of it is said.
+let CARD_WAIT_MS = 1500;
+async function clickCard(el) {
+  const label = el.textContent.trim(), pc = currentPC(), was = rollWindow(pc);
+  el.click();
+  for (let t = 0; t < CARD_WAIT_MS; t += 250) {
+    await new Promise((r) => setTimeout(r, 250));
+    const w = rollWindow(pc);
+    if (w && w !== was) { sendWindow(w); return `pressed ${label}, and sent the roll window it opened`; }
+  }
+  return `pressed ${label}`;
+}
+
 async function act(a) {
   if (!a || typeof a !== "object") return "nothing";
   const line = E.chatLine(a);
@@ -324,6 +341,7 @@ async function act(a) {
     const p = pressEl(a.press);
     if (!p) return `refused: you see no button "${a.press}"`;
     if (p.kind === "roll" && /^roll\b/i.test(p.label)) return clickRoll(p.el, p.label);
+    if (p.kind === "card") return clickCard(p.el);
     p.el.click();
     if (p.kind === "end") return "pressed End my turn";
     return p.kind === "roll" ? `chose: ${p.label}` : `pressed ${p.label}`;
@@ -361,13 +379,13 @@ async function act(a) {
     return `targeted ${ts[i].name}`;
   }
   if (a.answer) {
-    let els = popupEls();
-    let i = E.pickName(els.map((b) => b.textContent.trim()), a.answer);
-    if (i < 0) { els = cardEls().reverse(); i = E.pickName(els.map((b) => b.textContent.trim()), a.answer); }   // the newest card first
-    if (i < 0 && pressEl(a.answer)) return act({ press: a.answer });      // a fight button or End my turn (#138)
-    if (i < 0) return "refused: no such button on a popup or a card";
-    els[i].click();
-    return `pressed ${els[i].textContent.trim()}`;
+    const pick = (els) => els[E.pickName(els.map((b) => b.textContent.trim()), a.answer)];
+    const popup = pick(popupEls());
+    if (popup) { popup.click(); return `pressed ${popup.textContent.trim()}`; }
+    const card = pick(cardEls().reverse());                               // the newest card first
+    if (card) return clickCard(card);
+    if (pressEl(a.answer)) return act({ press: a.answer });               // a fight button or End my turn (#138)
+    return "refused: no such button on a popup or a card";
   }
   if (a.open) return openPaper(a.open);
   if (a.end) {                                                     // the banner's End my turn (#110 A4)
@@ -553,4 +571,4 @@ export function initPractice() {
 }
 
 // for tools/test/practice-act.test.mjs (Foundry mocks): the hands and what a window keeps
-export const _test = { act, keepSeen, wallStrip, take: takeSeen, rollWait: (ms) => { ROLL_WAIT_MS = ms; } };
+export const _test = { act, keepSeen, wallStrip, take: takeSeen, rollWait: (ms) => { ROLL_WAIT_MS = ms; }, cardWait: (ms) => { CARD_WAIT_MS = ms; } };

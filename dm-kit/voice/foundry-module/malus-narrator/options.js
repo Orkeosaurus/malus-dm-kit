@@ -32,6 +32,7 @@ import { BOOK_CONDITIONS } from "./round-end-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { press, onPress } from "./table.js";   // a press reaches the table's window (#135)
 import * as M from "./resolve-mark.js";
+import { spendShut } from "./late-spend.js";          // is a roll's spend too late, or its roll at nobody yet (#169, #170)
 import { isUnseen } from "./tests.js";                // an unseen roll (#90 Build 2): the player never learns of it
 
 const MOD = "malus-narrator";
@@ -75,9 +76,9 @@ function testIn(m) { try { return m?.system?.test ?? null; } catch { return null
 const testOf = (id) => testIn(game.messages.get(id));
 function testFacts(test, messageId) {
   const r = test?.result ?? {};
-  const used = test?.fortuneUsed ?? {};
+  const used = test?.fortuneUsed ?? {}, open = !spendShut(game.messages.get(messageId));   // too late, or at nobody yet (late-spend.js)
   return { messageId, roll: Number(r.roll), target: Number(r.target), sl: Number(r.SL), what: test?.item?.name ?? test?.skill?.name ?? test?.characteristicKey ?? "",
-    canReroll: !test?.e5 && !!test?.failed && !used.reroll, canAddSL: !test?.e5 && !used.SL };
+    canReroll: open && !test?.e5 && !!test?.failed && !used.reroll, canAddSL: open && !test?.e5 && !used.SL };
 }
 function failedOf(test) { const r = test?.result ?? {}; return !!test?.failed || r.outcome === "failure"; }
 // the PC's newest failed test still in the chat (the DM's > Do: options), or null
@@ -171,6 +172,7 @@ async function write(actor, moments, extra = {}, msg = null) {
 function possible(f, i, b) {
   if (!f || f.userId !== game.user.id || (f.spent ?? []).includes(i)) return false;
   if (f.until && Date.now() > f.until) return false;     // a held hit has landed: a reroll now changes nothing
+  if (b?.messageId && spendShut(game.messages.get(b.messageId))) return false;   // the roll's hit landed, its turn has passed, or it is at nobody yet
   const a = fromUuidSync(f.actorUuid);
   if (!a || !myPC(a)) return false;
   return stillPossible(b, sheetOf(a), b.messageId ? testOf(b.messageId) : null);
@@ -180,8 +182,27 @@ function onRender(msg, el) {
   if (!f?.buttons?.length || !el?.querySelectorAll) return;
   for (const node of el.querySelectorAll("button[data-malus-spend]")) {
     const i = Number(node.dataset.malusSpend), b = f.buttons[i];
-    if (!possible(f, i, b)) { node.disabled = true; node.title = "No longer available"; node.style.opacity = ".5"; continue; }
+    if (!possible(f, i, b)) {
+      const early = b?.messageId && spendShut(game.messages.get(b.messageId)) === "nobody";
+      node.disabled = true; node.title = early ? "This attack is at nobody yet: point at the foe and press T first" : "No longer available"; node.style.opacity = ".5";
+      continue;
+    }
     node.addEventListener("click", (ev) => { ev.preventDefault(); node.disabled = true; spend(msg, i).catch((e) => console.warn("Malus DM | spend", e)); });
+  }
+}
+// A roll's spends close (and one kept as an attack after all opens them) with the tracker and with the marks on its card:
+// this login's fresh notes are drawn again, so their buttons say so
+const shutSeen = new Map();         // note id -> what its rolls' spends stood at when last drawn
+function redrawShut() {
+  for (const m of [...(game.messages ?? [])].slice(-100)) {
+    const f = m.flags?.[MOD]?.optionsNote;
+    if (f?.userId !== game.user.id) continue;
+    const rolls = (f.buttons ?? []).filter((b) => b.messageId);
+    if (!rolls.length) continue;
+    const now = rolls.map((b) => spendShut(game.messages.get(b.messageId)) ?? "").join();
+    if (now === (shutSeen.get(m.id) ?? rolls.map(() => "").join())) continue;
+    shutSeen.set(m.id, now);
+    try { ui.chat?.updateMessage?.(m); } catch {}
   }
 }
 async function spend(msg, i) {
@@ -352,6 +373,14 @@ export function initOptions() {
       localStorage.setItem(FIGHT_KEY, String(Date.now()));
       moment(mine, { kind: "fight" });
     } catch (e) { console.warn("Malus DM | options note (fight)", e); }
+  });
+  const redraw = () => { try { redrawShut(); } catch (e) { console.warn("Malus DM | options buttons", e); } };
+  for (const h of ["updateCombat", "deleteCombat"]) Hooks.on(h, redraw);
+  Hooks.on("updateChatMessage", (m, ch) => {
+    const f = ch?.flags?.[MOD];
+    if (!f || !["turn", "landed", "nobody"].some((k) => k in f)) return;
+    redraw();
+    if (f.turn?.until) setTimeout(redraw, Math.max(0, f.turn.until - Date.now()) + 600);
   });
   Hooks.on("renderChatMessageHTML", (msg, el) => { try { onRender(msg, el); } catch (e) { console.warn("Malus DM | options buttons", e); } });
   onPress("optionsFact", onFact);

@@ -354,6 +354,9 @@ class TestParseShort(unittest.TestCase):
         for words in ("missed", "miss", "How Did That Miss?", "it missed"):
             self.assertEqual(self.p(f"fate Miri Starling, {words}")["args"], {"actor": "Miri Starling", "how": "missed"}, words)
         self.assertEqual(self.p("fate Miri, undo")["args"], {"actor": "Miri", "how": "undo"})
+        # the guide's row reads ", undo for a slip" beside ", spent", which goes after the option: so written too (#151)
+        for line in ("fate Miri, another day, undo", "fate Miri, missed, undo", "fate Miri, Die Another Day, undo.", "fate Miri, another day, spent, undo"):
+            self.assertEqual(self.p(line)["args"], {"actor": "Miri", "how": "undo"}, line)
         self.assertEqual(self.p("fate Miri, another day, spent")["args"], {"actor": "Miri", "how": "another day", "spent": True})
         for bad in ("fate", "fate Miri", "fate Miri, spent", "fate Miri, -1", "fate , missed", "fate Miri, Gundrik, missed", "fate Miri, undo, spent"):
             self.assertIn("error", self.p(bad), bad)
@@ -697,7 +700,7 @@ class BridgeBase(unittest.TestCase):
 
     def run_turn(self, kind, events, whisper=None):
         d = self.dm
-        d.turn_kind, d.turn_whisper, d.turn_text, d.delivered, d.early_sent = kind, whisper, [], 0, False
+        d.turn_kind, d.turn_whisper, d.turn_text, d.delivered, d.tooled, d.early_sent = kind, whisper, [], 0, 0, False
         d.turn_public = []
         d._reader(FakeProc(events))
         d.turn_kind = d.turn_whisper = None

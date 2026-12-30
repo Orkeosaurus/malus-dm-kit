@@ -119,6 +119,19 @@ automatically.
   flies one; take-off and landing are Average (+20) Sail (Skycraft) tests; only a Dwarf may buy one.
   People aboard move with the craft. Height is on the token; the air and the ground never fight in
   melee. Coal: 8 hours, 4 with the steam gun fired more than once; a war balloon a week.
+- Journeys by air (Dustin, 2026-12-27, #148): by the Dwarfs book and Empire in Ruins pp. 37 to 39, whose
+  numbers for a medium airship serve the small and the large one too. Move is miles an hour: an airship
+  makes 2 on vanes and fins with no coal, or 6 on steam; the pilot's player picks for each six-hour watch.
+  Coal is cargo by weight: 10 Encumbrance for six hours on steam, 2 an hour more for each 500 feet begun
+  above 500, 1 a Round when the engine is forced; out of coal she flies on fins and cannot climb. The wind
+  is rolled at the start and checked at dawn, midday, dusk and midnight (a 1 on a d10 changes it one step);
+  a side wind helps only by a passed Sail (Skycraft) test to tack. In a gale (a Very Strong side or head
+  wind) the pilot's player chooses: land and wait, ride it out, or run before it. A test the page gives no
+  difficulty is Challenging (+0). Only advances in Sail (Skycraft) fly one; the older -3 SL rule for plain
+  Sail is not used. No book prices coal or a fare by air: the DM names them, and keeps them the same.
+  Night flying ("recc", a table rule): one pilot flies from dawn to dusk; a night watch needs a second
+  pilot, or the lone pilot takes a Challenging (+0) Endurance test each night watch (Fatigued if failed),
+  or she lands or moors.
 - Carts, wagons and coaches (Dustin, 2026-12-23, #131): by the Enemy in Shadows Companion and Core p. 122.
   Anyone aboard may take the reins, one at a time, and everyone on it goes along. A driver's turn (a
   table rule): a Walk or a Trot is the driver's Move and leaves their Action; a Run takes both, and a

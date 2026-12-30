@@ -809,8 +809,12 @@ FATE_HOW = {"another day": "another day", "die another day": "another day", "mis
 
 
 def _fate(rest):
-    """A Fate point spent to live (issue #138): "fate <PC>, another day | missed[, spent]", "fate <PC>, undo"."""
+    """A Fate point spent to live (issue #138): "fate <PC>, another day | missed[, spent]", "fate <PC>, undo". An undo written
+    after the line it takes back ("fate <PC>, another day, undo") is that undo: fate.js finds what there is to take back."""
     parts = [re.sub(r"[*_`\"“”?]", "", p).strip().rstrip(".") for p in rest.split(",")]
+    if len(parts) in (3, 4) and parts[-1].lower() == "undo" and FATE_HOW.get(parts[1].lower()) in ("another day", "missed") \
+            and (len(parts) == 3 or parts[2].lower() == "spent"):
+        parts = [parts[0], "undo"]
     spent = len(parts) == 3 and parts[2].lower() == "spent"
     how = FATE_HOW.get(parts[1].lower()) if len(parts) == 2 or spent else None
     name = clean_name(parts[0])

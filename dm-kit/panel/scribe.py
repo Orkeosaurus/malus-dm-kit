@@ -245,7 +245,8 @@ class Scribe:
     def bullets_after(self, mode, date, since):
         """The bullets (private lines left out) of that date's passes that ended at or after `since` (epoch), for
         what the DM's scene summaries do not cover yet. A pass's time is its "### HH:MM to HH:MM" head, rebuilt from
-        the date (a clock that goes back has passed midnight)."""
+        the date and the head's day ("+1d": its end is past the night's first midnight, #167). A head with no day, as
+        all were before: a clock that goes back has passed midnight."""
         try:
             with open(self.notes_path(mode, date), encoding="utf-8") as f:
                 lines = f.read().splitlines()
@@ -257,12 +258,12 @@ class Scribe:
             return []
         out, keep, day, last = [], False, 0, None
         for l in lines:
-            m = re.match(r"^### (\d\d):(\d\d) to (\d\d):(\d\d)", l)
+            m = re.match(r"^### (\d\d):(\d\d) to (\d\d):(\d\d)(?: \+(\d+)d)?", l)
             if m:
                 a, b = int(m.group(1)) * 60 + int(m.group(2)), int(m.group(3)) * 60 + int(m.group(4))
                 if last is not None and a < last:
                     day += 1
-                end_day = day + (1 if b < a else 0)
+                end_day = int(m.group(5)) if m.group(5) else day + (1 if b < a else 0)
                 last = b
                 day = end_day
                 keep = base + end_day * 86400 + b * 60 >= since - 59        # the head is to the minute
@@ -331,7 +332,8 @@ class Scribe:
                 facts = [f"- [table] {l}" for it in chunk if it.get("kind") == "facts" for l in it.get("lines") or []]
                 private = [private_line(it) for it in chunk if it.get("kind") in ("whisper_in", "whisper_out")]
                 t0, t1 = float(chunk[0].get("t") or 0), float(chunk[-1].get("t") or 0)
-                head = f"### {time.strftime('%H:%M', time.localtime(t0))} to {time.strftime('%H:%M', time.localtime(t1))}"
+                head = (f"### {time.strftime('%H:%M', time.localtime(t0))} to {time.strftime('%H:%M', time.localtime(t1))}"
+                        + WC.day_mark(WC.days_on(date, t1)))     # (its end's day: bullets_after)
                 path = self.notes_path(mode, date)
                 new = not os.path.exists(path)
                 with open(path, "a", encoding="utf-8") as f:

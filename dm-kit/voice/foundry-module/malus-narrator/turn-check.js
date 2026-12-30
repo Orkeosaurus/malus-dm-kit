@@ -14,13 +14,14 @@ const quote = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // ---------------------------------------------------------------- the tracker's facts
 // c: Foundry's combat (a fight, not the round counter) -> {key, round, turn, turns: [{name, pc, players, out, hidden, acted}]}, or null
-// hidden: the players' tracker shows "Someone unseen" there; acted: a foe whose Action this Round is made
+// hidden: the players' tracker shows "Someone unseen" there; acted: its Action this Round is made (fight-table.js noteActed: a
+// foe's, or a PC's own attack or spell; no other roll of a player's is taken for one)
 export function factsOf(c, { isPC, playersAt, acted = () => false }) {
   if (!c?.started || !c.turns?.length) return null;
   const turns = [...c.turns].map((cb) => {
     const pc = !!cb.actor && !!isPC(cb.actor);
     return { name: cb.name, pc, players: pc ? playersAt(cb.actor).map((u) => u.name) : [], out: !!(cb.isDefeated ?? cb.defeated),
-      hidden: !!cb.hidden, acted: !pc && !!acted(cb.tokenId) };
+      hidden: !!cb.hidden, acted: !!acted(cb.tokenId) };
   });
   const turn = Math.min(Math.max(Number(c.turn) || 0, 0), turns.length - 1);
   return { key: `${c.id}:${c.round}:${c.turn}`, round: c.round || 1, turn, turns };
@@ -112,9 +113,10 @@ export function mismatch(text, f) {
 export function note(f, wrong) {
   const now = f.turns[f.turn], name = plain(now.name);
   const said = [wrong.round !== null ? `round ${wrong.round}` : null, wrong.who ? `${wrong.who}'s turn` : null].filter(Boolean).join(" and ");
+  const over = `If ${name}'s player has ended their turn, write "> Combat: next" and nothing else. If not, put it right in one line now: say whose turn it is and `;
   const fix = now.pc
-    ? `If ${name}'s player has ended their turn, write "> Combat: next" and nothing else. If not, put it right in one line now: say whose turn it is and ask ${name} what they do.`
-    : `If ${name} has acted, write "> Combat: next"; if not, play its turn now.`;
+    ? now.acted ? `${name}'s Action this Round is made: offer no other, unless a line of code's has just given them a Deathblow or a second strike. ${over}ask ${name} only whether they still move or are done.` : `${over}ask ${name} what they do.`
+    : now.acted ? `${name}'s Action this Round is made: once any Deathblow is done, write "> Combat: next" and nothing else.` : `If ${name} has acted, write "> Combat: next"; if not, play its turn now.`;
   return `[Fight, from the DM Helper.] The tracker is on round ${f.round}, ${name}'s turn (${now.pc ? "a player's" : "yours to play"}). ` +
     `Your reply told the table ${said}. The table goes by the tracker. ${fix}${wrong.who ? ` Tell nothing of ${wrong.who}'s turn before the tracker is on it.` : ""}`;
 }

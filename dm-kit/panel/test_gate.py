@@ -170,6 +170,21 @@ class TestStraightThrough(unittest.TestCase):
                 ('"We stop here for tonight," says Brakka.', "ic"), ("we stop here", "ic"), ("I need to break the door", "ooc")):
             self.assertFalse(G.stops_play(line, door), line)
 
+    def test_what_a_character_does_for_a_while_stops_nobody(self):
+        """#145 asks for a stop typed out of character. Typed as the character these are the story: a pause in a fight, a camp
+        for the night, a game of dice. (Each one dropped the foes' lines still to play and told the DM the table asked to stop.)"""
+        for line in ("I pause for a second to catch my breath", "I stop for a moment and listen at the door",
+                     "We make camp and stop for the night", "we break for the night in the clearing", "I stop here for now and wait for the others",
+                     "I'll leave it for now and end my turn", "I stop for a bit to look at the tracks", "I stop playing for a moment and look up",
+                     "I hold my attack and pause for a moment", "I'm done for the night, I go up to my room", "I finish the game of dice",
+                     "we stop the game and leave the tavern", "I end the game and take my winnings"):
+            self.assertFalse(G.stops_play(line, "ic"), line)
+        for line, door in (("can we pause for a moment?", "ooc"), ("let's stop for the night", "ooc"), ("stop here for now?", "ooc"),
+                           ("DM, can we stop for a bit?", "ic"), ("DM, let's end the game here", "ic"), ("let's end the game here", "ooc"),
+                           ("we stop here for tonight", "ic"), ("let's end the session here", "ic"), ("I'm done for tonight", "ic"),
+                           ("that's it for today", "ic"), ("can we finish tonight's game here", "ic")):
+            self.assertTrue(G.stops_play(line, door), line)
+
     def test_whose_turn_is_never_asked(self):
         for line in ["whose turn is it", "who's turn is it now", "wait is it my turn?", "am i up?", "who goes next", "who's up",
                      "ok whos next", "my turn?", "is it still Ysolde's turn?"]:
@@ -807,6 +822,8 @@ class Routing(unittest.TestCase):
     def test_a_player_who_asks_to_stop_stops_the_fight_lines(self):
         self.assertEqual(self.dm.stop_at, 0)
         self.say_as("Stop!")                                                # the character's word
+        self.assertEqual(self.dm.stop_at, 0)
+        self.say_as("I pause for a moment to catch my breath")              # what the character does
         self.assertEqual(self.dm.stop_at, 0)
         t = time.time()
         self.say_as("guys, can we stop here for tonight?", kind="chat")

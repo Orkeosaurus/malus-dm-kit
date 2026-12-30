@@ -14,7 +14,7 @@ what tools/marks/ship-decks.json says of the drawing into the marks and walls of
 The pictures are his own art: neither the drawings nor what comes out goes into the repo. Every number in ship-decks.json is a pixel of the drawing:
 
     "ironclad": {"title", "yards": her length, "drawn"?: the length she is drawn at when the true one leaves no room to stand below, "says", "tags"?, "back"?: "sky", "mood"?, "of"?: the ship whose drawing and numbers she has,
-      "split": the row between the two plans (none: one deck alone), "cut": each plan's own box in the drawing [x0, y0, x1, y1],
+      "split": the row between the two plans (none: one deck alone), "seam": the points [x, y] of the line between them where they touch, "cut": each plan's own box in the drawing [x0, y0, x1, y1],
       "top": {"side": [[x, y of the port rail, y of the starboard rail], ...] from the stern to the bow, inside her rail,
               "solid"?: [[name, x, y, radius] | [name, x0, y0, x1, y1]], "spots"?: [[name, x, y, kind | null, how many]], "areas"?: [[name, from x, to x]],
               "walls"?: [[name | null, [[x, y], ...]]], "low"?: the same, a rail one sees over, "doors"?: [[name, [x, y], [x, y]]]},
@@ -204,7 +204,7 @@ def lay():
         if not s.get("cut"):
             continue
         a = Lay(s)
-        out[ship] = {"file": s.get("of", ship), "back": s.get("back", "sea"), "split": s.get("split"), "w": a.w, "h": a.h, "sea": a.sea,
+        out[ship] = {"file": s.get("of", ship), "back": s.get("back", "sea"), "split": s.get("split"), **({"seam": s["seam"]} if "seam" in s else {}), "w": a.w, "h": a.h, "sea": a.sea,
                      "pieces": [{"cut": c, "at": a.at(c[:2]), "size": [round((c[2] - c[0]) * a.k), round((c[3] - c[1]) * a.k)]} for c in (s["cut"].get("top"), s["cut"].get("low")) if c]}
     print(json.dumps(out))
 
