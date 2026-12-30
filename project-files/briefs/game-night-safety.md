@@ -4,8 +4,9 @@ Thread "Keep the world safe during game nights" (Fable 5.2, 2026-12-28). Items 2
 (`project-memory/project-review-pass3.md`), item 5 of the outage work plan, which Dustin took whole ("Recc: all twelve, as
 ranked", 12-28 2:03 AM ET). Built in the cloud during the power cut, on branch `claude/project-thread-06sh63`.
 
-**Status: CODED 2026-12-28, NOT on main. Its PC step is owed** (the PC is out until about 12-30; it takes its place in the
-queue then, on Dustin's yes).
+**Status: LIVE, PC step PASSED 2026-12-30 12:47 AM ET at 8280129** (on Dustin's "go", 12-29 10:59 PM ET). Results under
+"PC step" at the end. Owed, none of them blocking: Check Malus's row seen at the next Start Malus; a morning-after look
+at a real night's copies.
 
 ## Goal
 
@@ -133,3 +134,20 @@ Foundry and the bridge running, no player in. Steps 1 to 3 of `docs/agents/pc-st
    play, and J:'s free room is told to Dustin.
 
 Not tested for real, on purpose: a put-back onto the live world. It waits for the day it is needed, or his word.
+
+## PC step, 2026-12-30 12:46 to 12:48 AM ET, at 8280129
+
+Sync green, deploy clean, bridge restarted, `test_origins.py` (13) and `test_check_malus.py` (99) OK.
+`test-safety.mjs`: `PASS game night safety`, every line a pass.
+- The world's database is 51.7 MB, 35,392 documents in 15 databases; a copy of it, running, took 1.3 s and opened
+  on its first try. Its actors, scenes and journals count the same as Foundry's own (314, 221, 196).
+- Start Malus's newest backup opened too (35,348 documents).
+- The scheduled task made the first copy by itself 3 seconds after the merge (`malus-2026-12-30_004644`), no window; a
+  second run found nothing changed and made none.
+- Put-back on a throwaway world: done, the old database set aside whole and opening; refused with Foundry running.
+- The bridge: a program 200 with no CORS header; the game's page 200 and named; example.com, localhost:8080 and `null`
+  403 on GET and POST; a tag on another site 403; the hidden Claude login's Foundry window still reads `/health` and
+  opens `/events`. `refused-origins.log` held the test's ten tries and nothing else.
+- Room: J: 20.2 GB free, B: 63.4 GB; the full set of up to 13 copies is about 650 MB.
+Not run: a DM answer with voice in Dustin's own Gamemaster window (the same address as the window tested; no refusal
+logged); a new Check Malus run for the row.
