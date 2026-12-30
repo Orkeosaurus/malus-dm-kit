@@ -130,7 +130,7 @@ async function attack(line, dice) {
   await sleep(50);
   await forceFight(dice);
   const r = await ev(`MalusFight.ask("attack", ${J({ line, mode: MODE })})`, 60000).catch((e) => ({ error: e.message }));
-  const told = await waitFor(async () => (await engineLines(t0)).find((x) => / attacked |could not be finished|did nothing/.test(x)) ?? null, 45000, 1000) ?? "";
+  const told = await waitFor(async () => (await engineLines(t0)).find((x) => / attacked | shot at |could not be finished|did nothing/.test(x)) ?? null, 45000, 1000) ?? "";
   await sleep(1000);
   await forceFight([]);
   info(`   ${line} -> ${told.replace(/^\[Fight[^\]]*\]\s*/, "").slice(0, 1200) || J(r)}`);

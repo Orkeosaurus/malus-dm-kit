@@ -74,7 +74,8 @@ const loadOf = (a, people) => E.loadOf({ goods: goodsOn(a), people, crew: 0, car
 
 // x: {a, v, name}; o: the DM Helper's call. -> {error} | the craft as a journey needs her: {a, v, name, rules, st, folk:
 // [actors], pilot, pilots: [those aboard with Sail (Skycraft), the one at the controls first], load}
-function rigFor(x, { pcs = [], aboard = null, driver = null, folk: given = null } = {}) {
+const FLIES = ["hours", "miles", "power", "feet", "takeoff", "land", "gale", "night", "minutes"];
+function rigFor(x, { pcs = [], aboard = null, driver = null, folk: given = null, idle = false } = {}) {
   const { a, v, name } = x, rules = rulesOf(x), st = E.stateOf(flagOf(a));
   if (v && Sky.up(v) && !st.up) Object.assign(st, { up: true, down: null, feet: Math.max(1, Math.round(Aboard.elev(v) * 3)) });   // she took off on the map
   const on = v ? Aboard.people(v).map((t) => t.actor).filter(Boolean) : [], crew = st.crew.map((id) => G().actors.get(id)).filter(Boolean);
@@ -86,8 +87,9 @@ function rigFor(x, { pcs = [], aboard = null, driver = null, folk: given = null 
     if (lost) return { error: `nobody called "${lost}" is on this journey` };
     folk = [...new Set([...(names.length ? names.map(find) : pcs), ...on, ...crew])];
   }
-  const hand = namesIn(driver)[0] ?? null, named = hand ? find(hand) : null;
-  if (hand && !named) return { error: `nobody called "${hand}" goes with ${name}` };
+  // idle: a call that flies nothing (her coal, a fire, a Critical, Rounds counted: the DM's own book-keeping) asks no pilot's skill
+  const hand = namesIn(driver)[0] ?? null, one = hand ? find(hand) : null, named = idle && one && sailOf(one) <= 0 ? null : one;
+  if (hand && !one) return { error: `nobody called "${hand}" goes with ${name}` };
   if (named && sailOf(named) <= 0) return { error: S.noSail(nameOf(named), name).replace(/\.$/, "") };
   if (named && !folk.includes(named)) folk = [named, ...folk];
   const can = folk.filter((p) => sailOf(p) > 0).sort((p, q) => sailOf(q) - sailOf(p));
@@ -100,7 +102,7 @@ function rigFor(x, { pcs = [], aboard = null, driver = null, folk: given = null 
 function rig(by, o = {}) {
   const all = crafts(o.space ?? "campaign"), hits = byName(all, by);
   if (hits.length !== 1) return { error: hits.length ? S.many(by, hits.map((x) => x.name)) : S.none(by, all.map((x) => x.name)) };
-  return rigFor(hits[0], o);
+  return rigFor(hits[0], { ...o, idle: !FLIES.some((k) => o[k] !== undefined && o[k] !== null && o[k] !== "" && o[k] !== false) });
 }
 // her state, written whole (every key, so a merge leaves nothing stale)
 async function save(r) {

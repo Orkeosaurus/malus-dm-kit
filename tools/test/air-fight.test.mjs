@@ -319,3 +319,16 @@ test("on a map she answers to her sheet's name too, when her token wears another
   assert.equal(air.takes("Airship (Medium) (1)", "campaign"), true);
   assert.equal(air.takes("no such craft", "campaign"), false);
 });
+
+test("the DM's book-keeping (coal, a fire, Rounds) asks no pilot's skill; a flight still does (the PC test's second run, 2026-12-30)", async () => {
+  const a = craft(); onMap(a, [lambert]);
+  await set(a, {});
+  const say = async (o) => (await air.stage(a.name, { pcs: [lambert], space: "campaign", driver: "Lambert", ...o })).join("\n");
+  assert.doesNotMatch(await say({ coal: 30 }), /no advances in Sail/);
+  assert.equal(air.coalOn(a), 30);
+  assert.doesNotMatch(await say({ fire: "deck 3" }), /no advances in Sail/);
+  assert.equal(air.stateOf(a).fires.deck, 3);
+  throws(5, 5, 5);
+  assert.doesNotMatch(await say({ rounds: 1 }), /no advances in Sail/);
+  assert.match(await say({ hours: 1, power: "fins" }), /no advances in Sail/);
+});
