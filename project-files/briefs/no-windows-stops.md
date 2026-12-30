@@ -4,7 +4,8 @@ Thread "Review the whole project for changes" (Opus 5.6, 2026-12-25 ET). Item 23
 (10:48 PM ET). One small build in the cloud, then one PC step.
 
 **Status: LIVE, PASSED on the PC 2026-12-26 1:05 AM ET (main 5ecd61f0). Check 4 FAILED at the first real sign-in, 12-27
-(issue #149); its fix is coded on branch `claude/project-thread-8ds210` and waits for its PC test (below, "The sign-in fix").**
+(issue #149); its fix is LIVE and PASSED its PC test 2026-12-30 12:22 AM ET (below, "The sign-in fix"). Owed: one real
+sign-in to Windows.**
 
 ## Goal
 
@@ -117,3 +118,9 @@ It closes Foundry, the bridge and the hidden login the safe way, so his Gamemast
    line in the `.vbs` is at fault (its quotes), not node.
 5. The weekly copy: after the next sync run, `J:\Malus\MalusRepoSync\weekly-copy.log` has a new line.
 6. Still owed after that, by itself: one real sign-in to Windows ends the same way.
+
+**As run (2026-12-30, 12:17 to 12:25 AM ET, main 82021903):** `test-sign-in.mjs`, all PASS. With everything closed the task
+opened Malus and logged Claude in within 20 seconds (first line 12:22:12, PASS and "node ended, code 0" after it; new world
+backup `malus-2026-12-30_002215`). Run again with everything open: PASS, nothing started twice, the same Foundry and
+bridge, `sign-in-before.log` held the first log. The weekly copy's last line was still of 12-23; a new one is owed by a
+sync run. Not run: a real sign-in to Windows (step 6); issue #149 stays open for it.
