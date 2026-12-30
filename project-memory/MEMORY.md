@@ -30,10 +30,11 @@
 - STORIES KEPT FROM DUSTIN (he plays them): the tutorial adventure #101, the campaign rehearsal's story, the airship book's story. Never name their plot, places or people where he reads.
 - SWARM RULES (Dustin 12-12 to 12-25): 5 builds at a time; coded in the cloud on their own branches; his yes before each PC test; PC tests and merges one at a time in queue order; on a usage limit resume at the 5-hour reset ("no usage left unused") (index-detail-swarm.md).
 - AUTO-CHAIN (Dustin 12-08): when a build passes, start the next queued one. NO MUSIC in PC tests. PC tests pause while he plays a game on the PC; resume only on his word.
-- POWER OUT until ~12-30 (Dustin 12-27 "Keep it busy for days"): cloud-only work, twelve ranked items asked once on a card, answer not yet in; builds wait on branches (outage-work-plan.md).
+- POWER BACK 12-29 10:35 PM ET (Dustin "i have power"); asked whether to start the PC test line; first PC step: compare world with J: backup (pc-unclean-restarts.md, outage-work-plan.md).
 - BUILD QUEUE: what is open and waiting, build-queue.md; how each finished build went, build-queue-history.md.
 - EVERY DESIGN BELOW HAS HIS ANSWERS ("recc"): don't re-ask; read its design file. A finished build's state, commits and owed looks are in its build file and in the index-detail file named on its line.
-- OPEN, waiting on the PC (in this order): rehearsal slips #145-#147 (campaign-rehearsal-build.md); practice fight night, second try (practice-fight-night-build.md); memory test and its fix (memory-test-design.md); Encumbrance NaN fix, 10 minutes (encumbrance-nan-fix.md).
+- PRACTICE FIGHT NIGHT: played 12-29, five issues #169-#173 filed, NOT placed; what it did not prove (practice-fight-night-build.md).
+- OPEN, waiting on the PC (in this order): rehearsal slip #146, 5 minutes (#145, #147 closed; campaign-rehearsal-build.md); memory test and its fix (memory-test-design.md); Encumbrance NaN fix, 10 minutes (encumbrance-nan-fix.md).
 - BUG HUNT 12-28 (cloud, last two weeks' code): fixes wait on branch claude/project-thread-23att7, NOT on main, each needs a PC test; issues #150-#152, #161-#163; what was checked clean (bug-hunt-dec28.md).
 - BUG HUNT 2, 12-28 (cloud, bridge and records code): fixes for #164-#166 wait on branch claude/project-thread-4udw59, NOT on main, PC tests owed; #167 filed, not fixed (bug-hunt-bridge-records.md).
 - RULES AUDIT 12-28 (cloud, code vs his books): eight slips filed #153-#160, needs-triage, nothing fixed, not placed; what matched and what could not be checked (rules-audit.md).
