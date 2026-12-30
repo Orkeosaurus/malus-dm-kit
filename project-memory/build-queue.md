@@ -19,7 +19,7 @@ Keep this file to OPEN items. When a build passes, move its line to [[build-queu
 
 **Waiting on the PC, in this order (each PC test on his card or his yes):**
 1. Campaign rehearsal slips #145, #146, #147: coded on a branch, PC test on his card ([[campaign-rehearsal-build]]).
-2. Practice fight night on current code (review item 14): on main; three tries 12-27 ended by power cuts; next try needs his Gamemaster window in. It is also asked to show the stand-ins' hands for #138 ([[practice-fight-night-build]], [[die-another-day-build]]).
+2. (Practice fight night, review item 14: PLAYED 12-29; its issues #169 to #173 are below, not placed; [[practice-fight-night-build]].)
 3. Memory test over 100 sessions (map #3, #17): the test kit is on main, not yet run; the fix is coded on its branch, not on main; after 1 and 2 ([[memory-test-design]]).
 4. Encumbrance NaN fix (Dustin 12-27 "fix that"): ready on its branch, a 10-minute PC step after the practice fights ([[encumbrance-nan-fix]]).
 5. Background sounds: the WFRP4e Sounds pack goes onto the PC when power is back ([[background-sounds-design]]).
@@ -37,7 +37,8 @@ Keep this file to OPEN items. When a build passes, move its line to [[build-queu
 **Owed or filed, NOT placed (Dustin places them):**
 - #149 Malus did not open at its first real sign-in (needs-triage; on the outage list as item 6).
 - #84 a walk-in still playing in the Gamemaster window (needs-triage; `tokenMid` is on the outage list's item 4).
-- #138 stays open until a practice night shows the stand-ins' hands.
+- #169 to #173, the practice fight night's faults of 12-29 (a late Fortune reroll, a sheet attack at no target, an undone wound's infection test, the DM's notes told to the table, five small ones; [[practice-fight-night-build]]).
+- #138: the night of 12-29 showed the stand-ins' hands working; Die Another Day itself did not come up. Its own thread closes it or not.
 - His own looks: #40 three things at the next sandbox night; #43 the 25 "not sure" music tracks; #59 the fight effects; a real fight for the fight desk #33 and the hidden-window fix #52; a look at a sandbox night for most builds since 12-04 (each build file says what).
 - The DM's "do you aim scenes?" wording slip: kept, NOT queued, NOT filed.
 - Ideas and maps: maps #3 and #60 with tickets #10, #14, #15, #16, #18 (the four memory tickets set aside 12-26).
