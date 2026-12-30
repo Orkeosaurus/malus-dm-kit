@@ -18,13 +18,19 @@ Do line `> Do: sound <name>` (bed, travel, named sound, battle, off, resume), wo
 (`malus-narrator.bedsOn`), scene flag `world.soundBed`, GM macro "Sounds" (the board, for his ears), door sounds in the
 Scene Maker (action `door-sounds` for old doors), guide part `dm-kit/guide/music/sounds.md`.
 
-**Sound files (Dustin allowed opengameart.org for the cloud environment, 12-30):** 20 CC0 files picked there, each with
-link, sha256 and measured level in the data; `node tools/fetch-sounds.mjs files` downloads them on the PC (about 47 MB
-kept; one pack zip of 82 MB is downloaded for five of them, the site is slow). Claude cannot hear: picked by title,
-length and loudness only, so his ears decide. Cloud node's fetch does not go through the proxy: download with curl there.
-Known weak picks: `wolf howl` has NO file (none good and free found; its Do line answers "failed", the DM tells it in
-words); dawn uses the day birds file; the marsh is a night river with crickets and frogs; the cart is hooves only; boat
-timber reuses the tree creak; crickets is an 11-second loop.
+**Sound files (Dustin allowed opengameart.org for the cloud environment, 12-30):** 19 CC0 files picked there, each with
+link, sha256, measured level and what the listening model heard (`heard`) in the data; `node tools/fetch-sounds.mjs
+files` downloads them on the PC (about 40 MB kept; one pack zip of 82 MB is downloaded for four of them, the site is
+slow). **Every file was judged by the listening model ([[sound-judging-rule]], `tools/judge-sounds.py` on the branch):**
+its first run threw out 8 of the first 20 picks (a "steamboat" that is a train, a "horn" that is synth music, a bicycle
+bell, a "scream" that is a whoosh). Cloud node's fetch does not go through the proxy: download with curl there.
+Still weak, told to him 12-30: `far horn` and `bell` have NO file (their Do lines answer "failed", the DM tells them in
+words; the WFRP4e pack's prayer/pray_cast_1.ogg is heard as a church bell, an idea for Build 2); the old "battle" file
+is drum MUSIC by the model, not a battle din, and no free din was found; the model cannot tell what the cart (hooves),
+the crowd, the old wind, tree creak and fire files are; the wolf howl is 1.3 seconds; dawn uses the day birds file; the
+marsh is a night river with crickets and frogs; boat timber reuses the tree creak.
+The pack's 291 files judged too: `project-files/research/wfrp-sounds-judged.md` (for Build 2: 6 files are speech, 17
+music, 5 mostly silence, outside its funny folders).
 
 **Gaps against his decisions, told to him 12-30:** cart, coach and skycraft sound only on the DM's word (no "under way"
 fact in the world yet; a boat the tokens are aboard sounds by itself). Old doors get their sound from the Scene Maker

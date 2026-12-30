@@ -269,22 +269,31 @@ or sound in his own window); door sounds in `scene-maker.js`; `tools/fetch-sound
 - **Levels.** Each picked file's mean loudness was measured in the cloud (ffmpeg) and its level set so a bed plays at
   about -30 dB and a named sound at about -22 dB. Several quiet files sit at level 1.
 
-**Sound files.** opengameart.org is reachable from the cloud since 2026-12-30 (Dustin allowed the host). Twenty CC0
-files were picked there by title, length and loudness; Claude cannot hear them, so his ears decide. Each has its link,
-sha256, page and author in the data, proved by a second download; five come out of one pack's zip (82 MB download, 40 MB
-kept), four out of small packs (`member` in the data). About 47 MB on the PC in all. Weak picks, to listen for first:
-- `wolf howl`: no file (no good free one found). Its Do line answers "failed" and the DM tells it in words alone.
-- dawn: the day birds file, a little louder. No dawn chorus was found.
-- marsh: a night river with crickets and frogs. cart: hooves only, no wheels. boat timber: the tree creak already on
-  the PC. crickets: an 11-second loop.
-To change a file: put the new link, `member` if it is in a zip, sha256, page and author in `sound-beds.json`, add its
-row to `foundry-assets/malus-ambient/CREDITS.md`, and run the fetch tool on the PC.
+**Sound files.** opengameart.org is reachable from the cloud since 2026-12-30 (Dustin allowed the host). Nineteen CC0
+files were picked there. Each has its link, sha256, page, author, measured level and what the listening model heard in
+the data, and each link was proved by a second download; four come out of one pack's zip (82 MB download), six out of
+small packs (`member` in the data). About 40 MB on the PC in all.
+
+**Every sound is judged by a listening model (Dustin's rule, 2026-12-30: "have it judge every sound", "note that as a
+rule").** Claude cannot hear, so `python3 tools/judge-sounds.py <files>` runs YAMNet over each file in the cloud and
+says what it hears. Its first run threw out 8 of the first 20 picks (a "steamboat engine" that is a train with a horn,
+a "horn" that is synthesizer music, a bicycle bell, a "scream" that is a whoosh) and found a real wolf howl. A later
+build judges its files the same way before it uses them. What is still weak, to listen for first:
+- `far horn` and `bell`: no file. Their Do lines answer "failed" and the DM tells them in words alone.
+- The wider battle (`combat/medieval-battle.mp3`, on the PC since 11-14): drum music by the model, not a battle din.
+  No free din was found. It plays only on the DM's word.
+- The model cannot tell what these are: the cart (hooves), the crowd, and the older wind, tree creak and fire files.
+- The wolf howl is 1.3 seconds long. Dawn uses the day birds file. The marsh is a night river with crickets and
+  frogs. Boat timber is the tree creak.
+The WFRP4e pack's 291 files are judged in `project-files/research/wfrp-sounds-judged.md`, for Build 2.
+To change a file: judge it, then put its link, `member` if it is in a zip, sha256, page and author in
+`sound-beds.json`, add its row to `foundry-assets/malus-ambient/CREDITS.md`, and run the fetch tool on the PC.
 
 **The PC step, in this order** (sandbox, no player in, nothing is heard):
 1. Sync, merge the branch into `main` (`docs/agents/pc-step.md`), deploy, reload the hidden login.
 2. `node dm-kit/build-test/background-sounds/test-beds.mjs --switch off`, then F5 any other open window.
 3. `node tools/fetch-sounds.mjs files` (not on the allow-list: it asks him once; the big pack takes some minutes).
-   It must end with every picked file there and its sha256 right; `wolf-howl` is listed as not picked.
+   It must end with every picked file there and its sha256 right; the horn and the bell are listed as not picked.
 4. `node dm-kit/build-test/background-sounds/test-beds.mjs` (the plans on each sandbox map, the Do lines, a named sound
    asked of every window once, every file decodes; it also reads the keys of `CONFIG.Wall.doorSounds`).
 5. `node dm-kit/build-test/background-sounds/test-beds.mjs --doors` (backs the world up, then the old doors).
