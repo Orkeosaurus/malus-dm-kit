@@ -1,11 +1,10 @@
 # Brief: play as a player in one window (the owner's seat)
 
-Status: **DRAFT, not READY.** Round 1 (eight questions, each with a recommended answer) was put to Dustin on 2026-12-28,
-about 3:15 AM ET, in the thread "Design playing as a player in one window". No answer yet. Everything under "Decisions"
-is the RECOMMENDED answer, written down so the brief can be finished fast; none of it is his decision until his answer
-is noted beside it. Do not build from this draft.
-The PC has no power until about 2026-12-30 (`project-memory/pc-unclean-restarts.md`): nothing here reaches the PC before then.
-Spec issue: none yet (filed when the brief is READY).
+Status: **READY, 2026-12-29.** Spec #168 (ready-for-agent). Round 1 (eight questions, each with a recommended answer)
+was put to Dustin on 2026-12-28, about 3:15 AM ET, in the thread "Design playing as a player in one window". His answer,
+2026-12-29, 10:36 PM ET, typed in that thread: "recc". All eight are decided as written under "Decisions": do not re-ask.
+Placed by decision 8: one build at the END of the build queue. Build on Fable at medium effort (workflow rule 1),
+following the implement skill's steps (rule 9).
 Asked for by Dustin, 2026-11-20, filed then as a later idea: play as a player without two Foundry instances. Picked
 2026-12-28 as item 10 of the outage list (`project-memory/outage-work-plan.md`, his card "Recc: all twelve, as ranked").
 Thread: "Design playing as a player in one window" (design, Fable 5.2 at high effort).
@@ -61,7 +60,7 @@ holds for any table whose owner plays a character.
 - From v13 on, Foundry on Windows can run with no window: `node main.js --dataPath=...` in the install folder, Node 24 or
   newer for v14 (foundryvtt.com/article/installation). The PC's Node version is not known.
 
-## Decisions (RECOMMENDED, not yet answered)
+## Decisions (Dustin, 2026-12-29: "recc" to all eight)
 
 1. **He logs in only as "Dustin (Player)"; the hidden login runs the table.** His Gamemaster login is for setting up, not
    for play. Not chosen: a "player's eyes" filter in the Gamemaster window. It can hide things on the map only, so chat,
@@ -174,4 +173,4 @@ When the build passes, that look goes on his one page, `project-files/playtest/s
   it is what makes "Dustin (Player)" the owner's seat.
 - **A practice night without his window** rests on memory from before #135; the PC step shows whether more moves.
 - **PC tests while he plays.** With his player login in, a PC step is refused as for any player (workflow rule 4): a
-  test then waits until he is out. Told to him with the answers.
+  test then waits until he is out. Told to him 2026-12-29 with the READY note.

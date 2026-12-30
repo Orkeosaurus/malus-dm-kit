@@ -7,10 +7,9 @@ metadata:
 
 Thread "Design playing as a player in one window" (design, Fable high, cloud only), outage item 10 ([[outage-work-plan]]).
 Dustin's idea of 2026-11-20, filed then as "play as a player without two Foundry instances". Brief
-`project-files/briefs/one-window-player.md`: **DRAFT, not READY**; no spec issue yet (file it when READY).
+`project-files/briefs/one-window-player.md`: **READY 12-29**, spec #168 (ready-for-agent). Nothing built.
 
-**ASKED 12-28 about 3:15 AM ET, eight questions with a recommended answer each ("recc" takes all). NOT ANSWERED YET.
-Don't ask again; wait for his answer in that thread.** Recommended:
+**DECIDED: "recc" to all eight (typed in the thread, 2026-12-29 10:36 PM ET; asked 12-28 3:15 AM ET). Don't re-ask:**
 1. He logs in only as "Dustin (Player)"; the hidden Claude login runs the table. (Not a "player's eyes" filter in the
    Gamemaster window: it hides the map only; chat, journals, sidebar would spoil the kept stories.)
 2. The one window is the Foundry app's own (Start Malus opens it, he picks "Dustin (Player)" on the join screen); the
