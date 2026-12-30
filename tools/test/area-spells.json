@@ -1,0 +1,709 @@
+{
+"note": "Every spell and prayer with an area (or several targets) in the modules Dustin owns, WFRP4e 10.1.2, 2026-12-30: names and yes/no facts only, for area-rules.test.mjs. kind: how the pack marks its effect. itemDamage: the item has a damage number; ownDamage: its script does damage; asksTest, asksBox: its script opens a dialog. A flag left out is false.",
+"spells": [
+{
+"name": "'Ere We Go!",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "A Bite of Midges",
+"type": "spell",
+"kind": "area",
+"itemDamage": true,
+"ownDamage": true,
+"asksTest": true
+},
+{
+"name": "Acceptance of Fate",
+"type": "spell",
+"kind": "area",
+"asksTest": true
+},
+{
+"name": "Armour of Tin",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Arrow Shield",
+"type": "spell",
+"kind": "area",
+"asksBox": true
+},
+{
+"name": "Ashes and Dust",
+"type": "spell",
+"kind": "area",
+"ownDamage": true,
+"vortex": true
+},
+{
+"name": "Assault of Stone",
+"type": "spell",
+"kind": "area",
+"ownDamage": true,
+"asksTest": true,
+"instant": true
+},
+{
+"name": "Awakening of the Wood",
+"type": "spell",
+"kind": "area",
+"itemDamage": true,
+"asksTest": true,
+"instant": true
+},
+{
+"name": "Banishment",
+"type": "spell",
+"kind": "area",
+"instant": true
+},
+{
+"name": "Beacon of Righteous Virtue",
+"type": "prayer",
+"kind": "target"
+},
+{
+"name": "Bilebrew",
+"type": "spell",
+"kind": "area",
+"asksBox": true
+},
+{
+"name": "Black Horrors",
+"type": "spell",
+"kind": "target"
+},
+{
+"name": "Blast",
+"type": "spell",
+"kind": "damage",
+"itemDamage": true,
+"instant": true
+},
+{
+"name": "Blast of Corruption",
+"type": "spell",
+"kind": "area",
+"itemDamage": true,
+"asksTest": true,
+"instant": true
+},
+{
+"name": "Blazing Sun",
+"type": "prayer",
+"kind": "target",
+"instant": true
+},
+{
+"name": "Bless With Filth",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Blue Fire of Tzeentch",
+"type": "spell",
+"kind": "damage",
+"itemDamage": true,
+"instant": true
+},
+{
+"name": "Breath",
+"type": "spell",
+"kind": null,
+"itemDamage": true,
+"instant": true
+},
+{
+"name": "Bridge of Shadows",
+"type": "spell",
+"kind": "none"
+},
+{
+"name": "Burning Head",
+"type": "spell",
+"kind": null,
+"itemDamage": true,
+"ownDamage": true,
+"asksTest": true,
+"instant": true
+},
+{
+"name": "Chain Attack",
+"type": "spell",
+"kind": null,
+"itemDamage": true,
+"instant": true
+},
+{
+"name": "Comet of Casandora",
+"type": "spell",
+"kind": "damage",
+"itemDamage": true
+},
+{
+"name": "Compel Spirits",
+"type": "spell",
+"kind": "none"
+},
+{
+"name": "Crystal Maze",
+"type": "spell",
+"kind": "none",
+"instant": true
+},
+{
+"name": "Curse of Anraheir",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Curse of Da Bad Moon",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Dance of Despair",
+"type": "spell",
+"kind": "aura",
+"asksTest": true
+},
+{
+"name": "Dazzling Brightness",
+"type": "spell",
+"kind": "area",
+"instant": true
+},
+{
+"name": "Destroy Undead",
+"type": "prayer",
+"kind": "area",
+"ownDamage": true,
+"instant": true
+},
+{
+"name": "Dome",
+"type": "spell",
+"kind": "area",
+"asksBox": true
+},
+{
+"name": "Dwellers Below",
+"type": "spell",
+"kind": "area",
+"asksTest": true,
+"instant": true
+},
+{
+"name": "Earthblood",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Fantastic Foresight",
+"type": "spell",
+"kind": "aura"
+},
+{
+"name": "Fate of Bjuna",
+"type": "spell",
+"kind": "area",
+"ownDamage": true,
+"asksTest": true
+},
+{
+"name": "Fate's Fickle Fingers",
+"type": "spell",
+"kind": "none"
+},
+{
+"name": "Feather of Lead",
+"type": "spell",
+"kind": "target"
+},
+{
+"name": "Firewall",
+"type": "spell",
+"kind": "target",
+"itemDamage": true,
+"ownDamage": true
+},
+{
+"name": "Flamestorm",
+"type": "spell",
+"kind": null,
+"itemDamage": true,
+"instant": true
+},
+{
+"name": "Flaming Hearts",
+"type": "spell",
+"kind": "target"
+},
+{
+"name": "Flock of Doom",
+"type": "spell",
+"kind": "area",
+"itemDamage": true
+},
+{
+"name": "Foot of Gork",
+"type": "spell",
+"kind": "area",
+"ownDamage": true,
+"asksTest": true,
+"instant": true
+},
+{
+"name": "Forest of Thorns",
+"type": "spell",
+"kind": "area",
+"asksTest": true
+},
+{
+"name": "Gardener's Warcry",
+"type": "spell",
+"kind": "area",
+"ownDamage": true,
+"asksTest": true,
+"instant": true
+},
+{
+"name": "Gaze of Mork",
+"type": "spell",
+"kind": null,
+"itemDamage": true,
+"instant": true
+},
+{
+"name": "Gehenna's Golden Globe",
+"type": "spell",
+"kind": "area",
+"vortex": true
+},
+{
+"name": "Get Some Guts",
+"type": "spell",
+"kind": "aura"
+},
+{
+"name": "Geyser",
+"type": "spell",
+"kind": "area",
+"itemDamage": true,
+"instant": true
+},
+{
+"name": "Gift of the Spider-God",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Gilded Cage",
+"type": "spell",
+"kind": "none"
+},
+{
+"name": "Goldsteel Shielding",
+"type": "spell",
+"kind": "none"
+},
+{
+"name": "Goodwill",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Grand Illusion",
+"type": "spell",
+"kind": "none"
+},
+{
+"name": "Great Fires of U'Zhul",
+"type": "spell",
+"kind": "area",
+"itemDamage": true,
+"ownDamage": true,
+"asksTest": true
+},
+{
+"name": "Hands of Karkora",
+"type": "spell",
+"kind": "area",
+"asksTest": true
+},
+{
+"name": "Haunting Horror",
+"type": "spell",
+"kind": "target",
+"asksTest": true
+},
+{
+"name": "Heed Not the Witch",
+"type": "prayer",
+"kind": "aura"
+},
+{
+"name": "Hoarfrost's Chill",
+"type": "prayer",
+"kind": "aura"
+},
+{
+"name": "Horn of Andar",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Hunter's Moons",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Illusion",
+"type": "spell",
+"kind": "none"
+},
+{
+"name": "In Good Order",
+"type": "prayer",
+"kind": "none"
+},
+{
+"name": "Inculcate Mizzle",
+"type": "spell",
+"kind": "target",
+"asksTest": true
+},
+{
+"name": "Invigorating Chant",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Kindleflame",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Kiss of da Black Pit",
+"type": "prayer",
+"kind": "area",
+"ownDamage": true,
+"instant": true
+},
+{
+"name": "Let the Four Winds Blow!",
+"type": "spell",
+"kind": "none",
+"instant": true
+},
+{
+"name": "Light of Purity",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Magma Storm",
+"type": "spell",
+"kind": "area",
+"itemDamage": true,
+"ownDamage": true,
+"vortex": true
+},
+{
+"name": "Meissner's Instantaneous Librarian",
+"type": "spell",
+"kind": "none",
+"instant": true
+},
+{
+"name": "Merciw's Monstrous Regiment",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Meteoric Ironclad",
+"type": "spell",
+"kind": "target"
+},
+{
+"name": "Mistral From the Stratosphere",
+"type": "spell",
+"kind": "area",
+"ownDamage": true,
+"asksTest": true
+},
+{
+"name": "Mystic Mist",
+"type": "spell",
+"kind": "area",
+"asksTest": true
+},
+{
+"name": "Mystifying Miasma",
+"type": "spell",
+"kind": "area",
+"asksTest": true
+},
+{
+"name": "Night Shroud",
+"type": "spell",
+"kind": "area",
+"asksTest": true
+},
+{
+"name": "O Mere Be More",
+"type": "spell",
+"kind": "none"
+},
+{
+"name": "On Deadly Ground",
+"type": "prayer",
+"kind": "area"
+},
+{
+"name": "Paranoth's Pathway",
+"type": "spell",
+"kind": "aura"
+},
+{
+"name": "Phâ's Protection",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Pit of Tarnus",
+"type": "spell",
+"kind": "area",
+"ownDamage": true,
+"asksTest": true
+},
+{
+"name": "Plague of Scuttlin'",
+"type": "prayer",
+"kind": "aura",
+"ownDamage": true,
+"instant": true
+},
+{
+"name": "Portal's Threshold",
+"type": "prayer",
+"kind": "none"
+},
+{
+"name": "Power of Chaos",
+"type": "spell",
+"kind": "area",
+"asksTest": true
+},
+{
+"name": "Prismatic Refraction of Habermas",
+"type": "spell",
+"kind": "aura"
+},
+{
+"name": "Purge",
+"type": "spell",
+"kind": "target"
+},
+{
+"name": "Push",
+"type": "spell",
+"kind": "area",
+"instant": true
+},
+{
+"name": "Raise Dead",
+"type": "spell",
+"kind": "none"
+},
+{
+"name": "Reanimate",
+"type": "spell",
+"kind": "none"
+},
+{
+"name": "Rhya's Children",
+"type": "prayer",
+"kind": "none"
+},
+{
+"name": "Sanctify",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Shadow Grove",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Shieldmaiden's Devotion",
+"type": "prayer",
+"kind": "aura"
+},
+{
+"name": "Silence",
+"type": "spell",
+"kind": "aura"
+},
+{
+"name": "Skill of Combat",
+"type": "prayer",
+"kind": "aura"
+},
+{
+"name": "Snare 'Em Good",
+"type": "prayer",
+"kind": "area",
+"instant": true
+},
+{
+"name": "Sneaky Stabbin'",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Soul Vortex",
+"type": "spell",
+"kind": "area",
+"itemDamage": true,
+"ownDamage": true,
+"instant": true
+},
+{
+"name": "Soulfire",
+"type": "prayer",
+"kind": "area",
+"ownDamage": true,
+"instant": true
+},
+{
+"name": "Spiral Stair",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Stream of Corruption",
+"type": "spell",
+"kind": null,
+"itemDamage": true,
+"asksTest": true,
+"instant": true
+},
+{
+"name": "Tanglefoot",
+"type": "prayer",
+"kind": "area",
+"instant": true
+},
+{
+"name": "The Amber Spear",
+"type": "spell",
+"kind": null,
+"itemDamage": true,
+"instant": true
+},
+{
+"name": "The Evil Sun",
+"type": "spell",
+"kind": "area",
+"ownDamage": true,
+"asksTest": true
+},
+{
+"name": "The Great Green Spite",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "The Ox Stands",
+"type": "spell",
+"kind": "aura"
+},
+{
+"name": "Thorsen's Thunderstorm",
+"type": "spell",
+"kind": "damage",
+"itemDamage": true,
+"vortex": true
+},
+{
+"name": "Time Amok",
+"type": "spell",
+"kind": "none",
+"instant": true
+},
+{
+"name": "Toothcracker",
+"type": "spell",
+"kind": "aura",
+"asksTest": true
+},
+{
+"name": "Transmutation of Chamon",
+"type": "spell",
+"kind": "damage",
+"itemDamage": true
+},
+{
+"name": "Twin-tailed Comet",
+"type": "prayer",
+"kind": "area",
+"itemDamage": true,
+"ownDamage": true,
+"instant": true
+},
+{
+"name": "Tzeentch's Firestorm",
+"type": "spell",
+"kind": "area",
+"itemDamage": true,
+"ownDamage": true,
+"instant": true
+},
+{
+"name": "Vaunted Transmogrification of Colchis",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Verdant Apotheosis",
+"type": "spell",
+"kind": "none",
+"instant": true
+},
+{
+"name": "Vindictive Glare",
+"type": "spell",
+"kind": "damage",
+"itemDamage": true,
+"asksTest": true,
+"instant": true
+},
+{
+"name": "WAAAGH!",
+"type": "spell",
+"kind": "aura"
+},
+{
+"name": "Whirlpool",
+"type": "spell",
+"kind": "area"
+},
+{
+"name": "Withering Heat",
+"type": "spell",
+"kind": "aura"
+},
+{
+"name": "Ygethmor's Flaming Blizzard",
+"type": "spell",
+"kind": "area",
+"ownDamage": true,
+"asksTest": true
+}
+]
+}
