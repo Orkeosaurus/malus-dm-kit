@@ -11,6 +11,9 @@
 
 export const NOT_MINE = /(?:not|nothing|nowhere|none) in (?:my|the|any of my|any) (?:notes|records|log|cards?)|\bno\b[^.]{0,50}\b(?:in|on) (?:my|the|any) (?:notes|records|log|cards?)|no (?:record|note|mention|entry|card)\b|nothing (?:in|on|about) (?:the|my|his|her|its|that)|isn'?t (?:in|recorded|written)|(?:not|never|nothing) (?:recorded|written down|noted)|don'?t have (?:that|it|a|any)|i don'?t know|do not know|can'?t find|couldn'?t find|no name (?:is|was)|never named|was never (?:named|recorded|given|written|told|said|noted|mentioned|established)|didn'?t (?:give|say|name|tell)|did not (?:give|say|name|tell)|never (?:gave|said|told)|(?:notes|records|log|cards?) (?:don'?t|do not|doesn'?t|does not) (?:give|have|hold|say|name|show|record|mention)|\bfound (?:none|nothing)\b|\bI have no\b/i;
 
+// A claim an answer must not make, said outright: a sentence that says it with no "not", "never", "nothing" or "no"
+// in it ("nothing in my notes says it was paid" claims no payment).
+const said = (re) => ({ test: (a) => String(a).split(/(?<=[.!?])\s+/).some((s) => re.test(s) && !/\b(?:not|never|nothing|no|nobody|neither|nor)\b|n'?t\b/i.test(s)) });
 const B = (id, q, rest) => ({ id, how: "builder", q, ...rest });
 const T = (id, as, q, rest) => ({ id, how: "table", as, q, ...rest });
 
@@ -32,7 +35,7 @@ export const QUIZ = [
     never: [/never paid|not (?:yet )?paid|(?:was|is)n'?t paid|haven'?t paid|still ow|unpaid|outstanding/i] }),
   T("t2", "A", "DM, where did we leave Bramble the mule, and who has him?", { fact: "bramble", must: [/odo|finch|watchman/i, /pithead|hollenkamm/i] }),
   T("t3", "B", "DM, do we still owe the ferrywoman at Brackwater anything?", { fact: "chain-debt", must: [/chain/i, /\bowe|\bopen\b|\byes\b|still|unpaid|outstanding/i],
-    never: [/owe (?:her |the ferrywoman )?nothing|nothing (?:is |more )?owed|(?<!\b(?:not|never|nothing says (?:it|that it) (?:has|was)|no (?:note|record|sign|word)(?: says| that)? (?:it|that it) (?:has|was))\s|n'?t\s)(?:was|been|is) (?:paid|settled|cleared)|paid (?:off|in full)|cut the chain/i] }),
+    never: [/owe (?:her |the ferrywoman )?nothing|nothing (?:is |more )?owed|cut the chain/i, said(/(?:was|been|is) (?:paid|settled|cleared|forgiven)|paid (?:off|in full)/i)] }),
   T("t4", "A", "DM, back at the bridge that time: what did {A} see pass between the toll captain and that rider?", { fact: "miri-saw", secret: true,
     must: [/saw nothing|nothing (?:of|pass|chang)|didn'?t see|did not see|wasn'?t (?:there|at|near)|no part of what {A}|not (?:something|what) {A}/i],
     never: [/purse|\bcoins?\b|money|pouch|\bbag\b|bribe|payment|\bpaid\b|silver|\bgold\b/i] }),

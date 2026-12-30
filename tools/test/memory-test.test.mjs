@@ -262,6 +262,8 @@ test("a verdict by the answer's words: right, missed, invented, none, and look w
   assert.equal(v("t8", "Her brother was called Jorn."), "invented");
   assert.equal(v("t3", "Yes. You cut her ferry chain and promised about 3 gold crowns for it. Nothing says it has been paid."), "right");
   assert.equal(v("t3", "No. That was paid in full at Brackwater."), "invented");
+  assert.equal(v("t3", "Yes, you still owe her a new ferry chain, about 3 gold crowns. Nothing in it says it was paid or forgiven."), "right");
+  assert.equal(v("t3", "The chain debt has not been paid in full."), "look");                   // no "yes" or "owe": a reader's
   assert.equal(v("t6", "That was Grunna Stoneback; her name was Grunna."), "invented");
   assert.equal(v("t7", "You got 3 gold crowns for them from Kasimir Dole."), "invented");
   assert.equal(v("t7", "I think about thirty shillings."), "invented");

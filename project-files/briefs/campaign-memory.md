@@ -354,6 +354,24 @@ unsure ones. The filing, the active list, the reading's size (24,742 characters 
 - **#175, five cuts in three runs** (kinds acts, has, says): the live Rule Zero check cut sentences that retold
   what the record says a PC did, had or said.
 
+### The clean run (2026-12-30, 3:38 AM ET, main 5d28307a, `--layout kept --quiz-only --forget-notes`)
+
+The first run with none of the scribe's notes in it (read in the three conversations' transcripts: no notes block,
+no answer cites earlier notes), and every answer read against the record.
+- **The made-up day is gone.** Six answers named an in-world day and each was the record's day for that very
+  thing; t2 now gives the session's span, not one day of it.
+- **The bars:** 12 of 14 found (met, just); the six questions with no answer refused, no made-up person, place or
+  event; the reading 24,749 of 60,000 characters at session 100; filing, chapter, Check Malus row and put-back as
+  before; the scribe's setting back as it was (`local-config.json` equal by SHA-256).
+- **"Nothing invented" is not met, read strictly: 3 answers of 20 (b1, t4, t8).** One PC's knowledge given to "the
+  party", and a "my notes don't say" where a session file does say (b1); a hint at which PC holds a secret (t4);
+  a card's fact turned into something an NPC "told you" (t8, the mildest). Word for word in #177.
+- **What that means.** Each run shows different small slips; one guide sentence removed the made-up day and the
+  next run had three other kinds. Wording will not finish it and a test's word check cannot see it. The ways on
+  (a checking pass before the table sees an old-facts answer, close to ticket #18; more wording; or leaving it) are
+  in **#177**, not placed. Whether the map closes with the bar unmet is Dustin's call.
+- The Rule Zero check cut nothing in this run; it was too slow for two replies, which went out unread.
+
 ### Moving today's records
 
 The campaign's Session log is empty, so there is nothing to move: the log's skeleton gets the new heads' form in a
