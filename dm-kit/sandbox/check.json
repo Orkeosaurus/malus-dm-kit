@@ -27,7 +27,8 @@
       "food animal": "needs an animal's own sheet: the food PC step adds one (dm-kit/build-test/food)"
     },
     "Scene Maker": {
-      "squares": "a one-time pass over every map of both spaces, run once by the PC step after a world backup (square grid build, 2026-11-30); its dry run would list campaign scenes in the sandbox check"
+      "squares": "a one-time pass over every map of both spaces, run once by the PC step after a world backup (square grid build, 2026-11-30); its dry run would list campaign scenes in the sandbox check",
+      "door-sounds": "a one-time pass over every door of both spaces, run once by the PC step after a world backup (background sounds #174, dm-kit/build-test/background-sounds); a made door gets its sound as it is made"
     },
     "why": "An action listed here is not fired by the check, with the reason. Empty: every action is fired."
   },
