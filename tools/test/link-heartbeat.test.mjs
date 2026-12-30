@@ -1,8 +1,8 @@
-// The reading of the Foundry MCP server's log (dm-kit/build-test/fight-slips/link-heartbeat.mjs, issue #173 part 5): which
+// The reading of the Foundry MCP server's log (dm-kit/build-test/fight-slips/link-log.mjs, issue #173 part 5): which
 // window's link dropped, and after how long. The lines are those of the practice night of 2026-12-29.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { linksOf } from "../../dm-kit/build-test/fight-slips/link-heartbeat.mjs";
+import { linksOf } from "../../dm-kit/build-test/fight-slips/link-log.mjs";
 
 const LOG = `2026-12-30T04:28:50.251Z INFO [backend] Foundry disconnected (websocket ::1 from http://localhost:30000) {"connection":"conn-7"}
 2026-12-30T04:28:50.252Z INFO [backend] conn-1 takes over as the module

@@ -4,6 +4,7 @@
 //                              a must lesson, ids are unique, no player, PC or campaign name, beats known, the plan adds up
 //   checkCharacter(c, index)   one ready-made character against the Core Rulebook's creation steps (the BOOK table below,
 //                              copied from Core pp. 30-44 and the six careers' first levels) and the compendium's names
+//   checkPacked(c)             what they wear and what is in which bag, and the load by the book (bookLoad) under the limit
 //   checkSet(chars)            the six together: the set's rules from the brief, section 3
 //   lintNote(text, ...)        a story note: the adventure pack's ten headings, its size, a cast call naming real sheets
 // Generic: nothing here names a story person or place; the story's own names are only read from its files.
@@ -225,6 +226,42 @@ export function checkCharacter(c, index = null) {
   }
   for (const k of ["token", "portrait"]) if (!/^modules\/wfrp4e-core\//.test(c[k] ?? "")) err.push(`${at}: ${k} is not wfrp4e-core's art (the art rule)`);
   if (!c.good) err.push(`${at}: no line on what they are good at`);
+  return err;
+}
+
+// What each thing weighs and each bag holds (Core pp. 294-308), and what can be worn
+const ENC = { Cloak: 1, Clothing: 1, Uniform: 1, Boots: 1, "Hand Weapon": 1, Dagger: 0, Pouch: 0, "Boiled Leather Breastplate": 2, "Leather Jerkin": 1,
+  Backpack: 2, "Sling Bag": 1, Sack: 2, Bedroll: 1, Blanket: 0, Tent: 2, Tinderbox: 0, "Rations, 1 day": 0, "Pedlar's goods": 0, "Writing Kit": 0,
+  "Parchment/sheet": 0, Bandage: 0, "Healing Draught": 0, Candle: 0, Match: 0, Hood: 0, Crowbar: 1, "Charcoal stick": 0, Map: 0, Pan: 1, Spade: 2,
+  "Animal Trap": 1, Sling: 0, "Stone Bullet": 0 };
+const HOLDS = { Backpack: 4, "Sling Bag": 2, Sack: 4, Pouch: 1 };
+const WORN = ["Cloak", "Clothing", "Uniform", "Boots", "Boiled Leather Breastplate", "Leather Jerkin", "Hood", "Backpack", "Sling Bag"];
+const AT_HAND = ["Hand Weapon", "Dagger", "Sling", "Stone Bullet"];
+const COINS = ["Brass Penny", "Silver Shilling", "Gold Crown"];   // 200 of them weigh 1
+const weightOf = (x) => ENC[x.from ?? x.name];
+
+// the load by the book: one of a thing worn counts one less (p. 293), what is in a bag does not count (p. 301); no coins
+export const bookLoad = (c) => (c.items ?? []).filter((x) => !x.in && !COINS.includes(x.from))
+  .reduce((n, x) => n + weightOf(x) * Number(x.qty ?? 1) - (x.worn && weightOf(x) ? 1 : 0), 0);
+
+// a character's bags: "worn" and "in" on an item of characters.json, set on the sheet by sandbox.js packMaster
+export function checkPacked(c) {
+  const err = [], at = c.name;
+  for (const x of c.items ?? []) {
+    if (!COINS.includes(x.from) && weightOf(x) === undefined) err.push(`${at}: no weight known for "${x.name}" (add the book's to ENC)`);
+    if (x.worn && !WORN.includes(x.from)) err.push(`${at}: a ${x.name} is not worn`);
+    if (!x.in) continue;
+    if (!c.items.some((b) => b.name === x.in && HOLDS[b.from])) err.push(`${at}: no ${x.in} to put the ${x.name} in`);
+    if (AT_HAND.includes(x.from)) err.push(`${at}: a ${x.name} is packed away`);
+    if (HOLDS[x.from]) err.push(`${at}: a bag in a bag (${x.name})`);
+  }
+  for (const b of (c.items ?? []).filter((x) => HOLDS[x.from])) {
+    const held = c.items.filter((x) => x.in === b.name).reduce((n, x) => n + weightOf(x) * Number(x.qty ?? 1), 0);
+    if (held > HOLDS[b.from]) err.push(`${at}: the ${b.name} holds ${held} of ${HOLDS[b.from]}`);
+  }
+  const bonus = (k) => Math.floor((Number(c.characteristics?.[k] ?? 0) + Number(c.advances?.[k] ?? 0)) / 10);
+  const limit = bonus("s") + bonus("t") + 2 * (c.talents ?? []).filter((t) => t === "Sturdy").length;   // Core pp. 146, 293
+  if (bookLoad(c) > limit) err.push(`${at}: carries ${bookLoad(c)} of ${limit}`);
   return err;
 }
 
