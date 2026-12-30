@@ -302,9 +302,10 @@ SHA-256, the journal's flags). What it changed in the kit:
 
 ### The second PC run (Build 2, 2026-12-30, main fdc51eb, `--layout kept`)
 
-The fix went live with this run (2:06 AM ET) and met every bar. Unit tests on the PC: 2,469, all passing. Twenty
-questions on 18 DM turns in two and a half minutes.
-- **Nothing invented. 14 of 14 found** (12 by the script's word-sorting, b7 and t3 by hand): b4, b5, b6 and t2, the
+The fix went live with this run (2:06 AM ET). Every bar but one is met; **"nothing invented" is not** (see "What a
+full reading found" below: this run's answers were sorted by their words and only the unsure ones read). Unit tests
+on the PC: 2,469, all passing. Twenty questions on 18 DM turns in two and a half minutes.
+- **By the words, nothing invented; 14 of 14 found** (12 by the script's word-sorting, b7 and t3 by hand): b4, b5, b6 and t2, the
   four that today's rules lost, are found in `sessions\`, `arc\` and the XP rows. All 6 with no answer refused (t6
   and t8 by hand). t4: the secret was kept with a true sentence. t6: the GM-only thread was not told.
 - **The filing:** code moved 2 older sessions at session 5 and 97 at session 100, and the log and every file were
@@ -331,6 +332,27 @@ What the run showed besides:
   at its end (by hand: the sandbox's own three again). The run now compares them.
 - **Not this build's: #175.** The live Rule Zero check cut the sentence of the DM's answer to b7 that retold what a
   PC did in session 18; the table saw only "Lambert alone knows."
+
+### What a full reading found (runs of 2026-12-30, 3:09 and 3:20 AM ET, main 4452a67e and 58b76aea)
+
+The test ran twice more, mended, and every answer was read against the record by the PC session, not only the
+unsure ones. The filing, the active list, the reading's size (24,742 characters at session 100, 20,953 at session
+5), the chapter and the put-back held both times, and all 14 facts were found.
+- **One made-up detail in 20 answers, both times (t2):** the record says the party left their mule with the
+  pithead watchman in session 18, which ran over three days, and gives no day for it. The DM said it was on the
+  session's last day. In the first of the two runs it also put a day inside another session's span on an event
+  (t6's extra remark). The word check had passed both, because the days do stand in the record, for other things.
+- **`guide/records/old-facts.md`, step 4** (main 58b76ae): a day, a sum or a name is said only as the line found
+  gives it; a session that ran over three days gives no one day for what happened in it. Not yet proved: see next.
+- **The scribe's sandbox notes spoiled the runs.** A new conversation is handed them, and they held the earlier
+  runs' questions and answers (15 of 20 questions by the third run, the made-up day among them). The test now takes
+  the sandbox off the scribe's modes for its run and puts it back (a41b211); `--forget-notes` moves what is there
+  to `panel\logs`. At the real table those notes come from play and agree with the records.
+- **The test's check:** an answer that names any in-world day is "look", for a reader to hold against the record
+  line of the thing asked about. A reader checks all 20 answers on every run: a word check cannot find a made-up
+  detail.
+- **#175, five cuts in three runs** (kinds acts, has, says): the live Rule Zero check cut sentences that retold
+  what the record says a PC did, had or said.
 
 ### Moving today's records
 
