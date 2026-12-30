@@ -8989,6 +8989,5242 @@
     "reach_miles": 4,
     "note": "at: the town on the world sheet (world-sheets.json names); a PC whose world point is within reach_miles of it is in the town, so its map shows them (region travel Build 2, 2026-11-20). The way in: the middle of the map."
    }
+  },
+  {
+   "id": "deck-knarr",
+   "title": "Deck of a knarr",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/knarr.webp",
+    "width": 2000,
+    "height": 1800,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "knarr",
+    "norse",
+    "norscan",
+    "trader",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A stout Norse trader: a mast and a tent over the fleeces on the open deck, shields along the rail, a steering oar at the stern; below, a sleeping cabin, an animal pen, a shallow hold with hay, sacks and barrels, a timber store and a bow store. She is 15 yards long; the deck is drawn at 28, or nobody could move about below.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1167,
+      425
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      919,
+      672
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1151,
+      1469
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the steering oar",
+     "at": [
+      447,
+      553
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1175,
+      560
+     ]
+    },
+    {
+     "name": "under the tent",
+     "at": [
+      837,
+      535
+     ]
+    },
+    {
+     "name": "on the fleeces",
+     "at": [
+      1450,
+      550
+     ]
+    },
+    {
+     "name": "the port bed",
+     "at": [
+      474,
+      1394
+     ]
+    },
+    {
+     "name": "the starboard bed",
+     "at": [
+      474,
+      1474
+     ]
+    },
+    {
+     "name": "the second port bed",
+     "at": [
+      618,
+      1373
+     ]
+    },
+    {
+     "name": "the second starboard bed",
+     "at": [
+      550,
+      1550
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1151,
+      1469
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the sleeping cabin", "at": [543, 1552]},
+     {"name": "the animal pen", "at": [777, 1469]},
+     {"name": "the hold", "at": [1048, 1433]},
+     {"name": "the timber store", "at": [1295, 1446]},
+     {"name": "the bow store", "at": [1479, 1437]}
+    ],
+    "areas": [
+     {"name": "the stern", "poly": [[401, 494], [447, 450], [540, 397], [540, 700], [447, 647], [401, 613]]},
+     {"name": "the main deck", "poly": [[540, 397], [632, 374], [764, 368], [1268, 368], [1360, 374], [1472, 410], [1472, 675], [1360, 720], [1268, 732], [764, 732], [632, 721], [540, 700]]},
+     {"name": "the bow", "poly": [[1472, 410], [1474, 411], [1561, 478], [1561, 622], [1474, 674], [1472, 675]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [2000, 0], [2000, 1100], [0, 1100], [0, 494], [401, 494], [447, 450], [540, 397], [632, 374], [764, 368], [1268, 368], [1360, 374], [1474, 411], [1561, 478], [1561, 622], [1474, 674], [1360, 720], [1268, 732], [764, 732], [632, 721], [540, 700], [447, 647], [401, 613], [401, 494], [0, 494]]},
+     {"name": "the mast", "poly": [[1006, 443], [1089, 443], [1089, 607], [1006, 607]]},
+     {"name": "barrels", "poly": [[1264, 454], [1389, 454], [1389, 584], [1264, 584]]},
+     {"name": "outside the ship", "poly": [[0, 1100], [2000, 1100], [2000, 1800], [0, 1800], [0, 1350], [415, 1350], [479, 1313], [581, 1282], [703, 1275], [1272, 1275], [1394, 1289], [1496, 1330], [1566, 1376], [1566, 1522], [1496, 1569], [1394, 1618], [1272, 1625], [703, 1625], [581, 1613], [479, 1581], [415, 1541], [415, 1350], [0, 1350]]},
+     {"name": "the hearth", "poly": [[528, 1439], [594, 1439], [594, 1505], [528, 1505]]},
+     {"name": "the pen's wicker", "poly": [[703, 1538], [851, 1538], [851, 1579], [703, 1579]]},
+     {"name": "barrels", "poly": [[1019, 1312], [1083, 1312], [1083, 1391], [1019, 1391]]},
+     {"name": "hay", "poly": [[1096, 1322], [1191, 1322], [1191, 1396], [1096, 1396]]},
+     {"name": "a chest", "poly": [[1016, 1543], [1096, 1543], [1096, 1608], [1016, 1608]]},
+     {"name": "sacks", "poly": [[1106, 1538], [1203, 1538], [1203, 1600], [1106, 1600]]},
+     {"name": "timber", "poly": [[1247, 1497], [1366, 1497], [1366, 1615], [1247, 1615]]},
+     {"name": "sacks", "poly": [[1435, 1355], [1547, 1355], [1547, 1396], [1435, 1396]]}
+    ],
+    "walls": [
+     {"line": [[415, 1350], [479, 1313], [581, 1282], [703, 1275], [1272, 1275], [1394, 1289], [1496, 1330], [1566, 1376], [1566, 1522], [1496, 1569], [1394, 1618], [1272, 1625], [703, 1625], [581, 1613], [479, 1581], [415, 1541], [415, 1350]]},
+     {"line": [[675, 1276], [675, 1396]]},
+     {"door": true, "name": "the sleeping cabin's door", "line": [[675, 1396], [675, 1485]]},
+     {"line": [[675, 1485], [675, 1623]]},
+     {"line": [[872, 1275], [872, 1396]]},
+     {"door": true, "name": "the pen's door", "line": [[872, 1396], [872, 1485]]},
+     {"line": [[872, 1485], [872, 1625]]},
+     {"line": [[1216, 1275], [1216, 1394]]},
+     {"door": true, "name": "the hold's door", "line": [[1216, 1394], [1216, 1485]]},
+     {"line": [[1216, 1485], [1216, 1625]]},
+     {"line": [[1394, 1289], [1394, 1394]]},
+     {"door": true, "name": "the store's door", "line": [[1394, 1394], [1394, 1485]]},
+     {"line": [[1394, 1485], [1394, 1618]]}
+    ],
+    "spots": [
+     {"name": "the steering oar", "at": [447, 553], "kind": "tiller", "cap": 1},
+     {"name": "the hatch down", "at": [1175, 560], "kind": "stair"},
+     {"name": "under the tent", "at": [837, 535], "cap": 3},
+     {"name": "on the fleeces", "at": [1450, 550], "cap": 1},
+     {"name": "the port bed", "at": [474, 1394], "kind": "bed", "cap": 1},
+     {"name": "the starboard bed", "at": [474, 1474], "kind": "bed", "cap": 1},
+     {"name": "the second port bed", "at": [618, 1373], "kind": "bed", "cap": 1},
+     {"name": "the second starboard bed", "at": [550, 1550], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1151, 1469], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-cog",
+   "title": "Deck of a cog",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/cog.webp",
+    "width": 2100,
+    "height": 1900,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "cog",
+    "empire",
+    "trader",
+    "merchant",
+    "hold",
+    "cabin",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A round merchant ship of the Old World: a small castle with the tiller at the stern, another at the bow, one mast, the ship's boat, a cargo hatch with its crane; below, the captain's cabin, the crew's room with hammocks, the hold, a galley and a bow store. She is 25 yards long; the deck is drawn at 30, or nobody could move about below.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1406,
+      479
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1406,
+      717
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1224,
+      1505
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the tiller",
+     "at": [
+      456,
+      562
+     ]
+    },
+    {
+     "name": "on the aft castle",
+     "at": [
+      552,
+      488
+     ]
+    },
+    {
+     "name": "on the forecastle",
+     "at": [
+      1602,
+      562
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1197,
+      624
+     ]
+    },
+    {
+     "name": "on the cargo hatch",
+     "at": [
+      929,
+      621
+     ]
+    },
+    {
+     "name": "the captain's bed",
+     "at": [
+      456,
+      1491
+     ]
+    },
+    {
+     "name": "the first hammock",
+     "at": [
+      801,
+      1387
+     ]
+    },
+    {
+     "name": "the second hammock",
+     "at": [
+      801,
+      1446
+     ]
+    },
+    {
+     "name": "the third hammock",
+     "at": [
+      801,
+      1500
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1224,
+      1505
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the captain's cabin", "at": [555, 1397]},
+     {"name": "the stair passage", "at": [646, 1496]},
+     {"name": "the crew room", "at": [889, 1407]},
+     {"name": "the hold", "at": [1071, 1476]},
+     {"name": "the galley", "at": [1484, 1456]},
+     {"name": "the bow store", "at": [1656, 1496]}
+    ],
+    "areas": [
+     {"name": "the aft castle", "poly": [[400, 420], [602, 420], [605, 423], [605, 690], [602, 665], [400, 665]]},
+     {"name": "the main deck", "poly": [[614, 434], [731, 412], [1059, 407], [1385, 412], [1499, 454], [1514, 421], [1514, 614], [1499, 726], [1385, 781], [1059, 793], [731, 787], [614, 764]]},
+     {"name": "the forecastle", "poly": [[1520, 421], [1671, 421], [1671, 614], [1520, 614]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [2100, 0], [2100, 1200], [0, 1200], [0, 420], [400, 420], [602, 420], [614, 434], [731, 412], [1059, 407], [1385, 412], [1499, 454], [1514, 421], [1671, 421], [1671, 614], [1514, 614], [1499, 726], [1385, 781], [1059, 793], [731, 787], [614, 764], [602, 665], [400, 665], [400, 420], [0, 420]]},
+     {"name": "a crate", "poly": [[1022, 426], [1085, 426], [1085, 484], [1022, 484]]},
+     {"name": "the rowing boat", "poly": [[689, 430], [1001, 430], [1001, 542], [689, 542]]},
+     {"name": "barrels", "poly": [[720, 678], [857, 678], [857, 783], [720, 783]]},
+     {"name": "crates", "poly": [[892, 724], [993, 724], [993, 788], [892, 788]]},
+     {"name": "the mast", "poly": [[1037, 582], [1106, 582], [1106, 685], [1037, 685]]},
+     {"name": "barrels", "poly": [[1159, 427], [1300, 427], [1300, 520], [1159, 520]]},
+     {"name": "sacks", "poly": [[1113, 706], [1223, 706], [1223, 782], [1113, 782]]},
+     {"name": "the crane", "poly": [[1291, 557], [1356, 557], [1356, 684], [1291, 684]]},
+     {"name": "a crate", "poly": [[1549, 434], [1603, 434], [1603, 508], [1549, 508]]},
+     {"name": "outside the ship", "poly": [[0, 1200], [2100, 1200], [2100, 1900], [0, 1900], [0, 1354], [403, 1354], [502, 1318], [619, 1315], [731, 1308], [1287, 1308], [1385, 1316], [1505, 1342], [1620, 1386], [1691, 1432], [1691, 1569], [1620, 1616], [1505, 1667], [1385, 1686], [1287, 1692], [731, 1692], [619, 1684], [502, 1674], [403, 1637], [403, 1354], [0, 1354]]},
+     {"name": "the captain's bed", "poly": [[412, 1407], [497, 1407], [497, 1574], [412, 1574]]},
+     {"name": "chests", "poly": [[427, 1604], [574, 1604], [574, 1678], [427, 1678]]},
+     {"name": "the mess table", "poly": [[739, 1539], [873, 1539], [873, 1643], [739, 1643]]},
+     {"name": "barrels and sacks", "poly": [[941, 1520], [1072, 1520], [1072, 1684], [941, 1684]]},
+     {"name": "sacks and a bench", "poly": [[1081, 1545], [1161, 1545], [1161, 1684], [1081, 1684]]},
+     {"name": "bales", "poly": [[1177, 1584], [1278, 1584], [1278, 1686], [1177, 1686]]},
+     {"name": "the hearth", "poly": [[1385, 1358], [1456, 1358], [1456, 1504], [1385, 1504]]},
+     {"name": "crates", "poly": [[1328, 1614], [1442, 1614], [1442, 1686], [1328, 1686]]},
+     {"name": "canvas", "poly": [[1530, 1540], [1628, 1540], [1628, 1635], [1530, 1635]]}
+    ],
+    "walls": [
+     {"low": true, "line": [[605, 523], [605, 592]]},
+     {"low": true, "line": [[1520, 557], [1520, 611]]},
+     {"line": [[403, 1354], [502, 1318], [619, 1315], [731, 1308], [1287, 1308], [1385, 1316], [1505, 1342], [1620, 1386], [1691, 1432], [1691, 1569], [1620, 1616], [1505, 1667], [1385, 1686], [1287, 1692], [731, 1692], [619, 1684], [502, 1674], [403, 1637], [403, 1354]]},
+     {"line": [[603, 1315], [603, 1415]]},
+     {"door": true, "name": "the captain's door", "line": [[603, 1415], [603, 1512]]},
+     {"line": [[603, 1512], [603, 1683]]},
+     {"line": [[690, 1310], [690, 1415]]},
+     {"door": true, "name": "the crew room's door", "line": [[690, 1415], [690, 1512]]},
+     {"line": [[690, 1512], [690, 1689]]},
+     {"line": [[914, 1308], [914, 1415]]},
+     {"door": true, "name": "the hold's door", "line": [[914, 1415], [914, 1512]]},
+     {"line": [[914, 1512], [914, 1692]]},
+     {"line": [[1299, 1309], [1299, 1415]]},
+     {"door": true, "name": "the galley's door", "line": [[1299, 1415], [1299, 1512]]},
+     {"line": [[1299, 1512], [1299, 1692]]},
+     {"line": [[1507, 1343], [1507, 1415]]},
+     {"door": true, "name": "the bow store's door", "line": [[1507, 1415], [1507, 1512]]},
+     {"line": [[1507, 1512], [1507, 1666]]}
+    ],
+    "spots": [
+     {"name": "the tiller", "at": [456, 562], "kind": "tiller", "cap": 1},
+     {"name": "on the aft castle", "at": [552, 488], "kind": "high-ground", "cap": 2},
+     {"name": "on the forecastle", "at": [1602, 562], "kind": "high-ground", "cap": 2},
+     {"name": "the hatch down", "at": [1197, 624], "kind": "stair"},
+     {"name": "on the cargo hatch", "at": [929, 621], "cap": 2},
+     {"name": "the captain's bed", "at": [456, 1491], "kind": "bed", "cap": 1},
+     {"name": "the first hammock", "at": [801, 1387], "kind": "bed", "cap": 1},
+     {"name": "the second hammock", "at": [801, 1446], "kind": "bed", "cap": 1},
+     {"name": "the third hammock", "at": [801, 1500], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1224, 1505], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-carrack",
+   "title": "Deck of a carrack",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/carrack.webp",
+    "width": 2400,
+    "height": 2000,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "carrack",
+    "empire",
+    "trader",
+    "warship",
+    "guns",
+    "hold",
+    "cabin",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A big armed merchant: a high aft castle with the wheel, a forecastle, three masts, a rowing boat and a cargo hatch; below, the captain's and two officers' cabins, a gun deck with guns on both sides and a mess table, the cargo hold, the powder store, the galley and a bow store.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1051,
+      430
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      959,
+      682
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1310,
+      1642
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      529,
+      498
+     ]
+    },
+    {
+     "name": "on the aft castle",
+     "at": [
+      569,
+      579
+     ]
+    },
+    {
+     "name": "on the forecastle",
+     "at": [
+      1877,
+      498
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1378,
+      573
+     ]
+    },
+    {
+     "name": "by the cargo hatch",
+     "at": [
+      1062,
+      567
+     ]
+    },
+    {
+     "name": "the captain's bed",
+     "at": [
+      506,
+      1605
+     ]
+    },
+    {
+     "name": "the port officer's bed",
+     "at": [
+      721,
+      1501
+     ]
+    },
+    {
+     "name": "the starboard officer's bed",
+     "at": [
+      721,
+      1702
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1310,
+      1642
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the captain's cabin", "at": [609, 1507]},
+     {"name": "the port officer's cabin", "at": [804, 1450]},
+     {"name": "the starboard officer's cabin", "at": [804, 1759]},
+     {"name": "the gun deck", "at": [959, 1564]},
+     {"name": "the cargo hold", "at": [1292, 1542]},
+     {"name": "the powder store", "at": [1693, 1507]},
+     {"name": "the galley", "at": [1705, 1633]},
+     {"name": "the bow store", "at": [1842, 1725]}
+    ],
+    "areas": [
+     {"name": "the aft castle", "poly": [[429, 370], [633, 370], [637, 370], [637, 678], [633, 627], [429, 627]]},
+     {"name": "the main deck", "poly": [[642, 370], [1750, 370], [1794, 377], [1794, 619], [1750, 730], [642, 730]]},
+     {"name": "the forecastle", "poly": [[1800, 378], [1922, 412], [2012, 453], [2012, 487], [1922, 550], [1800, 607]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [2400, 0], [2400, 1200], [0, 1200], [0, 370], [429, 370], [633, 370], [640, 370], [1750, 370], [1799, 378], [1922, 412], [2012, 453], [2012, 487], [1922, 550], [1799, 607], [1750, 730], [640, 730], [633, 627], [429, 627], [429, 370], [0, 370]]},
+     {"name": "the mizzen mast", "poly": [[746, 520], [840, 520], [840, 617], [746, 617]]},
+     {"name": "the mainmast", "poly": [[1186, 520], [1281, 520], [1281, 617], [1186, 617]]},
+     {"name": "the foremast", "poly": [[1556, 516], [1650, 516], [1650, 613], [1556, 613]]},
+     {"name": "barrels", "poly": [[856, 389], [980, 389], [980, 504], [856, 504]]},
+     {"name": "the rowing boat", "poly": [[1105, 392], [1361, 392], [1361, 490], [1105, 490]]},
+     {"name": "sacks", "poly": [[1435, 613], [1535, 613], [1535, 684], [1435, 684]]},
+     {"name": "crates", "poly": [[1452, 395], [1561, 395], [1561, 458], [1452, 458]]},
+     {"name": "outside the ship", "poly": [[0, 1200], [2400, 1200], [2400, 2000], [0, 2000], [0, 1404], [434, 1404], [1768, 1404], [1865, 1444], [1968, 1542], [2008, 1582], [2008, 1616], [1968, 1679], [1865, 1765], [1768, 1796], [434, 1796], [434, 1404], [0, 1404]]},
+     {"name": "the captain's bed", "poly": [[460, 1513], [552, 1513], [552, 1693], [460, 1693]]},
+     {"name": "the chart table", "poly": [[590, 1564], [650, 1564], [650, 1725], [590, 1725]]},
+     {"name": "the starboard guns", "poly": [[885, 1750], [1229, 1750], [1229, 1796], [885, 1796]]},
+     {"name": "the mess table", "poly": [[1002, 1642], [1120, 1642], [1120, 1714], [1002, 1714]]},
+     {"name": "barrels", "poly": [[1326, 1421], [1510, 1421], [1510, 1524], [1326, 1524]]}
+    ],
+    "walls": [
+     {"low": true, "line": [[637, 489], [637, 558]]},
+     {"low": true, "line": [[1796, 516], [1796, 581]]},
+     {"line": [[434, 1404], [1768, 1404], [1865, 1444], [1968, 1542], [2008, 1582], [2008, 1616], [1968, 1679], [1865, 1765], [1768, 1796], [434, 1796], [434, 1404]]},
+     {"line": [[661, 1404], [661, 1501]]},
+     {"door": true, "name": "the captain's door", "line": [[661, 1501], [661, 1585]]},
+     {"line": [[661, 1585], [661, 1796]]},
+     {"line": [[847, 1404], [847, 1501]]},
+     {"door": true, "name": "the port officer's door", "line": [[847, 1501], [847, 1585]]},
+     {"line": [[847, 1585], [847, 1615]]},
+     {"door": true, "name": "the starboard officer's door", "line": [[847, 1615], [847, 1716]]},
+     {"line": [[847, 1716], [847, 1796]]},
+     {"line": [[1231, 1404], [1231, 1501]]},
+     {"door": true, "name": "the gun deck's door", "line": [[1231, 1501], [1231, 1585]]},
+     {"line": [[1231, 1585], [1231, 1796]]},
+     {"line": [[1539, 1404], [1539, 1501]]},
+     {"door": true, "name": "the powder store's door", "line": [[1539, 1501], [1539, 1585]]},
+     {"line": [[1539, 1585], [1539, 1796]]},
+     {"line": [[1767, 1404], [1767, 1501]]},
+     {"door": true, "name": "the bow store's door", "line": [[1767, 1501], [1767, 1585]]},
+     {"line": [[1767, 1585], [1767, 1615]]},
+     {"door": true, "name": "the galley's door", "line": [[1767, 1615], [1767, 1716]]},
+     {"line": [[1767, 1716], [1767, 1796]]},
+     {"line": [[661, 1595], [847, 1595]]},
+     {"line": [[1539, 1571], [1767, 1571]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [529, 498], "kind": "tiller", "cap": 1},
+     {"name": "on the aft castle", "at": [569, 579], "kind": "high-ground", "cap": 2},
+     {"name": "on the forecastle", "at": [1877, 498], "kind": "high-ground", "cap": 2},
+     {"name": "the hatch down", "at": [1378, 573], "kind": "stair"},
+     {"name": "by the cargo hatch", "at": [1062, 567], "cap": 2},
+     {"name": "the captain's bed", "at": [506, 1605], "kind": "bed", "cap": 1},
+     {"name": "the port officer's bed", "at": [721, 1501], "kind": "bed", "cap": 1},
+     {"name": "the starboard officer's bed", "at": [721, 1702], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1310, 1642], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-wolfship",
+   "title": "Deck of a Wolfship",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/wolfship.webp",
+    "width": 3400,
+    "height": 1800,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "wolfship",
+    "empire",
+    "imperial",
+    "navy",
+    "warship",
+    "guns",
+    "ram",
+    "shrine",
+    "cabin",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A lean warship of the Imperial fleet: a gilded wolf's head for a ram with a great cannon behind it, two masts, the wheel on the aft castle; below, the captain's cabin, a shrine of Sigmar, the marines' armoury, the crew's hold with hammocks and a long table, the powder store, a galley and a bow store.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1394,
+      476
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1437,
+      655
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1801,
+      1542
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      587,
+      519
+     ]
+    },
+    {
+     "name": "on the aft castle",
+     "at": [
+      485,
+      578
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1574,
+      564
+     ]
+    },
+    {
+     "name": "behind the great cannon",
+     "at": [
+      2342,
+      556
+     ]
+    },
+    {
+     "name": "the captain's bed",
+     "at": [
+      504,
+      1453
+     ]
+    },
+    {
+     "name": "before the shrine",
+     "at": [
+      975,
+      1550
+     ]
+    },
+    {
+     "name": "the port hammock",
+     "at": [
+      1551,
+      1350
+     ]
+    },
+    {
+     "name": "the starboard hammock",
+     "at": [
+      1529,
+      1436
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1801,
+      1542
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the captain's cabin", "at": [637, 1366]},
+     {"name": "the ladder passage", "at": [804, 1431]},
+     {"name": "the shrine of Sigmar", "at": [951, 1571]},
+     {"name": "the marines' armoury", "at": [1101, 1474]},
+     {"name": "the crew's hold", "at": [1394, 1409]},
+     {"name": "the powder store", "at": [2152, 1474]},
+     {"name": "the galley", "at": [2260, 1474]},
+     {"name": "the bow store", "at": [2531, 1453]}
+    ],
+    "areas": [
+     {"name": "the aft castle", "poly": [[441, 384], [750, 384], [758, 394], [758, 706], [750, 630], [441, 630]]},
+     {"name": "the main deck", "poly": [[758, 394], [857, 438], [2564, 438], [2737, 486], [2737, 632], [2564, 703], [857, 706], [758, 706]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3400, 0], [3400, 1100], [0, 1100], [0, 384], [441, 384], [750, 384], [758, 394], [857, 438], [2564, 438], [2737, 486], [2737, 632], [2564, 703], [857, 706], [758, 706], [750, 630], [441, 630], [441, 384], [0, 384]]},
+     {"name": "the mainmast", "poly": [[1043, 449], [1151, 449], [1151, 638], [1043, 638]]},
+     {"name": "the shot", "poly": [[1197, 507], [1316, 507], [1316, 616], [1197, 616]]},
+     {"name": "sacks", "poly": [[1323, 521], [1440, 521], [1440, 616], [1323, 616]]},
+     {"name": "the mizzen mast", "poly": [[1768, 449], [1876, 449], [1876, 638], [1768, 638]]},
+     {"name": "the shot", "poly": [[1971, 549], [2107, 549], [2107, 655], [1971, 655]]},
+     {"name": "the great cannon", "poly": [[2380, 454], [2716, 454], [2716, 665], [2380, 665]]},
+     {"name": "outside the ship", "poly": [[0, 1100], [3400, 1100], [3400, 1800], [0, 1800], [0, 1296], [441, 1296], [2509, 1296], [2737, 1353], [2844, 1400], [2844, 1506], [2737, 1553], [2509, 1604], [441, 1604], [441, 1296], [0, 1296]]},
+     {"name": "the captain's bed", "poly": [[451, 1377], [555, 1377], [555, 1544], [451, 1544]]},
+     {"name": "the armour", "poly": [[1272, 1317], [1343, 1317], [1343, 1387], [1272, 1387]]},
+     {"name": "a barrel", "poly": [[1388, 1514], [1470, 1514], [1470, 1597], [1388, 1597]]},
+     {"name": "crates", "poly": [[1846, 1320], [1900, 1320], [1900, 1409], [1846, 1409]]},
+     {"name": "crates", "poly": [[1854, 1453], [1900, 1453], [1900, 1550], [1854, 1550]]},
+     {"name": "the shot", "poly": [[1995, 1453], [2096, 1453], [2096, 1523], [1995, 1523]]},
+     {"name": "barrels", "poly": [[1976, 1528], [2203, 1528], [2203, 1602], [1976, 1602]]},
+     {"name": "the hearth", "poly": [[2287, 1306], [2378, 1306], [2378, 1463], [2287, 1463]]},
+     {"name": "crates", "poly": [[2555, 1506], [2627, 1506], [2627, 1585], [2555, 1585]]},
+     {"name": "sacks", "poly": [[2700, 1382], [2818, 1382], [2818, 1465], [2700, 1465]]}
+    ],
+    "walls": [
+     {"line": [[441, 1296], [2509, 1296], [2737, 1353], [2844, 1400], [2844, 1506], [2737, 1553], [2509, 1604], [441, 1604], [441, 1296]]},
+     {"line": [[744, 1296], [744, 1399]]},
+     {"door": true, "name": "the captain's door", "line": [[744, 1399], [744, 1485]]},
+     {"line": [[744, 1485], [744, 1604]]},
+     {"line": [[861, 1296], [861, 1393]]},
+     {"door": true, "name": "the shrine's door", "line": [[861, 1393], [861, 1485]]},
+     {"line": [[861, 1485], [861, 1604]]},
+     {"line": [[1074, 1296], [1074, 1396]]},
+     {"door": true, "name": "the armoury's door", "line": [[1074, 1396], [1074, 1485]]},
+     {"line": [[1074, 1485], [1074, 1604]]},
+     {"line": [[1364, 1296], [1364, 1396]]},
+     {"door": true, "name": "the crew's hold door", "line": [[1364, 1396], [1364, 1485]]},
+     {"line": [[1364, 1485], [1364, 1604]]},
+     {"line": [[1925, 1296], [1925, 1396]]},
+     {"door": true, "name": "the powder store's door", "line": [[1925, 1396], [1925, 1485]]},
+     {"line": [[1925, 1485], [1925, 1604]]},
+     {"line": [[2225, 1296], [2225, 1396]]},
+     {"door": true, "name": "the galley's door", "line": [[2225, 1396], [2225, 1485]]},
+     {"line": [[2225, 1485], [2225, 1604]]},
+     {"line": [[2499, 1296], [2499, 1396]]},
+     {"door": true, "name": "the bow store's door", "line": [[2499, 1396], [2499, 1485]]},
+     {"line": [[2499, 1485], [2499, 1604]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [587, 519], "kind": "tiller", "cap": 1},
+     {"name": "on the aft castle", "at": [485, 578], "kind": "high-ground", "cap": 2},
+     {"name": "the hatch down", "at": [1574, 564], "kind": "stair"},
+     {"name": "behind the great cannon", "at": [2342, 556], "cap": 2},
+     {"name": "the captain's bed", "at": [504, 1453], "kind": "bed", "cap": 1},
+     {"name": "before the shrine", "at": [975, 1550], "kind": "altar", "cap": 2},
+     {"name": "the port hammock", "at": [1551, 1350], "kind": "bed", "cap": 1},
+     {"name": "the starboard hammock", "at": [1529, 1436], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1801, 1542], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-bretonnian-galleon",
+   "title": "Deck of a Bretonnian galleon",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/bretonnian-galleon.webp",
+    "width": 3600,
+    "height": 2300,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "bretonnian",
+    "galleon",
+    "castle",
+    "catapult",
+    "knights",
+    "chapel",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A floating wooden castle: battlements all round with four pairs of square towers, the wheel on a small castle at the stern, three great catapults with their stones, no cannon; below, the captain's cabin with a curtained bed, four small cabins of two bunks, a galley with a stone hearth, a big store and a bow store.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      2051,
+      650
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1480,
+      909
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1028,
+      1660
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      750,
+      850
+     ]
+    },
+    {
+     "name": "on the stern castle",
+     "at": [
+      798,
+      628
+     ]
+    },
+    {
+     "name": "the port hatch down",
+     "at": [
+      1023,
+      546
+     ]
+    },
+    {
+     "name": "the starboard hatch down",
+     "at": [
+      1023,
+      952
+     ]
+    },
+    {
+     "name": "by the aft catapult",
+     "at": [
+      1480,
+      662
+     ]
+    },
+    {
+     "name": "by the middle catapult",
+     "at": [
+      2034,
+      662
+     ]
+    },
+    {
+     "name": "by the fore catapult",
+     "at": [
+      2178,
+      850
+     ]
+    },
+    {
+     "name": "the captain's bed",
+     "at": [
+      668,
+      1720
+     ]
+    },
+    {
+     "name": "the first bunk",
+     "at": [
+      1284,
+      1584
+     ]
+    },
+    {
+     "name": "the second bunk",
+     "at": [
+      1514,
+      1584
+     ]
+    },
+    {
+     "name": "the third bunk",
+     "at": [
+      1284,
+      2010
+     ]
+    },
+    {
+     "name": "the fourth bunk",
+     "at": [
+      1514,
+      2010
+     ]
+    },
+    {
+     "name": "the foot of the port stairs",
+     "at": [
+      1028,
+      1592
+     ]
+    },
+    {
+     "name": "the foot of the starboard stairs",
+     "at": [
+      1028,
+      2001
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the captain's cabin", "at": [832, 1720]},
+     {"name": "the stair room", "at": [1053, 1788]},
+     {"name": "the first cabin", "at": [1292, 1686]},
+     {"name": "the second cabin", "at": [1505, 1686]},
+     {"name": "the third cabin", "at": [1292, 1907]},
+     {"name": "the fourth cabin", "at": [1505, 1907]},
+     {"name": "the galley", "at": [1838, 1788]},
+     {"name": "the store", "at": [2298, 1771]},
+     {"name": "the bow store", "at": [2860, 1788]}
+    ],
+    "areas": [
+     {"name": "the stern castle", "poly": [[692, 492], [874, 483], [874, 1029], [692, 1012]]},
+     {"name": "the main deck", "poly": [[874, 483], [1991, 471], [2536, 500], [2673, 551], [2761, 722], [2761, 764], [2673, 938], [2536, 1020], [1991, 1029], [874, 1029]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3600, 0], [3600, 1400], [0, 1400], [0, 492], [692, 492], [874, 483], [1991, 471], [2536, 500], [2673, 551], [2761, 722], [2761, 764], [2673, 938], [2536, 1020], [1991, 1029], [874, 1029], [692, 1012], [692, 492], [0, 492]]},
+     {"name": "the port stern tower", "poly": [[755, 354], [917, 354], [917, 541], [755, 541]]},
+     {"name": "the starboard stern tower", "poly": [[755, 935], [917, 935], [917, 1114], [755, 1114]]},
+     {"name": "a port tower", "poly": [[1403, 355], [1556, 355], [1556, 546], [1403, 546]]},
+     {"name": "a starboard tower", "poly": [[1403, 969], [1556, 969], [1556, 1114], [1403, 1114]]},
+     {"name": "a port tower", "poly": [[2076, 355], [2230, 355], [2230, 546], [2076, 546]]},
+     {"name": "a starboard tower", "poly": [[2076, 961], [2230, 961], [2230, 1105], [2076, 1105]]},
+     {"name": "the port bow tower", "poly": [[2588, 369], [2749, 369], [2749, 546], [2588, 546]]},
+     {"name": "the starboard bow tower", "poly": [[2588, 935], [2749, 935], [2749, 1105], [2588, 1105]]},
+     {"name": "the aft catapult", "poly": [[1088, 586], [1411, 586], [1411, 870], [1088, 870]]},
+     {"name": "the middle catapult", "poly": [[1650, 586], [1965, 586], [1965, 870], [1650, 870]]},
+     {"name": "the fore catapult", "poly": [[2230, 586], [2553, 586], [2553, 870], [2230, 870]]},
+     {"name": "the mainmast", "poly": [[1490, 715], [1565, 715], [1565, 790], [1490, 790]]},
+     {"name": "the foremast", "poly": [[2047, 715], [2122, 715], [2122, 790], [2047, 790]]},
+     {"name": "crates", "poly": [[1190, 483], [1335, 483], [1335, 543], [1190, 543]]},
+     {"name": "barrels", "poly": [[1616, 483], [1756, 483], [1756, 557], [1616, 557]]},
+     {"name": "a crate", "poly": [[1914, 483], [2016, 483], [2016, 543], [1914, 543]]},
+     {"name": "a crate", "poly": [[2289, 483], [2391, 483], [2391, 543], [2289, 543]]},
+     {"name": "barrels", "poly": [[1246, 932], [1386, 932], [1386, 1017], [1246, 1017]]},
+     {"name": "a crate", "poly": [[1616, 938], [1701, 938], [1701, 1010], [1616, 1010]]},
+     {"name": "a barrel", "poly": [[1977, 938], [2068, 938], [2068, 1020], [1977, 1020]]},
+     {"name": "hay", "poly": [[2284, 926], [2386, 926], [2386, 1003], [2284, 1003]]},
+     {"name": "a barrel", "poly": [[2482, 921], [2553, 921], [2553, 995], [2482, 995]]},
+     {"name": "a crate", "poly": [[2649, 851], [2710, 851], [2710, 926], [2649, 926]]},
+     {"name": "outside the ship", "poly": [[0, 1400], [3600, 1400], [3600, 2300], [0, 2300], [0, 1669], [508, 1669], [602, 1558], [934, 1524], [1139, 1507], [1820, 1502], [2195, 1515], [2502, 1553], [2775, 1618], [2954, 1711], [2954, 1877], [2775, 1967], [2502, 2044], [2195, 2081], [1820, 2098], [1139, 2091], [934, 2069], [602, 2035], [508, 1916], [508, 1669], [0, 1669]]},
+     {"name": "the captain's table", "poly": [[580, 1885], [743, 1885], [743, 1967], [580, 1967]]},
+     {"name": "a chest", "poly": [[789, 1945], [883, 1945], [883, 2030], [789, 2030]]},
+     {"name": "the mizzen mast", "poly": [[1091, 1759], [1159, 1759], [1159, 1827], [1091, 1827]]},
+     {"name": "the mainmast", "poly": [[1655, 1759], [1723, 1759], [1723, 1827], [1655, 1827]]},
+     {"name": "the foremast", "poly": [[2354, 1756], [2429, 1756], [2429, 1831], [2354, 1831]]},
+     {"name": "the hearth", "poly": [[1897, 1524], [2068, 1524], [2068, 1694], [1897, 1694]]},
+     {"name": "a barrel", "poly": [[1795, 1959], [1880, 1959], [1880, 2078], [1795, 2078]]},
+     {"name": "crates", "poly": [[2034, 1953], [2195, 1953], [2195, 2069], [2034, 2069]]},
+     {"name": "a crate", "poly": [[2238, 1558], [2298, 1558], [2298, 1669], [2238, 1669]]},
+     {"name": "crates", "poly": [[2664, 1597], [2755, 1597], [2755, 1737], [2664, 1737]]},
+     {"name": "hay", "poly": [[2599, 1885], [2738, 1885], [2738, 1984], [2599, 1984]]},
+     {"name": "a crate", "poly": [[2238, 1955], [2298, 1955], [2298, 2047], [2238, 2047]]}
+    ],
+    "walls": [
+     {"low": true, "line": [[874, 543], [874, 705]]},
+     {"low": true, "line": [[874, 790], [874, 935]]},
+     {"line": [[508, 1669], [602, 1558], [934, 1524], [1139, 1507], [1820, 1502], [2195, 1515], [2502, 1553], [2775, 1618], [2954, 1711], [2954, 1877], [2775, 1967], [2502, 2044], [2195, 2081], [1820, 2098], [1139, 2091], [934, 2069], [602, 2035], [508, 1916], [508, 1669]]},
+     {"line": [[948, 1523], [948, 1715]]},
+     {"door": true, "name": "the captain's door", "line": [[948, 1715], [948, 1843]]},
+     {"line": [[948, 1843], [948, 2071]]},
+     {"line": [[1764, 1502], [1764, 1715]]},
+     {"door": true, "name": "the galley's door", "line": [[1764, 1715], [1764, 1843]]},
+     {"line": [[1764, 1843], [1764, 2098]]},
+     {"line": [[2218, 1518], [2218, 1751]]},
+     {"door": true, "name": "the store's door", "line": [[2218, 1751], [2218, 1885]]},
+     {"line": [[2218, 1885], [2218, 2079]]},
+     {"line": [[2784, 1622], [2784, 1715]]},
+     {"door": true, "name": "the bow store's door", "line": [[2784, 1715], [2784, 1843]]},
+     {"line": [[2784, 1843], [2784, 1963]]},
+     {"line": [[1156, 1507], [1156, 1742], [1173, 1742]]},
+     {"line": [[1266, 1742], [1514, 1742]]},
+     {"line": [[1607, 1742], [1616, 1742], [1616, 1503]]},
+     {"line": [[1403, 1505], [1403, 1742]]},
+     {"line": [[1156, 2091], [1156, 1851], [1173, 1851]]},
+     {"line": [[1266, 1851], [1514, 1851]]},
+     {"line": [[1607, 1851], [1616, 1851], [1616, 2095]]},
+     {"line": [[1403, 1851], [1403, 2095]]},
+     {"door": true, "name": "the first cabin's door", "line": [[1173, 1742], [1266, 1742]]},
+     {"door": true, "name": "the second cabin's door", "line": [[1514, 1742], [1607, 1742]]},
+     {"door": true, "name": "the third cabin's door", "line": [[1173, 1851], [1266, 1851]]},
+     {"door": true, "name": "the fourth cabin's door", "line": [[1514, 1851], [1607, 1851]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [750, 850], "kind": "tiller", "cap": 1},
+     {"name": "on the stern castle", "at": [798, 628], "kind": "high-ground", "cap": 2},
+     {"name": "the port hatch down", "at": [1023, 546], "kind": "stair"},
+     {"name": "the starboard hatch down", "at": [1023, 952], "kind": "stair"},
+     {"name": "by the aft catapult", "at": [1480, 662], "cap": 2},
+     {"name": "by the middle catapult", "at": [2034, 662], "cap": 2},
+     {"name": "by the fore catapult", "at": [2178, 850], "cap": 2},
+     {"name": "the captain's bed", "at": [668, 1720], "kind": "bed", "cap": 1},
+     {"name": "the first bunk", "at": [1284, 1584], "kind": "bed", "cap": 1},
+     {"name": "the second bunk", "at": [1514, 1584], "kind": "bed", "cap": 1},
+     {"name": "the third bunk", "at": [1284, 2010], "kind": "bed", "cap": 1},
+     {"name": "the fourth bunk", "at": [1514, 2010], "kind": "bed", "cap": 1},
+     {"name": "the foot of the port stairs", "at": [1028, 1592], "kind": "stair"},
+     {"name": "the foot of the starboard stairs", "at": [1028, 2001], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-bretonnian-buccaneer",
+   "title": "Deck of a Bretonnian buccaneer",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/bretonnian-buccaneer.webp",
+    "width": 2400,
+    "height": 2000,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "bretonnian",
+    "buccaneer",
+    "castle",
+    "catapult",
+    "chapel",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A small floating wooden castle: battlements all round, a square keep at the stern, a tower at the bow, one great catapult with its stones, no cannon; below, the captain's cabin, a small grail chapel, the crew's room, a galley, the stones and the bows.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1030,
+      423
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1053,
+      669
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1316,
+      1622
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      527,
+      486
+     ]
+    },
+    {
+     "name": "on the keep",
+     "at": [
+      602,
+      463
+     ]
+    },
+    {
+     "name": "on the bow tower",
+     "at": [
+      1808,
+      520
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1554,
+      621
+     ]
+    },
+    {
+     "name": "by the catapult",
+     "at": [
+      1402,
+      480
+     ]
+    },
+    {
+     "name": "the captain's bed",
+     "at": [
+      504,
+      1579
+     ]
+    },
+    {
+     "name": "before the altar",
+     "at": [
+      785,
+      1664
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1316,
+      1622
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the captain's cabin", "at": [607, 1476]},
+     {"name": "the grail chapel", "at": [722, 1693]},
+     {"name": "the crew room", "at": [962, 1499]},
+     {"name": "the stone store", "at": [1396, 1613]},
+     {"name": "the galley", "at": [1653, 1533]},
+     {"name": "the bow store", "at": [1899, 1544]}
+    ],
+    "areas": [
+     {"name": "the keep's roof", "poly": [[411, 395], [664, 395], [678, 390], [678, 653], [664, 606], [411, 606]]},
+     {"name": "the main deck", "poly": [[696, 383], [1122, 372], [1465, 377], [1693, 417], [1710, 417], [1710, 632], [1693, 686], [1465, 724], [1122, 728], [696, 715]]},
+     {"name": "the bow tower", "poly": [[1730, 417], [1796, 395], [1905, 395], [1973, 446], [1973, 543], [1905, 595], [1796, 595], [1730, 572]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [2400, 0], [2400, 1200], [0, 1200], [0, 395], [411, 395], [664, 395], [696, 383], [1122, 372], [1465, 377], [1693, 417], [1730, 417], [1796, 395], [1905, 395], [1973, 446], [1973, 543], [1905, 595], [1796, 595], [1730, 572], [1693, 686], [1465, 724], [1122, 728], [696, 715], [664, 606], [411, 606], [411, 395], [0, 395]]},
+     {"name": "the mast", "poly": [[939, 537], [1036, 537], [1036, 637], [939, 637]]},
+     {"name": "the catapult", "poly": [[1090, 389], [1330, 389], [1330, 686], [1090, 686]]},
+     {"name": "the catapult's stones", "poly": [[1345, 526], [1455, 526], [1455, 669], [1345, 669]]},
+     {"name": "barrels", "poly": [[825, 377], [937, 377], [937, 495], [825, 495]]},
+     {"name": "sacks", "poly": [[882, 663], [985, 663], [985, 717], [882, 717]]},
+     {"name": "crates", "poly": [[1533, 395], [1638, 395], [1638, 455], [1533, 455]]},
+     {"name": "outside the ship", "poly": [[0, 1200], [2400, 1200], [2400, 2000], [0, 2000], [0, 1367], [442, 1367], [1728, 1367], [1842, 1401], [1968, 1487], [2002, 1527], [2002, 1561], [1968, 1607], [1842, 1704], [1728, 1733], [442, 1733], [442, 1367], [0, 1367]]},
+     {"name": "the table", "poly": [[594, 1550], [659, 1550], [659, 1681], [594, 1681]]},
+     {"name": "the crew's table", "poly": [[987, 1613], [1173, 1613], [1173, 1727], [987, 1727]]},
+     {"name": "the hearth", "poly": [[1516, 1396], [1604, 1396], [1604, 1487], [1516, 1487]]},
+     {"name": "the kitchen table", "poly": [[1556, 1615], [1693, 1615], [1693, 1670], [1556, 1670]]},
+     {"name": "the bow rack", "poly": [[1753, 1419], [1853, 1419], [1853, 1601], [1753, 1601]]}
+    ],
+    "walls": [
+     {"low": true, "line": [[678, 513], [678, 573]]},
+     {"line": [[442, 1367], [1728, 1367], [1842, 1401], [1968, 1487], [2002, 1527], [2002, 1561], [1968, 1607], [1842, 1704], [1728, 1733], [442, 1733], [442, 1367]]},
+     {"line": [[678, 1367], [678, 1493]]},
+     {"door": true, "name": "the cabin's door", "line": [[678, 1493], [678, 1585]]},
+     {"line": [[678, 1585], [678, 1733]]},
+     {"line": [[895, 1367], [895, 1493]]},
+     {"door": true, "name": "the chapel's door", "line": [[895, 1493], [895, 1585]]},
+     {"line": [[895, 1585], [895, 1733]]},
+     {"line": [[1253, 1367], [1253, 1499]]},
+     {"door": true, "name": "the crew room's door", "line": [[1253, 1499], [1253, 1585]]},
+     {"line": [[1253, 1585], [1253, 1733]]},
+     {"line": [[1476, 1367], [1476, 1499]]},
+     {"door": true, "name": "the stone store's door", "line": [[1476, 1499], [1476, 1585]]},
+     {"line": [[1476, 1585], [1476, 1733]]},
+     {"line": [[1723, 1367], [1723, 1499]]},
+     {"door": true, "name": "the galley's door", "line": [[1723, 1499], [1723, 1585]]},
+     {"line": [[1723, 1585], [1723, 1733]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [527, 486], "kind": "tiller", "cap": 1},
+     {"name": "on the keep", "at": [602, 463], "kind": "high-ground", "cap": 2},
+     {"name": "on the bow tower", "at": [1808, 520], "kind": "high-ground", "cap": 2},
+     {"name": "the hatch down", "at": [1554, 621], "kind": "stair"},
+     {"name": "by the catapult", "at": [1402, 480], "cap": 2},
+     {"name": "the captain's bed", "at": [504, 1579], "kind": "bed", "cap": 1},
+     {"name": "before the altar", "at": [785, 1664], "kind": "altar", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1316, 1622], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-bretonnian-corsair",
+   "title": "Deck of a Bretonnian corsair",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/bretonnian-corsair.webp",
+    "width": 3400,
+    "height": 1800,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "bretonnian",
+    "corsair",
+    "galley",
+    "oars",
+    "castle",
+    "catapult",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A long low wooden castle with oars: rowing benches a side with a gangway between, battlements along the rails, a tower at the stern with the tiller before it, a catapult on a platform at the bow; below, the captain's cabin, a grail chapel, the rowers' hold with hammocks, a store of catapult stones, a larder and a rope store. She is 35 yards long; the deck is drawn at 56, or nobody could move about below.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1062,
+      519
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1062,
+      683
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1934,
+      1550
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the tiller",
+     "at": [
+      766,
+      595
+     ]
+    },
+    {
+     "name": "on the stern tower",
+     "at": [
+      513,
+      529
+     ]
+    },
+    {
+     "name": "the port benches",
+     "at": [
+      1282,
+      514
+     ]
+    },
+    {
+     "name": "the starboard benches",
+     "at": [
+      1282,
+      689
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1894,
+      612
+     ]
+    },
+    {
+     "name": "by the catapult",
+     "at": [
+      2544,
+      673
+     ]
+    },
+    {
+     "name": "the captain's bed",
+     "at": [
+      480,
+      1451
+     ]
+    },
+    {
+     "name": "before the altar",
+     "at": [
+      1050,
+      1550
+     ]
+    },
+    {
+     "name": "the first hammock",
+     "at": [
+      1282,
+      1453
+     ]
+    },
+    {
+     "name": "the second hammock",
+     "at": [
+      1391,
+      1453
+     ]
+    },
+    {
+     "name": "the third hammock",
+     "at": [
+      1545,
+      1453
+     ]
+    },
+    {
+     "name": "the fourth hammock",
+     "at": [
+      1765,
+      1453
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1934,
+      1550
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the captain's cabin", "at": [623, 1429]},
+     {"name": "the ladder passage", "at": [810, 1440]},
+     {"name": "the grail chapel", "at": [908, 1572]},
+     {"name": "the rowers' hold", "at": [1402, 1440]},
+     {"name": "the stone store", "at": [2127, 1500]},
+     {"name": "the larder", "at": [2379, 1472]},
+     {"name": "the rope store", "at": [2687, 1516]}
+    ],
+    "areas": [
+     {"name": "the stern tower", "poly": [[394, 420], [656, 420], [666, 443], [666, 679], [656, 634], [394, 634]]},
+     {"name": "the rowing deck", "poly": [[666, 443], [678, 470], [2566, 470], [2577, 465], [2577, 720], [2566, 727], [678, 730], [666, 679]]},
+     {"name": "the bow platform", "poly": [[2577, 465], [2604, 453], [2846, 463], [2940, 524], [2940, 651], [2846, 700], [2604, 703], [2577, 720]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3400, 0], [3400, 1100], [0, 1100], [0, 420], [394, 420], [656, 420], [678, 470], [2566, 470], [2604, 453], [2846, 463], [2940, 524], [2940, 651], [2846, 700], [2604, 703], [2566, 727], [678, 730], [656, 634], [394, 634], [394, 420], [0, 420]]},
+     {"name": "the mast", "poly": [[1644, 551], [1760, 551], [1760, 661], [1644, 661]]},
+     {"name": "the catapult", "poly": [[2615, 448], [2896, 448], [2896, 642], [2615, 642]]},
+     {"name": "the catapult's stones", "poly": [[2621, 627], [2733, 627], [2733, 703], [2621, 703]]},
+     {"name": "outside the ship", "poly": [[0, 1100], [3400, 1100], [3400, 1800], [0, 1800], [0, 1297], [394, 1297], [666, 1297], [695, 1313], [2818, 1313], [2874, 1352], [2950, 1407], [2950, 1506], [2874, 1572], [2818, 1604], [695, 1604], [666, 1603], [394, 1603], [394, 1297], [0, 1297]]},
+     {"name": "the chart table", "poly": [[568, 1478], [713, 1478], [713, 1572], [568, 1572]]},
+     {"name": "candles", "poly": [[1092, 1385], [1138, 1385], [1138, 1522], [1092, 1522]]},
+     {"name": "chests", "poly": [[1254, 1544], [1336, 1544], [1336, 1604], [1254, 1604]]},
+     {"name": "a chest", "poly": [[1395, 1541], [1598, 1541], [1598, 1604], [1395, 1604]]},
+     {"name": "a chest", "poly": [[1712, 1541], [1797, 1541], [1797, 1604], [1712, 1604]]},
+     {"name": "the catapult's stones", "poly": [[2048, 1319], [2207, 1319], [2207, 1478], [2048, 1478]]},
+     {"name": "barrels", "poly": [[2347, 1324], [2492, 1324], [2492, 1437], [2347, 1437]]},
+     {"name": "sacks", "poly": [[2352, 1516], [2476, 1516], [2476, 1599], [2352, 1599]]},
+     {"name": "a barrel", "poly": [[2657, 1330], [2731, 1330], [2731, 1445], [2657, 1445]]}
+    ],
+    "walls": [
+     {"low": true, "line": [[666, 470], [666, 524]]},
+     {"low": true, "line": [[2577, 470], [2577, 524]]},
+     {"line": [[394, 1297], [666, 1297], [695, 1313], [2818, 1313], [2874, 1352], [2950, 1407], [2950, 1506], [2874, 1572], [2818, 1604], [695, 1604], [666, 1603], [394, 1603], [394, 1297]]},
+     {"line": [[753, 1313], [753, 1407]]},
+     {"door": true, "name": "the captain's door", "line": [[753, 1407], [753, 1485]]},
+     {"line": [[753, 1485], [753, 1604]]},
+     {"line": [[865, 1313], [865, 1407]]},
+     {"door": true, "name": "the chapel's door", "line": [[865, 1407], [865, 1485]]},
+     {"line": [[865, 1485], [865, 1604]]},
+     {"line": [[1176, 1313], [1176, 1407]]},
+     {"door": true, "name": "the rowers' door", "line": [[1176, 1407], [1176, 1485]]},
+     {"line": [[1176, 1485], [1176, 1604]]},
+     {"line": [[2020, 1313], [2020, 1407]]},
+     {"door": true, "name": "the stone store's door", "line": [[2020, 1407], [2020, 1485]]},
+     {"line": [[2020, 1485], [2020, 1604]]},
+     {"line": [[2321, 1313], [2321, 1407]]},
+     {"door": true, "name": "the larder's door", "line": [[2321, 1407], [2321, 1485]]},
+     {"line": [[2321, 1485], [2321, 1604]]},
+     {"line": [[2619, 1313], [2619, 1407]]},
+     {"door": true, "name": "the rope store's door", "line": [[2619, 1407], [2619, 1485]]},
+     {"line": [[2619, 1485], [2619, 1604]]}
+    ],
+    "spots": [
+     {"name": "the tiller", "at": [766, 595], "kind": "tiller", "cap": 1},
+     {"name": "on the stern tower", "at": [513, 529], "kind": "high-ground", "cap": 2},
+     {"name": "the port benches", "at": [1282, 514], "cap": 6},
+     {"name": "the starboard benches", "at": [1282, 689], "cap": 6},
+     {"name": "the hatch down", "at": [1894, 612], "kind": "stair"},
+     {"name": "by the catapult", "at": [2544, 673], "cap": 2},
+     {"name": "the captain's bed", "at": [480, 1451], "kind": "bed", "cap": 1},
+     {"name": "before the altar", "at": [1050, 1550], "kind": "altar", "cap": 2},
+     {"name": "the first hammock", "at": [1282, 1453], "kind": "bed", "cap": 1},
+     {"name": "the second hammock", "at": [1391, 1453], "kind": "bed", "cap": 1},
+     {"name": "the third hammock", "at": [1545, 1453], "kind": "bed", "cap": 1},
+     {"name": "the fourth hammock", "at": [1765, 1453], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1934, 1550], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-tilean-caravel",
+   "title": "Deck of a Tilean caravel",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/tilean-caravel.webp",
+    "width": 3200,
+    "height": 1700,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "caravel",
+    "tilean",
+    "trader",
+    "merchant",
+    "hold",
+    "cabin",
+    "smuggler",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A quick, elegant trader: a raised aft deck with the wheel and carved rails, two masts, a cargo hatch; below, a fine captain's cabin, a passenger's cabin, the crew's room, wine and cloth in the hold, a galley, a smuggler's closet, the rope store. She is 40 yards long; the deck is drawn at 52, or nobody could move about below.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1250,
+      450
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1250,
+      550
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1595,
+      1441
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      578,
+      505
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1679,
+      550
+     ]
+    },
+    {
+     "name": "on the cargo hatch",
+     "at": [
+      1437,
+      540
+     ]
+    },
+    {
+     "name": "by the spare sail",
+     "at": [
+      2262,
+      594
+     ]
+    },
+    {
+     "name": "the captain's bed",
+     "at": [
+      511,
+      1350
+     ]
+    },
+    {
+     "name": "the passenger's bed",
+     "at": [
+      944,
+      1406
+     ]
+    },
+    {
+     "name": "the first hammock",
+     "at": [
+      1210,
+      1259
+     ]
+    },
+    {
+     "name": "the second hammock",
+     "at": [
+      1210,
+      1325
+     ]
+    },
+    {
+     "name": "the third hammock",
+     "at": [
+      1402,
+      1259
+     ]
+    },
+    {
+     "name": "the fourth hammock",
+     "at": [
+      1402,
+      1325
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1595,
+      1441
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the captain's cabin", "at": [734, 1248]},
+     {"name": "the ladder passage", "at": [817, 1268]},
+     {"name": "the passenger's cabin", "at": [1050, 1268]},
+     {"name": "the crew room", "at": [1141, 1370]},
+     {"name": "the hold", "at": [1804, 1227]},
+     {"name": "the galley", "at": [2007, 1268]},
+     {"name": "the smuggler's closet", "at": [2314, 1248]},
+     {"name": "the rope store", "at": [2550, 1350]}
+    ],
+    "areas": [
+     {"name": "the aft deck", "poly": [[438, 371], [688, 371], [695, 400], [695, 656], [688, 629], [438, 629]]},
+     {"name": "the main deck", "poly": [[695, 400], [698, 410], [2375, 407], [2375, 665], [698, 665], [695, 656]]},
+     {"name": "the bow", "poly": [[2375, 407], [2457, 420], [2548, 440], [2609, 496], [2609, 537], [2548, 614], [2457, 649], [2375, 665]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3200, 0], [3200, 1100], [0, 1100], [0, 371], [438, 371], [688, 371], [698, 410], [2375, 407], [2457, 420], [2548, 440], [2609, 496], [2609, 537], [2548, 614], [2457, 649], [2375, 665], [698, 665], [688, 629], [438, 629], [438, 371], [0, 371]]},
+     {"name": "barrels", "poly": [[918, 428], [1057, 428], [1057, 550], [918, 550]]},
+     {"name": "the mainmast", "poly": [[1067, 420], [1177, 420], [1177, 614], [1067, 614]]},
+     {"name": "the mizzen mast", "poly": [[1798, 420], [1909, 420], [1909, 614], [1798, 614]]},
+     {"name": "barrels", "poly": [[1957, 418], [2105, 418], [2105, 560], [1957, 560]]},
+     {"name": "a crate", "poly": [[2278, 428], [2363, 428], [2363, 489], [2278, 489]]},
+     {"name": "crates", "poly": [[2388, 401], [2516, 401], [2516, 530], [2388, 530]]},
+     {"name": "outside the ship", "poly": [[0, 1100], [3200, 1100], [3200, 1700], [0, 1700], [0, 1202], [423, 1202], [2282, 1202], [2436, 1212], [2619, 1273], [2675, 1304], [2675, 1400], [2619, 1437], [2436, 1482], [2282, 1498], [423, 1498], [423, 1202], [0, 1202]]},
+     {"name": "a chest", "poly": [[486, 1437], [574, 1437], [574, 1493], [486, 1493]]},
+     {"name": "the chart table", "poly": [[620, 1342], [739, 1342], [739, 1444], [620, 1444]]},
+     {"name": "a side table", "poly": [[1037, 1378], [1086, 1378], [1086, 1493], [1037, 1493]]},
+     {"name": "a chest", "poly": [[1136, 1409], [1207, 1409], [1207, 1488], [1136, 1488]]},
+     {"name": "the mess table", "poly": [[1247, 1375], [1395, 1375], [1395, 1482], [1247, 1482]]},
+     {"name": "a barrel", "poly": [[1429, 1411], [1493, 1411], [1493, 1491], [1429, 1491]]},
+     {"name": "wine barrels", "poly": [[1625, 1307], [1761, 1307], [1761, 1388], [1625, 1388]]},
+     {"name": "a crate", "poly": [[1687, 1406], [1763, 1406], [1763, 1482], [1687, 1482]]},
+     {"name": "bales of cloth", "poly": [[1778, 1360], [1952, 1360], [1952, 1482], [1778, 1482]]},
+     {"name": "the hearth", "poly": [[2034, 1243], [2123, 1243], [2123, 1380], [2034, 1380]]},
+     {"name": "a chest", "poly": [[2322, 1416], [2397, 1416], [2397, 1481], [2322, 1481]]},
+     {"name": "a bale", "poly": [[2586, 1294], [2659, 1294], [2659, 1421], [2586, 1421]]}
+    ],
+    "walls": [
+     {"line": [[423, 1202], [2282, 1202], [2436, 1212], [2619, 1273], [2675, 1304], [2675, 1400], [2619, 1437], [2436, 1482], [2282, 1498], [423, 1498], [423, 1202]]},
+     {"line": [[771, 1202], [771, 1300]]},
+     {"door": true, "name": "the captain's door", "line": [[771, 1300], [771, 1385]]},
+     {"line": [[771, 1385], [771, 1498]]},
+     {"line": [[859, 1202], [859, 1294]]},
+     {"door": true, "name": "the passenger's door", "line": [[859, 1294], [859, 1385]]},
+     {"line": [[859, 1385], [859, 1498]]},
+     {"line": [[1100, 1202], [1100, 1294]]},
+     {"door": true, "name": "the crew room's door", "line": [[1100, 1294], [1100, 1385]]},
+     {"line": [[1100, 1385], [1100, 1498]]},
+     {"line": [[1515, 1202], [1515, 1300]]},
+     {"door": true, "name": "the hold's door", "line": [[1515, 1300], [1515, 1385]]},
+     {"line": [[1515, 1385], [1515, 1498]]},
+     {"line": [[1987, 1202], [1987, 1297]]},
+     {"door": true, "name": "the galley's door", "line": [[1987, 1297], [1987, 1385]]},
+     {"line": [[1987, 1385], [1987, 1498]]},
+     {"line": [[2286, 1202], [2286, 1300]]},
+     {"door": true, "name": "the closet's door", "line": [[2286, 1300], [2286, 1385]]},
+     {"line": [[2286, 1385], [2286, 1497]]},
+     {"line": [[2436, 1212], [2436, 1300]]},
+     {"door": true, "name": "the hidden door", "line": [[2436, 1300], [2436, 1385]]},
+     {"line": [[2436, 1385], [2436, 1482]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [578, 505], "kind": "tiller", "cap": 1},
+     {"name": "the hatch down", "at": [1679, 550], "kind": "stair"},
+     {"name": "on the cargo hatch", "at": [1437, 540], "cap": 2},
+     {"name": "by the spare sail", "at": [2262, 594], "cap": 2},
+     {"name": "the captain's bed", "at": [511, 1350], "kind": "bed", "cap": 1},
+     {"name": "the passenger's bed", "at": [944, 1406], "kind": "bed", "cap": 1},
+     {"name": "the first hammock", "at": [1210, 1259], "kind": "bed", "cap": 1},
+     {"name": "the second hammock", "at": [1210, 1325], "kind": "bed", "cap": 1},
+     {"name": "the third hammock", "at": [1402, 1259], "kind": "bed", "cap": 1},
+     {"name": "the fourth hammock", "at": [1402, 1325], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1595, 1441], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-indic-dhow",
+   "title": "Deck of an Indic dhow",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/indic-dhow.webp",
+    "width": 1900,
+    "height": 1700,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "dhow",
+    "ind",
+    "indic",
+    "trader",
+    "spices",
+    "hold",
+    "cabin",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A teak trader from Ind: carpets and cushions under an awning, a tiller behind a painted rail, an elephant's head at the bow; below, a rich merchant's cabin, a small shrine, spice sacks and silk, a crew room with mats, a kitchen.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1078,
+      517
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      893,
+      657
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      988,
+      1371
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the tiller",
+     "at": [
+      458,
+      542
+     ]
+    },
+    {
+     "name": "on the aft deck",
+     "at": [
+      483,
+      587
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1111,
+      563
+     ]
+    },
+    {
+     "name": "under the awning",
+     "at": [
+      951,
+      596
+     ]
+    },
+    {
+     "name": "before the shrine",
+     "at": [
+      680,
+      1412
+     ]
+    },
+    {
+     "name": "the first mat",
+     "at": [
+      1127,
+      1309
+     ]
+    },
+    {
+     "name": "the second mat",
+     "at": [
+      1127,
+      1380
+     ]
+    },
+    {
+     "name": "the third mat",
+     "at": [
+      1127,
+      1443
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      988,
+      1371
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the merchant's cabin", "at": [552, 1264]},
+     {"name": "the shrine", "at": [672, 1444]},
+     {"name": "the hold", "at": [922, 1379]},
+     {"name": "the crew room", "at": [1090, 1247]},
+     {"name": "the kitchen", "at": [1296, 1321]},
+     {"name": "the rope store", "at": [1382, 1354]}
+    ],
+    "areas": [
+     {"name": "the aft deck", "poly": [[399, 464], [466, 435], [539, 427], [546, 424], [546, 678], [539, 669], [466, 657], [399, 637]]},
+     {"name": "the main deck", "poly": [[557, 419], [663, 400], [1140, 400], [1263, 419], [1374, 456], [1374, 624], [1263, 686], [1140, 700], [663, 700], [557, 690]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [1900, 0], [1900, 1100], [0, 1100], [0, 464], [399, 464], [466, 435], [539, 427], [557, 419], [663, 400], [1140, 400], [1263, 419], [1374, 456], [1374, 624], [1263, 686], [1140, 700], [663, 700], [557, 690], [539, 669], [466, 657], [399, 637], [399, 464], [0, 464]]},
+     {"name": "the mast", "poly": [[635, 538], [704, 538], [704, 612], [635, 612]]},
+     {"name": "barrels", "poly": [[614, 411], [700, 411], [700, 476], [614, 476]]},
+     {"name": "sacks", "poly": [[709, 404], [810, 404], [810, 472], [709, 472]]},
+     {"name": "spices", "poly": [[655, 647], [811, 647], [811, 698], [655, 698]]},
+     {"name": "the foremast", "poly": [[1173, 538], [1238, 538], [1238, 616], [1173, 616]]},
+     {"name": "bales", "poly": [[1102, 405], [1194, 405], [1194, 473], [1102, 473]]},
+     {"name": "a chest", "poly": [[1204, 427], [1257, 427], [1257, 477], [1204, 477]]},
+     {"name": "barrels", "poly": [[1263, 448], [1361, 448], [1361, 518], [1263, 518]]},
+     {"name": "bales", "poly": [[1283, 526], [1366, 526], [1366, 645], [1283, 645]]},
+     {"name": "outside the ship", "poly": [[0, 1100], [1900, 1100], [1900, 1700], [0, 1700], [0, 1223], [402, 1223], [565, 1212], [1205, 1210], [1329, 1239], [1460, 1301], [1532, 1328], [1532, 1342], [1460, 1383], [1329, 1454], [1205, 1490], [565, 1490], [402, 1481], [402, 1223], [0, 1223]]},
+     {"name": "the divan", "poly": [[413, 1288], [532, 1288], [532, 1391], [413, 1391]]},
+     {"name": "a chest", "poly": [[417, 1410], [470, 1410], [470, 1461], [417, 1461]]},
+     {"name": "spice sacks", "poly": [[770, 1214], [869, 1214], [869, 1280], [770, 1280]]},
+     {"name": "bales of silk", "poly": [[881, 1223], [1045, 1223], [1045, 1301], [881, 1301]]},
+     {"name": "chests", "poly": [[766, 1420], [852, 1420], [852, 1488], [766, 1488]]},
+     {"name": "bales", "poly": [[1415, 1293], [1456, 1293], [1456, 1395], [1415, 1395]]}
+    ],
+    "walls": [
+     {"low": true, "line": [[546, 536], [546, 581]]},
+     {"line": [[402, 1223], [565, 1212], [1205, 1210], [1329, 1239], [1460, 1301], [1532, 1328], [1532, 1342], [1460, 1383], [1329, 1454], [1205, 1490], [565, 1490], [402, 1481], [402, 1223]]},
+     {"line": [[598, 1212], [598, 1284]]},
+     {"door": true, "name": "the cabin's door", "line": [[598, 1284], [598, 1385]]},
+     {"line": [[598, 1385], [598, 1490]]},
+     {"line": [[745, 1212], [745, 1284]]},
+     {"door": true, "name": "the shrine's door", "line": [[745, 1284], [745, 1385]]},
+     {"line": [[745, 1385], [745, 1490]]},
+     {"line": [[1060, 1211], [1060, 1284]]},
+     {"door": true, "name": "the hold's door", "line": [[1060, 1284], [1060, 1385]]},
+     {"line": [[1060, 1385], [1060, 1490]]},
+     {"line": [[1193, 1210], [1193, 1284]]},
+     {"door": true, "name": "the crew room's door", "line": [[1193, 1284], [1193, 1385]]},
+     {"line": [[1193, 1385], [1193, 1490]]},
+     {"line": [[1330, 1240], [1330, 1284]]},
+     {"door": true, "name": "the kitchen's door", "line": [[1330, 1284], [1330, 1385]]},
+     {"line": [[1330, 1385], [1330, 1453]]}
+    ],
+    "spots": [
+     {"name": "the tiller", "at": [458, 542], "kind": "tiller", "cap": 1},
+     {"name": "on the aft deck", "at": [483, 587], "kind": "high-ground", "cap": 2},
+     {"name": "the hatch down", "at": [1111, 563], "kind": "stair"},
+     {"name": "under the awning", "at": [951, 596], "cap": 3},
+     {"name": "before the shrine", "at": [680, 1412], "kind": "altar", "cap": 1},
+     {"name": "the first mat", "at": [1127, 1309], "kind": "bed", "cap": 1},
+     {"name": "the second mat", "at": [1127, 1380], "kind": "bed", "cap": 1},
+     {"name": "the third mat", "at": [1127, 1443], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [988, 1371], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-cathayan-gem-ship",
+   "title": "Deck of a Cathayan gem ship",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/cathayan-gem-ship.webp",
+    "width": 7100,
+    "height": 2900,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "cathay",
+    "cathayan",
+    "junk",
+    "gem ship",
+    "treasure",
+    "guns",
+    "shrine",
+    "cabin",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A huge treasure junk in red and gold: a pagoda deckhouse, four masts, bronze guns along the side, the wheel on the raised stern; below, the captain's throne room, an incense shrine with a golden idol, a guests' cabin, a hold of tea, silk and porcelain, the crew's mats, a powder store, a kitchen.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1904,
+      563
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1955,
+      1152
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1390,
+      2252
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      880,
+      971
+     ]
+    },
+    {
+     "name": "on the stern deck",
+     "at": [
+      1085,
+      781
+     ]
+    },
+    {
+     "name": "the aft hatch down",
+     "at": [
+      2599,
+      868
+     ]
+    },
+    {
+     "name": "the fore hatch down",
+     "at": [
+      4356,
+      868
+     ]
+    },
+    {
+     "name": "on the bow deck",
+     "at": [
+      5915,
+      781
+     ]
+    },
+    {
+     "name": "the captain's throne",
+     "at": [
+      880,
+      2315
+     ]
+    },
+    {
+     "name": "the foot of the stairs",
+     "at": [
+      1390,
+      2252
+     ]
+    },
+    {
+     "name": "before the golden idol",
+     "at": [
+      1828,
+      2481
+     ]
+    },
+    {
+     "name": "the first mat",
+     "at": [
+      4263,
+      2034
+     ]
+    },
+    {
+     "name": "the second mat",
+     "at": [
+      4568,
+      2040
+     ]
+    },
+    {
+     "name": "the third mat",
+     "at": [
+      4263,
+      2276
+     ]
+    },
+    {
+     "name": "the fourth mat",
+     "at": [
+      4568,
+      2276
+     ]
+    },
+    {
+     "name": "the fifth mat",
+     "at": [
+      4263,
+      2502
+     ]
+    },
+    {
+     "name": "the sixth mat",
+     "at": [
+      4568,
+      2502
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the captain's throne room", "at": [1109, 2315]},
+     {"name": "the stair passage", "at": [1390, 2457]},
+     {"name": "the shrine", "at": [2031, 2532]},
+     {"name": "the guests' cabin", "at": [2390, 2200]},
+     {"name": "the hold", "at": [3082, 2258]},
+     {"name": "the crew room", "at": [4414, 2149]},
+     {"name": "the powder store", "at": [5006, 2227]},
+     {"name": "the kitchen", "at": [5338, 2149]},
+     {"name": "the bow store", "at": [6018, 2252]}
+    ],
+    "areas": [
+     {"name": "the stern deck", "poly": [[493, 569], [1233, 569], [1251, 531], [1251, 1137], [1233, 1067], [493, 1067]]},
+     {"name": "the main deck", "poly": [[1270, 494], [5812, 494], [5818, 495], [5818, 1161], [5812, 1164], [1270, 1206]]},
+     {"name": "the bow deck", "poly": [[5818, 495], [5978, 524], [6184, 690], [6184, 938], [5978, 1083], [5818, 1161]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [7100, 0], [7100, 1700], [0, 1700], [0, 569], [493, 569], [1233, 569], [1270, 494], [5812, 494], [5978, 524], [6184, 690], [6184, 938], [5978, 1083], [5812, 1164], [1270, 1206], [1233, 1067], [493, 1067], [493, 569], [0, 569]]},
+     {"name": "a potted tree", "poly": [[1511, 497], [1744, 497], [1744, 765], [1511, 765]]},
+     {"name": "a blossoming tree", "poly": [[1608, 938], [1892, 938], [1892, 1200], [1608, 1200]]},
+     {"name": "the first mast", "poly": [[2109, 524], [2330, 524], [2330, 998], [2109, 998]]},
+     {"name": "the second mast", "poly": [[2834, 524], [3058, 524], [3058, 998], [2834, 998]]},
+     {"name": "the pagoda house", "poly": [[3185, 497], [3780, 497], [3780, 1061], [3185, 1061]]},
+     {"name": "the third mast", "poly": [[3897, 524], [4121, 524], [4121, 998], [3897, 998]]},
+     {"name": "the fourth mast", "poly": [[4619, 524], [4843, 524], [4843, 998], [4619, 998]]},
+     {"name": "a potted tree", "poly": [[5266, 497], [5498, 497], [5498, 723], [5266, 723]]},
+     {"name": "a blossoming tree", "poly": [[5504, 497], [5773, 497], [5773, 759], [5504, 759]]},
+     {"name": "a bronze gun", "poly": [[2088, 1092], [2405, 1092], [2405, 1203], [2088, 1203]]},
+     {"name": "a bronze gun", "poly": [[2744, 1092], [3058, 1092], [3058, 1203], [2744, 1203]]},
+     {"name": "a bronze gun", "poly": [[3897, 1092], [4224, 1092], [4224, 1203], [3897, 1203]]},
+     {"name": "a bronze gun", "poly": [[4556, 1092], [4876, 1092], [4876, 1203], [4556, 1203]]},
+     {"name": "outside the ship", "poly": [[0, 1700], [7100, 1700], [7100, 2900], [0, 2900], [0, 1886], [520, 1886], [5966, 1886], [6259, 1956], [6401, 2046], [6504, 2149], [6504, 2291], [6401, 2436], [6259, 2548], [5966, 2614], [520, 2614], [520, 1886], [0, 1886]]},
+     {"name": "a lamp", "poly": [[551, 1931], [662, 1931], [662, 2200], [551, 2200]]},
+     {"name": "the captain's throne", "poly": [[762, 2007], [1001, 2007], [1001, 2276], [762, 2276]]},
+     {"name": "a lamp", "poly": [[1100, 1919], [1206, 1919], [1206, 2200], [1100, 2200]]},
+     {"name": "vases", "poly": [[545, 2393], [641, 2393], [641, 2584], [545, 2584]]},
+     {"name": "vases", "poly": [[1128, 2393], [1218, 2393], [1218, 2584], [1128, 2584]]},
+     {"name": "a lamp", "poly": [[1584, 1919], [1668, 1919], [1668, 2327], [1584, 2327]]},
+     {"name": "a lamp", "poly": [[2441, 1904], [2589, 1904], [2589, 2110], [2441, 2110]]},
+     {"name": "a lamp", "poly": [[2469, 2161], [2577, 2161], [2577, 2378], [2469, 2378]]},
+     {"name": "a crate", "poly": [[2626, 2273], [2789, 2273], [2789, 2475], [2626, 2475]]},
+     {"name": "chests", "poly": [[2191, 2478], [2315, 2478], [2315, 2584], [2191, 2584]]},
+     {"name": "a chest", "poly": [[2460, 2469], [2583, 2469], [2583, 2584], [2460, 2584]]},
+     {"name": "silk", "poly": [[2928, 1922], [3263, 1922], [3263, 2179], [2928, 2179]]},
+     {"name": "porcelain", "poly": [[3287, 1983], [3601, 1983], [3601, 2179], [3287, 2179]]},
+     {"name": "porcelain", "poly": [[3339, 2342], [3619, 2342], [3619, 2554], [3339, 2554]]},
+     {"name": "the shot", "poly": [[4876, 2291], [5145, 2291], [5145, 2581], [4876, 2581]]},
+     {"name": "the hearth", "poly": [[5411, 2046], [5646, 2046], [5646, 2315], [5411, 2315]]},
+     {"name": "baskets", "poly": [[5701, 2022], [5882, 2022], [5882, 2264], [5701, 2264]]},
+     {"name": "baskets", "poly": [[5752, 2348], [5882, 2348], [5882, 2599], [5752, 2599]]},
+     {"name": "crates", "poly": [[6054, 2384], [6226, 2384], [6226, 2554], [6054, 2554]]}
+    ],
+    "walls": [
+     {"low": true, "line": [[1248, 741], [1248, 868]]},
+     {"line": [[520, 1886], [5966, 1886], [6259, 1956], [6401, 2046], [6504, 2149], [6504, 2291], [6401, 2436], [6259, 2548], [5966, 2614], [520, 2614], [520, 1886]]},
+     {"line": [[1245, 1886], [1245, 2125]]},
+     {"door": true, "name": "the captain's door", "line": [[1245, 2125], [1245, 2285]]},
+     {"line": [[1245, 2285], [1245, 2614]]},
+     {"line": [[1523, 1886], [1523, 2125]]},
+     {"door": true, "name": "the shrine's door", "line": [[1523, 2125], [1523, 2285]]},
+     {"line": [[1523, 2285], [1523, 2614]]},
+     {"line": [[2115, 1886], [2115, 2110]]},
+     {"door": true, "name": "the guests' door", "line": [[2115, 2110], [2115, 2276]]},
+     {"line": [[2115, 2276], [2115, 2614]]},
+     {"line": [[2840, 1886], [2840, 2110]]},
+     {"door": true, "name": "the hold's door", "line": [[2840, 2110], [2840, 2276]]},
+     {"line": [[2840, 2276], [2840, 2614]]},
+     {"line": [[4057, 1886], [4057, 2110]]},
+     {"door": true, "name": "the crew room's door", "line": [[4057, 2110], [4057, 2276]]},
+     {"line": [[4057, 2276], [4057, 2614]]},
+     {"line": [[4770, 1886], [4770, 2110]]},
+     {"door": true, "name": "the powder store's door", "line": [[4770, 2110], [4770, 2276]]},
+     {"line": [[4770, 2276], [4770, 2614]]},
+     {"line": [[5238, 1886], [5238, 2110]]},
+     {"door": true, "name": "the kitchen's door", "line": [[5238, 2110], [5238, 2276]]},
+     {"line": [[5238, 2276], [5238, 2614]]},
+     {"line": [[5942, 1886], [5942, 2110]]},
+     {"door": true, "name": "the bow store's door", "line": [[5942, 2110], [5942, 2276]]},
+     {"line": [[5942, 2276], [5942, 2614]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [880, 971], "kind": "tiller", "cap": 1},
+     {"name": "on the stern deck", "at": [1085, 781], "kind": "high-ground", "cap": 3},
+     {"name": "the aft hatch down", "at": [2599, 868], "kind": "stair"},
+     {"name": "the fore hatch down", "at": [4356, 868], "kind": "stair"},
+     {"name": "on the bow deck", "at": [5915, 781], "cap": 3},
+     {"name": "the captain's throne", "at": [880, 2315], "cap": 1},
+     {"name": "the foot of the stairs", "at": [1390, 2252], "kind": "stair"},
+     {"name": "before the golden idol", "at": [1828, 2481], "kind": "altar", "cap": 2},
+     {"name": "the first mat", "at": [4263, 2034], "kind": "bed", "cap": 1},
+     {"name": "the second mat", "at": [4568, 2040], "kind": "bed", "cap": 1},
+     {"name": "the third mat", "at": [4263, 2276], "kind": "bed", "cap": 1},
+     {"name": "the fourth mat", "at": [4568, 2276], "kind": "bed", "cap": 1},
+     {"name": "the fifth mat", "at": [4263, 2502], "kind": "bed", "cap": 1},
+     {"name": "the sixth mat", "at": [4568, 2502], "kind": "bed", "cap": 1}
+    ]
+   }
+  },
+  {
+   "id": "deck-steam-barge",
+   "title": "Deck of a Dwarf steam barge",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/steam-barge.webp",
+    "width": 2100,
+    "height": 1900,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "dwarf",
+    "steam",
+    "barge",
+    "trader",
+    "engine",
+    "hold",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A Dwarf cargo steamer: a wheelhouse, a funnel and paddles, crates and a crane on the open deck; below, the boiler room, the coal, bunks for the crew and a hold of crates and ale.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1280,
+      592
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1309,
+      735
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1141,
+      1638
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      504,
+      617
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1275,
+      681
+     ]
+    },
+    {
+     "name": "under the crane's arm",
+     "at": [
+      1472,
+      568
+     ]
+    },
+    {
+     "name": "on the cargo hatch",
+     "at": [
+      1136,
+      651
+     ]
+    },
+    {
+     "name": "the port bunk",
+     "at": [
+      480,
+      1453
+     ]
+    },
+    {
+     "name": "the second port bunk",
+     "at": [
+      675,
+      1453
+     ]
+    },
+    {
+     "name": "the starboard bunk",
+     "at": [
+      480,
+      1648
+     ]
+    },
+    {
+     "name": "the second starboard bunk",
+     "at": [
+      679,
+      1648
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1141,
+      1638
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the crew room", "at": [578, 1445]},
+     {"name": "the engine room", "at": [885, 1584]},
+     {"name": "the hold", "at": [1438, 1544]}
+    ],
+    "areas": [
+     {"name": "the wheelhouse", "poly": [[409, 561], [455, 525], [588, 525], [623, 523], [623, 750], [588, 726], [455, 726], [409, 691]]},
+     {"name": "the cargo deck", "poly": [[623, 523], [944, 523], [959, 486], [1566, 486], [1660, 523], [1660, 785], [1566, 814], [959, 814], [944, 752], [623, 750]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [2100, 0], [2100, 1200], [0, 1200], [0, 561], [409, 561], [455, 525], [588, 525], [623, 523], [944, 523], [959, 486], [1566, 486], [1660, 523], [1660, 785], [1566, 814], [959, 814], [944, 752], [623, 750], [588, 726], [455, 726], [409, 691], [409, 561], [0, 561]]},
+     {"name": "the funnel", "poly": [[904, 469], [1028, 469], [1028, 711], [904, 711]]},
+     {"name": "crates", "poly": [[682, 548], [855, 548], [855, 617], [682, 617]]},
+     {"name": "barrels", "poly": [[692, 642], [806, 642], [806, 735], [692, 735]]},
+     {"name": "crates", "poly": [[1021, 752], [1122, 752], [1122, 814], [1021, 814]]},
+     {"name": "the crane", "poly": [[1339, 617], [1443, 617], [1443, 706], [1339, 706]]},
+     {"name": "barrels", "poly": [[1492, 607], [1645, 607], [1645, 760], [1492, 760]]},
+     {"name": "a crate", "poly": [[1576, 493], [1645, 493], [1645, 572], [1576, 572]]},
+     {"name": "crates", "poly": [[1074, 492], [1157, 492], [1157, 559], [1074, 559]]},
+     {"name": "crates", "poly": [[1174, 490], [1230, 490], [1230, 559], [1174, 559]]},
+     {"name": "a crate", "poly": [[1240, 490], [1295, 490], [1295, 543], [1240, 543]]},
+     {"name": "crates", "poly": [[1388, 740], [1522, 740], [1522, 814], [1388, 814]]},
+     {"name": "sacks", "poly": [[1151, 745], [1250, 745], [1250, 814], [1151, 814]]},
+     {"name": "outside the ship", "poly": [[0, 1200], [2100, 1200], [2100, 1900], [0, 1900], [0, 1386], [420, 1386], [1566, 1386], [1663, 1411], [1663, 1682], [1566, 1707], [420, 1714], [420, 1386], [0, 1386]]},
+     {"name": "a bunk", "poly": [[623, 1421], [727, 1421], [727, 1485], [623, 1485]]},
+     {"name": "a bunk", "poly": [[430, 1623], [534, 1623], [534, 1672], [430, 1672]]},
+     {"name": "a bunk", "poly": [[633, 1623], [727, 1623], [727, 1672], [633, 1672]]},
+     {"name": "the furnace", "poly": [[986, 1529], [1074, 1529], [1074, 1623], [986, 1623]]},
+     {"name": "crates", "poly": [[1235, 1406], [1354, 1406], [1354, 1534], [1235, 1534]]},
+     {"name": "barrels", "poly": [[1364, 1411], [1512, 1411], [1512, 1490], [1364, 1490]]}
+    ],
+    "walls": [
+     {"line": [[623, 523], [623, 602]]},
+     {"door": true, "name": "the wheelhouse door", "line": [[623, 602], [623, 685]]},
+     {"line": [[623, 685], [623, 750]]},
+     {"line": [[420, 1386], [1566, 1386], [1663, 1411], [1663, 1682], [1566, 1707], [420, 1714], [420, 1386]]},
+     {"line": [[752, 1386], [752, 1500]]},
+     {"door": true, "name": "the crew room's door", "line": [[752, 1500], [752, 1585]]},
+     {"line": [[752, 1585], [752, 1712]]},
+     {"line": [[1199, 1386], [1199, 1485]]},
+     {"door": true, "name": "the engine room's door", "line": [[1199, 1485], [1199, 1585]]},
+     {"line": [[1199, 1585], [1199, 1709]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [504, 617], "kind": "tiller", "cap": 1},
+     {"name": "the hatch down", "at": [1275, 681], "kind": "stair"},
+     {"name": "under the crane's arm", "at": [1472, 568], "cap": 2},
+     {"name": "on the cargo hatch", "at": [1136, 651], "cap": 2},
+     {"name": "the port bunk", "at": [480, 1453], "kind": "bed", "cap": 1},
+     {"name": "the second port bunk", "at": [675, 1453], "kind": "bed", "cap": 1},
+     {"name": "the starboard bunk", "at": [480, 1648], "kind": "bed", "cap": 1},
+     {"name": "the second starboard bunk", "at": [679, 1648], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1141, 1638], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-gunboat",
+   "title": "Deck of a Dwarf gunboat",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/gunboat.webp",
+    "width": 2300,
+    "height": 2000,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "dwarf",
+    "steam",
+    "gunboat",
+    "warship",
+    "guns",
+    "engine",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A small Dwarf warship of iron: a turret at the bow, a funnel, a wheelhouse; below, the engine room, the coal, the powder and shot, and bunks. She is 25 yards long; the deck is drawn at 34, or nobody could move about below.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1184,
+      475
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1051,
+      730
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1257,
+      1643
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      591,
+      553
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1157,
+      703
+     ]
+    },
+    {
+     "name": "by the funnel",
+     "at": [
+      1018,
+      725
+     ]
+    },
+    {
+     "name": "the port bunk",
+     "at": [
+      920,
+      1488
+     ]
+    },
+    {
+     "name": "the second port bunk",
+     "at": [
+      1212,
+      1486
+     ]
+    },
+    {
+     "name": "the starboard bunk",
+     "at": [
+      920,
+      1741
+     ]
+    },
+    {
+     "name": "the second starboard bunk",
+     "at": [
+      1149,
+      1741
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1257,
+      1671
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the engine room", "at": [741, 1743]},
+     {"name": "the crew room", "at": [1062, 1466]},
+     {"name": "the magazine", "at": [1539, 1593]},
+     {"name": "the bow store", "at": [1678, 1521]}
+    ],
+    "areas": [
+     {"name": "the wheelhouse", "poly": [[491, 481], [535, 442], [713, 442], [746, 414], [746, 780], [713, 680], [535, 680], [491, 658]]},
+     {"name": "the deck", "poly": [[746, 414], [1617, 414], [1750, 481], [1750, 714], [1617, 786], [746, 780]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [2300, 0], [2300, 1200], [0, 1200], [0, 481], [491, 481], [535, 442], [713, 442], [746, 414], [1617, 414], [1750, 481], [1750, 714], [1617, 786], [746, 780], [713, 680], [535, 680], [491, 658], [491, 481], [0, 481]]},
+     {"name": "the funnel", "poly": [[940, 403], [1107, 403], [1107, 664], [940, 664]]},
+     {"name": "the turret", "poly": [[1351, 425], [1684, 425], [1684, 758], [1351, 758]]},
+     {"name": "outside the ship", "poly": [[0, 1200], [2300, 1200], [2300, 2000], [0, 2000], [0, 1399], [446, 1399], [1606, 1396], [1761, 1477], [1761, 1719], [1606, 1804], [446, 1804], [446, 1399], [0, 1399]]},
+     {"name": "the furnace", "poly": [[663, 1593], [741, 1593], [741, 1654], [663, 1654]]},
+     {"name": "a bunk", "poly": [[857, 1410], [985, 1410], [985, 1510], [857, 1510]]},
+     {"name": "a bunk", "poly": [[1146, 1405], [1279, 1405], [1279, 1499], [1146, 1499]]},
+     {"name": "a bunk", "poly": [[857, 1699], [985, 1699], [985, 1782], [857, 1782]]},
+     {"name": "a bunk", "poly": [[1090, 1699], [1207, 1699], [1207, 1782], [1090, 1782]]},
+     {"name": "powder barrels", "poly": [[1351, 1674], [1545, 1674], [1545, 1801], [1351, 1801]]},
+     {"name": "barrels", "poly": [[1617, 1619], [1750, 1619], [1750, 1776], [1617, 1776]]}
+    ],
+    "walls": [
+     {"line": [[746, 414], [746, 564]]},
+     {"door": true, "name": "the wheelhouse door", "line": [[746, 564], [746, 685]]},
+     {"line": [[746, 685], [746, 780]]},
+     {"line": [[446, 1399], [1606, 1396], [1761, 1477], [1761, 1719], [1606, 1804], [446, 1804], [446, 1399]]},
+     {"line": [[824, 1398], [824, 1515]]},
+     {"door": true, "name": "the engine room's door", "line": [[824, 1515], [824, 1616]]},
+     {"line": [[824, 1616], [824, 1804]]},
+     {"line": [[1315, 1397], [1315, 1515]]},
+     {"door": true, "name": "the crew room's door", "line": [[1315, 1515], [1315, 1616]]},
+     {"line": [[1315, 1616], [1315, 1804]]},
+     {"line": [[1571, 1396], [1571, 1515]]},
+     {"door": true, "name": "the magazine's door", "line": [[1571, 1515], [1571, 1616]]},
+     {"line": [[1571, 1616], [1571, 1804]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [591, 553], "kind": "tiller", "cap": 1},
+     {"name": "the hatch down", "at": [1157, 703], "kind": "stair"},
+     {"name": "by the funnel", "at": [1018, 725], "cap": 1},
+     {"name": "the port bunk", "at": [920, 1488], "kind": "bed", "cap": 1},
+     {"name": "the second port bunk", "at": [1212, 1486], "kind": "bed", "cap": 1},
+     {"name": "the starboard bunk", "at": [920, 1741], "kind": "bed", "cap": 1},
+     {"name": "the second starboard bunk", "at": [1149, 1741], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1257, 1671], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-monitor",
+   "title": "Deck of a Dwarf monitor",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/monitor.webp",
+    "width": 3400,
+    "height": 1800,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "dwarf",
+    "steam",
+    "monitor",
+    "warship",
+    "guns",
+    "engine",
+    "turret",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A low armoured Dwarf warship with one great turret, a wheelhouse aft and a funnel; below, the captain's cabin, the engine room with its coal, the turret's ring with its shells, the crew's bunks and a bow store. She is 35 yards long; the deck is drawn at 56, or nobody could move about below.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1250,
+      450
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1450,
+      650
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1289,
+      1557
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      758,
+      540
+     ]
+    },
+    {
+     "name": "the aft hatch down",
+     "at": [
+      1283,
+      634
+     ]
+    },
+    {
+     "name": "the fore hatch down",
+     "at": [
+      2321,
+      634
+     ]
+    },
+    {
+     "name": "behind the turret",
+     "at": [
+      1412,
+      546
+     ]
+    },
+    {
+     "name": "on the foredeck",
+     "at": [
+      2525,
+      546
+     ]
+    },
+    {
+     "name": "the captain's bed",
+     "at": [
+      609,
+      1475
+     ]
+    },
+    {
+     "name": "the first bunk",
+     "at": [
+      2050,
+      1351
+     ]
+    },
+    {
+     "name": "the second bunk",
+     "at": [
+      2050,
+      1468
+     ]
+    },
+    {
+     "name": "the third bunk",
+     "at": [
+      2404,
+      1351
+     ]
+    },
+    {
+     "name": "the fourth bunk",
+     "at": [
+      2404,
+      1468
+     ]
+    },
+    {
+     "name": "the foot of the aft ladder",
+     "at": [
+      1289,
+      1557
+     ]
+    },
+    {
+     "name": "the foot of the fore ladder",
+     "at": [
+      2400,
+      1557
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the captain's cabin", "at": [697, 1348]},
+     {"name": "the engine room", "at": [1451, 1547]},
+     {"name": "the turret's room", "at": [1557, 1557]},
+     {"name": "the crew room", "at": [2161, 1547]},
+     {"name": "the bow store", "at": [2581, 1458]}
+    ],
+    "areas": [
+     {"name": "the wheelhouse", "poly": [[604, 402], [909, 402], [909, 698], [604, 698]]},
+     {"name": "the aft deck", "poly": [[909, 402], [1702, 402], [1702, 698], [909, 698]]},
+     {"name": "the foredeck", "poly": [[1702, 402], [2707, 402], [2773, 485], [2773, 595], [2707, 698], [1702, 698]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3400, 0], [3400, 1100], [0, 1100], [0, 402], [604, 402], [2707, 402], [2773, 485], [2773, 595], [2707, 698], [604, 698], [604, 402], [0, 402]]},
+     {"name": "the funnel", "poly": [[967, 402], [1123, 402], [1123, 618], [967, 618]]},
+     {"name": "the great turret", "poly": [[1534, 485], [2028, 485], [2028, 598], [1534, 598]]},
+     {"name": "outside the ship", "poly": [[0, 1100], [3400, 1100], [3400, 1800], [0, 1800], [0, 1348], [510, 1348], [578, 1287], [2696, 1287], [2778, 1326], [2883, 1392], [2883, 1486], [2778, 1579], [2696, 1613], [578, 1613], [510, 1552], [510, 1348], [0, 1348]]},
+     {"name": "the bookshelf", "poly": [[551, 1309], [649, 1309], [649, 1382], [551, 1382]]},
+     {"name": "the chart table", "poly": [[724, 1392], [795, 1392], [795, 1503], [724, 1503]]},
+     {"name": "a crate", "poly": [[1832, 1405], [1881, 1405], [1881, 1499], [1832, 1499]]},
+     {"name": "the mess table", "poly": [[2168, 1379], [2289, 1379], [2289, 1491], [2168, 1491]]},
+     {"name": "a chest", "poly": [[2041, 1544], [2132, 1544], [2132, 1613], [2041, 1613]]},
+     {"name": "crates", "poly": [[2564, 1525], [2721, 1525], [2721, 1613], [2564, 1613]]}
+    ],
+    "walls": [
+     {"line": [[909, 402], [909, 502]]},
+     {"door": true, "name": "the wheelhouse door", "line": [[909, 502], [909, 595]]},
+     {"line": [[909, 595], [909, 698]]},
+     {"line": [[510, 1348], [578, 1287], [2696, 1287], [2778, 1326], [2883, 1392], [2883, 1486], [2778, 1579], [2696, 1613], [578, 1613], [510, 1552], [510, 1348]]},
+     {"line": [[882, 1287], [882, 1392]]},
+     {"door": true, "name": "the captain's door", "line": [[882, 1392], [882, 1485]]},
+     {"line": [[882, 1485], [882, 1613]]},
+     {"line": [[1486, 1287], [1486, 1392]]},
+     {"door": true, "name": "the engine room's door", "line": [[1486, 1392], [1486, 1485]]},
+     {"line": [[1486, 1485], [1486, 1613]]},
+     {"line": [[1930, 1287], [1930, 1392]]},
+     {"door": true, "name": "the turret room's door", "line": [[1930, 1392], [1930, 1485]]},
+     {"line": [[1930, 1485], [1930, 1613]]},
+     {"line": [[2517, 1287], [2517, 1392]]},
+     {"door": true, "name": "the bow store's door", "line": [[2517, 1392], [2517, 1485]]},
+     {"line": [[2517, 1485], [2517, 1613]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [758, 540], "kind": "tiller", "cap": 1},
+     {"name": "the aft hatch down", "at": [1283, 634], "kind": "stair"},
+     {"name": "the fore hatch down", "at": [2321, 634], "kind": "stair"},
+     {"name": "behind the turret", "at": [1412, 546], "cap": 2},
+     {"name": "on the foredeck", "at": [2525, 546], "cap": 3},
+     {"name": "the captain's bed", "at": [609, 1475], "kind": "bed", "cap": 1},
+     {"name": "the first bunk", "at": [2050, 1351], "kind": "bed", "cap": 1},
+     {"name": "the second bunk", "at": [2050, 1468], "kind": "bed", "cap": 1},
+     {"name": "the third bunk", "at": [2404, 1351], "kind": "bed", "cap": 1},
+     {"name": "the fourth bunk", "at": [2404, 1468], "kind": "bed", "cap": 1},
+     {"name": "the foot of the aft ladder", "at": [1289, 1557], "kind": "stair"},
+     {"name": "the foot of the fore ladder", "at": [2400, 1557], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-ironclad",
+   "title": "Deck of a Dwarf ironclad",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/ironclad.webp",
+    "width": 3100,
+    "height": 2000,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "dwarf",
+    "steam",
+    "ironclad",
+    "warship",
+    "guns",
+    "engine",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A Dwarf warship plated in iron: turrets fore and aft, two funnels and the bridge between them, a drill of a ram; below, the captain's cabin, the boilers and the coal, the crew's bunks, a mess hall with ale barrels, and the magazine.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      969,
+      442
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      969,
+      761
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1185,
+      1736
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      1495,
+      619
+     ]
+    },
+    {
+     "name": "the aft hatch down",
+     "at": [
+      1183,
+      726
+     ]
+    },
+    {
+     "name": "the fore hatch down",
+     "at": [
+      1801,
+      726
+     ]
+    },
+    {
+     "name": "by the aft turret",
+     "at": [
+      955,
+      598
+     ]
+    },
+    {
+     "name": "by the fore turret",
+     "at": [
+      2042,
+      598
+     ]
+    },
+    {
+     "name": "the captain's bed",
+     "at": [
+      564,
+      1687
+     ]
+    },
+    {
+     "name": "the first bunk",
+     "at": [
+      1549,
+      1448
+     ]
+    },
+    {
+     "name": "the second bunk",
+     "at": [
+      1549,
+      1582
+     ]
+    },
+    {
+     "name": "the third bunk",
+     "at": [
+      1740,
+      1448
+     ]
+    },
+    {
+     "name": "the fourth bunk",
+     "at": [
+      1740,
+      1582
+     ]
+    },
+    {
+     "name": "the foot of the aft stairs",
+     "at": [
+      1185,
+      1736
+     ]
+    },
+    {
+     "name": "the foot of the fore stairs",
+     "at": [
+      1758,
+      1736
+     ]
+    },
+    {
+     "name": "by the furnace",
+     "at": [
+      1311,
+      1729
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the captain's cabin", "at": [806, 1466]},
+     {"name": "the engine room", "at": [1396, 1708]},
+     {"name": "the crew room", "at": [1645, 1694]},
+     {"name": "the mess hall", "at": [1893, 1587]},
+     {"name": "the magazine", "at": [2256, 1594]}
+    ],
+    "areas": [
+     {"name": "the aft deck", "poly": [[387, 517], [512, 517], [560, 399], [1342, 399], [1342, 801], [560, 801], [512, 676], [387, 676]]},
+     {"name": "the bridge", "poly": [[1342, 399], [1640, 399], [1640, 801], [1342, 801]]},
+     {"name": "the fore deck", "poly": [[1640, 399], [2391, 399], [2462, 484], [2504, 505], [2504, 669], [2462, 704], [2391, 801], [1640, 801]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3100, 0], [3100, 1200], [0, 1200], [0, 517], [387, 517], [512, 517], [560, 399], [2391, 399], [2462, 484], [2504, 505], [2504, 669], [2462, 704], [2391, 801], [560, 801], [512, 676], [387, 676], [387, 517], [0, 517]]},
+     {"name": "the aft turret", "poly": [[543, 470], [891, 470], [891, 726], [543, 726]]},
+     {"name": "the aft funnel", "poly": [[1026, 370], [1197, 370], [1197, 605], [1026, 605]]},
+     {"name": "the chart stand", "poly": [[1356, 555], [1403, 555], [1403, 655], [1356, 655]]},
+     {"name": "the golden face", "poly": [[1374, 726], [1602, 726], [1602, 801], [1374, 801]]},
+     {"name": "the fore funnel", "poly": [[1787, 370], [1957, 370], [1957, 605], [1787, 605]]},
+     {"name": "the fore turret", "poly": [[2121, 470], [2483, 470], [2483, 726], [2121, 726]]},
+     {"name": "outside the ship", "poly": [[0, 1200], [3100, 1200], [3100, 2000], [0, 2000], [0, 1495], [512, 1495], [560, 1395], [2220, 1395], [2369, 1417], [2483, 1537], [2483, 1658], [2369, 1790], [2220, 1805], [560, 1805], [512, 1701], [512, 1495], [0, 1495]]},
+     {"name": "the captain's bed", "poly": [[515, 1587], [611, 1587], [611, 1786], [515, 1786]]},
+     {"name": "chests", "poly": [[635, 1751], [834, 1751], [834, 1800], [635, 1800]]},
+     {"name": "a chest", "poly": [[1481, 1725], [1559, 1725], [1559, 1793], [1481, 1793]]},
+     {"name": "the kitchen shelves", "poly": [[1851, 1402], [1936, 1402], [1936, 1466], [1851, 1466]]},
+     {"name": "barrels", "poly": [[1986, 1402], [2192, 1402], [2192, 1495], [1986, 1495]]},
+     {"name": "a stand", "poly": [[2142, 1495], [2199, 1495], [2199, 1601], [2142, 1601]]},
+     {"name": "the shot", "poly": [[2298, 1529], [2433, 1529], [2433, 1637], [2298, 1637]]},
+     {"name": "shells", "poly": [[2291, 1651], [2426, 1651], [2426, 1768], [2291, 1768]]}
+    ],
+    "walls": [
+     {"line": [[1342, 399], [1342, 515]]},
+     {"door": true, "name": "the bridge's aft door", "line": [[1342, 515], [1342, 605]]},
+     {"line": [[1342, 605], [1342, 801]]},
+     {"line": [[1640, 399], [1640, 515]]},
+     {"door": true, "name": "the bridge's fore door", "line": [[1640, 515], [1640, 605]]},
+     {"line": [[1640, 605], [1640, 801]]},
+     {"line": [[512, 1495], [560, 1395], [2220, 1395], [2369, 1417], [2483, 1537], [2483, 1658], [2369, 1790], [2220, 1805], [560, 1805], [512, 1701], [512, 1495]]},
+     {"line": [[846, 1395], [846, 1515]]},
+     {"door": true, "name": "the captain's door", "line": [[846, 1515], [846, 1623]]},
+     {"line": [[846, 1623], [846, 1805]]},
+     {"line": [[1453, 1395], [1453, 1555]]},
+     {"door": true, "name": "the engine room's door", "line": [[1453, 1555], [1453, 1685]]},
+     {"line": [[1453, 1685], [1453, 1805]]},
+     {"line": [[1836, 1395], [1836, 1555]]},
+     {"door": true, "name": "the crew room's door", "line": [[1836, 1555], [1836, 1685]]},
+     {"line": [[1836, 1685], [1836, 1805]]},
+     {"line": [[2213, 1395], [2213, 1515]]},
+     {"door": true, "name": "the magazine's door", "line": [[2213, 1515], [2213, 1634]]},
+     {"line": [[2213, 1634], [2213, 1805]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [1495, 619], "kind": "tiller", "cap": 1},
+     {"name": "the aft hatch down", "at": [1183, 726], "kind": "stair"},
+     {"name": "the fore hatch down", "at": [1801, 726], "kind": "stair"},
+     {"name": "by the aft turret", "at": [955, 598], "cap": 2},
+     {"name": "by the fore turret", "at": [2042, 598], "cap": 2},
+     {"name": "the captain's bed", "at": [564, 1687], "kind": "bed", "cap": 1},
+     {"name": "the first bunk", "at": [1549, 1448], "kind": "bed", "cap": 1},
+     {"name": "the second bunk", "at": [1549, 1582], "kind": "bed", "cap": 1},
+     {"name": "the third bunk", "at": [1740, 1448], "kind": "bed", "cap": 1},
+     {"name": "the fourth bunk", "at": [1740, 1582], "kind": "bed", "cap": 1},
+     {"name": "the foot of the aft stairs", "at": [1185, 1736], "kind": "stair"},
+     {"name": "the foot of the fore stairs", "at": [1758, 1736], "kind": "stair"},
+     {"name": "by the furnace", "at": [1311, 1729], "cap": 2}
+    ]
+   }
+  },
+  {
+   "id": "deck-dreadnought",
+   "title": "Deck of a Dwarf dreadnought",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/dreadnought.webp",
+    "width": 4100,
+    "height": 2000,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "dwarf",
+    "steam",
+    "dreadnought",
+    "warship",
+    "guns",
+    "engine",
+    "shrine",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "The greatest of the Dwarf steamers: four heavy turrets, two funnels, a bridge like a small keep in the middle; below, the captain's cabin, the boiler room and its coal, two crew rooms, a feast hall, an armoury and the magazine.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1151,
+      550
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1151,
+      750
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1828,
+      1726
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      2035,
+      579
+     ]
+    },
+    {
+     "name": "the aft hatch down",
+     "at": [
+      1739,
+      766
+     ]
+    },
+    {
+     "name": "the fore hatch down",
+     "at": [
+      2352,
+      766
+     ]
+    },
+    {
+     "name": "by the first turret",
+     "at": [
+      1130,
+      640
+     ]
+    },
+    {
+     "name": "by the fourth turret",
+     "at": [
+      2995,
+      640
+     ]
+    },
+    {
+     "name": "the captain's bed",
+     "at": [
+      611,
+      1655
+     ]
+    },
+    {
+     "name": "the first bunk",
+     "at": [
+      1681,
+      1467
+     ]
+    },
+    {
+     "name": "the second bunk",
+     "at": [
+      1840,
+      1467
+     ]
+    },
+    {
+     "name": "the third bunk",
+     "at": [
+      1681,
+      1573
+     ]
+    },
+    {
+     "name": "the fourth bunk",
+     "at": [
+      1840,
+      1573
+     ]
+    },
+    {
+     "name": "the fifth bunk",
+     "at": [
+      2597,
+      1467
+     ]
+    },
+    {
+     "name": "the sixth bunk",
+     "at": [
+      2762,
+      1467
+     ]
+    },
+    {
+     "name": "the seventh bunk",
+     "at": [
+      2597,
+      1573
+     ]
+    },
+    {
+     "name": "the eighth bunk",
+     "at": [
+      2762,
+      1573
+     ]
+    },
+    {
+     "name": "the foot of the aft stairs",
+     "at": [
+      1828,
+      1726
+     ]
+    },
+    {
+     "name": "the foot of the fore stairs",
+     "at": [
+      2757,
+      1731
+     ]
+    },
+    {
+     "name": "by the furnaces",
+     "at": [
+      1225,
+      1710
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the captain's cabin", "at": [704, 1490]},
+     {"name": "the boiler room", "at": [1225, 1627]},
+     {"name": "the aft crew room", "at": [1629, 1655]},
+     {"name": "the feast hall", "at": [2042, 1573]},
+     {"name": "the fore crew room", "at": [2529, 1655]},
+     {"name": "the armoury", "at": [2872, 1490]},
+     {"name": "the magazine", "at": [3174, 1600]}
+    ],
+    "areas": [
+     {"name": "the aft deck", "poly": [[586, 475], [1861, 475], [1861, 825], [586, 825]]},
+     {"name": "the bridge", "poly": [[1861, 475], [2220, 475], [2220, 825], [1861, 825]]},
+     {"name": "the fore deck", "poly": [[2220, 475], [3386, 475], [3502, 585], [3502, 718], [3386, 825], [2220, 825]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [4100, 0], [4100, 1200], [0, 1200], [0, 475], [586, 475], [3386, 475], [3502, 585], [3502, 718], [3386, 825], [586, 825], [586, 475], [0, 475]]},
+     {"name": "the first turret", "poly": [[666, 590], [1039, 590], [1039, 690], [666, 690]]},
+     {"name": "the second turret", "poly": [[1248, 590], [1618, 590], [1618, 690], [1248, 690]]},
+     {"name": "the aft funnel", "poly": [[1565, 469], [1699, 469], [1699, 613], [1565, 613]]},
+     {"name": "the globe", "poly": [[1908, 626], [1959, 626], [1959, 705], [1908, 705]]},
+     {"name": "the golden face", "poly": [[1890, 744], [2199, 744], [2199, 825], [1890, 825]]},
+     {"name": "the fore funnel", "poly": [[2297, 469], [2449, 469], [2449, 626], [2297, 626]]},
+     {"name": "the third turret", "poly": [[2559, 590], [2927, 590], [2927, 690], [2559, 690]]},
+     {"name": "the fourth turret", "poly": [[3061, 590], [3434, 590], [3434, 690], [3061, 690]]},
+     {"name": "outside the ship", "poly": [[0, 1200], [4100, 1200], [4100, 2000], [0, 2000], [0, 1490], [518, 1490], [614, 1414], [3318, 1414], [3475, 1524], [3475, 1668], [3318, 1786], [614, 1786], [518, 1689], [518, 1490], [0, 1490]]},
+     {"name": "the captain's bed", "poly": [[556, 1561], [666, 1561], [666, 1749], [556, 1749]]},
+     {"name": "chests", "poly": [[674, 1716], [830, 1716], [830, 1771], [674, 1771]]},
+     {"name": "the boilers", "poly": [[949, 1435], [1510, 1435], [1510, 1589], [949, 1589]]},
+     {"name": "the coal", "poly": [[885, 1710], [1088, 1710], [1088, 1786], [885, 1786]]},
+     {"name": "a crate", "poly": [[1634, 1704], [1709, 1704], [1709, 1771], [1634, 1771]]},
+     {"name": "barrels", "poly": [[1948, 1606], [2014, 1606], [2014, 1781], [1948, 1781]]},
+     {"name": "the first table", "poly": [[2079, 1529], [2137, 1529], [2137, 1704], [2079, 1704]]},
+     {"name": "the second table", "poly": [[2189, 1529], [2247, 1529], [2247, 1704], [2189, 1704]]},
+     {"name": "the third table", "poly": [[2296, 1529], [2352, 1529], [2352, 1704], [2296, 1704]]},
+     {"name": "barrels", "poly": [[2419, 1606], [2488, 1606], [2488, 1778], [2419, 1778]]},
+     {"name": "a crate", "poly": [[2559, 1704], [2632, 1704], [2632, 1771], [2559, 1771]]},
+     {"name": "crates", "poly": [[2886, 1713], [3113, 1713], [3113, 1776], [2886, 1776]]},
+     {"name": "shells", "poly": [[3198, 1640], [3346, 1640], [3346, 1744], [3198, 1744]]},
+     {"name": "a crate", "poly": [[3365, 1655], [3425, 1655], [3425, 1716], [3365, 1716]]}
+    ],
+    "walls": [
+     {"line": [[1861, 475], [1861, 579]]},
+     {"door": true, "name": "the bridge's aft door", "line": [[1861, 579], [1861, 685]]},
+     {"line": [[1861, 685], [1861, 825]]},
+     {"line": [[2220, 475], [2220, 579]]},
+     {"door": true, "name": "the bridge's fore door", "line": [[2220, 579], [2220, 685]]},
+     {"line": [[2220, 685], [2220, 825]]},
+     {"line": [[518, 1490], [614, 1414], [3318, 1414], [3475, 1524], [3475, 1668], [3318, 1786], [614, 1786], [518, 1689], [518, 1490]]},
+     {"line": [[860, 1414], [860, 1515]]},
+     {"door": true, "name": "the captain's door", "line": [[860, 1515], [860, 1634]]},
+     {"line": [[860, 1634], [860, 1786]]},
+     {"line": [[1597, 1414], [1597, 1515]]},
+     {"door": true, "name": "the boiler room's door", "line": [[1597, 1515], [1597, 1634]]},
+     {"line": [[1597, 1634], [1597, 1786]]},
+     {"line": [[1925, 1414], [1925, 1515]]},
+     {"door": true, "name": "the aft crew room's door", "line": [[1925, 1515], [1925, 1634]]},
+     {"line": [[1925, 1634], [1925, 1786]]},
+     {"line": [[2509, 1414], [2509, 1515]]},
+     {"door": true, "name": "the feast hall's door", "line": [[2509, 1515], [2509, 1634]]},
+     {"line": [[2509, 1634], [2509, 1786]]},
+     {"line": [[2851, 1414], [2851, 1515]]},
+     {"door": true, "name": "the fore crew room's door", "line": [[2851, 1515], [2851, 1634]]},
+     {"line": [[2851, 1634], [2851, 1786]]},
+     {"line": [[3153, 1414], [3153, 1515]]},
+     {"door": true, "name": "the armoury's door", "line": [[3153, 1515], [3153, 1634]]},
+     {"line": [[3153, 1634], [3153, 1786]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [2035, 579], "kind": "tiller", "cap": 1},
+     {"name": "the aft hatch down", "at": [1739, 766], "kind": "stair"},
+     {"name": "the fore hatch down", "at": [2352, 766], "kind": "stair"},
+     {"name": "by the first turret", "at": [1130, 640], "cap": 2},
+     {"name": "by the fourth turret", "at": [2995, 640], "cap": 2},
+     {"name": "the captain's bed", "at": [611, 1655], "kind": "bed", "cap": 1},
+     {"name": "the first bunk", "at": [1681, 1467], "kind": "bed", "cap": 1},
+     {"name": "the second bunk", "at": [1840, 1467], "kind": "bed", "cap": 1},
+     {"name": "the third bunk", "at": [1681, 1573], "kind": "bed", "cap": 1},
+     {"name": "the fourth bunk", "at": [1840, 1573], "kind": "bed", "cap": 1},
+     {"name": "the fifth bunk", "at": [2597, 1467], "kind": "bed", "cap": 1},
+     {"name": "the sixth bunk", "at": [2762, 1467], "kind": "bed", "cap": 1},
+     {"name": "the seventh bunk", "at": [2597, 1573], "kind": "bed", "cap": 1},
+     {"name": "the eighth bunk", "at": [2762, 1573], "kind": "bed", "cap": 1},
+     {"name": "the foot of the aft stairs", "at": [1828, 1726], "kind": "stair"},
+     {"name": "the foot of the fore stairs", "at": [2757, 1731], "kind": "stair"},
+     {"name": "by the furnaces", "at": [1225, 1710], "cap": 3}
+    ]
+   }
+  },
+  {
+   "id": "deck-nautilus",
+   "title": "Deck of a Dwarf nautilus",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/nautilus.webp",
+    "width": 3200,
+    "height": 1800,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "dwarf",
+    "steam",
+    "nautilus",
+    "submersible",
+    "submarine",
+    "engine",
+    "torpedoes",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A Dwarf boat that goes under water: a narrow walk along her rounded iron back, a conning tower with a hatch; inside, the boiler room and the coal, the control room with wheel and periscope, the crew's bunks, the torpedo room. She is 40 yards long; the deck is drawn at 52, or nobody could move about below.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1151,
+      450
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1151,
+      650
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1657,
+      1397
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the hatch down",
+     "at": [
+      1650,
+      450
+     ]
+    },
+    {
+     "name": "on the conning tower",
+     "at": [
+      1570,
+      533
+     ]
+    },
+    {
+     "name": "on the walk astern",
+     "at": [
+      1003,
+      533
+     ]
+    },
+    {
+     "name": "the wheel",
+     "at": [
+      1392,
+      1458
+     ]
+    },
+    {
+     "name": "the port bunk",
+     "at": [
+      1937,
+      1355
+     ]
+    },
+    {
+     "name": "the second port bunk",
+     "at": [
+      2154,
+      1355
+     ]
+    },
+    {
+     "name": "the starboard bunk",
+     "at": [
+      1937,
+      1528
+     ]
+    },
+    {
+     "name": "the second starboard bunk",
+     "at": [
+      2154,
+      1528
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1657,
+      1397
+     ]
+    },
+    {
+     "name": "the bow hatch",
+     "at": [
+      2614,
+      1444
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the boiler room", "at": [1166, 1428]},
+     {"name": "the control room", "at": [1310, 1551]},
+     {"name": "the crew room", "at": [1913, 1438]},
+     {"name": "the torpedo room", "at": [2303, 1449]}
+    ],
+    "areas": [
+     {"name": "her back astern", "poly": [[760, 425], [860, 405], [1515, 389], [1529, 389], [1529, 711], [1515, 711], [860, 681], [760, 640]]},
+     {"name": "the conning tower", "poly": [[1529, 389], [1817, 389], [1817, 711], [1529, 711]]},
+     {"name": "her back forward", "poly": [[1817, 389], [2139, 399], [2139, 701], [1817, 711]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3200, 0], [3200, 1100], [0, 1100], [0, 425], [760, 425], [860, 405], [1515, 389], [1817, 389], [2139, 399], [2139, 701], [1817, 711], [1515, 711], [860, 681], [760, 640], [760, 425], [0, 425]]},
+     {"name": "the brass vent", "poly": [[1428, 448], [1529, 448], [1529, 583], [1428, 583]]},
+     {"name": "outside the ship", "poly": [[0, 1100], [3200, 1100], [3200, 1800], [0, 1800], [0, 1335], [640, 1335], [860, 1302], [1207, 1293], [1801, 1293], [2230, 1296], [2312, 1300], [2518, 1326], [2676, 1362], [2676, 1522], [2518, 1566], [2312, 1597], [2230, 1602], [1801, 1607], [1207, 1607], [860, 1597], [640, 1563], [640, 1335], [0, 1335]]},
+     {"name": "the pipes", "poly": [[670, 1326], [768, 1326], [768, 1490], [670, 1490]]},
+     {"name": "the furnace", "poly": [[930, 1502], [1052, 1502], [1052, 1540], [930, 1540]]},
+     {"name": "the levers", "poly": [[1570, 1423], [1622, 1423], [1622, 1491], [1570, 1491]]},
+     {"name": "the periscope", "poly": [[1698, 1300], [1751, 1300], [1751, 1474], [1698, 1474]]},
+     {"name": "a chest", "poly": [[1668, 1510], [1771, 1510], [1771, 1586], [1668, 1586]]},
+     {"name": "the second starboard bunk", "poly": [[2086, 1484], [2223, 1484], [2223, 1573], [2086, 1573]]},
+     {"name": "the mess table", "poly": [[1977, 1403], [2115, 1403], [2115, 1477], [1977, 1477]]}
+    ],
+    "walls": [
+     {"line": [[640, 1335], [860, 1302], [1207, 1293], [1801, 1293], [2230, 1296], [2312, 1300], [2518, 1326], [2676, 1362], [2676, 1522], [2518, 1566], [2312, 1597], [2230, 1602], [1801, 1607], [1207, 1607], [860, 1597], [640, 1563], [640, 1335]]},
+     {"line": [[1253, 1293], [1253, 1397]]},
+     {"door": true, "name": "the boiler room's hatch", "line": [[1253, 1397], [1253, 1499]]},
+     {"line": [[1253, 1499], [1253, 1607]]},
+     {"line": [[1830, 1293], [1830, 1397]]},
+     {"door": true, "name": "the control room's hatch", "line": [[1830, 1397], [1830, 1499]]},
+     {"line": [[1830, 1499], [1830, 1607]]},
+     {"line": [[2276, 1298], [2276, 1397]]},
+     {"door": true, "name": "the crew room's hatch", "line": [[2276, 1397], [2276, 1499]]},
+     {"line": [[2276, 1499], [2276, 1599]]}
+    ],
+    "spots": [
+     {"name": "the hatch down", "at": [1650, 450], "kind": "stair"},
+     {"name": "on the conning tower", "at": [1570, 533], "kind": "high-ground", "cap": 2},
+     {"name": "on the walk astern", "at": [1003, 533], "cap": 4},
+     {"name": "the wheel", "at": [1392, 1458], "kind": "tiller", "cap": 1},
+     {"name": "the port bunk", "at": [1937, 1355], "kind": "bed", "cap": 1},
+     {"name": "the second port bunk", "at": [2154, 1355], "kind": "bed", "cap": 1},
+     {"name": "the starboard bunk", "at": [1937, 1528], "kind": "bed", "cap": 1},
+     {"name": "the second starboard bunk", "at": [2154, 1528], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1657, 1397], "kind": "stair"},
+     {"name": "the bow hatch", "at": [2614, 1444], "cap": 1}
+    ]
+   }
+  },
+  {
+   "id": "deck-orc-hulk",
+   "title": "Deck of an Orc hulk",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/orc-hulk.webp",
+    "width": 3600,
+    "height": 2400,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "orc",
+    "ork",
+    "goblin",
+    "hulk",
+    "greenskin",
+    "raider",
+    "catapult",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A heap of looted hulls with an iron jaw for a bow: a great rock lobber amidships, lookout towers, cook fires, a wheel with skulls, treadwheels at the sides; below, the warboss's cabin with its throne, a weapon room, the orcs' hall with a fire pit, goblin straw, loot, cages.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1391,
+      552
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1250,
+      950
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1220,
+      1930
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      657,
+      752
+     ]
+    },
+    {
+     "name": "the aft hatch down",
+     "at": [
+      891,
+      874
+     ]
+    },
+    {
+     "name": "the middle hatch down",
+     "at": [
+      2250,
+      721
+     ]
+    },
+    {
+     "name": "the fore hatch down",
+     "at": [
+      2448,
+      874
+     ]
+    },
+    {
+     "name": "by the rocks",
+     "at": [
+      1450,
+      750
+     ]
+    },
+    {
+     "name": "before the throne",
+     "at": [
+      768,
+      1869
+     ]
+    },
+    {
+     "name": "the straw",
+     "at": [
+      2263,
+      1786
+     ]
+    },
+    {
+     "name": "the foot of the aft ladder",
+     "at": [
+      1220,
+      1832
+     ]
+    },
+    {
+     "name": "the foot of the fore ladder",
+     "at": [
+      2524,
+      1832
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the warboss's cabin", "at": [778, 1971]},
+     {"name": "the weapon room", "at": [1000, 1849]},
+     {"name": "the aft passage", "at": [1189, 1951]},
+     {"name": "the orcs' hall", "at": [1601, 1849]},
+     {"name": "the goblins' straw", "at": [2123, 1690]},
+     {"name": "the loot store", "at": [2263, 2074]},
+     {"name": "the fore passage", "at": [2524, 1951]},
+     {"name": "the cages", "at": [2624, 1886]},
+     {"name": "the bow store", "at": [2946, 1841]}
+    ],
+    "areas": [
+     {"name": "the stern deck", "poly": [[386, 662], [496, 552], [657, 542], [798, 535], [1076, 535], [1076, 955], [798, 955], [657, 943], [496, 886], [386, 841]]},
+     {"name": "amidships", "poly": [[1076, 535], [1199, 535], [1235, 501], [2304, 501], [2333, 535], [2594, 535], [2594, 955], [2333, 955], [2304, 999], [1235, 999], [1199, 955], [1076, 955]]},
+     {"name": "the bow deck", "poly": [[2594, 535], [2716, 535], [2755, 525], [3036, 652], [3036, 841], [2755, 982], [2716, 955], [2594, 955]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3600, 0], [3600, 1400], [0, 1400], [0, 662], [386, 662], [496, 552], [657, 542], [798, 535], [1199, 535], [1235, 501], [2304, 501], [2333, 535], [2716, 535], [2755, 525], [3036, 652], [3036, 841], [2755, 982], [2716, 955], [2333, 955], [2304, 999], [1235, 999], [1199, 955], [798, 955], [657, 943], [496, 886], [386, 841], [386, 662], [0, 662]]},
+     {"name": "a campfire", "poly": [[829, 557], [956, 557], [956, 677], [829, 677]]},
+     {"name": "the stern tower", "poly": [[1076, 537], [1271, 537], [1271, 862], [1076, 862]]},
+     {"name": "the rocks", "poly": [[1354, 806], [1560, 806], [1560, 972], [1354, 972]]},
+     {"name": "the rock lobber", "poly": [[1621, 542], [2123, 542], [2123, 946], [1621, 946]]},
+     {"name": "the rock lobber's bowl", "poly": [[1537, 581], [1731, 581], [1731, 738], [1537, 738]]},
+     {"name": "the fore campfire", "poly": [[2407, 560], [2528, 560], [2528, 682], [2407, 682]]},
+     {"name": "the bow tower", "poly": [[2594, 516], [2775, 516], [2775, 862], [2594, 862]]},
+     {"name": "outside the ship", "poly": [[0, 1400], [3600, 1400], [3600, 2400], [0, 2400], [0, 1770], [386, 1770], [458, 1670], [749, 1609], [849, 1719], [1230, 1719], [1235, 1597], [2294, 1597], [2450, 1719], [2731, 1719], [2739, 1614], [3015, 1759], [3097, 1825], [3097, 1914], [3015, 1961], [2739, 2103], [2731, 1995], [2450, 1995], [2294, 2103], [1235, 2103], [1230, 1995], [849, 1995], [749, 2107], [458, 2041], [386, 1951], [386, 1770], [0, 1770]]},
+     {"name": "a chest", "poly": [[478, 1980], [588, 1980], [588, 2061], [478, 2061]]},
+     {"name": "a table", "poly": [[1384, 1886], [1569, 1886], [1569, 1975], [1384, 1975]]},
+     {"name": "a table", "poly": [[1865, 1734], [2006, 1734], [2006, 1820], [1865, 1820]]},
+     {"name": "a table", "poly": [[1865, 1886], [2006, 1886], [2006, 1975], [1865, 1975]]},
+     {"name": "barrels", "poly": [[1340, 1990], [1598, 1990], [1598, 2096], [1340, 2096]]},
+     {"name": "barrels", "poly": [[1792, 1997], [2023, 1997], [2023, 2096], [1792, 2096]]},
+     {"name": "loot chests", "poly": [[2109, 2030], [2243, 2030], [2243, 2096], [2109, 2096]]},
+     {"name": "the second cage", "poly": [[2641, 1897], [2841, 1897], [2841, 2020], [2641, 2020]]},
+     {"name": "a barrel", "poly": [[2922, 1890], [2995, 1890], [2995, 1986], [2922, 1986]]}
+    ],
+    "walls": [
+     {"line": [[386, 1770], [458, 1670], [749, 1609], [849, 1719], [1230, 1719], [1235, 1597], [2294, 1597], [2450, 1719], [2731, 1719], [2739, 1614], [3015, 1759], [3097, 1825], [3097, 1914], [3015, 1961], [2739, 2103], [2731, 1995], [2450, 1995], [2294, 2103], [1235, 2103], [1230, 1995], [849, 1995], [749, 2107], [458, 2041], [386, 1951], [386, 1770]]},
+     {"line": [[852, 1719], [852, 1800]]},
+     {"door": true, "name": "the warboss's door", "line": [[852, 1800], [852, 1910]]},
+     {"line": [[852, 1910], [852, 1995]]},
+     {"line": [[1140, 1719], [1140, 1800]]},
+     {"door": true, "name": "the weapon room's door", "line": [[1140, 1800], [1140, 1910]]},
+     {"line": [[1140, 1910], [1140, 1995]]},
+     {"line": [[1311, 1597], [1311, 1759]]},
+     {"door": true, "name": "the hall's door", "line": [[1311, 1759], [1311, 1885]]},
+     {"line": [[1311, 1885], [1311, 2103]]},
+     {"line": [[2057, 1597], [2057, 1715]]},
+     {"door": true, "name": "the goblins' door", "line": [[2057, 1715], [2057, 1825]]},
+     {"line": [[2057, 1825], [2057, 1915]]},
+     {"door": true, "name": "the loot store's door", "line": [[2057, 1915], [2057, 2002]]},
+     {"line": [[2057, 2002], [2057, 2103]]},
+     {"line": [[2450, 1719], [2450, 1800]]},
+     {"door": true, "name": "the fore passage's door", "line": [[2450, 1800], [2450, 1900]]},
+     {"line": [[2450, 1900], [2450, 1995]]},
+     {"line": [[2600, 1719], [2600, 1800]]},
+     {"door": true, "name": "the cages' door", "line": [[2600, 1800], [2600, 1910]]},
+     {"line": [[2600, 1910], [2600, 1995]]},
+     {"line": [[2885, 1691], [2885, 1800]]},
+     {"door": true, "name": "the bow store's door", "line": [[2885, 1800], [2885, 1910]]},
+     {"line": [[2885, 1910], [2885, 2028]]},
+     {"line": [[2057, 1914], [2450, 1914]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [657, 752], "kind": "tiller", "cap": 1},
+     {"name": "the aft hatch down", "at": [891, 874], "kind": "stair"},
+     {"name": "the middle hatch down", "at": [2250, 721], "kind": "stair"},
+     {"name": "the fore hatch down", "at": [2448, 874], "kind": "stair"},
+     {"name": "by the rocks", "at": [1450, 750], "cap": 2},
+     {"name": "before the throne", "at": [768, 1869], "cap": 1},
+     {"name": "the straw", "at": [2263, 1786], "kind": "bed", "cap": 1},
+     {"name": "the foot of the aft ladder", "at": [1220, 1832], "kind": "stair"},
+     {"name": "the foot of the fore ladder", "at": [2524, 1832], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-orc-drillakilla",
+   "title": "Deck of an Orc drillakilla",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/orc-drillakilla.webp",
+    "width": 3400,
+    "height": 1800,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "orc",
+    "ork",
+    "goblin",
+    "drillakilla",
+    "greenskin",
+    "raider",
+    "drill",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A narrow Orc raider with a giant iron drill for a bow: cogs and treadwheels on the foredeck, a crude wheel at the stern; below, the machine room with the drill's shaft, the goblins' treadwheels, a sleeping den, loot, the boss's cabin. She is 35 yards long; the deck is drawn at 56, or nobody could move about below.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      950,
+      550
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1251,
+      650
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1506,
+      1495
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      709,
+      575
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1387,
+      638
+     ]
+    },
+    {
+     "name": "by the rocks",
+     "at": [
+      974,
+      599
+     ]
+    },
+    {
+     "name": "the boss's furs",
+     "at": [
+      616,
+      1461
+     ]
+    },
+    {
+     "name": "the first furs",
+     "at": [
+      1149,
+      1349
+     ]
+    },
+    {
+     "name": "the second furs",
+     "at": [
+      1376,
+      1407
+     ]
+    },
+    {
+     "name": "the third furs",
+     "at": [
+      1252,
+      1536
+     ]
+    },
+    {
+     "name": "the fourth furs",
+     "at": [
+      1350,
+      1551
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1506,
+      1495
+     ]
+    },
+    {
+     "name": "in the port treadwheel",
+     "at": [
+      1811,
+      1362
+     ]
+    },
+    {
+     "name": "in the starboard treadwheel",
+     "at": [
+      1811,
+      1534
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the boss's cabin", "at": [749, 1517]},
+     {"name": "the loot store", "at": [891, 1473]},
+     {"name": "the den", "at": [1283, 1473]},
+     {"name": "the goblins' treadwheels", "at": [1668, 1362]},
+     {"name": "the machine room", "at": [2031, 1374]}
+    ],
+    "areas": [
+     {"name": "the stern", "poly": [[482, 445], [518, 403], [810, 403], [810, 697], [518, 697], [482, 621]]},
+     {"name": "the main deck", "poly": [[810, 403], [820, 403], [891, 444], [1976, 444], [1989, 429], [1989, 700], [1976, 700], [891, 697], [820, 697], [810, 697]]},
+     {"name": "the foredeck", "poly": [[1989, 429], [2542, 435], [2707, 489], [2707, 616], [2542, 660], [1989, 700]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3400, 0], [3400, 1100], [0, 1100], [0, 445], [482, 445], [518, 403], [820, 403], [891, 444], [1976, 444], [1989, 429], [2542, 435], [2707, 489], [2707, 616], [2542, 660], [1989, 700], [1976, 700], [891, 697], [820, 697], [518, 697], [482, 621], [482, 445], [0, 445]]},
+     {"name": "the rocks", "poly": [[1055, 559], [1188, 559], [1188, 682], [1055, 682]]},
+     {"name": "the funnel", "poly": [[1509, 506], [1625, 506], [1625, 619], [1509, 619]]},
+     {"name": "the cogs of the drill", "poly": [[1989, 429], [2719, 429], [2719, 704], [1989, 704]]},
+     {"name": "outside the ship", "poly": [[0, 1100], [3400, 1100], [3400, 1800], [0, 1800], [0, 1335], [430, 1335], [528, 1279], [716, 1279], [798, 1318], [1095, 1318], [1129, 1302], [1602, 1296], [1981, 1296], [2064, 1273], [2350, 1273], [2471, 1318], [2691, 1374], [2691, 1534], [2471, 1605], [2350, 1627], [2064, 1627], [1981, 1605], [1602, 1605], [1129, 1592], [1095, 1583], [798, 1583], [716, 1588], [528, 1588], [430, 1534], [430, 1335], [0, 1335]]},
+     {"name": "a chest", "poly": [[939, 1352], [1013, 1352], [1013, 1423], [939, 1423]]},
+     {"name": "the great chest", "poly": [[921, 1456], [1028, 1456], [1028, 1525], [921, 1525]]},
+     {"name": "barrels", "poly": [[862, 1527], [1038, 1527], [1038, 1583], [862, 1583]]},
+     {"name": "the drill's shaft", "poly": [[2300, 1390], [2691, 1390], [2691, 1495], [2300, 1495]]}
+    ],
+    "walls": [
+     {"line": [[430, 1335], [528, 1279], [716, 1279], [798, 1318], [1095, 1318], [1129, 1302], [1602, 1296], [1981, 1296], [2064, 1273], [2350, 1273], [2471, 1318], [2691, 1374], [2691, 1534], [2471, 1605], [2350, 1627], [2064, 1627], [1981, 1605], [1602, 1605], [1129, 1592], [1095, 1583], [798, 1583], [716, 1588], [528, 1588], [430, 1534], [430, 1335]]},
+     {"line": [[806, 1318], [806, 1412]]},
+     {"door": true, "name": "the boss's door", "line": [[806, 1412], [806, 1500]]},
+     {"line": [[806, 1500], [806, 1583]]},
+     {"line": [[1081, 1318], [1081, 1412]]},
+     {"door": true, "name": "the den's door", "line": [[1081, 1412], [1081, 1500]]},
+     {"line": [[1081, 1500], [1081, 1583]]},
+     {"line": [[1596, 1296], [1596, 1407]]},
+     {"door": true, "name": "the treadwheels' door", "line": [[1596, 1407], [1596, 1500]]},
+     {"line": [[1596, 1500], [1596, 1605]]},
+     {"line": [[1981, 1296], [1981, 1505]]},
+     {"door": true, "name": "the machine room's door", "line": [[1981, 1505], [1981, 1585]]},
+     {"line": [[1981, 1585], [1981, 1605]]},
+     {"line": [[1723, 1442], [1981, 1442]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [709, 575], "kind": "tiller", "cap": 1},
+     {"name": "the hatch down", "at": [1387, 638], "kind": "stair"},
+     {"name": "by the rocks", "at": [974, 599], "cap": 2},
+     {"name": "the boss's furs", "at": [616, 1461], "kind": "bed", "cap": 1},
+     {"name": "the first furs", "at": [1149, 1349], "kind": "bed", "cap": 1},
+     {"name": "the second furs", "at": [1376, 1407], "kind": "bed", "cap": 1},
+     {"name": "the third furs", "at": [1252, 1536], "kind": "bed", "cap": 1},
+     {"name": "the fourth furs", "at": [1350, 1551], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1506, 1495], "kind": "stair"},
+     {"name": "in the port treadwheel", "at": [1811, 1362], "cap": 4},
+     {"name": "in the starboard treadwheel", "at": [1811, 1534], "cap": 4}
+    ]
+   }
+  },
+  {
+   "id": "deck-orc-bigchukka",
+   "title": "Deck of an Orc bigchukka",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/orc-bigchukka.webp",
+    "width": 3400,
+    "height": 2200,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "orc",
+    "ork",
+    "goblin",
+    "bigchukka",
+    "greenskin",
+    "raider",
+    "bolt thrower",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A broad Orc ship built round one enormous bolt thrower at the bow: spare bolts, a cook fire, a crude wheel at the stern; below, the bolt store, the orcs' den with a fire pit, a goblin hole, the boss's cabin with a loot chest.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1349,
+      519
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1550,
+      849
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1986,
+      1802
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      667,
+      689
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1402,
+      820
+     ]
+    },
+    {
+     "name": "behind the great bolt thrower",
+     "at": [
+      1793,
+      583
+     ]
+    },
+    {
+     "name": "by the campfire",
+     "at": [
+      888,
+      786
+     ]
+    },
+    {
+     "name": "the boss's furs",
+     "at": [
+      699,
+      1701
+     ]
+    },
+    {
+     "name": "the goblins' straw",
+     "at": [
+      1109,
+      1701
+     ]
+    },
+    {
+     "name": "the red furs",
+     "at": [
+      1386,
+      1746
+     ]
+    },
+    {
+     "name": "the goat skins",
+     "at": [
+      1802,
+      1695
+     ]
+    },
+    {
+     "name": "the straw",
+     "at": [
+      2014,
+      1617
+     ]
+    },
+    {
+     "name": "the second straw",
+     "at": [
+      1323,
+      1856
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1986,
+      1802
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the boss's cabin", "at": [815, 1746]},
+     {"name": "the goblin hole", "at": [1055, 1682]},
+     {"name": "the orcs' den", "at": [1497, 1581]},
+     {"name": "the bolt store", "at": [2161, 1727]}
+    ],
+    "areas": [
+     {"name": "the stern", "poly": [[443, 647], [501, 537], [613, 476], [870, 482], [870, 929], [613, 924], [501, 879], [443, 786]]},
+     {"name": "the main deck", "poly": [[870, 482], [1922, 482], [1922, 926], [870, 929]]},
+     {"name": "the foredeck", "poly": [[1922, 482], [2530, 482], [2714, 519], [2899, 583], [2926, 602], [2926, 786], [2899, 804], [2714, 879], [2530, 924], [1922, 926]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3400, 0], [3400, 1300], [0, 1300], [0, 647], [443, 647], [501, 537], [613, 476], [870, 482], [2530, 482], [2714, 519], [2899, 583], [2926, 602], [2926, 786], [2899, 804], [2714, 879], [2530, 924], [870, 929], [613, 924], [501, 879], [443, 786], [443, 647], [0, 647]]},
+     {"name": "the campfire", "poly": [[940, 666], [1092, 666], [1092, 804], [940, 804]]},
+     {"name": "the mast", "poly": [[1475, 561], [1635, 561], [1635, 725], [1475, 725]]},
+     {"name": "the spare bolts", "poly": [[1648, 773], [1906, 773], [1906, 924], [1648, 924]]},
+     {"name": "the great bolt thrower", "poly": [[1940, 574], [2235, 574], [2235, 860], [1940, 860]]},
+     {"name": "the great bolt thrower's bolt", "poly": [[2235, 602], [2926, 602], [2926, 722], [2235, 722]]},
+     {"name": "outside the ship", "poly": [[0, 1300], [3400, 1300], [3400, 2200], [0, 2200], [0, 1617], [460, 1617], [557, 1520], [686, 1483], [870, 1494], [2105, 1494], [2530, 1511], [2695, 1556], [2935, 1631], [2935, 1743], [2695, 1847], [2530, 1894], [2105, 1922], [870, 1917], [686, 1917], [557, 1894], [460, 1811], [460, 1617], [0, 1617]]},
+     {"name": "the boss's chest", "poly": [[630, 1802], [764, 1802], [764, 1903], [630, 1903]]},
+     {"name": "a crate", "poly": [[910, 1506], [980, 1506], [980, 1645], [910, 1645]]},
+     {"name": "barrels", "poly": [[990, 1506], [1187, 1506], [1187, 1640], [990, 1640]]},
+     {"name": "the fire pit", "poly": [[1547, 1670], [1709, 1670], [1709, 1805], [1547, 1805]]},
+     {"name": "a bench", "poly": [[1419, 1811], [1603, 1811], [1603, 1884], [1419, 1884]]},
+     {"name": "a bench", "poly": [[1673, 1811], [1847, 1811], [1847, 1884], [1673, 1884]]},
+     {"name": "the bolts", "poly": [[2183, 1737], [2659, 1737], [2659, 1909], [2183, 1909]]}
+    ],
+    "walls": [
+     {"line": [[460, 1617], [557, 1520], [686, 1483], [870, 1494], [2105, 1494], [2530, 1511], [2695, 1556], [2935, 1631], [2935, 1743], [2695, 1847], [2530, 1894], [2105, 1922], [870, 1917], [686, 1917], [557, 1894], [460, 1811], [460, 1617]]},
+     {"line": [[888, 1494], [888, 1615]]},
+     {"door": true, "name": "the boss's door", "line": [[888, 1615], [888, 1751]]},
+     {"line": [[888, 1751], [888, 1917]]},
+     {"line": [[1221, 1494], [1221, 1615]]},
+     {"door": true, "name": "the goblin hole's door", "line": [[1221, 1615], [1221, 1751]]},
+     {"line": [[1221, 1751], [1221, 1918]]},
+     {"line": [[2118, 1494], [2118, 1615]]},
+     {"door": true, "name": "the bolt store's door", "line": [[2118, 1615], [2118, 1751]]},
+     {"line": [[2118, 1751], [2118, 1921]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [667, 689], "kind": "tiller", "cap": 1},
+     {"name": "the hatch down", "at": [1402, 820], "kind": "stair"},
+     {"name": "behind the great bolt thrower", "at": [1793, 583], "cap": 3},
+     {"name": "by the campfire", "at": [888, 786], "cap": 2},
+     {"name": "the boss's furs", "at": [699, 1701], "kind": "bed", "cap": 1},
+     {"name": "the goblins' straw", "at": [1109, 1701], "kind": "bed", "cap": 1},
+     {"name": "the red furs", "at": [1386, 1746], "kind": "bed", "cap": 1},
+     {"name": "the goat skins", "at": [1802, 1695], "kind": "bed", "cap": 1},
+     {"name": "the straw", "at": [2014, 1617], "kind": "bed", "cap": 1},
+     {"name": "the second straw", "at": [1323, 1856], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1986, 1802], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-skaven-doombringer",
+   "title": "Deck of a Skaven doombringer",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/skaven-doombringer.webp",
+    "width": 3600,
+    "height": 1800,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "skaven",
+    "ratmen",
+    "doombringer",
+    "warpstone",
+    "warship",
+    "bell",
+    "guns",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A rotting Skaven warship: a great iron bell in its frame amidships, a warp lightning cannon at the bow, pipes and green coils, a crooked wheel; below, the warlord's den, the warpstone engine, a warlock's workshop, clanrat straw, cages, a powder store.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1060,
+      430
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1119,
+      676
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1247,
+      1569
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      662,
+      577
+     ]
+    },
+    {
+     "name": "the aft hatch down",
+     "at": [
+      1234,
+      665
+     ]
+    },
+    {
+     "name": "the fore hatch down",
+     "at": [
+      2152,
+      665
+     ]
+    },
+    {
+     "name": "by the great bell",
+     "at": [
+      1378,
+      624
+     ]
+    },
+    {
+     "name": "behind the warp lightning cannon",
+     "at": [
+      2304,
+      524
+     ]
+    },
+    {
+     "name": "the first nest",
+     "at": [
+      1501,
+      1346
+     ]
+    },
+    {
+     "name": "the second nest",
+     "at": [
+      1694,
+      1346
+     ]
+    },
+    {
+     "name": "the third nest",
+     "at": [
+      1477,
+      1509
+     ]
+    },
+    {
+     "name": "the fourth nest",
+     "at": [
+      1633,
+      1509
+     ]
+    },
+    {
+     "name": "the fifth nest",
+     "at": [
+      1870,
+      1339
+     ]
+    },
+    {
+     "name": "the sixth nest",
+     "at": [
+      1958,
+      1509
+     ]
+    },
+    {
+     "name": "the foot of the aft ladder",
+     "at": [
+      1247,
+      1569
+     ]
+    },
+    {
+     "name": "the foot of the fore ladder",
+     "at": [
+      2152,
+      1563
+     ]
+    },
+    {
+     "name": "before the throne",
+     "at": [
+      2678,
+      1522
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the engine room", "at": [844, 1522]},
+     {"name": "the workshop", "at": [978, 1509]},
+     {"name": "the clanrats' nests", "at": [1389, 1428]},
+     {"name": "the cages", "at": [2250, 1351]},
+     {"name": "the powder store", "at": [2315, 1451]},
+     {"name": "the warlord's den", "at": [2638, 1428]}
+    ],
+    "areas": [
+     {"name": "the stern", "poly": [[387, 512], [451, 413], [534, 386], [861, 386], [861, 714], [534, 714], [451, 682], [387, 629]]},
+     {"name": "the main deck", "poly": [[861, 386], [2374, 386], [2374, 714], [861, 714]]},
+     {"name": "the bow", "poly": [[2374, 386], [2667, 386], [2808, 413], [2924, 444], [3042, 483], [3042, 616], [2924, 658], [2808, 694], [2667, 714], [2374, 714]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3600, 0], [3600, 1100], [0, 1100], [0, 512], [387, 512], [451, 413], [534, 386], [2667, 386], [2808, 413], [2924, 444], [3042, 483], [3042, 616], [2924, 658], [2808, 694], [2667, 714], [534, 714], [451, 682], [387, 629], [387, 512], [0, 512]]},
+     {"name": "pipes", "poly": [[387, 413], [521, 413], [521, 676], [387, 676]]},
+     {"name": "a coil of rope", "poly": [[890, 430], [1008, 430], [1008, 535], [890, 535]]},
+     {"name": "coils of rope", "poly": [[873, 618], [1031, 618], [1031, 705], [873, 705]]},
+     {"name": "the mainmast", "poly": [[1180, 489], [1295, 489], [1295, 592], [1180, 592]]},
+     {"name": "a pipe", "poly": [[1412, 413], [1504, 413], [1504, 553], [1412, 553]]},
+     {"name": "the great bell", "poly": [[1595, 407], [1817, 407], [1817, 600], [1595, 600]]},
+     {"name": "a pipe", "poly": [[1922, 477], [1998, 477], [1998, 596], [1922, 596]]},
+     {"name": "the foremast", "poly": [[2095, 489], [2210, 489], [2210, 592], [2095, 592]]},
+     {"name": "a coil of rope", "poly": [[2259, 606], [2385, 606], [2385, 705], [2259, 705]]},
+     {"name": "the warp lightning cannon", "poly": [[2380, 395], [3042, 395], [3042, 603], [2380, 603]]},
+     {"name": "outside the ship", "poly": [[0, 1100], [3600, 1100], [3600, 1800], [0, 1800], [0, 1370], [398, 1370], [451, 1310], [545, 1276], [814, 1276], [2678, 1276], [2808, 1287], [2924, 1323], [3060, 1393], [3060, 1509], [2924, 1569], [2808, 1603], [2678, 1624], [814, 1624], [545, 1621], [451, 1574], [398, 1509], [398, 1370], [0, 1370]]},
+     {"name": "the warpstone engine", "poly": [[615, 1299], [782, 1299], [782, 1610], [615, 1610]]},
+     {"name": "a table", "poly": [[1016, 1548], [1166, 1548], [1166, 1616], [1016, 1616]]},
+     {"name": "barrels", "poly": [[1922, 1574], [2022, 1574], [2022, 1619], [1922, 1619]]},
+     {"name": "the second cage", "poly": [[2089, 1395], [2254, 1395], [2254, 1501], [2089, 1501]]},
+     {"name": "warpstone", "poly": [[2424, 1440], [2512, 1440], [2512, 1619], [2424, 1619]]},
+     {"name": "a barrel", "poly": [[2519, 1545], [2568, 1545], [2568, 1619], [2519, 1619]]},
+     {"name": "the warlord's throne", "poly": [[2720, 1393], [2861, 1393], [2861, 1563], [2720, 1563]]},
+     {"name": "a table", "poly": [[2898, 1442], [2986, 1442], [2986, 1525], [2898, 1525]]}
+    ],
+    "walls": [
+     {"line": [[398, 1370], [451, 1310], [545, 1276], [814, 1276], [2678, 1276], [2808, 1287], [2924, 1323], [3060, 1393], [3060, 1509], [2924, 1569], [2808, 1603], [2678, 1624], [814, 1624], [545, 1621], [451, 1574], [398, 1509], [398, 1370]]},
+     {"line": [[918, 1276], [918, 1386]]},
+     {"door": true, "name": "the engine room's door", "line": [[918, 1386], [918, 1485]]},
+     {"line": [[918, 1485], [918, 1624]]},
+     {"line": [[1338, 1276], [1338, 1386]]},
+     {"door": true, "name": "the workshop's door", "line": [[1338, 1386], [1338, 1485]]},
+     {"line": [[1338, 1485], [1338, 1624]]},
+     {"line": [[2043, 1276], [2043, 1386]]},
+     {"door": true, "name": "the cages' door", "line": [[2043, 1386], [2043, 1485]]},
+     {"line": [[2043, 1485], [2043, 1624]]},
+     {"line": [[2294, 1276], [2294, 1386]]},
+     {"door": true, "name": "the powder store's door", "line": [[2294, 1386], [2294, 1485]]},
+     {"line": [[2294, 1485], [2294, 1624]]},
+     {"line": [[2592, 1276], [2592, 1386]]},
+     {"door": true, "name": "the warlord's door", "line": [[2592, 1386], [2592, 1485]]},
+     {"line": [[2592, 1485], [2592, 1624]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [662, 577], "kind": "tiller", "cap": 1},
+     {"name": "the aft hatch down", "at": [1234, 665], "kind": "stair"},
+     {"name": "the fore hatch down", "at": [2152, 665], "kind": "stair"},
+     {"name": "by the great bell", "at": [1378, 624], "cap": 2},
+     {"name": "behind the warp lightning cannon", "at": [2304, 524], "cap": 2},
+     {"name": "the first nest", "at": [1501, 1346], "kind": "bed", "cap": 1},
+     {"name": "the second nest", "at": [1694, 1346], "kind": "bed", "cap": 1},
+     {"name": "the third nest", "at": [1477, 1509], "kind": "bed", "cap": 1},
+     {"name": "the fourth nest", "at": [1633, 1509], "kind": "bed", "cap": 1},
+     {"name": "the fifth nest", "at": [1870, 1339], "kind": "bed", "cap": 1},
+     {"name": "the sixth nest", "at": [1958, 1509], "kind": "bed", "cap": 1},
+     {"name": "the foot of the aft ladder", "at": [1247, 1569], "kind": "stair"},
+     {"name": "the foot of the fore ladder", "at": [2152, 1563], "kind": "stair"},
+     {"name": "before the throne", "at": [2678, 1522], "cap": 1}
+    ]
+   }
+  },
+  {
+   "id": "deck-skaven-warp-raider",
+   "title": "Deck of a Skaven warp-raider",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/skaven-warp-raider.webp",
+    "width": 3400,
+    "height": 1900,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "skaven",
+    "ratmen",
+    "warp-raider",
+    "warpstone",
+    "galley",
+    "oars",
+    "raider",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A long rotting Skaven galley: rowing benches with a gangway between, a warpfire thrower at the bow, a green lantern and a tiller at the stern; below, the chieftain's den, a warlock's workshop, straw nests, a slave pen, warpstone and powder. She is 35 yards long; the deck is drawn at 56, or nobody could move about below.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      950,
+      515
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      950,
+      689
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1524,
+      1551
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the tiller",
+     "at": [
+      621,
+      662
+     ]
+    },
+    {
+     "name": "the port benches",
+     "at": [
+      1170,
+      508
+     ]
+    },
+    {
+     "name": "the starboard benches",
+     "at": [
+      1170,
+      696
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1497,
+      621
+     ]
+    },
+    {
+     "name": "by the warpfire vats",
+     "at": [
+      2234,
+      608
+     ]
+    },
+    {
+     "name": "the first nest",
+     "at": [
+      1811,
+      1465
+     ]
+    },
+    {
+     "name": "the second nest",
+     "at": [
+      2014,
+      1465
+     ]
+    },
+    {
+     "name": "the third nest",
+     "at": [
+      2218,
+      1465
+     ]
+    },
+    {
+     "name": "the fourth nest",
+     "at": [
+      1894,
+      1630
+     ]
+    },
+    {
+     "name": "the fifth nest",
+     "at": [
+      2075,
+      1630
+     ]
+    },
+    {
+     "name": "the sixth nest",
+     "at": [
+      2250,
+      1630
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1524,
+      1551
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the chieftain's den", "at": [730, 1586]},
+     {"name": "the warlock's workshop", "at": [851, 1608]},
+     {"name": "the slave pen", "at": [1180, 1547]},
+     {"name": "the nests", "at": [1916, 1547]},
+     {"name": "the warpstone store", "at": [2421, 1555]}
+    ],
+    "areas": [
+     {"name": "the stern", "poly": [[362, 547], [433, 486], [489, 467], [774, 467], [774, 734], [489, 733], [433, 706], [362, 657]]},
+     {"name": "the rowing deck", "poly": [[774, 467], [2289, 470], [2289, 737], [774, 734]]},
+     {"name": "the bow", "poly": [[2289, 470], [2553, 471], [2651, 486], [2783, 525], [2854, 557], [2854, 635], [2783, 662], [2651, 706], [2553, 737], [2289, 737]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3400, 0], [3400, 1200], [0, 1200], [0, 547], [362, 547], [433, 486], [489, 467], [2553, 471], [2651, 486], [2783, 525], [2854, 557], [2854, 635], [2783, 662], [2651, 706], [2553, 737], [489, 733], [433, 706], [362, 657], [362, 547], [0, 547]]},
+     {"name": "the mast", "poly": [[1642, 557], [1765, 557], [1765, 674], [1642, 674]]},
+     {"name": "the warpfire vats", "poly": [[2289, 471], [2585, 471], [2585, 711], [2289, 711]]},
+     {"name": "the warpfire thrower", "poly": [[2575, 547], [2854, 547], [2854, 631], [2575, 631]]},
+     {"name": "outside the ship", "poly": [[0, 1200], [3400, 1200], [3400, 1900], [0, 1900], [0, 1487], [362, 1487], [433, 1432], [494, 1410], [2575, 1410], [2673, 1437], [2859, 1498], [2859, 1591], [2673, 1657], [2575, 1690], [494, 1690], [433, 1662], [362, 1613], [362, 1487], [0, 1487]]},
+     {"name": "a chest", "poly": [[557, 1639], [649, 1639], [649, 1687], [557, 1687]]},
+     {"name": "a crate", "poly": [[1076, 1627], [1126, 1627], [1126, 1675], [1076, 1675]]},
+     {"name": "a crate", "poly": [[2394, 1580], [2460, 1580], [2460, 1643], [2394, 1643]]},
+     {"name": "warpstone", "poly": [[2612, 1448], [2698, 1448], [2698, 1577], [2612, 1577]]},
+     {"name": "crates", "poly": [[2722, 1481], [2815, 1481], [2815, 1630], [2722, 1630]]}
+    ],
+    "walls": [
+     {"low": true, "line": [[774, 471], [774, 557]]},
+     {"line": [[362, 1487], [433, 1432], [494, 1410], [2575, 1410], [2673, 1437], [2859, 1498], [2859, 1591], [2673, 1657], [2575, 1690], [494, 1690], [433, 1662], [362, 1613], [362, 1487]]},
+     {"line": [[807, 1410], [807, 1498]]},
+     {"door": true, "name": "the chieftain's door", "line": [[807, 1498], [807, 1585]]},
+     {"line": [[807, 1585], [807, 1690]]},
+     {"line": [[1151, 1410], [1151, 1498]]},
+     {"door": true, "name": "the workshop's door", "line": [[1151, 1498], [1151, 1585]]},
+     {"line": [[1151, 1585], [1151, 1690]]},
+     {"line": [[1427, 1410], [1427, 1498]]},
+     {"door": true, "name": "the slave pen's door", "line": [[1427, 1498], [1427, 1585]]},
+     {"line": [[1427, 1585], [1427, 1690]]},
+     {"line": [[2364, 1410], [2364, 1498]]},
+     {"door": true, "name": "the warpstone store's door", "line": [[2364, 1498], [2364, 1585]]},
+     {"line": [[2364, 1585], [2364, 1690]]}
+    ],
+    "spots": [
+     {"name": "the tiller", "at": [621, 662], "kind": "tiller", "cap": 1},
+     {"name": "the port benches", "at": [1170, 508], "cap": 5},
+     {"name": "the starboard benches", "at": [1170, 696], "cap": 5},
+     {"name": "the hatch down", "at": [1497, 621], "kind": "stair"},
+     {"name": "by the warpfire vats", "at": [2234, 608], "cap": 2},
+     {"name": "the first nest", "at": [1811, 1465], "kind": "bed", "cap": 1},
+     {"name": "the second nest", "at": [2014, 1465], "kind": "bed", "cap": 1},
+     {"name": "the third nest", "at": [2218, 1465], "kind": "bed", "cap": 1},
+     {"name": "the fourth nest", "at": [1894, 1630], "kind": "bed", "cap": 1},
+     {"name": "the fifth nest", "at": [2075, 1630], "kind": "bed", "cap": 1},
+     {"name": "the sixth nest", "at": [2250, 1630], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1524, 1551], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-skaven-deathburner",
+   "title": "Deck of a Skaven deathburner",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/skaven-deathburner.webp",
+    "width": 3400,
+    "height": 1900,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "skaven",
+    "ratmen",
+    "deathburner",
+    "warpfire",
+    "warpstone",
+    "fire",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A low Skaven fire ship: a huge warpfire projector at the bow, round fuel vats joined by pipes amidships, a crooked wheel; below, the pump room, barrels and glass globes of warpfire, straw nests, a workshop, the warlock engineer's den. She is 35 yards long; the deck is drawn at 56, or nobody could move about below.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      912,
+      448
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      950,
+      651
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1226,
+      1569
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      628,
+      624
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1054,
+      581
+     ]
+    },
+    {
+     "name": "by the first vat",
+     "at": [
+      1251,
+      645
+     ]
+    },
+    {
+     "name": "behind the warpfire tanks",
+     "at": [
+      2198,
+      551
+     ]
+    },
+    {
+     "name": "the chief's furs",
+     "at": [
+      638,
+      1604
+     ]
+    },
+    {
+     "name": "the first nest",
+     "at": [
+      1339,
+      1467
+     ]
+    },
+    {
+     "name": "the second nest",
+     "at": [
+      1500,
+      1467
+     ]
+    },
+    {
+     "name": "the third nest",
+     "at": [
+      1656,
+      1467
+     ]
+    },
+    {
+     "name": "the fourth nest",
+     "at": [
+      1383,
+      1631
+     ]
+    },
+    {
+     "name": "the fifth nest",
+     "at": [
+      1541,
+      1631
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1226,
+      1569
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the warlock engineer's den", "at": [736, 1494]},
+     {"name": "the workshop", "at": [850, 1549]},
+     {"name": "the nests", "at": [1290, 1560]},
+     {"name": "the warpfire store", "at": [1875, 1555]},
+     {"name": "the pump room", "at": [2198, 1647]}
+    ],
+    "areas": [
+     {"name": "the stern", "poly": [[419, 485], [479, 421], [726, 409], [736, 409], [736, 700], [726, 700], [479, 688], [419, 612]]},
+     {"name": "the main deck", "poly": [[736, 409], [2181, 402], [2181, 700], [736, 700]]},
+     {"name": "the bow", "poly": [[2181, 402], [2401, 400], [2642, 443], [2838, 489], [2921, 519], [2921, 595], [2838, 636], [2642, 678], [2401, 700], [2181, 700]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3400, 0], [3400, 1200], [0, 1200], [0, 485], [419, 485], [479, 421], [726, 409], [2401, 400], [2642, 443], [2838, 489], [2921, 519], [2921, 595], [2838, 636], [2642, 678], [2401, 700], [726, 700], [479, 688], [419, 612], [419, 485], [0, 485]]},
+     {"name": "the first vat of warpfire", "poly": [[1306, 502], [1426, 502], [1426, 612], [1306, 612]]},
+     {"name": "the second vat of warpfire", "poly": [[1681, 502], [1744, 502], [1744, 612], [1681, 612]]},
+     {"name": "the mast", "poly": [[2020, 507], [2132, 507], [2132, 607], [2020, 607]]},
+     {"name": "the warpfire tanks", "poly": [[2242, 497], [2423, 497], [2423, 612], [2242, 612]]},
+     {"name": "the warpfire projector", "poly": [[2466, 497], [2850, 497], [2850, 612], [2466, 612]]},
+     {"name": "outside the ship", "poly": [[0, 1200], [3400, 1200], [3400, 1900], [0, 1900], [0, 1472], [435, 1472], [479, 1418], [2576, 1414], [2735, 1450], [2735, 1660], [2576, 1686], [479, 1686], [435, 1647], [435, 1472], [0, 1472]]},
+     {"name": "a chest", "poly": [[475, 1613], [548, 1613], [548, 1678], [475, 1678]]},
+     {"name": "the horned skull", "poly": [[567, 1418], [704, 1418], [704, 1533], [567, 1533]]},
+     {"name": "crates", "poly": [[814, 1623], [1104, 1623], [1104, 1686], [814, 1686]]},
+     {"name": "crates", "poly": [[2039, 1530], [2127, 1530], [2127, 1664], [2039, 1664]]},
+     {"name": "the pipes", "poly": [[2598, 1428], [2708, 1428], [2708, 1631], [2598, 1631]]}
+    ],
+    "walls": [
+     {"line": [[435, 1472], [479, 1418], [2576, 1414], [2735, 1450], [2735, 1660], [2576, 1686], [479, 1686], [435, 1647], [435, 1472]]},
+     {"line": [[788, 1417], [788, 1507]]},
+     {"door": true, "name": "the den's door", "line": [[788, 1507], [788, 1585]]},
+     {"line": [[788, 1585], [788, 1686]]},
+     {"line": [[1131, 1417], [1131, 1507]]},
+     {"door": true, "name": "the workshop's door", "line": [[1131, 1507], [1131, 1585]]},
+     {"line": [[1131, 1585], [1131, 1686]]},
+     {"line": [[1842, 1415], [1842, 1507]]},
+     {"door": true, "name": "the nests' door", "line": [[1842, 1507], [1842, 1585]]},
+     {"line": [[1842, 1585], [1842, 1686]]},
+     {"line": [[2154, 1415], [2154, 1507]]},
+     {"door": true, "name": "the warpfire store's door", "line": [[2154, 1507], [2154, 1585]]},
+     {"line": [[2154, 1585], [2154, 1686]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [628, 624], "kind": "tiller", "cap": 1},
+     {"name": "the hatch down", "at": [1054, 581], "kind": "stair"},
+     {"name": "by the first vat", "at": [1251, 645], "cap": 1},
+     {"name": "behind the warpfire tanks", "at": [2198, 551], "cap": 2},
+     {"name": "the chief's furs", "at": [638, 1604], "kind": "bed", "cap": 1},
+     {"name": "the first nest", "at": [1339, 1467], "kind": "bed", "cap": 1},
+     {"name": "the second nest", "at": [1500, 1467], "kind": "bed", "cap": 1},
+     {"name": "the third nest", "at": [1656, 1467], "kind": "bed", "cap": 1},
+     {"name": "the fourth nest", "at": [1383, 1631], "kind": "bed", "cap": 1},
+     {"name": "the fifth nest", "at": [1541, 1631], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1226, 1569], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-bloody-reaver",
+   "title": "Deck of the Bloody Reaver",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/bloody-reaver.webp",
+    "width": 7100,
+    "height": 3000,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "undead",
+    "vampire coast",
+    "pirates",
+    "bloody reaver",
+    "vampire",
+    "crypt",
+    "coffins",
+    "guns",
+    "treasure",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "The flagship of the undead pirates, black and huge: guns along both sides, three masts, a wheel of bones on the aft castle, a forecastle; below, the vampire captain's cabin with throne and coffin, a crypt, the gun hold, powder, treasure and a brig.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      2531,
+      576
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      2531,
+      1098
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1538,
+      2314
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      1056,
+      882
+     ]
+    },
+    {
+     "name": "on the aft castle",
+     "at": [
+      1181,
+      576
+     ]
+    },
+    {
+     "name": "the aft hatch down",
+     "at": [
+      1880,
+      906
+     ]
+    },
+    {
+     "name": "the fore hatch down",
+     "at": [
+      4195,
+      906
+     ]
+    },
+    {
+     "name": "on the forecastle",
+     "at": [
+      5619,
+      957
+     ]
+    },
+    {
+     "name": "the captain's coffin",
+     "at": [
+      1130,
+      2189
+     ]
+    },
+    {
+     "name": "on the throne",
+     "at": [
+      864,
+      2275
+     ]
+    },
+    {
+     "name": "before the altar of bones",
+     "at": [
+      2147,
+      2353
+     ]
+    },
+    {
+     "name": "the foot of the stairs",
+     "at": [
+      1538,
+      2314
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the vampire captain's cabin", "at": [1271, 2338]},
+     {"name": "the stair passage", "at": [1538, 2213]},
+     {"name": "the crypt", "at": [1754, 2060]},
+     {"name": "the powder store", "at": [3037, 2111]},
+     {"name": "the gun hold", "at": [3496, 2275]},
+     {"name": "the treasure room", "at": [4830, 2275]},
+     {"name": "the brig", "at": [5430, 2275]},
+     {"name": "the port cell", "at": [5556, 2087]},
+     {"name": "the starboard cell", "at": [5556, 2467]},
+     {"name": "the bow store", "at": [5838, 2275]}
+    ],
+    "areas": [
+     {"name": "the aft castle", "poly": [[489, 588], [621, 429], [1130, 402], [1340, 447], [1346, 448], [1346, 1111], [1340, 1110], [1130, 1098], [621, 1059], [489, 906]]},
+     {"name": "the main deck", "poly": [[1346, 448], [1664, 474], [5526, 474], [5538, 451], [5538, 1122], [5526, 1161], [1664, 1161], [1346, 1111]]},
+     {"name": "the forecastle", "poly": [[5538, 451], [5556, 417], [5736, 444], [5952, 600], [5952, 894], [5736, 1035], [5556, 1065], [5538, 1122]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [7100, 0], [7100, 1700], [0, 1700], [0, 588], [489, 588], [621, 429], [1130, 402], [1340, 447], [1664, 474], [5526, 474], [5556, 417], [5736, 444], [5952, 600], [5952, 894], [5736, 1035], [5556, 1065], [5526, 1161], [1664, 1161], [1340, 1110], [1130, 1098], [621, 1059], [489, 906], [489, 588], [0, 588]]},
+     {"name": "the first mast", "poly": [[2219, 729], [2429, 729], [2429, 957], [2219, 957]]},
+     {"name": "the second mast", "poly": [[3490, 753], [3712, 753], [3712, 969], [3490, 969]]},
+     {"name": "the third mast", "poly": [[4731, 741], [4932, 741], [4932, 945], [4731, 945]]},
+     {"name": "coffins", "poly": [[2923, 666], [3202, 666], [3202, 1008], [2923, 1008]]},
+     {"name": "a gun", "poly": [[2144, 1059], [2414, 1059], [2414, 1161], [2144, 1161]]},
+     {"name": "a gun", "poly": [[2636, 1059], [2911, 1059], [2911, 1161], [2636, 1161]]},
+     {"name": "a gun", "poly": [[3121, 1059], [3382, 1059], [3382, 1161], [3121, 1161]]},
+     {"name": "a gun", "poly": [[3607, 1059], [3877, 1059], [3877, 1161], [3607, 1161]]},
+     {"name": "a gun", "poly": [[4099, 1059], [4374, 1059], [4374, 1161], [4099, 1161]]},
+     {"name": "a gun", "poly": [[4590, 1059], [4857, 1059], [4857, 1161], [4590, 1161]]},
+     {"name": "a gun", "poly": [[5091, 1059], [5352, 1059], [5352, 1161], [5091, 1161]]},
+     {"name": "the captain's chest", "poly": [[5679, 627], [5850, 627], [5850, 861], [5679, 861]]},
+     {"name": "outside the ship", "poly": [[0, 1700], [7100, 1700], [7100, 3000], [0, 3000], [0, 2021], [465, 2021], [570, 1928], [801, 1892], [1130, 1907], [1385, 1937], [1715, 1952], [5709, 1946], [6089, 2162], [6191, 2183], [6191, 2377], [6089, 2416], [5709, 2599], [1715, 2608], [1385, 2581], [1130, 2581], [801, 2608], [570, 2563], [465, 2416], [465, 2021], [0, 2021]]},
+     {"name": "the golden shrine", "poly": [[489, 2099], [660, 2099], [660, 2353], [489, 2353]]},
+     {"name": "the vampire's throne", "poly": [[762, 2009], [966, 2009], [966, 2213], [762, 2213]]},
+     {"name": "the captain's coffin", "poly": [[1068, 2036], [1193, 2036], [1193, 2326], [1068, 2326]]},
+     {"name": "a chest", "poly": [[639, 2461], [762, 2461], [762, 2569], [639, 2569]]},
+     {"name": "a chest", "poly": [[1220, 2479], [1340, 2479], [1340, 2593], [1220, 2593]]},
+     {"name": "coffins", "poly": [[1805, 2150], [1919, 2150], [1919, 2428], [1805, 2428]]},
+     {"name": "a coffin", "poly": [[2390, 2150], [2504, 2150], [2504, 2428], [2390, 2428]]},
+     {"name": "powder barrels", "poly": [[2633, 1946], [2923, 1946], [2923, 2162], [2633, 2162]]},
+     {"name": "a chest", "poly": [[2714, 2183], [2899, 2183], [2899, 2353], [2714, 2353]]},
+     {"name": "a gun", "poly": [[3211, 1934], [3412, 1934], [3412, 2150], [3211, 2150]]},
+     {"name": "a gun", "poly": [[3211, 2395], [3412, 2395], [3412, 2608], [3211, 2608]]},
+     {"name": "a gun", "poly": [[3571, 1934], [3721, 1934], [3721, 2150], [3571, 2150]]},
+     {"name": "a gun", "poly": [[3877, 1934], [4018, 1934], [4018, 2150], [3877, 2150]]},
+     {"name": "a gun", "poly": [[4195, 1934], [4336, 1934], [4336, 2150], [4195, 2150]]},
+     {"name": "a gun", "poly": [[4509, 1934], [4641, 1934], [4641, 2150], [4509, 2150]]},
+     {"name": "a gun", "poly": [[3571, 2395], [3721, 2395], [3721, 2608], [3571, 2608]]},
+     {"name": "a gun", "poly": [[3877, 2395], [4018, 2395], [4018, 2608], [3877, 2608]]},
+     {"name": "a gun", "poly": [[4195, 2395], [4336, 2395], [4336, 2608], [4195, 2608]]},
+     {"name": "a gun", "poly": [[4509, 2395], [4641, 2395], [4641, 2608], [4509, 2608]]},
+     {"name": "treasure chests", "poly": [[4806, 1958], [5106, 1958], [5106, 2111], [4806, 2111]]},
+     {"name": "an urn", "poly": [[5214, 1970], [5307, 1970], [5307, 2189], [5214, 2189]]},
+     {"name": "the great treasure chest", "poly": [[4890, 2123], [5151, 2123], [5151, 2314], [4890, 2314]]}
+    ],
+    "walls": [
+     {"low": true, "line": [[1346, 648], [1346, 906]]},
+     {"low": true, "line": [[5538, 417], [5538, 582]]},
+     {"low": true, "line": [[5538, 927], [5538, 1065]]},
+     {"line": [[465, 2021], [570, 1928], [801, 1892], [1130, 1907], [1385, 1937], [1715, 1952], [5709, 1946], [6089, 2162], [6191, 2183], [6191, 2377], [6089, 2416], [5709, 2599], [1715, 2608], [1385, 2581], [1130, 2581], [801, 2608], [570, 2563], [465, 2416], [465, 2021]]},
+     {"line": [[1385, 1937], [1385, 2105]]},
+     {"door": true, "name": "the captain's door", "line": [[1385, 2105], [1385, 2269]]},
+     {"line": [[1385, 2269], [1385, 2581]]},
+     {"line": [[1691, 1951], [1691, 2162]]},
+     {"door": true, "name": "the crypt's door", "line": [[1691, 2162], [1691, 2320]]},
+     {"line": [[1691, 2320], [1691, 2606]]},
+     {"line": [[2582, 1950], [2582, 2162]]},
+     {"door": true, "name": "the powder store's door", "line": [[2582, 2162], [2582, 2320]]},
+     {"line": [[2582, 2320], [2582, 2606]]},
+     {"line": [[3094, 1950], [3094, 2162]]},
+     {"door": true, "name": "the gun hold's door", "line": [[3094, 2162], [3094, 2320]]},
+     {"line": [[3094, 2320], [3094, 2605]]},
+     {"line": [[4761, 1947], [4761, 2150]]},
+     {"door": true, "name": "the treasure room's door", "line": [[4761, 2150], [4761, 2326]]},
+     {"line": [[4761, 2326], [4761, 2601]]},
+     {"line": [[5358, 1946], [5358, 2174]]},
+     {"door": true, "name": "the brig's door", "line": [[5358, 2174], [5358, 2338]]},
+     {"line": [[5358, 2338], [5358, 2600]]},
+     {"line": [[5748, 1968], [5748, 2213]]},
+     {"door": true, "name": "the hidden door", "line": [[5748, 2213], [5748, 2338]]},
+     {"line": [[5748, 2338], [5748, 2581]]},
+     {"low": true, "name": "the bars", "line": [[5358, 2207], [5469, 2207]]},
+     {"low": true, "name": "the bars", "line": [[5583, 2207], [5748, 2207]]},
+     {"low": true, "name": "the bars", "line": [[5358, 2338], [5469, 2338]]},
+     {"low": true, "name": "the bars", "line": [[5583, 2338], [5748, 2338]]},
+     {"door": true, "name": "the port cell's door", "line": [[5469, 2207], [5583, 2207]]},
+     {"door": true, "name": "the starboard cell's door", "line": [[5469, 2338], [5583, 2338]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [1056, 882], "kind": "tiller", "cap": 1},
+     {"name": "on the aft castle", "at": [1181, 576], "kind": "high-ground", "cap": 3},
+     {"name": "the aft hatch down", "at": [1880, 906], "kind": "stair"},
+     {"name": "the fore hatch down", "at": [4195, 906], "kind": "stair"},
+     {"name": "on the forecastle", "at": [5619, 957], "kind": "high-ground", "cap": 2},
+     {"name": "the captain's coffin", "at": [1130, 2189], "kind": "bed", "cap": 1},
+     {"name": "on the throne", "at": [864, 2275], "cap": 1},
+     {"name": "before the altar of bones", "at": [2147, 2353], "kind": "altar", "cap": 2},
+     {"name": "the foot of the stairs", "at": [1538, 2314], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-vampire-coast-galleon",
+   "title": "Deck of a Vampire Coast galleon",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/vampire-coast-galleon.webp",
+    "width": 3600,
+    "height": 1900,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "undead",
+    "vampire coast",
+    "pirates",
+    "galleon",
+    "wreck",
+    "coffin",
+    "guns",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "An old wreck raised from the sea: rotten planks with weed and holes, rusty guns, the wheel on the aft castle; below, the captain's cabin with a coffin, a flooded hold, old hammocks, a powder store, a necromancer's cell.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1282,
+      477
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      979,
+      669
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1096,
+      1664
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      635,
+      558
+     ]
+    },
+    {
+     "name": "on the aft castle",
+     "at": [
+      526,
+      463
+     ]
+    },
+    {
+     "name": "the aft hatch down",
+     "at": [
+      1093,
+      645
+     ]
+    },
+    {
+     "name": "the fore hatch down",
+     "at": [
+      1914,
+      645
+     ]
+    },
+    {
+     "name": "on the forecastle",
+     "at": [
+      2772,
+      652
+     ]
+    },
+    {
+     "name": "the captain's coffin",
+     "at": [
+      690,
+      1510
+     ]
+    },
+    {
+     "name": "the foot of the aft ladder",
+     "at": [
+      1096,
+      1664
+     ]
+    },
+    {
+     "name": "the first hammock",
+     "at": [
+      1749,
+      1499
+     ]
+    },
+    {
+     "name": "the second hammock",
+     "at": [
+      1923,
+      1499
+     ]
+    },
+    {
+     "name": "the foot of the fore ladder",
+     "at": [
+      1914,
+      1664
+     ]
+    },
+    {
+     "name": "before the necromancer's altar",
+     "at": [
+      2350,
+      1651
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the captain's cabin", "at": [620, 1552]},
+     {"name": "the stair passage", "at": [849, 1552]},
+     {"name": "the flooded hold", "at": [1054, 1552]},
+     {"name": "the drowned store", "at": [1502, 1558]},
+     {"name": "the crew room", "at": [1678, 1558]},
+     {"name": "the powder store", "at": [2249, 1576]},
+     {"name": "the necromancer's cell", "at": [2313, 1552]},
+     {"name": "the bow store", "at": [2714, 1481]}
+    ],
+    "areas": [
+     {"name": "the aft castle", "poly": [[446, 434], [508, 402], [760, 402], [763, 407], [763, 704], [760, 705], [508, 705], [446, 675]]},
+     {"name": "the main deck", "poly": [[763, 407], [784, 440], [914, 430], [2719, 430], [2725, 419], [2725, 727], [2719, 736], [914, 728], [784, 699], [763, 704]]},
+     {"name": "the forecastle", "poly": [[2725, 419], [2737, 395], [2819, 402], [2910, 458], [2910, 645], [2819, 692], [2737, 705], [2725, 727]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3600, 0], [3600, 1200], [0, 1200], [0, 434], [446, 434], [508, 402], [760, 402], [784, 440], [914, 430], [2719, 430], [2737, 395], [2819, 402], [2910, 458], [2910, 645], [2819, 692], [2737, 705], [2719, 736], [914, 728], [784, 699], [760, 705], [508, 705], [446, 675], [446, 434], [0, 434]]},
+     {"name": "the mainmast", "poly": [[1234, 540], [1341, 540], [1341, 663], [1234, 663]]},
+     {"name": "a hole in the deck", "poly": [[1044, 488], [1223, 488], [1223, 541], [1044, 541]]},
+     {"name": "a hole in the deck", "poly": [[1408, 566], [1537, 566], [1537, 630], [1408, 630]]},
+     {"name": "barrels", "poly": [[1900, 430], [2008, 430], [2008, 535], [1900, 535]]},
+     {"name": "the foremast", "poly": [[2119, 551], [2228, 551], [2228, 663], [2119, 663]]},
+     {"name": "a hole in the deck", "poly": [[2320, 657], [2454, 657], [2454, 728], [2320, 728]]},
+     {"name": "a hole in the deck", "poly": [[2460, 488], [2546, 488], [2546, 549], [2460, 549]]},
+     {"name": "a hole in the deck", "poly": [[2460, 630], [2546, 630], [2546, 659], [2460, 659]]},
+     {"name": "a chest", "poly": [[2801, 510], [2880, 510], [2880, 613], [2801, 613]]},
+     {"name": "outside the ship", "poly": [[0, 1200], [3600, 1200], [3600, 1900], [0, 1900], [0, 1452], [403, 1452], [466, 1400], [526, 1387], [760, 1386], [931, 1400], [2666, 1400], [2777, 1401], [2879, 1444], [2971, 1491], [2971, 1634], [2879, 1673], [2777, 1712], [2666, 1720], [931, 1720], [760, 1714], [526, 1707], [466, 1691], [403, 1641], [403, 1452], [0, 1452]]},
+     {"name": "candles", "poly": [[443, 1452], [502, 1452], [502, 1558], [443, 1558]]},
+     {"name": "the captain's coffin", "poly": [[655, 1434], [726, 1434], [726, 1581], [655, 1581]]},
+     {"name": "a chest", "poly": [[1172, 1411], [1241, 1411], [1241, 1481], [1172, 1481]]},
+     {"name": "a barrel", "poly": [[1255, 1411], [1331, 1411], [1331, 1515], [1255, 1515]]},
+     {"name": "a crate", "poly": [[957, 1646], [1024, 1646], [1024, 1712], [957, 1712]]},
+     {"name": "crates", "poly": [[1402, 1408], [1549, 1408], [1549, 1510], [1402, 1510]]},
+     {"name": "a barrel", "poly": [[1560, 1437], [1616, 1437], [1616, 1517], [1560, 1517]]},
+     {"name": "a barrel", "poly": [[1696, 1628], [1770, 1628], [1770, 1717], [1696, 1717]]},
+     {"name": "a barrel", "poly": [[2178, 1652], [2242, 1652], [2242, 1713], [2178, 1713]]},
+     {"name": "the necromancer's altar", "poly": [[2384, 1494], [2507, 1494], [2507, 1623], [2384, 1623]]},
+     {"name": "the cage", "poly": [[2539, 1411], [2640, 1411], [2640, 1510], [2539, 1510]]},
+     {"name": "a barrel", "poly": [[2869, 1565], [2941, 1565], [2941, 1652], [2869, 1652]]}
+    ],
+    "walls": [
+     {"low": true, "line": [[763, 505], [763, 616]]},
+     {"low": true, "line": [[2725, 395], [2725, 458]]},
+     {"low": true, "line": [[2725, 605], [2725, 705]]},
+     {"line": [[403, 1452], [466, 1400], [526, 1387], [760, 1386], [931, 1400], [2666, 1400], [2777, 1401], [2879, 1444], [2971, 1491], [2971, 1634], [2879, 1673], [2777, 1712], [2666, 1720], [931, 1720], [760, 1714], [526, 1707], [466, 1691], [403, 1641], [403, 1452]]},
+     {"line": [[773, 1387], [773, 1515]]},
+     {"door": true, "name": "the captain's door", "line": [[773, 1515], [773, 1594]]},
+     {"line": [[773, 1594], [773, 1715]]},
+     {"line": [[929, 1399], [929, 1515]]},
+     {"door": true, "name": "the hold's door", "line": [[929, 1515], [929, 1594]]},
+     {"line": [[929, 1594], [929, 1720]]},
+     {"line": [[1351, 1400], [1351, 1515]]},
+     {"door": true, "name": "the drowned store's door", "line": [[1351, 1515], [1351, 1594]]},
+     {"line": [[1351, 1594], [1351, 1720]]},
+     {"line": [[1639, 1400], [1639, 1515]]},
+     {"door": true, "name": "the crew room's door", "line": [[1639, 1515], [1639, 1594]]},
+     {"line": [[1639, 1594], [1639, 1720]]},
+     {"line": [[2056, 1400], [2056, 1515]]},
+     {"door": true, "name": "the powder store's door", "line": [[2056, 1515], [2056, 1594]]},
+     {"line": [[2056, 1594], [2056, 1720]]},
+     {"line": [[2278, 1400], [2278, 1515]]},
+     {"door": true, "name": "the necromancer's door", "line": [[2278, 1515], [2278, 1594]]},
+     {"line": [[2278, 1594], [2278, 1720]]},
+     {"line": [[2672, 1400], [2672, 1515]]},
+     {"door": true, "name": "the bow store's door", "line": [[2672, 1515], [2672, 1594]]},
+     {"line": [[2672, 1594], [2672, 1719]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [635, 558], "kind": "tiller", "cap": 1},
+     {"name": "on the aft castle", "at": [526, 463], "kind": "high-ground", "cap": 2},
+     {"name": "the aft hatch down", "at": [1093, 645], "kind": "stair"},
+     {"name": "the fore hatch down", "at": [1914, 645], "kind": "stair"},
+     {"name": "on the forecastle", "at": [2772, 652], "kind": "high-ground", "cap": 2},
+     {"name": "the captain's coffin", "at": [690, 1510], "kind": "bed", "cap": 1},
+     {"name": "the foot of the aft ladder", "at": [1096, 1664], "kind": "stair"},
+     {"name": "the first hammock", "at": [1749, 1499], "kind": "bed", "cap": 1},
+     {"name": "the second hammock", "at": [1923, 1499], "kind": "bed", "cap": 1},
+     {"name": "the foot of the fore ladder", "at": [1914, 1664], "kind": "stair"},
+     {"name": "before the necromancer's altar", "at": [2350, 1651], "kind": "altar", "cap": 1}
+    ]
+   }
+  },
+  {
+   "id": "deck-shadewraith",
+   "title": "Deck of the Shadewraith",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/shadewraith.webp",
+    "width": 3400,
+    "height": 1800,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "undead",
+    "vampire coast",
+    "pirates",
+    "shadewraith",
+    "ghost ship",
+    "coffins",
+    "ship",
+    "deck",
+    "sea"
+   ],
+   "says": "A slim black ghost of a ship with bone inlays and blue lights: a few black guns, two masts, a small aft deck with the wheel; below, the captain's cabin with coffin and mirror, a shrine ringed with candles, coffins and chests, a brig.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1150,
+      551
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1150,
+      650
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1563,
+      1543
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      641,
+      556
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1765,
+      577
+     ]
+    },
+    {
+     "name": "before the mainmast",
+     "at": [
+      1967,
+      577
+     ]
+    },
+    {
+     "name": "before the brazier",
+     "at": [
+      1121,
+      1480
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1563,
+      1543
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the captain's cabin", "at": [721, 1449]},
+     {"name": "the stair passage", "at": [954, 1459]},
+     {"name": "the dead men's shrine", "at": [1110, 1416]},
+     {"name": "the crypt", "at": [1488, 1469]},
+     {"name": "the powder store", "at": [2107, 1486]},
+     {"name": "the brig", "at": [2366, 1567]}
+    ],
+    "areas": [
+     {"name": "the aft deck", "poly": [[500, 486], [549, 404], [733, 404], [819, 445], [835, 444], [835, 664], [819, 659], [733, 696], [549, 696], [500, 626]]},
+     {"name": "the main deck", "poly": [[835, 444], [954, 438], [2506, 438], [2592, 453], [2638, 496], [2638, 604], [2592, 680], [2506, 703], [954, 703], [835, 664]]}
+    ],
+    "solid": [
+     {"name": "the sea", "poly": [[0, 0], [3400, 0], [3400, 1100], [0, 1100], [0, 486], [500, 486], [549, 404], [733, 404], [819, 445], [954, 438], [2506, 438], [2592, 453], [2638, 496], [2638, 604], [2592, 680], [2506, 703], [954, 703], [819, 659], [733, 696], [549, 696], [500, 626], [500, 486], [0, 486]]},
+     {"name": "the mainmast", "poly": [[1347, 539], [1460, 539], [1460, 642], [1347, 642]]},
+     {"name": "a black gun", "poly": [[1243, 431], [1337, 431], [1337, 474], [1243, 474]]},
+     {"name": "a black gun", "poly": [[1245, 664], [1337, 664], [1337, 707], [1245, 707]]},
+     {"name": "a black gun", "poly": [[1673, 431], [1771, 431], [1771, 474], [1673, 474]]},
+     {"name": "a black gun", "poly": [[1673, 666], [1771, 666], [1771, 707], [1673, 707]]},
+     {"name": "the mizzen mast", "poly": [[2128, 539], [2239, 539], [2239, 642], [2128, 642]]},
+     {"name": "a black gun", "poly": [[2267, 431], [2363, 431], [2363, 474], [2267, 474]]},
+     {"name": "a black gun", "poly": [[2267, 666], [2363, 666], [2363, 707], [2267, 707]]},
+     {"name": "outside the ship", "poly": [[0, 1100], [3400, 1100], [3400, 1800], [0, 1800], [0, 1406], [499, 1406], [522, 1299], [560, 1299], [856, 1306], [2560, 1304], [2635, 1329], [2635, 1569], [2560, 1601], [856, 1601], [560, 1601], [522, 1577], [499, 1502], [499, 1406], [0, 1406]]},
+     {"name": "the captain's coffin", "poly": [[748, 1319], [833, 1319], [833, 1399], [748, 1399]]},
+     {"name": "the chart table", "poly": [[633, 1486], [762, 1486], [762, 1589], [633, 1589]]},
+     {"name": "a chest", "poly": [[536, 1524], [606, 1524], [606, 1597], [536, 1597]]},
+     {"name": "the burning brazier", "poly": [[1203, 1427], [1301, 1427], [1301, 1545], [1203, 1545]]},
+     {"name": "a chest", "poly": [[1081, 1529], [1155, 1529], [1155, 1599], [1081, 1599]]},
+     {"name": "a chest", "poly": [[1363, 1511], [1423, 1511], [1423, 1599], [1363, 1599]]},
+     {"name": "coffins", "poly": [[1703, 1317], [1879, 1317], [1879, 1464], [1703, 1464]]},
+     {"name": "a coffin", "poly": [[1894, 1341], [1972, 1341], [1972, 1483], [1894, 1483]]},
+     {"name": "a crate", "poly": [[2072, 1526], [2141, 1526], [2141, 1599], [2072, 1599]]},
+     {"name": "a crate", "poly": [[2217, 1539], [2283, 1539], [2283, 1599], [2217, 1599]]},
+     {"name": "a barrel", "poly": [[2574, 1483], [2626, 1483], [2626, 1567], [2574, 1567]]}
+    ],
+    "walls": [
+     {"low": true, "line": [[833, 539], [833, 566]]},
+     {"line": [[499, 1406], [522, 1299], [560, 1299], [856, 1306], [2560, 1304], [2635, 1329], [2635, 1569], [2560, 1601], [856, 1601], [560, 1601], [522, 1577], [499, 1502], [499, 1406]]},
+     {"line": [[869, 1306], [869, 1406]]},
+     {"door": true, "name": "the captain's door", "line": [[869, 1406], [869, 1485]]},
+     {"line": [[869, 1485], [869, 1601]]},
+     {"line": [[1035, 1306], [1035, 1406]]},
+     {"door": true, "name": "the shrine's door", "line": [[1035, 1406], [1035, 1485]]},
+     {"line": [[1035, 1485], [1035, 1601]]},
+     {"line": [[1451, 1306], [1451, 1406]]},
+     {"door": true, "name": "the crypt's door", "line": [[1451, 1406], [1451, 1485]]},
+     {"line": [[1451, 1485], [1451, 1601]]},
+     {"line": [[2038, 1305], [2038, 1406]]},
+     {"door": true, "name": "the powder store's door", "line": [[2038, 1406], [2038, 1485]]},
+     {"line": [[2038, 1485], [2038, 1601]]},
+     {"line": [[2325, 1304], [2325, 1406]]},
+     {"door": true, "name": "the brig's door", "line": [[2325, 1406], [2325, 1485]]},
+     {"line": [[2325, 1485], [2325, 1601]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [641, 556], "kind": "tiller", "cap": 1},
+     {"name": "the hatch down", "at": [1765, 577], "kind": "stair"},
+     {"name": "before the mainmast", "at": [1967, 577], "cap": 2},
+     {"name": "before the brazier", "at": [1121, 1480], "kind": "altar", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1563, 1543], "kind": "stair"}
+    ]
+   }
+  },
+  {
+   "id": "deck-airship",
+   "title": "Deck of a large Dwarf airship",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/airship.webp",
+    "width": 2900,
+    "height": 1800,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "airship",
+    "dwarf",
+    "zeppelin",
+    "flying",
+    "gondola",
+    "engine",
+    "ship",
+    "deck",
+    "sky"
+   ],
+   "says": "The gondola of an airship high in the open sky: a railed deck with the wheel near the bow, a swivel gun on each side and the propeller at the stern; below, the boiler room and its coal, a saloon with red sofas, the crew's bunks, an empty cargo room and the bomb store. Over the rail is a long fall.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1103,
+      446
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1103,
+      654
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1679,
+      1528
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      1919,
+      537
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1472,
+      647
+     ]
+    },
+    {
+     "name": "the trapdoor",
+     "at": [
+      876,
+      550
+     ]
+    },
+    {
+     "name": "the first bunk",
+     "at": [
+      1450,
+      1350
+     ]
+    },
+    {
+     "name": "the second bunk",
+     "at": [
+      1650,
+      1350
+     ]
+    },
+    {
+     "name": "the third bunk",
+     "at": [
+      1450,
+      1550
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1679,
+      1528
+     ]
+    },
+    {
+     "name": "by the furnace",
+     "at": [
+      934,
+      1558
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the boiler room", "at": [973, 1370]},
+     {"name": "the saloon", "at": [1193, 1538]},
+     {"name": "the crew room", "at": [1453, 1454]},
+     {"name": "the cargo room", "at": [1835, 1396]},
+     {"name": "the bomb store", "at": [1971, 1467]}
+    ],
+    "areas": [
+     {"name": "the deck", "poly": [[574, 398], [2107, 398], [2217, 433], [2263, 492], [2263, 602], [2217, 660], [2107, 702], [574, 702]]}
+    ],
+    "solid": [
+     {"name": "the open sky", "poly": [[0, 0], [2900, 0], [2900, 1100], [0, 1100], [0, 398], [574, 398], [2107, 398], [2217, 433], [2263, 492], [2263, 602], [2217, 660], [2107, 702], [574, 702], [574, 398], [0, 398]]},
+     {"name": "a crate", "poly": [[681, 414], [792, 414], [792, 496], [681, 496]]},
+     {"name": "a barrel", "poly": [[685, 615], [759, 615], [759, 699], [685, 699]]},
+     {"name": "crates", "poly": [[1256, 602], [1390, 602], [1390, 696], [1256, 696]]},
+     {"name": "the port gun", "poly": [[1420, 321], [1511, 321], [1511, 433], [1420, 433]]},
+     {"name": "the starboard gun", "poly": [[1861, 660], [1958, 660], [1958, 757], [1861, 757]]},
+     {"name": "the wheel's stand", "poly": [[1990, 446], [2098, 446], [2098, 634], [1990, 634]]},
+     {"name": "the port pump", "poly": [[2133, 453], [2237, 453], [2237, 518], [2133, 518]]},
+     {"name": "the starboard pump", "poly": [[2133, 576], [2230, 576], [2230, 654], [2133, 654]]},
+     {"name": "outside the ship", "poly": [[0, 1100], [2900, 1100], [2900, 1800], [0, 1800], [0, 1318], [578, 1318], [643, 1294], [2107, 1294], [2230, 1337], [2263, 1396], [2263, 1506], [2230, 1558], [2107, 1606], [643, 1606], [578, 1583], [578, 1318], [0, 1318]]},
+     {"name": "the furnace", "poly": [[785, 1499], [876, 1499], [876, 1538], [785, 1538]]},
+     {"name": "the table", "poly": [[1131, 1428], [1271, 1428], [1271, 1502], [1131, 1502]]},
+     {"name": "a sofa", "poly": [[1042, 1558], [1148, 1558], [1148, 1606], [1042, 1606]]},
+     {"name": "a sofa", "poly": [[1256, 1558], [1362, 1558], [1362, 1606], [1256, 1606]]},
+     {"name": "a chest", "poly": [[1546, 1396], [1608, 1396], [1608, 1458], [1546, 1458]]},
+     {"name": "a crate", "poly": [[2198, 1350], [2259, 1350], [2259, 1441], [2198, 1441]]},
+     {"name": "crates", "poly": [[2146, 1460], [2256, 1460], [2256, 1571], [2146, 1571]]},
+     {"name": "the bombs", "poly": [[1997, 1521], [2114, 1521], [2114, 1596], [1997, 1596]]}
+    ],
+    "walls": [
+     {"line": [[578, 1318], [643, 1294], [2107, 1294], [2230, 1337], [2263, 1396], [2263, 1506], [2230, 1558], [2107, 1606], [643, 1606], [578, 1583], [578, 1318]]},
+     {"line": [[1009, 1294], [1009, 1398]]},
+     {"door": true, "name": "the boiler room's door", "line": [[1009, 1398], [1009, 1486]]},
+     {"line": [[1009, 1486], [1009, 1606]]},
+     {"line": [[1392, 1294], [1392, 1398]]},
+     {"door": true, "name": "the saloon's door", "line": [[1392, 1398], [1392, 1486]]},
+     {"line": [[1392, 1486], [1392, 1606]]},
+     {"line": [[1748, 1294], [1748, 1398]]},
+     {"door": true, "name": "the crew room's door", "line": [[1748, 1398], [1748, 1485]]},
+     {"line": [[1748, 1485], [1748, 1606]]},
+     {"line": [[1923, 1294], [1923, 1398]]},
+     {"door": true, "name": "the bomb store's door", "line": [[1923, 1398], [1923, 1485]]},
+     {"line": [[1923, 1485], [1923, 1606]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [1919, 537], "kind": "tiller", "cap": 1},
+     {"name": "the hatch down", "at": [1472, 647], "kind": "stair"},
+     {"name": "the trapdoor", "at": [876, 550], "cap": 1},
+     {"name": "the first bunk", "at": [1450, 1350], "kind": "bed", "cap": 1},
+     {"name": "the second bunk", "at": [1650, 1350], "kind": "bed", "cap": 1},
+     {"name": "the third bunk", "at": [1450, 1550], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1679, 1528], "kind": "stair"},
+     {"name": "by the furnace", "at": [934, 1558], "cap": 2}
+    ]
+   }
+  },
+  {
+   "id": "deck-airship-small",
+   "title": "Deck of a small Dwarf airship",
+   "source": {
+    "img": "assets/ship-maps/malus-decks/airship-small.webp",
+    "width": 2900,
+    "height": 1800,
+    "grid": 100,
+    "lines": true
+   },
+   "kind": "battle",
+   "indoor": false,
+   "tags": [
+    "airship",
+    "dwarf",
+    "zeppelin",
+    "flying",
+    "gondola",
+    "engine",
+    "ship",
+    "deck",
+    "sky"
+   ],
+   "says": "The gondola of an airship high in the open sky: a railed deck with the wheel near the bow, a swivel gun on each side and the propeller at the stern; below, the boiler room and its coal, a saloon with red sofas, the crew's bunks, an empty cargo room and the bomb store. Over the rail is a long fall. She is 30 yards long; the deck is drawn at 45, or nobody could move about below.",
+   "by": "Dustin's own, drawn in ChatGPT",
+   "mood": "river",
+   "ways_in": [
+    {
+     "name": "over the port side",
+     "at": [
+      1103,
+      446
+     ]
+    },
+    {
+     "name": "over the starboard side",
+     "at": [
+      1103,
+      654
+     ]
+    },
+    {
+     "name": "down below",
+     "at": [
+      1679,
+      1528
+     ]
+    }
+   ],
+   "spots": [
+    {
+     "name": "the wheel",
+     "at": [
+      1919,
+      537
+     ]
+    },
+    {
+     "name": "the hatch down",
+     "at": [
+      1472,
+      647
+     ]
+    },
+    {
+     "name": "the trapdoor",
+     "at": [
+      876,
+      550
+     ]
+    },
+    {
+     "name": "the first bunk",
+     "at": [
+      1450,
+      1350
+     ]
+    },
+    {
+     "name": "the second bunk",
+     "at": [
+      1650,
+      1350
+     ]
+    },
+    {
+     "name": "the third bunk",
+     "at": [
+      1450,
+      1550
+     ]
+    },
+    {
+     "name": "the foot of the ladder",
+     "at": [
+      1679,
+      1528
+     ]
+    },
+    {
+     "name": "by the furnace",
+     "at": [
+      934,
+      1558
+     ]
+    }
+   ],
+   "marks": {
+    "rooms": [
+     {"name": "the boiler room", "at": [973, 1370]},
+     {"name": "the saloon", "at": [1193, 1538]},
+     {"name": "the crew room", "at": [1453, 1454]},
+     {"name": "the cargo room", "at": [1835, 1396]},
+     {"name": "the bomb store", "at": [1971, 1467]}
+    ],
+    "areas": [
+     {"name": "the deck", "poly": [[574, 398], [2107, 398], [2217, 433], [2263, 492], [2263, 602], [2217, 660], [2107, 702], [574, 702]]}
+    ],
+    "solid": [
+     {"name": "the open sky", "poly": [[0, 0], [2900, 0], [2900, 1100], [0, 1100], [0, 398], [574, 398], [2107, 398], [2217, 433], [2263, 492], [2263, 602], [2217, 660], [2107, 702], [574, 702], [574, 398], [0, 398]]},
+     {"name": "a crate", "poly": [[681, 414], [792, 414], [792, 496], [681, 496]]},
+     {"name": "a barrel", "poly": [[685, 615], [759, 615], [759, 699], [685, 699]]},
+     {"name": "crates", "poly": [[1256, 602], [1390, 602], [1390, 696], [1256, 696]]},
+     {"name": "the port gun", "poly": [[1420, 321], [1511, 321], [1511, 433], [1420, 433]]},
+     {"name": "the starboard gun", "poly": [[1861, 660], [1958, 660], [1958, 757], [1861, 757]]},
+     {"name": "the wheel's stand", "poly": [[1990, 446], [2098, 446], [2098, 634], [1990, 634]]},
+     {"name": "the port pump", "poly": [[2133, 453], [2237, 453], [2237, 518], [2133, 518]]},
+     {"name": "the starboard pump", "poly": [[2133, 576], [2230, 576], [2230, 654], [2133, 654]]},
+     {"name": "outside the ship", "poly": [[0, 1100], [2900, 1100], [2900, 1800], [0, 1800], [0, 1318], [578, 1318], [643, 1294], [2107, 1294], [2230, 1337], [2263, 1396], [2263, 1506], [2230, 1558], [2107, 1606], [643, 1606], [578, 1583], [578, 1318], [0, 1318]]},
+     {"name": "the furnace", "poly": [[785, 1499], [876, 1499], [876, 1538], [785, 1538]]},
+     {"name": "the table", "poly": [[1131, 1428], [1271, 1428], [1271, 1502], [1131, 1502]]},
+     {"name": "a sofa", "poly": [[1042, 1558], [1148, 1558], [1148, 1606], [1042, 1606]]},
+     {"name": "a sofa", "poly": [[1256, 1558], [1362, 1558], [1362, 1606], [1256, 1606]]},
+     {"name": "a chest", "poly": [[1546, 1396], [1608, 1396], [1608, 1458], [1546, 1458]]},
+     {"name": "a crate", "poly": [[2198, 1350], [2259, 1350], [2259, 1441], [2198, 1441]]},
+     {"name": "crates", "poly": [[2146, 1460], [2256, 1460], [2256, 1571], [2146, 1571]]},
+     {"name": "the bombs", "poly": [[1997, 1521], [2114, 1521], [2114, 1596], [1997, 1596]]}
+    ],
+    "walls": [
+     {"line": [[578, 1318], [643, 1294], [2107, 1294], [2230, 1337], [2263, 1396], [2263, 1506], [2230, 1558], [2107, 1606], [643, 1606], [578, 1583], [578, 1318]]},
+     {"line": [[1009, 1294], [1009, 1398]]},
+     {"door": true, "name": "the boiler room's door", "line": [[1009, 1398], [1009, 1486]]},
+     {"line": [[1009, 1486], [1009, 1606]]},
+     {"line": [[1392, 1294], [1392, 1398]]},
+     {"door": true, "name": "the saloon's door", "line": [[1392, 1398], [1392, 1486]]},
+     {"line": [[1392, 1486], [1392, 1606]]},
+     {"line": [[1748, 1294], [1748, 1398]]},
+     {"door": true, "name": "the crew room's door", "line": [[1748, 1398], [1748, 1485]]},
+     {"line": [[1748, 1485], [1748, 1606]]},
+     {"line": [[1923, 1294], [1923, 1398]]},
+     {"door": true, "name": "the bomb store's door", "line": [[1923, 1398], [1923, 1485]]},
+     {"line": [[1923, 1485], [1923, 1606]]}
+    ],
+    "spots": [
+     {"name": "the wheel", "at": [1919, 537], "kind": "tiller", "cap": 1},
+     {"name": "the hatch down", "at": [1472, 647], "kind": "stair"},
+     {"name": "the trapdoor", "at": [876, 550], "cap": 1},
+     {"name": "the first bunk", "at": [1450, 1350], "kind": "bed", "cap": 1},
+     {"name": "the second bunk", "at": [1650, 1350], "kind": "bed", "cap": 1},
+     {"name": "the third bunk", "at": [1450, 1550], "kind": "bed", "cap": 1},
+     {"name": "the foot of the ladder", "at": [1679, 1528], "kind": "stair"},
+     {"name": "by the furnace", "at": [934, 1558], "cap": 2}
+    ]
+   }
   }
  ]
 }

@@ -237,24 +237,25 @@ test("guns fired from a ship half full let 1 more in", async () => {
   assert.equal(await Boat.ports(o.ours), "");
 });
 
-test("each ship of the Sea of Claws has the ready deck nearest to hers, by her own name or her sheet's in the book", () => {
+test("each ship has the ready deck of her kind, by her own name or her sheet's in the book", () => {
   const of = (...names) => E.deckOf(...names);
-  for (const n of ["Greatship", "Bretonnian Galleon", "Cathayan Gem Ship"]) assert.equal(of(n), "ship-galleon", n);
-  for (const n of ["Wargalley", "Wolfship"]) assert.equal(of(n), "ship-galley", n);
-  for (const n of ["Norse Longship", "Knarr"]) assert.equal(of(n), "ship-longship", n);
-  for (const n of ["Cog", "Carrack", "Tilean Caravel", "Arabyan Xebec", "Indic Dhow"]) assert.equal(of(n), "ship-tartane", n);
-  for (const n of ["Ironclad", "Dreadnought", "Steam Barge", "The Grey Gull", "The Cogwheel", ""]) assert.equal(of(n), "river-barge", n);
-  assert.equal(of("The Grey Gull", "Wolfship"), "ship-galley", "renamed, she keeps her deck");
+  for (const n of ["Greatship", "a galleon of Marienburg"]) assert.equal(of(n), "ship-galleon", n);
+  for (const n of ["Wargalley", "War Galley"]) assert.equal(of(n), "ship-galley", n);
+  for (const [n, id] of [["Norse Longship", "ship-longship"], ["Arabyan Xebec", "ship-tartane"], ["Knarr", "deck-knarr"], ["Cog", "deck-cog"], ["Wolfship", "deck-wolfship"],
+    ["Bretonnian Galleon", "deck-bretonnian-galleon"], ["Cathayan Gem Ship", "deck-cathayan-gem-ship"], ["Ironclad", "deck-ironclad"], ["Steam Barge", "deck-steam-barge"],
+    ["Nautilus Submersible", "deck-nautilus"], ["Vampire Coast Galleon", "deck-vampire-coast-galleon"], ["Warp Raider", "deck-skaven-warp-raider"], ["The Skull, an Orc Hulk", "deck-orc-hulk"]]) assert.equal(of(n), id, n);
+  for (const n of ["The Grey Gull", "The Cogwheel", "Reaver", ""]) assert.equal(of(n), "river-barge", n);
+  assert.equal(of("The Grey Gull", "Wolfship"), "deck-wolfship", "renamed, she keeps her deck");
   assert.equal(of("Reaver", undefined), "river-barge");
   const maps = JSON.parse(readFileSync(new URL("../../dm-kit/foundry/map-catalogue.json", import.meta.url), "utf8")).maps.map((m) => m.id);
   for (const id of ["ship-galleon", "ship-galley", "ship-longship", "ship-tartane", "river-barge"]) assert.ok(maps.includes(id), id);
 });
 
-test("alongside, she is boarded: both crews told, the ready deck nearest to hers, her own linked sheet as its marker of one square", async () => {
+test("alongside, she is boarded: both crews told, the ready deck of her kind, her own linked sheet as its marker of one square", async () => {
   const o = await two();
   assert.match(await act({ op: "board" }), /Refused: sail board needs by and into/);
   const line = await act({ op: "board", by: o.theirs.name, into: o.ours.name });
-  assert.match(line, /Reaver \d+ lies alongside Wave Cog \d+.*Reaver \d+: 20 hands \(20 Sailor\); Wave Cog \d+: 20 hands \(20 Sailor\)\. The deck: open \{place: "<her deck>", map: "ship-tartane", boat: "Wave Cog \d+"\}/);
+  assert.match(line, /Reaver \d+ lies alongside Wave Cog \d+.*Reaver \d+: 20 hands \(20 Sailor\); Wave Cog \d+: 20 hands \(20 Sailor\)\. The deck: open \{place: "<her deck>", map: "deck-cog", boat: "Wave Cog \d+"\}/);
   assert.match(api.line("campaign"), /At sea, Reaver \d+ lies alongside Wave Cog \d+, boarded/);
   assert.match(await act({ op: "board", by: o.ours.name, into: o.theirs.name }), /Refused: Reaver \d+ lies alongside/);
   const deck = scene("Her deck");
