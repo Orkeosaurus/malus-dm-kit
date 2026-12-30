@@ -4,6 +4,8 @@
 // and changes nothing in the game. Run on the PC, from the clone's top folder:
 //   node dm-kit/build-test/dm-clerk/count-lookups.mjs                    since 2026-11-16
 //   node dm-kit/build-test/dm-clerk/count-lookups.mjs --since 2026-12-10
+// or from a copy of this branch outside the clone, writing nothing in the kit (while a test holds the PC):
+//   --logs "<Malus DM>\panel\logs" --words <a file outside the kit>
 // Prints the report (Markdown, for the brief's "As counted"): numbers and book names, never a page's text. The words the
 // DM searched for go to panel\logs\lookup-words.json (never committed) and are not printed: one can name a person or
 // place of a story kept from Dustin.
@@ -11,7 +13,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
-import { KIT, PANEL, isDMProject, usageLines } from "../fresh-conversation/lib.mjs";
+import { PANEL, isDMProject, usageLines } from "../fresh-conversation/lib.mjs";
 import { WIDE, charsPerToken, count, opened, reader, report, reportsOwn, trueOutput } from "./count-lib.mjs";
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
@@ -82,8 +84,7 @@ const lost = gone.length ? { turns: gone.length, from: day(Math.min(...gone.map(
   Read: calls("Read"), Grep: calls("Grep"), Glob: calls("Glob"), rate: looked / main.all.turns } : null;
 console.log(report({ main, wide, tests, found, lost, files: play.length, from: day(play[0][0].t), to: day(Math.max(...play.map((c) => c.at(-1).t))) }));
 
-const out = path.join(LOGS, "lookup-words.json");
-fs.mkdirSync(LOGS, { recursive: true });
+const out = arg("--words", path.join(LOGS, "lookup-words.json"));
 fs.writeFileSync(out, `${JSON.stringify(found.words, null, 1)}\n`);
 const many = Object.values(found.words).reduce((a, w) => a + w.length, 0);
-console.log(`\n${many} different searches written to ${path.relative(KIT, out)}, not shown here.`);
+console.log(`\n${many} different searches written to ${path.resolve(out)}, not shown here.`);
