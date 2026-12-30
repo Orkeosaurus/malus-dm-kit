@@ -18,6 +18,8 @@ owes its infection test; **#172** the DM's notes to itself before a tool call ar
 **NOT PROVED by it:** a fight played to its end; misfire #119, scatter #120, Blast #121, two weapons #122, Surprise #123 and #124, a
 shot into a melee, a fall. Stubborn and silent stand-ins talk for whole rounds, so 45 turns were 4 to 11 rounds. A second night of
 scatter, surprise, off-hand and misfire alone was offered to him; it needs his yes.
+**The next practice night with a fight also owes #138's thread a line:** the transcript leaves refused acts out, so read them in the
+runs' own records (`run-*.json`, "actions"): a refused defence (2 of 19 on 12-29, mended in cfbbb68) or a two-minute pause.
 
 **The one command:** `node dm-kit/build-test/guide-room/fight-night.mjs --scenario death-fate,melee,scatter,surprise,off-hand,misfire
 --cap 150 --seed 26` (the Sonnet DM, not the fight desk; `--desk` for the desk). A run is 45 turns at most. Steps before it: sync,
