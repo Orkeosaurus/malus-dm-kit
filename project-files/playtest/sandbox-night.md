@@ -193,6 +193,10 @@ night" is ticked.
   "show me last night's world copies". There should be one for about every half hour the world
   changed, each marked as opened. At the next Start Malus, Check Malus's "World backup" row should name
   the newest one.
+- **The DM's memory** (map #3): after the campaign's fourth session, open `Malus DM\campaign-log.md`. It should
+  hold the newest three sessions, and `Malus DM\sessions\` the first one, whole. Until the DM has filed the first
+  part of its plan, Check Malus's row "Start-of-session reading" is yellow (the plan is over its share): that is
+  known and stops nothing.
 
 ## Not yours
 
