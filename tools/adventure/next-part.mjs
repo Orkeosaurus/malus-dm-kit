@@ -19,7 +19,7 @@
 // sent to Dustin, put in project memory or in a commit message. GENERIC: it knows no adventure.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+import { runAsMain } from "../run-as-main.mjs";
 import { NPCS, ROOT, cardPlay, cli, fileHash, fold, loadedParts, nextPart, packDir, parseCard, parseHead, partTag, playFiles, readPack, writePack } from "./pack.mjs";
 
 export const LOG_FILE = path.join(ROOT, "dm-kit", "campaign-log.md");
@@ -157,6 +157,6 @@ async function main(argv) {
   return 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (runAsMain(import.meta.url)) {
   main(process.argv).then((c) => process.exit(c), (e) => { console.error(e.message); process.exit(2); });
 }

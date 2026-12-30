@@ -7,7 +7,8 @@
 import { spawnSync } from "node:child_process";
 import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { runAsMain } from "./run-as-main.mjs";
 
 const KEEP = 2, DAYS = 7;           // Check Malus calls a copy late two days after DAYS (check_malus.py `offsite_state`)
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -75,7 +76,7 @@ export function weeklyCopy({ backups, offsite, log, gameOn, now = Date.now(), fo
   return { state: "copied", name: file, bytes: statSync(at(file)).size, pruned: old };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (runAsMain(import.meta.url)) {
   const force = process.argv.includes("--now"), panel = path.join(REPO, "dm-kit", "panel");
   let r;
   try {
