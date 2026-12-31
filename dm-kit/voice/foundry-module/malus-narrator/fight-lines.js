@@ -11,7 +11,7 @@ export const shortName = (s) => String(s ?? "").split(/\s*\(/)[0].trim() || Stri
 export const signed = (n) => `${Number(n) >= 0 ? "+" : ""}${Number(n)}`;
 export const strip = (html) => String(html ?? "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "")
   .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;|&apos;/g, "'")
-  .replace(/&quot;/g, '"').replace(/@UUID\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/\s+/g, " ").trim();
+  .replace(/&quot;/g, '"').replace(/@\w+\[[^\]]*\]\{([^}]*)\}/g, "$1").replace(/@Condition\[([^\]]*)\]/g, "$1").replace(/\s+/g, " ").trim();
 
 // Hit locations as the DM writes them -> the system's keys.
 const LOCS = [["head", "head"], ["left arm", "lArm"], ["right arm", "rArm"], ["body", "body"], ["chest", "body"], ["torso", "body"],

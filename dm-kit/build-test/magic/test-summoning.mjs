@@ -300,7 +300,7 @@ try {
     check(d1.yards === 2 && d2.yards === 0 && !!d2.limit, "2. their player drags one, and is refused past its Run", { off, d1, d2 });
     await whole([TARGET]);
     const near = toks.slice(0, 3).map((t) => t.name);
-    off = await stand(blk, { [near[0]]: [5, 2], [near[1]]: [7, 2], ...(near[2] ? { [near[2]]: [6, 1] } : {}) });
+    off = await stand(blk, { [near[0]]: [5, 2], [near[1]]: [6, 3], ...(near[2] ? { [near[2]]: [6, 1] } : {}) });
     if (off.length) info(`2. not on their square: ${off.join("; ")}; all: ${j((await look(rec)).map((t) => [t.name, (t.x - blk.x) / blk.gs, (t.y - blk.y) / blk.gs]))}`);
     const aimAt = (name) => inPlayer(({ name }) => { const t = canvas.tokens.placeables.find((x) => x.name === name); for (const o of [...game.user.targets]) o.setTarget(false, { releaseOthers: false }); t?.setTarget(true, { releaseOthers: true }); return !!t; }, { name });
     await aimAt(TARGET);

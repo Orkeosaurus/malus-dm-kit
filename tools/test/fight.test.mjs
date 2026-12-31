@@ -33,6 +33,11 @@ test("parseAttackLine: attacker, target, weapon, modifier with its reason, free 
   assert.equal(F.parseAttackLine("> Attack: Bandit"), null, "no target");
 });
 
+test("strip: a Critical Wound's own words, without the page's code", () => {
+  assert.equal(F.strip("<p>Gain a @Condition[Stunned] Condition and a @UUID[Compendium.x.y.Item.z]{Broken Bone (Major)} injury; see @Table[doom]{Doomings} &amp; pray.</p>"),
+    "Gain a Stunned Condition and a Broken Bone (Major) injury; see Doomings & pray.");
+});
+
 test("parseDamageLine: who, how much, where, and what it ignores", () => {
   assert.deepEqual(F.parseDamageLine("> Damage: Gundrik, 3"), { who: "Gundrik", amount: 3, loc: null, ignore: null, notes: [] });
   assert.deepEqual(F.parseDamageLine("> Damage: Bandit 2, 4, head, ignores armour"), { who: "Bandit 2", amount: 4, loc: "head", ignore: "armour", notes: [] });
