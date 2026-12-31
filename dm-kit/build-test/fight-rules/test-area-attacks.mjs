@@ -7,8 +7,9 @@
 //   node dm-kit/build-test/fight-rules/test-area-attacks.mjs --keep       the same, without the reset at the end
 // Silent: the world setting "Background sounds" is on since 12-30, so first
 //   node dm-kit/build-test/background-sounds/test-beds.mjs --switch off     and --switch on once every test here has run
+//   (the "Fight sounds" are put off by fight-lib.mjs itself; test-fight-sounds.mjs --switch on, last, puts them back)
 // Then, beside it (what held before still holds): test-fight-rules.mjs --only t (thrown weapons: scatter, Blast, Incendiary),
-// ../fight-engine/test-table-rules.mjs, ../fight-engine/test-fight.mjs, ../magic/test-areas.mjs, test-magic-lines.mjs,
+// test-one-more-strike.mjs (it shares the attack line and its settling), ../fight-engine/test-table-rules.mjs, ../fight-engine/test-fight.mjs, ../magic/test-areas.mjs, test-magic-lines.mjs,
 // test-pc-casting.mjs, test-pc-praying.mjs and ../sandbox/test-check.mjs.
 // In the sandbox only, on a free block of the hub: the set-up of ../fight-engine, the Core "Human" cast as "Test Bandit" (it
 // is given each creature's trait in turn) and four more with 60 Wounds each, one sandbox copy with its player in the game

@@ -226,6 +226,10 @@ for the lot), `fight-whirl.js`, `fight-after.js` (Corrosive Blood, Bone Smasher,
 - **Not stopped:** a parry rolled from the sheet against a Breath. The button and the NPCs only Dodge.
 - `Hooks.callAll("malusAreaBlow", {kind, sceneId, from, to, r, type, targets, item})` comes once a blow, for Build 3's
   pictures (a blood's `r` counts from the creature's skin; a ring of smoke has `lore: "smoke"` on its record); `malusFightSettled` says `area: true` for each one struck.
+- **Beside one more strike (#179) and the fight sounds (#174):** a Bite, Tail or Tongue that hits opens a Furious Assault, and
+  leaves a second strike that is open as it was. The extra attack is a blow in close combat, so never a Breath, a Howl or a
+  Whirlwind of Death; it costs its own price alone. A Whirlwind opens no second strike and no Furious Assault (its rule allows
+  no other special attack). A Spread gun's shot and a Whirlwind are heard once, each one hit has its own sound.
 
 ### Build 3: pictures the size of the area
 
