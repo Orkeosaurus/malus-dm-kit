@@ -192,6 +192,17 @@ test("hold: a Fortune reroll of an earlier turn's attack is no Action of this on
   assert.ok(H.isHeld(await H.holdFor(c, "next")), "the turn is still the player's");
 });
 
+test("hold: a card whose pistol blew up cannot be read any more: it is a roll of that turn, and a defence is still none (#194)", async () => {
+  const gone = (context) => ({ testData: { context }, get test() { throw new TypeError("Cannot read properties of undefined (reading 'system')"); } });
+  const { c } = world();
+  H._test.starts.delete("fight"); H.noteTurn(c); H._test.starts.get("fight").at -= 60_000;
+  say("riki", "<div>Pistol</div>", { type: "test", system: gone({ defending: true }) });
+  assert.ok(H.isHeld(await H.holdFor(c, "next")), "what the card keeps of it is read");
+  say("riki", "<div>Pistol</div>", { type: "test", system: gone({}) });
+  assert.equal(H.turnOver(c), true);
+  assert.equal(await H.holdFor(c, "next"), null);
+});
+
 test("hold: 'next 2' from the goblin stops at the PC even when the PC defended on the goblin's turn", async () => {
   const { c } = world();
   game.scenes = { active: c.scene };

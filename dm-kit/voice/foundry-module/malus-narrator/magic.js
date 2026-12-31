@@ -22,10 +22,11 @@ import { tokenNamed, openTable, locationName, isOut, outWhy, takeTurn, noteActed
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { RUN_WAIT_MS } from "./blows-engine.js";
 import * as PC from "./magic-pc.js";
+import { cardTest } from "./card-test.js";
 import * as D from "./magic-dispel.js";
 import * as A from "./area.js";   // everyone inside a spell's area (#178)
 
-export const BUILD = "magic 2026-12-30 #178 B1 r4 (areas) after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-31 #178 B1 r4 (areas), a card that cannot be read #194, after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -428,7 +429,7 @@ async function dispelled(c, before = null) {
 // this window reloaded while PCs were asked: the cast as its card's flag keeps it
 async function goOn(msg, d) {
   const k = d.keep, scene = G().scenes?.get?.(d.sceneId) ?? G().scenes?.active, by = (id) => tokensOf(scene).find((t) => t.id === id) ?? null;
-  const ct = by(k.casterId), test = msg.system?.test, item = test?.item ?? ct?.actor?.items?.get?.(k.itemId);
+  const ct = by(k.casterId), test = cardTest(msg), item = test?.item ?? ct?.actor?.items?.get?.(k.itemId);
   if (!ct || !test || !item) {
     await D.closeOffers(msg, d);
     return say(d.mode, `${E.refusedLine(k.what, "the Gamemaster window reloaded while it waited, and its card or its caster is gone now: apply it by the spell's text, or let it go.")}`);

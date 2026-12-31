@@ -5,7 +5,7 @@
 //   - the lines the DM gets
 // Campaign-neutral: no scene, actor or player name here. Test: tools/test/hands.test.mjs.
 
-export const BUILD = "hands #110 2026-12-30 r7 (a Fortune reroll is no Action of a new turn #169; 2026-12-27: 'she ends her turn' in a longer line counts; a foe that has acted is not to be played again; r5: turnOver, #138; whose turn it is sent before the DM hears, #141)";   // bump on every change to hands.js or this file: the PC test reloads a login that runs another
+export const BUILD = "hands #110 2026-12-31 r8 (a card that cannot be read is a roll #194; a Fortune reroll is no Action of a new turn #169; 2026-12-27: 'she ends her turn' in a longer line counts; a foe that has acted is not to be played again; r5: turnOver, #138; whose turn it is sent before the DM hears, #141)";   // bump on every change to hands.js or this file: the PC test reloads a login that runs another
 
 // ---------------------------------------------------------------- a PC's turn (decision A)
 // A line that is ONLY a turn-ending word ("done", "pass", "end my turn", "that's it", "nothing else", "I wait"), in

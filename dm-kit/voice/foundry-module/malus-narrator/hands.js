@@ -11,6 +11,7 @@ import * as E from "./hands-engine.js";
 import { isPC, inGame, playersOf, gmPC, gmUser, isTutorialCopy, isPlayCopy, claimUserOf } from "./party.js";
 import { isFight } from "./rounds-engine.js";
 import { setTimeout } from "./clock.js";
+import { cardTest, cardContext } from "./card-test.js";
 import { tableGM, press, onPress } from "./table.js";   // which window acts as the table (#135)
 import { sceneSpace, modeOfSpace } from "./space.js";   // timers that keep time in a covered window (#52)
 
@@ -74,8 +75,8 @@ function actsSince(actor, users, since) {
     if (!author || !ids.has(author.id)) continue;
     // from the Gamemaster window only what that PC itself said or rolled: the DM's own posts come from that login too
     if (author.isGM && ![actor.id, base].includes(m.speaker?.actor)) continue;
-    if (m.isRoll || m.type === "test" || m.system?.test || (m.rolls?.length ?? 0) > 0) {
-      const ctx = m.system?.test?.context ?? m.system?.context ?? {};
+    if (m.isRoll || m.type === "test" || cardTest(m) || (m.rolls?.length ?? 0) > 0) {
+      const ctx = cardContext(m);   // (a card that cannot be read, its pistol blown up, is a roll all the same, #194)
       if (!ctx.defending && !ctx.previousMessage) out.push({ roll: true });
       continue;
     }
