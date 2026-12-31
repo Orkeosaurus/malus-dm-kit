@@ -2,12 +2,11 @@
  "items": {
   "33": {
    "right": 1,
-   "wrong": 4,
+   "wrong": 5,
    "not_reached": 14,
    "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-11 not reached",
     "2026-12-11 not reached",
     "2026-12-12 not reached",
     "2026-12-12 not reached",
@@ -16,7 +15,8 @@
     "2026-12-15 wrong",
     "2026-12-25 not reached",
     "2026-12-25 not reached",
-    "2026-12-29 wrong"
+    "2026-12-29 wrong",
+    "2026-12-30 wrong"
    ]
   },
   "40": {
@@ -58,12 +58,11 @@
   },
   "79": {
    "right": 1,
-   "wrong": 1,
+   "wrong": 2,
    "not_reached": 9,
-   "streak": 1,
+   "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-08 not reached",
     "2026-12-08 not reached",
     "2026-12-08 wrong",
     "2026-12-08 not reached",
@@ -72,17 +71,17 @@
     "2026-12-11 not reached",
     "2026-12-12 not reached",
     "2026-12-29 not reached",
-    "2026-12-30 right"
+    "2026-12-30 right",
+    "2026-12-30 wrong"
    ]
   },
   "105": {
-   "right": 9,
+   "right": 10,
    "wrong": 0,
    "not_reached": 4,
-   "streak": 9,
+   "streak": 10,
    "bar": true,
    "nights": [
-    "2026-12-15 not reached",
     "2026-12-18 right",
     "2026-12-18 right",
     "2026-12-19 right",
@@ -91,17 +90,17 @@
     "2026-12-25 not reached",
     "2026-12-25 not reached",
     "2026-12-29 right",
-    "2026-12-30 not reached"
+    "2026-12-30 not reached",
+    "2026-12-30 right"
    ]
   },
   "110": {
    "right": 5,
-   "wrong": 5,
+   "wrong": 6,
    "not_reached": 0,
-   "streak": 1,
+   "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-15 wrong",
     "2026-12-18 wrong",
     "2026-12-18 right",
     "2026-12-19 wrong",
@@ -110,14 +109,15 @@
     "2026-12-25 right",
     "2026-12-25 right",
     "2026-12-29 wrong",
-    "2026-12-30 right"
+    "2026-12-30 right",
+    "2026-12-30 wrong"
    ]
   },
   "116": {
-   "right": 6,
+   "right": 7,
    "wrong": 1,
    "not_reached": 0,
-   "streak": 5,
+   "streak": 6,
    "bar": true,
    "nights": [
     "2026-12-19 right",
@@ -126,6 +126,7 @@
     "2026-12-25 right",
     "2026-12-25 right",
     "2026-12-29 right",
+    "2026-12-30 right",
     "2026-12-30 right"
    ]
   }
@@ -137,11 +138,13 @@
   "tutorial-newcomers": 2,
   "death-fate": 3,
   "scatter": 2,
-  "surprise": 1,
-  "misfire": 1
+  "surprise": 2,
+  "misfire": 3,
+  "off-hand": 1,
+  "ambushed": 1
  },
- "last_night": "2026-12-30_0928",
- "last_report": "2026-12-30_0928.md",
+ "last_night": "2026-12-30_2128",
+ "last_report": "2026-12-30_2128.md",
  "tutorial": {
   "tutorial-newcomers": {
    "clean": 0,

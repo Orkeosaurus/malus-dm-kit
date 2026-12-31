@@ -70,6 +70,7 @@ DEFAULTS = {
     "pace_min": 8, "pace_max": 40,     # seconds a stand-in takes to answer, bounds over every type's own pace
     "fail_runs": 3,
     "run_minutes": 75,                 # a run still going after this is ended, cut short
+    "still_minutes": 8,                # a run with no DM turn for this long stands still: it is ended, and the next one plays
     "stand_in_timeout": 60,
     "judge_timeout": 900,
     "halves_at": 150000,               # a transcript longer than this is judged in two halves
@@ -80,6 +81,7 @@ DEFAULTS = {
     # so the DM's "behind, play the short form" comes as it would at a slower table of people
     "tutorial_clock": 2,
 }
+STILL = "stood still"                  # why a run ended whose table waited for nobody (run_end files it as a break)
 JUDGE_KINDS = ("break", "slip", "note")
 TRAP_VERDICTS = ("failed", "passed", "never came up")   # in the order one half wins over another
 BAR = 3                                # nights seen right, none wrong since, for an owed item to reach the bar
@@ -197,6 +199,8 @@ def _lint_set_up(sc):
                 bad += [f"talent {t!r}: needs its name" for t in v.get("talents") or [] if not isinstance(t, str) or not t.strip()]
                 bad += [f"weapon {w!r}: needs a name, and a hand (main or off) or none" for w in v.get("weapons") or []
                         if not w.get("name") or w.get("hand") not in (None, "main", "off")]
+                names = [w.get("as") or w.get("name") for w in v.get("weapons") or []]
+                bad += [f"weapon {n!r} twice: the second needs its own name (as)" for n in sorted({n for n in names if n and names.count(n) > 1})]
     return bad
 
 
@@ -204,7 +208,7 @@ def set_up_line(run):
     """What code set for a run (its kit, the set dice that were really rolled), for the report; "" for none."""
     out, pcs = [], [c["pc"] for c in run.get("cast") or []]
     for role, k in (run.get("kit") or {}).items():
-        things = [n for n in k.get("skills") or {}] + list(k.get("talents") or []) + [w["name"] for w in k.get("weapons") or []]
+        things = [n for n in k.get("skills") or {}] + list(k.get("talents") or []) + [w.get("as") or w["name"] for w in k.get("weapons") or []]
         out.append(f"{fill('{' + role + '}', pcs)} given {', '.join(things)}")
     rolled = [f"{d.get('login')}'s {d.get('on')} {d.get('roll')}" for d in run.get("dice_rolled") or []]
     if run.get("dice"):
@@ -882,7 +886,7 @@ class Night:
                                                taste=PT.head(d["card"], kinds) if d else "",
                                                newcomer=tutorial and sc.get("head") == "newcomer")
             self.run = {"label": label, "scenario": sid, "sc": sc, "seed": seed, "cast": cs, "t0": self.now(),
-                        "transcript": [], "actions": [], "seen": {c["login"]: [] for c in cs}, "dm_turns": 0,
+                        "transcript": [], "actions": [], "seen": {c["login"]: [] for c in cs}, "dm_turns": 0, "last_dm": None,
                         "heads": heads, "covers": sc.get("covers") or []}
             if tutorial:
                 self.run["tut"] = {"mark": self._mark(), "seen": False, "end_at": None}
@@ -920,6 +924,7 @@ class Night:
             self.run["transcript"].append({k: v for k, v in e.items() if k in ("role", "text", "t", "desk", "private", "who", "by")})
             if e.get("role") == "dm":
                 self.run["dm_turns"] += 1
+                self.run["last_dm"] = self.now()
 
     def turn(self, login, seen=(), sheet="", buttons=(), note=""):
         """One stand-in's turn: its news in, an action out ({"wait": n} when it gave none)."""
@@ -1013,6 +1018,9 @@ class Night:
                 return {"end_run": f"{r['dm_turns']} DM turns"}
             if ends.get("fight") and fstate.get("fight_over") and r["dm_turns"] >= 2:
                 return {"end_run": "the fight is over"}
+            # one fight that stood still took the whole night with it (2026-12-30_0928: three fights never played)
+            if t - (r["last_dm"] or r["t0"]) > c["still_minutes"] * 60:
+                return {"end_run": f"{STILL}: no DM turn for {c['still_minutes']} minutes", "cut": True}
             limit = float(ends.get("minutes") or c["run_minutes"])    # a tutorial run is longer than a test card's
             if t - r["t0"] > limit * 60:
                 return {"end_run": f"still going after {limit:g} minutes", "cut": True}
@@ -1037,6 +1045,9 @@ class Night:
             else:
                 n["fails"] = 0
         findings, _ = PC.run_checks(rec, r["sc"])
+        if why.startswith(STILL):
+            said = [e for e in r["transcript"] if e.get("role") == "dm"]
+            findings.append(PC._f("still", "break", why, (said[-1].get("text") if said else ""), r["last_dm"]))
         trap_of_check = {t["check"]: t["id"] for t in (self.traps[x] for x in sum((c["traps"] for c in r["cast"]), [])) if t.get("check")}
         for f in findings:
             if f["check"] in trap_of_check:

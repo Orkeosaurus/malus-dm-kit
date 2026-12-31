@@ -38,7 +38,7 @@ const FOUNDRY = "http://localhost:30000";
 const CLAUDE_PORT = 9333;
 const FIRST_PORT = 9351;
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const BUILD = "practice 2026-12-30 an attack card's Dual Wield button (#122)";   // practice-engine.js BUILD: the hidden login must run this
+const BUILD = "practice 2026-12-30 an empty pistol's reload test";   // practice-engine.js BUILD: the hidden login must run this
 // The logins file lives in J:\Malus\MalusPractice (off C: since 2026-12-25), not under AppData: the Claude desktop app is a packaged app,
 // and Windows hands its processes a private copy of AppData, so a file made from inside the app is unseen by a bridge
 // started outside it (PC step pass 6). Older copies are still found: the plain AppData one, then the app's own.
@@ -596,7 +596,7 @@ async function playRun(rs, byName, secret) {
       const t = await bridge({ op: "turn", login: h.login, seen, sheet: look.sheet, buttons: look.buttons, note: `${note}${cards}${bannerNote(look.fight)}`.trim() });
       if (!t?.ok) { h.note = `(${t?.why ?? "no answer"})`; return; }
       const a = t.action ?? { wait: 20 };
-      const res = await inWindow(h.w, `MalusPractice.act(${J(a)})`, 30000).catch((e) => `refused: ${e.message}`);
+      const res = await inWindow(h.w, `MalusPractice.act(${J(a)})`, 30000).catch((e) => `refused: ${/timeout/i.test(e.message) ? "nothing came of it in 30 seconds, so do something else" : e.message}`);
       await bridge({ op: "did", login: h.login, action: a, result: res });
       h.note = `Your last action (${Object.keys(a)[0]}): ${res}.`;
       const now = Date.now() / 1000, refused = /^refused/.test(res);

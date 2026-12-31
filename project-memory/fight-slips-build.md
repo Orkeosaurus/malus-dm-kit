@@ -7,7 +7,7 @@ metadata:
 
 Thread "Fix the practice night's fight slips" (Dustin "swarm it", then "go" 12-30 2:00 AM ET; ran on Opus 5.6, not Fable).
 **LIVE, PASSED on the PC 12-30 about 8 AM ET** (19f4c69, #170 mended in c50c503, link script 32718f7 and 273665f).
-#169 to #172 closed. Brief: `project-files/briefs/fight-slips.md`.
+#169 to #173 closed. Brief: `project-files/briefs/fight-slips.md`.
 
 **What it does:** a Fortune spend on a missed attack counts while its turn lasts or 15 seconds after the miss was told, later the
 point comes back and nothing changes (#169, `late-spend.js`); a sheet attack at nobody waits, and the foe its player targets next
@@ -25,8 +25,9 @@ cut its own link every few minutes (32 of its 44 drops on the same second of the
 window was covered at a drop is inferred, not seen. **Changed 12-30 7:57 AM ET, world backed up first:** the module's world setting
 `heartbeatInterval` 30 to 45 (45, not 60: a timer a hair late would meet 120 against 120). Undo or look:
 `node dm-kit/build-test/fight-slips/link-heartbeat.mjs [--set 30]`. It counts only for a link opened after the change.
-A module update or a new world may put 30 back. First look 8:27 AM ET: the first link under the new limit stood 26 minutes (42 of the
-46 drops before it came sooner), so good, not proof; one more look about 11:30 AM ET, then #173 closes or not.
+A module update or a new world may put 30 back. **HELD: from 8:00 to 11:30 AM ET the module cut no
+link** (three ended with a reload of the window, about 17 seconds away; a heartbeat cut is back in 2); one stood 110 minutes, longer than
+any before (84). How long the window was covered then is not known: a drop at second 49 or 50 on a practice night would reopen #173.
 
 **Trap:** the chat card of a roll made from a SHEET names token and actor but NO scene, so `tokenDoc(speaker)` gives null; use
 `rollerToken(test)` in `fight-table.js` (#170 failed its first PC run on this).

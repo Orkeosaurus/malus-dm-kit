@@ -274,6 +274,7 @@ async function rollWeapon(actor, { weapon, on }) {
     if (i >= 0) { ts[i].setTarget(true, { releaseOthers: true }); at = ts[i].name; } else { releaseTargets(); missed = ` (no "${on}" in sight)`; }
   }
   await clearStaleOppose(actor);
+  if (weapon.system?.loading && !weapon.system.loaded?.value) return reloadWeapon(actor, weapon);
   const t = await actor.setupWeapon(weapon, { skipDialog: true });
   if (!t) return `refused: no weapon "${weapon.name}"`;
   await t.roll();
@@ -284,6 +285,21 @@ async function rollWeapon(actor, { weapon, on }) {
 // button 44 times and were told "rolled" each time, while the system's roll window stood open unseen, so tests.js openOwed
 // answered "open" and the fight never went on). A roll window of the system's that is up on this PC is sent as a player's
 // click on its Roll would; "rolled" is said only once a message of this login's own has come.
+// An empty pistol or crossbow: a click on it rolls no attack, the system opens its reload test's own window instead and
+// waits for it (second practice night, 2026-12-30: 30 shots with a fired pistol, each a hand hung for 30 seconds on a window
+// nobody saw, and the fight stood still). That window is sent as a player's click on its Roll would.
+async function reloadWeapon(actor, weapon) {
+  const mine = () => (game.messages?.contents ?? []).filter((m) => m.author?.id === game.user.id).length;
+  const n = mine(), sent = new Set();
+  Promise.resolve().then(() => actor.setupWeapon(weapon, { skipDialog: true })).catch(() => {});   // it answers with no attack, or with an error
+  for (let t = 0; t < ROLL_WAIT_MS; t += 250) {
+    await new Promise((r) => setTimeout(r, 250));
+    if (mine() > n) return `your ${weapon.name} is empty, so you rolled its reload test instead of an attack: that is your Action`;
+    const w = rollWindow(actor);
+    if (w && !sent.has(w)) { sent.add(w); sendWindow(w); }
+  }
+  return `refused: your ${weapon.name} is empty and no reload test came: fight with something else`;
+}
 let ROLL_WAIT_MS = 5000;
 const rollWindow = (pc) => [...(globalThis.foundry?.applications?.instances?.values?.() ?? [])]
   .find((w) => typeof w?.bypass === "function" && w.rendered !== false && (!pc || !w.actor || w.actor.id === pc.id)) ?? null;
