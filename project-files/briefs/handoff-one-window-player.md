@@ -1,7 +1,19 @@
 # Handoff: play as a player in one window (#168)
 
-Brief: `one-window-player.md`. Branch `claude/project-thread-rsefyx`, with `main` of 2026-12-30 (c56fda7) in it. **Not on
-`main`; nothing of it has run in Foundry.** Built in the cloud on Opus 5.6 (the rule says Fable at medium effort; the thread
+Brief: `one-window-player.md`. **On `main` since 2026-12-31 (f372aa8) and PASSED in Foundry the same night:**
+
+- Music: it runs from the hidden Claude window, and a player's window plays it. A window that logs in while a track is on
+  hears the next one, unless Foundry Tube's own client setting `autoplayStart` ("Auto play on Startup", off by default) is
+  ticked there.
+- The seat test: all 32 checks. The hidden login's Edge was closed, and it was the table again after 83 seconds.
+- The practice night from the seat: all 8 checks.
+- Older tests: fight 58 of 58, sandbox check 16 of 16 without a Gamemaster window, table window 19 of 19 (its check now
+  takes the new words). Practice 31 of 32: no stand-in chose to move its token that night. Nothing of this build is in how
+  they move, and the nights of 12-30 have such moves.
+- That night's "Fate spent without the player's option" is a false alarm: the player asked for it in a whisper, and the
+  judge's text has no whispers (#204, item 7).
+
+Built in the cloud on Opus 5.6 (the rule says Fable at medium effort; the thread
 started on Opus and only Dustin's word changes a thread's model).
 
 Checked in the cloud: 2,423 panel tests, 2,957 node tests, the timeline and adventure tests, the code checker on 674
