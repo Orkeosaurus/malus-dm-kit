@@ -2823,7 +2823,8 @@ switch (act) {
   case "spot-sounds": {
     const scene = sceneFor(a.place);
     if (!scene) return "spot-sounds: no such scene";
-    return `spot-sounds: ${await spotSounds(scene)} made on "${scene.name}".`;
+    const made = await spotSounds(scene);
+    return `spot-sounds: ${made} made on "${scene.name}", ${scene.sounds.filter((s) => s.flags.world?.sceneMaker?.spot).length} there now.`;
   }
 
   case "theme": {

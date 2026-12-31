@@ -419,6 +419,18 @@ async function snapScene(scene) {
     at: Date.now(),
   });
 }
+async function restoreType(scene, type, coll, snap, keep = () => false, update = null) {
+  const want = new Map((snap ?? []).map(o => [o._id, o]));
+  const gone = coll.filter(d => !want.has(d.id) && !keep(d)).map(d => d.id);
+  if (gone.length) await scene.deleteEmbeddedDocuments(type, gone);
+  const missing = [...want.values()].filter(o => !coll.get(o._id));
+  if (missing.length) await scene.createEmbeddedDocuments(type, missing, { keepId: true });
+  if (update) {
+    const ups = [...want.values()].filter(o => coll.get(o._id)).map(o => update(o, coll.get(o._id))).filter(Boolean);
+    if (ups.length) await scene.updateEmbeddedDocuments(type, ups);
+  }
+  return { gone: gone.length, back: missing.length };
+}
 // the sounds at a spot on the map (background sounds #174, Build 3): as they started. A start kept before there were any
 // gets them now, from the map as it has just been put back, and keeps them
 const mineSpot = s => !!s.flags?.world?.sceneMaker?.spot;
@@ -431,18 +443,6 @@ async function restoreSounds(scene, st) {
   if (old.length) await scene.deleteEmbeddedDocuments("AmbientSound", old);
   await SM({ action: "spot-sounds", place: scene.id });
   await scene.update({ "flags.world.sandboxStart.sounds": scene.sounds.map(s => s.toObject()) });
-}
-async function restoreType(scene, type, coll, snap, keep = () => false, update = null) {
-  const want = new Map((snap ?? []).map(o => [o._id, o]));
-  const gone = coll.filter(d => !want.has(d.id) && !keep(d)).map(d => d.id);
-  if (gone.length) await scene.deleteEmbeddedDocuments(type, gone);
-  const missing = [...want.values()].filter(o => !coll.get(o._id));
-  if (missing.length) await scene.createEmbeddedDocuments(type, missing, { keepId: true });
-  if (update) {
-    const ups = [...want.values()].filter(o => coll.get(o._id)).map(o => update(o, coll.get(o._id))).filter(Boolean);
-    if (ups.length) await scene.updateEmbeddedDocuments(type, ups);
-  }
-  return { gone: gone.length, back: missing.length };
 }
 async function restoreScene(scene) {
   const st = scene.getFlag("world", "sandboxStart");

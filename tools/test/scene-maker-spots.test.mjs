@@ -145,7 +145,7 @@ test("build: a taproom's fireplace sounds; without the module's code nothing bre
 test("a sandbox reset puts a map's sounds back; a start kept before there were any gets them from the map as put back, and keeps them", async () => {
   world();
   const s = sceneDoc({ name: "The Tap", width: 2000, height: 2000, grid: { size: 100, distance: 2, units: "yd" } });
-  const a = BOX.indexOf("// the sounds at a spot on the map"), b = BOX.indexOf("async function restoreScene");
+  const a = BOX.indexOf("async function restoreType"), b = BOX.indexOf("async function restoreScene");
   assert.ok(a > 0 && b > a);
   const hearth = { x: 504, y: 504, radius: 12, volume: 0.8, path: "p", hidden: false, flags: { world: { sceneMaker: { spot: "hearth" } } } };
   const asked = [], restoreSounds = new Function("SM", `${BOX.slice(a, b)}\nreturn restoreSounds;`)(async (x) => { asked.push(x); await s.createEmbeddedDocuments("AmbientSound", [hearth]); });
