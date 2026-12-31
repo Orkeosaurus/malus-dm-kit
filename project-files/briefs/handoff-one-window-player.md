@@ -11,8 +11,9 @@ too without this build: two Do lines run on a thread each, and it expects their 
 
 ## The PC steps, in order
 
-No player in and **no Gamemaster window open** for any of them. Dustin's yes first, and the build's turn in
-`project-memory/build-queue.md`. No music beyond step 1, which is muted.
+No player in and **nobody logged in as Gamemaster** for any of them. Foundry itself stays open, at its login page: Dustin's
+Gamemaster window is Foundry's own window and its server, so never ask him to close it, only to log out. Dustin's yes first,
+and the build's turn in `project-memory/build-queue.md`. No music beyond step 1, which is muted.
 
 1. **The music test, before the build goes to `main`:** put `dm-kit/build-test/owners-seat/probe-music.mjs` alone on `main`,
    then `node dm-kit/build-test/owners-seat/probe-music.mjs` (about 4 minutes; it restarts the hidden login). It needs
