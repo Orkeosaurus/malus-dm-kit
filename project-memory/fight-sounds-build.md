@@ -28,7 +28,7 @@ sling is a whoosh, a net is silent). The model is unsure of the bow, crossbow, b
 is given. So our code plays the file on the Environment channel at that step of the sequence.
 
 **PC test (his yes needed), at the END of the PC line, about an hour, no player in, nothing heard:** the seven steps in the brief.
-Silent PC tests from now on: `test-fight-sounds.mjs --switch off` beside `test-beds.mjs --switch off` first, both `--switch on`
-last (`docs/agents/pc-step.md`); `fight-lib.mjs` does the fights' one by itself.
+Silent PC tests once this is on main: `test-fight-sounds.mjs --switch off` beside `test-beds.mjs --switch off` first, both
+`--switch on` last (`docs/agents/pc-step.md`); `fight-lib.mjs` does the fights' one by itself.
 
 Related: [[background-sounds-build]], [[effects-design]], [[spell-looks-design]], [[build-queue]]
