@@ -26,12 +26,14 @@ fights run to their end.
 | #204 the practice night | See below |
 
 ### #203
-1. **Placed somewhere else.** Looked into; what code can mend is in the build notes below.
+1. Foes stand where they were asked to: `cast` takes `{near: "<token>", yards: 8, side?}`, on open ground that far from the token, in its
+   sight and with nothing between; the answer says OUT OF SIGHT of any other spot no player's character can see. (Why the goblins stood
+   behind a wall is not proved: the DM's Scene Maker calls are not in the transcript, but no form for "so far off, in sight" existed.)
 2. `> Combat: start Goblin` takes "Goblin" and "Goblin 2" (and `add`). A name with a number still means that one alone.
 3. A shot at nobody whose turn ends is told to its player and the DM: it came to nothing (and that it was a misfire or a Fumble).
-4. A failed double on any defence in a fight is a Fumble with its Oops! (Core p. 160), Dodge included.
-5. A foe's attack out of its turn: when the one whose turn it is has made their Action (or can do nothing) the tracker moves on to the
-   attacker; otherwise it is refused, naming whose turn it is.
+4. A failed double on any defence in a fight is a Fumble with its Oops! (Core p. 160), Dodge included (the system marks only a weapon's).
+5. A foe's "> Attack:" before its turn: when all before it are done (an Action made, a Move made, down, Unconscious, Surprised, a PC's turn that is
+   over) the tracker goes on to it; otherwise it is refused, naming whose turn comes first. `, extra`, `, free` and `, second strike` are let through.
 6. "Bleeding" in the DM's prose with no such Condition: the attacks look-up already says a Condition is named only when it is
    there. Code cannot tell a colourful word from a Condition, so nothing is built (known limit).
 7. The Rule Zero check leaves a rule's words alone: "acting last", "goes last", "loses the next Action" are what a table gave.
@@ -61,6 +63,30 @@ fights run to their end.
 - **#203.9.** "An away player's character takes no part" is Dustin's rule for fights since the pre-flight; this puts Blasts under it.
   A PC played from the Gamemaster window, or one the DM added to the fight, is hit as ever.
 
+## Build notes, and what stays as it is
+
+- **#194.** `log.js` and `practice.js` read cards too; both were looked at and already guard it.
+- **#196.** In a covered window Foundry draws a token late: `td.x` is where it is drawn, `_source.x` where it stands. The Blast's
+  point came from one and its people from the other.
+- **#197.** Measured for the DM's lines. A player's own attack from the sheet at a foe out of reach is not checked. An attack `, over` a wall or a
+  table is let through when the DM writes the word.
+- **#198, #199.** Kept by code: acting last, -10, the lost Move, the lost Action. The -10 goes on an attack only (a spell or another Test is
+  the DM's), and for a moment at the Round's start the tracker can show the old order.
+- **#195, #200.** Not stopped before the dice: a trait rolled as an attack, a spell after an attack, a Dual Wield press after a miss. With Frenzy or
+  Furious Assault on the sheet a melee attack is let through, since code does not know whether they apply. The hidden Claude login is
+  exempt (its build tests roll many attacks in one Round) unless `MalusFight.stopHere` is set.
+- **#203 3.** The roll's Fumble is named to the DM, and no Oops! or misfire is rolled for it.
+- **#203 9.** Only a thrown or shot Blast. An area spell asks nobody who is away (#178).
+
+## What it touches
+
+In the narrator module: `fight-*.js` (new `fight-oops.js`), `fight.js`, new `oops-engine.js`, `blows-engine.js`, `two-weapon-engine.js`, `hands*.js`, `combat.js`,
+`npc.js`, `npc-rules.js`, `move-limit*.js`, `turn-check.js`, `magic.js`, `magic-pc.js`, `area.js`, `area-ops.js`, `hand.js`, `nemesis.js`, `panel.js` and `practice*.js`. The Scene Maker (`placement.js`,
+`scene-maker.js`, `sandbox.js`). The bridge: new `overtaken.py` and `bridge_overtaken.py`, `bridge.py` and its `reader`, `rolls`, `say`, `turns` and `practice` parts, `gather.py`,
+`roll_desk.py`, `tracker.py`, `working_notes.py`, `rule_zero.py`, `practice.py`, `practice_checks.py`. `dm-kit/practice/`; one line of the guide (changed, none added) and
+`guide/maps/cast.md`. The branches `cfm96h` (rules slips) and `9hf7gd` (one more strike) and #178 Build 2 change
+several of the same `fight-*.js`: whoever comes second settles it. `BUILD` of `fight.js` conflicts each time: keep both halves.
+
 ## Out of scope
 
 Area spells, Breath and Howl (#178), Furious Assault and Rune of Fury by code (#179), the rules audit's slips (branch `cfm96h`), how
@@ -68,4 +94,18 @@ long a held hit waits, who tells what in a fight.
 
 ## How to check it worked
 
-The cloud checks of the repo's CLAUDE.md. The night's own cards and lines are the tests' cases.
+**In the cloud:** the checks of the repo's CLAUDE.md. The night's own cards and lines are the tests' cases.
+
+**The PC step** (after Dustin's yes and in its turn; about an hour, Foundry open, no player in, nobody needed at the PC):
+
+1. Take the push in, deploy, `reload-gm.mjs --if-stale` (docs/agents/pc-step.md, steps 1 to 3); restart the bridge
+   (`node dm-kit/build-test/resume-rule/restart-bridge.mjs`), since its Python changed.
+2. `node tools/world-change.mjs run world-changes/2026-12-31-second-night-slips-oops-table.json` (it takes its own backup): the Oops! table's rows.
+3. `node dm-kit/build-test/second-night/test-second-night.mjs`: all of it passes. One part again: `--only <part>`.
+4. What is shared still holds: `node dm-kit/build-test/fight-rules/test-fight-rules.mjs --only to`,
+   `node dm-kit/build-test/fight-slips/test-fight-slips.mjs`, `node dm-kit/build-test/die-another-day/test-die-another-day.mjs`,
+   `node dm-kit/build-test/blows/test-blows.mjs`.
+5. `python -m unittest discover -s dm-kit/panel -p "test_*.py"`.
+
+**Owed to a practice night** (his yes for it is a question of its own; five fights of 30 turns need `--cap 150`): #201, #202, #204, and whether a fight that
+runs to its end shows an Oops! kept into the next Round.

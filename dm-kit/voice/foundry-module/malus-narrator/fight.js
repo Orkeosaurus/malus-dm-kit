@@ -81,6 +81,7 @@ export { shotBlocked, shotBlockedFor, closeShot, testShotRefusal, meleeOthers, g
 export { LUCK_MS } from "./fight-luck.js";
 export { meleeResolved, fightSettled, defenceKind, itemFacts, settledInfo } from "./fight-settle.js";
 export { applyMisfire, misfireWait, misfireRerolled, scatterShot, blastAt, strikeBlast, gridSize, perYard, centreOf, standsAt, wallAt, reachable } from "./fight-blast.js";
+export { keepOops } from "./fight-oops.js";   // the PC step
 export { noteTestLine, playOrders, pollDM } from "./fight-run.js";
 export { primeFight, advantageLoss } from "./fight-rounds.js";
 export { guard, fightOffers } from "./fight-offers.js";
