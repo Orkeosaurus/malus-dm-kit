@@ -85,6 +85,11 @@ test("centred on its caster nothing flies; a hidden caster shows nothing, unless
   assert.ok(gone.length && !gone.some((p) => p.part === "shot"), "its caster left the map: it lands, and nothing flies from nowhere");
   assert.deepEqual(landing({ shape: null }), []);
 });
+test("a prayer marks those it strikes in its god's way, one with no god in the light every prayer has", () => {
+  const marks = (god) => landing({ prayer: true, god, spell: spell({ name: "Blazing Sun" }), targets: [who("a", 900, 500)] }).filter((p) => p.part === "hit").map((p) => p.file);
+  assert.deepEqual(marks("sigmar"), L.GODS.sigmar.hit.map((x) => x.file));
+  assert.deepEqual(marks(""), [D.DATA.PRAYER.hit]);
+});
 test("a great many struck: no more than 24 marks; a thousand yards: no wider than 200", () => {
   const plan = landing({ spell: spell({ name: "Blast", missile: true }), targets: Array.from({ length: 60 }, (_, i) => who(`t${i}`)) });
   assert.ok(plan.filter((p) => p.part === "hit").length <= 24);
@@ -224,6 +229,14 @@ test("build: an area's size in px, its turn the other way round, its opacity; a 
   assert.deepEqual([told(a, "startTime"), told(a, "duration"), told(a, "playbackRate")], [[[1000]], [[4000]], [[2]]], "1.5 seconds at twice the pace, from the clip's first second on");
   assert.deepEqual([told(b, "atLocation"), told(b, "attachTo"), told(b, "persist"), told(b, "temporary"), told(b, "name"), told(b, "opacity"), told(b, "fadeIn"), told(b, "belowTokens")], [[[{ x: 1, y: 2 }]], [], [[]], [[]], [["n"]], [[0.4]], [[900]], [[]]]);
 });
+test("build: what lies under the tokens lies at the height of the lowest there, or of the one it is on; the rest above them all", () => {
+  const up = (n) => ({ center: { x: 50, y: 50 }, w: 100, mesh: { elevation: n } }), spot = { point: { x: 5, y: 6 } };
+  const heights = (plan, tokens) => { E.build(plan, { Sequence: Seq, users: ["u"], tokens }); return Seq.all.at(-1).sections.map((s) => told(s, "elevation")[0]?.[0] ?? null); };
+  const cloud = { part: "area", file: "x", at: spot, px: [300, 300], below: true };
+  assert.deepEqual(heights([cloud, { ...cloud, below: false }, { part: "hit", file: "y", at: "target:0", below: true }, { part: "circle", file: "z", at: "caster", below: true }], { caster: up(10), "target:0": up(0) }), [0, 10, 0, 10], "a caster in the air");
+  assert.deepEqual(heights([{ ...cloud, z: 0 }], { caster: up(10) }), [0], "nobody there: the area's own height");
+  assert.deepEqual(heights([{ ...cloud, z: 0 }], {}), [null], "nobody drawn: Sequencer's own choice");
+});
 
 // ---------------------------------------------------------------- the running part
 function table({ on = true, mine = true, tokens = {}, regions = [], role = 4 } = {}) {
@@ -286,6 +299,25 @@ test("onBlow: a creature's area to every screen, the shake only to those who hav
   assert.equal(r.here, "played");
   assert.deepEqual([w.sent.at(-1).effectsShow.users, w.sent.at(-1).effectsShow.shake], [["gm", "p1"], ["gm"]]);
   assert.match(E.onBlow({ kind: "howl", sceneId: "s1", from: "nobody", r: 10 }).skipped, /nothing/);
+});
+test("a new ring's loop waits for its burst, however often the ring is changed meanwhile; Sequencer starting afresh starts it again", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1e12 });
+  const regions = [], w = table({ regions });
+  E.initEffects();
+  const made = { ...region("new1", ringRec()), parent: { id: "s1" } };
+  regions.push(made);
+  Hooks.callAll("createRegion", made);
+  Hooks.callAll("updateRegion", made);
+  assert.deepEqual(E.syncLoops(), { start: [], end: [] }, "held");
+  t.mock.timers.tick(2600);
+  const r = E.syncLoops();
+  assert.equal(r.start.length, 1);
+  assert.deepEqual(E.syncLoops().start, [], "started once, though Sequencer does not list it yet");
+  Hooks.callAll("sequencerEffectManagerReady");
+  assert.deepEqual(E.syncLoops().start, r.start, "Sequencer began anew and has lost it");
+  w.running.push(...r.start);
+  Hooks.callAll("sequencerEffectManagerReady");
+  assert.deepEqual(E.syncLoops(), { start: [], end: [] }, "it still has it: no second one");
 });
 const region = (id, rec) => ({ id, flags: { "malus-narrator": { area: JSON.stringify(rec) } } });
 test("syncLoops: each window starts a ring's loop once for its own user, moves it with the ring, and ends it with the ring or a switch", () => {

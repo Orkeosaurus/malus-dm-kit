@@ -107,10 +107,10 @@ test("a random vortex: its first way by the caster's Test, then the table at the
   w.learn(w.magus, spell("Magma Storm", { damage: 6, target: "AoE (4 yards)", range: "Special", duration: "Willpower Bonus Rounds" }));
   w.magus.items.at(-1).system.range.vortex = true;
   A.TESTS.push(passed()); A.DICE.push(12);
-  const seen = [];   // its pictures (#178 B3): the storm where it is made, then only a mark on whoever it goes over
-  Hooks.on("malusAreaLands", (e) => seen.push([e.what, e.targets ?? null]));
+  const seen = [];   // its pictures (#178 B3): the storm where it is made, and a mark on whoever it goes over
+  Hooks.on("malusAreaLands", (e) => seen.push([e.what, e.what === "area" ? [e.shape.at.x, e.open] : e.targets]));
   let said = await line(w, "> Cast: Cult Magus, Magma Storm towards Goblin", { damage: 9 });
-  assert.deepEqual(seen, [["area", null], ["pass", ["tG", "tO"]]]);
+  assert.deepEqual(seen, [["pass", ["tG", "tO"]], ["area", [w.rec().shape.at.x, true]]], "the storm where its ring now stands, not where it was made");
   assert.match(said, /A random vortex, 4 yards across, beside Cult Magus, sent towards Goblin/);
   assert.match(said, /it goes 12 yards the way the caster sent it\. On its way: Goblin/);
   assert.deepEqual(A.HITS.map((h) => h.on), ["Goblin", "Orc"]);

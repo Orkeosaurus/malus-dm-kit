@@ -22,6 +22,10 @@
 // flame for as long as it burns (one persistent, named Sequencer effect per token: never on a hidden token, ended
 // when the Condition goes, when the token is hidden or gone, and at load for any left behind). The DM calls about ten
 // more by name (DM Tools {action: "effect", name, at, to?}): pictures only, never at a hidden token.
+//
+// #178 Build 3 (2026-12-31): areas. A cast that lands on an area shows its burst at the area's true width when area.js says it
+// lands ("malusAreaLands"), a creature's or a gun's area when the fight says so ("malusAreaBlow"), and every ring that stands
+// on the map has a faint loop inside it, kept by each window for itself. What they look like: area-looks.js.
 // Pure parts are exported and tested in tools/test/effects.test.mjs. Campaign-neutral: no campaign, PC or player name.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
@@ -30,11 +34,11 @@ import { DATA, databaseNames } from "./effects-data.js";
 import { AFTER, FADE, GODS, MISCASTS, areaSize, colourOf, dressed, godOf, onSelf, plain, spellLook } from "./spell-looks.js";   // what each spell and prayer looks like (#180)
 import { LOOP_PRE, hasOwnArea, landingLook, loopFor, loopLore, planBlow, planLanding } from "./area-looks.js";   // an area at its true size (#178 Build 3)
 import { areasOn } from "./area-lasting.js";   // the rings on a map, as every window can read them
-import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name
+import { centreOf, gridSize, itemFacts, normName, perYard, tokenNamed } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name; the map's measures
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
-export const BUILD = "effects 2026-12-31a, areas at their true width with a loop in each ring that stands, a sped-up piece lasts as long as it should (#178 B3), white and grey looks lose all their colour (#180), a flame a crash left ends at the load again, a look for each spell and god (#180), a rerolled cast keeps its targets (#93 B2a), a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "effects 2026-12-31b, areas at their true width with a loop in each ring that stands, a sped-up piece lasts as long as it should (#178 B3), white and grey looks lose all their colour (#180), a flame a crash left ends at the load again, a look for each spell and god (#180), a rerolled cast keeps its targets (#93 B2a), a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
 
 // ====================================================================== pure parts
 // "Notched Hand-Axe" -> "notched hand axe"; marks off letters (Zweihänder -> zweihander)
@@ -146,10 +150,10 @@ const behind = (def, atk) => ({ x: Math.round(2 * def.center.x - atk.center.x), 
 // layer for effects (800) is above the tokens' (700) at one height. PC step 4 (2026-11-23): every token's art was
 // drawn at elevation 1 while its document said 0 (after a Foundry restart it was 0 again; why is not known); Sequencer
 // takes the height from the document, and the tokens hid the swing and the impact. Taking the art's own height holds
-// either way. null when neither token is on the canvas (then Sequencer's own choice stands).
-export function drawnHeight(tokens = {}) {
+// either way. null when neither token is on the canvas (then Sequencer's own choice stands). pick: Math.min for the lowest.
+export function drawnHeight(tokens = {}, pick = Math.max) {
   const hs = Object.values(tokens ?? {}).filter((t) => t && (t.mesh || t.document)).map((t) => Number(t.mesh?.elevation ?? t.document?.elevation ?? 0)).filter(Number.isFinite);
-  return hs.length ? Math.max(...hs) : null;
+  return hs.length ? pick(...hs) : null;
 }
 
 // The plan as one Sequencer sequence. deps: { Sequence, tokens: {<role>: a canvas Token or a spot {x, y}} (attacker
@@ -173,7 +177,7 @@ const FALL_FROM = 4;   // what comes down from above starts this many times its 
 export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = [], data = DATA, random = Math.random, grid = 100 } = {}) {
   const seq = new Sequence({ moduleName: MOD, softFail: true });
   const spots = {};
-  const lift = drawnHeight(tokens);
+  const lift = drawnHeight(tokens), low = drawnHeight(tokens, Math.min);
   const isToken = (o) => !!o?.center;
   const where = (ref) => {
     if (typeof ref === "string") return tokens[ref] ?? null;
@@ -186,6 +190,13 @@ export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = []
     return null;
   };
   const sizeOf = (ref) => tokens[typeof ref === "string" ? ref : ref?.near];
+  // What lies under the tokens lies under all of them: at the height of the one it is on, or of the lowest there (a caster in the
+  // air puts no cloud over the people on the ground); z: how high the area itself is
+  const heightFor = (p) => {
+    if (!p.below || low === null) return lift;
+    const on = sizeOf(p.at);
+    return (on ? drawnHeight({ on }) : null) ?? Math.min(low, p.z ?? low);
+  };
   for (const p of plan ?? []) {
     if (["at", "from", "to", "towards"].some((k) => p[k] !== undefined && !where(p[k]))) continue;
     if (p.part === "shake") {
@@ -193,7 +204,8 @@ export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = []
       continue;
     }
     const e = seq.effect().file(p.file).forUsers(users);
-    if (lift !== null) e.elevation(lift, { absolute: true });
+    const high = heightFor(p);
+    if (high !== null) e.elevation(high, { absolute: true });
     if (p.from) {
       e.atLocation(where(p.from)).stretchTo(where(p.to));
     } else {
@@ -670,7 +682,8 @@ function onMagicCard(m, { changed = false } = {}) {
 // actor, shape, wall, targets: [ids], from (a chain's one before), pairs }; planLanding in area-looks.js says what plays. It never
 // starts before its card's own effects have (the dice first), and what one cast does in turn (a chain, an arc) plays in turn.
 const cards = new Map();   // a cast's card -> { began: when its effects started (a promise), next: when the next landing may start, line }
-// the card's entry, made when there is none (began: null for a card whose effects this window did not start)
+// The card's entry. began: a promise of when its effects started, or null to look the entry up: a card whose effects this window
+// did not start (or no card) gets one that holds nothing back
 function cardOf(id, began = null) {
   if (began === null && cards.has(id)) return cards.get(id);
   const c = { began: Promise.resolve(began), next: 0, line: Promise.resolve() };
@@ -699,7 +712,7 @@ function playArea(kind, sceneId, planOf, { key = null, card = null, wait = 0, t0
   const r = record({ ...base, plan, users: who.length, secret: !!may });
   const broke = (e) => { r.error = String(e?.message ?? e); console.warn("Malus effects | area", e); };
   try {
-    const here = show({ key, sceneId, plan, refs, users: who, shake: mine(all.shake), grid: gridOf(scene), seed: newSeed() });
+    const here = show({ key, sceneId, plan, refs, users: who, shake: mine(all.shake), grid: gridSize(scene), seed: newSeed() });
     r.startMs = Math.round(clock() - t0);
     r.here = here.skipped ?? "played";
     if (here.pushed?.length) r.pushed = here.pushed.length;
@@ -708,20 +721,16 @@ function playArea(kind, sceneId, planOf, { key = null, card = null, wait = 0, t0
   } catch (e) { broke(e); }
   return r;
 }
-const gridOf = (scene) => Number(scene?.grid?.size ?? scene?.dimensions?.size ?? 100) || 100;
-const yardOf = (scene) => gridOf(scene) / (Number(scene?.grid?.distance ?? scene?.dimensions?.distance ?? 2) || 2);
 // a token as the pure parts take it: its middle and its width, px
 function standsAt(scene, id) {
-  const d = id ? scene.tokens?.get?.(id) ?? null : null, g = gridOf(scene);
-  if (!d) return { tokenId: null, hidden: false };
-  const w = Number(d.width ?? 1) * g, h = Number(d.height ?? 1) * g;
-  return { tokenId: d.id, hidden: !!d.hidden, x: Number(d.x ?? 0) + w / 2, y: Number(d.y ?? 0) + h / 2, w };
+  const d = id ? scene.tokens?.get?.(id) ?? null : null;
+  return d ? { tokenId: d.id, hidden: !!d.hidden, ...centreOf(d), w: (Number(d.width) || 1) * gridSize(scene) } : { tokenId: null, hidden: false };
 }
 const landingPlan = (info) => (scene) => {
   const { item, actor } = info, prayer = item?.type === "prayer", talents = actor?.itemTypes?.talent ?? [];
   const on = info.what === "arcs" ? [...new Set((info.pairs ?? []).flat())] : info.targets ?? [];
   const e = { ...info, prayer, lore: prayer ? null : loreKey(castLore(String(item?.system?.lore?.value ?? ""), talents)), spell: spellFacts(item), god: prayer ? godOf(item?.system?.god?.value, talents) : "",
-    per: yardOf(scene), caster: standsAt(scene, info.caster), from: info.from ? standsAt(scene, info.from) : null, targets: on.map((id) => standsAt(scene, id)),
+    per: perYard(scene), caster: standsAt(scene, info.caster), from: info.from ? standsAt(scene, info.from) : null, targets: on.map((id) => standsAt(scene, id)),
     pairs: (info.pairs ?? []).map((p) => p.map((id) => on.indexOf(id))) };
   const ref = (id) => (id ? { token: id } : null);
   return { plan: planLanding(e, DATA), refs: { caster: ref(info.caster), from: ref(info.from), ...Object.fromEntries(on.map((id, i) => [`target:${i}`, ref(id)])) } };
@@ -739,32 +748,37 @@ export function onLands(info) {
   }).catch((e) => console.warn("Malus effects | area", e));
   return card.line;
 }
-// A creature's or a gun's area ("malusAreaBlow", fight-*.js of #178 Build 2): { kind: "breath" | "vomit" | "howl" | "spread" | "whirlwind" |
+// A creature's or a gun's area ("malusAreaBlow": the fight's own code, #178 Build 2, sends it): { kind: "breath" | "vomit" | "howl" | "spread" | "whirlwind" |
 // "blood", sceneId, from (a token's id), to: {x, y} px, r (yards), type (a Breath's own word), targets: [ids], item (its name) }
 export function onBlow(info) {
   if (!isTableGM() || !info?.sceneId) return null;
   const targets = info.targets ?? [];
   return playArea("area blow", info.sceneId, (scene) => ({
-    plan: planBlow({ ...info, per: yardOf(scene), from: standsAt(scene, info.from), targets: targets.map((id) => standsAt(scene, id)) }, DATA),
+    plan: planBlow({ ...info, per: perYard(scene), from: standsAt(scene, info.from), targets: targets.map((id) => standsAt(scene, id)) }, DATA),
     refs: { from: info.from ? { token: info.from } : null, ...Object.fromEntries(targets.map((id, i) => [`target:${i}`, { token: id }])) } }));
 }
 
 // ---------------------------------------------------------------- #178 Build 3: the loop inside a ring that stands (every window)
 // A ring is a Region every window can read (area-lasting.js), so each one keeps its own loops, for its own user, and sends
 // nothing on: temporary, so Sequencer writes none into the world, and none can be left there. One started is ours until the map
-// is drawn again (looping); a ring that moved or went, the world's switch and this screen's own switch end it.
+// is drawn again or Sequencer starts afresh (looping); a ring that moved or went, the world's switch and this screen's own switch
+// end it. A ring just made waits for its burst (held), however often it is changed meanwhile.
 const looping = new Map(), leaving = new Map();   // a loop's name -> when this window started it; ended it (it fades a moment longer)
+const held = new Map();   // a new ring's Region id -> no loop before this
 let loopScene = null;
-const LOOP_SETTLES = 15000, LOOP_FADES = 1500;
+const LOOP_SETTLES = 15000, LOOP_FADES = 1500, BURST_FIRST = 2500;
 const loopsOn = (scene) => { try { return (globalThis.Sequencer?.EffectManager?.getEffects?.({ sceneId: scene.id }) ?? []).map((e) => String(e?.data?.name ?? e?.name ?? "")).filter((n) => n.startsWith(LOOP_PRE)); } catch { return []; } };
 export function syncLoops() {
   const scene = globalThis.canvas?.scene, EM = globalThis.Sequencer?.EffectManager, me = G()?.user;
   if (!scene || !me || !EM || noSequencer(globalThis.Sequence)) return { skipped: "no scene or no Sequencer" };
   if (loopScene !== scene.id) { looping.clear(); loopScene = scene.id; }
-  const want = new Map(), out = { start: [], end: [] };
+  const want = new Map(), out = { start: [], end: [] }, now = Date.now();
+  for (const [id, until] of held) if (until <= now) held.delete(id);
+  if (held.size) loopsSoon(Math.min(...held.values()) - now);
   if (effectsOn() && setting("effectsMine", true) !== false && canPlay(me, createLevel()))
     for (const { region, rec } of areasOn(scene)) {
-      const p = loopFor(region.id, rec, { per: yardOf(scene), lore: loopLore(rec.lore, loreKey), filters: DATA.FILTERS });
+      if (held.has(region.id)) continue;
+      const p = loopFor(region.id, rec, { per: perYard(scene), lore: loopLore(rec.lore, loreKey), filters: DATA.FILTERS });
       if (p) want.set(p.name, p);
     }
   const live = loopsOn(scene);
@@ -784,7 +798,7 @@ export function syncLoops() {
     try { Promise.resolve(build([p], { Sequence: globalThis.Sequence, users: [me.id] }).play()).catch((e) => console.warn("Malus effects | a ring's loop", e)); }
     catch (e) { looping.delete(name); console.warn("Malus effects | a ring's loop", e); }
   }
-  S.loops = { at: Date.now(), scene: scene.id, on: [...want.keys()], ...out };
+  S.looped = { at: Date.now(), scene: scene.id, on: [...want.keys()], ...out };
   return out;
 }
 let loopTimer = null;
@@ -1039,7 +1053,7 @@ function preloadMagic(m, f) {
     const scene = globalThis.canvas?.scene, c = casterOn(f, scene);
     if (!scene || !c) return [];
     const { plan, lore, spell, god } = magicPlan(f, scene, c);
-    const look = f.lands ? landingLook(loreKey(lore), spell ?? spellFacts(m.system?.test?.item), { prayer: f.kind === "prayer", god: god ?? "" }) : null;   // what comes when it lands, too
+    const look = f.lands ? landingLook(loreKey(lore), spell ?? spellFacts(m.system?.test?.item), { prayer: f.kind === "prayer", god: god ?? "", hit: DATA.PRAYER.hit }) : null;   // what comes when it lands, too
     return [...new Set([...plan, ...(look ? [...look.shots, ...look.areas, ...look.marks] : [])].map((p) => p.file))];
   });
 }
@@ -1065,7 +1079,7 @@ const RUNS = {
   play: (info) => play(info),
   named: (args) => namedHere(args ?? {}),
   ablaze: () => syncAblaze(),     // what the load does, for the PC test (a flame left behind ends)
-  blow: (info) => onBlow(info),   // a creature's area with no fight behind it, for the PC test and the film
+  blow: (info) => onBlow(info),   // a creature's area with no fight behind it, for the PC test (test-magic.mjs)
 };
 const asked = new Map();
 async function ask(run, args) {
@@ -1112,13 +1126,17 @@ export function initEffects() {
   // #178 Build 3: a cast lands on its area, a creature's or a gun's area, the loop inside each ring that stands (every window)
   H.on("malusAreaLands", (info) => { try { onLands(info); } catch (e) { console.warn("Malus effects | area", e); } });
   H.on("malusAreaBlow", (info) => { try { onBlow(info); } catch (e) { console.warn("Malus effects | area", e); } });
-  for (const ev of ["createRegion", "updateRegion", "deleteRegion"]) H.on(ev, (r) => { if (r?.flags?.[MOD]?.area !== undefined && r.parent?.id === globalThis.canvas?.scene?.id) loopsSoon(ev === "createRegion" ? 1200 : 100); });   // a new one: the burst first
+  for (const ev of ["createRegion", "updateRegion", "deleteRegion"]) H.on(ev, (r) => {
+    if (r?.flags?.[MOD]?.area === undefined || r.parent?.id !== globalThis.canvas?.scene?.id) return;
+    if (ev === "createRegion") held.set(r.id, Date.now() + BURST_FIRST);
+    loopsSoon();
+  });
   for (const ev of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) H.on(ev, (e) => { if (ablazeEffect(e)) ablazeSoon(); });
   H.on("updateToken", (t, ch) => { if (ch && ("hidden" in ch || "actorId" in ch)) ablazeSoon(); });
   H.on("updateUser", (u, ch) => { if (ch?.flags?.[MOD]?.effects !== undefined) ablazeSoon(); });   // a player's own switch
   for (const ev of ["createToken", "deleteToken", "deleteCombat"]) H.on(ev, () => ablazeSoon());
   H.on("canvasReady", () => { keptUntil = Date.now() + 15000; ablazeSoon(1500); looping.clear(); loopsSoon(1500); });   // Sequencer puts its kept effects back on the scene as it loads
-  H.on("sequencerEffectManagerReady", () => { keptUntil = 0; ablazeSoon(500); loopsSoon(500); });     // and says when it has
+  H.on("sequencerEffectManagerReady", () => { keptUntil = 0; ablazeSoon(500); looping.clear(); loopsSoon(500); });     // and says when it has; it knows nothing of a loop started before
   for (const ev of ["createSequencerEffect", "updateSequencerEffect"]) H.on(ev, (e) => { try { hideNotMine(e); } catch {} });   // a GM's own switch, on the flames
   keptUntil = Date.now() + 15000;
   loopsSoon(1500);
@@ -1129,7 +1147,6 @@ export function initEffects() {
   // it plays from the table GM's, which shows the players' scene)
   globalThis.MalusEffects = Object.assign(S, { play: (i) => play(i), names: () => databaseNames(), plan: planFor, pick: pickAttack,
     files: filesFor, audience: () => audience(G().users), ask, tableGM: isTableGM, on: effectsOn,
-    lands: onLands, blow: onBlow, loops: syncLoops,
     magic: planMagic, facts: magicFacts, effects: () => Object.keys(DATA.NAMED),
     terror: terrorHere, sting: stingNow, planTerror,
     named: (args) => ask("named", args ?? {}).catch((e) => `FAILED: ${e?.message ?? e}`) });

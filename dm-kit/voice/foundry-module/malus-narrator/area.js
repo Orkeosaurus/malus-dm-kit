@@ -21,7 +21,7 @@ import { tokenNamed } from "./fight.js";
 import { pick } from "./map-point.js";
 import { onStart } from "./table.js";   // when this window becomes the table (#135)
 
-export const BUILD = "areas 2026-12-31 #178 B3 r1";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "areas 2026-12-31 #178 B3 r2";   // change it with every push: the PC test reloads a login that runs another
 const { G, F, lc, sideOf, perYard, centreOf, byId, heightOf } = O;
 const TOUCH_YARDS = 2;        // a circle inscribed at arm's length
 const ARC_YARDS = 2;          // Lore of Heavens (Core p. 248)
@@ -197,8 +197,9 @@ export async function click({ item, test, ct, scene, choice = null }) {
 }
 
 // ---------------------------------------------------------------- it lands
-// What effects.js shows of it (#178 Build 3): said before the harm, so that the burst is seen first. what: "area" | "leap" | "arcs"
-// | "pass" (area-looks.js planLanding); open: it comes from a ring everyone sees, so it shows whether its caster is seen or not.
+// What effects.js shows of it (#178 Build 3), said before the harm, so that the burst is seen first. Two are said after, when it is
+// known where they end: a line that stops at whoever it does not wound, a vortex on its first way. what: "area" | "leap" | "arcs" |
+// "pass" (area-looks.js planLanding); open: it comes from a ring everyone sees, so it shows whether its caster is seen or not.
 // Nothing waits for it, and nothing here hangs on it.
 function show(what, x, scene, more = {}) {
   try { globalThis.Hooks?.callAll?.("malusAreaLands", { what, sceneId: scene?.id ?? null, cardId: x.cardId ?? null, caster: x.from.id ?? null, item: x.item ?? null, actor: x.wizard ?? null, ...more }); }
@@ -351,7 +352,6 @@ async function vortex({ plan, x, scene, ct, actor, f, shape, area, colour, where
   const ring = await S.make(scene, shape, x, { colour, time: plan.time, who: plan.row.who ?? null, effects: O.api.areaOf(x.item).map((e) => O.api.dataOf(e, x.test)), vortex: true, first: true, way: area.point, range: plan.range });
   if (!ring) { f.notes.push("(Its ring could not be drawn: run it by the random vortex rules.)"); return {}; }
   const { region, rec } = ring;
-  show("area", x, scene, { shape });
   f.area = `A random vortex, ${E.shapeWords(shape)}, beside ${ct.name}, sent ${where}.`;
   f.scripted = true;
   const n = await S.needRounds(scene, region, rec);
@@ -361,6 +361,7 @@ async function vortex({ plan, x, scene, ct, actor, f, shape, area, colour, where
     rec.first = false;
     f.area += ` ${O.testLabel(spec)}: ${O.rolledWords(r.result)}, ${await S.vortexFirst(region, rec, r.result.ok)}.`;
   } else f.area += r?.state === "owed" ? ` The ${O.testLabel(spec)} for its first way is owed in their player's window: it goes when they roll.` : ` The ${O.testLabel(spec)} for its first way could not be rolled (${r?.state === "away" ? "their player is away" : r?.why ?? "no test engine"}): it waits where it is; "> Do: area end ${ct.name}, ${x.c.spell}" takes it off.`;
+  show("area", x, scene, { shape: rec.shape, open: true });   // the storm where its ring now stands
   f.notes.push(`Code moves it at the end of ${ct.name}'s turn by the vortex table and does what it does to all it passes (${E.timeWords(plan.time)}).`, ...(n ? [n] : []));
   return {};
 }

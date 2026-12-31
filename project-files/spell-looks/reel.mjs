@@ -15,7 +15,7 @@ import { promisify } from "node:util";
 const run = promisify(execFile);
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--")), short = process.argv.includes("--trailer"), wide = process.argv.includes("--areas");
 const [planFile, films, out] = args;
-if (!planFile || !films || !out) { console.log("usage: node reel.mjs <plan.json> <folder of films> <out.mp4> [--trailer]"); process.exit(2); }
+if (!planFile || !films || !out) { console.log("usage: node reel.mjs <plan.json> <folder of films> <out.mp4> [--trailer | --areas]"); process.exit(2); }
 const FONTS = "/mnt/project-files/trailer/source/fonts", FPS = 30, W = 1920, H = 1080;
 const plan = JSON.parse(fs.readFileSync(planFile, "utf8")), secs = JSON.parse(fs.readFileSync(path.join(films, "secs.json"), "utf8"));
 const gaps = JSON.parse(fs.readFileSync(new URL("./gaps.json", import.meta.url), "utf8"));

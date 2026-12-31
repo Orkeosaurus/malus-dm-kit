@@ -15,7 +15,7 @@ import * as R from "../../dm-kit/voice/foundry-module/malus-narrator/area-lastin
 import { shots, areaShots, placed, CASTS } from "../../dm-kit/build-test/effects-video/shots.mjs";
 
 const [pack, namesFile, out] = process.argv.slice(2).filter((a) => !a.startsWith("--")), wide = process.argv.includes("--areas");
-if (!out) { console.log("usage: node plan.mjs <pack folder> <names.json> <out.json>"); process.exit(2); }
+if (!out) { console.log("usage: node plan.mjs <pack folder> <names.json> <out.json> [--areas]"); process.exit(2); }
 const names = JSON.parse(fs.readFileSync(namesFile, "utf8"));
 const NEAR = 209.3;                    // one square of the map, in the picture's pixels (the clips' own backgrounds)
 const at = (w, S) => ({ center: { x: 960 + w.x * S, y: 540 + w.y * S }, w: S * (w.size ?? 1), h: S * (w.size ?? 1) });

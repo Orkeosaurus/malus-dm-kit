@@ -209,9 +209,12 @@ against (Life's healing: only friends), as the book leaves it to the caster.
 spell's own look from `spell-looks.js`, sized: how much of its frame each clip fills is measured (`FILL`, by
 `project-files/spell-looks/measure.py`), so the ring and the picture end at the same place.
 - **When.** The card shows the circle and the caster's part as before; what lands waits for `area.js` to say so (hook
-  `malusAreaLands`), in the table's window. A cast code does not land (from the sheet) keeps the old look on its targets.
-- **The loops** are each window's own, read from the rings on the map, under the tokens, never written into the world. None over 60
-  yards. A ring keeps its lore in its record (`lore`; `prayer`; `smoke` for what a Breath leaves).
+  `malusAreaLands`), in the table's window. A cast code does not land (from the sheet) keeps the old look on its targets. A random
+  vortex shows its storm where its ring stands after its first way, with a mark on each one it went over.
+- **How high.** What lies under the tokens is drawn at the height of the lowest one there, so a caster in the air puts no cloud
+  over the people on the ground.
+- **The loops** are each window's own, read from the rings on the map, under the tokens, never written into the world. None in a
+  ring that reaches further than 60 yards from its middle. A new ring's waits 2.5 seconds, so its burst is seen first. A ring keeps its lore in its record (`lore`; `prayer`; `smoke` for what a Breath leaves).
 - **Creatures and guns** come by a second hook, `malusAreaBlow`: `{ kind: breath | vomit | howl | spread | whirlwind | blood, sceneId, from, to,
   r, type, targets, item }`, once a blow, from Build 2. A blow that is part of one carries `area: true` in `malusFightSettled`, so
   each one hit shows its wound and no second shot. Corrosive Blood's `r` counts from the creature's skin.

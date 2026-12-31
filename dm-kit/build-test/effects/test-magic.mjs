@@ -533,7 +533,7 @@ async function areas() {
     const n = await lasts({ file: "jb2a.darkness.black", ...o });
     check(n !== null && Math.abs(n - o.ms) < 450, `8m. a piece played ${what} shows for the ${o.ms} ms it is given: ${n} ms`, "build() in effects.js gives Sequencer ms x rate + skip: if this fails, that line is wrong");
   }
-  const spot = await inPage(({ b, c }) => { const h = window.__ft.hub(), g = h.grid.size, m = (id) => { const t = h.tokens.get(id); return { x: t.x + (t.width * g) / 2, y: t.y + (t.height * g) / 2 }; }, B = m(b), C = m(c); return { sceneId: h.id, g, yard: g / h.grid.distance, B, C, to: { x: B.x + (C.x >= B.x ? 3 : -3) * g, y: B.y } }; }, { b: BT, c: CT });
+  const spot = await inPage(({ b, c }) => { const h = window.__ft.hub(), g = h.grid.size, m = (id) => { const t = h.tokens.get(id); return { x: t.x + (t.width * g) / 2, y: t.y + (t.height * g) / 2 }; }, B = m(b), C = m(c); return { sceneId: h.id, to: { x: B.x + (C.x >= B.x ? 3 : -3) * g, y: B.y } }; }, { b: BT, c: CT });
   const blow = (o) => ({ sceneId: spot.sceneId, from: BT, targets: [CT], item: "a test", ...o });
   for (const [label, o] of [["Breath (Fire)", { kind: "breath", type: "Fire", to: spot.to, r: 3 }], ["Breath (Corrosion)", { kind: "breath", type: "Corrosion", to: spot.to, r: 3 }], ["Vomit", { kind: "vomit", to: spot.to, r: 2 }],
     ["Ghostly Howl", { kind: "howl", r: 10 }], ["Whirlwind", { kind: "whirlwind" }], ["Corrosive Blood", { kind: "blood", r: 2 }], ["Spread", { kind: "spread" }]]) await step(`8m ${label}`, async () => {

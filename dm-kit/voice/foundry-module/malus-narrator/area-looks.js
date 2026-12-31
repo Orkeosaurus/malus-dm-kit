@@ -16,7 +16,7 @@ const rad = Math.PI / 180, round = Math.round;
 // ---------------------------------------------------------------- how much of its frame each clip fills
 // A clip's picture ends short of its frame. How far out it still shows, as a share of half the frame (1: to the edge), read
 // from the files by project-files/spell-looks/measure.py on 2026-12-31. A name stands for all that begin with it, the longest
-// one wins; the test holds every clip an area plays to a line here.
+// one wins; the test holds every clip an area plays to a line here (but a wall of fire's: wallAt has its own measures).
 export const FILL = {
   "ambient_fog.001": 0.78, "antilife_shell": 1, "arcane_hand": 0.98, "arms_of_hadar": 0.9, "aura_themed.01.orbit": 0.66, "bats": 0.88, "bite.200px": 0.46,
   "black_tentacles": 0.94, "call_lightning": 0.98, "celestial_bodies.asteroid": 0.92, "celestial_bodies.planet": 0.96, "cloud_of_daggers": 0.94, "darkness": 0.98,
@@ -35,7 +35,7 @@ export const fillOf = (file) => FILLS.find(([k]) => file.startsWith(`jb2a.${k}`)
 
 export const MOST_YARDS = 100;    // no picture reaches further from its middle than this (Beacon of Righteous Virtue: 1000 yards)
 const MOST_MARKS = 24;            // pieces on the ones it struck, at the most: a spell on fifty rats must not stop the map
-const MOST_LOOP = 60;             // yards: a ring wider than this has no loop, its edge is off the screen
+const MOST_LOOP = 60;             // yards from its middle: a ring that reaches further has no loop, its edge is off the screen
 
 // ---------------------------------------------------------------- what a landing shows
 // The areas of the spells and prayers whose look has none, by name: `after` counts as in spell-looks.js. Such a spell shows
@@ -64,14 +64,14 @@ const OWN = byName(AREAS);
 export const hasOwnArea = (name) => !!nameOf(OWN, name);
 
 // The pieces of a cast that lands: { shots, areas, marks }, each with `after` counted from when the first of them starts.
-// spell: effects.js spellFacts (its name for a prayer); god: a key of GODS
-export function landingLook(lore, spell, { prayer = false, god = "" } = {}) {
+// spell: effects.js spellFacts (its name for a prayer); god: a key of GODS; hit: the clip for a god with no look of its own
+export function landingLook(lore, spell, { prayer = false, god = "", hit = null } = {}) {
   const own = nameOf(OWN, spell?.name), pick = (list, ...on) => list.filter((x) => on.includes(x.on ?? "target"));
   let shots = [], areas, marks;
   if (prayer) {
     areas = own ?? PRAYER_RING;
     const late = own ? Math.max(...own.map((x) => x.after ?? AFTER)) - AFTER : 0;   // a look of its own strikes last
-    marks = (GODS[god]?.hit ?? []).map((x) => ({ ...x, after: (x.after ?? 1500) - 700 + late }));
+    marks = (GODS[god]?.hit ?? (hit ? [{ file: hit, scale: 0.8 }] : [])).map((x) => ({ ...x, after: (x.after ?? 1500) - 700 + late }));
   } else {
     const look = spellLook(lore, spell), all = look.pieces;
     shots = pick(all, "shot").filter((x) => !x.back); marks = pick(all, "target", "own"); areas = own ?? pick(all, "area");
@@ -123,7 +123,7 @@ export function planLanding(e, data) {
     });
     return out;
   }
-  const look = landingLook(e.lore, e.spell, { prayer: e.prayer, god: e.god }), { shape, per = 50 } = e;
+  const look = landingLook(e.lore, e.spell, { prayer: e.prayer, god: e.god, hit: data.PRAYER?.hit }), { shape, per = 50 } = e;
   const mark = (list) => {
     const on = targets.map((t, i) => [t, i]).filter(([t]) => seen(t));
     for (const [, i] of on.slice(0, Math.floor(MOST_MARKS / Math.max(1, list.length)))) for (const x of list) out.push({ part: "hit", at: `target:${i}`, ...say(x), scale: x.scale ?? 1 });
@@ -141,12 +141,14 @@ export function planLanding(e, data) {
   }
   if (!shape) return out;
   const end = shape.kind === "circle" ? { x: round(shape.at.x), y: round(shape.at.y) } : { x: round(shape.to.x), y: round(shape.to.y) };
-  if (e.wall) {   // the fire stands up at once
-    out.push({ part: "area", ...wallAt(shape, per), ms: 2600, fadeOut: 900, below: true, delay: 0 });
+  const z = Math.min(...[shape.z, shape.z2].map(Number).filter(Number.isFinite), Infinity), ground = Number.isFinite(z) ? { z } : {};   // for what lies under the tokens (build)
+  if (e.wall) {   // the fire stands up at once, on whoever is in it
+    out.push({ part: "area", ...wallAt(shape, per), ...ground, ms: 2600, fadeOut: 900, below: true, delay: 0 });
+    mark(look.marks);
     return out;
   }
   if (seen(e.caster) && !(Number.isFinite(e.caster.x) && far(e.caster, end) <= per)) for (const x of look.shots) out.push({ part: "shot", from: "caster", to: { point: end }, ...say(x) });
-  if (shape.kind === "circle") for (const { x, ...size } of sized(look.areas, radius(shape, per))) out.push({ part: "area", at: { point: end }, ...say(x), ...size });
+  if (shape.kind === "circle") for (const { x, ...size } of sized(look.areas, radius(shape, per))) out.push({ part: "area", at: { point: end }, ...say(x), ...size, ...(x.below ? ground : {}) });
   mark(look.marks);
   return out;
 }
