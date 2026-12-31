@@ -28,6 +28,12 @@ test("every weapon and trait shot plays the animation it is named for, and both 
   const shakes = new Set(list.flatMap((s) => s.plan.filter((p) => p.part === "shake").map((p) => p.kind)));
   assert.deepEqual([...shakes].sort(), Object.keys(D.SHAKE).sort());
 });
+test("the crowd, for the frame rate, is the look with the most pieces at six people, and not in the video", () => {
+  const c = V.crowd(E, D);
+  assert.equal(c.plan.length, 19);
+  assert.ok(!list.some((s) => s.id === "crowd"));
+  assert.deepEqual(V.CASTS.crowd.who.map((w) => w.role), ["caster", ...Array.from({ length: 6 }, (_, i) => `target:${i}`)]);
+});
 test("each shot has its own id, a cast whose roles its pieces use, and pictures to wear", () => {
   assert.equal(new Set(list.map((s) => s.id)).size, list.length);
   for (const s of list) {

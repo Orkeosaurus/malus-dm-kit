@@ -44,6 +44,7 @@ export const CASTS = {
   ...Object.fromEntries([["fire", "bright"], ["heavens", "celestial"], ["metal", "gold"], ["beasts", "amber"], ["life", "jade"], ["light", "hierophant"], ["death", "amethyst"],
     ["shadow", "grey"], ["petty", "wizard"], ["hedgecraft", "hedge"], ["dark", "cultist"]].map(([k, look]) => [`${k}-area`, wide(look, k === "dark" ? "soldier" : "orc")])),
   burning: alone("brigand"), terror: alone("daemon", 2), named: alone("brigand", 2),
+  crowd: { scale: 1.8, who: [{ role: "caster", look: "celestial", x: -2.5, y: 0 }, ...[-1, 0, 1].flatMap((y, i) => [1.5, 3].map((x, k) => ({ role: `target:${2 * i + k}`, look: "orc", x, y })))] },
   bolt: { scale: 1.8, who: [{ role: "at", look: "celestial", x: -2.5, y: 0 }, { role: "to", look: "orc", x: 2.5, y: 0 }] },
 };
 export const lookFiles = (cast) => CASTS[cast].who.map((w) => LOOKS[w.look]);
@@ -79,6 +80,13 @@ const GODS = { sigmar: "Sigmar", ulric: "Ulric", morr: "Morr", shallya: "Shallya
 const BOOKS = JSON.parse(fs.readFileSync(path.join(REPO, "tools", "test", "spell-list.json"), "utf8"));
 const NAMED = { fire: "Fire", smoke: "Smoke", explosion: "Explosion", flash: "Flash", lightning: "Lightning", sparks: "Sparks", rockfall: "Rockfall", splash: "Splash", blood: "Blood", glow: "Glow" };
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Not in the video: the hand-picked look with the most pieces, at six people, to read the frame rate by (film.mjs --only crowd)
+export function crowd(E, D) {
+  const targets = Array.from({ length: 6 }, (_, i) => ({ tokenId: `t${i}`, hidden: false }));
+  const plan = E.planMagic({ kind: "cast", cast: true, miscast: "", caster: { tokenId: "caster", hidden: false }, targets, lore: "heavens", spell: BOOKS.spells.find((x) => x.name === "Storm of Shemtek") }, D.DATA);
+  return { n: 0, id: "crowd", section: "Frame rate", title: "Storm of Shemtek at six", line: "", cast: "crowd", plan, seed: 7 };
+}
 
 export function shots(E, D, L) {
   const out = [];

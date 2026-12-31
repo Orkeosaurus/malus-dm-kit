@@ -99,4 +99,4 @@ rendered over the real map and looked at.
    What Sequencer made of each hand-picked one (delay, speed, tint, size, fall) is printed: read it beside the plan.
 3. Screenshots of a turned colour (gold chains, crimson strands, white light) against the video's.
 4. No console error; the frame rate of an area spell on the biggest sandbox map, and of the look with the most pieces (Storm of
-   Shemtek at six people: 19 at once).
+   Shemtek at six people: 19 at once): `film.mjs --map biggest --only crowd,spell-fire-magma-storm`.
