@@ -107,7 +107,10 @@ test("a random vortex: its first way by the caster's Test, then the table at the
   w.learn(w.magus, spell("Magma Storm", { damage: 6, target: "AoE (4 yards)", range: "Special", duration: "Willpower Bonus Rounds" }));
   w.magus.items.at(-1).system.range.vortex = true;
   A.TESTS.push(passed()); A.DICE.push(12);
+  const seen = [];   // its pictures (#178 B3): the storm where it is made, then only a mark on whoever it goes over
+  Hooks.on("malusAreaLands", (e) => seen.push([e.what, e.targets ?? null]));
   let said = await line(w, "> Cast: Cult Magus, Magma Storm towards Goblin", { damage: 9 });
+  assert.deepEqual(seen, [["area", null], ["pass", ["tG", "tO"]]]);
   assert.match(said, /A random vortex, 4 yards across, beside Cult Magus, sent towards Goblin/);
   assert.match(said, /it goes 12 yards the way the caster sent it\. On its way: Goblin/);
   assert.deepEqual(A.HITS.map((h) => h.on), ["Goblin", "Orc"]);
@@ -140,9 +143,12 @@ test("the comet waits a Round, then strays by the caster's failed Test and lands
   assert.equal(A.HITS.length, 0);
   await w.tok("tO").update(at(40, 2));                 // 8 yards north of where it was called
   A.TESTS.push(failed(-2)); A.DICE.push(1);           // 2 SL times Initiative Bonus 4: 8 yards, north
+  const seen = [];
+  Hooks.on("malusAreaLands", (e) => seen.push([e.what, e.shape.at, e.targets, e.open, e.caster]));
   await round(w, 3);
   assert.deepEqual(A.HITS.map((h) => [h.on, h.amount]), [["Orc", 14]]);
   assert.match(told(), /it strays 8 yards north/);
+  assert.deepEqual(seen, [["area", { x: 40 * 50, y: 2 * 50 }, ["tO"], true, "tC"]], "its picture (#178 B3) comes down where it lands, not where it was called");
   assert.equal(w.scene.regions.length, 0);
 });
 
