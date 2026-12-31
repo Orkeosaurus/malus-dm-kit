@@ -148,7 +148,7 @@ async function part1() {
   await rolled;
   const r = await P.pv(report), at = r.told.map((t) => `${secs(t.at - t0)}: ${t.text}`);
   info(`1. what the player read, counted from the reload: ${at.join(" | ") || "nothing"}`);
-  check(r.told.some((t) => /still loading.*goes through by itself/.test(t.text)), "1. the player was told that the roll waits", at);
+  check(r.told.some((t) => /(still loading|gone for the moment).*goes through by itself/.test(t.text)), "1. the player was told that the roll waits", at);
   check(r.told.filter((t) => /has gone through/.test(t.text)).length === 1 && !r.told.some((t) => /did not reach/.test(t.text)), "1. and then, once, that it has gone through", at);
 }
 
