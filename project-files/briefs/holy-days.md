@@ -2,7 +2,7 @@
 
 Status: **DRAFT, DO NOT BUILD.** Written on the recommended answers of round 1 (asked 2026-12-30 11:50 PM ET), which Dustin has not
 answered yet. Thread: "File new Foundry ideas" (on Opus 5.6, not Fable).
-Spec issue: #191. Before it, or as its first step: the calendar bug #205.
+Spec issue: #191. The calendar bug it needed (#205) is fixed and live since 2026-12-31.
 
 ## Goal
 
