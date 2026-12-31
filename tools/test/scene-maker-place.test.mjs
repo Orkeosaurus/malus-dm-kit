@@ -987,6 +987,15 @@ test("summon: a body stands up where it lay, by its own name, its own token no h
   assert.deepEqual(await summon({ op: "owned", names: ["Lesser Horror", "Blue Horror", "skeleton"] }), { names: ["Lesser Horror", "Skeleton"] });
 }));
 
+test("summon: the free squares alone, for some that come along to a new map; nothing is placed (#176)", () => summoning(async scene => {
+  await tok(scene, "Innkeeper", 500, 600);
+  const n = scene.tokens.length, r = await summon({ op: "spots", at: { x: O + 500, y: O + 600 }, n: 3 });
+  assert.equal(r.points.length, 3);
+  assert.equal(new Set(r.points.map(p => `${p.x},${p.y}`)).size, 3);
+  assert.ok(r.points.every(p => !(p.x === O + 500 && p.y === O + 600)), "not where somebody stands");
+  assert.equal(scene.tokens.length, n);
+}));
+
 test("summon: a sheet as the spell changes it is made once, the owned one stays as it is (#176)", () => summoning(async (scene, w) => {
   const sheet = { name: "Giant Rat Swarm", traits: [["Swarm", ""], ["Size", "Little"]], lacks: ["Skittish"], dark: [["Fear", "1"]] };
   const r = await summon({ creature: "Giant Rat", sheet, n: 1, at: { x: O + 750, y: O + 500 } });

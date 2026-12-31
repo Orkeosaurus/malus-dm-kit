@@ -636,7 +636,7 @@ export async function careDawn({ people = [], hard = null } = {}) {
     const animal = p.actor;
     if (p.kind !== "animal" || !owned(animal) || p.here === false) continue;
     const st = stateOf(animal);
-    if (st.dead) continue;
+    if (st.dead || st.spell) continue;   // (a spell feeds what it calls up: #176)
     const owner = G().actors.get(st.owner), space = spaceOf(animal), carer = carerOf(st, owner, space);
     const c = E.careOf({ state: st.state, carer: st.carer, has: hasSkill(carer, "Animal Care"), hard, place: st.place, auto: !!st.auto, away: !!st.away });
     if (c.kind === "stable" || c.kind === "ok") { if (st.neglect) await setState(animal, { neglect: 0 }); continue; }

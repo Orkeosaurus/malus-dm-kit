@@ -44,12 +44,13 @@ export async function join(rec, scene, combat, made) {
 }
 
 // ---------------------------------------------------------------- blows in one go
+const UNDONE = /could not be finished by code/;       // (it names nobody: while they strike, it is one of theirs)
 const NAMED = /^\s*\[[^\]]*\]\s*/, SHEETS = "\n[Turn sheets, from the DM Helper.";
 const plain = (text) => { const t = String(text ?? ""), k = t.indexOf(SHEETS); return (k < 0 ? t : t.slice(0, k)).replace(NAMED, "").replace(/\s*Round \d+\.(?:\s*Next: .+?'s turn\.)?/, "").trim(); };
 // each of these strikes at the target, one after the other, their results kept together -> {blows, notes}
 async function strikes({ attackers, target, mode, a = {}, free = false }) {
   const ids = new Set(attackers.map((t) => t.id)), names = attackers.map((t) => t.name), blows = [], notes = [], scene = target.parent;
-  const g = { lines: [], takes: (m, text, blow) => m === mode && (blow ? ids.has(blow.attacker?.tokenId) : names.some((n) => String(text).includes(n))) };
+  const g = { lines: [], takes: (_mode, text, blow) => (blow ? ids.has(blow.attacker?.tokenId) : UNDONE.test(text) || names.some((n) => String(text).includes(n))) };
   F.gather = g;
   try {
     for (const [i, t] of attackers.entries()) {
@@ -96,7 +97,7 @@ async function groupStrikes(rec, target, { a = {}, mode = rec.mode } = {}) {
   if (c) await struck(rec, c, near.map((t) => t.id));
   const next = c ? roundAndNext(scene, [...c.turns].find((cb) => near.some((t) => t.id === cb.tokenId) && isUp(c, cb.tokenId))?.tokenId ?? near[0].id) : null;
   const w = near.length < able.length ? [`${E.plural(able.length - near.length, "more", "more")} of them not in reach.`] : [];
-  const text = blows.length ? E.blowsText({ whose: `${rec.caster}'s ${near.length === 1 ? near[0].name : who.many}`, target: target.name, blows, notes: [...notes, ...w], tail: tailOf(next) }) : [...notes, tailOf(next)].filter(Boolean).join(" ");
+  const text = blows.length ? E.blowsText({ one: near.length === 1, whose: `${rec.caster}'s ${near.length === 1 ? near[0].name : who.many}`, target: target.name, blows, notes: [...notes, ...w], tail: tailOf(next) }) : [...notes, tailOf(next)].filter(Boolean).join(" ");
   await tellDM(mode, withSheets(`${E.TAG} ${text}`, next));
   return { told: true };
 }
@@ -158,7 +159,7 @@ async function swarmTurn(c, rec) {
     const at = byId(scene, id), able = some.filter((t) => NPC().allowanceOf?.(t.actor)?.action !== false);
     if (!able.length) { said.push(`${E.listNames(some.map((t) => t.name))} cannot act.`); continue; }
     const { blows, notes } = await strikes({ attackers: able, target: at, mode: rec.mode });
-    said.push(blows.length ? E.blowsText({ whose: `${rec.caster}'s ${able.length === 1 ? able[0].name : E.nounOf(rec).many}`, target: at.name, blows, notes }) : notes.join(" "));
+    said.push(blows.length ? E.blowsText({ one: able.length === 1, whose: `${rec.caster}'s ${able.length === 1 ? able[0].name : E.nounOf(rec).many}`, target: at.name, blows, notes }) : notes.join(" "));
   }
   if (mine()) await c.nextTurn();
   const f = roundAndNext(scene, null);

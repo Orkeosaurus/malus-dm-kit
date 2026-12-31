@@ -352,6 +352,25 @@ test("count: Foundry's turn-start clearing is narrowed to the fighter whose Turn
   assert.equal(M.keepRoundHistory(class {}), false, "a Foundry without the method: not in");
 });
 
+test("a creature a player's spell called up is held by its own sheet, its group's paths cleared as one turn (#176)", async () => {
+  const { c, tl, tgob, th } = world(), mark = { "malus-narrator": { summon: { id: "r1", hold: "full", lent: true } } };
+  Object.assign(tgob.flags, structuredClone(mark)); Object.assign(th.flags, structuredClone(mark));
+  c.combatants.push({ id: "cb-th", tokenId: "th", token: th, actor: th.actor });
+  assert.equal(pre(tgob, mv(16), {}), undefined, "its own Run, not its caster's");
+  assert.equal(pre(tgob, mv(8, 10), {}), false);
+  assert.match(said.at(-1), /Goblin has 6 yd of movement left/);
+  await M.free(tgob, 8);
+  assert.equal(pre(tgob, mv(8, 10), {}), undefined, "a free Move's yards on top");
+  await M.stood(th);
+  assert.equal(pre(th, mv(2), {}), false, "it stood up with its Move");
+  class Combat { async _clearMovementHistoryOnStartTurn() { return this.clearMovementHistories(); } }
+  M.keepRoundHistory(Combat);
+  await Combat.prototype._clearMovementHistoryOnStartTurn.call(c, c.combatants[1], {});
+  assert.deepEqual(c.cleared, [["Goblin", "Riding Horse"]]);
+  assert.equal(pre(th, mv(2), {}), undefined, "a new Turn: standing up is behind it");
+  void tl;
+});
+
 test("count: the round counter taken over by a fight starts the fight's count from nothing", async () => {
   const { c } = world({ me: "gm" });
   M._test.onUpdateCombat(c, { flags: { "malus-narrator": { counter: null } } });
