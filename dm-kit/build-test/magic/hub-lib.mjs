@@ -83,8 +83,11 @@ export const giveItem = (uuid, name, type, more = {}, as = null) => inPage(async
     const d = (await p.getDocument(e._id)).toObject(); delete d._id;
     if (as) d.name = as;
     foundry.utils.mergeObject(d, more);
+    // a skill with advances they have already: the system puts the advances on that one and makes none (WFRP4e 10.1.2)
+    const have = type === "skill" ? a.itemTypes.skill.find((s) => s.name === d.name) : null, was = have?.system.advances.value;
     const [m] = await a.createEmbeddedDocuments("Item", [d], { skipSpecialisationChoice: true });
-    return m.id;
+    for (let i = 0; !m && have && have.system.advances.value === was && i < 20; i++) await window.__ft.sleep(100);
+    return (m ?? have)?.id ?? null;
   }
   return null;
 }, { uuid, name, type, more, as }, 120000);
