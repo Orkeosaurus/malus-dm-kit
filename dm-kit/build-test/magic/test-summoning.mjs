@@ -19,29 +19,17 @@ import { FOE, sleep, fail, info, check, finish, ev, inPage, ready, campaign, set
 import { TARGET, j, rx, waitFor, dmState, doLine, ask, askF, askT, lineMark, linesSince, castsSince, sameBuild, pv,
   inPlayer, openPlayer, closePlayer, pressGold, casterOf, putTarget, keepOf, putBack, warns } from "./pc-lib.mjs";
 import { clearHub, routinesBack, stand, fight, endFight, overRound, steps, boxes, giveItem } from "./hub-lib.mjs";
+import { E, BUILD, summons, line, records, toldSince, fightLines, endAll, look, squares, cond, whole, boost, lastCast, clockTo, owned, fieldOf, tokenOn, binFields } from "./summon-lib.mjs";
 
-const mod = (f) => import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator", f)).href);
-const E = await mod("summon-engine.js");
-const BUILD = /export const BUILD = "([^"]+)"/.exec((await import("node:fs")).readFileSync("dm-kit/voice/foundry-module/malus-narrator/summon.js", "utf8"))?.[1] ?? null;
 const KEEP = process.argv.includes("--keep"), FIELD = "zz Summoning test";
 const DEAD = ["Test Dead 1", "Test Dead 2", "Test Dead 3"], MINE = [TARGET, ...DEAD], COLS = 9, ROWS = 5;
 
-const binField = () => inPage(async () => {
-  const folder = game.folders.find((f) => f.type === "Scene" && f.name === "Build bin") ?? (await Folder.create({ name: "Build bin", type: "Scene" })), out = [];
-  for (const s of game.scenes.filter((x) => x.getFlag("world", "summonTest") && !x.getFlag("world", "buildBin"))) {
-    if (s.active) { out.push(`"${s.name}" is the active scene: activate another and run --cleanup again`); continue; }
-    await s.update({ name: `(bin) ${s.name}`, folder: folder.id, navigation: false, "flags.world.buildBin": { name: s.name, folder: s.folder?.id ?? null, by: "test-summoning.mjs", at: new Date().toISOString().slice(0, 10) } });
-    out.push(`binned "${s.name}"`);
-  }
-  return out;
-});
-if (process.argv.includes("--cleanup")) { info(j(await binField())); finish(); }
+if (process.argv.includes("--cleanup")) { info(j(await binFields())); finish(); }
 
 // ---------- 0. the table and the build ----------
 const { prevScene } = await ready();
 const before = await campaign();
 await sameBuild();
-const summons = () => ask("summons");
 const st0 = await summons().catch((e) => ({ error: e.message }));
 check(st0?.build === BUILD, `0. the table's window runs ${BUILD}`, st0?.build ?? st0);
 check((await ev("globalThis.MalusSummon?.build ?? null")) === BUILD, "0. this login runs the same summoning");
@@ -56,39 +44,8 @@ if (setup.error) { fail("set-up", setup.error); await backToStart(prevScene, { k
 const C = setup.pc, PC = setup.pc.token;
 info(`the NPC caster: ${FOE}; the copy: ${PC}, played by ${C.player ?? "nobody"}, on ${setup.hub}`);
 
-// ---------- helpers ----------
-// a cast by the DM's line, its d100 set; -> the answer. tests: the d100s of the Tests that follow (control, Charm Animal)
-async function line(text, { die = 5, tests = [] } = {}) {
-  const n0 = await lineMark();
-  await ask("force", [{ roll: die }]);
-  await askT("force", tests);
-  await ask("line", { text, mode: "tutorial" });
-  const said = await waitFor(async () => { const l = await linesSince(n0); return l.length ? l.join("\n") : null; }, 60000);
-  await ask("force", []); await askT("force", []);
-  await sleep(1000);                      // what the table wrote reaches this window
-  return said ?? "(no answer)";
-}
-const records = async () => (await summons()).records;
-const toldSince = async (t0) => (await summons()).lines.filter((l) => l.at >= t0).map((l) => l.text);
-const fightLines = async (t0) => (await askF("state")).lines.filter((l) => l.at >= t0).map((l) => l.text);
-const endAll = async () => { for (const r of await records()) info(`put away: ${await ask("summon", { op: "end", who: r.caster, spell: r.spell }).catch((e) => e.message)}`); };
-// every token a record names, as the map has it now
-const look = (rec) => inPage(({ ids }) => {
-  const c = game.combats.find((c) => c.getFlag("world", "fightTest")), all = game.scenes.contents.flatMap((s) => s.tokens.contents);
-  return ids.map((id) => all.find((t) => t.id === id)).filter(Boolean).map((t) => { const cb = c?.combatants.find((x) => x.tokenId === t.id); return { id: t.id, name: t.name, x: t._source.x, y: t._source.y, side: t.disposition, linked: t.actorLink, hidden: t.hidden, gone: !!t.flags?.world?.malusState?.gone,
-    prone: !!t.actor?.hasCondition?.("prone"), dead: !!t.actor?.hasCondition?.("dead"), w: t.actor?.system?.status?.wounds?.value, owners: Object.entries(t.actor?.ownership ?? {}).filter(([k, v]) => k !== "default" && v === 3 && !game.users.get(k)?.isGM).map(([k]) => game.users.get(k)?.name ?? k),
-    flag: t.flags?.["malus-narrator"]?.summon ?? null, sheet: t.actor?.name, traits: (t.actor?.itemTypes?.trait ?? []).filter((i) => !i.system.disabled).map((i) => i.name), ini: cb?.initiative ?? null, out: cb ? !!cb.defeated : null }; });
-}, { ids: rec.tokens.map((t) => t.id) });
-const squares = (toks) => new Set(toks.map((t) => `${t.x},${t.y}`)).size;
-const cond = (name, k, on = true) => inPage(async ({ name, k, on }) => { const t = game.scenes.active.tokens.find((x) => x.name === name); await (on ? t.actor.addCondition(k) : t.actor.removeCondition(k)); return !!t.actor.hasCondition(k); }, { name, k, on });
-const whole = (names) => inPage(async ({ names }) => { for (const n of names) { const a = window.__ft.hub().tokens.find((t) => t.name === n)?.actor; if (!a) continue;
-  for (const k of ["unconscious", "prone", "dead"]) if (a.hasCondition(k)) await a.removeCondition(k, 20); await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); } return true; }, { names });
-const boost = (uuid, wp) => inPage(async ({ uuid, wp }) => { const a = fromUuidSync(uuid), c = a.system.characteristics.wp, was = a._source.system.characteristics.wp.modifier ?? 0; await a.update({ "system.characteristics.wp.modifier": was + wp - c.value }); return { was, bonus: a.system.characteristics.wp.bonus, int: a.system.characteristics.int.bonus }; }, { uuid, wp });
-// what the last cast of that spell rolled: SL, and the system's own overcast columns (probe 1)
-const lastCast = (spell) => inPage(({ spell }) => { const t = game.messages.contents.map((m) => m.system?.test).filter((t) => t?.item?.name === spell).at(-1); return t ? { sl: Number(t.result.SL), roll: t.result.roll, overcast: JSON.parse(JSON.stringify(t.result.overcast ?? null)), wom: game.settings.settings.has("wfrp4e-wom.overcasting") ? game.settings.get("wfrp4e-wom", "overcasting") : "no such setting" } : null; }, { spell });
-const clockTo = (hour) => inPage(async ({ hour }) => { const c = MalusNPC.clockNow(), want = hour / 24 * c.day; await game.time.advance(Math.round(((want - c.into) % c.day + c.day) % c.day)); await window.__ft.sleep(2500); return MalusNPC.clockNow().into / 3600; }, { hour });
+// ---------- the rows this test needs ----------
 const LESSER = E.rowOf("Manifest Lesser Daemon").from, SWARMS = E.rowOf("Creeping Menace").from;
-const owned = async (names) => JSON.parse(await inPage(async ({ names }) => String(await game.macros.getName("Scene Maker").execute({ args: { action: "summon", op: "owned", names } })), { names })).names;
 
 let keepC = null, spotC = null, hub = null, player = false, blk = null, fieldId = null, wpWas = null;
 try {
@@ -338,10 +295,8 @@ try {
   await line(`> Cast: ${FOE}, Raise Dead`);
   const night = (await records())[0];
   check(!!night && night.state === "here", "8. out of a fight they rise at once", night);
-  fieldId = await inPage(async ({ name }) => { let s = game.scenes.find((x) => x.getFlag("world", "summonTest") && !x.getFlag("world", "buildBin"));
-    s ??= await Scene.create({ name, width: 2400, height: 1600, padding: 0, backgroundColor: "#6f7a52", tokenVision: false, navigation: false, grid: { type: CONST.GRID_TYPES.SQUARE, size: 100, distance: 2, units: "yd" }, flags: { world: { tutorial: true, summonTest: true, sceneMaker: { place: name } } } });
-    await s.activate(); await window.__ft.sleep(3000); return s.id; }, { name: FIELD }, 60000);
-  const ctok = await inPage(async ({ sid, id }) => { const s = game.scenes.get(sid), a = game.actors.get(id), have = s.tokens.find((t) => t.actorId === id); if (have) return have.id; const td = await a.getTokenDocument({ x: 1000, y: 800, hidden: false }, { parent: s }); const [t] = await s.createEmbeddedDocuments("Token", [td.toObject()]); return t.id; }, { sid: fieldId, id: C.id });
+  fieldId = await fieldOf(FIELD);
+  await tokenOn(fieldId, C.id);
   await waitFor(() => pv(`globalThis.canvas?.scene?.id === ${j(fieldId)}`), 30000);
   await sleep(3000);
   t0 = Date.now() - 500;
@@ -377,7 +332,6 @@ try {
   check(/^ok: .*Riding Horse/.test(horse) && !!(await records()).find((x) => x.key === "summon mount")?.steed, "7. and the DM's line brings it", horse);
   await endAll();
   await closePlayer(); player = false;
-  void ctok;
 
   // ---------- 9. a Necromancer on demand ----------
   await inPage(async () => { await window.__ft.hub().activate(); await window.__ft.sleep(3000); return true; });
@@ -410,7 +364,7 @@ try {
   // this test's own tokens, and what its spells left on the hub
   const gone = await inPage(async ({ names }) => { const hub = window.__ft.hub(), ids = hub.tokens.filter((t) => names.includes(t.name) || t.name === "Test Necromancer" || t.flags?.["malus-narrator"]?.summon).map((t) => t.id); if (ids.length) await hub.deleteEmbeddedDocuments("Token", ids); await hub.unsetFlag("malus-narrator", "bodies"); return ids.length; }, { names: MINE }).catch((e) => String(e?.message ?? e));
   info(`the test's own tokens taken off the hub: ${gone}`);
-  if (fieldId) info(`its own scene: ${j(await binField().catch((e) => e.message))}`);
+  if (fieldId) info(`its own scene: ${j(await binFields().catch((e) => e.message))}`);
   await askF("quiet", false).catch(() => {}); await askT("quiet", false).catch(() => {});
   await ev("(MalusRoundEnd.quiet = false, true)").catch(() => {});
   await backToStart(prevScene, { keep: KEEP });

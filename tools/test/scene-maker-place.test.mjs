@@ -940,7 +940,7 @@ async function summoning(run) {
   const sheets = [["Skeleton", []], ["Human", [T("Prejudice", "choose one")]], ["Giant Rat", [T("Size", "Small"), T("Skittish")]], ["Lesser Horror", []]]
     .map(([name, items]) => ({ _id: `a${name}`, name, type: "creature", items, system: { characteristics: { int: { value: 30 }, wp: { value: 30 } } }, prototypeToken: { width: 1, name } }));
   const packs = [pack("wfrp4e-core.actors", "Actor", sheets),
-    pack("wfrp4e-core.items", "Item", [T("Swarm"), T("Spellcaster", "Various"), T("Fear"), T("Size", "Average"), S("Raise Dead", "necromancy", 8), S("Reanimate", "necromancy", 6), S("A Long Rite", "necromancy", 20, true), S("Bolt", "", 4), S("Manifest Lesser Daemon", "daemonology", 7), C(1, { int: true, wp: true }), C(2, { int: true, wp: true })])];
+    pack("wfrp4e-core.items", "Item", [T("Swarm"), T("Spellcaster", "Various"), T("Fear"), T("Size", "Average"), { ...T("Suffuse with Aqshy"), type: "talent" }, S("Raise Dead", "necromancy", 8), S("Reanimate", "necromancy", 6), S("A Long Rite", "necromancy", 20, true), S("Bolt", "", 4), S("Manifest Lesser Daemon", "daemonology", 7), C(1, { int: true, wp: true }), C(2, { int: true, wp: true })])];
   game.packs = Object.assign(new Map(packs.map(p => [p.collection, p])), { [Symbol.iterator]: () => packs[Symbol.iterator]() });
   game.wfrp4e = { config: { magicLores: { necromancy: "Necromancy", daemonology: "Daemonology" }, magicWind: { necromancy: "Dhar" } } };
   game.actors.fromCompendium = d => d.toObject();
@@ -1009,6 +1009,13 @@ test("summon: a sheet as the spell changes it is made once, the owned one stays 
   assert.equal(w.actor("Giant Rat").items.length, 2);
   await summon({ creature: "Giant Rat", sheet, n: 1, at: { x: O + 750, y: O + 500 } });
   assert.equal(game.actors.filter(x => x.name === "Giant Rat Swarm").length, 1);
+  // a ritual's: suffused with its maker's Wind, and another sheet for another Wind
+  const small = { name: "Small One", traits: [["Size", "Small"]], talents: ["Suffuse with Aqshy"] };
+  await summon({ creature: "Giant Rat", sheet: small, n: 1, at: { x: O + 750, y: O + 500 } });
+  assert.deepEqual(w.actor("Small One").items.filter(i => i.type === "talent").map(i => i.name), ["Suffuse with Aqshy"]);
+  const other = await summon({ creature: "Giant Rat", sheet: { ...small, talents: ["Suffuse with Ulgu"] }, n: 1, at: { x: O + 750, y: O + 500 } });
+  assert.deepEqual(other.missing, ["Suffuse with Ulgu"]);
+  assert.equal(game.actors.filter(x => x.name === "Small One").length, 2);
 }));
 
 test("cast: a Necromancer nobody has a sheet for is made on demand, once, with that Lore's spells and what it can reach (#176)", () => summoning(async (scene, w) => {

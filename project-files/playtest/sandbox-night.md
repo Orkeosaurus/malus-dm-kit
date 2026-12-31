@@ -227,6 +227,12 @@ night" is ticked.
   Then ask for a fight with an enemy wizard who casts Great Fires of U'Zhul: the ring should stay where everyone sees
   it, burn whoever is in it at the end of each Round, and go by itself.
 
+- **Creatures a spell calls up** (#176, after its PC test): ask for the Raise Dead spell and a fight, and cast it with a lot of
+  Success Levels, so ten Skeletons or so stand up. You click where they rise, they get up at the end of the Round, and they
+  are yours: drag the ones you want, target a foe, press the button that makes all in reach strike. Say whether a turn with
+  ten of them is quick enough, and whether you could tell which were yours. Then let the caster go down: they should all
+  fall at once.
+
 ## Not yours
 
 These are owed, but by practice nights with the stand-ins, not by you: the stand-ins' hands (#138),

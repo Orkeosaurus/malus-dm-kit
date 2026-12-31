@@ -6,7 +6,8 @@ import { apply } from "./small-foundry.mjs";
 
 export * from "./area-table.mjs";
 export const { S, records } = await import(A.MOD("summon.js"));
-export const OWNED = ["Skeleton", "Zombie", "Wolf", "Bear", "Giant Rat", "Giant Spider", "Snake", "Bloodletter of Khorne", "Chaos Fury", "Riding Horse"];
+export const OWNED = ["Skeleton", "Zombie", "Wolf", "Bear", "Giant Rat", "Giant Spider", "Snake", "Bloodletter of Khorne", "Chaos Fury", "Riding Horse",
+  "Incarnate Elemental of Fire", "Fenbeast", "Construct", "Combat Familiar", "Power Familiar", "Spell Familiar"];
 export let MADE, AWAY, JOINED, MOVED;   // what the Scene Maker was asked, who was put away, who joined a fight
 let n = 0;
 const FLAG = (t) => t?.flags?.["malus-narrator"]?.summon ?? null;

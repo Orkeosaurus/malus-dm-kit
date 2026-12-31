@@ -1087,8 +1087,8 @@ def _summon(rest):
             parts.pop()
         if parts:
             args["spell"] = ", ".join(parts)
-    elif op == "animal":
-        args["creature"] = more
+    elif op in ("animal", "daemon"):
+        op, args["creature"] = "animal", more
     elif op == "order":
         args["order"] = more
     elif op not in ("done", "rites", "raise", "send"):

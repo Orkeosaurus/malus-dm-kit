@@ -28,12 +28,17 @@ const cap = (s) => String(s ?? "").charAt(0).toUpperCase() + String(s ?? "").sli
 // hold     "full" (wholly the caster's: a player moves and rolls them), "order" (one command, the DM plays it), "swarm" (code
 //          attacks its one target), "mount" (the caster's own steed), "still" (stands where it is and owes nobody anything)
 // control  the Opposed Test that decides hold: {skill | characteristic (the caster's), vs (the creature's), needs: "won" is "hold"}
-//          lost: "feral": hostile to everyone; first: "caster" (its summoner first, then the nearest) or "nearest"
+//          lost: "feral": hostile to everyone; first: "caster" (its summoner first, then the nearest), "nearest", or "gm" (as the
+//          Gamemaster sees fit)
 // ends     {kind: "sunrise"} | {kind: "rounds" | "hours" | "days", by: "wpb" | "ib" | "fb"} | null (until it is destroyed)
 // falls    ends at once when the caster is killed or Unconscious
 // leaves   "remains" (they fall and stay), else they are gone with a look. undead: what Vanhel's Call reaches
-// sheet    what the sheet gains: traits [[name, bracket]], lacks [names]. dark: traits only out of sunlight
+// sheet    what the sheet gains: traits [[name, bracket]], lacks [names], suffused (the Talent of the caster's Wind). dark:
+//          traits only out of sunlight
+// limits   which of the sheets a caster of that one Lore can make. note: what the answer adds of the book's, for the DM's hand
+// longer   where its days count double ("> Do: summon longer"). dismiss: its caster can let it go. stays: with its maker for good
 // ride     what the caster's Ride is on it: {talent, with, without} (a modifier) or {skill} (another skill in Ride's place)
+const WINDS = ["Aqshy", "Azyr", "Chamon", "Ghur", "Ghyran", "Hysh", "Shyish", "Ulgu"];
 const LESSER = ["Bloodletter of Khorne", "Daemonette of Slaanesh", "Pink Horror of Tzeentch", "Blue Horror of Tzeentch", "Chaos Fury"];
 const WILD = ["Wolf", "Bear", "Boar", "Snake", "Giant Rat", "Giant Spider", "Dog"];
 const MOUNTS = ["Boar", "Bear", "Riding Horse"];
@@ -61,13 +66,17 @@ export const ROWS = {
   "conjuration of the bloody hidesman": { ...INCARNATE, one: "Incarnate Elemental of Beasts", from: ["Incarnate Elemental of Beasts", "The Bloody Hidesman"] },
   "conjuration of the jack o' cinders": { ...INCARNATE, one: "Incarnate Elemental of Fire", from: ["Incarnate Elemental of Fire"] },
   "conjuration of the incarnate elemental of death": { ...INCARNATE, one: "Incarnate Elemental of Death", from: ["Incarnate Elemental of Death"] },
-  "materialize the living swamp": { one: "Fenbeast", from: ["Fenbeast"], at: "caster", n: () => 1, hold: "full", ends: { kind: "days", by: "wpb" }, longer: "Extreme Saturation", ritual: true, dismiss: true },
-  "create construct": { one: "Construct", from: ["Construct"], at: "caster", n: () => 1, hold: "full", ends: null, ritual: true, stays: true,
+  "materialize the living swamp": { one: "Fenbeast", from: ["Fenbeast"], at: "caster", n: () => 1, hold: "full", ends: { kind: "days", by: "wpb" }, longer: "Extreme Saturation", leaves: "remains", ritual: true, dismiss: true },
+  "create construct": { one: "Construct", from: ["Construct"], at: "caster", n: () => 1, hold: "full", ends: null, leaves: "remains", ritual: true, stays: true,
+    note: "It has the book's plain profile: the Creature Traits its maker paid for in the Casting Number are yours to put on its sheet. It has no wits: it does what it is told and only that.",
     // Minor Elementals are made by the same ritual at twice the Casting Number: Small, Magical, and here for days
-    kinds: { "minor elemental": { one: "Minor Elemental", names: "Minor Elemental", sheet: { traits: [["Magical", ""], ["Size", "Small"]] }, ends: { kind: "days", by: "wpb" }, stays: false,
-      longer: "Heavy or Extreme Saturation", control: { characteristic: "wp", vs: "s", lost: "feral", first: "nearest" } } } },
+    kinds: { "minor elemental": { one: "Minor Elemental", names: "Minor Elemental", sheet: { traits: [["Magical", ""], ["Size", "Small"]], suffused: true }, ends: { kind: "days", by: "wpb" }, stays: false, leaves: null,
+      note: "A Minor Elemental takes twice the Casting Number its Traits come to: if the ritual did not reach that, end it.",
+      longer: "Heavy or Extreme Saturation", control: { characteristic: "wp", vs: "s", lost: "feral", first: "gm" } } } },
   "invocate daemon": { one: "daemon", from: LESSER, any: true, picks: "dm", at: "caster", n: () => 1, hold: "still", ends: { kind: "days", by: "ib" }, ritual: true, inside: "the Octagram" },
-  "create familiar": { one: "familiar", from: ["Power Familiar", "Spell Familiar", "Combat Familiar"], picks: "caster", at: "caster", n: () => 1, hold: "full", ends: null, ritual: true, stays: true },
+  "create familiar": { one: "familiar", from: ["Power Familiar", "Spell Familiar", "Combat Familiar"], picks: "caster", at: "caster", n: () => 1, hold: "full", ends: null, ritual: true, stays: true,
+    limits: { witchcraft: ["Power Familiar"], hedgecraft: ["Power Familiar"], necromancy: ["Combat Familiar", "Power Familiar"] },
+    note: "Its form, its temper and what more its maker paid for are yours and theirs to say. It speaks its maker's own tongue, thinks for itself, and obeys." },
 };
 const ALIAS = { "materialise the living swamp": "materialize the living swamp", "vanhels call": "vanhel's call", "conjuration of the jack o cinders": "conjuration of the jack o' cinders" };
 export const keyOf = (name) => { const k = lc(name).replace(/[’`]/g, "'").replace(/\s*\([^)]*\)\s*$/, "").replace(/\s+/g, " "); return ALIAS[k] ?? k; };
@@ -92,6 +101,12 @@ export function countOf(row, c, bought = 0) {
 }
 
 // ---------------------------------------------------------------- which creature
+// the sheets a caster of these Lores may make: one Lore without a limit frees them all (a witch's familiar is a Power Familiar)
+export function allowedOf(row, names, lores = []) {
+  const known = lores.map(lc).filter(Boolean);
+  if (!row.limits || !known.length || known.some((l) => !row.limits[l])) return [...names];
+  return names.filter((n) => known.some((l) => row.limits[l].includes(n)));
+}
 // named: what the line or the button said; owned: the sheets of the row that this table has, by their own names.
 // -> {name} | {pick: [names]} (somebody must say which) | {error, names}
 export function creatureOf(row, { named = null, owned = [] } = {}) {
@@ -107,10 +122,12 @@ export function creatureOf(row, { named = null, owned = [] } = {}) {
 }
 
 // the sheet a spell makes of an owned one (its Swarm Trait, a White Wolf's Frenzy): what the Scene Maker's summon takes | null
-export function sheetFor(row, creature) {
+// wind: the caster's, for what is made of it
+export function sheetFor(row, creature, { wind = null } = {}) {
   if (!row.sheet && !row.dark && !row.names) return null;
   const traits = row.sheet?.traits ?? [];
-  return { name: row.names ?? (traits.some(([n]) => n === "Swarm") ? `${creature} Swarm` : creature), traits, lacks: row.sheet?.lacks ?? [], dark: row.dark ?? [] };
+  return { name: row.names ?? (traits.some(([n]) => n === "Swarm") ? `${creature} Swarm` : creature), traits, lacks: row.sheet?.lacks ?? [], dark: row.dark ?? [],
+    ...(row.sheet?.suffused ? { talents: [`Suffuse with ${WINDS.includes(wind) ? wind : "(Wind)"}`] } : {}) };
 }
 // what a player's button lets them pick: [{key, label}] (a daemon, a kind of swarm, a Move or an Action, what a ritual makes)
 export function optionsFor(row, owned = []) {
@@ -190,7 +207,8 @@ export function statusLine(rec, n, now = {}) {
   if (rec.state === "animal") return `${rec.caster}'s ${rec.spell} waits for you: "> Do: summon animal ${rec.caster}, <creature>"`;
   const w = [whoseWords(rec, n), endWords(rec.ends, now)];
   if (rec.state === "control") w.push("nobody controls it yet: the caster's Test is owed");
-  else if (rec.hold === "feral") w.push(rec.first === "caster" ? "out of control: at its summoner first, then the nearest" : "out of control: at the nearest creature");
+  else if (rec.hold === "feral") w.push(`out of control: ${{ caster: "at its summoner first, then the nearest", gm: "as you see fit" }[rec.first] ?? "at the nearest creature"}`);
+  else if (rec.hold === "still") w.push("it obeys nobody");
   else if (rec.hold === "order") w.push(rec.order ? `its one command: "${rec.order}"` : "obeys one command to the letter, then vanishes");
   else if (rec.players?.length) w.push("moved and rolled by their player");
   return w.join(", ");
@@ -205,6 +223,9 @@ export function cameText(f) {
   if (f.who) out.push(f.who);
   return out.join(" ");
 }
+// what one that nobody controls does: the book's words for each
+export const looseText = (first, caster) => (first === "gm" ? "What it does is yours to say: back to the Aethyr (\"> Do: summon end\"), at whoever comes too close, or at the word of the first with the wit to tell it."
+  : `It attacks ${first === "caster" ? `${caster} first, then whoever is nearest` : "the nearest creature, whoever that is"}, until the spell ends${first === "caster" ? "" : " or it is destroyed"}: you play it.`);
 export const whoText = ({ hold, pc = false, players = false, caster = "the caster", n = 1 }) => {
   const it = n === 1 ? "it" : "them", they = n === 1 ? "It is" : "They are";
   if (hold === "full") return pc ? `${they} ${caster}'s player's to move and roll${players ? "" : " (nobody plays them now: they hold their place and defend themselves)"}: never write "> Move:" or "> Attack:" for ${it}.`

@@ -216,6 +216,7 @@ class TestParseShort(unittest.TestCase):
             "summon end the Cult Magus, Raise Dead, dispelled": {"op": "end", "who": "Cult Magus", "spell": "Raise Dead", "dispelled": True},
             "summon end Cult Magus.": {"op": "end", "who": "Cult Magus"},
             "summon animal Otto, a Wolf": {"op": "animal", "who": "Otto", "creature": "a Wolf"},
+            "summon daemon Cult Magus, Bloodletter of Khorne": {"op": "animal", "who": "Cult Magus", "creature": "Bloodletter of Khorne"},
             "summon done Bloodletter": {"op": "done", "who": "Bloodletter"},
             "summon order Bloodletter, kill the watchman, then open the gate.": {"op": "order", "who": "Bloodletter", "order": "kill the watchman, then open the gate."},
             "summon bodies 6 at the gallows": {"op": "bodies", "n": 6, "bones": False, "at": "the gallows"},

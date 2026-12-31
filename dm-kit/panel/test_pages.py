@@ -638,6 +638,11 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(sorted(P.events_in([magic + " Cult Magus cast Raise Dead. It is cast. The summoning: Ten Skeletons rise."])), ["magic_cast", "summon"])
         self.assertEqual(sorted(P.events_in(["[Magic, from the DM Helper: a player's cast. x] It is cast. The summoning: One Zombie is here now."])), ["pc_cast", "summon"])
         self.assertEqual(P.events_in(["The summoning: a dark art."]), [])
+        self.assertEqual(sorted(P.events_in([magic + " Cult Magus cast Invocate Daemon. It is cast. The summoning: Bring the one."])), ["magic_cast", "ritual", "summon"])
+        rituals = re.findall(r'^  "([^"]+)": \{[^\n]*(?:\.\.\.INCARNATE|ritual: true)', js, re.M)
+        self.assertEqual(len(rituals), 7, "summon-engine.js's table of rituals changed: update pages.TRIGGERS")
+        for r in rituals:
+            self.assertIn("ritual", P.events_in([tag + f" {r} (Cult Magus) is over."]), r)
 
     def test_area_lines_as_area_engine_writes_them(self):
         """#178: what an area on the map did, a cast that lands on one, and a line that says no spot bring areas.md."""

@@ -83,7 +83,7 @@ MAX_PART_BYTES = 3072        # the brief's 3 KB: the cap test fails a bigger par
 EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news", "fear",
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
-          "magic_cast", "pc_cast", "pc_pray", "dispel", "area", "summon", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
+          "magic_cast", "pc_cast", "pc_pray", "dispel", "area", "summon", "ritual", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
           "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "air_journey", "air_fight", "vehicle", "wreck", "vehicle_blow",
           "boat", "boat_trouble",
           "world_card", "scene_seam",
@@ -143,6 +143,7 @@ TRIGGERS = {
     # area-engine.js TAG (what an area on the map did) and a cast's answer with an area in it (area.js) (#178)
     "area": re.compile(r"\[Areas, from the DM Helper\.|\[Magic, from the DM Helper[^\]\n]*\][^\n]*(?:\bThe area: |\bA random vortex, |\bIts mark is on the map, |\bneeds a (?:spot|way to go): )"),
     # summon-engine.js TAG (what summoned creatures did, or their end) and a cast's answer that calls some up, or asks which (#176)
+    "ritual": re.compile(r"\[(?:Magic|Summoning), from the DM Helper[^\]\n]*\][^\n]*\b(?:Conjuration of the (?:Bloody Hidesman|Jack O' Cinders|Incarnate Elemental)|Materiali[sz]e the Living Swamp|Create Construct|Invocate Daemon|Create Familiar)", re.I),
     "summon": re.compile(r"\[Summoning, from the DM Helper\.|\[Magic, from the DM Helper[^\]\n]*\][^\n]*(?:\bThe summoning: |\bbring <one of them>)"),
     # corruption-engine.js taintedLine: a fight with a Corruption-trait creature ended (#92)
     "tainted": re.compile(r"\[Fight's end, from the DM Helper: Tainted: "),

@@ -24,7 +24,7 @@ import { onStart } from "./table.js";          // when this window becomes the t
 import { setTimeout } from "./clock.js";       // timers that keep time in a covered window (#52)
 import * as Fight from "./summon-fight.js";
 
-export const BUILD = "summoning 2026-12-31 #176 B1 r1";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "summoning 2026-12-31 #176 B2 r1";   // change it with every push: the PC test reloads a login that runs another
 const { MOD, G, F, lc, isTable, byId, centreOf, perYard } = O;
 const FLAG = E.FLAG, KEY = "summons", BRIDGE = "http://127.0.0.1:30777";
 const OWNER = 3;
@@ -94,6 +94,9 @@ export async function sceneMaker(scene, args) {
   catch (e) { return { error: `the Scene Maker could not place them (${String(e?.message ?? e).slice(0, 100)})` }; }
 }
 const ownedOf = async (scene, names) => (await sceneMaker(scene, { op: "owned", names }))?.names ?? [];
+// the Lores a caster has: their Arcane Magic, or a creature's Spellcaster trait; and the Wind they work with
+const loresOf = (a) => [...(O.api.loresOf?.(a, null) ?? []), ...(a?.itemTypes?.trait ?? []).filter((i) => /^spellcaster\b/i.test(i.name)).map((i) => String(i.system?.specification?.value ?? i.name.match(/\(([^)]+)\)/)?.[1] ?? ""))].filter(Boolean);
+const windOf = (a) => O.api.windsOf?.(loresOf(a))?.[0] ?? null;
 
 // ---------------------------------------------------------------- lent and taken back
 // Owner on that one creature's sheet for its player; back to an explicit 0, never "inherit": -1 here would read as no level at all
@@ -126,7 +129,7 @@ export async function aim({ item, ct, scene, targets = [], places = [], notes = 
   if (row.choices && !out.choice) return { error: `${spell} gives each of them one thing: write "${eg}, move" or "${eg}, action".` };
   if (row.stirs) return { summon: out, targets: [], notes: rest };
   if (row.at !== "bodies") {
-    const owned = await ownedOf(scene, said ? [...row.from, bareName(said)] : row.from), c = E.creatureOf(row, { named: said, owned });
+    const owned = E.allowedOf(row, await ownedOf(scene, said ? [...row.from, bareName(said)] : row.from), loresOf(ct.actor)), c = E.creatureOf(row, { named: said, owned });
     if (c.error || (c.unknown && !owned.includes(c.name))) return { error: `${spell}: ${c.error ?? `no owned sheet "${c.name}"`}. There are: ${E.listNames(owned) || "none"}. Nothing was rolled.` };
     if (c.pick && row.picks === "caster") return { error: `${spell} can call ${E.listNames(c.pick)}: write "${eg}, bring <one of them>". Nothing was rolled.` };
     out.creature = c.name ?? null;                                     // none: an animal the DM names after the cast
@@ -148,10 +151,10 @@ const bareName = (s) => String(s ?? "").trim().replace(/^(?:an?|the)\s+/i, "");
 
 // ---------------------------------------------------------------- where: a player's gold button
 // kept on their card (magic-pc.js p.summon): what it waits for from them, or null: not a spell of the table
-export async function forCard({ item, scene }) {
+export async function forCard({ item, scene, actor = null }) {
   const row = E.rowOf(item?.name);
   if (!row || !scene) return null;
-  const owned = row.picks === "caster" ? await ownedOf(scene, row.from) : [];
+  const owned = row.picks === "caster" ? E.allowedOf(row, await ownedOf(scene, row.from), loresOf(actor)) : [];
   return { need: row.at === "area" ? "point" : row.at === "target" ? "target" : "none", options: E.optionsFor(row, owned) };
 }
 export const waitsOn = (s) => !!s && (s.need === "point" || s.options.length > 0);
@@ -211,7 +214,7 @@ async function start({ mode, scene, ct, actor, item, test, sl, targets, summon }
   if (!ct?.actor) return `${actor.name} has no token on this map: place them by the spell's text.`;
   const fight = fightOf(scene), combat = combatOf(scene);
   const rec = { id: rid(), spell: item.name, key: E.keyOf(item.name), kind: summon.kind ?? null, mode, space: sceneSpace(scene), sceneId: scene.id, caster: ct.name, casterId: ct.id,
-    actorId: ct.actorId ?? actor.id, linked: ct.actorLink !== false, pc, players: pc ? playersOf(actor).map((u) => u.id) : [], side: O.sideOf(ct),
+    actorId: ct.actorId ?? actor.id, linked: ct.actorLink !== false, pc, players: pc ? playersOf(actor).map((u) => u.id) : [], side: row.hold === "still" ? 0 : O.sideOf(ct),
     one: row.one, many: row.many ?? null, n: count.all, capped: count.capped, creatures: [], tokens: [], raised: 0, state: "here", hold: row.hold, first: row.control?.first ?? null, order: null,
     undead: !!row.undead, leaves: row.leaves ?? null, falls: !!row.falls, stays: !!row.stays, dismiss: !!row.dismiss, creature: summon.creature ?? null, choice: null, c: { wpb: c.wpb, ib: c.ib, fb: c.fb }, bought,
     range: rangeOf(item, test), at: summon.point ?? centreOf(ct), where: summon.where ?? `around ${ct.name}`, targets: targets.map((t) => t.id),
@@ -222,7 +225,8 @@ async function start({ mode, scene, ct, actor, item, test, sl, targets, summon }
     const owned = await ownedOf(scene, row.from);
     rec.state = "animal";
     records().push(rec); await save();
-    return `Which one is yours to say: "> Do: summon animal ${rec.caster}, <creature>" brings it. Owned sheets that may fit: ${E.listNames(owned) || "none of the usual ones"}; any other owned animal of this land will do${row.one === "daemon" ? "" : ", never a monster"}.`;
+    if (row.hold === "still") return `Bring the one it was that they called by name: "> Do: summon daemon ${rec.caster}, <daemon>". Owned sheets: ${E.listNames(owned) || "none of the lesser ones"}; any other owned daemon will do. Nothing came yet.`;
+    return `Which one is yours to say: "> Do: summon animal ${rec.caster}, <creature>" brings it. Owned sheets that may fit: ${E.listNames(owned) || "none of the usual ones"}; any other owned animal of this land will do, never a monster.`;
   }
   if (row.when === "roundEnd" && fight) {
     rec.state = "rising"; rec.fight = fight.id;
@@ -251,7 +255,7 @@ async function bring(rec) {
     const r = name ? await place(rec, scene, { creature: name, ...(points ? { points } : { at: rec.at ?? centreOf(ct), n: rec.n }) }) : { error: `no owned sheet for it (${E.listNames(row.from)})` };
     if (r.error) { drop(rec); await save(); return `Nobody could be placed: ${r.error}. Place them by the spell's text.`; }
     made = r.made; short = r.short;
-    if (r.missing?.length) said.push(`No owned trait ${E.listNames(r.missing)}: play that part by the spell's text.`);
+    if (r.missing?.length) said.push(`No owned trait or Talent ${E.listNames(r.missing)}: play that part by the spell's text.`);
   }
   rec.state = "here";
   if (row.prone) for (const t of made) { try { await t.actor.addCondition("prone"); } catch (e) { wait(e, "Prone"); } }
@@ -263,7 +267,9 @@ async function bring(rec) {
     prone: row.prone, until: E.endWords(rec.ends, nowOn(rec)), capped: rec.capped }), ...said];
   if (row.control) text.push(await control(rec, row, made[0]));
   if (rec.hold !== "order" && rec.hold !== "feral" && rec.state !== "control") text.push(E.whoText({ hold: rec.hold, pc: rec.pc, players: anyIn(rec), caster: rec.caster, n: made.length }));
-  if (row.inside) text.push(`It stands inside ${row.inside}.`);
+  if (row.inside) text.push(`It stands inside ${row.inside} and cannot leave it.`);
+  if (row.longer) text.push(`In ${row.longer} its days count double: "> Do: summon longer ${rec.caster}, ${rec.spell}".`);
+  if (row.note) text.push(row.note);
   await save();
   if (fight && rec.hold !== "still") text.push(await Fight.join(rec, scene, fight, made));
   if (rec.hold === "swarm") text.push(await Fight.setOn(rec, scene, made));
@@ -272,7 +278,7 @@ async function bring(rec) {
 // one Scene Maker call: the tokens it made are the record's. -> {made, short, missing} | {error}
 async function place(rec, scene, { creature, points = null, at = null, n = 1, ignore = [], label = null }) {
   const row = E.rowOf(rec.spell, rec.kind), lent = rec.hold === "full" && !row.control ? rec.players : [];
-  const r = await sceneMaker(scene, { creature, sheet: E.sheetFor(row, creature), ...(points ? { points } : { at, n }), ignore, side: rec.side, lend: lent, ...(label ? { label } : {}),
+  const r = await sceneMaker(scene, { creature, sheet: E.sheetFor(row, creature, { wind: windOf(casterActor(rec)) }), ...(points ? { points } : { at, n }), ignore, side: rec.side, lend: lent, ...(label ? { label } : {}),
     flags: { [MOD]: { [FLAG]: { id: rec.id, key: rec.key, hold: rec.hold, caster: rec.caster, lent: lent.length > 0 } } } });
   if (r.error || !r.tokens?.length) return { error: r.error ?? "no free square there", made: [], short: n };
   const made = r.tokens.map((t) => byId(scene, t.id)).filter(Boolean);
@@ -306,7 +312,7 @@ async function settleControl(rec, mine) {
     if (!won) { try { await t.update({ disposition: num(rec.side) < 0 ? 0 : -1 }); } catch (e) { wait(e, "its side"); } }
   }
   await save();
-  if (!won) return `${head}control is lost. ${row.control.first === "caster" ? `It attacks ${rec.caster} first, then whoever is nearest` : "It attacks the nearest creature, whoever that is"}, until the spell ends: you play it.`;
+  if (!won) return `${head}control is lost. ${E.looseText(row.control.first, rec.caster)}`;
   if (row.hold === "order") return `${head}it obeys. ${rec.pc ? `The next words ${rec.caster}'s player says to it are its one command` : "Give it one command"}: play it to the letter ("> Do: summon order ${toks[0]?.name ?? "<it>"}, <the command>" writes it down), and "> Do: summon done ${toks[0]?.name ?? "<it>"}" sends it back when it is carried out.`;
   return `${head}it obeys. ${E.whoText({ hold: rec.hold, pc: rec.pc, players: anyIn(rec), caster: rec.caster, n: 1 })}`;
 }
@@ -548,8 +554,8 @@ export async function doSummon(a, { scene = G().scenes?.active } = {}) {
       case "done": case "order": {
         const t = tok(), rec = recOf(flagOf(t)?.id);
         if (!rec) return `failed: no summoned creature "${a.who}" on this map`;
+        if (rec.hold !== "order") return `refused: ${t.name} is under no one command (${rec.hold === "feral" ? "it is out of control until the spell ends" : rec.state === "control" ? "nobody controls it yet" : rec.hold === "still" ? "it obeys nobody" : "it stays until the spell ends"}): "> Do: summon end ${rec.caster}, ${rec.spell}" ends the spell`;
         if (a.op === "order") { rec.order = String(a.order ?? "").trim(); await save(); return `ok: ${t.name}'s one command: "${rec.order}". Play it to the letter; "> Do: summon done ${t.name}" when it is carried out`; }
-        if (rec.hold !== "order") return `refused: ${t.name} is under no one command (${rec.hold === "feral" ? "it is out of control until the spell ends" : "it stays until the spell ends"}): "> Do: summon end ${rec.caster}, ${rec.spell}" ends the spell`;
         return `ok: ${await finish(rec, "its command is carried out", { quiet: true })}`;
       }
       case "bodies": {

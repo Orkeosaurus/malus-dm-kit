@@ -563,9 +563,9 @@ async function ownedItem(type, name) {
 }
 // a trait put on a sheet's data: "Size", "Large" changes the one it has; off: on the sheet but switched off (the module turns
 // it on when the spell says so). -> "" | what could not be found
-async function giveTrait(data, name, spec = "", off = false) {
-  const had = data.items.find(i => i.type === "trait" && lc(i.name) === lc(name));
-  const d = had ?? await ownedItem("trait", name);
+async function giveTrait(data, name, spec = "", off = false, type = "trait") {
+  const had = data.items.find(i => i.type === type && lc(i.name) === lc(name));
+  const d = had ?? await ownedItem(type, name);
   if (!d) return name;
   d.system ??= {};
   if (spec !== "") foundry.utils.setProperty(d, "system.specification.value", isNaN(spec) ? spec : Number(spec));
@@ -574,9 +574,9 @@ async function giveTrait(data, name, spec = "", off = false) {
   return "";
 }
 // A sheet as a spell changes it ("adding the Swarm Trait"): a copy of the owned one with the traits put on and taken off, one
-// for all casts, in the cast folder. want: {name, traits: [[name, bracket]], lacks: [names], dark: [[name, bracket]]}
+// for all casts, in the cast folder. want: {name, traits: [[name, bracket]], lacks: [names], dark: [[name, bracket]], talents: [names]}
 async function changedSheet(base, want) {
-  const key = `${base.name}|${want.name}`, castFolder = await folder(CAST, "Actor");
+  const key = [base.name, want.name, ...(want.talents ?? [])].join("|"), castFolder = await folder(CAST, "Actor");
   const had = game.actors.find(x => x.folder?.id === castFolder.id && x.flags?.world?.[FLAG]?.changed === key);
   if (had) return { actor: had };
   const data = base.toObject(), missing = [];
@@ -586,6 +586,7 @@ async function changedSheet(base, want) {
   data.ownership = { default: 0 };
   data.items = (data.items ?? []).filter(i => !(i.type === "trait" && (want.lacks ?? []).some(l => lc(i.name) === lc(l))));
   for (const [n, spec] of want.traits ?? []) { const m = await giveTrait(data, n, spec); if (m) missing.push(m); }
+  for (const n of want.talents ?? []) { const m = await giveTrait(data, n, "", false, "talent"); if (m) missing.push(m); }
   for (const [n, spec] of want.dark ?? []) { const m = await giveTrait(data, n, spec, true); if (m) missing.push(m); }
   data.folder = castFolder.id;
   data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { changed: key, source: base.flags?.world?.[FLAG]?.source ?? base.uuid }, ...(SANDBOX ? { sandbox: true } : {}) } });

@@ -553,7 +553,7 @@ export function initMagic() {
   try { globalThis.MalusTests?.onResult?.(RESIST, onResist); } catch (e) { console.warn("Malus magic | resist handler", e); }
   G().socket.on(CHANNEL, (m) => { onSocket(m).catch((e) => console.warn("Malus magic | socket", e)); });
   try {
-    A.initAreas({ effectsOf, areaOf, targetOf, rangeOf, dataOf, putData, land, loresOf, spellLoresOf, fightOf: PC.fightOf, toTable: PC.toTable, warn: PC.warn });   // #178
+    A.initAreas({ effectsOf, areaOf, targetOf, rangeOf, dataOf, putData, land, loresOf, spellLoresOf, windsOf, fightOf: PC.fightOf, toTable: PC.toTable, warn: PC.warn });   // #178
     Summon.initSummoning({ toTable: PC.toTable });   // #176
     PC.initPCMagic({ use, land, say, later, areas: A, summons: Summon, roundOf, armourOf, loresOf, spellLoresOf, windsOf, influenceOf, targetOf, rangeOf, areaOf, effectsOf,
       scripted, damaging, inFight, strip,

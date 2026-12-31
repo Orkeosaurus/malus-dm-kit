@@ -525,7 +525,7 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
   }
   if (!ok) { await setState(msg, { ...base, state: "told" }); return say(mode, E.answerLine(f)); }
   f.critical = kind === "cast" && !!res.critical;
-  const summon = (await api.summons?.forCard?.({ item, scene })) ?? null;       // what a spell that calls creatures up waits for (#176)
+  const summon = (await api.summons?.forCard?.({ item, scene, actor })) ?? null;       // what a spell that calls creatures up waits for (#176)
   const area = summon ? null : api.areas?.forCard?.({ item, test, ct: tok, scene }) ?? null;   // what an area waits for from them (#178)
   const self = !summon && (api.areas?.auraOnSelf?.(item) || (area ? area.need === "self" : E.isSelf(api.targetOf?.(item))));
   const p = { ...base, state: "cast", f, self, area, summon, need: summon ? summon.need === "target" : area ? area.need === "target" : !self && E.needsTarget(api.targetOf?.(item)), boon: f.critical && res.totalPower ? "power" : null,
