@@ -288,6 +288,16 @@ try {
   info(`3. the DM's line: ${fearLine ?? "none"}; the sheet: ${j(sh.fears)}`);
   check(sh.fears.length === 0 ? /overcame the Fear of/.test(fearLine ?? "") : /is afraid of .* SL\)/.test(fearLine ?? ""), "3. the line says what the sheet shows (overcome at once, or afraid with its SL)", { fearLine, sh });
   if (sh.fears.length === 0) check((await ask("memory")).overcame?.[C.uuid.replace(/\./g, "-")]?.length === 1, "3. overcome: remembered for the encounter", await ask("memory"));
+  // whatever the dice did: what is kept of a Fear overcome comes back out of Foundry's flag (a dot in its key is lost there)
+  const kept = await inPage(async ({ id }) => {
+    const P = MalusPsych, hub = window.__ft.hub(), t = hub.tokens.find((x) => x.actorId === id), was = hub.getFlag("world", "malusPsych") ?? null;
+    await hub.setFlag("world", "malusPsych", P.engine.remember(P.memoryOf(hub), { overcame: { who: t.actor.uuid, kind: "actor:zz" } }));
+    const got = P.facts(t).overcame;
+    await hub.unsetFlag("world", "malusPsych");
+    if (was) await hub.setFlag("world", "malusPsych", was);
+    return { uuid: t.actor.uuid, got };
+  }, { id: C.id });
+  check(kept.got.includes("actor:zz"), "3. a Fear overcome is read back from the map's memory", kept);
 
   // ---------- 10. the -1 SL against the feared kind ----------
   await clean();
