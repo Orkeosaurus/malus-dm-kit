@@ -107,3 +107,10 @@ rendered over the real map and looked at.
   showed An Invitation in Ranald's gold glint. The test now asks as `magicPlan` does.
 - 8j, twice: **an older fault, since #135 (2026-12-26).** The load's clean-up of a flame a crash left ran while the window was still
   loading, when it is not yet the table, and was dropped; nothing ran it again. It now waits for `onStart`. A node test plays the load.
+
+**Second PC run (2026-12-30, 10:10 PM ET, main e78b6ebe):** test-magic 509 PASS, 0 FAIL; the 18 comparison shots beside the video:
+17 as drawn, Banishment's white rings light blue and its glow cream. **Cause (`colour-probe.mjs`):** PIXI 7.4.3 multiplies a second
+colour setting into the first with the result written over what it still reads, and Sequencer applies them in the order written, so
+"saturate, then brightness" keeps some colour. 40 looks had it, and the old white and grey circles. `filterFor` in effects.js puts
+brightness first; a node test works every look's sum out as PIXI does. Hue and saturate together would still go wrong: no look has
+both. Sequencer keeps one ColorMatrix a piece, so two filters are no way round it.
