@@ -125,7 +125,9 @@ async function freshPlayer() {
       const sandbox = !!canvas.scene?.getFlag?.("world", "tutorial");
       const mine = (sandbox ? game.actors.find((a) => a.getFlag("world", "tutorialCopy") && a.isOwner && a.type === "character") : null) ?? game.user.character;
       const pcs = game.actors.filter((a) => a.type === "character" && !!a.getFlag("world", "tutorialCopy") === sandbox && a.hasPlayerOwner);
-      const away = pcs.find((a) => a.id !== mine?.id && !canvas.tokens.placeables.some((t) => t.actor?.id === a.id));
+      // else a PC of the other game (campaign or sandbox): its line is only looked at here, never posted
+      const gone = (a) => a.id !== mine?.id && !canvas.tokens.placeables.some((t) => t.actor?.id === a.id);
+      const away = pcs.find(gone) ?? game.actors.find((a) => a.type === "character" && a.hasPlayerOwner && gone(a));
       return { scene: canvas.scene?.name, sandbox, mine: mine ? { id: mine.id, name: mine.name, onScene: canvas.tokens.placeables.some((t) => t.actor?.id === mine.id) } : null,
         away: away ? { id: away.id, name: away.name } : null, bubblesOn: game.settings.get("core", "chatBubbles") };
     })()`, 10000);
@@ -188,7 +190,7 @@ async function freshPlayer() {
           const tok = canvas.tokens.placeables.find((t) => t.actor?.id === ${JSON.stringify(who.mine.id)});
           const content = "<p>The gold is under the third barrel. " + "And there is more to say of it. ".repeat(8) + "</p>";
           const id = "malusBubbleTest0";
-          const m = new ChatMessage({ _id: id, style: 2, content, author: game.user.id, speaker: { actor: tok.actor.id, token: tok.id, scene: canvas.scene.id, alias: tok.name },
+          const m = new CONFIG.ChatMessage.documentClass({ _id: id, style: 2, content, author: game.user.id, speaker: { actor: tok.actor.id, token: tok.id, scene: canvas.scene.id, alias: tok.name },
             flags: { polyglot: { language: ${JSON.stringify(tongues.foreign)} } } });
           game.messages.set(id, m);
           try {
@@ -197,7 +199,10 @@ async function freshPlayer() {
             return { bubbles: [...document.querySelectorAll(".chat-bubble")].map((b) => b.innerText) };
           } finally { game.messages.delete(id); }
         })()`, 20000).catch((e) => ({ error: String(e?.message ?? e), bubbles: [] }));
-        check(c.bubbles.some((t) => /language you don't know/.test(t)) && !c.bubbles.some((t) => /third barrel/.test(t)), "2. Foundry's own bubble for a long line in a language he does not know does not say it", c);
+        // Polyglot (2.10.4) has a bubble class of its own, which scrambles the words before our code gets them: scrambled
+        // letters, as the chat shows, are right too (PC step 2026-12-31). Only the words themselves are a fault.
+        check(!c.error && c.bubbles.length > 0 && !c.bubbles.some((t) => /barrel|more to say/i.test(t)), "2. Foundry's own bubble for a long line in a language he does not know does not say it", c);
+        info(`2. that bubble shows ${c.bubbles.some((t) => /language you don't know/.test(t)) ? "our notice" : "Polyglot's scrambled letters"}`);
       }
     }
     await evaluate(page, `game.settings.set("core", "chatBubbles", false)`, 10000);
