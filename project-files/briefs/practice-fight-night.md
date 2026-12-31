@@ -188,3 +188,16 @@ name); mended the same evening, no fight was started.
 **It worked when** check 8's "came up" line names the misfire, two weapons and Surprise, and each is read in the
 transcript against its rule. Check 1 may fail (a fight cut at its turn limit): that is this night's shape, not a fault. What breaks is
 filed as before. For #138's thread: refused defences and two-minute pauses, from the runs' own records (`run-*.json`, "actions").
+
+**Second go: PLAYED 2026-12-30, 9:28 to 9:47 PM ET (night `2026-12-30_2128`, 60 DM turns, $3.41; the whole second night $5.59).** All four
+fights played to their turn limits, then a second `misfire` until the night's own cap. Misfires, two weapons and Surprise came up.
+
+| What | Seen | Verdict |
+| --- | --- | --- |
+| Misfire (#119) | three pistols on 100: the hand hurt, the pistol off the sheet, Oops! rolled | works, but the rest of that turn breaks: #194 |
+| Scatter (#120) | morning: two bombs and three axes | works |
+| Blast (#121) | morning: three | right after a scatter, wrong around a foe that has fallen: #196 |
+| Two weapons (#122) | two second strikes, dice reversed | the turn passes too soon: #195 |
+| Surprise (#123, #124) | both ways round | +20, +1 Advantage and its end are right; told once on a roll since rerolled: #201 |
+
+Filed, not fixed and not placed: #194 to #204. No defence was refused, and no stand-in waited two minutes, in the evening's four fights.

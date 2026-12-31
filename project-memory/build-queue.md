@@ -28,7 +28,7 @@ plays a game on the PC; it resumes only on his word.
 10. Bridge and records bug fixes, branch 4udw59: `cmsg_01KARzM13gEMfH6PzGapfBBVEevLsNgwTQjHeSPM6xwjNi` ([[bug-hunt-bridge-records]])
 (Line 11, the fight and vehicle bug fixes #150-#152, #161-#163, PASSED and left the PC 12-30 9:25 AM ET; it told the Areas B1 thread the PC is free. All six are on main: a branch that touches gate.py, do_lines.py, awards.py, vehicle-own.js, tests.js, tests-engine.js, panel.js or ship-engine.js meets them there.)
 12. Rules audit slips #153 to #159, branch cfm96h: `cmsg_01KARzM13gEMfH6PzGapfBBVBq7Hq3xzLGqQSSPyT4nBeM` ([[rules-slips-build]])
-13. Second practice night (misfires, scatter, Blasts, two weapons, Surprise): `cmsg_01KARzM13gEMfH6PzGapfBBVTjYiE123Cx5cP5fumztykY`; HIS YES IS IN (card 12-30 2:00 AM ET, don't re-ask), about an hour, his Gamemaster window in ([[practice-fight-night-build]]). Had the PC 12-30 9:28 to 10:00 AM ET: first of its five fights played whole, the second stood still and the night stopped itself. Off the PC 10:40 AM ET (told the Areas B1 thread). READY again: mended in the cloud on branch ktqwva, about 40 minutes more, the next free turn after whoever goes now.
+(Line 13, the second practice night, PLAYED and left the PC 12-30 9:48 PM ET; it told the Areas B1 thread the PC is free. What broke is filed, #194 to #204.)
 (Line 14, Background sounds B1 with the WFRP4e Sounds pack, PASSED and left the PC 12-30 about 11:05 AM ET; it told the Areas B1 thread the PC is free. All of it is on main; the world setting "Background sounds" is ON: a silent PC test turns it off with `test-beds.mjs --switch off` and back on after.)
 
 **Still to build:**
@@ -48,6 +48,7 @@ plays a game on the PC; it resumes only on his word.
 - #169 to #173, the practice fight night's faults of 12-29 (a late Fortune reroll, a sheet attack at no target, an undone wound's infection test, the DM's notes told to the table, five small ones; [[practice-fight-night-build]]).
 - #175 the live Rule Zero check cuts the DM's answer when it retells what a PC did in an old session (needs-triage; found by the memory test 12-30, [[memory-test-build]]).
 - #177 old facts: 1 to 3 small details the record does not carry still slip into 20 of the DM's answers (needs-triage; the memory fix is LIVE and DONE, his card 12-30 "Done, keep #177 for later"; ways on are in the issue; [[memory-test-build]]).
+- #194 to #204, what the second practice night broke (needs-triage; #194 to #197 first: a blown-up pistol stops the foes' lines, two weapons lose the turn, a Blast on a fallen foe, melee from any distance; [[practice-fight-night-build]]).
 - #138: the night of 12-29 showed the stand-ins' hands working; Die Another Day itself did not come up. Its own thread closes it or not.
 - His own looks: #40 three things at the next sandbox night; #43 the 25 "not sure" music tracks; #59 the fight effects; a real fight for the fight desk #33 and the hidden-window fix #52; a look at a sandbox night for most builds since 12-04 (each build file says what).
 - The DM's "do you aim scenes?" wording slip: kept, NOT queued, NOT filed.
