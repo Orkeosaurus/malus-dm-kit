@@ -101,3 +101,10 @@ test("a file with make is fetched, made only of the download the data names, and
   assert.equal(F.fileFrom(body, { member: null }), body);
   assert.equal(F.levelsOf(DATA)["spots/fire.wav"], 1);
 });
+
+test("one build's own files alone can be asked for; a word that fits none is an error, not an empty PASS", () => {
+  const files = { "beds/river.mp3": 1, "spots/fire.wav": 2, "fights/gun-1.ogg": 3 };
+  assert.deepEqual(F.chosen(files, ["spots/"]), { "spots/fire.wav": 2 });
+  assert.deepEqual(F.chosen(files, []), files);
+  assert.throws(() => F.chosen(files, ["spot/"]), /no file's name starts with "spot\/"/);
+});
