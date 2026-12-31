@@ -120,13 +120,13 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
       if (type === "vehicle") throw new Error("Cannot read properties of undefined (reading 'value')");   // the crash of #129
       return new SysTest(this, s, s.system.total.value, { ...ctx, speaker: { token: W.of(this).id, scene: "s1", alias: W.of(this).name }, targets: [] });
     },
-    async setupWeapon(i, ctx) {
+    async setupWeapon(i, ctx, options) {
       const t = new SysTest(this, i, this.system.characteristics.ws.value, { ...ctx, speaker: { token: W.of(this).id, scene: "s1", alias: W.of(this).name },
         targets: (ctx.targets ?? []).map((x) => ({ token: x.id, scene: "s1" })), breakdown: { modifier: 0, modifiersBreakdown: "" } });
       t.preData.testModifier = Number(ctx.fields?.modifier) || 0;
       for (const k of ["dualWieldOffhand", "offhandReverse", "malusFurious"]) if (k in ctx) t.preData.options[k] = ctx[k];   // the system keeps the context's own keys
       W.setups.push({ by: name, item: i.name, advantage: this.system.status.advantage?.value, title: ctx.appendTitle ?? "" });
-      if (W.closed) return undefined;   // the player closed the dialog
+      if (W.closed) return ctx.skipDialog || options?.resolveClose ? undefined : new Promise(() => {});   // the player closed the dialog: the library then answers only one who asked for it (resolveClose), else never
       const victim = ctx.targets?.[0]?.actor;
       if (victim && FASTER[size] < victim.sizeNum) { t.preData.options.sizeModifier = 10; t.preData.testModifier += 10; }
       return t;
@@ -180,7 +180,7 @@ export function world(actors, { pilot = null, aboard = {}, boarded = null, moved
   W = { dice, setups: [], closed: false, applied: [], cards: [], chat: [], evaluated: 0, scene, combat, hooks,
     tok: (n) => scene.tokens.get(`t-${n}`), of: (a) => scene.tokens.find((t) => t.actor === a),
     post(m) {
-      m.getFlag = (mod, k) => m.flags?.[k]; m.setFlag = async (mod, k, v) => { (m.flags ??= {})[k] = v; }; m.timestamp = Date.now(); m.speaker = { scene: "s1" };
+      m.getFlag = (mod, k) => m.flags?.[mod]?.[k]; m.setFlag = async (mod, k, v) => { ((m.flags ??= {})[mod] ??= {})[k] = v; }; m.timestamp = Date.now(); m.speaker = { scene: "s1" };
       messages.set(m.id, m);
       for (const fn of hooks.createChatMessage ?? []) fn(m);
       return m;

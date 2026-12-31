@@ -50,6 +50,9 @@ export function secondAction(a, scene) {
 export const duals = new Map();      // attacker token id -> {turn, at, roll, crit, gained, used, weapon, rune}
 export const DUAL_FLAG = "dualWielder";
 export const turnKey = (c) => `${c.id}|${c.round}|${c.combatant?.id ?? c.turn}`;
+export const turnKeyOf = (own) => turnKey({ id: own.combat, round: own.round, combatant: { id: own.who } });   // own: late-spend.js turnOf
+// has the tracker moved on since the Turn an attack was made in? (a hit that Fortune made of a miss told before)
+export function movedOn(scene, own) { const c = fightOn(scene); return !!c && !!own && own.combat === c.id && turnKeyOf(own) !== turnKey(c); }
 const turnOf = (scene) => { const c = fightOn(scene); return c ? turnKey(c) : null; };
 // a first strike's record (here, or the flag on its actor) stands for the Turn of the fight it was made in (the fight's
 // id leads the key, so any window can check it), or outside a fight WANT_MS
@@ -77,12 +80,17 @@ export function offhandOf(actor, name = null) {
 // roll with its weapon: not on a second strike, which opens no third, nor with no weapon for the other hand (#179). A
 // Furious Assault is not the Action Dual Wielder speaks of ("for your Action"): it opens none, and the one open stays open.
 export function dualMark(test) {
-  const r = test?.result, o = test?.options ?? test?.preData?.options ?? {};
-  if (r?.canDualWield && (o.dualWieldOffhand || furiousTest(test) || !(test.actor?.itemTypes?.weapon ?? []).some((w) => w.system?.offhand?.value || (w.system?.isEquipped && furyRune(w))))) r.canDualWield = false;
+  const r = test?.result, o = test?.options ?? test?.preData?.options ?? {}, runed = runedOf(test?.actor);
+  if (!r) return;
+  if (o.dualWieldOffhand || furiousTest(test)) { if (r.canDualWield) r.canDualWield = false; return; }
+  if (r.canDualWield) r.canDualWield = runed.length > 0 || (test.actor?.itemTypes?.weapon ?? []).some((w) => w.system?.offhand?.value);
+  // the runed weapon itself is in the off hand and this strike is the other hand's: the talent it gives may not be on the sheet
+  else if (runed.some((w) => w.system?.offhand?.value) && test.item?.type === "weapon" && !test.item.system?.offhand?.value && !test.actor.noOffhand && !test.context?.edited) r.canDualWield = true;
 }
-// After an attack's Advantage moved (settle): keep a hit that opens a second strike, and put its words on an NPC's line;
-// on a second strike, take back the first strike's Advantage when it missed, and say its -10 to defences.
-export async function dualStrike(r, { A, atk, f, scene }) {
+// After an attack's Advantage moved (settle): keep a hit that opens a second strike, and put its words on the hit's line, an
+// NPC's or a PC's; on a second strike, take back the first strike's Advantage when it missed, and say its -10 to defences.
+// late: movedOn. The record's Turn is the tracker's as the hit is told, so a late hit's stands until the tracker's next step.
+export async function dualStrike(r, { A, atk, f, scene, late = false }) {
   const tokenId = A.context?.speaker?.token ?? null;
   if (!tokenId || !atk) return;
   const hit = f.winner === "attacker" && !f.failedShot && !!f.hit;
@@ -97,7 +105,7 @@ export async function dualStrike(r, { A, atk, f, scene }) {
     f.notes.push(secondAfter({ attacker: f.attacker, hit, tookBack: back }));
     return;
   }
-  const note = (d) => f.notes.push(secondNote({ attacker: f.attacker, weapon: d.weapon, roll: d.roll, crit: d.crit, rune: d.rune, pc: isPCActor(atk) }));
+  const note = (d) => f.notes.push(secondNote({ attacker: f.attacker, weapon: d.weapon, roll: d.roll, crit: d.crit, rune: d.rune, pc: isPCActor(atk), late }));
   if (furiousTest(A)) { if (dualLive(duals.get(tokenId))) note(duals.get(tokenId)); return; }   // an extra attack between the two (#179)
   duals.delete(tokenId);
   if (!secondOpen({ canDualWield: !!A.result?.canDualWield, hit, free: !!r.free, stray: !!r.stray })) return;

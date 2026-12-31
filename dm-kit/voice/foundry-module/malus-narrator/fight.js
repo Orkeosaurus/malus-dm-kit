@@ -74,7 +74,7 @@ export { defenceOptions, clearStaleOppose, engineTakes, preparePCAttack, isStray
 export { anotherAttack, targetsChanged } from "./fight-handback.js";
 export { openTable, critReply, critAsk, putCrit, reload, namedDamage, hurt, spellHarm } from "./fight-harm.js";
 export { offhandOf, secondAction, deathblow, dualMark } from "./fight-chain.js";
-export { FURIOUS_FLAG, furiousAttack, furiousPays } from "./fight-furious.js";
+export { FURIOUS_FLAG, furiousAttack, furiousPays, furiousWord, paidFor } from "./fight-furious.js";
 export { shotBlocked, shotBlockedFor, closeShot, testShotRefusal, meleeOthers, groupShot, unsayEngaged, unsayLine, sayModifier, strayCard, offhandOdds, heldOdds,
   rangedLabel, vehicleOdds, afterSetup } from "./fight-odds.js";
 export { LUCK_MS } from "./fight-luck.js";

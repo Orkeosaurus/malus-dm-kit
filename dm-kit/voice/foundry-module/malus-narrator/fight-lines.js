@@ -140,6 +140,8 @@ export function fightPart(p) {
   if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(s)) return { free: true };
   if (/^charg(?:e|es|ed|ing)$/i.test(s)) return { charge: true };
   if (GROUP_WORD.test(s)) return { group: true };
+  if ((m = s.match(FURIOUS_WORD))) return { furious: true, ...(m[1] ? { byMove: true } : {}) };   // the extra attack, said in words (#179)
+  if (BY_MOVE.test(s)) return { byMove: true };
   const odds = outnumberWord(s);   // "outnumbering 2 to 1", "not outnumbered": the DM's ruling (#85 Build 2)
   if (odds) return { outnumber: odds };
   return vehicleWord(s.replace(/[−–]/g, "-"));   // "moving", "standing still", "called shot at the wheels": a vehicle attacked in melee (#129)

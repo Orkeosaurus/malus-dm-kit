@@ -73,6 +73,13 @@ test("the card's Dual Wield mark: gone from a second strike and an extra attack,
   assert.equal(mark({}, [{ ...runed, system: { isEquipped: false } }]), false);
 });
 
+test("a runed weapon in the off hand, no Dual Wielder on the sheet: the other hand's hit opens its strike", async () => {
+  const a = yard({ weapon: "Axe", offhand: "Dagger" }, { dice: [24, 80, 90] });
+  a.Orc.itemTypes.weapon[1].effects = [{ name: "Rune of Fury" }];
+  assert.match(await attack("> Attack: Orc on Boy"), /Dual Wielder \(Core p\. 136\): Orc may strike again with the Dagger/);
+  assert.match(await attack("> Attack: Orc on Girl, second strike"), /Orc attacked Girl \(Dagger\): 42 against/);
+});
+
 test("a player's hit that opens a second strike is no plain blow: the DM hears that their Turn waits (#195)", async () => {
   yard({ type: "character", owner: "p1", ...RUNED }, { dice: [24, 80] });
   const pc = W.tok("Orc").actor, before = said().length;
@@ -116,8 +123,8 @@ test("Furious Assault: only what can be paid is offered, and taken; nothing left
   // it has walked: the Advantage alone
   yard({ talents: [FURY] }, { dice: [24, 80], moved: ["Orc"] });
   const walked = await attack("> Attack: Orc on Boy");
-  assert.match(walked, /for 1 Advantage \(its Move is gone\)/);
-  assert.match(await attack("> Attack: Orc on Girl, furious assault, by move"), /did nothing: Orc's Move is gone this Round, .*without "by move" it costs 1 Advantage/);
+  assert.match(walked, /for 1 Advantage \(it has no Move to give\)/);
+  assert.match(await attack("> Attack: Orc on Girl, furious assault, by move"), /did nothing: Orc has no Move to give this Round: .*without "by move" it costs 1 Advantage/);
   // no Advantage (a hit on one who does not defend, so no Opposed Test, gives it; taken away here): the Move alone, and the plain line takes it
   const a = yard({ talents: [FURY] }, { dice: [24, 80, 23, 80] });
   await attack("> Attack: Orc on Boy");
@@ -127,7 +134,7 @@ test("Furious Assault: only what can be paid is offered, and taken; nothing left
   const b = yard({ talents: [FURY] }, { dice: [24, 80], moved: ["Orc"] });
   await attack("> Attack: Orc on Boy");
   await b.Orc.setAdvantage(0);
-  assert.match(await attack("> Attack: Orc on Girl, furious assault"), /did nothing: Orc has no Advantage and its Move is gone/);
+  assert.match(await attack("> Attack: Orc on Girl, furious assault"), /did nothing: Orc has no Advantage and no Move to give/);
 });
 
 test("Furious Assault: refused without the talent, after a miss, out of its own Turn, and with a second strike on one line", async () => {
@@ -178,11 +185,26 @@ async function pcHit({ moved = [], dice = [24, 80, 23, 80] } = {}) {
   for (let i = 0; i < 60 && said().length === n; i++) await new Promise((r) => setTimeout(r, 50));
   return a;
 }
+const told = async (n) => { for (let i = 0; i < 60 && said().length === n; i++) await new Promise((r) => setTimeout(r, 50)); return said().at(-1); };
+// a miss, the tracker moved on, and Fortune's reroll of it hits: the system's reroll is a new card for the same opposed test
+async function lateHit(orc) {
+  const a = yard({ type: "character", owner: "p1", fortune: 2, ...orc }, { dice: [80, 20, 24, 80, 23, 80] }), pc = a.Orc;
+  const t = await pc.setupWeapon(pc.itemTypes.weapon[0], { targets: [W.tok("Boy")] });
+  await t.roll();
+  assert.match(await told(0), /Miss/);
+  if (W.combat.turn === 0) await W.combat.nextTurn();
+  assert.equal(W.combat.combatant.name, "Boy");
+  const again = await pc.setupWeapon(pc.itemTypes.weapon[0], { targets: [W.tok("Boy")] });
+  Object.assign(again.context, { previousMessage: t.context.messageId, reroll: true, fortuneUsedReroll: true });
+  const n = said().length;
+  await again.roll();
+  return { a, pc, line: await told(n) };
+}
 const point = (...names) => { W.game.user.targets = new Set(names.map(W.tok)); };
 
 test("a player's hit: the DM hears it is their choice, and their window gets what they can pay with", async () => {
   await pcHit();
-  assert.match(said().at(-1), /Furious Assault \(Core p\. 138\): Orc's player may make one extra attack now for 1 Advantage or the Move/);
+  assert.match(said().at(-1), /Furious Assault \(Core p\. 138\): Orc's player may make one extra attack now, once a Round, for 1 Advantage or the Move/);
   assert.equal(globalThis.MalusFight.lines.at(-1).blow.routine, false, "the tracker does not move on");
   assert.deepEqual({ ...W.sent.optionsMoment, turn: "" }, { actorUuid: "Actor.Orc", kind: "furious", turn: "", pays: ["advantage", "move"] });
   await pcHit({ moved: ["Orc"] });
@@ -248,6 +270,55 @@ test("the note in the player's own window: a button for each way to pay, which m
   assert.deepEqual(drawn, ["note0"], "drawn again, shut");
   await N.press("note0", 0);
   assert.match(warned.at(-1), /no longer available/);
+});
+
+test("a hit by Fortune's reroll, the tracker already moved on: it opens the extra attack, and the DM is told to hold the next one", async () => {
+  const { pc, line } = await lateHit({ talents: [FURY] });
+  assert.match(line, /Orc's player may make one extra attack now, .* The tracker has moved on since the roll that Fortune changed/);
+  assert.doesNotMatch(line, /Turn is not over/);
+  assert.deepEqual(F.furiousPays(pc), ["advantage", "move"]);
+  assert.equal(W.sent.optionsMoment.kind, "furious");
+  point("Girl");
+  const n = said().length;
+  pc.setupWeapon = ((was) => (i, ctx, o) => was.call(pc, i, { ...ctx, targets: [...W.game.user.targets] }, o))(pc.setupWeapon);
+  assert.ok((await F.furiousAttack(pc, "advantage")).test);
+  assert.match(await told(n), /Furious Assault for 1 Advantage/);
+  assert.deepEqual(F.furiousPays(pc), [], "once a Round");
+  const d = pc.flags["malus-narrator"].furious;
+  assert.match(d.turn, /\|2\|cb-t-Orc$/, "kept by the attacker's own Turn");
+});
+
+test("a hit by Fortune's reroll with a runed weapon: the second strike's words hold the next one too", async () => {
+  const { line } = await lateHit(RUNED);
+  assert.match(line, /Orc's player may strike again with the Great Axe .* The tracker has moved on since the roll that Fortune changed/);
+  assert.doesNotMatch(line, /Turn is not over/);
+});
+
+test("a player's attack in another's Turn opens nothing", async () => {
+  const a = yard({ type: "character", owner: "p1", talents: [FURY] }, { dice: [24, 80], turn: 1 }), pc = a.Orc;
+  await (await pc.setupWeapon(pc.itemTypes.weapon[0], { targets: [W.tok("Boy")] })).roll();
+  assert.doesNotMatch(await told(0), /Furious/);
+});
+
+test("one struck out of the fight by the defender's Critical makes no extra attack", async () => {
+  const a = yard({ talents: [FURY] }, { dice: [24, 80] });
+  a.Orc.conds.add("unconscious");
+  assert.doesNotMatch(await attack("> Attack: Orc on Boy"), /Furious/);
+});
+
+test("said in words: the DM's test line carries it, paid and marked as by the button, and only while it is open", async () => {
+  const { pc } = { pc: (await pcHit()).Orc };
+  assert.deepEqual(F.fightPart("furious assault"), { furious: true });
+  assert.deepEqual(F.fightPart("furious assault, by move".split(", ")[1]), { byMove: true });
+  assert.deepEqual(F.fightPart("furious assault by move"), { furious: true, byMove: true });
+  assert.equal(F.furiousWord(pc, pc.itemTypes.weapon[0], {}).pay, "advantage");
+  const w = F.furiousWord(pc, pc.itemTypes.weapon[0], { byMove: true });
+  assert.equal(w.pay, "move");
+  assert.equal(w.ctx.malusFurious, "move");
+  assert.match(F.furiousWord(pc, { type: "weapon", system: { isRanged: true, weaponGroup: { value: "bow" } } }, {}).why, /close combat/);
+  await F.paidFor(W.tok("Orc"), "advantage", async () => ({}));
+  assert.equal(adv(pc), 0);
+  assert.match(F.furiousWord(pc, pc.itemTypes.weapon[0], {}).why, /once a Round/);
 });
 
 test("a player's chance ends with their Turn", async () => {

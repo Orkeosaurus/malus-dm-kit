@@ -137,10 +137,22 @@ havent been started"): whoever goes to main second settles `fight-*.js`.
 - A Broken or held-fast fighter has no Move to give; a Prone one has.
 - "Once a Round" is kept by the fighter's own Turn, which comes once a Round. A hit off their Turn opens nothing.
 - The Advantage is paid before the roll is set up, so it does not count in it, and comes back if the player closes the dialog.
+- A hit that Fortune makes of a miss after the tracker moved on still opens the extra attack, and a runed weapon's second
+  strike: the DM is told to hold the next fighter for it. It is open while the tracker stands where it does then.
+- A player who says it in words instead of pressing the button: `> Test for <PC>: Attack on <token>, furious assault[, by
+  move]` pays and marks it the same way. The hit's line gives the DM that line.
+- One who is dead, Unconscious or (an NPC) down by the defender's Critical is offered nothing.
+- A runed weapon in the off hand with a plain one in the other: the plain one's hit opens its strike, talent on the sheet or not.
+- The talent's levels are its line in the system's roll dialog, which a player ticks. Code's own rolls skip that dialog, so an
+  NPC's extra attack goes without the +1 SL a level, as with every other talent's line there today.
 - Getting on or off a mount needs no mark: the rider's token is moved, and those yards are on its path.
 
 **Also here:** a player's hit that opens a second strike now tells the DM that the Turn is not over and holds the tracker there.
 That is issue #195; close it with this build if the PC step shows it.
+
+**Mended on the way:** the system's roll dialog tells nobody that it was closed, unless it is asked to. So the Advantage a charge
+or a free attack gives a player was never taken back when they closed the dialog. `panel.js` now asks, for those rolls and for
+the extra attack.
 
 **Not done as designed:** `guide/fights/attacks.md` is unchanged. What code brings at a fight's start is at its 8 KB limit, and
 the hit's own line gives the DM every word it needs. The guide's `> Attack:` line names `furious assault`.

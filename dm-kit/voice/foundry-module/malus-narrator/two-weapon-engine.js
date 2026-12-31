@@ -71,16 +71,21 @@ export function secondRoll({ roll, critRoll = null } = {}) {
   const s = String(r);
   return Number(s.length === 1 ? `${s}0` : `${s[1]}${s[0]}`);
 }
+// How long the DM waits for a player's blow that is theirs to make (a second strike, a Furious Assault), never code's or the
+// DM's. late: Fortune made the hit after the tracker had moved on (late-spend.js), so another's Turn has begun
+export const waitWords = (attacker, what, late = false) => (late
+  ? `The tracker has moved on since the roll that Fortune changed: before the next one acts, wait for that ${what}, or for their word that they are done.`
+  : `${attacker}'s Turn is not over: wait for that ${what}, or for their word that they are done.`);
 // May a second strike follow this attack? canDualWield: the system's mark on the roll. Dual Wielder is "for your
 // Action": a free attack (out of its Turn) or a stray shot that hit someone else opens none.
 export const secondOpen = ({ canDualWield = false, hit = false, free = false, stray = false } = {}) => !!canDualWield && !!hit && !free && !stray;
 
 // The words on a hit that opens a second strike. An NPC's: the DM chooses whether it takes it. A PC's (pc): their player
 // does, by the button on their card, and until then their Turn is not over (#195). rune: the one weapon is both hands'
-export function secondNote({ attacker, weapon, roll = null, crit = false, pc = false, rune = false } = {}) {
+export function secondNote({ attacker, weapon, roll = null, crit = false, pc = false, rune = false, late = false } = {}) {
   const by = `Dual Wielder (Core p. 136${rune ? "; a Rune of Fury makes the one weapon count as two" : ""})`;
   if (pc) return `${by}: ${attacker}'s player may strike again with the ${weapon} at a foe in reach that they pick, by the Dual Wield button on their card. `
-    + `It is their choice, and ${attacker}'s Turn is not over: wait for that strike, or for their word that they are done.`;
+    + `It is their choice. ${waitWords(attacker, "strike", late)}`;
   const die = roll == null ? "a new roll (the first was a double)" : crit ? `the Critical table's roll, ${roll}` : `the same roll reversed, ${roll}`;
   return `${by}: ${attacker} may strike again with the ${weapon} at a foe in reach, ${die}, with the off-hand penalty, `
     + `Opposed anew: "> Attack: ${attacker} on <token>, second strike", this Turn, or leave it. If it does, its defences are at -10 until `

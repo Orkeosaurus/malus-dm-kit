@@ -124,8 +124,11 @@ test("secondNote: the line tells the DM an NPC may strike again, with what, the 
 test("secondNote: a PC's is their player's choice, by their card's button, and their Turn waits for it (#179, #195)", () => {
   const n = T.secondNote({ attacker: "Test Fencer", weapon: "Dagger", roll: 43, pc: true });
   assert.match(n, /^Dual Wielder \(Core p\. 136\): Test Fencer's player may strike again with the Dagger at a foe in reach that they pick, by the Dual Wield button/);
-  assert.match(n, /their choice, and Test Fencer's Turn is not over/);
+  assert.match(n, /their choice\. Test Fencer's Turn is not over/);
   assert.doesNotMatch(n, /> Attack:/, "never a line of the DM's");
+  const late = T.secondNote({ attacker: "Test Fencer", weapon: "Dagger", roll: 43, pc: true, late: true });
+  assert.match(late, /The tracker has moved on since the roll that Fortune changed: before the next one acts, wait for that strike/);
+  assert.doesNotMatch(late, /is not over/);
   assert.match(T.secondNote({ attacker: "Orc", weapon: "Great Axe", roll: 43, rune: true }), /^Dual Wielder \(Core p\. 136; a Rune of Fury makes the one weapon count as two\): Orc may strike again with the Great Axe/);
 });
 

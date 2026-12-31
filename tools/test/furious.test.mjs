@@ -21,7 +21,7 @@ test("recordAfter: a melee hit opens it, for that Turn, and once", () => {
   assert.equal(E.recordAfter(null, { turn: "c|2|a", melee: true, hit: false }), null, "a miss");
   assert.equal(E.recordAfter(null, { turn: "c|2|a", melee: false, hit: true }), null, "a shot");
   const d = E.recordAfter(null, { turn: "c|2|a", melee: true, hit: true, item: "w1" });
-  assert.deepEqual(d, { turn: "c|2|a", used: false, item: "w1" });
+  assert.deepEqual(d, { turn: "c|2|a", at: "c|2|a", used: false, item: "w1" });
   assert.equal(E.recordAfter(d, { turn: "c|2|a", melee: true, hit: false }), d, "a later miss this Turn leaves it open");
   const used = E.recordAfter(d, { turn: "c|2|a", melee: true, hit: true, spent: true });
   assert.equal(used.used, true);
@@ -30,13 +30,22 @@ test("recordAfter: a melee hit opens it, for that Turn, and once", () => {
   assert.equal(E.recordAfter(d, { turn: "c|3|a", melee: true, hit: false }), null, "an earlier Turn's is over");
 });
 
+test("recordAfter: a hit Fortune made after the tracker moved on is its own Turn's, open while the tracker stands where it does now", () => {
+  const late = { turn: "c|2|a", at: "c|2|b", melee: true, hit: true, item: "w1" };
+  assert.deepEqual(E.recordAfter(null, late), { turn: "c|2|a", at: "c|2|b", used: false, item: "w1" });
+  const d = E.recordAfter(null, { turn: "c|2|a", melee: true, hit: true, item: "w1" });
+  assert.equal(E.recordAfter(d, late).at, "c|2|b");
+  const used = E.recordAfter(d, { turn: "c|2|a", spent: true });
+  assert.equal(E.recordAfter(used, late), used, "once a Round all the same");
+});
+
 test("furiousNote: an NPC's says the line and each way to pay; nothing to pay with says nothing", () => {
   const both = E.furiousNote({ attacker: "Orc 1", pays: ["advantage", "move"] });
   assert.match(both, /^Furious Assault \(Core p\. 138\): Orc 1 may make one extra attack now at a foe in reach, for 1 Advantage: "> Attack: Orc 1 on <token>, furious assault"; or for its Move: the same with ", by move"/);
   assert.match(both, /goes nowhere until its next Turn/);
   assert.match(both, /once a Round, or leave it\.$/);
   const adv = E.furiousNote({ attacker: "Orc 1", pays: ["advantage"] });
-  assert.match(adv, /for 1 Advantage \(its Move is gone\)/);
+  assert.match(adv, /for 1 Advantage \(it has no Move to give\)/);
   assert.doesNotMatch(adv, /by move/);
   assert.match(E.furiousNote({ attacker: "Orc 1", pays: ["move"] }), /for its Move \(it has no Advantage\): "> Attack: Orc 1 on <token>, furious assault"/);
   assert.equal(E.furiousNote({ attacker: "Orc 1", pays: [] }), "");
@@ -44,11 +53,13 @@ test("furiousNote: an NPC's says the line and each way to pay; nothing to pay wi
 
 test("furiousNote: a PC's is their player's choice, and their Turn waits for it", () => {
   const n = E.furiousNote({ attacker: "Test Slayer", pays: ["advantage", "move"], pc: true });
-  assert.match(n, /Test Slayer's player may make one extra attack now for 1 Advantage or the Move\. It is their choice/);
+  assert.match(n, /Test Slayer's player may make one extra attack now, once a Round, for 1 Advantage or the Move\. It is their choice/);
   assert.match(n, /Test Slayer's Turn is not over/);
   assert.doesNotMatch(n, /> Attack:/, "the DM never writes it");
-  assert.match(n, /"> Do: advantage Test Slayer, -1" or no more yards this Round/);
-  assert.match(E.furiousNote({ attacker: "Test Slayer", pays: ["move"], pc: true }), /for the Move\..*once they paid, no more yards this Round, "> Test for/);
+  assert.match(n, /in words instead: "> Test for Test Slayer: Attack on <token>, furious assault" \(1 Advantage\), with ", by move" the Move/);
+  const move = E.furiousNote({ attacker: "Test Slayer", pays: ["move"], pc: true });
+  assert.match(move, /for the Move\..*in words instead: "> Test for Test Slayer: Attack on <token>, furious assault" \(the Move\)\.\)/);
+  assert.match(E.furiousNote({ attacker: "Test Slayer", pays: ["move"], pc: true, late: true }), /The tracker has moved on since the roll that Fortune changed: before the next one acts, wait for that attack/);
 });
 
 test("furiousWhy and payOf: Advantage first, the Move when the line says so or nothing else is left", () => {
@@ -71,7 +82,7 @@ test("furiousRefusal: each reason in the book's words", () => {
   assert.match(E.furiousRefusal("used", "Orc"), /once a Round/);
   assert.match(E.furiousRefusal("struck", "Orc"), /no melee hit this Turn/);
   assert.match(E.furiousRefusal("ranged", "Orc", { weapon: "Bow" }), /the Bow is no melee weapon/);
-  assert.match(E.furiousRefusal("pay", "Orc"), /no Advantage and its Move is gone/);
+  assert.match(E.furiousRefusal("pay", "Orc"), /no Advantage and no Move to give/);
   assert.match(E.furiousRefusal("pay", "Orc", { pays: ["advantage"] }), /without "by move" it costs 1 Advantage/);
   assert.match(E.furiousRefusal("two", "Orc"), /one line for each/);
   assert.equal(E.furiousRefusal("else", "Orc"), "");

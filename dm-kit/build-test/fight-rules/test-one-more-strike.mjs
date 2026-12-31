@@ -8,7 +8,8 @@
 //            to its defences after; a third foe beside them untouched; after a miss, or without the rune, none
 //   furious  an NPC's: the hit's line offers it; for 1 Advantage and for the Move; every refusal; no Move after one is paid
 //   player   the sandbox copy's own window (a headless Edge): the card's Dual Wield button with one runed weapon, the note
-//            with its buttons, the dialog closed (nothing paid), paid each way, the token that cannot walk, a note after a step
+//            with its buttons, the dialog closed (nothing paid), paid each way, the token that cannot walk, a note after a step, the
+//            same said in words, a hit that Fortune makes after the tracker moved on
 // Prints PASS / FAIL / INFO; exit 1 on any FAIL. The probe's answers (how a weapon carries its rune, what its scripts do,
 // the empty path) are INFO lines: the scripts' words stay in this window and never go into the repo.
 import path from "node:path";
@@ -218,10 +219,10 @@ try {
     const w = await move(X.id);
     check(!w.whole, "5. set-up: it has moved this Turn", w);
     const four = await dm(`> Attack: ${N} on ${A.name}`, [HIT, DOWN]);
-    check(/for 1 Advantage \(its Move is gone\)/.test(four.line), "5. after a step the line offers the Advantage alone", four.line);
-    await refused("5. \"by move\" with the Move gone: refused", `> Attack: ${N} on ${B.name}, furious assault, by move`, /Move is gone this Round/);
+    check(/for 1 Advantage \(it has no Move to give\)/.test(four.line), "5. after a step the line offers the Advantage alone", four.line);
+    await refused("5. \"by move\" with the Move gone: refused", `> Attack: ${N} on ${B.name}, furious assault, by move`, /no Move to give this Round/);
     await inPage(async (u) => { await fromUuidSync(u).setAdvantage(0); await window.__ft.sleep(500); return true; }, X.uuid);
-    await refused("5. neither left: refused", `> Attack: ${N} on ${B.name}, furious assault`, /no Advantage and its Move is gone/);
+    await refused("5. neither left: refused", `> Attack: ${N} on ${B.name}, furious assault`, /no Advantage and no Move to give/);
     await drop(X.uuid, fa.id);
   }
 
@@ -300,7 +301,7 @@ try {
     for (const p of posts) await whole(p.uuid);
     await turnOf(was.token); await whole(C.uuid); await target(null);
     const hit = await strike(A.id, 12);
-    check(/Furious Assault \(Core p\. 138\): .*'s player may make one extra attack now for 1 Advantage or the Move/.test(hit.line), "3. the DM hears that it is the player's choice", hit.line);
+    check(/Furious Assault \(Core p\. 138\): .*'s player may make one extra attack now, once a Round, for 1 Advantage or the Move/.test(hit.line), "3. the DM hears that it is the player's choice", hit.line);
     const n = await note(hit.t0);
     check(!!n && n.buttons.join("|") === "Furious Assault: 1 Advantage|Furious Assault: the Move" && J(n.whisper) === J([me]), "3. the player alone gets a note with a button for each way to pay", n);
     if (n) {
@@ -344,6 +345,33 @@ try {
       await whole(C.uuid);
       const hit3 = await strike(A.id, 12), n3 = await note(hit3.t0);
       check(n3?.buttons.join("|") === "Furious Assault: 1 Advantage", "4. after walking first the note offers the Advantage alone", n3);
+      // said in words: the DM's "> Test for <copy>: Attack on <token>, furious assault", as the player's panel rolls it (rollPreset)
+      const word = (byMove) => P.run(async ({ C, on, byMove }) => { window.__warns.length = 0; const a = game.actors.get(C.id);
+        const t = await a.setupWeapon(a.items.get(C.weapon), { malusPreset: { name: "Attack", on, difficulty: "challenging", modifier: 0, slBonus: 0, notes: [], furious: true, byMove }, malusButton: true, skipDialog: true });
+        if (t) { t.preData.roll = 12; t.preData.hitloc = 50; await t.roll(); }
+        return { rolled: !!t, warned: window.__warns.join(" | ") }; }, { C, on: B.name, byMove });
+      const no = await word(true);
+      check(!no.rolled && /not open now/.test(no.warned), "4. in words, by a Move already used: nothing is rolled, and they are told", no);
+      await ev(`MalusFight.ask("force", ${J([DOWN])})`, 15000);
+      const t4 = Date.now() - 500, yes = await word(false), l4 = await line(t4, /attacked/); info(bare(l4));
+      check(yes.rolled && new RegExp(`attacked ${rx(B.name)} \\([^)]*Furious Assault for 1 Advantage\\)`).test(l4 ?? ""), "4. in words: the same attack, for 1 Advantage", l4);
+      check(await shut(n3?.id, 0), "4. and the note's button is shut: once a Round");
+    }
+    // 4b. a miss, the tracker steps on to a foe, and Fortune's reroll of it hits: the extra attack is theirs all the same
+    for (const p of posts) await whole(p.uuid);
+    await turnOf(was.token); await whole(C.uuid);
+    const luck = await P.run(async ({ C }) => { const a = game.actors.get(C.id), v = a.system.status.fortune.value; await a.update({ "system.status.fortune.value": 1 }); return v; }, { C });
+    try {
+      const miss = await strike(A.id, 99);
+      check(/Miss/.test(miss.line), "4b. set-up: the copy's strike misses", miss.line);
+      await turnOf(A.id);
+      await ev(`MalusFight.ask("force", ${J([DOWN])})`, 15000);
+      const t5 = Date.now() - 500;
+      await P.run((aid) => { const t = game.messages.get(aid)?.system?.test, dice = t.rollDices.bind(t); t.rollDices = async function () { this.preData.roll = 12; this.preData.hitloc = 50; return dice(); }; t.useFortune("reroll"); return true; }, miss.id);
+      const l5 = await line(t5, /attacked/), n5 = await note(t5); info(bare(l5));
+      check(/may make one extra attack now, .* The tracker has moved on since the roll that Fortune changed/.test(l5 ?? ""), "4b. a hit by Fortune after the tracker moved on: the DM is told to hold the next one", l5);
+      check(!!n5 && !(await shut(n5.id, 0)), "4b. and the player's note is open", n5);
+    } finally { await P.run(({ C, luck }) => game.actors.get(C.id).update({ "system.status.fortune.value": luck }).then(() => true), { C, luck });
     }
   }
 } catch (e) {

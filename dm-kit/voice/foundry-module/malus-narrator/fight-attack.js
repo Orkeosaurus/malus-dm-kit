@@ -5,7 +5,7 @@ import { rangedSkill, untrainedRefusal } from "./ranged-skill.js";   // which sk
 import { weaponFacts, offhandBook, secondRefusal } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
 import { duals, dualLive, dualWields, offhandOf } from "./fight-chain.js";
 import { furiousWhy, furiousRefusal, payOf } from "./furious-engine.js";   // one more attack after a melee hit (#179)
-import { furiousOf, hasFurious, paidFor, purse } from "./fight-furious.js";
+import { furiousContext, furiousOf, hasFurious, paidFor, purse } from "./fight-furious.js";
 import { blowAtFallen } from "./fight-finish.js";
 import { anotherAttack, handBack, waitsForFoe } from "./fight-handback.js";
 import { reload } from "./fight-harm.js";
@@ -15,7 +15,7 @@ import { turnBack } from "./fight-luck.js";
 import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
 import { dropBlow, unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, catchUp, isPCActor, modeOf, ensureOppose, rec,
-  takeWanted, forced, fightOn, tokenDoc, rollerToken, sleep, engagedTokens, localized, tellDM, setFlag, gained, roundAndNext, takeTurn, noteActed, config, isOut, isVehicle } from "./fight-table.js";
+  takeWanted, forced, fightOn, tokenDoc, rollerToken, sleep, engagedTokens, localized, tellDM, setFlag, gained, roundAndNext, takeTurn, noteActed, config, isOut, isVehicle, setupAttack } from "./fight-table.js";
 import { lateTurn, turnOf } from "./late-spend.js";   // an attack whose turn has passed (#169)
 import { driveDefence, meetBlow, runDown } from "./fight-vehicle.js";
 import { runDownLine, outRefusal, outNoPart, outUnhurt, strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
@@ -358,15 +358,14 @@ export async function npcAttack(a, mode) {
   const ctx = { skipDialog: true, targets: [targetFor(tt)], fields: { modifier: a.modifier + b.modifier + (grp?.info.bonus ?? 0), rollMode: "publicroll" },
     ...(grp ? { malusGroup: grp.info } : {}),   // panel.js's wrapper of setupWeapon reads it: no -20 for this shot
     ...(item.type === "weapon" ? { malusWords: words } : {}),   // and these: it works the odds out before the line below can
-    ...(pay ? { appendTitle: ` (${localized("NAME.FuriousAssault", "Furious Assault")})`, malusFurious: pay } : {}),
+    ...(pay ? furiousContext(pay) : {}),
     ...(second ? { appendTitle: ` (${localized("SHEET.Offhand", "Offhand")})`, dualWieldOffhand: true, ...(second.first.roll != null ? { offhandReverse: second.first.roll } : {}) } : {}) };
   // the system's own refusals (an arm that cannot be used, no ammunition, a status's dialog script) end the setup with
   // no test and only an error on that window's screen: the DM is told what it said, never left with silence
   const notes = [], N = globalThis.ui?.notifications, was = N?.error;
   if (was) N.error = function (m, ...rest) { try { notes.push(strip(String(m?.message ?? m))); } catch {} return was.call(this, m, ...rest); };
   let test;
-  // a trait's attack does not pass panel.js's wrapper of setupWeapon: Fear's -1 SL is put in here (psych.js, #91)
-  const setup = () => (item.type === "trait" ? actor.setupTrait(item, globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx) : actor.setupWeapon(item, ctx));
+  const setup = () => setupAttack(actor, item, ctx);
   try { test = pay ? await paidFor(at, pay, setup) : await setup(); }
   finally { if (was) N.error = was; }
   if (!test) return tellDM(mode, refusedLine(what, `the system made no roll for ${at.name}'s ${item.name}${notes.length ? ` ("${notes.join('"; "')}")` : ""}.`));
