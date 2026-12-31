@@ -221,11 +221,15 @@ spell's own look from `spell-looks.js`, sized: how much of its frame each clip f
 - **Two looks changed at an area's width:** the Comet of Casandora's fire stopped short of the ring, Arrow Shield was a flat orange disc.
   The Heavens' storm and the Dark's darkness let the ground show through.
 - **Sequencer's duration** counts in the clip's own time (`canvas-effect.js`, 4.3.0): a piece played twice as fast was gone in half the
-  time asked. `build()` now gives it time x speed, so every spell look lasts as in the video Dustin approved. Read, not yet
-  measured: part 8m of `test-magic.mjs` does.
+  time asked. `build()` now gives it time x speed, so every spell look lasts as in the video Dustin approved. Measured
+  12-31 (part 8m of `test-magic.mjs`): 2012 ms for 2000 at twice the pace, 1510 for 1500 from part-way in.
 - **The film:** `plan.mjs --areas`, `ground.py` (the wider map), `render.py`, `reel.mjs --areas`; in Foundry `film.mjs --areas`.
 - **PC test:** `probe.mjs`; `test-magic.mjs --only looks,areas`; `test-areas.mjs` (now also the pictures); `film.mjs --areas --sheet --only
   area-blast-fire,area-ring-heavens,area-firewall-8,area-breath-fire,area-breath-corrosion,area-whirlwind,area-own-dome`.
+- **PASSED on the PC 12-31, about 2:55 AM ET** (236be76, first run): probe 14 of 14, magic effects 533, area spells 76, seven looks
+  filmed. In Foundry they look as in the video. The fire Blast and the fire breath cover the people under them for a second or two,
+  in the video Dustin approved too; if he wants them see-through, the burst is a line in `THROUGH` in area-looks.js, the breath
+  an opacity that `planBlow` hands on.
 
 ## Out of scope
 
