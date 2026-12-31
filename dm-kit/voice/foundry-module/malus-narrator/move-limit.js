@@ -15,13 +15,15 @@
 //     the count started again. Extra yards sit on the PC's token (flag world.malusMove) until its next Turn starts.
 //   - a vehicle on the ground (#131, vehicle.js): its driver's player drags it, and the way it goes is held to the pace of
 //     its team and counted on the driver; nobody carried on it spends a yard of their own.
+//   - the Move as a price (Furious Assault, Core p. 138, #179): is it still whole, and the mark that it is given away, on
+//     any fighter's token, an NPC's too, until its next Turn (whole, spend; npc.js planMove reads the mark).
 //   - an undo (Foundry's own) gives a move's yards back, for a player only until the tracker steps on (as before):
 //     a later one is refused whole (preUpdateToken).
 // Pure parts: move-limit-engine.js (tools/test/move-limit.test.mjs); the glue is proved in the PC step
 // (dm-kit/build-test/move-limit/test-move-limit.mjs). Campaign-neutral: no scene, actor or player name here.
 import * as E from "./move-limit-engine.js";
 import { tableGM } from "./table.js";   // which window acts as the table (#135)
-import { allowanceOf, fightOn, isPCToken } from "./npc.js";
+import { allowanceOf, fightOn, isPCToken, tally } from "./npc.js";
 import { battleMap, mountOf } from "./stack.js";
 import { gmPC, isTutorialCopy, claimUserOf, isLent } from "./party.js";
 import { groupLines } from "./group-turn.js";   // a spell's creatures act on one turn (#176)
@@ -120,9 +122,9 @@ function measure(who, c, o = {}) {
   if (who.vehicle) return measureDriven(who, c, o);
   const from = who.mount ?? who.pc;                       // a mounted PC goes by its mount's allowance (decision C)
   const al = allowanceOf(from.actor), opt = { action: o.action, amphibious: amphibious(from.actor) };
-  const bonus = E.bonusOf(flagOf(who.pc), c?.id), whole = E.limitOf(al, { ...opt, bonus });
+  const bonus = E.bonusOf(flagOf(who.pc), c?.id), all = E.limitOf(al, { ...opt, bonus, paid: E.paidOf(flagOf(who.pc), c?.id) });
   // one that stood up with its Move has only what a rule gives it on top (#176)
-  const l = E.stoodOf(flagOf(who.pc), c?.id) ? { ...whole, limit: whole.bonus, base: 0, why: "it stood up with its Move" } : whole;
+  const l = E.stoodOf(flagOf(who.pc), c?.id) ? { ...all, limit: all.bonus, base: 0, why: "it stood up with its Move" } : all;
   // a mount that is not on the tracker has no path of its own: its rider's counts, whichever token is moved. The yards a
   // vehicle carried the PC are not theirs; what they drove one is, as much of the Round as it took
   const flag = flagOf(who.pc), own = E.yardsIn(historyLegs(who.pc), al, opt) - E.yardsIn([{ yards: E.carriedOf(flag, c?.id), action: "walk" }], al, opt);
@@ -135,7 +137,7 @@ function measure(who, c, o = {}) {
 // it would have made in still water (flow: the river's help or hindrance on this move)
 function measureDriven(who, c, o = {}) {
   const paces = globalThis.MalusVehicle.pacesOf(who.vehicle), most = Math.max(0, ...Object.values(paces)), al = allowanceOf(who.pc.actor);
-  const own = Math.max(0, E.yardsIn(historyLegs(who.pc), al) - E.carriedOf(flagOf(who.pc), c?.id)), of = globalThis.MalusVehicle.isBoat?.(who.vehicle) ? al.walk : al.run, walked = num(of) > 0 ? Math.min(1, own / of) : 0;
+  const own = Math.max(0, E.yardsIn(historyLegs(who.pc), al) - E.carriedOf(flagOf(who.pc), c?.id)), of = globalThis.MalusVehicle.isBoat?.(who.vehicle) ? al.walk : al.run, walked = E.paidOf(flagOf(who.pc), c?.id) ? 1 : num(of) > 0 ? Math.min(1, own / of) : 0;
   const limit = r1(most * (1 - walked)), spent = droveOf(who.pc, c).yards, pending = (o.legs ?? []).reduce((n, l) => n + Math.max(0, num(l.yards)), 0) / (o.flow ?? 1);
   return { name: who.vehicle.name, limit, base: r1(most), bonus: 0, why: null, spent: r1(spent), left: r1(Math.max(0, limit - spent)), mounted: false, paces, pending: r1(pending), exact: { spent, pending } };
 }
@@ -160,6 +162,19 @@ export async function carried(td, go) {
   const before = yards(), out = await go(), more = yards() - before;
   if (more > 0.05) await td.setFlag("world", E.FLAG, E.carriedAfter(flagOf(td), c.id, more));
   return out;
+}
+
+// ---------------------------------------------------------------- the Move as a price (Furious Assault, #179)
+// Has this fighter its Move of the Round still whole? A step, a charge, getting on or off a mount (the token is moved),
+// a vehicle driven: each has used it. td: any token on the fight's tracker
+export function whole(td) {
+  const c = fightOf(td), flag = flagOf(td);
+  if (!c) return false;
+  return E.moveWhole({ a: allowanceOf(td.actor), legs: historyLegs(td), carried: E.carriedOf(flag, c.id), drove: droveOf(td, c).yards, tally: tally(td).moved, paid: E.paidOf(flag, c.id) || E.stoodOf(flag, c.id) });
+}
+export async function spend(td) {
+  const c = fightOf(td);
+  if (c) await td.setFlag("world", E.FLAG, E.paidAfter(flagOf(td), c.id));
 }
 
 // ---------------------------------------------------------------- the wall (every window)
@@ -322,7 +337,7 @@ export function initMoveLimit(H = globalThis.Hooks) {
     });
   } catch (e) { console.warn("Malus move limit | socket", e); }
   globalThis.MalusMoveLimit = {
-    build: E.BUILD, get patched() { return hooks.patched; }, yards, ask, carried, free, stood,
+    build: E.BUILD, get patched() { return hooks.patched; }, yards, ask, carried, whole, spend, free, stood,
     // where a token's PC stands this Round: {name, limit, base, bonus, why, spent, left, mounted, fight} | null
     state: (td) => { const who = moverOf(td); if (!who) return null; const c = fightOf(who.pc); return { ...stateOf(who, c), fight: !!c }; },
     hooks: () => ({ preMove: hooks.preMove, judged: hooks.judged, last: hooks.last }),

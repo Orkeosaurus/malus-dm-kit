@@ -126,7 +126,7 @@ test("a scene put back first loses the areas code left on it, quietly, and no ot
   assert.match(cut, /async function restoreScene/, "restoreScene's block is where the test expects it in sandbox.js");
   const calls = [], coll = () => Object.assign([], { get: () => undefined });
   const ring = { id: "r1", flags: { "malus-narrator": { area: "{}" } } }, own = { id: "r2", flags: {} };
-  const scene = { name: "Hub", id: "hub", tokens: coll(), walls: coll(), lights: coll(), tiles: coll(), notes: coll(), regions: [ring, own],
+  const scene = { name: "Hub", id: "hub", tokens: coll(), walls: coll(), lights: coll(), tiles: coll(), notes: coll(), sounds: coll(), regions: [ring, own],
     getFlag: (s, k) => (k === "sandboxStart" ? { tokens: [], walls: [], lights: [], tiles: [], notes: [], darkness: 0 } : null),
     deleteEmbeddedDocuments: async (...a) => calls.push(a), createEmbeddedDocuments: async () => [], updateEmbeddedDocuments: async () => [], update: async () => {} };
   const restoreScene = new Function("isCopy", "SM", "DT", `${cut}\nreturn restoreScene;`)(() => false, async () => "{}", async () => "");

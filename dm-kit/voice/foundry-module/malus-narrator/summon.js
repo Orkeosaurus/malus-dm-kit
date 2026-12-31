@@ -24,7 +24,7 @@ import { onStart } from "./table.js";          // when this window becomes the t
 import { setTimeout } from "./clock.js";       // timers that keep time in a covered window (#52)
 import * as Fight from "./summon-fight.js";
 
-export const BUILD = "summoning 2026-12-31 #176 B2 r2";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "summoning 2026-12-31 #176 B2 r3";   // change it with every push: the PC test reloads a login that runs another
 const { MOD, G, F, lc, isTable, byId, centreOf, perYard } = O;
 const FLAG = E.FLAG, KEY = "summons", BRIDGE = "http://127.0.0.1:30777";
 const OWNER = 3;

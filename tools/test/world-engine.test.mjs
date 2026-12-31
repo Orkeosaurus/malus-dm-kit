@@ -13,9 +13,9 @@ const W = await import(pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-modul
 const M = (name, days, fest = false) => ({ name, days, fest });
 const cal = W.plainCalendar({ months: [
   M("Hexenstag", 1, true), M("Nachexen", 32), M("Jahrdrung", 33), M("Mitterfruhl", 1, true), M("Pflugzeit", 33),
-  M("Sigmarzeit", 33), M("Sonnstill", 1, true), M("Sommerzeit", 33), M("Vorgeheim", 33), M("Geheimnistag", 1, true),
+  M("Sigmarzeit", 33), M("Sommerzeit", 33), M("Sonnstill", 1, true), M("Vorgeheim", 33), M("Geheimnistag", 1, true),
   M("Nachgeheim", 32), M("Erntezeit", 33), M("Mittherbst", 1, true), M("Brauzeit", 33), M("Kaldezeit", 33),
-  M("Mondstille", 1, true), M("Ulriczeit", 33), M("Vorhexen", 33)] });
+  M("Ulriczeit", 33), M("Mondstille", 1, true), M("Vorhexen", 33)] });
 const ALT = [13495, 8140], MID = [14030, 6825];
 const base = (events, extra = {}) => ({
   version: 1, miles_per_px: 0.1965,

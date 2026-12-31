@@ -369,7 +369,8 @@ _Avoid_: secret roll, hidden roll (that is an NPC's roll kept from the table), b
 A private note made by code in one player's own chat at a moment a point could change what is happening to their
 character: what the character holds (Fortune, Resolve, Resilience, Fate) and what each spend would do right there, in
 the book's words. Facts, never advice; never a Dark Deal. It may carry spend buttons for Fortune, for Resolve on a
-Condition and for Resolve's two uses for a round; Fate and Resilience are told, "Tell the DM".
+Condition and for Resolve's two uses for a round; Fate and Resilience are told, "Tell the DM". After a hit that opens a
+**Furious Assault** it carries that attack's buttons instead.
 _Avoid_: nudge (that is the quiet-table push), reminder (on its own)
 
 **Resolve mark**:
@@ -379,13 +380,19 @@ what of the character's own Fears or Critical Wounds code switched off for it; t
 round and puts back what it switched off. It counts as something that ticks, so the round counter opens for it.
 _Avoid_: buff, Resolve effect (the system's own effects are other things)
 
+**Furious Assault**:
+The one extra attack the talent of that name gives on a hit in close combat, once a Round, for 1 Advantage or the Move
+(Core p. 138, #179). It spends no point. Its attacker's own Turn keeps it: one Turn, one Round.
+_Avoid_: extra attack (on its own: the DM's word `extra` on an attack line is any attack a rule gives), second strike
+(Dual Wielder's)
+
 **Short note**:
 The one-line options note under an ordinary failed test: the roll, and Fortune's Reroll and +1 SL. Sent only at the
 level "All reminders", and only when the character holds Fortune.
 
 **Full note**:
 The options note at a moment that matters: a held hit, a PC's misfire waiting to land, a Condition or Critical Wound
-landing, a failed Psychology test, a death, or a failure the DM marks with `> Do: options <PC>`. It opens with the moment in plain words and ends
+landing, a failed Psychology test, a death, a Furious Assault opened, or a failure the DM marks with `> Do: options <PC>`. It opens with the moment in plain words and ends
 "Your choice. None of it is needed."
 
 **Rule Zero check**:

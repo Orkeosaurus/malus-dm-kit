@@ -1,6 +1,7 @@
 // Fights by code (fight.js), a part: A foe's blow at a player character who lies Unconscious: the MAGI vote decides what the foe does, and a killing blow comes one Turn after its warning (#113).
 // fight.js holds the map of the parts and passes on what other files import.
 import { clearTimeout, setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { landsOn } from "./effects-sounds.js";
 import { shortName } from "./fight-lines.js";
 import { fightSettled, settledInfo } from "./fight-settle.js";
 import { BRIDGE, combatantOf, engagedTokens, fightOn, isDown, isOut, isPCActor, noteActed, roundAndNext, tellDM, tokenFacts, withSheets, wounds } from "./fight-table.js";
@@ -84,7 +85,7 @@ async function finish({ what, at, tt, scene, mode, item, ranged, kept, holders }
   await forget(at);
   noteActed(scene, at.id);
   tellPlayer({ actorUuid: tt.actor.uuid, kind: "death", why: `${at.name} kills them where they lie` });
-  fightSettled(() => settledInfo({ sceneId: scene.id, attacker: tokenFacts(scene, at.id), defender: tokenFacts(scene, tt.id), item, winner: "attacker", crits: [{ side: "defender", death: true }], down: true }));
+  fightSettled(() => settledInfo({ sceneId: scene.id, attacker: tokenFacts(scene, at.id), defender: tokenFacts(scene, tt.id), item, winner: "attacker", crits: [{ side: "defender", death: true }], down: true, struckOn: landsOn(tt.actor) }));
   return tellDM(mode, withSheets(blowLands({ foe: at.name, pc, weapon: item?.name, ...next }), next));
 }
 

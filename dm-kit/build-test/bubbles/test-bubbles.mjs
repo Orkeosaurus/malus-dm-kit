@@ -199,7 +199,10 @@ async function freshPlayer() {
             return { bubbles: [...document.querySelectorAll(".chat-bubble")].map((b) => b.innerText) };
           } finally { game.messages.delete(id); }
         })()`, 20000).catch((e) => ({ error: String(e?.message ?? e), bubbles: [] }));
-        check(c.bubbles.some((t) => /language you don't know/.test(t)) && !c.bubbles.some((t) => /third barrel/.test(t)), "2. Foundry's own bubble for a long line in a language he does not know does not say it", c);
+        // Polyglot (2.10.4) has a bubble class of its own, which scrambles the words before our code gets them: scrambled
+        // letters, as the chat shows, are right too (PC step 2026-12-31). Only the words themselves are a fault.
+        check(!c.error && c.bubbles.length > 0 && !c.bubbles.some((t) => /barrel|more to say/i.test(t)), "2. Foundry's own bubble for a long line in a language he does not know does not say it", c);
+        info(`2. that bubble shows ${c.bubbles.some((t) => /language you don't know/.test(t)) ? "our notice" : "Polyglot's scrambled letters"}`);
       }
     }
     await evaluate(page, `game.settings.set("core", "chatBubbles", false)`, 10000);

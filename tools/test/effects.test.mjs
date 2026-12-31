@@ -95,7 +95,8 @@ test("every database name in effects-data.js is in the free JB2A pack's list", (
 // the hook's info (fight.js settledInfo), a melee sword hit on a visible pair by default
 const info = (o = {}) => ({ handlerId: "h1", sceneId: "s1", attacker: { tokenId: "A", hidden: false }, defender: { tokenId: "B", hidden: false },
   item: weapon("Hand Weapon", "basic"), winner: "attacker", defence: "dodge", wounds: 0, crits: [], fumble: false, down: false, ...o });
-const parts = (plan) => plan.map((p) => p.part);
+const pictures = (plan) => plan.filter((p) => p.part !== "sound");   // the sounds among them: effects-sounds.test.mjs
+const parts = (plan) => pictures(plan).map((p) => p.part);
 const one = (plan, part) => plan.filter((p) => p.part === part);
 
 test("planFor: a melee hit is a swing and an impact; with Wounds lost a splash turned away from the attacker", () => {
@@ -224,9 +225,11 @@ test("planFor: nothing is drawn at a hidden token; a hidden defender shows nothi
 test("audience: each player's own two switches, read from the flag their window writes", () => {
   const u = (id, effects) => ({ id, flags: effects ? { "malus-narrator": { effects } } : {} });
   const users = [u("gm"), u("p1", { off: false, noShake: true }), u("p2", { off: true }), u("p3", { off: false, noShake: false })];
-  assert.deepEqual(E.audience(users), { effects: ["gm", "p1", "p3"], shake: ["gm", "p3"] }, "no flag yet: both on");
-  assert.deepEqual(E.audience(new Map(users.map((x) => [x.id, x])).values()), { effects: ["gm", "p1", "p3"], shake: ["gm", "p3"] }, "a collection's values");
-  assert.deepEqual(E.audience([]), { effects: [], shake: [] });
+  assert.deepEqual(E.audience(users), { effects: ["gm", "p1", "p3"], shake: ["gm", "p3"], sounds: ["gm", "p1", "p3"] }, "no flag yet: all on");
+  assert.deepEqual(E.audience(new Map(users.map((x) => [x.id, x])).values()), { effects: ["gm", "p1", "p3"], shake: ["gm", "p3"], sounds: ["gm", "p1", "p3"] }, "a collection's values");
+  assert.deepEqual(E.audience([]), { effects: [], shake: [], sounds: [] });
+  assert.deepEqual(E.audience([{ id: "a", flags: { "malus-narrator": { effects: { noSound: true } } } }, { id: "b", flags: { "malus-narrator": { effects: { off: true, noSound: false } } } }]),
+    { effects: ["a"], shake: ["a"], sounds: [] }, "sounds off on their own screen; no effects, so no sounds either (#174)");
 });
 
 // ---------- the one sequence ----------
@@ -242,10 +245,12 @@ class MockSequence {
   }
   effect() { return this.#section("effect"); }
   canvasPan() { return this.#section("canvasPan"); }
-  play() { this.played++; return Promise.resolve(); }
+  thenDo(run) { this.sections.push({ kind: "thenDo", calls: [], run }); return this; }
+  play() { this.played++; for (const s of this.sections) s.run?.(); return Promise.resolve(); }
 }
 const tok = (id, x, y, w = 100) => ({ id, center: { x, y }, w, h: w });
 const TOKENS = { attacker: tok("A", 100, 100), defender: tok("B", 200, 100) };
+const shownFirst = (seq) => seq.sections.find((s) => s.kind === "effect");
 const calls = (s, name) => s.calls.filter(([n]) => n === name).map(([, a]) => a);
 const made = (plan, o = {}) => {
   MockSequence.made = [];
@@ -377,10 +382,10 @@ test("play: sent to every screen for the users who show effects, the shake for t
   assert.deepEqual(msg.plan, r.plan);
   assert.ok(Number.isInteger(msg.seed));
   assert.equal(MockSequence.made.length, 1, "and this screen's own copy");
-  const seq = MockSequence.made[0];
+  const seq = MockSequence.made[0], first = shownFirst(seq);
   assert.equal(seq.played, 1);
-  assert.deepEqual(calls(seq.sections[0], "forUsers"), [[["gm"]]], "for this screen's user alone: Sequencer sends nothing on");
-  assert.deepEqual(calls(seq.sections[0], "atLocation"), [[TOKENS.attacker]]);
+  assert.deepEqual(calls(first, "forUsers"), [[["gm"]]], "for this screen's user alone: Sequencer sends nothing on");
+  assert.deepEqual(calls(first, "atLocation"), [[TOKENS.attacker]]);
   assert.deepEqual(calls(seq.sections.find((s) => s.kind === "canvasPan"), "forUsers"), [[["gm"]]]);
   assert.equal(r.here, "played");
 });
@@ -484,7 +489,7 @@ test("initEffects: the hook plays after the engine moves on (nothing waits), onc
   E.initEffects();
   await globalThis.MalusEffects.ask("reset");   // the plays of the tests above
   await sleep(0);
-  assert.deepEqual(f.me.flags["malus-narrator"].effects, { off: false, noShake: false }, "written at ready");
+  assert.deepEqual(f.me.flags["malus-narrator"].effects, { off: false, noShake: false, noSound: false }, "written at ready");
   assert.equal(await E.writeSwitches(), false, "and not again while unchanged");
   MockSequence.made = [];
   globalThis.Hooks.callAll("malusFightSettled", info({ wounds: 2 }));
@@ -502,15 +507,15 @@ test("initEffects: the hook plays after the engine moves on (nothing waits), onc
   for (const h of f.heard["module.malus-narrator"] ?? []) h({ effectsShow: { ...msg, from: "p1" } });
   assert.equal(MockSequence.made.length, 1, "and one a player sent is not played");
   const shown = globalThis.MalusEffects.shown.filter((x) => x.played).at(-1);
-  assert.deepEqual(shown, { at: shown.at, key: "h1", played: true, pieces: 3 }, "what this screen played, for the PC test");
+  assert.deepEqual(shown, { at: shown.at, key: "h1", played: true, pieces: 3, sounds: shown.sounds }, "what this screen played, for the PC test");
   const M = globalThis.MalusEffects;
   assert.equal(M.last.key, "h1");
-  assert.deepEqual(M.last.plan.map((p) => p.part), ["swing", "impact", "blood"]);
+  assert.deepEqual(parts(M.last.plan), ["swing", "impact", "blood"]);
   assert.ok(M.last.startMs >= 0);
   assert.deepEqual((await M.ask("state")).plays.map((p) => p.key), ["h1"]);
   f.settings.effectsShake = false;
   assert.equal(await E.writeSwitches(), true);
-  assert.deepEqual(f.me.flags["malus-narrator"].effects, { off: false, noShake: true });
+  assert.deepEqual(f.me.flags["malus-narrator"].effects, { off: false, noShake: true, noSound: false });
   assert.ok(M.names().includes(D.PIECES.blood.file));
   for (const k of ["game", "canvas", "Sequence", "Hooks", "MalusEffects"]) delete globalThis[k];
 });
@@ -726,7 +731,7 @@ test("build: a circle under the tokens for its time, with its filter; a persiste
   const { seq } = made(E.planMagic(facts({ lore: "shadow", targets: [{ tokenId: "T1" }] })), { tokens: T2 });
   const [circle, hit] = seq.sections;
   assert.equal(calls(circle, "belowTokens").length, 1, "under the tokens");
-  assert.deepEqual(calls(circle, "duration"), [[D.TIMING.circleMs]]);
+  assert.deepEqual(calls(circle, "duration"), [[D.TIMING.circleMs * D.TIMING.circleRate]], "seen for circleMs: Sequencer counts in the clip's own time");
   assert.deepEqual(calls(circle, "fadeOut"), [[D.TIMING.circleFade]]);
   assert.deepEqual(calls(circle, "filter"), [["ColorMatrix", D.FILTERS.grey]]);
   assert.deepEqual(calls(circle, "scaleToObject"), [[D.PIECES.circle.scale]]);
@@ -779,9 +784,9 @@ test("playMagic: one sequence for a card, at the caster's token now; on another 
   MockSequence.made = [];
   const m = card({ result: { castOutcome: "success" }, targets: [{ scene: "s1", token: "T1" }] });
   const r = E.playMagic(m, E.magicFacts(m), { t0: 0 });
-  assert.deepEqual(r.plan.map((x) => x.part), ["circle", "hit"]);
+  assert.deepEqual(parts(r.plan), ["circle", "hit"]);
   assert.equal(MockSequence.made.length, 1);
-  assert.deepEqual(calls(MockSequence.made[0].sections[0], "atLocation"), [[TOKENS.attacker]]);
+  assert.deepEqual(calls(shownFirst(MockSequence.made[0]), "atLocation"), [[TOKENS.attacker]]);
   const other = card({ speaker: { scene: "elsewhere", token: "C" }, result: { castOutcome: "success" } });
   assert.match(E.playMagic(other, E.magicFacts(other)).skipped, /another scene/);
   fakeMagic({ on: false, tokens: { C: tokDoc(TOKENS.attacker) } });
@@ -793,8 +798,8 @@ test("playMagic: a sheet roll with no token finds the caster's token on the map;
   fakeMagic({ tokens: { C: tokDoc(TOKENS.attacker, { actorId: "a1", actor: { itemTypes: { talent: talents } } }) } });
   const m = card({ speaker: { actor: "a1" }, lore: "", result: { castOutcome: "success" } });
   const r = E.playMagic(m, E.magicFacts(m));
-  assert.deepEqual(r.plan.map((x) => x.part), ["circle"]);
-  assert.equal(r.plan[0].file, D.LORES.heavens.circle);
+  assert.deepEqual(parts(r.plan), ["circle"]);
+  assert.equal(pictures(r.plan)[0].file, D.LORES.heavens.circle);
 });
 
 test("playMagic: a card with no spell data on it reads the caster's own spell; a card changed to a success plays then, once", async () => {
@@ -802,7 +807,7 @@ test("playMagic: a card with no spell data on it reads the caster's own spell; a
   const f = fakeMagic({ tokens: { C: tokDoc(TOKENS.attacker, { actorId: "a1", actor }) } });
   const m = card({ result: { castOutcome: "success" } });
   delete m.system.testData.preData.itemData;
-  assert.equal(E.playMagic(m, E.magicFacts(m)).plan[0].file, D.LORES.metal.circle);
+  assert.equal(pictures(E.playMagic(m, E.magicFacts(m)).plan)[0].file, D.LORES.metal.circle);
   E.initEffects();
   MockSequence.made = [];
   const c = card({ id: "m-fortune", result: { castOutcome: "failure" } });
@@ -831,7 +836,8 @@ test("playMagic: a caster hidden now shows nothing; a blind card plays for the G
   globalThis.game.socket.emit = (ch, m) => f.sent.push(m);
   E.playMagic(b, E.magicFacts(b));
   assert.deepEqual(f.sent[0].effectsShow.users, ["gm"], "sent for the GMs alone");
-  assert.deepEqual(calls(MockSequence.made[0].sections[0], "forUsers"), [[["gm"]]]);
+  assert.deepEqual(f.sent[0].effectsShow.sounds, ["gm"], "and its sound (#174): a player must not hear a roll they cannot see");
+  assert.deepEqual(calls(shownFirst(MockSequence.made[0]), "forUsers"), [[["gm"]]]);
 });
 
 test("named: plays at a token or a spot and answers in one line; refuses a hidden token, an unknown name, a token not there", async () => {
