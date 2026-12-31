@@ -26,6 +26,13 @@ export const isFallen = (a) => !!a?.getFlag?.("world", "fallen");
 // a tutorial master is nobody's character (issue #101): never a PC, never resolved by name; nor is a fallen PC's kept sheet
 const chars = (tutorial = false) => game.actors.filter((a) => a.type === "character" && isTutorialCopy(a) === tutorial && !a.getFlag?.("world", "tutorialMaster") && !isFallen(a));
 
+// ---------- summoned creatures (issue #176, summon.js) ----------
+// A spell's creature carries the flag malus-narrator.summon on its token: {id (its record), key, hold, caster, lent}. One
+// lent to its caster's player has that player as Owner while the spell lasts, and is still no player character: whoever
+// asks "is this a PC?" by the owner asks this first. x: a token document, a placed token, a combatant or a sheet.
+export const summonOf = (x) => { const t = x?.token ?? x?.document ?? x; return t?.flags?.[MOD]?.summon ?? null; };
+export const isLent = (x) => !!summonOf(x)?.lent;
+
 // ---------- the guided tutorial's claims (issue #101) ----------
 export const isPlayCopy = (a) => !!a?.getFlag?.("world", "tutorialPlay");
 export const playCopies = () => game.actors.filter(isPlayCopy);

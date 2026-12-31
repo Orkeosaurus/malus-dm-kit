@@ -284,13 +284,18 @@ export function sheetRoll(test) {
 }
 
 // -------- the DM's lines
+// a.from, a.to: the tokens themselves, when code strikes for a spell's creatures (summon-fight.js, #176)
 export async function npcAttack(a, mode) {
   const scene = playersScene();
   const what = `> Attack: ${a.attacker} on ${a.target}${a.second ? ", second strike" : ""}`;
   if (!scene) return tellDM(mode, refusedLine(what, "there is no active scene."));
   const toks = scene.tokens.contents ?? [...scene.tokens];
-  const at = tokenNamed(toks, a.attacker);
-  let tt = tokenNamed(toks, a.target);
+  const at = a.from ?? tokenNamed(toks, a.attacker);
+  let tt = a.to ?? tokenNamed(toks, a.target);
+  if (!a.from) {   // "the Skeletons of <caster>": all of them in one go; a player's own: refused
+    const called = await globalThis.MalusSummon?.fight?.dmAttack?.({ a, at, tt, scene, mode });
+    if (called) return called.refuse ? tellDM(mode, refusedLine(what, called.refuse)) : called;
+  }
   if (!at?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.attacker}" on ${scene.name}.`));
   if (!tt?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.target}" on ${scene.name}.`));
   if (isOut(tt)) return tellDM(mode, outRefusal(what, tt.name));

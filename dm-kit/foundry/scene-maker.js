@@ -2492,6 +2492,7 @@ switch (act) {
       if (isPlayerToken(t) && !land?.npcDrives?.(t)) { lines.push(`${t.name}: players move their own tokens. Not moved.`); continue; }
       const pcOn = scene.tokens.find(o => o.id !== t.id && isPlayerToken(o) && mountedOn(scene, o)?.id === t.id);   // mounts #111
       if (pcOn) { lines.push(`${t.name} carries ${pcOn.name}: a PC's mount moves only with its player's hand (Rule Zero). Not moved.`); continue; }
+      if (a.by === "dm" && t.flags?.["malus-narrator"]?.summon?.lent) { lines.push(`${t.name} was called up by a player's spell: only that player moves it. Not moved.`); continue; }   // #176
       if (NPC?.isGone?.(t)) { lines.push(`${t.name} has gone out: cast it to bring it back. Not moved.`); continue; }
       // a mounted NPC (mounts #111): the pair walks as its mount, by the mount's size (a horse does not squeeze through
       // a one-square door); the table's window carries the rider along (malus-narrator/mount.js)
@@ -2640,11 +2641,16 @@ switch (act) {
   case "summon": {
     // the creatures a spell calls up (the module's summon.js, #176): the sheet by the one import path, the nearest free squares
     // from the middle out, unlinked tokens with their own Wounds, lent to their player when they have one. JSON out.
-    //   {op: "owned", names}: which of these have a sheet. {sceneId, creature, sheet?, n, at: {x, y} | points: [{x, y, name?, key?, exact?}],
+    //   {op: "owned", names}: which of these have a sheet; {op: "spots", at, n, size}: the nearest free squares alone, for some that
+    //   come along to a new map. {sceneId, creature, sheet?, n, at: {x, y} | points: [{x, y, name?, key?, exact?}],
     //   ignore: [token ids], side, lend: [user ids], flags} -> {tokens: [{id, name, x, y}], name, short} | {error}
     if (lc(a.op) === "owned") return JSON.stringify({ names: await ownedSheets([].concat(a.names ?? [])) });
     const scene = game.scenes.get(a.sceneId);
     if (!scene) return JSON.stringify({ error: "no such scene" });
+    if (lc(a.op) === "spots") {
+      const eng = await placer(scene, recOf(await catalogue(), scene));
+      return JSON.stringify({ points: eng.nearestFree(a.at, Math.max(1, Math.min(60, Math.trunc(Number(a.n) || 1))), Math.max(1, Number(a.size) || 1), { maxSq: 24 }).map(p => ({ x: p.x, y: p.y })) });
+    }
     const got = await castActor(String(a.creature ?? ""));
     if (got.error) return JSON.stringify({ error: got.error.replace(/: not found, nothing placed\./, " has no owned sheet.") });
     const changed = a.sheet ? await changedSheet(got.actor, a.sheet) : got;

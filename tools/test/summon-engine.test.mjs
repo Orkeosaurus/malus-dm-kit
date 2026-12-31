@@ -105,16 +105,28 @@ test("the bodies: the nearest dead with flesh or bones, never one given its rite
   assert.equal(E.bodyKind({ name: "Old Ghost" }), null);
 });
 
-test("one turn for a group: the first of its lines leads, the others are passed over", () => {
-  const order = ["miri", "s1", "s2", "bandit", "s3"], g = (id) => (id.startsWith("s") ? "g1" : null);
-  assert.equal(E.leadOf(order, g, "s3"), "s1");
-  assert.equal(E.isFollower(order, g, "s1"), false);
-  assert.equal(E.isFollower(order, g, "s2"), true);
-  assert.equal(E.isFollower(order, g, "bandit"), false);
-  assert.deepEqual(E.nextTurn(order, 0, g), { index: 1, wrapped: false });
-  assert.deepEqual(E.nextTurn(order, 1, g), { index: 3, wrapped: false });
-  assert.deepEqual(E.nextTurn(order, 3, g), { index: 0, wrapped: true });
-  assert.deepEqual(E.nextTurn(order, 0, g, (id) => id === "s1"), { index: 2, wrapped: false }, "its first is down: the next one leads");
+test("one turn for a group: the first of its lines that stands is the turn, the others are passed over", () => {
+  const L = (id, o = {}) => ({ id, group: id.startsWith("s") ? "g1" : null, from: null, out: false, ...o });
+  const past = (lines, o) => [...E.passedOver(lines, o)];
+  const order = [L("miri"), L("s1"), L("s2"), L("bandit"), L("s3")];
+  assert.deepEqual(past(order), ["s2", "s3"]);
+  assert.deepEqual(past([L("miri"), L("s1", { out: true }), L("s2"), L("s3")]), ["s3"], "its first is down: the next one leads");
+  assert.deepEqual(past(order, { turned: (g) => g === "g1" }), ["s1", "s2", "s3"], "it had its turn, and the one that led it fell since");
+  const late = order.map((l) => ({ ...l, from: l.group ? 3 : null }));
+  assert.deepEqual(past(late, { round: 2 }), ["s1", "s2", "s3"], "raised at the end of Round 2, they act from Round 3");
+  assert.deepEqual(past(late, { round: 3 }), ["s2", "s3"]);
+});
+
+test("the sheet a spell makes of an owned one, and what a player's button lets them pick", () => {
+  assert.equal(E.sheetFor(E.rowOf("Raise Dead"), "Skeleton"), null);
+  assert.deepEqual(E.sheetFor(E.rowOf("Creeping Menace"), "Giant Rat"), { name: "Giant Rat Swarm", traits: [["Swarm", ""]], lacks: [], dark: [] });
+  const steed = E.sheetFor(E.rowOf("Shadowsteed"), "Riding Horse");
+  assert.deepEqual([steed.name, steed.lacks, steed.dark.length], ["Shadowsteed", ["Skittish"], 8]);
+  assert.equal(E.sheetFor(E.rowOf("Howl of the Wolf"), "Wolf").name, "White Wolf");
+  assert.deepEqual(E.optionsFor(E.rowOf("Raise Dead")), []);
+  assert.deepEqual(E.optionsFor(E.rowOf("Manifest Lesser Daemon"), ["Chaos Fury"]), [{ key: "Chaos Fury", label: "Chaos Fury" }]);
+  assert.deepEqual(E.optionsFor(E.rowOf("Vanhel's Call")).map((x) => x.key), ["move", "action"]);
+  assert.deepEqual(E.optionsFor(E.rowOf("King of the Wild"), ["Wolf", "Bear"]), [], "the DM's pick, not theirs");
 });
 
 test("the names a line may use for a group", () => {

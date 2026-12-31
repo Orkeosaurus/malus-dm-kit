@@ -19,6 +19,7 @@ import { setTimeout, clearTimeout, setInterval } from "./clock.js";   // timers 
 import { tableGM } from "./table.js";
 import * as E from "./beds-engine.js";
 import { bookOf } from "./vehicle-engine.js";
+import { isLent } from "./party.js";
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
@@ -61,7 +62,7 @@ const shown = () => G().scenes?.viewed ?? globalThis.canvas?.scene ?? G().scenes
 function travelOn(scene) {
   for (const t of scene?.tokens ?? []) {
     const craftId = t.flags?.world?.malusAboard?.craft;
-    if (!craftId || !t.actor?.hasPlayerOwner) continue;
+    if (!craftId || !t.actor?.hasPlayerOwner || isLent(t)) continue;
     const craft = scene.tokens.get?.(craftId) ?? [...scene.tokens].find((x) => x.id === craftId);
     const a = craft?.actor;
     if (!a || a.type !== "vehicle") continue;

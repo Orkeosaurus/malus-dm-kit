@@ -15,12 +15,14 @@ const quote = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // ---------------------------------------------------------------- the tracker's facts
 // c: Foundry's combat (a fight, not the round counter) -> {key, round, turn, turns: [{name, pc, players, out, hidden, acted}]}, or null
 // hidden: the players' tracker shows "Someone unseen" there; acted: its Action this Round is made (fight-table.js noteActed: a
-// foe's, or a PC's own attack or spell; no other roll of a player's is taken for one)
-export function factsOf(c, { isPC, playersAt, acted = () => false }) {
+// foe's, or a PC's own attack or spell; no other roll of a player's is taken for one); skips: which lines are no turn of
+// their own (a spell's creatures act together, group-turn.js), so they come next to nobody
+export function factsOf(c, { isPC, playersAt, acted = () => false, skips = () => [] }) {
   if (!c?.started || !c.turns?.length) return null;
-  const turns = [...c.turns].map((cb) => {
+  const past = skips(c);
+  const turns = [...c.turns].map((cb, i) => {
     const pc = !!cb.actor && !!isPC(cb.actor);
-    return { name: cb.name, pc, players: pc ? playersAt(cb.actor).map((u) => u.name) : [], out: !!(cb.isDefeated ?? cb.defeated),
+    return { name: cb.name, pc, players: pc ? playersAt(cb.actor).map((u) => u.name) : [], out: !!(cb.isDefeated ?? cb.defeated) || !!past[i],
       hidden: !!cb.hidden, acted: !!acted(cb.tokenId) };
   });
   const turn = Math.min(Math.max(Number(c.turn) || 0, 0), turns.length - 1);

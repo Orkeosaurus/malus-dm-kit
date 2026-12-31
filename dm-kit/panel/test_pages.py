@@ -626,6 +626,19 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(sorted(P.events_in([tag["TAG"] + said])), ["dispel", "magic_cast"])
         self.assertEqual(sorted(P.events_in([tag["PC_TAG"] + said.replace("dispelled", "tried to dispel")])), ["dispel", "pc_cast"])
 
+    def test_summoning_lines_as_summon_engine_writes_them(self):
+        """#176: what summoned creatures did or their end, a cast that calls some up, and one that must say which."""
+        folder = ("voice", "foundry-module", "malus-narrator")
+        js, glue, magic_js = source(*folder, "summon-engine.js"), source(*folder, "summon.js"), source(*folder, "magic-engine.js")
+        tag = re.search(r'export const TAG = "([^"]+)";', js).group(1)
+        magic = "[Magic, from the DM Helper. Rolled and applied by code: do not roll or apply any of it again.]"
+        self.assertEqual(P.events_in([tag + " Raise Dead (Cult Magus) is over: the sun is up."]), ["summon"])
+        self.assertIn("The summoning: ${f.summon}", magic_js, "magic-engine.js changed: update pages.TRIGGERS")
+        self.assertIn("bring <one of them>", glue, "summon.js changed: update pages.TRIGGERS")
+        self.assertEqual(sorted(P.events_in([magic + " Cult Magus cast Raise Dead. It is cast. The summoning: Ten Skeletons rise."])), ["magic_cast", "summon"])
+        self.assertEqual(sorted(P.events_in(["[Magic, from the DM Helper: a player's cast. x] It is cast. The summoning: One Zombie is here now."])), ["pc_cast", "summon"])
+        self.assertEqual(P.events_in(["The summoning: a dark art."]), [])
+
     def test_area_lines_as_area_engine_writes_them(self):
         """#178: what an area on the map did, a cast that lands on one, and a line that says no spot bring areas.md."""
         folder = ("voice", "foundry-module", "malus-narrator")

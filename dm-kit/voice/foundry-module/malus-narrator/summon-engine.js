@@ -20,7 +20,7 @@ const cap = (s) => String(s ?? "").charAt(0).toUpperCase() + String(s ?? "").sli
 // from     the owned sheets it may be, the first the usual one; one name: nobody picks. "any": any owned sheet (an animal: the
 //          DM's judgement of what is wild and native here), from then being the ones the answer offers
 // picks    who chooses: "caster" (a player's button, the NPC line's ", bring"), "dm" (the cast waits for the DM's line)
-// n, more  how many, and how many more for the one extra batch an overcast buys; c: {sl, wpb, ib, fb}
+// n, more  how many, and how many more for the one extra batch an overcast buys; c: {sl, wpb, ib (Intelligence), fb}
 // batch    that extra batch can be bought (the system's "other" column)
 // at       "area" (they rise where the caster points), "bodies" (each where its body lies), "target" (beside each target),
 //          "caster" (the nearest free squares to them)
@@ -226,21 +226,17 @@ export function buttonLabel({ spell, row, kind = null, count = null, targets = [
 }
 
 // ---------------------------------------------------------------- a group's one turn (decision 3)
-// Which lines of the tracker are one group's: ids of tokens in tracker order, group: tokenId -> its record's id or null.
-// led: the first of a group's lines in the order; the others are passed over.
-export function leadOf(order, group, tokenId) {
-  const g = group(tokenId);
-  return g ? order.find((id) => group(id) === g) ?? tokenId : tokenId;
-}
-export const isFollower = (order, group, tokenId) => leadOf(order, group, tokenId) !== tokenId;
-// the next line that is somebody's turn, after index i -> {index, wrapped} (skip: the fallen)
-export function nextTurn(order, i, group, skip = () => false) {
-  for (let step = 1; step <= order.length; step++) {
-    const k = i + step, id = order[k % order.length];
-    if (skip(id) || isFollower(order.filter((x) => !skip(x)), group, id)) continue;
-    return { index: k % order.length, wrapped: k >= order.length };
+// Every creature keeps its own line on the tracker (its Conditions, its Round-end losses), and the first of a group's
+// lines that still stands is the turn of them all. lines: [{id, group (its record) | null, from (the first Round it acts)
+// | null, out (defeated)}] in tracker order; turned: has that group had its turn this Round? -> the ids passed over
+export function passedOver(lines, { round = 1, turned = () => false } = {}) {
+  const past = new Set(), led = new Set();
+  for (const l of lines ?? []) {
+    if (num(l.from) > round) { past.add(l.id); continue; }
+    if (!l.group || l.out) continue;
+    if (led.has(l.group) || turned(l.group)) past.add(l.id); else led.add(l.group);
   }
-  return { index: i, wrapped: true };
+  return past;
 }
 // "the Skeletons of Cult Magus", "Cult Magus's Skeletons": whose group a line of the DM's names -> {what, caster} | null
 export function groupNamed(text) {
@@ -268,9 +264,9 @@ export function blowsText({ whose, target, blows = [], notes = [], tail = "" }) 
 
 // ---------------------------------------------------------------- the DM's lines
 // "> Do: summon ...", read by do_lines.py into {op, who, spell, creature, n, bones, at, order}
-export const OPS = ["done", "bodies", "rites", "raise", "end", "animal", "order", "longer"];
+export const OPS = ["done", "bodies", "rites", "raise", "end", "animal", "order", "longer", "send"];
 export const FORMS = ['"summon end <caster>[, <spell>]"', '"summon animal <caster>, <creature>"', '"summon done <token>"', '"summon order <token>, <the command>"', '"summon bodies <N> [skeletons] at <place>"',
-  '"summon rites <name>"', '"summon raise <name>"', '"summon longer <caster>[, <spell>]"'];
+  '"summon rites <name>"', '"summon raise <name>"', '"summon longer <caster>[, <spell>]"', '"summon send <caster> at <target>"'];
 
 // ---------------------------------------------------------------- a caster's sheet on demand (the Scene Maker)
 // "Necromancer", "Daemonologist": the short forms; "Witch", "Chaos Sorcerer" and "Spellcaster (<Lore>)" go the same way
