@@ -15,7 +15,7 @@ const F = await import(MOD("fight.js"));
 // ---------- the DM's lines ----------
 test("parseAttackLine: attacker, target, weapon, modifier with its reason, free and charge", () => {
   assert.deepEqual(F.parseAttackLine("> Attack: Bandit 2 on Gundrik"),
-    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, extra: false, moving: null, called: null, part: null, ram: false });
+    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, furious: false, byMove: false, extra: false, moving: null, called: null, part: null, ram: false });
   const a = F.parseAttackLine("> **Attack:** Bandit Leader on Miri, Crossbow, -10 long range, +20 aimed, charge");
   assert.equal(a.attacker, "Bandit Leader");
   assert.equal(a.target, "Miri");
@@ -1350,6 +1350,17 @@ test("parseAttackLine: \"second strike\" is Dual Wielder's second strike (Core p
   assert.equal(F.parseAttackLine("> Attack: Orc on Miri, Dagger").second, false, "an off-hand weapon named is an off-hand attack, no second strike");
 });
 
+test("parseAttackLine: \"furious assault\" is the paid extra attack (Core p. 138), \"by move\" its other price (#179)", () => {
+  const a = F.parseAttackLine("> Attack: Orc Boss on Gundrik, furious assault");
+  assert.deepEqual([a.furious, a.byMove, a.weapon, a.extra], [true, false, null, false]);
+  const b = F.parseAttackLine("> Attack: Orc Boss on Gundrik, Great Axe, Furious Assault, by move, -10 in the mud");
+  assert.deepEqual([b.furious, b.byMove, b.weapon, b.modifier], [true, true, "Great Axe", -10]);
+  const c = F.parseAttackLine("> Attack: Orc Boss on Gundrik, furious assault by its move");
+  assert.deepEqual([c.furious, c.byMove], [true, true]);
+  assert.equal(F.parseAttackLine("> Attack: Orc on Miri, standing still").byMove, false);
+  assert.equal(F.parseAttackLine("> Attack: Orc on Miri, with the Furious Blade").furious, false, "a weapon's name");
+});
+
 // a weapon test as the system sets it up: w {offhand, group, defensive, twoHanded}, the wielder's Ambidextrous, a defence
 const handTest = ({ offhand = true, group = "parry", defensive = true, twoHanded = false, ambi = 0, opposing = false, mod = 0, breakdown = "" } = {}) => ({
   item: { type: "weapon", system: { offhand: { value: offhand }, twohanded: { value: twoHanded }, weaponGroup: { value: group },
@@ -1447,6 +1458,13 @@ test("offhandOf: the equipped weapon in the secondary hand, or the named one whe
   assert.equal(F.offhandOf(a, "Sword"), null, "the Sword is in the primary hand: a second strike with it is refused");
   assert.equal(F.offhandOf(a, "Knife"), null, "not equipped");
   assert.equal(F.offhandOf({ itemTypes: { weapon: [w("Sword", false)] } }), null);
+  // a Rune of Fury (#179): the one weapon is in the other hand too, after any that is there by itself
+  const runed = (name, more = {}) => ({ ...w(name, false, more.equipped ?? true), effects: [{ name: "Rune of Fury" }] });
+  assert.equal(F.offhandOf({ itemTypes: { weapon: [w("Knife", false), runed("Great Axe")] } }).name, "Great Axe");
+  assert.equal(F.offhandOf({ itemTypes: { weapon: [runed("Great Axe", { equipped: false })] } }), null, "not in hand");
+  const both = { itemTypes: { weapon: [runed("Axe"), w("Dagger", true)] } };
+  assert.equal(F.offhandOf(both).name, "Dagger", "a weapon in the off hand strikes, as before");
+  assert.equal(F.offhandOf(both, "Axe").name, "Axe", "unless the line names the runed one");
   assert.equal(F.offhandOf(null), null);
 });
 

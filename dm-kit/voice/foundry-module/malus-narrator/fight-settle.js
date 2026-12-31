@@ -9,6 +9,7 @@ import { sureHit } from "./vehicle-engine.js";   // a blow at a vehicle (#129)
 import { clearStaleOppose, strayHit } from "./fight-attack.js";
 import { strikeBlast, applyMisfire, misfireWait, scatterShot, blastAt } from "./fight-blast.js";
 import { deathblow, dualStrike } from "./fight-chain.js";
+import { furiousStep, furiousTest } from "./fight-furious.js";
 import { moveAdvantage, undoAdvantage, critical, oops, atZero, failed } from "./fight-harm.js";
 import { locationName, lc } from "./fight-lines.js";
 import { luckHold, poolsOf, lateBack, turnBack, holdSay, lateSkill, holdEnd } from "./fight-luck.js";
@@ -314,10 +315,11 @@ export async function settle(hid) {
     if (melee) {   // a vehicle falls to no Deathblow
       try {   // a Deathblow that cannot be read costs its note only, never the line of a hit already applied
         const dn = deathblow({ scene, atk, def, f, attackerTokenId: A.context?.speaker?.token, defenderTokenId: targetTokenId(hid) ?? D.context?.speaker?.token,
-          deadByCrit: f.crits.slice(0, nDef).some((c) => c.death) });
+          deadByCrit: f.crits.slice(0, nDef).some((c) => c.death), paid: !!furiousTest(A) });
         if (dn) f.notes.push(dn);
       } catch (e) { console.warn("Malus fight | Deathblow", e); }
     }
+    try { await furiousStep({ A, atk, f, scene, melee }); } catch (e) { console.warn("Malus fight | Furious Assault", e); }   // #179
     fightSettled(() => settledInfo({ handlerId: hid, sceneId: scene?.id ?? null, item: A.item, winner: f.winner,
       attacker: tokenFacts(scene, A.context?.speaker?.token), defender: tokenFacts(scene, targetTokenId(hid) ?? D.context?.speaker?.token),
       defence: f.def ? defenceKind(D) : "", wounds: Number.isFinite(f.hit?.before) && !isVehicle(def) ? f.hit.before - wounds(def) : 0,

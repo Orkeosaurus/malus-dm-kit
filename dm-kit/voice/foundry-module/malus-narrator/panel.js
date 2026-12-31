@@ -16,7 +16,7 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged, offhandOf } from "./fight.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
@@ -602,6 +602,7 @@ function patchSetup() {
   const wrap = (fn, kind, nameOf) => {
     const orig = proto[fn];
     proto[fn] = function (what, context = {}, options) {
+      if (kind === "weapon" && !what && context?.dualWieldOffhand) what = offhandOf(this) ?? what;   // the card's Dual Wield with one runed weapon: the system finds none in the other hand (#179)
       if (kind === "weapon" && isStraying(what)) return orig.call(this, what, context, options);   // the engine's stray shot
       if (context?.malusForce != null) {   // the PC step's forced die (tests.js extendedRoll): on the test before it is rolled
         const die = Number(context.malusForce);

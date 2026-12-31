@@ -5,7 +5,7 @@
 // (dm-kit/build-test/mounts/test-skycraft.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { actor, scene, token, click, ops, as, reset, wait, id, fire, said, whispers, given, rolled, dice, handlers, gm, dustin, riki, mount as MM } from "./small-foundry.mjs";
+import { actor, scene, token, click, ops, as, reset, wait, id, fire, said, whispers, given, rolled, dice, handlers, gm, dustin, riki, mount as MM, load, combat } from "./small-foundry.mjs";
 
 const sky = globalThis.MalusSky;
 const H = 3600;
@@ -303,4 +303,23 @@ test("bought: the craft is handed over whole, not at the 0 Wounds its pack store
   await sky.paid({ sky: { pack: "wfrp4e-dwarfs.actors", id: "d1", name: "Gyrocopter" }, actor: gundrik.id });
   Actor.create = create;
   assert.equal(craft.system.status.wounds.value, 10);
+});
+
+// Furious Assault may be paid with the Move (#179): getting on or off a mount uses it, and needs no mark of its own, for the
+// token is moved to the seat or to the ground beside it, and those yards stand on its path of the Round
+test("in a fight, getting on a mount and getting off it each leave the Move used", async () => {
+  reset();
+  const ML = await load("move-limit.js");
+  const f = scene("Paddock"); canvas.scene = f;
+  const pony = actor("Lambert's Pony", { type: "creature", owners: ["u2"], size: "avg", flags: { malusMount: { owner: lambert.id, state: "led", carer: "owner" } } });
+  const m = token(f, pony, 1100, 1000), l = token(f, lambert, 1000, 1000), c = combat(f, [l]);
+  assert.equal(ML.whole(l), true);
+  await click(riki, lambert, "mount", pony);
+  assert.equal(l.flags.wfrp4e.mount, m.id);
+  assert.equal(ML.whole(l), false, "got on");
+  l._source._movementHistory = [];                       // his next Turn starts
+  assert.equal(ML.whole(l), true);
+  await click(riki, lambert, "dismount", pony);
+  assert.equal(ML.whole(l), false, "got off");
+  c.started = false;
 });

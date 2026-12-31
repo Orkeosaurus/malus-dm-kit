@@ -227,6 +227,12 @@ night" is ticked.
   Then ask for a fight with an enemy wizard who casts Great Fires of U'Zhul: the ring should stay where everyone sees
   it, burn whoever is in it at the end of each Round, and go by itself.
 
+- **One more strike** (#179): after its PC test, at any sandbox night. Ask for Furious Assault on your fighter and pick a
+  fight with two foes. After a hit in close combat a private note should come with two buttons, 1 Advantage or your Move.
+  Target a foe, press one, roll: that is your extra attack, once a Round. Say if the note comes at the right moment, or
+  too late to be of use. Then ask for a Rune of Fury on your axe: after a hit, the card's Dual Wield button should strike
+  a second foe you target with the same axe.
+
 ## Not yours
 
 These are owed, but by practice nights with the stand-ins, not by you: the stand-ins' hands (#138),
