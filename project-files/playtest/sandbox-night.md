@@ -21,10 +21,16 @@ the three oldest open checks (#40, #52, #59) and decide the fight desk.
 
 - [ ] **Start Malus**, then **Check Malus**: every row green, and the row with the Claude plan's use
       well under 80% (a night like this is a long one for the DM).
-- [ ] Two windows: the Foundry app (your Gamemaster window) and **Play Malus (Player)**. You play
-      from the player window all night. Most looks below are about what a *player* sees, and a
-      Gamemaster window cannot show them.
-- [ ] Sound on in the player window, and click once on the page so the browser lets it play.
+- [ ] One window (#168): in the Foundry app, log in as **Dustin (Player)**, and leave Gamemaster logged
+      out. The hidden Claude login runs the table. You play from there all night: most looks below are
+      about what a *player* sees. If you need a Gamemaster's hand, log out and in as Gamemaster in the
+      same window, then back. Never close the app itself: it is also the server.
+- [ ] Sound on in that window, and click once on the page. For music that was already running when you
+      log in, tick Configure Settings > Foundry Tube > **Auto play on Startup** once; without it you hear
+      the next track, not the one that is on.
+- [ ] **The one window itself** (#168): Ready?, Tone, Practice night and Start tutorial are in your
+      panel. You hear the DM and the music. Start one ready check. Log into Gamemaster and back once.
+      Nothing you read should give the story away.
 - [ ] Open the **MAGI app** and leave it open (stop 3 uses it).
 - [ ] Journal > Sandbox > **Sandbox test card** open in the player window. Every order below is a
       line of that card.
@@ -159,6 +165,9 @@ blessing on any copy, and the look is at the windows, so a poor chance on the ro
       those are added at the roll without you ticking anything.
 - [ ] **A player's prayer** (#93). "Give me a blessing; I pray." Look for: it runs from the sheet
       like a spell; if the Wrath of the Gods comes, code rolls it, once, and it takes exactly 1 Sin.
+- [ ] **Spells that look like themselves** (#180; you have seen every one on the video, so this is only how it feels in
+      play). Cast two spells of one Wind, one that flies and one that covers an area. Look for: the circle first, then the
+      spell, over before the next line of the fight; nobody hidden under a cloud; no stutter on the players' windows.
 - [ ] **Corruption in your own window** (#92). "Give me 3 Corruption." Look for: the test opens in
       your player window, and a private line tells you how many more points you can take. Nobody
       else sees that line.
@@ -195,7 +204,8 @@ night" is ticked.
   them: "right", another kind, or "only when asked".
 - **Your own Practice night button** (#100): one night started from the button, and a read of its
   report.
-- **The XP card** (#97): your look at it in your Gamemaster window, at the first real session.
+- **The XP card** (#97): your look at it, at the first real session. It comes to your player login too when no
+  Gamemaster window is in (#168).
 - **The branching timeline** (#45): the first time the party changes a world event in real play.
 - **The tastes quiz** (#77): at the campaign's session zero.
 - **Malus opening by itself at a Windows sign-in** (#149): after its fix has had its PC test.
@@ -214,6 +224,9 @@ night" is ticked.
   too quiet, or loop badly. The far horn has no sound yet, and the "battle" sound is drum music.
   In the inn, sit a few minutes: talk, laughter, a burp or a hiccup should come now and then, under the music. Say
   if the talk is words you can follow, or if any of it is too much.
+- **Sounds from a spot on the map** (#174, Build 3): after its PC test, on the made camp, inn or riverbank. Walk your
+  token up to the fire, then behind a wall: louder as you come near, duller through the wall. Put the light out and it
+  should stop. Say whether the fire sounds like a fire: the listening model only half hears it as one.
 
 - **Journeys by air** (#148, Build 1): at any sandbox night, ask the DM for a flight in an airship with you at the
   controls. You should be asked fins or steam and how high, roll your own take-off, see the wind's dice and the coal
@@ -221,6 +234,27 @@ night" is ticked.
 - **Fights in the air** (#148, Build 2): on the same flight, have something shoot at the airship, with a flaming arrow if
   you can, and see that the line names the part struck, that a fire burns each Round, and that fighting it with a
   canister or cloth works. A Bomb on the deck should give you a Dodge in your own window.
+
+- **Spells with an area** (#178, Build 1, on your PC since 12-31): at any sandbox night with magic. Ask for the Blast spell
+  and cast it: a circle should follow your mouse with the names of those you can see inside, red past its range; one
+  click lands it, right click goes back to the button. Say if the circle is hard to place or the names are in the way.
+  Then ask for a fight with an enemy wizard who casts Great Fires of U'Zhul: the ring should stay where everyone sees
+  it, burn whoever is in it at the end of each Round, and go by itself.
+- **Pictures the size of the area** (#178, Build 3, on your PC since 12-31): on the same night. The burst should reach the ring and
+  no further, and a ring that stays should have a faint loop you can still see the tokens through. Say if a loop is too strong,
+  too weak or tiring to look at for a whole fight, and whether your screen slows down with two or three rings at once.
+
+- **One more strike** (#179, on your PC since 12-31): at any sandbox night. Ask for Furious Assault on your fighter and pick a
+  fight with two foes. After a hit in close combat a private note should come with two buttons, 1 Advantage or your Move.
+  Target a foe, press one, roll: that is your extra attack, once a Round. Say if the note comes at the right moment, or
+  too late to be of use. Then ask for a Rune of Fury on your axe: after a hit, the card's Dual Wield button should strike
+  a second foe you target with the same axe, and the turn should wait for you until you press it or say you are done.
+
+- **Creatures a spell calls up** (#176, on your PC since 12-31): ask for the Raise Dead spell and a fight, and cast it with a lot of
+  Success Levels, so ten Skeletons or so stand up. You click where they rise, they get up at the end of the Round, and they
+  are yours: drag the ones you want, target a foe, press the button that makes all in reach strike. Say whether a turn with
+  ten of them is quick enough, and whether you could tell which were yours. Then let the caster go down: they should all
+  fall at once.
 
 ## Not yours
 

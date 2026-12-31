@@ -119,3 +119,17 @@ test("advances changed in play go back without the system's Experience dialog, w
   assert.equal(a.items.get("s1").system.advances.value, 10);
   assert.equal(a.system.characteristics.ag.advances, 5);
 });
+
+// #178: a spell's area still on the map when the sandbox is reset
+test("a scene put back first loses the areas code left on it, quietly, and no other region", async () => {
+  const cut = SRC.slice(SRC.indexOf("async function restoreType"), SRC.indexOf("// the sandbox helper's memory"));
+  assert.match(cut, /async function restoreScene/, "restoreScene's block is where the test expects it in sandbox.js");
+  const calls = [], coll = () => Object.assign([], { get: () => undefined });
+  const ring = { id: "r1", flags: { "malus-narrator": { area: "{}" } } }, own = { id: "r2", flags: {} };
+  const scene = { name: "Hub", id: "hub", tokens: coll(), walls: coll(), lights: coll(), tiles: coll(), notes: coll(), sounds: coll(), regions: [ring, own],
+    getFlag: (s, k) => (k === "sandboxStart" ? { tokens: [], walls: [], lights: [], tiles: [], notes: [], darkness: 0 } : null),
+    deleteEmbeddedDocuments: async (...a) => calls.push(a), createEmbeddedDocuments: async () => [], updateEmbeddedDocuments: async () => [], update: async () => {} };
+  const restoreScene = new Function("isCopy", "SM", "DT", `${cut}\nreturn restoreScene;`)(() => false, async () => "{}", async () => "");
+  assert.match(await restoreScene(scene), /^Hub: /);
+  assert.deepEqual(calls, [["Region", ["r1"], { malusReset: true }]]);
+});

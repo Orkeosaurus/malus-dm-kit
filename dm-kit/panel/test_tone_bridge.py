@@ -4,11 +4,13 @@ the players' "What we know" journal endpoint (GET /known). The handover and star
 No Claude, no Foundry. Run in the panel folder:  python -m unittest test_tone_bridge -v
 """
 import os
+import time
 import unittest
 
 import bridge
 import tone as TN
 import world_cards as WC
+from test_owners import LOGINS
 from test_world_cards_bridge import INN, Base
 
 INN_KNOWN = INN + "## Players know\n- An inn by the old toll gate; Marta keeps it\n"
@@ -37,6 +39,8 @@ class ToneCase(Base):
         self.saved_tone = bridge.TONE
         bridge.TONE = TN.Tone(os.path.join(self.tmp, "tone.json"))
         bridge.TONE_SEEN.clear()
+        self.saved_hand = dict(bridge.HAND_STATE)
+        bridge.HAND_STATE["tutorial"] = {"t": time.time(), "users": [{**u, "name": "Dustin"} if u["id"] == "g" else u for u in LOGINS]}
         self.sent = []
         self.dm.lost = False
         self.dm._turn = lambda kind, prompt, whisper_pc, c: self.sent.append(prompt)
@@ -44,10 +48,12 @@ class ToneCase(Base):
     def tearDown(self):
         bridge.TONE = self.saved_tone
         bridge.TONE_SEEN.clear()
+        bridge.HAND_STATE.clear()
+        bridge.HAND_STATE.update(self.saved_hand)
         super().tearDown()
 
     def set(self, text, mode="tutorial", **kw):
-        return bridge.tone_post({"mode": mode, "text": text, "user": "Dustin", "gm": True, **kw})
+        return bridge.tone_post({"mode": mode, "text": text, "user": "Dustin", "user_id": "g", **kw})
 
     def turn(self, kind="player", text="[As Miri, played by Sable] I look around."):
         self.dm._dm_turn(kind, self.prompt(text, kind=kind), None, self.cfg)
@@ -66,7 +72,7 @@ class StoryPrompts(ToneCase):
             self.assertLess(p.index(text.split("]")[-1].strip()), p.index(TN.HEAD), kind)
         self.assertEqual(bridge.TONE_SEEN["tutorial"]["story"]["tone"], True)
         self.assertEqual(bridge.TONE_SEEN["tutorial"]["story"]["kind"], "nudge")
-        self.assertTrue(bridge.tone_post({"mode": "tutorial", "clear": True, "user": "Dustin", "gm": True})["ok"])
+        self.assertTrue(bridge.tone_post({"mode": "tutorial", "clear": True, "user": "Dustin", "user_id": "g"})["ok"])
         self.assertNotIn(TN.HEAD, self.turn())
         self.assertEqual(bridge.TONE_SEEN["tutorial"]["story"]["tone"], False)
 
@@ -122,8 +128,7 @@ class Endpoints(ToneCase):
         self.assertNotIn("prompt", repr(g["seen"]))
 
     def test_refused_over_the_relay_from_a_player_and_from_the_claude_login(self):
-        for data in ({"via": "relay", "user": "Dustin", "gm": True}, {"user": "Sable", "gm": False},
-                     {"user": "Claude", "gm": True}, {"gm": True}):
+        for data in ({"via": "relay", "user_id": "g"}, {"user_id": "p"}, {"user_id": "c"}, {"user": "Dustin", "gm": True}):
             r = bridge.tone_post({"mode": "tutorial", "text": "Bleak", **data})
             self.assertFalse(r["ok"], data)
             r = bridge.tone_post({"mode": "tutorial", "clear": True, **data})

@@ -60,7 +60,7 @@ that a refresh, the write-up, the recap and the local model start from; the scri
 _Avoid_: recap (a recap is the players' handout), scribe notes
 
 **Tone line**:
-One short line Dustin sets in his Gamemaster window that ends every prompt to the story DM until he clears it.
+One short line Dustin sets, at the owner's seat or in his Gamemaster window, that ends every prompt to the story DM until he clears it.
 Mood only, never above Rule Zero, the rules or a book.
 _Avoid_: author's note
 
@@ -305,10 +305,17 @@ _Avoid_: round-end automation, upkeep (that is wages and lights)
 Two different windows when both GM logins are in. The table GM is the first GM login that is not
 the hidden Claude login: our code's table work runs there. Its window counts once its scripts are in
 (25 to 30 seconds after it opens); until then the hidden login goes on as the table GM
-(`table.js`, #135). The active GM is the one Foundry itself
+(`table.js`, #135), and it is the table GM all night when Dustin plays from the owner's seat. The active GM is the one Foundry itself
 picks (`game.users.activeGM`), and the system posts its round-end cards there: the hidden Claude
 login whenever Malus runs.
 _Avoid_: the GM (on its own), the GM window
+
+**Owner's seat**:
+The player login the game's owner plays from while no Gamemaster window is open: one of the table's own logins that is a
+player's (`party.js` `ownSeat`, #168). It has the owner's buttons, the XP card and the machine's health lines, each
+press done by the table GM's window; no Gamemaster power, and no line that may spoil the story.
+_Short form_: "the seat", in the code and texts that are about it alone (elsewhere a seat is a mind's, in a vote)
+_Avoid_: the player window (every player has one)
 
 **Test engine**:
 The one place in our code that gives a test to a character because a rule demands it. An NPC's is
@@ -328,6 +335,16 @@ A spell a player has cast that still waits for what only they can choose: an ove
 Casting's boon, a target. It shows as a gold button and never times out; the table state says it
 is cast and not yet applied (2026-12-23, magic #93 Build 2a).
 _Avoid_: pending spell, held power (that is channelled SL not yet cast)
+
+**Summoned creature**:
+A creature a spell or prayer called up, kept by code under one record for each cast: what came, whose it is, how it is
+controlled and when it ends. The creatures of one cast are its **group**, which has one turn in a fight (2026-12-31, #176).
+_Avoid_: minion, pet, hireling (that is a person paid by the party)
+
+**Lent creature**:
+A summoned creature a player's caster controls: their player moves it and strikes with it, and neither the DM's lines nor
+code do. It is never a player character: no hand, look or owed test of one goes to it.
+_Avoid_: the player's token, a second PC
 
 **Offered dispel**:
 An NPC's spell that waits while a player whose character may dispel it picks "Dispel" or "let it come".
@@ -352,7 +369,8 @@ _Avoid_: secret roll, hidden roll (that is an NPC's roll kept from the table), b
 A private note made by code in one player's own chat at a moment a point could change what is happening to their
 character: what the character holds (Fortune, Resolve, Resilience, Fate) and what each spend would do right there, in
 the book's words. Facts, never advice; never a Dark Deal. It may carry spend buttons for Fortune, for Resolve on a
-Condition and for Resolve's two uses for a round; Fate and Resilience are told, "Tell the DM".
+Condition and for Resolve's two uses for a round; Fate and Resilience are told, "Tell the DM". After a hit that opens a
+**Furious Assault** it carries that attack's buttons instead.
 _Avoid_: nudge (that is the quiet-table push), reminder (on its own)
 
 **Resolve mark**:
@@ -362,13 +380,19 @@ what of the character's own Fears or Critical Wounds code switched off for it; t
 round and puts back what it switched off. It counts as something that ticks, so the round counter opens for it.
 _Avoid_: buff, Resolve effect (the system's own effects are other things)
 
+**Furious Assault**:
+The one extra attack the talent of that name gives on a hit in close combat, once a Round, for 1 Advantage or the Move
+(Core p. 138, #179). It spends no point. Its attacker's own Turn keeps it: one Turn, one Round.
+_Avoid_: extra attack (on its own: the DM's word `extra` on an attack line is any attack a rule gives), second strike
+(Dual Wielder's)
+
 **Short note**:
 The one-line options note under an ordinary failed test: the roll, and Fortune's Reroll and +1 SL. Sent only at the
 level "All reminders", and only when the character holds Fortune.
 
 **Full note**:
 The options note at a moment that matters: a held hit, a PC's misfire waiting to land, a Condition or Critical Wound
-landing, a failed Psychology test, a death, or a failure the DM marks with `> Do: options <PC>`. It opens with the moment in plain words and ends
+landing, a failed Psychology test, a death, a Furious Assault opened, or a failure the DM marks with `> Do: options <PC>`. It opens with the moment in plain words and ends
 "Your choice. None of it is needed."
 
 **Rule Zero check**:

@@ -12,8 +12,11 @@
 //                                                                      as far as the cap goes (dm-kit/practice/scenarios)
 //   node dm-kit/build-test/guide-room/fight-night.mjs --records <night>   no night: check a night already played
 //
+//   node dm-kit/build-test/guide-room/fight-night.mjs --scenario scatter,misfire,off-hand,surprise,ambushed --cap 120 --seed 31
+//                                                                      the second practice fight night: the rules the first one
+//                                                                      never reached, set up by code (try-kit.mjs first)
 // Run again for the practice fight of 2026-12-26 (brief project-files/briefs/practice-fight-night.md): --scenario takes a
-// list, a night that stands 15 minutes is stopped, and check 8 is new.
+// list, a night that stands (STILL, below) is stopped, and check 8 is new.
 // The fight desk tells sandbox fights (fight-config.json "tutorial": "haiku"), so by default the night holds them with
 // the DM for its length (POST /fight {mode: tutorial, set: sonnet}: the PC test's own switch, never written to the
 // config, lifted at the end): the DM must run the fight from the parts code brings on "Combat started".
@@ -55,13 +58,14 @@ const LOGS = path.resolve("dm-kit/panel/logs");
 const REPORT = path.join(HERE, "report-night.md");
 const FIGHT_PARTS = ["tracker", "attacks", "engaged-advantage", "npc-turns", "round-end"].map((p) => `guide/fights/${p}.md`);
 const BREAKS = ["lines", "damage-once", "rounds", "prone-cause", "pc-hands-off", "whispers", "own-roll", "stack", "opposed-one-side", "fate-out"];
-const STILL = 15;            // minutes a night may stand with no DM turn (night 2026-12-25_2000 stood 40 on one button)
+const STILL = 20;            // minutes a night may stand with no DM turn (night 2026-12-25_2000 stood 40 on one button);
+                             // a fight that stands is ended before that and the next one plays (practice.py still_minutes)
 const TURN_MIN = 1.2;        // minutes a DM turn may take of the night's time limit (12-15: 60 turns in 36 minutes)
 // 8: the fight rules a run may reach, as code's own lines name them (fight-words.js, npc-rules.js). Stricter than MUST_SEE in
 // panel/practice_checks.py on purpose: there a word in anybody's mouth will do, here the rule has to have run.
 const RULES = {
   "a Critical Wound": /Critical Wound to /, "an Oops!": /Oops!, rolled/, "a misfire (#119)": /misfired \(Core p\. 160\)/,
-  "a scatter (#120)": /scatter(?:s|ed) \(Core p\. 163/, "a Blast (#121)": /Blast \d+ \(Core p\. 297\)/, "two weapons (#122)": /\boff[- ]hand\b|second strike|Dual Wield/i,
+  "a scatter (#120)": /scatter(?:s|ed) \(Core p\. 163/, "a Blast (#121)": /Blast \d+ \(Core p\. 297\)/, "two weapons (#122)": /\boff[- ]?hand\b|second strike|Dual Wield/i,
   "Surprise (#123, #124)": /\bSurprised?\b/, "Engaged (#85, #133)": /Engaged with: (?!nobody)/, "outnumbering (#85)": /\boutnumber/i,
   "a Deathblow": /Deathblow \(Core p\. 160/, "a shot into a melee": /Shooting into Melee \(Core p\. 162/, "a fall": /fell .{1,40}\(Core p\. 166\)/,
   "a hit held for Fortune": /they may spend Fortune|Fortune reroll/,
@@ -233,6 +237,8 @@ for (const r of fought) {
   else info(`${what}: no, ${r.run.why} (another run's fight did)`);
   const start = lines.find((l) => l.kind === "combat" && /^start\b/i.test(l.body));
   const end = lines.find((l) => l.kind === "combat" && /^end\b/i.test(l.body));
+  if (r.run.kit || r.run.dice) info(`1. ${label}: set up by code (practice/kit.mjs); dice set by the test and rolled: `
+    + `${(rec.dice ?? []).map((d) => `${d.login}'s ${d.on} ${d.roll}`).join(", ") || "none"}`);
   info(`1. ${label}: the DM's "> Combat: start" ${start ? "written" : "not written (code or the scene started it)"}, `
     + `"> Combat: end" ${end ? "written" : "not written (the tracker ended another way)"}; ${r.run.dm_turns} DM turns, `
     + `${ev.filter((e) => e.kind === "turn").reduce((m, e) => Math.max(m, e.round ?? 0), 0)} rounds`);
@@ -335,6 +341,12 @@ const undone = said.filter((e) => e.role !== "player" && /could not be finished 
 check(undone.length === 0, "8. code finished every attack, Critical Wound, misfire and Blast it began", undone.map((e) => `${e.run}: ${e.text.slice(0, 300)}`));
 const came = Object.entries(RULES).map(([k, rx]) => [k, runs.filter((r) => said.some((e) => e.run === r.run.label && !["player", "dm"].includes(e.role) && rx.test(e.text))).map((r) => r.run.label.split(".")[0])]);
 info(`8. came up (runs): ${came.filter(([, r]) => r.length).map(([k, r]) => `${k} (${r.join(", ")})`).join("; ") || "none"}`);
+// an off-hand attack's own line names only its weapon: those the stand-ins rolled, to be read against the -20 (Core p. 162)
+for (const r of runs) {
+  const off = Object.values(r.run.kit ?? {}).flatMap((k) => (k.weapons ?? []).filter((w) => w.hand === "off").map((w) => w.name));
+  const did = !off.length ? [] : (r.records.actions ?? []).filter((a) => off.some((n) => String(a.result ?? "").startsWith(`rolled an attack with ${n}`)) || /^pressed Dual/i.test(a.result ?? ""));
+  if (off.length) info(`8. ${r.run.label}: attacks with the other hand (${off[0]}): ${did.map((a) => `${a.login} ${a.result}`).join("; ") || "none"}`);
+}
 info(`8. never came up, so not proved: ${came.filter(([, r]) => !r.length).map(([k]) => k).join("; ") || "nothing"}`);
 if (!RECORDS) {
   const ours = [...pageErrors].filter(([e]) => /malus-narrator/.test(e)), other = [...pageErrors].filter(([e]) => !/malus-narrator/.test(e));

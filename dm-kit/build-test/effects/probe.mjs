@@ -9,6 +9,9 @@
 // fadeOut, filter, attachTo, persist, name) and Sequencer's EffectManager; the system's magic lores against the table
 // (which ones fall to Dhar's dark green); the four test classes the effects read (CastTest, WomCastTest, ChannelTest,
 // PrayerTest); Dice So Nice; and the facts of the newest cast, channelling and prayer cards in the chat, if any.
+// The spells' own looks (#180) add delay, playbackRate, tint and scaleIn, and a try at each with the values the looks use
+// (on a Sequence that is never played): what a call refuses is said in Sequencer's own words. An area's (#178 Build 3) add
+// opacity, fadeIn, startTime, rotate and temporary.
 // Since each screen plays its own copy (2026-11-27, second PC run): whether Sequencer lets every player play an effect
 // ("permissions-effect-create"), where Sequencer keeps the kept flames (its database journal entry or the tokens), and
 // whether the engine's window is seen. When this login runs an older effects build it reloads this login's page first
@@ -58,8 +61,11 @@ const PROBE = (names) => `(async () => {
     const seq = new Sequence({ moduleName: "malus-narrator", softFail: true });
     const e = seq.effect(), c = seq.canvasPan();
     out.effectCalls = Object.fromEntries(["file", "atLocation", "stretchTo", "missed", "scaleToObject", "size", "rotateTowards", "randomRotation",
-      "waitUntilFinished", "forUsers", "elevation", "belowTokens", "duration", "fadeOut", "filter", "attachTo", "persist", "name"].map((k) => [k, typeof e[k] === "function"]));
+      "waitUntilFinished", "forUsers", "elevation", "belowTokens", "duration", "fadeOut", "filter", "attachTo", "persist", "name", "delay", "playbackRate", "tint", "scaleIn", "opacity", "fadeIn", "startTime", "rotate", "temporary"].map((k) => [k, typeof e[k] === "function"]));
     out.panCalls = Object.fromEntries(["shake", "forUsers"].map((k) => [k, typeof c[k] === "function"]));
+    const tries = { delay: [1200], playbackRate: [1.6], tint: ["#b6d84a"], scaleIn: [4, 900, { ease: "easeInQuad" }], size: [{ width: 600, height: "auto" }], opacity: [0.35], fadeIn: [1200], startTime: [1200], rotate: [-30], temporary: [], filter: ["ColorMatrix", { hue: 85, saturate: -1, brightness: 0.5 }] };
+    out.refused = [];
+    for (const [k, v] of Object.entries(tries)) { try { new Sequence({ moduleName: "malus-narrator" }).effect()[k](...v); } catch (err) { out.refused.push(k + ": " + String(err?.message ?? err)); } }
   } catch (err) { out.sequenceError = String(err?.message ?? err); }
   out.preloader = typeof Sequencer?.Preloader?.preloadForClients === "function";
   out.effectManager = Object.fromEntries(["getEffects", "endEffects"].map((k) => [k, typeof Sequencer?.EffectManager?.[k] === "function"]));
@@ -132,6 +138,7 @@ check(p.modules.jb2a?.active, `JB2A free is on (${p.modules.jb2a?.version})`, p.
 check(!p.missing.length, `Sequencer's database has every one of the ${D.databaseNames().length} names effects-data.js uses`, p.missing);
 const noCall = [...Object.entries(p.effectCalls ?? {}), ...Object.entries(p.panCalls ?? {}).map(([k, v]) => [`canvasPan.${k}`, v])].filter(([, v]) => !v).map(([k]) => k);
 check(!p.sequenceError && !noCall.length, "every Sequencer call the effects make is there", p.sequenceError ?? noCall);
+check(!(p.refused ?? []).length, "Sequencer takes the values the spells' looks give it (delay, playbackRate, tint, scaleIn, size, the ColorMatrix hue) and the areas' (opacity, fadeIn, startTime, rotate, temporary)", p.refused);
 check(p.preloader, "Sequencer's preloader (preloadForClients) is there", p.preloader);
 check(p.effectManager?.getEffects && p.effectManager?.endEffects, "Sequencer's EffectManager (getEffects, endEffects) is there, for the Ablaze flames", p.effectManager);
 check(p.rollClasses.length === 4, "WFRP4e has the four test classes the magic effects read (CastTest, WomCastTest, ChannelTest, PrayerTest)", p.rollClasses);

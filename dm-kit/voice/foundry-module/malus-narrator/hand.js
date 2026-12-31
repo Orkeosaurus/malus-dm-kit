@@ -32,12 +32,13 @@
 import { setTimeout, clearTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, onStart, busy as holds } from "./table.js";   // which window acts as the table (#135)
 import { sceneSpace, modeOfSpace } from "./space.js";
-import { pcOf, gmPC, playersOf, sandboxPCOf, isPC } from "./party.js";
+import { pcOf, ownSeat, sandboxPCOf, isPC, isLent } from "./party.js";
+import { skips } from "./group-turn.js";   // a spell's creatures act on one turn (#176)
 import { runLines } from "./do.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 import { playersAt } from "./hands.js";
 import { factsOf, report } from "./turn-check.js";
-export const BUILD = "table hand 2026-12-30, the tracker with its state, and who has acted #141 #173";   // the PC test reads it: a window not reloaded since the push has none
+export const BUILD = "table hand 2026-12-31, a summoned group's one turn #176, the tracker with its state, and who has acted #141 #173";   // the PC test reads it: a window not reloaded since the push has none
 const BRIDGE = "http://127.0.0.1:30777";
 const PAGE = Math.random().toString(36).slice(2, 10);   // this page load, for the bridge's held ask (Chores.take who)
 const READABLE = new Set([30, 50]);     // CONST.TOKEN_DISPLAY_MODES HOVER and ALWAYS: players can read the name
@@ -139,13 +140,12 @@ export function speciesAndCareer(actor) {
     career: (careers.find((i) => i.system?.current?.value) ?? careers.at(-1))?.name ?? null };
 }
 
-// The logins hand.js tells the bridge about: {id, name, pc, owner, active, gm, species, career}. owner: a GM login, or a
-// player of the PC played from the GM window (gmPlayers). playedBy(user): the character whose sheet they play from here
-// (the sandbox's copy, or a guided tutorial's claimed one).
-export function userList(users, pcFor, gmPlayers, playedBy = pcFor) {
-  const own = new Set((gmPlayers ?? []).map((u) => u.id));
+// The logins hand.js tells the bridge about: {id, name, pc, owner, active, gm, species, career}. owner: a GM login, or the
+// owner's seat (own(user): party.js ownSeat). playedBy(user): the character whose sheet they play from here (the sandbox's
+// copy, or a guided tutorial's claimed one).
+export function userList(users, pcFor, own, playedBy = pcFor) {
   // active: logged in now; gm: a GM login (gather.py: the players' lines the DM may wait for; issue #57)
-  return [...(users ?? [])].map((u) => ({ id: u.id, name: u.name, pc: pcFor(u)?.name ?? null, owner: !!u.isGM || own.has(u.id),
+  return [...(users ?? [])].map((u) => ({ id: u.id, name: u.name, pc: pcFor(u)?.name ?? null, owner: !!u.isGM || !!own?.(u),
     active: !!u.active, gm: !!u.isGM, ...speciesAndCareer(playedBy(u)) }));
 }
 
@@ -265,9 +265,9 @@ async function reportState() {
     const on = game.combats?.find?.((x) => x.scene?.id === scene.id && x.started && isFight(x));   // the fight on the players' map
     await post("/hand-state", { mode: modeOfSpace(sceneSpace(scene)), scene: scene.name,
       tokens: visibleNPCs(scene, isPlayerToken), score: await scoreNow(),
-      users: userList(game.users, (u) => pcOf(u), playersOf(gmPC()),
+      users: userList(game.users, (u) => pcOf(u), ownSeat,
         modeOfSpace(sceneSpace(scene)) === "tutorial" ? (u) => sandboxPCOf(u) : undefined), turn: c && !c.hidden ? first(c.name) : null,
-      fight: on ? report(factsOf(on, { isPC, playersAt, acted: (id) => !!globalThis.MalusFight?.hasActed?.(on, id) })) : null }, { signal: AbortSignal.timeout(10000) });
+      fight: on ? report(factsOf(on, { isPC: (a) => isPC(a) || isLent(a), playersAt, skips, acted: (id) => !!globalThis.MalusFight?.hasActed?.(on, id) })) : null }, { signal: AbortSignal.timeout(10000) });
     stateSent = Date.now();
   } catch { /* bridge not running: next time */ }
 }
@@ -292,7 +292,7 @@ async function chores(wait) {
     if (list.length) {
       const env = { scene: playersScene(game.users, game.scenes), isPlayerToken, macro: (n) => game.macros.getName(n),
         soundscape: globalThis.MalusSoundscape, post: (m) => ChatMessage.create(m), user: (id) => game.users.get(id),
-        owner: (u) => u.isGM || playersOf(gmPC()).some((p) => p.id === u.id),
+        owner: (u) => u.isGM || ownSeat(u),
         volume: () => globalThis.tubeApp?.tabVolumes?.[0] ?? 30,
         actorFor: (id, mode) => { const u = game.users.get(id); return mode === "tutorial" ? sandboxPCOf(u) : pcOf(u); },
         // do lines (do.js)

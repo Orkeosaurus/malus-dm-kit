@@ -95,6 +95,19 @@ export function splitHead(head, names) {
   return { name: null, asked: cuts.length > 1 ? h.slice(0, cuts[1]) : h, targets: [] };
 }
 
+// "Blast at the well", "Wall of Fire towards the gate": the spell, and the place its area goes (area.js, #178)
+export function splitPlace(head, names) {
+  const whole = splitHead(head, names);
+  if (whole.name) return { ...whole, places: [] };
+  for (const m of [...String(head ?? "").matchAll(/\s+(?:at|towards?|to)\s+/gi)].reverse()) {
+    const r = splitHead(head.slice(0, m.index), names);
+    if (r.name) return { ...r, places: [head.slice(m.index).trim()] };
+  }
+  return { ...whole, places: [] };
+}
+// a part of the line that says where: "at the well", "towards Otto", "north"
+export const saysWhere = (part) => /^(?:at|on|over|towards?|to)\s+\S/i.test(String(part ?? "").trim()) || /^(?:north|south|east|west)(?:-?(?:east|west))?$/i.test(String(part ?? "").trim());
+
 // ---------------------------------------------------------------- the armour penalty (Winds of Magic)
 // "-1 SL to Casting and Channelling for each Armour Point on your most armoured location"; a wizard of Metal ignores
 // metal armour, one of Beasts leather. locations: [{loc, layers: [{value, type}]}] as the sheet has them, where type
@@ -214,35 +227,39 @@ const testText = (t) => `${t.roll} against ${t.target}, ${signed(t.sl)} SL`;
 const rollText = (t) => `rolled ${t.roll ?? "?"}${t.modifier ? ` ${signed(t.modifier)}` : ""}: ${t.name ? `${t.name}. ` : ""}${t.text ?? ""}`.trim();
 const critText = (c) => (c.deflected ? `the Critical Wound was turned by ${c.deflected}` : c.error ? `a Critical Wound (${c.error})`
   : `Critical Wound, ${c.loc ?? ""}${c.roll != null ? ` (rolled ${c.roll})` : ""}: ${c.name ?? "?"}${c.wounds ? `, ${c.wounds} Wounds` : ""}${c.waits ? ` (its test waits for ${c.waits})` : ""}`);
-function targetText(t) {
+// one hit's words, as the target's line has them (area-ops.js uses it for a hit an area's own rule makes)
+export function harmWords(name, d) {
+  if (!d) return [];
+  const out = [d.error ? `damage not applied (${d.error}): write "> Damage: ${name}, ${d.amount}${d.loc ? `, ${d.loc}` : ""}"`
+    : `${d.amount} damage${d.loc ? `, ${d.loc}` : ""}: Wounds ${d.before} -> ${d.after}${d.ward ? " (a Ward saved them)" : ""}`];
+  for (const c of d.crits ?? []) out.push(critText(c));
+  for (const n of d.notes ?? []) out.push(String(n).replace(/\.\s*$/, ""));   // the line ends them
+  return out;
+}
+// what came of one effect put on somebody (magic.js putEffect, putData)
+export const effectText = (e) => (e.state === "on" ? `${e.name} is on them${e.duration ? ` (${e.duration})` : ""}`
+  : e.state === "resisted" ? `resisted ${e.name} (${e.test})`
+    : e.state === "failed" ? `did not resist ${e.name} (${e.test}): it is on them${e.duration ? ` (${e.duration})` : ""}`
+      : e.state === "owed" ? `${e.name} waits on their ${e.test}, owed in their player's window: it lands or not when they roll`
+        : e.state === "away" ? `${e.name} not applied: their player is away, so their ${e.test} cannot be rolled`
+          : e.state === "system" ? `${e.name} given to the system's own card (its test is a script's)`
+            : e.state === "held" ? `${e.test ? `did not resist ${e.name} (${e.test}); ` : ""}${e.name}'s script waits on a dialog in the Gamemaster window (a test it asks for): answer it there`
+              : `${e.name} could not be put on (${e.why ?? "?"}): apply it by the spell's text`);
+export function targetText(t) {
   const out = [];
   if (t.touch?.rolls) return `${t.name}: the touch waits on ${t.touch.rolls}'s Opposed Melee (Brawling) Test, rolled by their player from their gold button; you get a line when it lands or misses.`;
   if (t.touch?.waiting) return `${t.name}: the touch waits on their defence (${t.touch.pc ? "their player picks and rolls it" : "still being settled"}); you get a line when it lands or misses.`;
   if (t.touch) out.push(t.touch.won ? `the touch landed (${t.touch.text})` : `the touch missed (${t.touch.text}): nothing lands`);
   if (t.touch && !t.touch.won) return `${t.name}: ${out.join("; ")}.`;
-  if (t.damage) {
-    const d = t.damage;
-    out.push(d.error ? `damage not applied (${d.error}): write "> Damage: ${t.name}, ${d.amount}${d.loc ? `, ${d.loc}` : ""}"`
-      : `${d.amount} damage${d.loc ? `, ${d.loc}` : ""}: Wounds ${d.before} -> ${d.after}${d.ward ? " (a Ward saved them)" : ""}`);
-    for (const c of d.crits ?? []) out.push(critText(c));
-    for (const n of d.notes ?? []) out.push(String(n).replace(/\.\s*$/, ""));   // the line ends them
-  }
-  for (const e of t.effects ?? []) {
-    out.push(e.state === "on" ? `${e.name} is on them${e.duration ? ` (${e.duration})` : ""}`
-      : e.state === "resisted" ? `resisted ${e.name} (${e.test})`
-        : e.state === "failed" ? `did not resist ${e.name} (${e.test}): it is on them${e.duration ? ` (${e.duration})` : ""}`
-          : e.state === "owed" ? `${e.name} waits on their ${e.test}, owed in their player's window: it lands or not when they roll`
-            : e.state === "away" ? `${e.name} not applied: their player is away, so their ${e.test} cannot be rolled`
-              : e.state === "system" ? `${e.name} given to the system's own card (its test is a script's)`
-              : e.state === "held" ? `${e.test ? `did not resist ${e.name} (${e.test}); ` : ""}${e.name}'s script waits on a dialog in the Gamemaster window (a test it asks for): answer it there`
-                : `${e.name} could not be put on (${e.why ?? "?"}): apply it by the spell's text`);
-  }
+  if (t.damage) out.push(...harmWords(t.name, t.damage));
+  out.push(...(t.effects ?? []).map(effectText));
+  out.push(...(t.more ?? []));   // what an area's own rule did (area-ops.js, #178)
   return `${t.name}: ${out.length ? out.join("; ") : "nothing to apply by code"}.`;
 }
 // f: {kind, caster, spell, test: {roll, target, sl}, cn, channelled, outcome: "cast" | "failed" | "granted" | "refused" |
 //     "channelled", mods: [..], critical, boon, tables: [{label, roll, modifier, name, text, error}], nulled: [..],
 //     overcast: "<text>", targets: [targetText's], scripted, damaging, held: {sl, cn}, sin, sinWas (at a Wrath's roll),
-//     dispels: ["<text>"], round, next, notes: [..], pc: a player's cast from the sheet (Build 2: its own tag, the boon
+//     dispels: ["<text>"], area: "<text>" (area.js), summon: "<text>" (what came, summon.js), round, next, notes: [..], pc: a player's cast from the sheet (Build 2: its own tag, the boon
 //     theirs)}; outcome "dispelled": cast, then stopped
 export function answerLine(f) {
   const out = [f.pc ? pcTag(f.kind) : TAG];
@@ -266,9 +283,11 @@ export function answerLine(f) {
   if (f.overcast) out.push(f.overcast);
   const landed = f.outcome === "cast" || f.outcome === "granted";
   if (landed) {
+    if (f.area) out.push(f.area);   // an area (area.js, #178): where it is, and who is in it untouched
+    if (f.summon) out.push(`The summoning: ${f.summon}`);   // a spell that calls creatures up (summon.js, #176)
     for (const t of f.targets ?? []) out.push(targetText(t));
     if (!f.scripted && !f.damaging) out.push("No scripted effect: apply it by the spell's text.");
-    else if (!(f.targets ?? []).length) out.push("No target was named, so nothing was applied: name who it is on, or apply it by the spell's text.");
+    else if (!(f.targets ?? []).length && !f.area && !f.summon) out.push("No target was named, so nothing was applied: name who it is on, or apply it by the spell's text.");
   }
   for (const n of f.notes ?? []) out.push(n);
   if (f.round) out.push(`Round ${f.round}.${f.next ? ` Next: ${f.next}'s turn.` : ""}`);
@@ -428,15 +447,20 @@ export const changedText = ({ was, now }) => `The roll changed after you had its
 export const lateChangeText = ({ kind = "cast", caster, spell, was, now }) =>
   `${pcTag(kind)} ${caster}'s ${spell}: its roll changed after code had applied it (${signed(was)} SL before, ${signed(now)} SL now): code applies nothing more. If the SL buys something, rule it by the spell's text.`;
 
+// an area effect code could not lay on the map (area.js, #178): no yards there, or no size it can read
+export const unplacedText = (names) => `Its area effect${names.length > 1 ? "s" : ""} (${names.join(", ")}): code cannot measure it on this map, so say who is in it and apply it by the spell's text.`;
+
 // ---------------------------------------------------------------- what a successful cast still waits for
 // The player's own choices, never code's: a Critical Casting's boon, the spare SL they may overcast with, and a target
-// when the spell needs one. Nothing left: code applies it at once. -> ["boon" | "overcast" | "target"]
+// when the spell needs one; for an area (area.js, #178) their click instead: its spot, or the button of one centred on
+// them. Nothing left: code applies it at once. -> ["boon" | "overcast" | "target" | "point"]
 export const needsTarget = (target) => !isSelf(target) && !/^special\b/i.test(lc(target));
-export function waitsFor({ critical = false, boon = null, spare = 0, targets = 0, needsTarget: need = true } = {}) {
+export function waitsFor({ critical = false, boon = null, spare = 0, targets = 0, needsTarget: need = true, point = false } = {}) {
   const out = [];
   if (critical && !boon) out.push("boon");
   if (Number(spare) > 0) out.push("overcast");
   if (need && !Number(targets)) out.push("target");
+  if (point) out.push("point");
   return out;
 }
 // the gold button's words

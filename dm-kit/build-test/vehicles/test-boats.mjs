@@ -22,7 +22,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { sleep, fail, info, check, ev, inPage, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, ev, inPage, giveRangedSkill, hushFights } from "../fight-engine/fight-lib.mjs";
 import { cdp, screenFor, SHOT_CSS, SHOT_CSS_LIST } from "../effects/fx-lib.mjs";
 import { learn } from "../sailing/sea-lib.mjs";
 import { onTheWater } from "./boat-lib.mjs";
@@ -30,6 +30,7 @@ import {
   argv, at, BE as E, begin, clearDigest, digestNow, doLine, drive, dropOwed, end, endFight, first, forceHere, helper, J, look, moved,
   named, newDigest, nextTurnOf, purse, put, quiet, S, same, SM, sq, startFight, still, tableLine, tok, useMap, V, waitFor, wheels, whole, within
 } from "./vehicle-lib.mjs";
+await hushFights();   // a PC test is silent (#174)
 
 const BY = "river boats test (#131)", KEY = "river", DECK = "barge", LOOK = argv.includes("--look");
 const ONLY = argv.includes("--only") ? String(argv[argv.indexOf("--only") + 1] ?? "").split(",").map(Number) : null;

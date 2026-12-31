@@ -12,8 +12,12 @@
 //     claimed: a play copy (world.tutorialPlay, world.tutorialClaim = that login's user id; its
 //     master, world.tutorialMaster, is nobody's). The claim, not the sheet's owners, says whose it is,
 //     so the Gamemaster window plays one the same way. A tutorial runs while any play copy exists.
+//   - The owner's seat (#168): a player login that is one of the table's own (ownSeat). Whoever owns the game may play it
+//     from there, with no Gamemaster window open: ownerHere says where the owner's buttons, card and lines are now.
 // To change the party: give each player login its character (ownership + assigned character)
 // and, if someone plays from the GM window, set that one setting. Nothing else.
+import { hostUser } from "./table.js";   // the window a person sits at as Gamemaster (#135)
+
 const MOD = "malus-narrator";
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const firstWord = (s) => lc(s).split(/\s+/)[0];
@@ -25,6 +29,13 @@ export const isTutorialCopy = (a) => !!a?.getFlag?.("world", "tutorialCopy");
 export const isFallen = (a) => !!a?.getFlag?.("world", "fallen");
 // a tutorial master is nobody's character (issue #101): never a PC, never resolved by name; nor is a fallen PC's kept sheet
 const chars = (tutorial = false) => game.actors.filter((a) => a.type === "character" && isTutorialCopy(a) === tutorial && !a.getFlag?.("world", "tutorialMaster") && !isFallen(a));
+
+// ---------- summoned creatures (issue #176, summon.js) ----------
+// A spell's creature carries the flag malus-narrator.summon on its token: {id (its record), key, hold, caster, lent}. One
+// lent to its caster's player has that player as Owner while the spell lasts, and is still no player character: whoever
+// asks "is this a PC?" by the owner asks this first. x: a token document, a placed token, a combatant or a sheet.
+export const summonOf = (x) => { const t = x?.token ?? x?.document ?? x; return t?.flags?.[MOD]?.summon ?? null; };
+export const isLent = (x) => !!summonOf(x)?.lent;
 
 // ---------- the guided tutorial's claims (issue #101) ----------
 export const isPlayCopy = (a) => !!a?.getFlag?.("world", "tutorialPlay");
@@ -121,6 +132,20 @@ export function gmPCPlayerOnline() {
   const p = gmPC();
   return !!p && playersOf(p).some((u) => u.active);
 }
+
+// ---------- the owner's seat (issue #168, brief project-files/briefs/one-window-player.md) ----------
+// One of the table's own logins that is a player's: a player of the PC played from the Gamemaster login, or a login listed
+// in hand-config.json gate.owners, which the bridge tells every window with GET /state (panel.js). This is the one place
+// that works it out (tools/test/owners-seat.test.mjs looks); the bridge's is_owner goes by what hand.js reports of it.
+// The seat has no Gamemaster power: what needs one is asked of the table's window (owner.js).
+let listed = new Set();
+export const ownersAre = (ids) => { listed = new Set((Array.isArray(ids) ? ids : []).map(String)); };
+export const ownSeat = (user) => !!user && !user.isGM && (listed.has(user.id) || playersOf(gmPC()).some((u) => u.id === user.id));
+// Is this the login the owner's things are at now? A person's Gamemaster login, always; the owner's seat while no such
+// window is open (in, or still loading), so that nothing is there twice. Never the hidden login.
+export const ownerHere = (user) => !!user && (user.isGM ? user.name !== "Claude" : ownSeat(user) && !hostUser());
+// the same, at the owner's seat and no Gamemaster login: what is shown there leaves out what may spoil the story
+export const atSeat = (user) => !!user && !user.isGM && ownerHere(user);
 
 // Who a name the DM wrote means: a PC's name or first name, or a player's login name.
 // player: that PC's player login (may be offline or missing). user: the login it should reach

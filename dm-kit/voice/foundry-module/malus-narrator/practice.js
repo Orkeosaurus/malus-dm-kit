@@ -5,14 +5,17 @@
 //     a target, a popup answered, a Fortune spend from the result's own menu. Foundry refuses what a player may not do.
 //   - the hidden Claude login: the night's recorder (record.start/take): who changed what, with the time, so
 //     practice_checks.py can tell a PC's own player from the DM's hand.
-//   - the table's Gamemaster window: the night's sound off and back (a socket message from the Claude login), and its
-//     volumes reported for the PC step's check.
+//   - a window with a person's speakers, a Gamemaster's or the owner's seat (#168): the night's sound off and back (a
+//     socket message from the Claude login), and its volumes reported for the PC step's check. Foundry Tube is held off
+//     by whichever window is the table, the hidden login's too.
 // windows.mjs drives all three over the browsers' debug ports. Nothing here talks to the DM or the bridge.
 import * as E from "./practice-engine.js";
 import { setInterval, clearInterval, setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { currentPC } from "./panel.js";
 import { clearStaleOppose } from "./fight.js";
 import { isCounter, isFight } from "./rounds-engine.js";
+import { ownSeat } from "./party.js";
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -20,7 +23,6 @@ const VOL_KEYS = ["globalPlaylistVolume", "globalAmbientVolume", "globalInterfac
 const VOL_STORE = "malusPracticeVolumes";
 const now = () => Date.now() / 1000;
 const isPracticeLogin = (u) => !!u?.getFlag?.("world", "practice");
-const tableGM = () => game.user.isGM && game.user.name !== "Claude";
 
 // ---------- a stand-in's hands ----------
 let seen = [];
@@ -42,10 +44,13 @@ function buttonEls() {
 const buttons = () => buttonEls().map((b) => b.textContent.trim());
 
 // buttons on the cards in this window's chat (a price card's Pay, a sale's Sell, a paper's Open): the newest ten
-// messages' own, never a roll preset's (those are buttonEls)
+// messages' own, never a roll preset's (those are buttonEls). The system's card buttons may be links: of those only an
+// attack card's Dual Wield counts, the second strike being its player's to take (#122)
+const DUAL = /dual.?wield/i;
 function cardEls() {
   const msgs = [...document.querySelectorAll("#chat .chat-message, .chat-log .chat-message")].slice(-10);
-  return msgs.flatMap((m) => [...m.querySelectorAll("button")])
+  return msgs.flatMap((m) => [...m.querySelectorAll("button, a.chat-button, a[data-action]")])
+    .filter((b) => b.tagName !== "A" || DUAL.test(`${b.textContent} ${b.dataset?.action ?? ""}`))
     .filter((b) => !b.disabled && b.textContent.trim() && !b.closest(".mdm-chat-preset, .mdm-preset"));
 }
 const cards = () => [...new Set(cardEls().map((b) => b.textContent.trim()))];
@@ -271,6 +276,7 @@ async function rollWeapon(actor, { weapon, on }) {
     if (i >= 0) { ts[i].setTarget(true, { releaseOthers: true }); at = ts[i].name; } else { releaseTargets(); missed = ` (no "${on}" in sight)`; }
   }
   await clearStaleOppose(actor);
+  if (weapon.system?.loading && !weapon.system.loaded?.value) return reloadWeapon(actor, weapon);
   const t = await actor.setupWeapon(weapon, { skipDialog: true });
   if (!t) return `refused: no weapon "${weapon.name}"`;
   await t.roll();
@@ -281,6 +287,21 @@ async function rollWeapon(actor, { weapon, on }) {
 // button 44 times and were told "rolled" each time, while the system's roll window stood open unseen, so tests.js openOwed
 // answered "open" and the fight never went on). A roll window of the system's that is up on this PC is sent as a player's
 // click on its Roll would; "rolled" is said only once a message of this login's own has come.
+// An empty pistol or crossbow: a click on it rolls no attack, the system opens its reload test's own window instead and
+// waits for it (second practice night, 2026-12-30: 30 shots with a fired pistol, each a hand hung for 30 seconds on a window
+// nobody saw, and the fight stood still). That window is sent as a player's click on its Roll would.
+async function reloadWeapon(actor, weapon) {
+  const mine = () => (game.messages?.contents ?? []).filter((m) => m.author?.id === game.user.id).length;
+  const n = mine(), sent = new Set();
+  Promise.resolve().then(() => actor.setupWeapon(weapon, { skipDialog: true })).catch(() => {});   // it answers with no attack, or with an error
+  for (let t = 0; t < ROLL_WAIT_MS; t += 250) {
+    await new Promise((r) => setTimeout(r, 250));
+    if (mine() > n) return `your ${weapon.name} is empty, so you rolled its reload test instead of an attack: that is your Action`;
+    const w = rollWindow(actor);
+    if (w && !sent.has(w)) { sent.add(w); sendWindow(w); }
+  }
+  return `refused: your ${weapon.name} is empty and no reload test came: fight with something else`;
+}
 let ROLL_WAIT_MS = 5000;
 const rollWindow = (pc) => [...(globalThis.foundry?.applications?.instances?.values?.() ?? [])]
   .find((w) => typeof w?.bypass === "function" && w.rendered !== false && (!pc || !w.actor || w.actor.id === pc.id)) ?? null;
@@ -305,6 +326,20 @@ async function clickRoll(el, label) {
   return `pressed "${label}", and no roll came of it${sent.size ? " (its roll window was sent and rolled nothing)" : ""}: say so out of character and play on`;
 }
 
+// A button on a card in the chat clicked. One that opens a roll window of the system's (an attack card's Dual Wield, #122)
+// leaves it open unseen, as a roll button did in #136: that window is sent too, and what came of it is said.
+let CARD_WAIT_MS = 1500;
+async function clickCard(el) {
+  const label = el.textContent.trim(), pc = currentPC(), was = rollWindow(pc);
+  el.click();
+  for (let t = 0; t < CARD_WAIT_MS; t += 250) {
+    await new Promise((r) => setTimeout(r, 250));
+    const w = rollWindow(pc);
+    if (w && w !== was) { sendWindow(w); return `pressed ${label}, and sent the roll window it opened`; }
+  }
+  return `pressed ${label}`;
+}
+
 async function act(a) {
   if (!a || typeof a !== "object") return "nothing";
   const line = E.chatLine(a);
@@ -324,6 +359,7 @@ async function act(a) {
     const p = pressEl(a.press);
     if (!p) return `refused: you see no button "${a.press}"`;
     if (p.kind === "roll" && /^roll\b/i.test(p.label)) return clickRoll(p.el, p.label);
+    if (p.kind === "card") return clickCard(p.el);
     p.el.click();
     if (p.kind === "end") return "pressed End my turn";
     return p.kind === "roll" ? `chose: ${p.label}` : `pressed ${p.label}`;
@@ -361,13 +397,13 @@ async function act(a) {
     return `targeted ${ts[i].name}`;
   }
   if (a.answer) {
-    let els = popupEls();
-    let i = E.pickName(els.map((b) => b.textContent.trim()), a.answer);
-    if (i < 0) { els = cardEls().reverse(); i = E.pickName(els.map((b) => b.textContent.trim()), a.answer); }   // the newest card first
-    if (i < 0 && pressEl(a.answer)) return act({ press: a.answer });      // a fight button or End my turn (#138)
-    if (i < 0) return "refused: no such button on a popup or a card";
-    els[i].click();
-    return `pressed ${els[i].textContent.trim()}`;
+    const pick = (els) => els[E.pickName(els.map((b) => b.textContent.trim()), a.answer)];
+    const popup = pick(popupEls());
+    if (popup) { popup.click(); return `pressed ${popup.textContent.trim()}`; }
+    const card = pick(cardEls().reverse());                               // the newest card first
+    if (card) return clickCard(card);
+    if (pressEl(a.answer)) return act({ press: a.answer });               // a fight button or End my turn (#138)
+    return "refused: no such button on a popup or a card";
   }
   if (a.open) return openPaper(a.open);
   if (a.end) {                                                     // the banner's End my turn (#110 A4)
@@ -447,26 +483,29 @@ function initRecorder() {
   });
 }
 
-// ---------- the table's Gamemaster window: the night's sound ----------
+// ---------- the night's sound ----------
 function volumes() {
   const out = {};
   for (const k of VOL_KEYS) { try { out[k] = game.settings.get("core", k); } catch {} }
   return out;
 }
-// Foundry Tube (the music and the scene ambience) is a YouTube player the volumes do not reach: while a night has this
-// window muted, its layers are stopped now and every 20 seconds (the score starts fight music by itself)
+// Foundry Tube (the music and the scene ambience) is a YouTube player the volumes do not reach, played from the table's
+// window: while the night is on (still()), the window that is the table stops its layers now and every 20 seconds (the
+// score starts fight music by itself)
 let tubeTimer = null;
-const stopTube = () => { try { game.macros.getName("YouTube Music")?.execute({ args: { action: "stop" } }); } catch {} };
-function holdTube(on) {
+const stopTube = () => { if (!tableGM()) return; try { game.macros.getName("YouTube Music")?.execute({ args: { action: "stop" } }); } catch {} };
+function holdTube(still) {
   if (tubeTimer) { clearInterval(tubeTimer); tubeTimer = null; }
-  if (!on) return;
+  if (!still) return;
   stopTube();
-  tubeTimer = setInterval(() => { if (localStorage.getItem(VOL_STORE)) stopTube(); else holdTube(false); }, 20000);
+  tubeTimer = setInterval(() => { if (still()) stopTube(); else holdTube(null); }, 20000);
 }
+const standInsIn = () => game.users.some((u) => u.active && isPracticeLogin(u));
+const muted = () => !!localStorage.getItem(VOL_STORE);
 async function mute(on) {
-  holdTube(on);
+  holdTube(on ? muted : null);
   if (on) {
-    if (!localStorage.getItem(VOL_STORE)) localStorage.setItem(VOL_STORE, JSON.stringify(volumes()));
+    if (!muted()) localStorage.setItem(VOL_STORE, JSON.stringify(volumes()));
     for (const k of VOL_KEYS) { try { await game.settings.set("core", k, 0); } catch {} }
   } else {
     let was = null;
@@ -530,22 +569,29 @@ export function initPractice() {
       stack: (e) => push("stack", e, null),                      // the watcher is this window
       hands: (e) => push("hands", e, null),                      // this window is the table (the only Gamemaster in, #110)
       record: { start: startRecord, take: takeRecord },
-      // the Gamemaster window's sound: "mute" | "unmute" | "ask"; its answers come back to this login
-      sound: (what) => { heard = []; game.socket.emit(SOCKET, { practiceSound: what, from: game.user.id }); return true; },
+      // the sound of every window with a person's speakers: "mute" | "unmute" | "ask"; each answers this login. This
+      // window has none of its own (its browser is muted), and holds Foundry Tube off while it is the table
+      sound: (what) => {
+        heard = [];
+        if (what !== "ask") holdTube(what === "mute" ? () => true : null);
+        game.socket.emit(SOCKET, { practiceSound: what, from: game.user.id });
+        return true;
+      },
       heard: () => heard.slice(),
+      ownSeat: (id) => ownSeat(game.users.get(id)),              // windows.mjs: a night leaves the owner's seat alone (#168)
     });
-  }
-  if (tableGM()) {
+    if (standInsIn()) holdTube(standInsIn);                      // this page came back in the middle of a night
+  } else if (!isPracticeLogin(game.user)) {
     game.socket.on(SOCKET, async (m) => {
-      if (!m?.practiceSound || game.users.get(m.from)?.name !== "Claude") return;
+      if (!m?.practiceSound || game.users.get(m.from)?.name !== "Claude" || !(game.user.isGM || ownSeat(game.user))) return;
       const v = m.practiceSound === "ask" ? volumes() : await mute(m.practiceSound === "mute");
-      game.socket.emit(SOCKET, { practiceVolumes: v, to: m.from, by: game.user.name, muted: !!localStorage.getItem(VOL_STORE) });
+      game.socket.emit(SOCKET, { practiceVolumes: v, to: m.from, by: game.user.name, muted: muted() });
     });
     // a night that ended while this window was shut: the sound comes back at the next load (the music stays stopped);
     // a night still on keeps Foundry Tube stopped
-    if (localStorage.getItem(VOL_STORE)) {
-      if (!game.users.some((u) => u.active && isPracticeLogin(u))) mute(false);
-      else holdTube(true);
+    if (muted()) {
+      if (!standInsIn()) mute(false);
+      else holdTube(muted);
     }
   }
   globalThis.MalusPractice = api;
@@ -553,4 +599,4 @@ export function initPractice() {
 }
 
 // for tools/test/practice-act.test.mjs (Foundry mocks): the hands and what a window keeps
-export const _test = { act, keepSeen, wallStrip, take: takeSeen, rollWait: (ms) => { ROLL_WAIT_MS = ms; } };
+export const _test = { act, keepSeen, wallStrip, take: takeSeen, rollWait: (ms) => { ROLL_WAIT_MS = ms; }, cardWait: (ms) => { CARD_WAIT_MS = ms; } };

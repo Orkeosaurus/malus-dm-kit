@@ -4,10 +4,11 @@
 //     sidebar's width. One tip at a time (a title, two or three short lines, the page). "Got it" folds it; "Tips" opens
 //     the list of every tip this login has had; the fold button folds the box to one small bar (each browser remembers,
 //     "malus.tips" in localStorage, with what it has folded with Got it). Shown only while a tutorial runs and this
-//     window's map is the sandbox's, and never on the hidden "Claude" login. A host tip shows only in a Gamemaster window.
+//     window's map is the sandbox's, and never on the hidden "Claude" login. A host tip shows only where the game's owner is (party.js ownerHere: a
+//     Gamemaster window, else the owner's seat, #168).
 //   - The signals: each window watches what Foundry gives it (its own rolls, chat lines, sheet, token, papers, whispers,
 //     Wounds, lights, maps; the host window its own host moments) and turns them into events (tips-engine.js). The one
-//     table window (the hub: the active Gamemaster window that is not "Claude") also watches the table's own events
+//     table window (the hub, table.js: the hidden login's while no Gamemaster window is in) also watches the table's own events
 //     (doors, strangers known, opposed cards, a fight starting). A tip shows at once on the window that saw it.
 //   - The record: marks go to the hub (a socket message), which writes them to the world setting "tutorialTips" (every
 //     window reads it: the Tips list survives a reload) and to the bridge (POST /tutorial {op: "seen"}: the run's report).
@@ -18,7 +19,7 @@
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, hostUser, onStart } from "./table.js";   // which window acts as the table (#135)
 import * as E from "./tips-engine.js";
-import { tutorialRunning, playCopyOf, playCopies } from "./party.js";
+import { tutorialRunning, playCopyOf, playCopies, ownerHere } from "./party.js";
 import { isFight } from "./rounds-engine.js";
 
 const MOD = "malus-narrator", SETTING = "tutorialTips", CH = "module.malus-narrator";
@@ -32,7 +33,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const isClaude = () => game.user?.name === "Claude";
 const takesPart = () => !isClaude() || S.test;
 const hubWin = () => tableGM() || (S.test && isClaude() && !hostUser());
-const hostWin = () => !!game.user?.isGM && takesPart();
+const hostWin = () => ownerHere(game.user) || (isClaude() && S.test);
 const sandboxScene = (s) => !!s?.getFlag?.("world", "tutorial");
 const state = () => { try { return game.settings.get(MOD, SETTING) ?? {}; } catch { return {}; } };
 const running = () => tutorialRunning() && !!state().started;
@@ -67,7 +68,7 @@ async function bridge(path, body) {
 // ---------- marks ----------
 // events seen on this window -> the marks they earn -> shown here at once, recorded by the hub
 function local(evs, extra = {}) {
-  if (!takesPart() || !S.T || !running()) return [];
+  if (!(takesPart() || hubWin()) || !S.T || !running()) return [];
   const marks = [];
   for (const ev of [evs].flat()) {
     if (!ev) continue;
@@ -282,7 +283,7 @@ export async function initTips() {
   onStart(() => { if (hubWin()) mirror(); });
   onState();
   globalThis.MalusTips = {
-    build: "tutorial-tips 2026-12-05",
+    build: "tutorial-tips 2026-12-30",
     get test() { return S.test; },
     set test(v) { S.test = !!v; onState(); },          // the hidden login takes part (a PC test only)
     state: () => state(),
@@ -293,8 +294,7 @@ export async function initTips() {
     viewFor: (userId) => {
       const u = game.users.get(userId);
       if (!u || !S.T || !S.tips) return null;
-      const host = u.isGM && u.name !== "Claude";
-      return E.tipsFor(S.T, S.tips, state().seen ?? {}, { name: u.name, plays: !!playCopyOf(u), host }).map((t) => t.id);
+      return E.tipsFor(S.T, S.tips, state().seen ?? {}, { name: u.name, plays: !!playCopyOf(u), host: ownerHere(u) }).map((t) => t.id);
     },
     // an event as if seen on this window (ctx extra: {plays, host, hub}); answers the marks it made
     fire: (ev, extra = {}) => local(ev, extra),

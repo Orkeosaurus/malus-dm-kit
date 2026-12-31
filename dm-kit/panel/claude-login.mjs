@@ -6,6 +6,8 @@
 // An earlier hidden Edge is asked to close first (it writes its storage out), and the new one is started
 // through Windows, outside the Claude app, so its storage is the same whoever runs this (login-edge.mjs;
 // brief project-files/briefs/hidden-login-storage.md, 2026-12-19).
+// The bridge runs it too, when no window has been the table for a minute (login_watch.py, #168); so it says there that it
+// has begun, and the bridge does not start a second one beside it.
 import { spawn } from "node:child_process";
 import { mkdirSync, appendFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -74,6 +76,8 @@ const JOIN = `(async () => {
 async function main() {
   mkdirSync(join(HERE, "logs"), { recursive: true });
   if (!(await waitForWorld())) return log("Malus world not running; gave up");
+  await fetch("http://127.0.0.1:30777/login-watch", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ starting: true }), signal: AbortSignal.timeout(3000) }).catch(() => {});   // no bridge: nobody to tell
   // an earlier hidden window from a previous launch: asked to close, killed only if it does not
   const c = await closeEdge({ pids: () => edgePids(PROFILE_NAME), portOpen: () => portOpen(PORT), browserClose: () => browserClose(PORT),
     kill: stopPids, sleep });

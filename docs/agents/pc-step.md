@@ -21,13 +21,19 @@ is outside it and puts an approval prompt in front of Dustin.
    With Foundry closed it runs Start Malus without its check page (sync, dated world backup, DM bridge,
    Foundry on Malus), waits up to 8 minutes for the world (G: is a USB disk that can take a minute to wake),
    then logs the passwordless "Claude" Gamemaster user in. With Foundry running it only brings the Claude
-   login back, and refuses when more than one user is connected. It never opens Setup, never logs in as
+   login back, and refuses when more than one user is connected. (Since #168 the bridge brings that login back by itself
+   when no window has been the table for a minute: `GET /login-watch`. A test that keeps it out for longer on purpose
+   holds that off first, `POST /login-watch {"hold": true}`, and lets it go after.) It never opens Setup, never logs in as
    Dustin's own Gamemaster user and never uses a password. Done when it prints `PASS`; on `FAIL`, report its line.
    Dustin's own Foundry window opens on his desktop at the join page;
    a check that needs *his* Gamemaster window (sound, the DM's voice) still waits for him to log in there.
+   That window is also Foundry's server: closing it stops the game for every login (it cut a test off on
+   2026-12-31). A test that needs his Gamemaster out asks for "leave Foundry open at the login page, not
+   logged in", never for the window closed.
 
 2. **Take the push in.**
    `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`
+   Run this one in PowerShell: from Git Bash it ends red ("mingw64\bin\bash.exe" not found; nothing is wrong with the repo).
    One run commits what the DM wrote on the PC, checks the incoming commits, merges them, deploys
    what they brought and pushes. Use it in place of `git pull`: a bare pull skips the game check
    and the commit check, and trips over files the DM has written.
@@ -56,6 +62,9 @@ is outside it and puts an approval prompt in front of Dustin.
    - Foundry test scripts come with the push, under `dm-kit/build-test/<build>/`, written by the
      cloud build to drive the hidden Claude login (`tools/claude-login.mjs`). The PC step runs
      them: `node dm-kit/build-test/<build>/<script>`.
+   - A PC test is silent. First `node dm-kit/build-test/background-sounds/test-beds.mjs --switch off` and
+     `node dm-kit/build-test/background-sounds/test-fight-sounds.mjs --switch off` (the places' sounds, the fights'), and both with
+     `--switch on` as the last commands, whatever the tests said. (`fight-lib.mjs` turns the fights' off by itself too.)
    - A test that puts its own scenes, actors or journals in the sandbox flags each with a world flag
      `<name>Test` (`movementTest`, `placementTest`) and bins them with its own `--cleanup`. While
      one is there, "Sandbox setup" `build` refuses, naming them (2026-11-28: a build used to delete

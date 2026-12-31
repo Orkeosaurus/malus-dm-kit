@@ -24,6 +24,7 @@ import * as E from "./mount-engine.js";
 import { touchesAdvantage } from "./advantage-engine.js";
 import { isFight } from "./rounds-engine.js";
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { rideOf } from "./mount-spell.js";   // a spell's steed is ridden by the spell's own words (#176)
 
 export const OPS = new Set(["attack", "calm", "jump"]);
 export const TURN = "malusMountTurn";   // on a ridden mount's actor: {key, attacked, calmed} for the turn it is
@@ -173,7 +174,7 @@ export async function onAsk(m, { pc, animal }) {
   if (m.op === "calm") {
     if (now && f.calmed) return;
     await markTurn(animal, c, { calmed: true });
-    const r = await tests()?.giveTest?.(pc, { skill: "Ride", difficulty: "challenging", why: `calm ${mount.name} (Broken)`, asker: "mountCalm", data: { rider: rider.id, mount: mount.id, scene: scene.id } });
+    const r = await tests()?.giveTest?.(pc, { ...rideOf({ token: mount }, pc), difficulty: "challenging", why: `calm ${mount.name} (Broken)`, asker: "mountCalm", data: { rider: rider.id, mount: mount.id, scene: scene.id } });
     if (r?.state === "owed") return tell(F.calmOwed(pc.name, mount.name), pc);
     if (r?.state === "rolled") return tell(await calmResult(p, r.result), pc);
     return tell(`${E.first(pc.name)}'s Ride Test to calm ${mount.name} could not be given (${r?.state === "away" ? "their player is away" : r?.why ?? "the test engine is not loaded"}): ${mount.name} bolts at the turn's end.`, pc);
@@ -234,7 +235,7 @@ async function thrown(p, why, { dragged = false, aside: step = true, notice = tr
 }
 async function seatTest(p, c) {
   const { rider, mount } = p, ra = rider.actor;
-  const r = await tests()?.giveTest?.(ra, { skill: "Ride", difficulty: c.difficulty, why: `${c.why}: stay on ${mount.name}`, asker: "mountSeat",
+  const r = await tests()?.giveTest?.(ra, { ...rideOf({ token: mount }, ra), difficulty: c.difficulty, why: `${c.why}: stay on ${mount.name}`, asker: "mountSeat",
     data: { rider: rider.id, mount: mount.id, scene: rider.parent.id, why: c.why } });
   if (r?.state === "owed") return F.seatOwed(rider.name, mount.name, c);
   if (r?.state === "rolled") { const s = E.seatResult(r.result); return s.fall ? thrown(p, `${c.why}, the Ride Test failed`, s) : F.seatKept(rider.name, mount.name); }
@@ -344,7 +345,7 @@ async function brokenTurn(c, rider, mount) {
     K.drawSoon();
     return tell([...lines, F.bolting(ra.name, mount.name, n)], ra);
   }
-  const ride = await tests()?.rollNPC?.(ra, { skill: "Ride", difficulty: "challenging", why: `to calm ${mount.name} (Broken)` });
+  const ride = await tests()?.rollNPC?.(ra, { ...rideOf({ token: mount }, ra), difficulty: "challenging", why: `to calm ${mount.name} (Broken)` });
   if (ride?.state === "rolled") {
     const left = await ease(ma, n, ride.result);
     lines.push(left <= 0 ? F.calmed(rider.name, mount.name) : ride.result.ok ? F.calmPart(rider.name, mount.name, left) : F.calmFailed(rider.name, mount.name));

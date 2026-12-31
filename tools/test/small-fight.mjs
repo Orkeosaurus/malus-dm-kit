@@ -28,7 +28,10 @@ class SysTest {
   }
   get outcomeFailed() { return this.result.outcome === "failure"; }
   get failed() { return this.outcomeFailed; }
-  async rollDices() { this.result = { roll: this.preData.roll ?? W.dice.shift() }; }   // limits.js holds the modifiers before it
+  async rollDices() {   // limits.js holds the modifiers before it
+    const o = this.preData.options;
+    this.result = { roll: (o.dualWieldOffhand && o.offhandReverse) || (this.preData.roll ?? W.dice.shift()) };
+  }
   async roll() {
     await this.rollDices();
     const roll = this.result.roll;
@@ -39,6 +42,12 @@ class SysTest {
     const double = roll % 11 === 0;
     this.result = { roll, target, SL: ok ? signed(Math.max(0, sl)) : sl, outcome: ok ? "success" : "failure", additionalDamage: 0, hitloc: this.item?.type === "skill" ? undefined : { result: "body" },
       ...(double && ok && this.item?.type !== "skill" ? { critical: "Critical", critModifier: 0 } : {}), ...(double && !ok ? { fumble: "Fumble" } : {}) };
+    // Dual Wielder's mark (computeDualWielder), then the weapon's own scripts (a Rune of Fury's), then the hook
+    if (this.item?.type === "weapon") {
+      this.result.canDualWield = !this.item.system.offhand?.value && !!this.actor.has("Dual Wielder", "talent") && this.actor.itemTypes.weapon.some((w) => w.system.offhand?.value);
+      if (this.item.effects?.some((e) => e.name === "Rune of Fury")) this.result.canDualWield = true;
+      for (const fn of W.hooks["wfrp4e:rollWeaponTest"] ?? []) fn(this);
+    }
     await W.rolled(this);
     return this;
   }
@@ -91,16 +100,18 @@ class Handler {
 }
 
 // ---- actors, tokens, the map
-export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, ws = 45, length = 25, skills = {}, damage = 7, weapon = "Sword", group = "basic", fortune = 0, owner = null, compendiumSource = null } = {}) {
+export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, ws = 45, length = 25, skills = {}, damage = 7, weapon = "Sword", group = "basic", fortune = 0, owner = null, compendiumSource = null, talents = [], move = 4, runes = [], offhand = null, advantage = 0 } = {}) {
   const a = {
     id: `a-${name}`, uuid: `Actor.${name}`, name, type, size, flags: {}, effects: [], conds: new Set(), itemTypes: { skill: [], weapon: [], trait: [], talent: [] },
     _stats: { compendiumSource }, isOwner: true, hasPlayerOwner: !!owner,
     system: { characteristics: type === "vehicle" ? { t: { value: t, bonus: Math.floor(t / 10) } }
       : { t: { value: t, bonus: Math.floor(t / 10) }, ws: { value: ws }, ag: { value: 30 } },
-    status: { wounds: { value: wounds, max: wounds }, ...(type === "vehicle" ? {} : { advantage: { value: 0 }, fortune: { value: fortune } }) }, details: { size: { value: size }, length: { value: length } } },
+    status: { wounds: { value: wounds, max: wounds }, ...(type === "vehicle" ? {} : { advantage: { value: advantage }, fortune: { value: fortune } }) }, details: { size: { value: size }, length: { value: length }, move: { value: move } } },
     get sizeNum() { return type === "vehicle" ? FASTER[length <= 10 ? "tiny" : length <= 20 ? "sml" : length <= 35 ? "avg" : "lrg"] : FASTER[size]; },
     get isOpposing() { return !!this.flags.oppose; },
-    getFlag: () => undefined, testUserPermission: (u) => u.id === owner, has: () => null, speakerData: (td) => ({ token: td.id, scene: "s1", alias: td.name }), convertHitLoc: (l) => l,
+    getFlag: () => undefined, testUserPermission: (u) => u.id === owner, has: (n, kind) => (kind === "talent" && talents.includes(n) ? { name: n } : null),
+    async setFlag(m, k, v) { (this.flags[m] ??= {})[k] = structuredClone(v); }, async unsetFlag(m, k) { delete this.flags[m]?.[k]; },
+    hasSystemEffect(k) { return this.conds.has(k); }, async addSystemEffect(k) { this.conds.add(k); }, speakerData: (td) => ({ token: td.id, scene: "s1", alias: td.name }), convertHitLoc: (l) => l,
     hasCondition(k) { return this.conds.has(k); },
     async addCondition(k) { this.conds.add(k); },
     async update(p) {
@@ -114,7 +125,7 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
       if (type === "vehicle") throw new Error("Cannot read properties of undefined (reading 'value')");   // the crash of #129
       return new SysTest(this, s, s.system.total.value, { ...ctx, speaker: { token: W.of(this).id, scene: "s1", alias: W.of(this).name }, targets: [] });
     },
-    async setupWeapon(i, ctx) {
+    async setupWeapon(i, ctx, options) {
       const t = new SysTest(this, i, this.system.characteristics.ws.value, { ...ctx, speaker: { token: W.of(this).id, scene: "s1", alias: W.of(this).name },
         targets: (ctx.targets ?? []).map((x) => ({ token: x.id, scene: "s1" })), breakdown: { modifier: 0, modifiersBreakdown: "" } });
       t.preData.testModifier = Number(ctx.fields?.modifier) || 0;
@@ -128,6 +139,9 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
         t.context.breakdown.modifiersBreakdown += `<p>&#8226; ${label} (${n >= 0 ? "+" : ""}${n} Modifier)</p>`;
       }
       if (i.engaged) t.preData.options.engagedModifier = i.engaged;
+      for (const k of ["dualWieldOffhand", "offhandReverse", "malusFurious"]) if (k in ctx) t.preData.options[k] = ctx[k];   // the system keeps the context's own keys
+      W.setups.push({ by: name, item: i.name, advantage: this.system.status.advantage?.value, title: ctx.appendTitle ?? "" });
+      if (W.closed) return ctx.skipDialog || options?.resolveClose ? undefined : new Promise(() => {});   // the player closed the dialog: the library then answers only one who asked for it (resolveClose), else never
       const victim = ctx.targets?.[0]?.actor;
       if (victim && FASTER[size] < victim.sizeNum) { t.preData.options.sizeModifier = 10; t.preData.testModifier += 10; }
       return t;
@@ -148,7 +162,11 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
   for (const [n, v] of Object.entries(skills)) a.itemTypes.skill.push({ id: `s-${n}`, type: "skill", name: n, system: { total: { value: v }, advances: { value: 10 } } });
   if (type !== "vehicle") a.itemTypes.weapon.push({ id: "w1", uuid: `Item.${name}`, type: "weapon", name: weapon, Damage: damage, properties: { qualities: {}, flaws: {} },
     system: { isMelee: !RANGED.has(group), isRanged: RANGED.has(group), isEquipped: true, weaponGroup: { value: group }, Damage: damage, properties: { qualities: {}, flaws: {} } } });
+  if (type !== "vehicle") a.itemTypes.weapon[0].effects = runes.map((n) => ({ name: n, disabled: false }));
+  if (offhand) a.itemTypes.weapon.push({ id: "w2", uuid: `Item.${name}.2`, type: "weapon", name: offhand, Damage: damage, properties: { qualities: {}, flaws: {} }, effects: [],
+    system: { isMelee: true, isRanged: false, isEquipped: true, offhand: { value: true }, weaponGroup: { value: "basic" }, Damage: damage, properties: { qualities: {}, flaws: {} } } });
   a.items = [...a.itemTypes.weapon, ...a.itemTypes.skill];
+  a.items.get = (id) => a.items.find((i) => i.id === id);
   return a;
 }
 
@@ -174,10 +192,10 @@ export function world(actors, { pilot = null, aboard = {}, boarded = null, moved
   Object.defineProperty(combat, "combatant", { get() { return this.turns[this.turn] ?? null; } });
   for (const td of scene.tokens) { const cb = { id: `cb-${td.id}`, tokenId: td.id, actorId: td.actor.id, actor: td.actor, token: td, name: td.name, defeated: false, get isDefeated() { return this.defeated; }, async update(p) { Object.assign(this, p); } };
     combat.combatants.set(cb.id, cb); combat.turns.push(cb); }
-  W = { dice, applied: [], cards: [], chat: [], evaluated: 0, scene, combat, hooks,
+  W = { dice, setups: [], closed: false, applied: [], cards: [], chat: [], evaluated: 0, scene, combat, hooks,
     tok: (n) => scene.tokens.get(`t-${n}`), of: (a) => scene.tokens.find((t) => t.actor === a),
     post(m) {
-      m.getFlag = (mod, k) => m.flags?.[k]; m.setFlag = async (mod, k, v) => { (m.flags ??= {})[k] = v; }; m.timestamp = Date.now(); m.speaker = { scene: "s1" };
+      m.getFlag = (mod, k) => m.flags?.[mod]?.[k]; m.setFlag = async (mod, k, v) => { ((m.flags ??= {})[mod] ??= {})[k] = v; }; m.timestamp = Date.now(); m.speaker = { scene: "s1" };
       messages.set(m.id, m);
       for (const fn of hooks.createChatMessage ?? []) fn(m);
       return m;

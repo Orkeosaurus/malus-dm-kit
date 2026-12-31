@@ -256,6 +256,21 @@ test("locked sound: music waits for the first click in the Gamemaster window, th
   assert.equal(t.players[0].state, 1);
 });
 
+test("the hidden login has nobody to click in it: it unlocks its own sound with a key that does nothing, any other window waits (#168)", async () => {
+  const t = await setup({ locked: true });
+  const keys = [];
+  globalThis.KeyboardEvent = class { constructor(type, o) { Object.assign(this, o, { type }); } };
+  document.dispatchEvent = (e) => { keys.push(e); t.unlock(); };
+  assert.equal(t.mod.wakeSound(), false, "a person's window keeps waiting for the person");
+  game.user.name = "Claude";
+  assert.equal(t.mod.wakeSound(), true);
+  assert.deepEqual(keys.map((k) => [k.type, k.bubbles]), [["keydown", true]]);
+  assert.equal(t.mod.wakeSound(), false, "once is enough");
+  assert.equal(keys.length, 1);
+  assert.doesNotMatch(await t.run({ op: "music", name: "foundry" }), /waiting/);
+  delete globalThis.KeyboardEvent;
+});
+
 test("theme end after the Gamemaster window was reloaded still ends a theme left on layer 1", async () => {
   const t = await setup();
   t.L1().playlist = LIB.themes["gundrik's deal"].tracks.map((x) => ({ id: x.id, title: x.title })); t.L1().currentIndex = 1;
@@ -404,4 +419,21 @@ test("the score PC test's in-page half (dm-kit/build-test/music-fit/page.mjs): t
   assert.equal((await inPage("layer", 0)).volume, 28, "the dread cue's volume");
   assert.match(await inPage("yt", { action: "score", end: true }), /ended; layer 1 is quiet$/);
   assert.equal((await inPage("live")).length, 116, "YouTube unreadable here: the saved tracks");
+});
+
+test("a scene's track stopped and asked for again at once plays, though YouTube has not paused yet", async () => {
+  const t = await setup();
+  const url = `https://youtu.be/${PLAIN[0]}`, L2 = t.players[1];
+  t.app._handleImport = async (tab, u) => { const s = t.app.tabsState[tab]; s.playlist = [{ id: u.slice(-11), title: "a track" }]; s.currentIndex = -1; await t.app.playNext(tab); };
+  assert.match(await t.run({ op: "play", url }), /^playing /);
+  assert.match(await t.run({ op: "play", url }), /^already playing /);
+  const late = [];
+  L2.pauseVideo = () => { late.push(1); };                                    // told to, and still says it plays
+  await t.run({ op: "stop" });
+  const loads = [];
+  const load = L2.loadVideoById.bind(L2);
+  L2.loadVideoById = (id) => { loads.push(id); load(id); };
+  assert.match(await t.run({ op: "play", url }), /^playing /);
+  assert.deepEqual(loads, [PLAIN[0]], "the track is started anew");
+  assert.ok(late.length);
 });

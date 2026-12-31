@@ -352,6 +352,25 @@ test("count: Foundry's turn-start clearing is narrowed to the fighter whose Turn
   assert.equal(M.keepRoundHistory(class {}), false, "a Foundry without the method: not in");
 });
 
+test("a creature a player's spell called up is held by its own sheet, its group's paths cleared as one turn (#176)", async () => {
+  const { c, tl, tgob, th } = world(), mark = { "malus-narrator": { summon: { id: "r1", hold: "full", lent: true } } };
+  Object.assign(tgob.flags, structuredClone(mark)); Object.assign(th.flags, structuredClone(mark));
+  c.combatants.push({ id: "cb-th", tokenId: "th", token: th, actor: th.actor });
+  assert.equal(pre(tgob, mv(16), {}), undefined, "its own Run, not its caster's");
+  assert.equal(pre(tgob, mv(8, 10), {}), false);
+  assert.match(said.at(-1), /Goblin has 6 yd of movement left/);
+  await M.free(tgob, 8);
+  assert.equal(pre(tgob, mv(8, 10), {}), undefined, "a free Move's yards on top");
+  await M.stood(th);
+  assert.equal(pre(th, mv(2), {}), false, "it stood up with its Move");
+  class Combat { async _clearMovementHistoryOnStartTurn() { return this.clearMovementHistories(); } }
+  M.keepRoundHistory(Combat);
+  await Combat.prototype._clearMovementHistoryOnStartTurn.call(c, c.combatants[1], {});
+  assert.deepEqual(c.cleared, [["Goblin", "Riding Horse"]]);
+  assert.equal(pre(th, mv(2), {}), undefined, "a new Turn: standing up is behind it");
+  void tl;
+});
+
 test("count: the round counter taken over by a fight starts the fight's count from nothing", async () => {
   const { c } = world({ me: "gm" });
   M._test.onUpdateCombat(c, { flags: { "malus-narrator": { counter: null } } });
@@ -387,6 +406,53 @@ test("Do line: plain yards add up; again clears the path and the extra yards", a
   assert.equal(await M.yards(tl, { again: true }), "ok: Lambert's movement this Round is counted from nothing again (16 yd)");
   assert.deepEqual(M.historyLegs(tl), []);
   assert.equal(tl.flags.world.malusMove, undefined);
+});
+
+// ---------------------------------------------------------------- the Move as a price (Furious Assault, Core p. 138, #179)
+test("moveWhole: no yard gone by the fighter's own hand, nothing that holds it, not given away yet", () => {
+  const a = { walk: 8, run: 16, move: "normal" }, leg = (yards, action = "walk") => ({ yards, action });
+  assert.equal(E.moveWhole({ a }), true);
+  assert.equal(E.moveWhole({ a, legs: [leg(2)] }), false);
+  assert.equal(E.moveWhole({ a, legs: [leg(4, "displace")] }), true, "shoved is not moved");
+  assert.equal(E.moveWhole({ a, legs: [leg(6)], carried: 6 }), true, "the cart's yards are the cart's");
+  assert.equal(E.moveWhole({ a, drove: 3 }), false);
+  assert.equal(E.moveWhole({ a, tally: 4 }), false, "an NPC code walked");
+  assert.equal(E.moveWhole({ a, paid: true }), false);
+  assert.equal(E.moveWhole({ a: { ...a, move: "none" } }), false, "Entangled: no Move to give");
+  assert.equal(E.moveWhole({ a: { ...a, move: "flee" } }), false, "Broken: the Move must run away");
+  assert.equal(E.moveWhole({ a: { run: 2, walk: 2, move: "stand" } }), true, "Prone: the Move that would stand it up");
+  assert.equal(E.moveWhole({}), false);
+});
+
+test("a Move given away: no yards until the next Turn, but those the DM gives; the mark stands beside the others", async () => {
+  const { tl, c } = world({ me: "gm" });
+  assert.equal(M.whole(tl), true);
+  await M.spend(tl);
+  assert.deepEqual(tl.flags.world.malusMove, { combat: "fight", bonus: 0, paid: true });
+  assert.equal(M.whole(tl), false);
+  game.user = game.users.get("riki");
+  assert.equal(pre(tl, mv(2), {}), false);
+  assert.match(said.at(-1), /^Lambert cannot move this Turn \(the Move went on a Furious Assault, Core p\. 138\)\.$/);
+  game.user = game.users.get("gm");
+  assert.equal(await M.yards(tl, { by: 4 }), "ok: Lambert may move 4 yd more this Round; 4 yd left");
+  assert.equal(tl.flags.world.malusMove.paid, true);
+  game.user = game.users.get("riki");
+  assert.equal(pre(tl, mv(4), {}), undefined);
+  assert.equal(pre(tl, mv(6), {}), false);
+  class Combat { async _clearMovementHistoryOnStartTurn() { return this.clearMovementHistories(); } }
+  M.keepRoundHistory(Combat);
+  await Combat.prototype._clearMovementHistoryOnStartTurn.call(c, c.combatants[0], {});
+  assert.equal(M.whole(tl), true, "its next Turn");
+});
+
+test("whole: a step spends it, an NPC's too, and nobody has one to give out of a fight", async () => {
+  const w = world({ me: "gm" });
+  assert.equal(M.whole(w.tgob), true, "the Goblin has not moved");
+  w.tgob._source._movementHistory = hist(2);
+  assert.equal(M.whole(w.tgob), false);
+  await M.spend(w.tg);
+  assert.equal(M.whole(w.tg), false);
+  assert.equal(M.whole(world({ me: "gm", started: false }).tl), false);
 });
 
 test("Do line: refused for an NPC, outside a fight, and for a fighter who cannot move or has no Action", async () => {

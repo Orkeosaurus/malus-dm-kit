@@ -9,6 +9,9 @@ Asked for by Dustin, 2026-11-20, filed then as a later idea: play as a player wi
 2026-12-28 as item 10 of the outage list (`project-memory/outage-work-plan.md`, his card "Recc: all twelve, as ranked").
 Thread: "Design playing as a player in one window" (design, Fable 5.2 at high effort).
 Builds: one, a cloud thread and then its PC step (workflow rules 1, 5, 8 and 9).
+**LIVE, PASSED on the PC 2026-12-31** (thread "Build playing as a player in one window"; f372aa8, test scripts 7dde313 and
+bc48a3d). The hidden window can run the music. What was built, the readings chosen and what the PC showed:
+`handoff-one-window-player.md`. Dustin's own look is on `project-files/playtest/sandbox-night.md`.
 
 ## Goal
 

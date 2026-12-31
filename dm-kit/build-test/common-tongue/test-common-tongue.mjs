@@ -27,7 +27,7 @@ const { findGamePage, evaluate, FOUNDRY } = await import(pathToFileURL(path.reso
   .catch(() => { console.log("FAIL run this from the clone's top folder (tools/claude-login.mjs not found)"); process.exit(1); });
 
 const PLAYER = "Dustin (Player)";
-const VERSION = 2;                                       // common-tongue.js VERSION this test is for
+const VERSION = 3;                                       // common-tongue.js VERSION this test is for
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const PLAYER_PORT = 9337;
 const SETTLE_MS = 6000;                                   // after "ready": Polyglot reads the compendium, then the box

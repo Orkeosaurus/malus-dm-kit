@@ -26,6 +26,7 @@ import { mountOf } from "./stack.js";
 import { currentPC } from "./panel.js";
 import { HAND_METHODS, markedOp } from "./hands-engine.js";
 import * as Fight from "./mount-fight.js";   // mounted fights (Build 2)
+import * as Spell from "./mount-spell.js";   // a steed a spell calls up (#176)
 import * as Sky from "./sky.js";             // skycraft and flying (Build 3)
 import * as Aboard from "./aboard.js";       // who is aboard a vehicle (#131)
 import * as Land from "./vehicle.js";        // carts, wagons, coaches: on the map (#131)
@@ -227,7 +228,7 @@ async function makeToken(scene, animal, x, y, link = true, more = null) {
   catch { data = { ...(animal.prototypeToken?.toObject?.() ?? {}), actorId: animal.id }; }
   Object.assign(data, { x: Math.round(x), y: Math.round(y), hidden: false, actorLink: link });
   delete data._id;
-  if (more) data = { ...data, ...more, flags: { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), ...(more.flags?.world ?? {}) } } };
+  if (more) data = { ...data, ...more, flags: { ...(data.flags ?? {}), ...(more.flags ?? {}), world: { ...(data.flags?.world ?? {}), ...(more.flags?.world ?? {}) } } };
   const [t] = await scene.createEmbeddedDocuments("Token", [data], { malusMount: true });
   return t ?? null;
 }
@@ -259,12 +260,13 @@ async function seatUnder(scene, riderTd, animal) {
   return m;
 }
 // a led animal on the nearest free square beside its PC
-async function bringBeside(scene, pcTd, animal) {
-  const S = S_OF(scene), own = tokenOn(scene, animal);
+// fresh: another token of that sheet, never the one that stands there (an NPC's, #176); link and more: as in placeAt
+async function bringBeside(scene, pcTd, animal, { fresh = false, link = true, more = null } = {}) {
+  const S = S_OF(scene), own = fresh ? null : tokenOn(scene, animal);
   const taken = [...scene.tokens].filter((t) => t.id !== pcTd.id && t.id !== own?.id && !gone(t)).map(boxOf);
   const p = E.freeBeside({ box: boxOf(pcTd), size: sizeBox(scene, animal), S, bounds: boundsOf(scene), taken, walls: wallsOf(scene), rings: 4 });
   if (!p) return null;
-  return placeAt(scene, animal, p.x, p.y);
+  return fresh ? makeToken(scene, animal, p.x, p.y, link, more) : placeAt(scene, animal, p.x, p.y);
 }
 
 // ---------------------------------------------------------------- new maps (the table GM's window)
@@ -448,7 +450,7 @@ export function rowFor(pc, scene = globalThis.canvas?.scene) {
   const td = scene ? pcToken(scene, pc) : null, S = S_OF(scene);
   const view = animals.map((a) => {
     const t = scene ? tokenOn(scene, a, { live: true }) : null, st = stateOf(a);
-    return { id: a.id, name: a.name, state: ridden(pc, a) ? "ridden" : st.state, place: st.place, carer: st.carer,
+    return { id: a.id, name: a.name, ...(st.spell ? { spell: true } : {}), state: ridden(pc, a) ? "ridden" : st.state, place: st.place, carer: st.carer,
       carerName: st.carer === "owner" ? first(pc.name) : st.carer, beside: !!(td && t && E.touching(boxOf(td), boxOf(t), S)),
       rideable: E.mayRide(sizeOf(pc), sizeOf(a)) };
   });
@@ -634,7 +636,7 @@ export async function careDawn({ people = [], hard = null } = {}) {
     const animal = p.actor;
     if (p.kind !== "animal" || !owned(animal) || p.here === false) continue;
     const st = stateOf(animal);
-    if (st.dead) continue;
+    if (st.dead || st.spell) continue;   // (a spell feeds what it calls up: #176)
     const owner = G().actors.get(st.owner), space = spaceOf(animal), carer = carerOf(st, owner, space);
     const c = E.careOf({ state: st.state, carer: st.carer, has: hasSkill(carer, "Animal Care"), hard, place: st.place, auto: !!st.auto, away: !!st.away });
     if (c.kind === "stable" || c.kind === "ok") { if (st.neglect) await setState(animal, { neglect: 0 }); continue; }
@@ -704,7 +706,7 @@ export async function pace({ pcs = [], animals = null, move = null, how = "led",
           const kind = E.mishapKind(text);
           bit += `, another Fatigued and a Riding Mishap: ${text || "the table could not be drawn: roll Riding Mishaps yourself"}`;
           if ((kind === "tack" || kind === "shoe") && rider) {
-            const g = await tests()?.giveTest?.(rider, { skill: E.MISHAP_RIDE.skill, difficulty: E.MISHAP_RIDE.difficulty, why: `${kind === "tack" ? "Broken Tack" : "Cast Shoe"}: stay in the saddle or fall`, asker: "mountMishap", data: { animal: animal.id, yards: E.fallYards(sizeOf(animal)), mode } });
+            const g = await tests()?.giveTest?.(rider, { ...Spell.rideOf({ actor: animal }, rider), difficulty: E.MISHAP_RIDE.difficulty, why: `${kind === "tack" ? "Broken Tack" : "Cast Shoe"}: stay in the saddle or fall`, asker: "mountMishap", data: { animal: animal.id, yards: E.fallYards(sizeOf(animal)), mode } });
             bit += g?.state === "owed" ? `; ${first(rider.name)} owes a Difficult (-10) Ride test (a failure is the fall line)` : `; ${first(rider.name)}'s Ride test could not be given (${g?.state === "away" ? "their player is away" : g?.why ?? "no test engine"})`;
           }
           if (kind === "lame") {
@@ -834,15 +836,17 @@ export function initMount() {
   // mounted fights (Build 2): mount-fight.js works through this file's own hands
   const K = { tableGM, say, whisper, note, linkOf, stateOf, owned, ridden, tokenOn, ridesOn, riderOf, boxOf, posOf, squaresOf, sizeOf, S_OF, wallsOf, boundsOf,
     sayHere: (line, space) => { try { globalThis.DMHelperWatch?.say?.(line, modeOfSpace(space)); } catch (e) { console.warn("Malus mount | digest", e); } },
-    gone, moveTo, carryPair, getOff, spaceOf, playsPC, pathOf, drawSoon, modeOf: (space) => modeOfSpace(space), testing: () => T.test,
+    bringBeside, unlink, gone, moveTo, carryPair, getOff, spaceOf, playsPC, pathOf, drawSoon, modeOf: (space) => modeOfSpace(space), testing: () => T.test,
     playedBy, readersOf, folderFor, carriesPC, methodOf, setState, stow, placeAt, bin, animalsOf };
   let fight = {};
   try { fight = Fight.initMountFight(K) ?? {}; } catch (e) { console.error("Malus mount | mounted fights failed to load", e); }
+  let spell = {};
+  try { spell = Spell.initMountSpell(K); } catch (e) { console.error("Malus mount | a spell's steeds failed to load", e); }
   try { Aboard.initAboard(K); } catch (e) { console.error("Malus mount | people aboard failed to load", e); }
   try { Sky.initSky(K); } catch (e) { console.error("Malus mount | skycraft failed to load", e); }
   try { Land.initVehicle(K); Own.initOwn(K); Road.initRoad(K); Wreck.initWreck(K); Boat.initBoat(K); Ships.initShips(K); } catch (e) { console.error("Malus mount | vehicles failed to load", e); }
   globalThis.MalusMount = {
-    ...fight, pair,
+    ...fight, ...spell, pair,
     build: E.BUILD, engine: E, linkOf, animalsOf, rowFor, press, paid, sold, careDawn, ridersOf, mountFor, pace, line, arrive,
     state: (id) => stateOf(G().actors.get(id)), carrier: () => !!tableGM(),
     // the PC step (dm-kit/build-test/mounts): a GM login may press for a sandbox copy; what this window did and said

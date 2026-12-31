@@ -160,6 +160,14 @@ their line, in order. The Heavens arc follows every damaging Heavens spell, a si
 
 **No script** (18): code finds and names those inside in the answer, then "apply it by the spell's text", as now.
 
+**Built differently (12-30, thread "Build area of effect Build 1").** A lasting area is a Region with **our** record on it,
+not the system's `effectData` flag. The system's flag would have put its effect on by itself beside the row's, which is how
+Firewall came to hurt twice; ours lets a row say who counts, when, and what comes off. Files as built: `area-engine.js`
+(pure), `area-rules.js` (the table), `area-ops.js` (what a row does to one creature), `area-lasting.js` (the ring),
+`area.js` (the cast), `map-point.js` (the click). Probes 1, 2, 4 and 5 below fall away with it; `test-areas.mjs` checks the
+rest. A sandbox reset takes a ring off with the scene. Lore of Life, Death and the like touch only those the caster is
+against (Life's healing: only friends), as the book leaves it to the caster.
+
 ### Build 2: creatures and guns
 
 - **Breath, Vomit, Howl.** `> Attack: <creature>, Breath on <target>` as any other line. Code checks the Advantage (short of
@@ -197,6 +205,32 @@ their line, in order. The Heavens arc follows every damaging Heavens spell, a si
 - They use the point and the radius `area.js` hands over, in the places `effects.js` already plays from, under its one
   switch. A film of each goes with the effects video's way of filming, so he can judge them without a fight.
 
+**Built (12-31, thread "Build area of effect Build 3").** New file `area-looks.js` (data and pure functions). A landing plays the
+spell's own look from `spell-looks.js`, sized: how much of its frame each clip fills is measured (`FILL`, by
+`project-files/spell-looks/measure.py`), so the ring and the picture end at the same place.
+- **When.** The card shows the circle and the caster's part as before; what lands waits for `area.js` to say so (hook
+  `malusAreaLands`), in the table's window. A cast code does not land (from the sheet) keeps the old look on its targets. A random
+  vortex shows its storm where its ring stands after its first way, with a mark on each one it went over.
+- **How high.** What lies under the tokens is drawn at the height of the lowest one there, so a caster in the air puts no cloud
+  over the people on the ground.
+- **The loops** are each window's own, read from the rings on the map, under the tokens, never written into the world. None in a
+  ring that reaches further than 60 yards from its middle. A new ring's waits 2.5 seconds, so its burst is seen first. A ring keeps its lore in its record (`lore`; `prayer`; `smoke` for what a Breath leaves).
+- **Creatures and guns** come by a second hook, `malusAreaBlow`: `{ kind: breath | vomit | howl | spread | whirlwind | blood, sceneId, from, to,
+  r, type, targets, item }`, once a blow, from Build 2. A blow that is part of one carries `area: true` in `malusFightSettled`, so
+  each one hit shows its wound and no second shot. Corrosive Blood's `r` counts from the creature's skin.
+- **Two looks changed at an area's width:** the Comet of Casandora's fire stopped short of the ring, Arrow Shield was a flat orange disc.
+  The Heavens' storm and the Dark's darkness let the ground show through.
+- **Sequencer's duration** counts in the clip's own time (`canvas-effect.js`, 4.3.0): a piece played twice as fast was gone in half the
+  time asked. `build()` now gives it time x speed, so every spell look lasts as in the video Dustin approved. Measured
+  12-31 (part 8m of `test-magic.mjs`): 2012 ms for 2000 at twice the pace, 1510 for 1500 from part-way in.
+- **The film:** `plan.mjs --areas`, `ground.py` (the wider map), `render.py`, `reel.mjs --areas`; in Foundry `film.mjs --areas`.
+- **PC test:** `probe.mjs`; `test-magic.mjs --only looks,areas`; `test-areas.mjs` (now also the pictures); `film.mjs --areas --sheet --only
+  area-blast-fire,area-ring-heavens,area-firewall-8,area-breath-fire,area-breath-corrosion,area-whirlwind,area-own-dome`.
+- **PASSED on the PC 12-31, about 2:55 AM ET** (236be76, first run): probe 14 of 14, magic effects 533, area spells 76, seven looks
+  filmed. In Foundry they look as in the video. The fire Blast and the fire breath cover the people under them for a second or two,
+  in the video Dustin approved too; if he wants them see-through, the burst is a line in `THROUGH` in area-looks.js, the breath
+  an opacity that `planBlow` hands on.
+
 ## Out of scope
 
 - Summoned creatures (#176) and the 18 spells with no script, beyond naming who is inside.
@@ -206,7 +240,7 @@ their line, in order. The Heavens arc follows every damaging Heavens spell, a si
 
 ## What it touches
 
-- **New:** `area-engine.js`, `area.js`, `guide/magic/areas.md` with its event, `tools/test/area-engine.test.mjs`,
+- **New:** `area-engine.js`, `area.js` (and the files named under "Built differently"), `guide/magic/areas.md` with its event, `tools/test/area-engine.test.mjs`,
   `dm-kit/build-test/magic/test-areas.mjs`; Build 2 `guide/fights/areas.md` and `dm-kit/build-test/fight-rules` parts.
 - **Build 1 changes:** `magic.js`, `magic-pc.js`, `magic-engine.js`, `blast-engine.js`, `fight-blast.js` (the shared finder),
   `tests.js`, `round-end.js` (what falls due), `do.js` and its options list, `panel.js` (the button), `guide/magic/npc-casting.md`

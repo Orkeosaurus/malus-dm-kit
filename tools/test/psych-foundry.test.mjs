@@ -15,6 +15,9 @@ const MOD = (f) => pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/ma
 let HOOKS, CHAT, SENT, ORDER, FX, GIVEN, HANDLERS, NEXT;
 class Coll extends Array { get(id) { return this.find((x) => x.id === id); } }
 let n = 0;
+// as Foundry keeps what it is given: a key with a dot in it is a path
+const paths = (v) => { if (!v || typeof v !== "object" || Array.isArray(v)) return v; const out = {};
+  for (const [k, x] of Object.entries(v)) { const p = k.split("."), last = p.pop(); let o = out; for (const q of p) o = o[q] ??= {}; o[last] = paths(x); } return out; };
 function actor(o) {
   const a = { type: "npc", flags: {}, conditions: {}, sizeNum: 3, ...o };
   a.uuid = `Actor.${a.id}`;
@@ -48,7 +51,7 @@ async function world() {
   const gob = actor({ id: "aG", name: "Goblin", sizeNum: 3 });
   const scene = { id: "s1", name: "Yard", flags: {}, grid: { size: 100, distance: 2 } };
   scene.getFlag = (s, k) => scene.flags?.[s]?.[k];
-  scene.setFlag = async (s, k, v) => { (scene.flags[s] ??= {})[k] = JSON.parse(JSON.stringify(v)); };
+  scene.setFlag = async (s, k, v) => { (scene.flags[s] ??= {})[k] = paths(JSON.parse(JSON.stringify(v))); };
   scene.unsetFlag = async (s, k) => { delete scene.flags?.[s]?.[k]; };
   scene.tokens = new Coll(
     token({ id: "tM", name: "Miri", actor: miri, disposition: 1, x: 0, parent: scene }),
@@ -116,6 +119,18 @@ test("a fight's start: the warning first, a PC's test owed, an away PC named, an
   const again = await w.P.fightStart(w.combat, w.scene, [{ tokenId: "tT" }]);
   assert.equal(CHAT.length, 1);
   assert.doesNotMatch(again, /Miri tests/);
+});
+
+test("a Fear overcome is not tested again in that encounter", async () => {
+  const w = await world();
+  w.tok("tW").hidden = true; w.tok("tH").hidden = true;
+  await w.P.fightStart(w.combat, w.scene);
+  const i = w.miri.items.findIndex((x) => x.type === "extendedTest"), [fear] = w.miri.items.splice(i, 1);
+  fear.system.SL.current = 2;
+  for (const f of [HOOKS.deleteItem].flat()) f(fear);
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(w.P.facts(w.tok("tM")).overcame, ["actor:aT"]);
+  assert.doesNotMatch(await w.P.fightStart(w.combat, w.scene), /Miri tests/);
 });
 
 test("a vehicle has no mind and no Fear of its own Size: it tests nothing and starts nothing (PC step of #129)", async () => {

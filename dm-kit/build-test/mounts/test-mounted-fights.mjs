@@ -16,10 +16,11 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { sleep, fail, info, check, finish, ev, inPage, reloadClaude } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, finish, ev, inPage, reloadClaude, hushFights } from "../fight-engine/fight-lib.mjs";
 
 const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const E = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/mount-engine.js")).href);
+await hushFights();   // a PC test is silent (#174)
 const BUILD = E.BUILD;
 const argv = process.argv.slice(2);
 const KEEP = argv.includes("--keep");
@@ -45,6 +46,7 @@ const helper = (args, ms = 120000) => inPage(async (args) => String(await game.m
 const SM = (args) => inPage(async (args) => String(await game.macros.getName("Scene Maker").execute({ args })), { space: "sandbox", ...args });
 const doLine = async (line) => { const r = await post("/do", { mode: "tutorial", lines: [line] }); return r?.results?.[0]?.result ?? `no result: ${J(r).slice(0, 200)}`; };
 const digest = async () => { try { return (await post("/digest", { mode: "tutorial", clear: false })).digest ?? ""; } catch (e) { return `error: ${e}`; } };
+const dmBusy = async () => { try { return !!(await (await fetch(`${BRIDGE}/state?mode=tutorial&since=999999`)).json()).busy; } catch { return false; } };
 const digestNow = async () => new Set((await digest()).split("\n"));
 // run 2: with Dustin's Gamemaster window as the table's, the lines came, but later than 20 s: wait up to 90 s and say how long
 const newDigest = async (before, re, ms = 90000) => {
@@ -426,12 +428,17 @@ try {
     await inPage(async (name) => { const a = window.__mf.tok(name).actor; await a.setAdvantage(4); await window.__mf.sleep(2500); return true; }, lp.rider);
     const r6 = await tok(lp.rider), h6 = await tok(lp.mount);
     check(r6.adv === 4 && h6.adv === 4, "6. the rider's Advantage 4 shows on its war-trained mount too (one pool)", { rider: r6.adv, horse: h6.adv });
+    // the last check's blow is with the sandbox DM, and a turn empties the digest: not before they are done, and this one wakes nobody
+    let idle = 0;
+    for (let i = 0; i < 90 && idle < 6; i++) { idle = (await dmBusy()) ? 0 : idle + 1; await sleep(1000); }
+    await ev('MalusFight.ask("quiet", true)', 15000);
     const d6 = await digestNow();
     const dm6 = await ev(`MalusFight.damage(${J(`> Damage: ${lp.rider}, 1, ignores armour and toughness`)}, ${J(MODE)})`, 30000).catch((e) => `error: ${e.message}`);
     await sleep(3000);
     const r6b = await tok(lp.rider), h6b = await tok(lp.mount);
     check(r6b.adv === 2 && h6b.adv === 2, "6. a wound halves the pool to 2 on both instead of emptying it", { rider: r6b.adv, horse: h6b.adv, wounds: [r6.wounds, r6b.wounds], damage: String(dm6).slice(0, 200) });
     check(!!(await newDigest(d6, /share one Advantage pool/, 60000)), "6. the DM's digest says the pool was halved");
+    await ev('MalusFight.ask("quiet", false)', 15000);
     // the copy's own horse is war-trained, but the copy has no advance in Ride: no pool, and the horse holds its own
     await inPage(async (id) => { await game.actors.get(id).setAdvantage(3); await window.__mf.sleep(2000); return true; }, C.id);
     const r6c = await copyTok(), h6c = await tokOf(animalId);

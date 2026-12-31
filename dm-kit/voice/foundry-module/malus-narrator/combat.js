@@ -5,7 +5,7 @@
 //    big "<name>'s turn" card (gold "Your turn" for the player whose character it is), and the
 //    narrator voice says it (clips in Data\malus-combat, made by foundry\build-combat-voice.py).
 //    Players can switch the voice off under Configure Settings > Malus Narrator.
-// 2. The table GM's client: watches the DM's replies (the panel bridge on this PC) for lines like
+// 2. The table's window (table.js; the hidden login when no Gamemaster window is in, #168): watches the DM's replies (the panel bridge on this PC) for lines like
 //      > Combat: start Bandit, Mutant        > Combat: next        > Combat: end
 //    and runs them on Foundry's combat tracker: adds the tokens (the PCs on the scene who are in the game join),
 //    rolls initiative by the WFRP4e system rule, starts it, moves turns. After "start" (and
@@ -19,8 +19,9 @@ const VOICE = "malus-combat/";
 import { bannerCount, touchesAdvantage } from "./advantage-engine.js";   // each fighter's Advantage on the banner (#86)
 import { leftWords } from "./stack-engine.js";   // a fight's start names two tokens still on one square (#106)
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { hostUser, tableGM } from "./table.js";   // the window a Gamemaster sits at, and the one that acts as the table (#135)
-import { isPC as isPartyPC, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame, claimUserOf, isPlayCopy } from "./party.js";
+import { tableGM, bookmark, busy, repliesPath, newReplies } from "./table.js";   // the window that acts as the table, and what it hands on (#135)
+import { isPC as isPartyPC, isLent, summonOf, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame, claimUserOf, isPlayCopy } from "./party.js";
+import { skips } from "./group-turn.js";   // a spell's creatures act on one turn (#176)
 import { isCounter, isFight, SCOPE } from "./rounds-engine.js";
 import { holdFor, isHeld, endMyTurn, playersAt } from "./hands.js";   // a PC's turn ends only on its player's word (#110)
 import { createWatch, factsOf } from "./turn-check.js";   // the turn a reply gives the table is the tracker's (#141)
@@ -30,9 +31,6 @@ import { modeOfSpace, sceneSpace } from "./space.js";
 const LINE = /^\s*>\s*Combat\s*:\s*(.*)$/gim;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-// the window that plays these lines: the one a Gamemaster sits at, from when this file runs in it. Never the hidden login,
-// so there is nobody to wait for (#135)
-const isTableGM = () => !!hostUser()?.isSelf;
 // The player of the PC played from the GM window is on their own player login on this PC (party.js):
 // the GM window keeps running the table but stays quiet, so the voice is heard once.
 const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();
@@ -194,8 +192,9 @@ function refresh() {
   announceTimer = setTimeout(() => { try { announce(); } catch (e) { console.error("Malus combat | announce", e); } }, 500);
 }
 
-// ---------------------------------------------------------------- the DM's commands (the table GM's client)
-const seen = { campaign: null, tutorial: null };
+// ---------------------------------------------------------------- the DM's commands (the table's window)
+// how far the table has come in each mode's replies: the next table's window goes on from there, so a line is played once
+const place = { campaign: bookmark("combat lines campaign"), tutorial: bookmark("combat lines tutorial") };
 
 async function bridge(path, body) {
   const r = await fetch(BRIDGE + path, body === undefined ? { cache: "no-store" } : {
@@ -210,18 +209,21 @@ const tellDM = async (mode, text) => {
 };
 
 let playing = 0;                      // looks whose replies' lines are being run
+busy("the DM's Combat lines", () => playing > 0);   // the table does not change hands in the middle of one
 const turnWatch = createWatch();      // the turn each reply gives the table (#141)
 export async function pollDM() {
-  const host = isTableGM();
-  if (!host && !tableGM()) return;     // the hidden login is the table when no Gamemaster sits at one: it checks the turn too (#141)
+  if (!tableGM()) return;
   for (const mode of ["campaign", "tutorial"]) {
     let st;
-    try { st = await bridge(`/state?mode=${mode}&since=${seen[mode] ?? 0}`); } catch { return; }   // bridge not running
-    if (seen[mode] === null || st.count < seen[mode]) { seen[mode] = st.count; continue; }   // first look, or a new session
-    seen[mode] = st.count;
-    for (const entry of st.history ?? []) turnWatch.heard(mode, entry);
+    const from = place[mode].get();
+    try { st = await bridge(repliesPath("combat", mode, from)); } catch { return; }   // bridge not running
+    // the table passed on, or an earlier look read the same replies, while the bridge answered: they are played there
+    if (!tableGM() || place[mode].get() !== from) return;
+    place[mode].set(st.count);
+    const replies = newReplies(st, from);
+    for (const entry of replies) turnWatch.heard(mode, entry);
     playing++;
-    try { if (host) await playReplies(mode, st.history ?? []); } finally { playing--; }
+    try { await playReplies(mode, replies); } finally { playing--; }
     if (tableGM()) checkTurn(mode, !!st.busy);
   }
 }
@@ -241,7 +243,7 @@ function checkTurn(mode, busy) {
   const scene = playScene(), here = !!scene && modeOfSpace(sceneSpace(scene)) === mode;
   const c = here ? combatOn(scene) : null;
   const note = turnWatch.look(mode, { busy, playing: playing > 0 || !!globalThis.MalusFight?.playing?.(),
-    fight: isFight(c) ? factsOf(c, { isPC: isPartyPC, playersAt, acted: (id) => !!globalThis.MalusFight?.hasActed?.(c, id) }) : null });
+    fight: isFight(c) ? factsOf(c, { isPC: (a) => isPartyPC(a) || isLent(a), playersAt, skips, acted: (id) => !!globalThis.MalusFight?.hasActed?.(c, id) }) : null });
   if (note) tellDM(mode, note);
 }
 
@@ -349,6 +351,27 @@ export async function readyArms(actors) {
   return n;
 }
 const actorsOf = (made) => made.map((cb) => cb.actor ?? cb.token?.actor ?? null);
+
+// A spell's creatures come into the fight (summon-fight.js, #176): Initiative rolled once for them all (or taken from those of
+// theirs that stand on the tracker already), and whoever's turn it is keeps it. first: they came as the last Round ended, so
+// one who goes before everybody goes now, if nobody has acted in this Round yet.
+// -> {made, passed: their Initiative has gone by this Round, psych: what their Fear and Terror started}
+export async function joinGroup(c, scene, tokens, { like = null, first = false } = {}) {
+  const up = c.combatant?.id ?? null, have = new Set([...c.combatants].map((cb) => cb.tokenId));
+  const fresh = first && [...(c.turns ?? [])].slice(0, c.turn ?? 0).every((cb) => (cb.isDefeated ?? cb.defeated) || summonOf(cb)) && ![...(c.turns ?? [])].some((cb) => globalThis.MalusFight?.hasActed?.(c, cb.tokenId));
+  const add = tokens.filter((t) => t?.actor && !have.has(t.id)).map((t) => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId, hidden: t.hidden }));
+  const made = add.length ? await c.createEmbeddedDocuments("Combatant", add) : [];
+  if (!made.length) return { made, passed: false, psych: "" };
+  await readyArms(actorsOf(made));
+  let at = like;
+  if (at == null) { await rollFor(c, [made[0].id]); at = c.combatants.get(made[0].id)?.initiative ?? null; }
+  const rest = made.filter((cb) => (c.combatants.get(cb.id)?.initiative ?? null) !== at);
+  if (at != null && rest.length) await c.updateEmbeddedDocuments("Combatant", rest.map((cb) => ({ _id: cb.id, initiative: at })), { turnEvents: false });
+  const ours = c.turns.findIndex((t) => made.some((cb) => cb.id === t.id)), was = up ? c.turns.findIndex((t) => t.id === up) : -1;
+  const i = fresh && ours >= 0 && ours < was ? ours : was;
+  if (i >= 0 && c.turn !== i) await c.update({ turn: i }, { turnEvents: false });
+  return { made, passed: ours >= 0 && ours < i, psych: await psychPart(c, scene, made) };
+}
 
 async function rollFor(c, ids) {
   if (!ids.length) return;
@@ -519,6 +542,6 @@ Hooks.once("ready", () => {
   Hooks.on("updateSetting", (st) => { if (st?.key === "malus-narrator.advantageChips") refresh(); });
   Hooks.on("malusAdvantageChips", () => refresh());
   setInterval(() => pollDM().catch((e) => console.error("Malus combat | poll", e)), 2000);
-  globalThis.MalusCombat = { line: run };   // one "> Combat:" line, for the run fight.js plays in order (#88)
+  globalThis.MalusCombat = { line: run, join: joinGroup };   // one "> Combat:" line, for the run fight.js plays in order (#88); a spell's creatures (#176)
   console.log("Malus combat | ready");
 });

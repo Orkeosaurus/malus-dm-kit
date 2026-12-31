@@ -120,31 +120,5 @@ export function keepInside(pt, rect, pad = 0) {
 }
 
 // ---------------------------------------------------------------- the Blast
-// Who a Blast reaches. point: the struck point (px); rating: its yards; tokens: [{id, name, x, y, w, h (in squares),
-// size (px a square), elevation (yards), hidden}]; pxPerYard; elevation: the point's; blocked(point, centre) -> true
-// when a wall stops movement between them. -> {hit: [{id, name, yards, hidden?}], sheltered (behind a wall): the same},
-// nearest first
-export function caught({ point, rating, tokens = [], pxPerYard = 50, elevation = 0, blocked = () => false } = {}) {
-  const per = num(pxPerYard, 50) || 50, R = num(rating);
-  const hit = [], sheltered = [];
-  if (!point || !(R > 0)) return { hit, sheltered };
-  for (const t of tokens ?? []) {
-    const s = num(t.size, 100), w = Math.max(1, Math.round(num(t.w, 1))), h = Math.max(1, Math.round(num(t.h, 1)));
-    const dz = num(t.elevation) - num(elevation);
-    let best = null;
-    for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
-      // a token smaller than a square stands on its own centre
-      const c = num(t.w, 1) < 1 || num(t.h, 1) < 1 ? { x: num(t.x) + (num(t.w, 1) * s) / 2, y: num(t.y) + (num(t.h, 1) * s) / 2 }
-        : { x: num(t.x) + (i + 0.5) * s, y: num(t.y) + (j + 0.5) * s };
-      const yd = Math.hypot(Math.hypot(c.x - point.x, c.y - point.y) / per, dz);
-      if (!best || yd < best.yd) best = { yd, c };
-    }
-    if (!best || best.yd > R + 1e-6) continue;
-    const one = { id: t.id, name: t.name, yards: Math.round(best.yd * 10) / 10, ...(t.hidden ? { hidden: true } : {}) };
-    let wall = false;
-    try { wall = !!blocked(point, { x: num(t.x) + (num(t.w, 1) * s) / 2, y: num(t.y) + (num(t.h, 1) * s) / 2 }); } catch { wall = false; }
-    (wall ? sheltered : hit).push(one);
-  }
-  const order = (a, b) => a.yards - b.yards || String(a.name).localeCompare(String(b.name));
-  return { hit: hit.sort(order), sheltered: sheltered.sort(order) };
-}
+// Who a Blast reaches: caught(), the same finder the spells' areas use (area-engine.js, #178), handed on for the fights
+export { caught } from "./area-engine.js";

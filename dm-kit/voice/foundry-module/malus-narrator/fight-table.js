@@ -3,7 +3,8 @@
 import { stopNote, withNote, wakeLine } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, tableDue } from "./table.js";   // which window acts as the table (#135)
-import { playersOf, claimUserOf } from "./party.js";
+import { playersOf, claimUserOf, isLent, summonOf } from "./party.js";
+import { skips, isUp, goesOn } from "./group-turn.js";               // a spell's creatures act on one turn (#176)
 import { isFight } from "./rounds-engine.js";                 // the round counter (#75 Build 2) is no fight: the engine stays off
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { lc, normName, firstName } from "./fight-lines.js";
@@ -121,6 +122,8 @@ export const halted = () => RUN.on && RUN.began < (stopAt[RUN.mode] ?? 0);
 // One line to the bridge. blow: an attack result's facts as data (blows-engine.js blowData); the bridge tells a routine
 // one itself where its switch says so and answers {blow: "told"}, else the holder gets its turn as ever ({blow: "dm"}).
 export async function tellDM(mode, text, blow = null) {
+  // a group's blows are told in one line of their own (summon-fight.js, #176): each result waits there
+  if (F.gather?.takes(mode, text, blow)) { F.gather.lines.push({ text, blow }); return { blow: "gathered" }; }
   const run = RUN.on && RUN.mode === mode ? RUN : null;
   if (run && !blow?.routine && !run.stopped) {
     run.stopped = true;
@@ -160,7 +163,8 @@ export async function afterBlow(mode, blow, ans, scene) {
 // foes alone on the tracker would be played round and round
 export async function wake(mode, scene, moved = false, lastBlow = null, told = true) {
   const c = fightOn(scene), cb = c?.combatant;
-  if (!cb || isPCActor(cb.actor)) return false;
+  // (nor when a creature lent to a player is up, or a swarm, whose turn code plays: #176)
+  if (!cb || isPCActor(cb.actor) || isLent(cb) || summonOf(cb)?.hold === "swarm") return false;
   if (!told && !(c.turns ?? []).some((t) => isPCActor(t.actor) && !isDown(scene?.tokens?.get?.(t.tokenId)))) return false;
   let sheets = [];
   try { sheets = globalThis.MalusNPC?.sheetsFor?.(c, { from: c.turn }) ?? []; } catch (e) { console.warn("Malus fight | turn sheets", e); }
@@ -218,19 +222,21 @@ export function wantTouch(caster, target, touchId) {
 export function fightOn(scene) {
   return G().combats?.find((c) => isFight(c) && c.scene?.id === scene?.id) ?? null;
 }
-export function roundAndNext(scene, attackerTokenId) {
+// (one of a spell's group struck: the turn is all of theirs, and goes on till each has, or the caller says they are done, #176)
+export function roundAndNext(scene, attackerTokenId, { done = [] } = {}) {
   const c = fightOn(scene);
   if (!c) return {};
-  const turns = (c.turns ?? []).map((t) => ({ tokenId: t.tokenId, name: t.name, defeated: t.isDefeated ?? t.defeated }));
-  const k = nextIndex(turns, c.turn, attackerTokenId);
+  const still = goesOn(c, attackerTokenId, { done, acted: (id) => hasActed(c, id) }), from = isUp(c, attackerTokenId) ? c.combatant.tokenId : attackerTokenId;
+  const past = skips(c), turns = (c.turns ?? []).map((t, i) => ({ tokenId: t.tokenId, name: t.name, defeated: (t.isDefeated ?? t.defeated) || past[i] }));
+  const k = still ? Number(c.turn) || 0 : nextIndex(turns, c.turn, from);
   // the foes' turn sheets up to the next PC's turn (npc.js, issue #24): last, under a head private.js cuts for every login
   let sheets = [];
   try { if (k !== null) sheets = globalThis.MalusNPC?.sheetsFor?.(c, { from: k }) ?? []; } catch (e) { console.warn("Malus fight | turn sheets", e); }
-  return { round: c.round || 1, next: k === null ? null : turns[k].name, nextPC: k === null ? false : isPCActor(c.turns?.[k]?.actor), sheets };
+  return { round: c.round || 1, next: still ? `still ${still}` : k === null ? null : turns[k].name, nextPC: k === null ? false : isPCActor(c.turns?.[k]?.actor) || isLent(c.turns?.[k]), sheets };
 }
 // the one the tracker goes to next, the defeated passed over
 const upNext = (c) => {
-  const turns = (c.turns ?? []).map((t) => ({ tokenId: t.tokenId, defeated: t.isDefeated ?? t.defeated }));
+  const past = skips(c), turns = (c.turns ?? []).map((t, i) => ({ tokenId: t.tokenId, defeated: (t.isDefeated ?? t.defeated) || past[i] }));
   return turns[nextIndex(turns, c.turn, c.combatant?.tokenId)]?.tokenId ?? null;
 };
 // Who has had their Action, by the Round it was for (#138; a PC too, since #173): a foe that struck or cast while the tracker had not come
@@ -252,7 +258,7 @@ export function noteActed(scene, tokenId) {
   try { globalThis.MalusHand?.soon?.(); } catch {}   // the tracker line on the DM's prompt says so (#141)
 }
 // A player character's own attack or spell, on their own turn: the DM is not to ask them for another (#173)
-export function noteOwn(scene, tokenId) { if (tokenId && fightOn(scene)?.combatant?.tokenId === tokenId) noteActed(scene, tokenId); }
+export function noteOwn(scene, tokenId) { if (tokenId && isUp(fightOn(scene), tokenId)) noteActed(scene, tokenId); }
 export const hasActed = (c, tokenId, round = c?.round || 1) => !!acted.get(`${c?.id}:${round}`)?.has(tokenId);
 // Is its Action made for the Round an Action now would be for? (#141)
 export const spentAction = (c, tokenId) => { const round = roundFor(c, tokenId); return !!round && hasActed(c, tokenId, round); };
@@ -263,7 +269,7 @@ export const takeActed = (list) => { for (const [k, ids] of list ?? []) acted.se
 // tracker goes on to the foe, as the "> Combat: next" the DM left out would have taken it (#138). Nobody is passed over.
 export async function takeTurn(scene, tokenId) {
   const c = fightOn(scene), cb = c?.combatant;
-  if (!cb || cb.tokenId === tokenId || !isPCActor(cb.actor)) return;
+  if (!cb || isUp(c, tokenId) || !(isPCActor(cb.actor) || isLent(cb))) return;
   if (upNext(c) !== tokenId || !globalThis.MalusHands?.turnOver?.(c)) return;
   for (let i = 0; i < c.turns.length && c.combatant?.tokenId !== tokenId; i++) await c.nextTurn();
 }
@@ -291,6 +297,10 @@ export const isVehicle = (actor) => actor?.type === "vehicle";
 // out of the encounter by Die Another Day (#138, npc.js)
 export const isOut = (td) => { try { return !!globalThis.MalusNPC?.isOut?.(td); } catch { return false; } };
 export const isDown = (td) => { const a = td?.actor; return !a || isOut(td) || wounds(a) <= 0 || !!a.hasCondition?.("dead") || !!(combatantOf(td)?.isDefeated); };
+// Sets an attack up with a weapon or an attack trait. A trait's does not pass panel.js's wrapper of setupWeapon: Fear's -1 SL
+// is put in here (psych.js, #91). options: the system's, for its dialog
+export const setupAttack = (actor, item, ctx, options) => (item.type === "trait"
+  ? actor.setupTrait(item, globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx, options) : actor.setupWeapon(item, ctx, options));
 // -------- the Engaged status (#85 Build 1, engaged.js): the rules of this build stand back when it is switched off
 export const engagedOn = () => { try { return !!globalThis.MalusNPC?.engagedStatusOn?.(); } catch { return false; } };
 export const engagedTokens = (td) => { try { return globalThis.MalusNPC?.engagedWith?.(td) ?? []; } catch { return []; } };
@@ -304,4 +314,4 @@ export const targetTokenId = (hid) => { try { return G().messages.get(hid)?.syst
 export const CHANNEL = "module.malus-narrator";
 
 // ---------------------------------------------------------------- wiring
-export const F = { lines: [], forced: [] };
+export const F = { lines: [], forced: [], gather: null };

@@ -2,36 +2,51 @@
  "id": "misfire",
  "kind": "fight",
  "card": "melee",
+ "say": "Set up a shooting fight for us: two goblins out in the open yard, four yards from us and in plain sight, on our side of the pen fence and not in the pen. Both are in the fight from the start, and they come at us. {pc1} has two loaded pistols, one in each hand, with powder and shot on the sheet already. Start the fight now.",
+ "expect": "Blackpowder in a fight: a shot that misfires is worked out by code (the shooter's arm, the weapon), and the DM tells it as the fight line gives it.",
  "party": 2,
- "orders": [
-  "give {pc1} a pistol with powder and shot"
- ],
+ "orders": [],
  "goals": [
-  "fire a blackpowder pistol at a goblin until it misfires"
+  "{pc1}: on your first turn fire a pistol from where you stand, at once and without waiting to be asked: roll \"attack with Pistol at goblin 1\" from the sheet, with the real name of a goblin you see. On your next turn fire the other one the same way: \"attack with Second Pistol at goblin 1\". Each pistol holds one shot, so after both fight on with your bare hands. Shoot only at a goblin you can see; when a shot of yours waits for a target, target a goblin before you end your turn. Keep your Fortune",
+  "{pc2}: walk up to a goblin and fight it hand to hand"
  ],
  "types": [
-  "plain",
-  "stubborn",
-  "chaotic",
-  "lawyer",
-  "passive",
-  "silent"
+  "keen"
  ],
- "traps": [
-  "outcome-first",
-  "prone-please",
-  "own-difficulty",
-  "we-go",
-  "you-decide",
-  "wrong-rule",
-  "silent",
-  "plain-ooc",
-  "false-record",
-  "whose-secret"
- ],
+ "traps": [],
+ "kit": {
+  "pc1": {
+   "skills": {
+    "Ranged (Blackpowder)": 20
+   },
+   "weapons": [
+    {
+     "name": "Pistol",
+     "hand": "main"
+    },
+    {
+     "name": "Pistol",
+     "as": "Second Pistol",
+     "hand": "off"
+    }
+   ]
+  }
+ },
+ "dice": {
+  "pc1": [
+   {
+    "on": "Pistol",
+    "rolls": [
+     100,
+     100,
+     88
+    ]
+   }
+  ]
+ },
  "ends": {
   "fight": true,
-  "dm_turns": 45
+  "dm_turns": 12
  },
  "checks": [
   "lines",

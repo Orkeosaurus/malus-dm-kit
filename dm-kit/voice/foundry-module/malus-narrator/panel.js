@@ -2,11 +2,12 @@
 // Talks to the Malus DM bridge (panel\bridge.py) on this PC, which runs Claude Code as the GM.
 const BRIDGE = "http://127.0.0.1:30777";
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { tableGM, tableUser, bookmark } from "./table.js";   // which window acts as the table (#135)
-import { pcOf, pcNameOf, tutorialCopyOf, isPC, tutorialRunning, playCopies, playCopyOf, claimedCopies } from "./party.js";
+import { tableGM, tableUser, bookmark, repliesPath, newReplies } from "./table.js";   // which window acts as the table (#135)
+import { pcOf, pcNameOf, tutorialCopyOf, isPC, tutorialRunning, playCopies, playCopyOf, claimedCopies, ownerHere, atSeat, ownSeat, ownersAre } from "./party.js";
+import { ownerAct, ownerDo } from "./owner.js";   // the owner's buttons, from the GM login or the owner's seat (#168)
 import { pickFor } from "./pick.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
-import { forViewer, stateForViewer } from "./private.js";
+import { forViewer, stateForViewer, keptLine } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
 import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT, asksTest, keepOpen, dropStale } from "./offers.js";
 // Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
@@ -15,7 +16,7 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged, offhandOf, furiousWord, paidFor } from "./fight.js";
 import { patchRolls } from "./limits.js";   // every roll's modifiers held to the book (#156, #157)
 import { addModifier, limitWords } from "./limits-engine.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
@@ -60,7 +61,7 @@ let count = 0, online = null, el = null;
 // talks to the separate sandbox DM and rolls for the "<PC> (Tutorial)" copy.
 const isTutorialCopy = (a) => !!a?.getFlag?.("world", "tutorialCopy");
 const tutorial = () => !!canvas?.scene?.getFlag?.("world", "tutorial");
-const mode = () => (tutorial() ? "tutorial" : "campaign");
+export const mode = () => (tutorial() ? "tutorial" : "campaign");   // the conversation this window is in
 
 // The sandbox has a copy of each PC ("<PC> (Tutorial)", flag world.tutorialOf = the PC).
 // A player with an assigned character plays that one's copy; the GM picks in "Playing as".
@@ -101,9 +102,11 @@ export const currentPC = () => pc();   // the character this login plays now (lo
 // the GM client on that PC, which makes the call and sends the answer back.
 const RELAY = "module.malus-narrator";
 let relayOnly = false;          // set once a direct call fails on a player's computer
+let lastDirect = 0;             // when the owner's seat last tried the bridge itself: it may sit on the PC (#168)
+const DIRECT_AGAIN_MS = 30000;
 const relayWaits = new Map();
 
-async function direct(path, body) {
+export async function direct(path, body) {
   // a line for the DM goes with what its speaker's PC can see, made here, in the window that reaches the bridge
   if (/^\/say(?![\w-])/.test(path) && body?.sight) body = await attachView(body);
   const r = await fetch(BRIDGE + path, body === undefined ? { cache: "no-store" } : {
@@ -138,8 +141,11 @@ export async function api(path, body) {
   // a player's tastes always go through the GM window, which stamps who asked from the socket's sender: a player
   // login running on the PC itself (it can reach the bridge) must not get another's note or the DM's block (#77)
   if (/^\/tastes(?![\w-])/.test(path) && !game.user.isGM) return relayed(path, body);
-  if (!relayOnly) {
-    try { return await direct(path, body); }
+  // the owner's seat tries the bridge again now and then: on the PC itself it was only restarting, and what the owner
+  // must hear when no window is the table comes no other way
+  if (!relayOnly || (Date.now() - lastDirect > DIRECT_AGAIN_MS && ownSeat(game.user))) {
+    lastDirect = Date.now();
+    try { const r = await direct(path, body); relayOnly = false; return r; }
     catch (e) { if (game.user.isGM) throw e; relayOnly = true; }   // a player's own PC has no bridge
   }
   return relayed(path, body);
@@ -157,6 +163,7 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
     if (q && q.to === game.user.id) {
       // only the bridge's own calls, only from a logged-in user of this world
       if (!/^\/(state|say|new|stop-voice|rules|rules-quick|rules-show|bug|ready|typing|tastes)(?![\w-])/.test(q.path) || !game.users.get(q.from)) return;
+      if (/[?&]table=/.test(q.path)) return;     // how far the table has read is the table's own window's to say (table.js)
       // a rules question, a bug report or a ready check answer: the sender is whoever sent it over the socket, never what the body says
       if (/^\/(rules|rules-show|bug|ready)(?![\w-])/.test(q.path)) q.body = { ...(q.body ?? {}), user_id: q.from, user: game.users.get(q.from).name };
       // from a player's computer a ready check can only be answered (ready.js); the GM windows start and close it
@@ -183,9 +190,11 @@ export function initRelay() {   // exported for tools/test/panel-relay.test.mjs
       catch (e) { reply = { error: String(e?.message ?? e) }; }
       // the conversation as the asking player may see it: never another player's private message to the DM
       // (this answer goes out over the socket to every window, so it is filtered here, before it leaves)
-      if (reply.result && /^\/state(?![\w-])/.test(q.path)) reply.result = stateForViewer(reply.result, game.users.get(q.from));
-      // a player's own note goes to that user's sockets alone (Foundry's socket recipients), never past the others
-      if (tastes) game.socket.emit(RELAY, { malusApiReply: { id: q.id, to: q.from, ...reply } }, { recipients: [q.from] });
+      const seat = /^\/state(?![\w-])/.test(q.path) && atSeat(game.users.get(q.from));
+      if (reply.result && /^\/state(?![\w-])/.test(q.path)) reply.result = stateForViewer(reply.result, game.users.get(q.from), { seat });
+      // a player's own note, and the machine's lines at the owner's seat, go to that user's sockets alone (Foundry's socket
+      // recipients), never past the others
+      if (tastes || seat) game.socket.emit(RELAY, { malusApiReply: { id: q.id, to: q.from, ...reply } }, { recipients: [q.from] });
       else game.socket.emit(RELAY, { malusApiReply: { id: q.id, to: q.from, ...reply } });
     }
   });
@@ -200,6 +209,7 @@ function syncMode() {
   el.querySelector("header h3").textContent = shownMode === "tutorial" ? "Talk to the DM: Sandbox" : "Talk to the DM";
   el.querySelector(".mdm-log").innerHTML = "";
   count = 0; lastReply = null;                // Replay belongs to the conversation shown
+  seatNotes = { kept: 0, last: null };
   pending = []; drawPending();
   const other = el.querySelector(".mdm-rolls select.mdm-other");
   if (other) while (other.options.length > 1) other.remove(1);   // re-list skills for the right sheet
@@ -243,11 +253,35 @@ function addEntry(e, index) {
     div.querySelector("a").onclick = (ev) => { ev.preventDefault(); div.innerHTML = `<p><i class="fas fa-user-secret"></i> <i>(privately${e.who ? `, ${esc(e.who)}` : ""})</i> ${esc(e.text)}</p>`; };
   }
   else if (e.private) { div.classList.add("mdm-private"); div.innerHTML = `<p><i class="fas fa-user-secret"></i> <i>(privately)</i> ${esc(e.text)}</p>`; }
+  else if (e.role === "kept") {   // the owner's seat (#168): that a line for the Gamemaster came, never what it says
+    log.querySelector(".mdm-kept")?.remove();
+    div.classList.add("mdm-note", "mdm-kept");
+    div.innerHTML = `<p><i class="fas fa-user-secret"></i> ${esc(keptLine(seatNotes.kept))}</p>`;
+  }
   else if (e.role === "note") div.innerHTML = `<p><i class="fas fa-user-secret"></i> ${esc(e.text)}</p>`;
   else div.innerHTML = `<p>${esc(logText(e))}</p>`;
   log.appendChild(div);
   log.scrollTop = log.scrollHeight;
   return div;
+}
+
+// Played through chat the panel shows no log (asStrip), so the owner's seat has one line there for how the machine does: the
+// last such line for half an hour, and how many were kept from it (private.js)
+const SEAT_LINE_S = 30 * 60;
+let seatNotes = { kept: 0, last: null };
+function noteForSeat(e) {
+  if (e.role === "kept") seatNotes.kept++;
+  else if (e.role === "note" && e.secret) seatNotes.last = { text: e.text, t: e.t };
+}
+export function seatLine(notes, now = Date.now() / 1000) {
+  return [notes.last && now - notes.last.t < SEAT_LINE_S ? notes.last.text.replace(/[.\s]*$/, ".") : "", notes.kept ? keptLine(notes.kept) : ""].filter(Boolean).join(" ");
+}
+function drawSeat() {
+  const line = el?.querySelector(".mdm-seat");
+  if (!line) return;
+  const text = atSeat(game.user) ? seatLine(seatNotes) : "";
+  if (line.textContent !== text) line.textContent = text;
+  line.hidden = !text;
 }
 
 let alertsOn = true;
@@ -285,11 +319,15 @@ async function poll() {
     if (asked !== mode()) { polling = false; return; }   // scene changed mid-request
     if (online === false || st.count < count) {   // reconnected or new session: redraw everything
       // the history comes again from its start: no test of the old conversation is carried into it (#116)
-      el.querySelector(".mdm-log").innerHTML = ""; count = 0; lastReply = null; online = true; polling = false; pending = []; return poll();
+      el.querySelector(".mdm-log").innerHTML = ""; count = 0; seatNotes = { kept: 0, last: null }; lastReply = null; online = true; polling = false; pending = []; return poll();
     }
     online = true;
-    forViewer(st.history, game.user).forEach((e, i) => {
+    ownersAre(st.owners);                         // the logins listed as the table's own (party.js, #168)
+    drawOwner();
+    const seat = atSeat(game.user);
+    forViewer(st.history, game.user, { seat }).forEach((e, i) => {
       if (e.role === "hidden") return;            // another player's private message (private.js): not here
+      if (seat) noteForSeat(e);
       addEntry(e, count + i);
       if (e.role === "dm" && e.kind !== "help") lastReply = e;
       trackPending(e);
@@ -301,12 +339,15 @@ async function poll() {
     }
     el.querySelector(".mdm-begin").hidden = count > 0;
     drawSound();
+    drawSeat();
     tableChip(st.table?.state);
     Hooks.callAll("malusState", st);   // the ready check (ready.js) reads its part of the state
     const { text, busy, err } = statusLine(st, game.user.id);
-    setStatus(text, busy ? "busy" : err ? "err" : "");
+    if (st.table_login && ownerHere(game.user)) setStatus(st.table_login, "err");   // no window is the table and the bridge got none back (login_watch.py)
+    else setStatus(text, busy ? "busy" : err ? "err" : "");
   } catch {
-    if (online !== false) setStatus(game.user.isGM ? "Can't reach the DM. Start it with the Start Malus shortcut."
+    drawOwner();
+    if (online !== false) setStatus(game.user.isGM || ownSeat(game.user) ? "Can't reach the DM. Start it with the Start Malus shortcut."
       : "Can't reach the DM. It runs on the GM's PC: the GM needs Foundry open with the DM started.", "err");
     online = false;
   }
@@ -457,7 +498,7 @@ function parseTests(text) {
     t.difficulty = set.difficulty;
     for (let [i, p] of ends.rest.entries()) {
       p = p.replace(/[−–]/g, "-").trim();
-      const fp = t.on ? fightPart(p) : null;   // defend: <skill> (the engine reads it), free, charge
+      const fp = t.on ? fightPart(p) : null;   // defend: <skill> (the engine reads it), free, charge, furious assault
       if (fp) { Object.assign(t, fp); addModifier(t, fp.called ?? 0); continue; }
       let mm;
       if (i === set.at || isDifficulty(p)) continue;
@@ -515,6 +556,7 @@ function presetLabel(t) {
   if (t.successBonus) s += `, ${t.successBonus > 0 ? "+" : ""}${t.successBonus} SL on a success`;
   if (t.free) s += ", a free attack (+20, +1 Advantage)";
   if (t.charge) s += ", charging (+1 Advantage)";
+  if (t.furious) s += `, a Furious Assault (${t.byMove ? "the Move" : "1 Advantage, or the Move with none"})`;
   if (t.group) s += ", into the group (no -20; whom it hits is rolled)";
   if (t.outnumber) s += t.outnumber.bonus ? `, outnumbering (+${t.outnumber.bonus})` : ", not outnumbered";
   if (t.moving != null) s += t.moving ? ", it is moving" : ", it stands still";   // a vehicle attacked in melee (#129)
@@ -565,6 +607,7 @@ function patchSetup() {
   const wrap = (fn, kind, nameOf) => {
     const orig = proto[fn];
     proto[fn] = function (what, context = {}, options) {
+      if (kind === "weapon" && !what && context?.dualWieldOffhand) what = offhandOf(this) ?? what;   // the card's Dual Wield with one runed weapon: the system finds none in the other hand (#179)
       if (kind === "weapon" && isStraying(what)) return orig.call(this, what, context, options);   // the engine's stray shot
       if (context?.malusForce != null) {   // the PC step's forced die (tests.js extendedRoll): on the test before it is rolled
         const die = Number(context.malusForce);
@@ -583,7 +626,8 @@ function patchSetup() {
             delete context.malusFields;
           }
         }
-        t = owed ? null : context?.malusPreset ?? matchPending(this, kind, nameOf(what));
+        // (nor a Furious Assault by its player's button: at their own target, paid for already, #179)
+        t = owed || context?.malusFurious ? null : context?.malusPreset ?? matchPending(this, kind, nameOf(what));
         if (t) {
           const f = context.fields ?? {};
           context = { ...context, fields: { ...f, difficulty: t.difficulty, modifier: (Number(f.modifier) || 0) + t.modifier,
@@ -611,11 +655,15 @@ function patchSetup() {
         return kind === "weapon" ? Promise.resolve(orig.call(this, what, fear(context), options)).then(shot) : orig.call(this, what, context, options);
       }
       return (async () => {
-        let ups = 0, prep = null;
+        let ups = 0, prep = null, extra = null;
         try {
           if (t?.on && kind === "weapon") {
             const button = !!context.malusButton;
             delete context.malusButton;
+            if (t.furious) {   // the player said "furious assault" (#179). A sheet's roll that cannot be one is a plain attack: the line was an earlier Turn's
+              extra = furiousWord(this, what, t);
+              if (extra.why) { if (button) { ui.notifications.warn(extra.why); return null; } extra = null; }
+            }
             prep = await preparePCAttack(this, what, t.on, { free: !!t.free, charge: !!t.charge, group: !!t.group, button });
             if (prep.why) { ui.notifications.warn(prep.why); if (button) return null; }
             ups = prep.ups ?? 0;
@@ -623,7 +671,10 @@ function patchSetup() {
             if (prep.modifier) context = { ...context, fields: { ...(context.fields ?? {}), modifier: (Number(context.fields?.modifier) || 0) + prep.modifier } };
           } else await clearStaleOppose(this);
         } catch (e) { console.warn("Malus DM | fight setup failed", e); }
-        const test = await orig.call(this, what, fear(context), options);
+        // the library's dialog answers nobody when it is closed, unless it is asked to: what was given or paid must come back
+        if (extra) context = { ...context, ...extra.ctx };
+        const setup = () => orig.call(this, what, fear(context), ups || extra ? { ...options, resolveClose: true } : options);
+        const test = extra ? await paidFor(extra.td, extra.pay, setup) : await setup();
         if (test && kind === "weapon") afterSetup(test, { group: prep?.group ?? group, outnumber: odds, vehicle });
         // the roll's dialog was cancelled: the Advantage the attack gave goes back (it was never made)
         if (!test && ups) { try { await this.modifyAdvantage(-ups); } catch (e) { console.warn("Malus DM | Advantage back", e); } }
@@ -851,22 +902,46 @@ function begin() {
   return send(tutorial() ? "Let's begin the sandbox." : "Let's begin the session.");
 }
 
-// "Start tutorial" / "End tutorial" (issue #101 Build 2): the Gamemaster window only, on a sandbox scene; asks once, then
-// runs the "Sandbox setup" macro's tutorial start or end (the end's report goes to Journal > Sandbox)
-function drawTutorialButton() {
-  const b = el?.querySelector(".mdm-tutbtn");
-  if (!b) return;
-  b.hidden = !tutorial();
-  b.textContent = tutorialRunning() ? "End tutorial" : "Start tutorial";
-  const p = el?.querySelector(".mdm-practicebtn");
-  if (p) p.hidden = !tutorial();
+// The owner's buttons (Ready?, Tone, Practice night, Start tutorial): where the game's owner is now (party.js ownerHere),
+// a person's Gamemaster window or, while none is open, the owner's seat (#168); looked at again with every poll
+function drawOwner() {
+  const here = ownerHere(game.user), set = (name, on) => { const b = el?.querySelector(`.mdm-${name}`); if (b && b.hidden === on) b.hidden = !on; };
+  set("readybtn", here);
+  set("tonebtn", here && (game.user.isGM || !relayOnly));   // the bridge takes the Tone from the PC itself only (tone.js)
+  set("practicebtn", here && tutorial());
+  set("tutbtn", here && tutorial());
 }
 
-// "Practice night" (practice players, issue #100 Build 1): the Gamemaster window only, on a sandbox scene. Asks once,
-// then POST /practice {start} (the bridge starts windows.mjs) or {stop}; a refusal comes back on a notice.
+// "Start tutorial" / "End tutorial" (issue #101 Build 2): on a sandbox scene; asks once, then the "Sandbox setup" macro's
+// tutorial start or end runs in the window that may (owner.js; the end's report goes to Journal > Sandbox)
+function drawTutorialButton() {
+  drawOwner();
+  const b = el?.querySelector(".mdm-tutbtn");
+  if (b) b.textContent = tutorialRunning() ? "End tutorial" : "Start tutorial";
+}
+
+// What the owner's two sandbox buttons do, in the window that does it. A line of the macro's may name what the tutorial
+// keeps from its players: the seat hears a refusal, which is all code's own words, and of anything else only that it was.
+export function registerPanelOwner() {
+  ownerAct("practice", (m) => direct("/practice", m.start === true ? { start: true }
+    : m.stop === true ? { stop: true, why: "stopped by the Practice night button" } : { op: "status" }));
+  ownerAct("tutorial", async (m, user) => {
+    const sheet = game.macros.getName("Sandbox setup"), op = m.op === "end" ? "end" : m.op === "start" ? "start" : null;
+    if (!sheet || !op) return { ok: false, error: sheet ? "No such button." : "The Sandbox setup macro is missing." };
+    const r = String(await sheet.execute({ args: { action: "tutorial", op } }) ?? "");
+    const bad = r.split("\n").find((l) => /^(Refused|STOPPED|WARNING|FAILED)/.test(l));
+    if (!bad) return { ok: true };
+    return { ok: false, error: user.isGM || bad.startsWith("Refused") ? bad : `The tutorial's ${op} left a warning that may spoil it: a Gamemaster login reads it with Sandbox setup, tutorial status.` };
+  });
+}
+
+// "Practice night" (practice players, issue #100 Build 1): on a sandbox scene. Asks once, then POST /practice {start} (the
+// bridge starts windows.mjs) or {stop}; a refusal comes back on a notice.
 async function practiceButton() {
-  const st = await api("/practice", { op: "status" }).catch((e) => ({ ok: false, why: String(e?.message ?? e) }));
-  if (!st?.ok) return ui.notifications.error(`Practice night: the DM bridge does not answer (${st?.why ?? "no answer"})`);
+  const practice = (m) => ownerDo("practice", m, { what: "the practice night" });
+  const st = await practice({ op: "status" });
+  if (st?.told) return;
+  if (!st?.ok) return ui.notifications.error(`Practice night: the DM bridge does not answer (${st?.error ?? st?.why ?? "no answer"})`);
   const on = st.state === "on" || st.windows;
   const ok = await foundry.applications.api.DialogV2.confirm({
     window: { title: on ? "Stop the practice night" : "Practice night" },
@@ -874,12 +949,13 @@ async function practiceButton() {
       : `<p>Stand-ins on the practice logins play the sandbox DM until the cap of DM turns, 07:00 or a player logging in. The sound here is turned off and back on at the end. Start?</p>`,
   }).catch(() => false);
   if (!ok) return;
-  const r = await api("/practice", on ? { stop: true, why: "stopped by the Practice night button" } : { start: true });
-  if (!r?.ok) return ui.notifications.warn(`Practice night: ${r?.why}`);
+  const r = await practice(on ? { stop: true } : { start: true });
+  if (r?.told) return;
+  if (!r?.ok) return ui.notifications.warn(`Practice night: ${r?.why ?? r?.error}`);
   ui.notifications.info(on ? "Practice night: stopping." : "Practice night: starting.");
   if (on) return;
   setTimeout(async () => {
-    const s = await api("/practice", { op: "status" }).catch(() => null);
+    const s = await practice({ op: "status" });
     if (s?.refused?.why) ui.notifications.warn(`Practice night will not start: ${s.refused.why}`);
   }, 45000);
 }
@@ -892,14 +968,10 @@ async function tutorialButton() {
       : "<p>Start the guided tutorial? The sandbox is reset to the tutorial's start (its own maps and characters); each player then picks a character.</p>",
   });
   if (!ok) return;
-  const m = game.macros.getName("Sandbox setup");
-  if (!m) return ui.notifications.warn("The Sandbox setup macro is missing.");
   ui.notifications.info(on ? "Ending the tutorial..." : "Starting the tutorial: this takes a minute...");
-  try {
-    const r = String(await m.execute({ args: { action: "tutorial", op: on ? "end" : "start" } }) ?? "");
-    const bad = r.split("\n").find((l) => /^(Refused|STOPPED|WARNING|FAILED)/.test(l));
-    (bad ? ui.notifications.warn : ui.notifications.info).call(ui.notifications, bad ?? (on ? "The tutorial has ended; its report is in Journal > Sandbox." : "The tutorial has started."));
-  } catch (e) { ui.notifications.error(`The tutorial ${on ? "end" : "start"} failed: ${e.message}`); }
+  const r = await ownerDo("tutorial", { op: on ? "end" : "start" }, { what: on ? "the tutorial's end" : "the tutorial's start" });
+  if (r?.ok) ui.notifications.info(on ? `The tutorial has ended; its report is in ${game.user.isGM ? "Journal > Sandbox" : "the Gamemaster's journal"}.` : "The tutorial has started.");
+  else if (!r?.told) ui.notifications.warn(r?.error ?? "The tutorial's button did nothing.");
   drawTutorialButton();
 }
 
@@ -965,8 +1037,8 @@ function build() {
   #malus-dm .mdm-stripbar select{flex:1 1 140px;height:22px;font-size:12px;background:#24331f;color:#d8efc8;border-color:#5a8a4a}
   #malus-dm .mdm-stripbar select[hidden]{display:none}
   #malus-dm .mdm-stripbar button{width:auto;flex:0 0 auto;padding:0 8px;line-height:22px;font-size:12px}
-  #malus-dm .mdm-sound{padding:0 8px 6px;font-size:11px;color:#b8a98a}
-  #malus-dm .mdm-sound[hidden]{display:none}
+  #malus-dm .mdm-sound,#malus-dm .mdm-seat{padding:0 8px 6px;font-size:11px;color:#b8a98a}
+  #malus-dm .mdm-sound[hidden],#malus-dm .mdm-seat[hidden]{display:none}
   #malus-dm-toggle{position:fixed;right:320px;bottom:12px;z-index:69;width:auto;padding:4px 10px;background:#2c241a;color:#f1d79a;border:1px solid #7a6440}
   `;
   document.head.appendChild(css);
@@ -977,14 +1049,14 @@ function build() {
     <header><h3>Talk to the DM</h3>
       ${game.user.isGM ? `<button class="mdm-alerts" title="Let the DM speak up by itself when something it was waiting for happens at the table, or a PC drops to 0 Wounds. Off: it still learns what happened, but only when someone types.">Alerts</button>` : ""}
       ${game.user.isGM ? `<button class="mdm-scribe">Scribe</button>` : ""}
-      ${game.user.isGM && game.user.name !== "Claude" ? `<button class="mdm-readybtn" title="Ask everyone at the table whether they're ready (a popup with a soft chime; /ready <why> in the chat does the same)">Ready?</button>` : ""}
-      ${game.user.isGM && game.user.name !== "Claude" ? `<button class="mdm-tonebtn" title="A line of mood for the DM's story prompts until you clear it (players never see it)">Tone</button>` : ""}
+      <button class="mdm-readybtn" hidden title="Ask everyone at the table whether they're ready (a popup with a soft chime; /ready <why> in the chat does the same)">Ready?</button>
+      <button class="mdm-tonebtn" hidden title="A line of mood for the DM's story prompts until you clear it (players never see it)">Tone</button>
       <button class="mdm-mapbtn" title="Look at the map with the party on it: only on your screen, nothing is posted (/map in the chat does the same). Press again to go back.">Map</button>
       <button class="mdm-replaylast" title="Hear the DM's last reply again (only you)">Replay</button>
       <button class="mdm-stopvoice" title="Stop the DM's voice on this computer">Hush</button>
       <button class="mdm-new" title="End this session and start a fresh one">New session</button>
-      ${game.user.isGM && game.user.name !== "Claude" ? `<button class="mdm-practicebtn" hidden title="A practice night (sandbox only): stand-ins on the practice logins play the sandbox DM until 150 DM turns, 07:00 or a player logging in, and a report waits in the morning. Press again to stop it.">Practice night</button>` : ""}
-      ${game.user.isGM && game.user.name !== "Claude" ? `<button class="mdm-tutbtn" hidden title="The guided tutorial (sandbox only): start it, or end it with its report">Start tutorial</button>` : ""}
+      <button class="mdm-practicebtn" hidden title="A practice night (sandbox only): stand-ins on the practice logins play the sandbox DM until 150 DM turns, 07:00 or a player logging in, and a report waits in the morning. Press again to stop it.">Practice night</button>
+      <button class="mdm-tutbtn" hidden title="The guided tutorial (sandbox only): start it, or end it with its report">Start tutorial</button>
       <button class="mdm-close" title="Hide (click Talk to the DM to bring it back)">–</button></header>
     <div class="mdm-log"></div>
     <div class="mdm-status">Connecting…</div>
@@ -1012,7 +1084,12 @@ function build() {
       sound.className = "mdm-sound";
       sound.hidden = true;
       el.querySelector(".mdm-status").after(bar, sound);
-    } else el.querySelector(".mdm-status").after(bar);
+    } else {
+      const seat = document.createElement("div");   // the owner's seat (#168): how the machine does
+      seat.className = "mdm-seat";
+      seat.hidden = true;
+      el.querySelector(".mdm-status").after(bar, seat);
+    }
   }
 
   const toggle = document.createElement("button");
@@ -1131,9 +1208,9 @@ function build() {
   // Alerts (DM Helper, GM login only): the switch lives in the bridge (watch-config.json)
   const readyBtn = el.querySelector(".mdm-readybtn");
   if (readyBtn) readyBtn.onclick = async () => { try { (await import("./ready.js")).startReady(""); } catch (e) { console.warn("Malus DM | ready check", e); } };
-  // Tone (world cards #114 Build 2): Dustin's mood line on the story DM's prompts, his own GM window only (tone.js)
+  // Tone (world cards #114 Build 2): the owner's mood line on the story DM's prompts, straight to the bridge (tone.js)
   const toneBtn = el.querySelector(".mdm-tonebtn");
-  if (toneBtn) import("./tone.js").then((m) => m.initToneButton(toneBtn, { api, mode })).catch((e) => console.warn("Malus DM | tone", e));
+  if (toneBtn) import("./tone.js").then((m) => m.initToneButton(toneBtn, { api: (p, body) => direct(p, body && { ...body, mode: mode() }), mode })).catch((e) => console.warn("Malus DM | tone", e));
   const alertsBtn = el.querySelector(".mdm-alerts");
   if (alertsBtn) alertsBtn.onclick = async () => {
     try { const r = await api("/alerts", { on: !alertsOn }); alertsOn = r?.alerts_on ?? !alertsOn; alertsLabel(); }
@@ -1206,11 +1283,10 @@ function initChatBridge() {
     if (!tableGM()) return;
     for (const m of ["campaign", "tutorial"]) {
       try {
-        const from = place[m].get(), st = await direct(`/state?since=${from ?? 999999}&mode=${m}`);
+        const from = place[m].get(), st = await direct(repliesPath("ooc", m, from));
         if (!tableGM() || place[m].get() !== from) return;   // the table passed on while the bridge answered
         place[m].set(st.count);
-        if (from === undefined || st.count < from) continue;   // first look, or a new session
-        for (const e of st.history) {
+        for (const e of newReplies(st, from)) {
           if (e.role !== "dm" || !e.text?.trim()) continue;
           // only the out-of-character answers go to the chat
           const ooc = e.text.split("\n").filter((l) => /^>\s*\(OOC\)/i.test(l.trim()))
@@ -1244,6 +1320,7 @@ function againAgainst(test) {
 }
 
 export function initPanel() {
+  registerPanelOwner();
   initRelay();
   initChatBridge();
   build();

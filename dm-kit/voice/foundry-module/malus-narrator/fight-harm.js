@@ -215,6 +215,8 @@ export async function hurt(tok, words) {
     return { error: String(e?.message ?? e), text: `${name}: "${words}" could not be applied (${String(e?.message ?? e).slice(0, 80)}): put it on with "> Damage: ${name}, ${words}".` };
   }
 }
+// the system's word for harm that goes past armour, Toughness or both
+const ignoring = (what) => { const T = config().DAMAGE_TYPE ?? {}; return { armour: T.IGNORE_AP, toughness: T.IGNORE_TB, all: T.IGNORE_ALL }[what] ?? null; };
 // d: parseDamageLine's record. -> damageLine's record, without the Round | null: nothing to apply
 async function harmBy(tok, d, scene) {
   const actor = tok.actor;
@@ -232,8 +234,7 @@ async function harmBy(tok, d, scene) {
     d.amount = roll.total;
   }
   if (!d.amount) return null;
-  const T = config().DAMAGE_TYPE ?? {};
-  const type = { armour: T.IGNORE_AP, toughness: T.IGNORE_TB, all: T.IGNORE_ALL }[d.ignore] ?? T.NORMAL;
+  const type = ignoring(d.ignore) ?? (config().DAMAGE_TYPE ?? {}).NORMAL;
   const before = wounds(actor);
   const html = await actor.applyDamage(d.amount, { damageType: type, loc: d.loc ?? (fall ? "roll" : "body") });
   if (html) await globalThis.ChatMessage.create({ content: html, speaker: { alias: tok.name }, flags: MACHINE });
@@ -259,13 +260,15 @@ async function harmBy(tok, d, scene) {
 // rules: a magic missile ignores neither, other spells as their own text and scripts say), then the same steps as any
 // hit: a Critical Wound the system calls for (and the boon's extra one), all Advantage lost on Wounds lost, 0 Wounds.
 // -> {amount, loc, before, after, lost, ward, crits, notes}; never throws (error: why it was not applied)
-export async function spellHarm(tok, amount, { test = null, item = null, loc = "body", extraCrit = false, scene = playersScene() } = {}) {
+// ignore: "armour" | "toughness" | "all" (null: neither): what an area spell's own text says its damage goes past (area-ops.js)
+export async function spellHarm(tok, amount, { test = null, item = null, loc = "body", extraCrit = false, ignore = null, scene = playersScene() } = {}) {
   const actor = tok?.actor, out = { amount, loc: locationName(loc, actor), crits: [], notes: [] };
   if (!actor) return { ...out, error: "no actor on that token" };
   if (isOut(tok)) return { ...out, before: wounds(actor), after: wounds(actor), lost: 0, notes: [outUnhurt(tok.name)] };   // a spell on its way when they left (#138)
   try {
     const before = wounds(actor);
-    const html = await actor.applyDamage(Number(amount), { sourceTest: test, sourceItem: item ?? test?.item, loc });
+    const type = ignoring(ignore);
+    const html = await actor.applyDamage(Number(amount), { sourceTest: test, sourceItem: item ?? test?.item, loc, ...(type ? { damageType: type } : {}) });
     if (html) await globalThis.ChatMessage.create({ content: html, speaker: { alias: tok.name }, flags: MACHINE });
     await until(() => wounds(actor) !== before, 2000);
     const ap = parseApplied(html);

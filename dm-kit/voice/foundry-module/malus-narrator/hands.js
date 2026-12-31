@@ -8,7 +8,8 @@
 // Every window: the End my turn button's click, and the line a held player sees.
 // Test: tools/test/hands.test.mjs.
 import * as E from "./hands-engine.js";
-import { isPC, inGame, playersOf, gmPC, gmUser, isTutorialCopy, isPlayCopy, claimUserOf } from "./party.js";
+import { isPC, inGame, playersOf, gmPC, gmUser, isTutorialCopy, isPlayCopy, claimUserOf, isLent } from "./party.js";
+import { groupLines } from "./group-turn.js";   // the creatures a player's spell called up: one turn, that player's (#176)
 import { isFight } from "./rounds-engine.js";
 import { setTimeout } from "./clock.js";
 import { tableGM, press, onPress } from "./table.js";   // which window acts as the table (#135)
@@ -87,17 +88,17 @@ function actsSince(actor, users, since) {
 
 // May the turn the tracker stands on be left? (hands-engine.js turnVerdict)
 export function turnOver(c, moved = 0) {
-  const cb = c?.combatant, a = cb?.actor;
-  if (!a || !isFight(c) || !isPC(a)) return true;
+  const cb = c?.combatant, a = cb?.actor, lent = isLent(cb);
+  if (!a || !isFight(c) || !(isPC(a) || lent)) return true;
   const users = playersAt(a);
-  const statuses = [...(a.statuses ?? [])];
+  const group = lent ? groupLines(c, cb) : [cb], acted = lent && group.some((x) => globalThis.MalusFight?.hasActed?.(c, x.tokenId));   // (code rolls a group's blows, so no roll of the player's shows them)
+  const able = (x) => E.canAct({ statuses: [...(x.actor?.statuses ?? [])], defeated: !!(x.isDefeated ?? x.defeated) });
   if (starts.get(c.id)?.key !== turnKey(c)) noteTurn(c);   // the tracker's hook not seen yet: this turn begins now
   // a turn this same "next N" reached is new: the turn before (an NPC's, its defence rolls) is never counted for it
   const start = starts.get(c.id);
   const since = moved ? start.at : E.sinceOf(start, now());
-  return E.turnVerdict({ pc: true, playerIn: inGame(a),
-    canAct: E.canAct({ statuses, defeated: !!(cb.isDefeated ?? cb.defeated) }),
-    acts: actsSince(a, users, since - 2000) }).leave;
+  return E.turnVerdict({ pc: true, playerIn: lent ? users.some((u) => u.active) : inGame(a), canAct: group.some(able),
+    acts: [...actsSince(a, users, since - 2000), ...(acted ? [{ roll: true }] : [])] }).leave;
 }
 // The note combat.js returns instead of moving the tracker, or null when the turn may be left.
 export async function holdFor(c, cmd = "next", moved = 0) {
@@ -152,11 +153,11 @@ async function onEndTurn(m) {
 
 async function tellEnded(c, u, pc, how) {
   const nx = c.combatant;
-  const line = E.endedNote({ player: u.name, pc, next: nx?.name ?? null, nextPC: !!nx?.actor && isPC(nx.actor),
+  const line = E.endedNote({ player: u.name, pc, next: nx?.name ?? null, nextPC: !!nx?.actor && (isPC(nx.actor) || isLent(nx)),
     acted: !!globalThis.MalusFight?.hasActed?.(c, nx?.tokenId) });
   event({ what: "ended", who: pc, by: u.name, how });
   let sheets = [];
-  try { if (nx && !isPC(nx.actor)) sheets = globalThis.MalusNPC?.sheetsFor?.(c) ?? []; } catch {}
+  try { if (nx && !isPC(nx.actor) && !isLent(nx)) sheets = globalThis.MalusNPC?.sheetsFor?.(c) ?? []; } catch {}
   const text = `[Fight, from the DM Helper.] ${line}` +
     (sheets.length ? `\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${sheets.join("\n")}` : "");
   const mode = sceneMode(c.scene);
@@ -184,14 +185,15 @@ const toldAt = new Map();
 export function onPreMove(td, movement, operation) {
   if (!gmWindow()) return undefined;
   const actor = td?.actor;
-  const pcToken = !!actor && isPC(actor);
+  const pcToken = !!actor && (isPC(actor) || isLent(td));   // (a creature their spell called up is theirs to move too, #176)
   if (!pcToken) return undefined;
   // Foundry 14 runs this hook for width, height and shape too: a change that leaves the token on its spot is no move
   // (practice night 2026-12-15_2354: 47 such refusals at fight moments, none a move across the map)
   const from = spot(movement?.origin) ?? spot(td?._source), to = spot(movement?.destination);
   if (to && from && to.x === from.x && to.y === from.y) return undefined;
   const method = movement?.method ?? operation?.movement?.[td.id]?.method ?? operation?.method;
-  const marked = [operation, movement, movement?.options, operation?.options].some((o) => E.markedOp(o));
+  // (what a spell called up follows its caster by the walk of a hireling's: routines.js, #176)
+  const marked = [operation, movement, movement?.options, operation?.options].some((o) => E.markedOp(o) || (o?.malusNpc === "routine" && isLent(td)));
   const v = E.moveVerdict({ gmWindow: true, pcToken, method, marked, allowed: isAllowed(td.id) });
   if (v !== "refuse") return undefined;
   const players = playersAt(actor).filter((u) => !u.isGM).map((u) => u.name);

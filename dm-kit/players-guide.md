@@ -91,6 +91,8 @@ Good to know:
 
 **The DM's strip** sits at the bottom right ("Talk to the DM" brings it back if it is hidden). It
 says what the DM is doing ("The DM is thinking...") and has Begin, New session, Hush, Replay and Map.
+The game's host, playing from their own login like anyone else, also has Ready? and Tone there, and in the
+sandbox Practice night and Start tutorial.
 
 **The voice.** Beside the chat: Hush (stop the voice), Skip (jump to the newest reply) and
 "DM voice: on/off". The play button on a DM message plays it again for you alone. "Click anywhere to
@@ -713,6 +715,8 @@ gold "apply" button. A prayer still in effect must end before you pray for it ag
 - **No sound at all:** click once anywhere in the Foundry window.
 - **The DM isn't answering:** look at the DM's strip. If it says the DM isn't running, the game's host
   starts it again.
+- **"The table's window was gone for a moment and is back":** nothing is lost. If something you pressed
+  did not happen, press it again.
 - **A roll didn't reach the DM:** tell it the result in the chat.
 - **The DM says "I don't have that in my notes":** that is honest. Remind it what happened.
 - **Something is broken:** `/bug <what went wrong>`. It is saved for fixing and costs no turn.

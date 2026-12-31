@@ -140,10 +140,15 @@ if (here.ok && s0.player) {
     await sleep(3000);
     // started anew, as a change of mood in play would be: a window that came in late is Foundry Tube's own affair, told here
     info("after the click", await P.pv(TUBE));
-    const again = await evaluate(page, `(async () => { await MalusSoundscape.handle({ op: "stop" }); return MalusSoundscape.handle({ op: "play", mood: ${JSON.stringify(mood)} }); })()`, 60000);
-    info("the mood again, said", again);
-    await sleep(3000);
+    // (Foundry Tube's own "autoplay" choice is off in a player's window: such a one hears the next track, not this one).
+    // The stop is let land first: YouTube says "playing" a moment longer, and the module then took the track as running
+    await evaluate(page, `MalusSoundscape.handle({ op: "stop" })`, 60000);
+    for (let i = 0; i < 20 && (await evaluate(page, TUBE)).state === 1; i++) await sleep(500);
+    info("stopped here", await evaluate(page, TUBE));
+    info("the mood again, said", await evaluate(page, `MalusSoundscape.handle({ op: "play", mood: ${JSON.stringify(mood)} })`, 60000));
+    await sleep(4000);
     there = await runs(P.page(), 10);
+    if (!there.ok) { await sleep(5000); there = await runs(P.page(), 10); }      // an advert, a slow line
     const mine = await evaluate(page, TUBE);
     check(there.ok && there.to.video === mine.video, "4. the same video runs in the player's window", { there, mine });
   } catch (e) { check(false, "4. the player's window", e.message); } finally { await P.close(); }

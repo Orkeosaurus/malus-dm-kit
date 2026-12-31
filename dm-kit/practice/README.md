@@ -4,8 +4,9 @@ Stand-ins play the sandbox DM while nobody is at the table, so Dustin wakes up t
 players, issue #100; brief `project-files/briefs/practice-players.md`). Build 1: practice fights. Build 3: practice scenes, a free `session` and taste cards. Build 4: the guided
 tutorial played through by newcomers and by the troublesome types.
 
-- **Start:** the "Practice night" button on the Gamemaster window's panel (sandbox scenes only), or the macro
-  "Practice night" (Macros > Sandbox). Pressed again while a night is on, it stops it. The bridge starts
+- **Start:** the "Practice night" button on the DM panel (sandbox scenes only) of a Gamemaster window, or of the owner's
+  seat when no such window is in, or the macro "Practice night" (Macros > Sandbox). That one window may stay open and
+  goes quiet; no Gamemaster window is needed (the hidden Claude login carries the stand-ins' lines). Pressed again while a night is on, it stops it. The bridge starts
   `windows.mjs`, which drives Foundry; the night's brain is `panel/practice.py`.
 - **Stops:** the cap of DM turns, 07:00 by the PC's clock, any real login joining, three failed runs in a row, the
   button. The table, the sound, the sandbox and the logins are put back each time.
@@ -15,6 +16,11 @@ tutorial played through by newcomers and by the troublesome types.
   what its own window shows and answers one action at a time (`HEAD.md`, `panel/stand_in.py`). The DM is never told.
 - **Scenarios** (`scenarios/`): one test card line each, roles `{pc1}` and `{pc2}` for names, what must be seen, which
   owed items they cover. A test card line with no scenario needs a reason in `not-practiced.json`.
+- **A scenario's set-up by code (`kit.mjs`):** a scenario may bring its own first words (`say`, with its `expect`), the
+  skills, talents and weapons its PCs have (`kit`) and dice that show a set number (`dice`), so that a rule with long odds
+  comes up: a misfire, a scatter, a Blast, a second strike, Surprise. The report names every set die that was rolled. Try
+  it in Foundry first: `node dm-kit/build-test/practice/try-kit.mjs <scenario>`. These fights (`scatter`, `misfire`,
+  `off-hand`, `surprise`, `ambushed`) use the `keen` type, no traps, and end after 22 to 30 DM turns.
 - **Grading:** code checks (`panel/practice_checks.py`), then one Sonnet judge a run against `rubric.json`'s guide
   entries; a judge finding counts only when its quote is in the transcript. The report goes to `reports/`.
 - **Settings:** `panel/practice-config.json`. Logs: `panel/logs/practice.log`, `panel/logs/practice/<night>/`.

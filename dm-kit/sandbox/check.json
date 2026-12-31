@@ -27,7 +27,8 @@
       "food animal": "needs an animal's own sheet: the food PC step adds one (dm-kit/build-test/food)"
     },
     "Scene Maker": {
-      "squares": "a one-time pass over every map of both spaces, run once by the PC step after a world backup (square grid build, 2026-11-30); its dry run would list campaign scenes in the sandbox check"
+      "squares": "a one-time pass over every map of both spaces, run once by the PC step after a world backup (square grid build, 2026-11-30); its dry run would list campaign scenes in the sandbox check",
+      "door-sounds": "a one-time pass over every door of both spaces, run once by the PC step after a world backup (background sounds #174, dm-kit/build-test/background-sounds); a made door gets its sound as it is made"
     },
     "why": "An action listed here is not fired by the check, with the reason. Empty: every action is fired."
   },
@@ -167,6 +168,7 @@
     { "id": "sm-reveal-hide", "group": "Scene Maker", "name": "reveal hidden: true", "macro": "Scene Maker", "args": { "action": "reveal", "place": "{ready}", "who": "{tag} guard", "hidden": true }, "expect": "^Hidden on \"{ready}\": " },
     { "id": "sm-spot", "group": "Scene Maker", "name": "spot (name a spot in play)", "macro": "Scene Maker", "args": { "action": "spot", "place": "{ready}", "name": "{tag} spot", "at": [6, 6] }, "expect": "^Spot \"{tag} spot\" named on \"{ready}\"" },
     { "id": "sm-move", "group": "Scene Maker", "name": "move an NPC to the spot", "macro": "Scene Maker", "args": { "action": "move", "place": "{ready}", "who": "{tag} guard", "to": "{tag} spot" }, "expect": "^On \"{ready}\":", "seconds": 90 },
+    { "id": "sm-point", "group": "Scene Maker", "name": "point (one place as one point)", "macro": "Scene Maker", "args": { "action": "point", "place": "{ready}", "at": "{tag} spot" }, "expect": "^\\{\"x\":\\d+,\"y\":\\d+,\"name\":\"{tag} spot\"" },
     { "id": "sm-spot-forget", "group": "Scene Maker", "name": "spot forget", "macro": "Scene Maker", "args": { "action": "spot", "place": "{ready}", "op": "forget", "name": "{tag} spot" }, "expect": "^Forgot the spot \"{tag} spot\"" },
     { "id": "sm-check", "group": "Scene Maker", "name": "check (tokens in a wrong place)", "macro": "Scene Maker", "args": { "action": "check", "place": "{ready}" }, "expect": "nothing in a wrong place|in a wrong place" },
     { "id": "sm-unstack", "group": "Scene Maker", "name": "unstack (two tokens on one square)", "macro": "Scene Maker", "args": { "action": "unstack", "place": "{ready}" }, "expect": "no two tokens share a square|stepped|on one square|still on|not moved|nothing looked at" },
@@ -184,8 +186,10 @@
     { "id": "sm-journey-trail", "group": "Scene Maker", "name": "journey trail", "macro": "Scene Maker", "args": { "action": "journey", "op": "trail" }, "bad": "need the Malus Narrator|\\berror\\b" },
     { "id": "sm-town-maps", "group": "Scene Maker", "name": "town maps", "macro": "Scene Maker", "args": { "action": "town", "op": "maps" }, "expect": "^Town maps: " },
     { "id": "sm-build", "group": "Scene Maker", "name": "build a piece-built room", "macro": "Scene Maker", "args": { "action": "build", "place": "{tag}: built room", "kind": "room", "rooms": ["taproom"] }, "made": "{tag}: built room", "seconds": 180 },
+    { "id": "sm-spot-sounds", "group": "Scene Maker", "name": "spot-sounds (the built room's hearth)", "macro": "Scene Maker", "args": { "action": "spot-sounds", "place": "{tag}: built room" }, "expect": "^spot-sounds: \\d+ made on \"{tag}: built room\", [1-9]\\d* there now" },
     { "id": "sm-rebuild-list", "group": "Scene Maker", "name": "rebuild list", "macro": "Scene Maker", "args": { "action": "rebuild", "op": "list" } },
     { "id": "sm-rebuild", "group": "Scene Maker", "name": "rebuild the ready map", "macro": "Scene Maker", "args": { "action": "rebuild", "scene": "{ready}" }, "seconds": 120 },
+    { "id": "sm-summon-owned", "group": "Scene Maker", "name": "summon owned: which of a spell's creatures have a sheet, nothing placed (#176; the placing is the PC step's: dm-kit/build-test/magic/test-summoning.mjs)", "macro": "Scene Maker", "args": { "action": "summon", "op": "owned", "names": ["Skeleton", "Zombie"] }, "expect": "\"names\":\\[\"Skeleton\",\"Zombie\"\\]" },
     { "id": "sm-places", "group": "Scene Maker", "name": "places made", "macro": "Scene Maker", "args": { "action": "places" }, "expect": "{ready}" },
 
     { "id": "dt-date", "group": "DM Tools", "name": "date", "macro": "DM Tools", "args": { "action": "date" }, "expect": " IC, " },

@@ -19,15 +19,17 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { tableGM, tableUser, onStart } from "./table.js";   // which window acts as the table (#135)
 import { createScore, initLevels, onLevels, findIn, themeIds, openingTracks, overlay } from "./score.js";
 import { isPC } from "./party.js";
+import * as Beds from "./beds.js";   // background sounds (#174): a mood with a sound bed starts no YouTube track
 const LAYER = 1;                 // Foundry Tube tab index 1 = layer 2
 const VOLUME = 30;
 const CONFIRM_MS = 10000;
+const PAUSE_MS = 3000;           // YouTube still says "playing" for a moment after it is told to pause
 const JOURNAL = "DM Helper";
 const CHANNEL = "module.malus-narrator";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 
-const S = { override: null, stopped: false, failure: null, lastOk: null, sceneId: null, variant: null, night: null };
+const S = { override: null, stopped: false, failure: null, lastOk: null, sceneId: null, variant: null, night: null, pausedAt: 0 };
 
 function tube() {
   return game.modules.get("foundry-tube")?.active ? window.tubeApp ?? null : null;
@@ -67,6 +69,7 @@ async function clearLayer(app, tab = LAYER) {
 function stopLayer() {
   const app = tube();
   if (!app) return;
+  S.pausedAt = Date.now();
   try { app.pauseVideo(LAYER); app.emitSocket("pause", { tabId: LAYER }); } catch {}
 }
 
@@ -199,7 +202,7 @@ async function play(track, scene) {
   try {
     await ready(app);
     const cur = layerNow(app);
-    if (cur?.id === track.id && cur.playing) {
+    if (cur?.id === track.id && cur.playing && Date.now() - S.pausedAt > PAUSE_MS) {   // not one a stop is just reaching
       await stopAmbience(scene);
       S.lastOk = { t: Date.now(), track };
       return `already playing ${describe(track)}`;
@@ -246,8 +249,19 @@ async function apply(scene = game.scenes.active) {
   }
   let track;
   S.variant = null;
+  // background sounds (#174): a mood with a sound bed plays in every window by beds.js, so layer 2 falls silent; a
+  // people place keeps its track, and its weather is beds.js's layer, not another track
+  const beds = Beds.bedsOn();
+  const word = beds ? scene?.getFlag("world", "soundBed") ?? null : null;      // the DM's word: a bed, or silence
+  if (beds && (word?.bed || word?.off || (b.mood && Beds.bedOfMood(b.mood, await moodsFile())))) {
+    stopLayer();
+    await stopAmbience(scene);
+    S.failure = null;
+    return word?.off ? `"${scene?.name ?? "?"}": sounds are off by the DM's word` : word?.bed ? `"${scene?.name ?? "?"}" plays the sound bed "${word.bed}" by the DM's word: no YouTube track on layer 2`
+      : `"${scene?.name ?? "?"}" has a sound bed (mood "${lc(b.mood)}"): no YouTube track on layer 2`;
+  }
   if (b.mood) {
-    const v = moodNow(b.mood, { night: S.night, weather: weatherOf(scene), outdoor: outdoorScene(scene) }, await moodsFile());
+    const v = moodNow(b.mood, { night: S.night, weather: beds ? null : weatherOf(scene), outdoor: outdoorScene(scene) }, await moodsFile());
     if (v.why && v.mood !== lc(b.mood)) {
       try { track = await resolve({ ...b, mood: v.mood }); S.variant = { base: lc(b.mood), mood: v.mood, why: v.why }; }
       catch { track = null; }                                // no such mood in the library: the scene's own
@@ -275,6 +289,15 @@ function waitForUnlock() {
   };
   Promise.resolve(game.audio?.unlock).then(go, () => {});
   for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, go, { once: true, capture: true });
+}
+
+// Nobody clicks in the hidden login's window, and with no Gamemaster window open it is the one that runs the music (#168).
+// Its Edge lets a video start without a click (login-edge.mjs); what is left is Foundry's own wait for a first click or
+// key, so it gets a key no one has bound. -> did it have to
+export function wakeSound() {
+  if (game.user?.name !== "Claude" || !game.audio?.locked) return false;
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "F24", code: "F24", bubbles: true }));
+  return true;
 }
 
 let chain = Promise.resolve();
@@ -312,7 +335,7 @@ export function statusLine() {
   const what = s.layer2?.playing ? `playing "${s.layer2.title}"${s.override ? " (a mood change by hand)" : ""}`
     : s.stopped ? "stopped by hand" : "nothing on layer 2";
   const bound = s.binding ? (s.binding.mood ? `mood "${s.binding.mood}"${S.variant ? ` (${S.variant.why}: "${S.variant.mood}")` : ""}` : `"${s.binding.title ?? s.binding.url}"`) : "none (built-in ambience)";
-  return `Soundscape: ${what}; this scene's soundscape: ${bound}; built-in ambience playing: ${s.ambience.join(", ") || "none"}.${fail}${musicNote()}`;
+  return `Soundscape: ${what}; this scene's soundscape: ${bound}; built-in ambience playing: ${s.ambience.join(", ") || "none"}.${fail}${Beds.statusPart()}${musicNote()}`;
 }
 
 // ---------- music and character themes on layer 1 (2026-11-19) ----------
@@ -612,11 +635,18 @@ export async function handle(a = {}) {
     case "statusline": return statusLine();
     case "play": {
       if (!spec) return "play needs mood or url";
+      const bed = spec.mood && Beds.bedsOn() ? Beds.bedOfMood(spec.mood, await moodsFile()) : null;
+      if (bed) {                                               // a mood with a sound bed: the bed by the DM's word (#174)
+        const r = await Beds.pick(bed);
+        if (!/^ok/.test(r)) return r;
+        S.override = null; S.stopped = false; stopLayer();
+        return `sound bed "${bed}" plays (mood "${lc(spec.mood)}"; no YouTube track) until resume or the next scene`;
+      }
       const track = await resolve(spec);
       S.override = track; S.stopped = false;
       return play(track, game.scenes.active);
     }
-    case "resume": S.override = null; S.stopped = false; return apply();
+    case "resume": S.override = null; S.stopped = false; await Beds.resume(); return apply();
     case "stop": S.stopped = true; stopLayer(); return "soundscape layer stopped (resume to restart; a scene change restarts it too)";
     case "set": {
       if (!spec) return "set needs mood or url";
@@ -716,7 +746,8 @@ export function initSoundscape() {
   const READ = ["status", "state", "statusline", "moods", "library", "levels"];
   const bare = (a, op) => lc(a?.op) === op && Object.keys(a).every((k) => k === "op");
   const isRead = (a) => READ.includes(lc(a?.op ?? "status")) || bare(a, "score") || bare(a, "tube");
-  const api = { handle: (a) => (isRead(a) ? handle(a) : serial(() => handle(a))), state, statusLine, videoId, moodNow };
+  const api = { handle: (a) => (isRead(a) ? handle(a) : serial(() => handle(a))), state, statusLine, videoId, moodNow,
+    bedsChanged: () => { if (tableGM()) serial(() => (S.override || S.stopped ? null : apply())); } };   // "Background sounds" switched (#174)
   globalThis.MalusSoundscape = api;
   initLevels();                                              // every client: fades, the dip under the narrator, layer 2 at half
   makeScore();
@@ -742,6 +773,7 @@ export function initSoundscape() {
     const n = isNight(hourNow());
     if (n !== S.night) { S.night = n; reapply(); }
   });
+  wakeSound();
   onStart(() => {
     if (!tableGM()) return;
     setTimeout(() => serial(() => apply()), 4000);              // after a reload: the active scene's track

@@ -165,6 +165,13 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("characteristic", r["error"])
         self.assertIn("error", self.p("sheet Gundrik, fortune"))
 
+    def test_sound(self):   # background sounds #174: the table's window knows the names
+        self.assertEqual(self.p("sound wood"), {"form": "sound", "args": {"what": "wood"}})
+        self.assertEqual(self.p("Sound  Wolf Howl."), {"form": "sound", "args": {"what": "wolf howl"}})
+        self.assertEqual(self.p("sound battle off"), {"form": "sound", "args": {"what": "battle off"}})
+        for bad in ("sound", "sound wood, loud", 'sound {"bed": "wood"}', "sound " + "x" * 41):
+            self.assertIn('"sound <bed>"', self.p(bad)["error"], bad)
+
     def test_influence(self):   # magic #93: Malignant Influence on the players' map
         self.assertEqual(self.p("influence on, a warpstone shard"), {"form": "influence", "args": {"on": True, "why": "a warpstone shard"}})
         self.assertEqual(self.p("influence on"), {"form": "influence", "args": {"on": True, "why": ""}})
@@ -202,6 +209,37 @@ class TestParseShort(unittest.TestCase):
         self.assertEqual(self.p("Dispel the Cult Magus, On.")["args"]["on"], True)
         for bad in ("dispel", "dispel Cult Magus", "dispel Cult Magus, maybe", "dispel , off", "dispel Cult Magus, off, he is tired"):
             self.assertIn("dispel <NPC token>, off", self.p(bad)["error"], bad)
+
+    def test_summon(self):   # summoned creatures #176
+        want = {
+            "summon end Cult Magus, Raise Dead": {"op": "end", "who": "Cult Magus", "spell": "Raise Dead"},
+            "summon end the Cult Magus, Raise Dead, dispelled": {"op": "end", "who": "Cult Magus", "spell": "Raise Dead", "dispelled": True},
+            "summon end Cult Magus.": {"op": "end", "who": "Cult Magus"},
+            "summon animal Otto, a Wolf": {"op": "animal", "who": "Otto", "creature": "a Wolf"},
+            "summon daemon Cult Magus, Bloodletter of Khorne": {"op": "animal", "who": "Cult Magus", "creature": "Bloodletter of Khorne"},
+            "summon done Bloodletter": {"op": "done", "who": "Bloodletter"},
+            "summon order Bloodletter, kill the watchman, then open the gate.": {"op": "order", "who": "Bloodletter", "order": "kill the watchman, then open the gate."},
+            "summon bodies 6 at the gallows": {"op": "bodies", "n": 6, "bones": False, "at": "the gallows"},
+            "summon bodies 4 skeletons at the crypt": {"op": "bodies", "n": 4, "bones": True, "at": "the crypt"},
+            "summon rites Otto": {"op": "rites", "who": "Otto"},
+            "summon raise Gundrik": {"op": "raise", "who": "Gundrik"},
+            "summon longer Cult Magus, Create Construct": {"op": "longer", "who": "Cult Magus", "spell": "Create Construct"},
+            "summon send Cult Magus at Gundrik": {"op": "send", "who": "Cult Magus", "at": "Gundrik"},
+        }
+        for line, args in want.items():
+            self.assertEqual(self.p(line), {"form": "summon", "args": args}, line)
+        for bad in ("summon", "summon end", "summon animal Otto", "summon order Bloodletter", "summon bodies at the crypt", "summon bodies 0 at the crypt", "summon send Cult Magus", "summon Skeleton"):
+            self.assertIn("summon end <caster>", self.p(bad)["error"], bad)
+
+    def test_area(self):   # areas on the map #178
+        self.assertEqual(self.p("area end Cult Magus, Flock of Doom"), {"form": "area", "args": {"op": "end", "who": "Cult Magus", "spell": "Flock of Doom"}})
+        self.assertEqual(self.p("area end the Cult Magus")["args"], {"op": "end", "who": "Cult Magus"})
+        self.assertEqual(self.p("Area end Cult Magus, Mystic Mist, dispelled.")["args"], {"op": "end", "dispelled": True, "who": "Cult Magus", "spell": "Mystic Mist"})
+        self.assertEqual(self.p("area move Cult Magus, Flock of Doom to the road to the mill")["args"],
+                         {"op": "move", "to": "the road to the mill", "who": "Cult Magus", "spell": "Flock of Doom"})
+        self.assertEqual(self.p("area move Cult Magus to Gundrik")["args"], {"op": "move", "to": "Gundrik", "who": "Cult Magus"})
+        for bad in ("area", "area end", "area move Cult Magus, Flock of Doom", "area stop Cult Magus"):
+            self.assertIn("area move <caster>", self.p(bad)["error"], bad)
 
     def test_fear_and_terror(self):
         self.assertEqual(self.p("fear 2, Troll"), {"form": "fear", "args": {"op": "start", "kind": "fear", "rating": 2, "source": "Troll",

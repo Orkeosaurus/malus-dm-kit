@@ -7,15 +7,20 @@
 //   node dm-kit/build-test/effects/test-magic.mjs --no-shots    without the pixel counts and screenshots (8i)
 //   node dm-kit/build-test/effects/test-magic.mjs --no-reload   8j without reloading the engine's window (the load's
 //                                                               own clean-up is asked for instead)
+//   node dm-kit/build-test/effects/test-magic.mjs --only prayers,left    those parts alone, after the same set-up: lores
+//                                                               (8a, 8b), looks (8l), miscasts, prayers, hidden, named,
+//                                                               ablaze (8g, 8h), areas (8m), pictures (8i), left (8j)
 // Needs what test-effects.mjs needs (fight-lib.mjs does the set-up): Foundry up with the Malus world and the test
 // sandbox, Malus Narrator, Sequencer and JB2A on, the hidden Claude login (Edge, CDP 9333), the Scene Maker macro. No
 // DM turn is spent: a roll card is no player's line. In the sandbox only: one sandbox copy beside a Core "Human" cast
 // as "Test Bandit", who is given the Core pack's spells (the lowest CN of each lore, no area spell when there is
 // another), a prayer and later the Arcane Magic talent. Every die is set (preData.roll), so no dice are thrown.
 //   8a. a successful cast of each lore at the copy: the lore's circle (or a cantrip's or hedge magic's plain cast)
-//       under the Bandit, the lore's mark on the copy, the grey and white filters on Ulgu and Hysh; a witchcraft cast
-//       crackles too (the system miscasts every witchcraft cast); daemonology, necromancy and the Chaos lores, when
-//       Core has a spell of theirs, are Dhar's dark green
+//       under the Bandit, then the look of that spell (spell-looks.js, #180) as the plan worked out here from the card
+//       has it, the grey and white filters on Ulgu and Hysh; a witchcraft cast crackles too (the system miscasts every
+//       witchcraft cast)
+//   8l. hand-picked spells (#180), one for each thing a look can do: they come one after another as planned; what Sequencer
+//       made of each piece on this screen (delay, speed, tint, size, colour, fall) is printed to be read, not judged
 //   8b. an Arcane spell (no lore of its own): the plain cast, then the Wind of the caster's Arcane Magic talent
 //   8c. a fumbled cast (a minor miscast: the crackle), a fumbled witchcraft cast (a major one: the crackle and the
 //       blast), a fumbled channelling; a failed cast with no miscast shows nothing
@@ -27,7 +32,11 @@
 //   8g. Ablaze on the Bandit: a flame while it burns, gone when hidden, back when seen, gone when the Condition goes;
 //       this login's own "Show effects on my screen" off takes the burning flame off its screen alone, and back
 //   8h. "Effects on the map" off: no cast plays, the named effect is refused, the flame goes; on again: it is back
-//   8i. on the hidden login's map: the fire circle, the copy's mark, Hysh's and Ulgu's circles, the flame and a named
+//   8m. areas at their true size (#178 Build 3): how long Sequencer really shows a piece that is played faster, or starts part-way
+//       in (effects.js build() counts on its rule); a creature's Breath, Vomit, Howl, Whirlwind, Corrosive Blood and a gun's
+//       Spread asked of the engine's window with no fight behind them: each plays on every screen, and is as wide on the map as
+//       planned. A spell that lands on its area and the loop in its ring are checked where they are cast: ../magic/test-areas.mjs
+//   8i. on the hidden login's map: the fire circle, the spell's look at the copy, Hysh's and Ulgu's circles, the flame and a named
 //       smoke put pixels there; the screenshots show whether Hysh reads white and Ulgu grey
 //   8j. a flame with no burning token under it (as a crash leaves one) is gone after the engine's window reloads, and
 //       the burning Bandit has one flame after it, not two
@@ -47,10 +56,15 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MOD_DIR = path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator");
 const E = await import(pathToFileURL(path.join(MOD_DIR, "effects.js")).href);
 const { DATA } = await import(pathToFileURL(path.join(MOD_DIR, "effects-data.js")).href);
+const { GODS, MISCASTS, godOf } = await import(pathToFileURL(path.join(MOD_DIR, "spell-looks.js")).href);
+const { addMagicSounds, srcOf } = await import(pathToFileURL(path.join(MOD_DIR, "effects-sounds.js")).href);
 const { findGamePage } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const KEEP = process.argv.includes("--keep");
 const SHOTS = !process.argv.includes("--no-shots");
 const RELOAD = !process.argv.includes("--no-reload");
+const PARTS = { lores, looks: picked, miscasts, prayers, hidden, named: namedEffects, ablaze: ablazeChecks, areas: () => step("8m", areas), pictures, left: () => step("8j", leftBehind) };
+const only = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").split(",").filter(Boolean) : null;
+if (only && (!only.length || only.some((n) => !PARTS[n]))) { fail(`--only takes some of: ${Object.keys(PARTS).join(", ")}`, only); finish(); }
 const SETTING = `game.settings.set("malus-narrator", "fightEffects", `;
 
 const { prevScene } = await ready();
@@ -139,7 +153,7 @@ const armed = await inPage(async ({ foe, wanted }) => {
     ?? easiest(all.filter((x) => x.type === "spell" && String(x.system?.lore?.value ?? "") === "petty"));
   if (ce) { const m = await make(ce); out.channel = { id: m.id, name: m.name }; }
   const pe = easiest(all.filter((x) => x.type === "prayer"));
-  if (pe) { const m = await make(pe); out.prayer = { id: m.id, name: m.name }; }
+  if (pe) { const m = await make(pe); out.prayer = { id: m.id, name: m.name, god: m.system?.god?.value ?? null, talents: (B.itemTypes?.talent ?? []).map((t) => ({ name: t.name })) }; }
   const te = all.find((x) => x.type === "talent" && /^arcane magic\b/i.test(x.name));
   out.talent = te ? { pack: te.pack, id: te._id, name: te.name } : null;
   out.lores = Object.keys(game.wfrp4e?.config?.magicLores ?? {});
@@ -151,7 +165,10 @@ if (armed.missing.length) info(`no Core spell found for: ${armed.missing.join(",
 for (const lore of NEEDED) check(!!armed.spells[lore], `set-up: Core has ${lore ? `a ${lore}` : "an Arcane (no lore)"} spell for the Bandit`, armed.missing);
 
 // ---------- what played ----------
-const partsOf = (p) => (p?.plan ?? []).map((x) => x.part);
+const shownOf = (plan) => (plan ?? []).filter((x) => x.part !== "sound"), partsOf = (p) => shownOf(p?.plan).map((x) => x.part);
+// the kinds of sound a card's plan carries, and what its own facts say it should (#174 Build 2; "Fight sounds" is off for the run)
+const kindsOf = (plan) => (plan ?? []).filter((x) => x.part === "sound").map((x) => x.kind);
+const soundsFor = (f) => kindsOf(addMagicSounds(E.planMagic(f), { ...f, lore: E.loreKey(f.lore ?? "") }, DATA.TIMING, () => 0));
 // the plays for one card (its message id), once they stop coming
 async function playsFor(key, ms = 10000) {
   const end = Date.now() + ms;
@@ -190,6 +207,8 @@ async function expectMagic(label, r, { parts = [], not = [], files = {}, skipped
   const got = partsOf(p);
   for (const h of parts) check(got.includes(h), `${label}: has the ${h}`, got);
   for (const n of not) check(!got.includes(n), `${label}: no ${n}`, got);
+  const sounds = p.plan.filter((x) => x.part === "sound");
+  check(sounds.length > 0 && JSON.stringify(kindsOf(p.plan)) === JSON.stringify(soundsFor(r.facts)) && sounds.every((x) => !!srcOf(x.sound)), `${label}: its sound is the ${soundsFor(r.facts).join(" and the ")}`, sounds);
   for (const [part, file] of Object.entries(files)) {
     const piece = p.plan.find((x) => x.part === part);
     check(piece?.file === file, `${label}: the ${part} is ${file}`, piece?.file);
@@ -202,7 +221,7 @@ async function expectMagic(label, r, { parts = [], not = [], files = {}, skipped
   for (const x of p.plan.filter((y) => y.file)) check(madeHere(seen, x.file), `${label}: the ${x.part} reached another screen (this hidden login)`, seen);
   const mine = await ev(`(globalThis.MalusEffects?.shown ?? []).filter((x) => x.key === ${JSON.stringify(p.key)})`, 5000).catch((e) => e.message);
   check(Array.isArray(mine) && mine.length === 1 && mine[0].played && !mine[0].error, `${label}: this hidden login played its own copy, once (each screen keeps its own time)`, mine);
-  info(`${label}: ${got.join(", ")} (${p.startMs} ms from the card to sending it, ${p.users} user(s)${p.secret ? ", for those who may read the card" : ""}; the engine's window: ${p.here ?? "?"}${p.pushed ? `, ${p.pushed} sent the old way` : ""})`);
+  info(`${label}: ${got.join(", ")}; sounds: ${sounds.map((x) => `${x.kind} ${x.sound}`).join(", ")} (${p.startMs} ms from the card to sending it, ${p.users} user(s)${p.secret ? ", for those who may read the card" : ""}; the engine's window: ${p.here ?? "?"}${p.pushed ? `, ${p.pushed} sent the old way` : ""})`);
   return p;
 }
 // one case of the test: a throw ends that case alone
@@ -222,13 +241,14 @@ async function lores() {
       await watch();
       const r = await cast({ item: sp.id, roll: 5 });
       if (r.outcome !== "success") return fail(`8a. ${lore}: the set dice gave a successful cast of ${sp.name}`, r);
-      const key = E.loreKey(lore), L = DATA.LORES[key];
-      const files = L.circle ? { circle: L.circle, hit: L.hit } : { cast: L.cast, hit: L.hit };
+      const key = E.loreKey(lore), L = DATA.LORES[key], want = E.planMagic(r.facts), look = [...new Set(want.map((p) => p.part))].filter((p) => !["circle", "cast", "crackle", "blast"].includes(p));
+      const files = L.circle ? { circle: L.circle } : { cast: L.cast };
+      check(look.length > 0, `8a. ${lore}: ${sp.name} has a look of its own beside the circle`, r.facts);
       const mis = r.facts?.miscast ?? "", big = mis && mis !== "minor";   // a witchcraft cast's own miscast
       await expectMagic(`8a. ${sp.name} (${lore}, ${L.wind})`, r, {
-        parts: [L.circle ? "circle" : "cast", "hit", ...(mis ? ["crackle"] : []), ...(big ? ["blast"] : [])],
+        parts: [L.circle ? "circle" : "cast", ...look, ...(mis ? ["crackle"] : []), ...(big ? ["blast"] : [])],
         not: [L.circle ? "cast" : "circle", ...(mis ? [] : ["crackle"]), ...(big ? [] : ["blast"])],
-        files, filter: L.circle ? (L.filter ? DATA.FILTERS[L.filter] : null) : undefined });
+        files, filter: L.circle ? (want.find((p) => p.part === "circle")?.filter ?? null) : undefined });
       if (lore === "witchcraft") check(!!mis, "8a. the witchcraft cast miscast, as the system has it, and crackled", r.facts);
     });
   }
@@ -238,7 +258,7 @@ async function lores() {
     await watch();
     const plain = await cast({ item: sp.id, roll: 5 });
     if (plain.outcome !== "success") return fail(`8b. the set dice gave a successful cast of ${sp.name}`, plain);
-    await expectMagic(`8b. ${sp.name} (Arcane, no Arcane Magic talent)`, plain, { parts: ["cast", "hit"], not: ["circle"], files: { cast: DATA.LORES[DATA.ARCANE_DEFAULT].cast } });
+    await expectMagic(`8b. ${sp.name} (Arcane, no Arcane Magic talent)`, plain, { parts: E.planMagic(plain.facts).map((p) => p.part), not: ["circle"], files: { cast: DATA.LORES[DATA.ARCANE_DEFAULT].cast } });
     if (!armed.talent) return fail("8b. the Core pack has the Arcane Magic talent", armed.talent);
     // WFRP4e keeps a talent's specification in its name (the talent has no field for it): "Arcane Magic (Fire)"
     const tal = await inPage(async ({ foe, t }) => {
@@ -253,7 +273,36 @@ async function lores() {
     check(tal.name === "Arcane Magic (Fire)", "8b. the talent keeps the lore in its name", tal);
     await watch();
     const fire = await cast({ item: sp.id, roll: 5 });
-    await expectMagic(`8b. ${sp.name} (Arcane, by a caster of the Lore of Fire)`, fire, { parts: ["circle", "hit"], files: { circle: DATA.LORES.fire.circle, hit: DATA.LORES.fire.hit } });
+    await expectMagic(`8b. ${sp.name} (Arcane, by a caster of the Lore of Fire)`, fire, { parts: E.planMagic({ ...fire.facts, lore: "fire" }).map((p) => p.part), not: ["cast"], files: { circle: DATA.LORES.fire.circle } });
+  });
+}
+
+// ---------- 8l: the hand-picked looks, one for each thing a look can do (#180) ----------
+const SAMPLE = ["T'Essla's Arc", "Comet of Casandora", "Firewall", "Steal Life", "Curse of Rust", "Banishment", "Sleep"];   // flies and the next piece later; falls; a wide picture; flies back; a tint; round the caster; a cantrip
+async function picked() {
+  const got = await inPage(async ({ foe, names }) => {
+    const B = fromUuidSync(foe.uuid), plain = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(), out = {};
+    for (const p of game.packs.filter((p) => p.documentName === "Item")) for (const e of await p.getIndex({ fields: ["type"] })) {
+      const n = names.find((x) => plain(x) === plain(e.name));
+      if (!n || out[n] || e.type !== "spell") continue;
+      const d = (await p.getDocument(e._id)).toObject(); delete d._id;
+      const [m] = await B.createEmbeddedDocuments("Item", [d]);
+      out[n] = { id: m.id, cn: Number(m.system?.cn?.value ?? 0), pack: p.collection };
+    }
+    return out;
+  }, { foe: setup.foe, names: SAMPLE }, 120000);
+  for (const name of SAMPLE) await step(`8l ${name}`, async () => {
+    if (!got[name]) return info(`8l. ${name} is in no pack that is on: not tried`);
+    const go = async () => { await watch(); return cast({ item: got[name].id, roll: 1, modifier: 60 + 10 * got[name].cn }); };
+    let r;
+    if (SHOTS) r = await drawn(`look-${name.replace(/\W+/g, "-")}`, [BT, CT], go, []); else r = await go();
+    if (r.outcome !== "success") return fail(`8l. the set dice gave a successful cast of ${name}`, r);
+    const want = E.planMagic(r.facts);
+    const p = await expectMagic(`8l. ${name}`, r, { parts: [...new Set(want.map((x) => x.part))] });
+    if (!p) return;
+    check(JSON.stringify(shownOf(p.plan)) === JSON.stringify(want), `8l. ${name}: the engine's window planned the look worked out here`, { engine: p.plan, here: want });
+    // what Sequencer keeps of each piece on this screen, beside what was asked: read, and said in the report
+    info(`8l. ${name}, as Sequencer made it here: ${JSON.stringify(await inPage(() => (window.__fxm.made ?? []).map(({ e }) => { const d = e?.data ?? {}; return { file: String(d.file ?? "").split("/").pop(), delay: d.delay ?? null, rate: d.playbackRate ?? null, tint: d.tint ?? null, size: d.size ?? null, scaleIn: d.scaleIn ?? null, filters: d.filters ?? null, below: d.sortLayer ?? null, ms: d.duration ?? null }; })))}`);
   });
 }
 
@@ -264,7 +313,7 @@ async function miscasts() {
     await watch();
     const r = await cast({ item: sp.id, roll: 99, modifier: 0 });   // 96 or more always fails; a double is a fumble
     if (!r.minor || r.outcome === "success") return fail("8c. the set dice gave a fumbled cast with a minor miscast", r);
-    await expectMagic(`8c. a fumbled ${sp.name}: a minor miscast`, r, { parts: ["crackle"], not: ["circle", "cast", "hit", "blast"], files: { crackle: DATA.MISCAST.crackle } });
+    await expectMagic(`8c. a fumbled ${sp.name}: a minor miscast`, r, { parts: ["crackle"], not: ["circle", "cast", "hit", "blast"], files: { crackle: MISCASTS.crackle.file } });
   });
   await step("8c fail", async () => {
     const r = await cast({ item: sp.id, roll: 97, modifier: 0 });   // 97: no double, so no fumble
@@ -277,7 +326,7 @@ async function miscasts() {
     await watch();
     const r = await cast({ item: w.id, roll: 99, modifier: 0 });   // the fumble and witchcraft's own: two, a major one
     if (!r.major && !r.catastrophic) return fail("8c. the set dice gave a fumbled witchcraft cast with a major miscast", r);
-    await expectMagic(`8c. a fumbled ${w.name}: a major miscast`, r, { parts: ["crackle", "blast"], not: ["circle", "hit"], files: { crackle: DATA.MISCAST.crackle, blast: DATA.MISCAST.blast } });
+    await expectMagic(`8c. a fumbled ${w.name}: a major miscast`, r, { parts: ["crackle", "blast"], not: ["circle", "hit"], files: { crackle: MISCASTS.crackle.file, blast: MISCASTS.blast.file } });
   });
   await step("8c channel", async () => {
     if (!armed.channel) return fail("8c. a spell for the channelling", armed);
@@ -299,7 +348,10 @@ async function prayers() {
     await watch();
     const r = await cast({ item: pr.id, kind: "prayer", roll: 5 });
     if (r.outcome !== "success" || r.wrath) return fail(`8d. the set dice gave ${pr.name} heard, with no Wrath`, r);
-    await expectMagic(`8d. ${pr.name} heard`, r, { parts: ["light", "hit"], not: ["wrath"], files: { light: DATA.PRAYER.light, hit: DATA.PRAYER.hit } });
+    // as magicPlan does: the card's own word, else the prayer's in the Bandit's hands; then the Bless or Invoke talents
+    const named = godOf(r.facts?.prayer ?? pr.god, pr.talents), god = GODS[named];
+    info(`8d. the god of ${pr.name}, as the effects read it: ${named || "none (the plain gold light)"} (the card says ${JSON.stringify(r.facts?.prayer ?? null)}, the prayer ${JSON.stringify(pr.god)})`);
+    await expectMagic(`8d. ${pr.name} heard`, r, { parts: ["light", "hit"], not: ["wrath"], files: { light: god ? god.light[0].file : DATA.PRAYER.light, hit: god ? god.hit[0].file : DATA.PRAYER.hit } });
   });
   await step("8d wrath", async () => {
     await watch();
@@ -330,14 +382,14 @@ async function hidden() {
     await hide(CT, true);
     try {
       await watch();
-      await expectMagic("8e. a hidden target", await cast({ item: sp.id, roll: 5 }), { parts: [sp === armed.spells.fire ? "circle" : "cast"], not: ["hit"] });
+      await expectMagic("8e. a hidden target", await cast({ item: sp.id, roll: 5 }), { parts: [sp === armed.spells.fire ? "circle" : "cast"], not: ["hit", "shot", "area"] });
     } finally { await hide(CT, false); }
   });
   await step("8e blind", async () => {
     await watch();
     const r = await cast({ item: sp.id, roll: 5, rollMode: "blindroll" });
     check(r.blind, "8e. the card was rolled blind", r);
-    const p = await expectMagic("8e. a blind roll", r, { parts: ["hit"] });
+    const p = await expectMagic("8e. a blind roll", r, { parts: [sp === armed.spells.fire ? "circle" : "cast"] });
     const gms = await ev("game.users.filter((u) => u.isGM).length", 5000);
     check(p?.secret === true && p.users <= gms, `8e. a blind roll shows to the GMs alone (${p?.users} user(s), ${gms} GM user(s))`, p);
   });
@@ -455,6 +507,60 @@ async function ablazeChecks() {
   });
 }
 
+// ---------- 8m: areas at their true size (#178 Build 3) ----------
+// How long this screen shows a piece, from when it is made until Sequencer ends it, ms
+const lasts = (o) => inPage(async ({ file, rate, ms, skip }) => {
+  const t = window.__ft.hub().tokens.contents[0], got = { made: null, over: null };
+  const mine = (e) => e?.data?.name === "malus-test-lasts";
+  const a = Hooks.on("createSequencerEffect", (e) => { if (mine(e)) got.made = performance.now(); }), b = Hooks.on("endedSequencerEffect", (e) => { if (mine(e)) got.over = performance.now(); });
+  try {
+    const e = new Sequence({ moduleName: "malus-narrator" }).effect().file(file).atLocation({ x: t.x, y: t.y }).size(200).name("malus-test-lasts").forUsers([game.user.id]).playbackRate(rate).duration(Math.round(ms * rate) + skip);
+    if (skip) e.startTime(skip);
+    e.play();
+    for (let i = 0; i < 100 && got.over === null; i++) await window.__ft.sleep(100);
+  } finally { Hooks.off("createSequencerEffect", a); Hooks.off("endedSequencerEffect", b); }
+  return got.over === null ? null : Math.round(got.over - got.made);
+}, o, 30000);
+// The width and height on the map (px) of each effect made here since watch(), at its largest, for ms
+const sizes = (ms) => inPage(async (ms) => {
+  const out = {}, end = performance.now() + ms;
+  while (performance.now() < end) {
+    for (const { e } of window.__fxm.made) {
+      if (!e || e.destroyed || !e.parent) continue;
+      const b = window.__fxm.rect(e.sprite ?? e), z = canvas.stage.scale.x, k = String(e.data?.file ?? "?");
+      if (b && b.w > (out[k]?.[0] ?? 0) * z) out[k] = [Math.round(b.w / z), Math.round(b.h / z)];
+    }
+    await window.__ft.sleep(80);
+  }
+  return out;
+}, ms, ms + 20000);
+async function areas() {
+  for (const [what, o] of [["as it is", { rate: 1, ms: 2000, skip: 0 }], ["twice as fast", { rate: 2, ms: 2000, skip: 0 }], ["twice as fast and from 1.5 s into the clip", { rate: 2, ms: 1500, skip: 1500 }]]) {
+    const n = await lasts({ file: "jb2a.darkness.black", ...o });
+    check(n !== null && Math.abs(n - o.ms) < 450, `8m. a piece played ${what} shows for the ${o.ms} ms it is given: ${n} ms`, "build() in effects.js gives Sequencer ms x rate + skip: if this fails, that line is wrong");
+  }
+  const spot = await inPage(({ b, c }) => { const h = window.__ft.hub(), g = h.grid.size, m = (id) => { const t = h.tokens.get(id); return { x: t.x + (t.width * g) / 2, y: t.y + (t.height * g) / 2 }; }, B = m(b), C = m(c); return { sceneId: h.id, to: { x: B.x + (C.x >= B.x ? 3 : -3) * g, y: B.y } }; }, { b: BT, c: CT });
+  const blow = (o) => ({ sceneId: spot.sceneId, from: BT, targets: [CT], item: "a test", ...o });
+  for (const [label, o] of [["Breath (Fire)", { kind: "breath", type: "Fire", to: spot.to, r: 3 }], ["Breath (Corrosion)", { kind: "breath", type: "Corrosion", to: spot.to, r: 3 }], ["Vomit", { kind: "vomit", to: spot.to, r: 2 }],
+    ["Ghostly Howl", { kind: "howl", r: 10 }], ["Whirlwind", { kind: "whirlwind" }], ["Corrosive Blood", { kind: "blood", r: 2 }], ["Spread", { kind: "spread" }]]) await step(`8m ${label}`, async () => {
+    await watch();
+    const look = sizes(3500), p = await fx("blow", blow(o)), got = await look;
+    check(!p?.skipped && !p?.error && p?.plan?.length > 0, `8m. ${label}: the engine's window played it`, p?.skipped ?? p?.error ?? p);
+    if (!p?.plan?.length) return;
+    const files = p.plan.filter((x) => x.file), seen = await reached(files.map((x) => x.file));
+    check(files.every((x) => madeHere(seen, x.file)), `8m. ${label}: all of it reached another screen (this hidden login)`, seen);
+    for (const x of files.filter((x) => x.px)) {
+      const [w, h] = Object.entries(got).find(([f]) => f === x.file || f.startsWith(`${x.file}.`))?.[1] ?? [0, 0];
+      const same = files.filter((y) => y.file === x.file).sort((a, b) => b.px[0] - a.px[0])[0];
+      check(Math.abs(w - same.px[0]) <= 0.04 * same.px[0] + 4 && Math.abs(h - same.px[1]) <= 0.04 * same.px[1] + 4, `8m. ${label}: ${x.file.split(".").slice(1, 4).join(".")} is ${same.px.join(" by ")} px on the map, as planned`, [w, h]);
+    }
+  });
+  await hide(BT, true);
+  const none = await fx("blow", blow({ kind: "howl", r: 10 }));
+  await hide(BT, false);
+  check(/nothing to show/.test(none?.skipped ?? ""), `8m. a hidden creature's Howl shows nothing`, none);
+}
+
 // ---------- 8i: what the hidden login's map shows ----------
 const DRAWN = 300;   // CSS pixels, as test-effects.mjs: a circle, a mark or a flame fills thousands; a stray few are noise
 async function drawn(label, ids, fire, files) {
@@ -473,7 +579,8 @@ async function drawn(label, ids, fire, files) {
   try {
     const count = inPage((o) => window.__fxm.sample(o), { ms: 3000, every: 110, deep: true, ids, wait: 20000 }, 60000);
     r = await fire();
-    await sleep(900);
+    const last = Math.max(0, ...(r?.facts ? E.planMagic(r.facts) : []).map((x) => Number(x.delay) || 0));   // when a look's last piece starts
+    await sleep(Math.max(900, last + 500));
     try {
       const shot = await cdp(page, "Page.captureScreenshot", { format: "png" });
       const file = path.join(os.tmpdir(), `malus-magic-${label}.png`);
@@ -495,7 +602,7 @@ async function drawn(label, ids, fire, files) {
 }
 async function pictures() {
   const sp = armed.spells.fire;
-  if (sp) await step("8i circle", () => drawn("fire-circle", [BT, CT], () => cast({ item: sp.id, roll: 5 }), [DATA.LORES.fire.circle, DATA.LORES.fire.hit]));
+  if (sp) await step("8i circle", () => drawn("fire-circle", [BT, CT], () => cast({ item: sp.id, roll: 5 }), [DATA.LORES.fire.circle]));
   // Hysh and Ulgu are the pack's blue and dark purple circles with the colour taken out: the screenshots say whether
   // they read white and grey (the PC step looks at them and says so in its report)
   for (const lore of ["light", "shadow"]) {
@@ -528,7 +635,7 @@ async function leftBehind() {
     back = await main(["--why", "the effects test checks that no flame is left burning after a reload"]);
   }
   if (back !== 0) return fail("8j. the engine's window came back after its reload", back);
-  const gone = await until(async () => { try { return !(await flames()).includes(orphan); } catch { return false; } }, 20000);
+  const gone = await until(async () => { try { return !(await flames()).includes(orphan); } catch { return false; } }, 45000);   // the window is the table 25 to 30 s after its page begins (#135)
   check(gone, "8j. after the reload no flame is left on a token that is not Ablaze", await flames().catch((e) => e.message));
   await sleep(4000);   // the load's syncs, and Sequencer putting its kept effects back
   check((await flames()).filter((n) => n === FLAME).length === 1, "8j. the burning Bandit has one flame after the reload, not two", await flames());
@@ -541,14 +648,7 @@ try {
   await fx("reset");
   await inPage(installMeasure);
   consoleWatch = watchConsole((await findGamePage()).page);
-  await lores();
-  await miscasts();
-  await prayers();
-  await hidden();
-  await namedEffects();
-  await ablazeChecks();
-  if (SHOTS) await pictures();
-  await step("8j", leftBehind);
+  for (const [name, part] of Object.entries(PARTS)) if (only ? only.includes(name) : name !== "pictures" || SHOTS) await part();
 } catch (e) { fail("the magic test ran to its end", e?.message ?? String(e)); }
 finally {
   await ev(`${SETTING}true)`, 15000).catch(() => info("WARNING: set Effects on the map back on by hand (Malus Narrator settings)"));

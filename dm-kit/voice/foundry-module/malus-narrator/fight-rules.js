@@ -167,11 +167,12 @@ export function deathblowWhy({ melee = false, hit = false, before = 0, max = 0, 
 // One attacker's melee attacks in one Turn, as a record {struck: [ids], started, left, ended} (null before the first).
 // Every melee attack it makes in that Turn is a step. The first that activates the rule starts the Deathblows (left: its
 // Weapon Skill Bonus); one made while one is open is a Deathblow attack (left goes down by one); a Deathblow attack that
-// does not activate it again ends them for the Turn. why: deathblowWhy of this attack.
+// does not activate it again ends them for the Turn. why: deathblowWhy of this attack. paid: an extra attack paid for with
+// something else (Furious Assault, #179) is no Deathblow attack: it takes none and ends none, though it may start them.
 // -> {chain, deathblowAttack (this was one), sameFoe (on one it already attacked this Turn), why, offer, left, ended}
-export function deathblowStep(chain, { wsb = 0, defender = null, why = null } = {}) {
+export function deathblowStep(chain, { wsb = 0, defender = null, why = null, paid = false } = {}) {
   const c = { struck: [...(chain?.struck ?? [])], started: !!chain?.started, left: Number(chain?.left) || 0, ended: !!chain?.ended };
-  const deathblowAttack = c.started && !c.ended && c.left > 0;
+  const deathblowAttack = !paid && c.started && !c.ended && c.left > 0;
   const sameFoe = deathblowAttack && defender != null && c.struck.includes(defender);
   if (deathblowAttack) c.left -= 1;
   if (defender != null) c.struck.push(defender);

@@ -7,7 +7,7 @@
 //   - the DM's "> Do: yards" line: a sprint's yards, the yards kept on the token, the answers (decision F)
 // Campaign-neutral: no scene, actor or player name here. Test: tools/test/move-limit.test.mjs.
 
-export const BUILD = "move limit #115, a vehicle's driver, a boat's #131 B3 2026-12-25";   // bump on every change to move-limit.js or this file: the PC test reloads a login that runs another
+export const BUILD = "move limit, a summoned group's #176, #115, a vehicle's driver, a boat's #131 B3, a Move paid for a Furious Assault #179 2026-12-31";   // bump on every change to move-limit.js or this file: the PC test reloads a login that runs another
 
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
@@ -52,8 +52,9 @@ export function reachOf(a, action = "walk", o = {}) {
   if (act === "crawl") return num(a.crawl);
   return run;
 }
-// o: {action, amphibious, bonus}: action is Foundry's movement action for the move (walk | fly | swim | crawl | climb |
-// blink | ...); bonus the yards the DM gave this Round, in Run yards
+// o: {action, amphibious, bonus, paid}: action is Foundry's movement action for the move (walk | fly | swim | crawl | climb |
+// blink | ...); bonus the yards the DM gave this Round, in Run yards; paid: the Move went on a Furious Assault (#179), so
+// only the yards the DM gave are left
 // -> {limit, base, bonus, why}: yards for the Round by that action; why names the Condition that stops all movement
 export function limitOf(a, o = {}) {
   if (!a || a.move === "none") {
@@ -62,8 +63,10 @@ export function limitOf(a, o = {}) {
   }
   const base = reachOf(a, o.action, o), whole = reachOf(a, "walk", o);
   const bonus = whole > 0 ? Math.max(0, num(o.bonus)) * (base / whole) : 0;   // yards given are Run yards: half as many climbed
+  if (o.paid) return { limit: r1(bonus), base: 0, bonus: r1(bonus), why: PAID_WHY };
   return { limit: r1(base + bonus), base: r1(base), bonus: r1(bonus), why: null };
 }
+export const PAID_WHY = "the Move went on a Furious Assault, Core p. 138";
 // The yards a path has used, told in yards of one movement action (o.action): each leg {yards, action} takes the share
 // of the Round its own action gives it (8 yd walked of a Run of 16 is half the Round, and so is 4 yd climbed).
 export function yardsIn(legs, a, o = {}) {
@@ -110,6 +113,9 @@ export function bonusAfter(flag, combatId, add) {
 // ---------------------------------------------------------------- aboard a vehicle and driving one (#131)
 // carried: yards of the recorded path that were the vehicle's, not the fighter's own steps. drove: {yards the vehicle went
 // this Round, share: of the driver's Round (a Run is the whole of it), test: why a Drive test was asked | null}
+// stood: it used its Move to stand up (a summoned group's button, #176)
+export const stoodOf = (flag, combatId) => kept(flag, combatId).stood === true;
+export const stoodAfter = (flag, combatId) => ({ ...kept(flag, combatId), combat: combatId, bonus: bonusOf(flag, combatId), stood: true });
 export const carriedOf = (flag, combatId) => Math.max(0, num(kept(flag, combatId).carried));
 export const carriedAfter = (flag, combatId, yards) => ({ ...kept(flag, combatId), combat: combatId, bonus: bonusOf(flag, combatId), carried: r1(carriedOf(flag, combatId) + Math.max(0, num(yards))) });
 export function droveOf(flag, combatId) {
@@ -117,6 +123,17 @@ export function droveOf(flag, combatId) {
   return { yards: Math.max(0, num(d.yards)), share: Math.max(0, num(d.share)), test: d.test ?? null };
 }
 export const droveAfter = (flag, combatId, drove) => ({ ...kept(flag, combatId), combat: combatId, bonus: bonusOf(flag, combatId), drove: { yards: r1(drove.yards), share: Math.round(num(drove.share) * 1000) / 1000, test: drove.test ?? null } });
+// ---------------------------------------------------------------- the Move as a price (Furious Assault, Core p. 138, #179)
+// paid: this Round's Move is given away, until the fighter's next Turn clears the flag. An NPC's token carries it too.
+export const paidOf = (flag, combatId) => !!kept(flag, combatId).paid;
+export const paidAfter = (flag, combatId) => ({ ...kept(flag, combatId), combat: combatId, bonus: bonusOf(flag, combatId), paid: true });
+// Is the Move still whole, to be given? a: the mover's allowance; legs: its path since its Turn began; carried: yards of it
+// a vehicle made; drove: what it drove; tally: yards code walked an NPC this Turn
+export function moveWhole({ a, legs = [], carried = 0, drove = 0, tally = 0, paid = false } = {}) {
+  if (paid || !a || ["none", "flee"].includes(a.move) || !(num(a.run) > 0)) return false;   // held fast; or Broken, whose Move must run away
+  const gone = legs.reduce((n, l) => n + (FREE.has(String(l?.action ?? "walk").toLowerCase()) ? 0 : Math.max(0, num(l?.yards))), 0);
+  return gone - num(carried) <= EPS && !(num(drove) > 0) && !(num(tally) > 0);
+}
 const sl = (n) => `${n < 0 ? "-" : "+"} ${Math.abs(n)} SL`;
 export function gaveLine({ name, yards, sprint = null, run = null, left }) {
   const how = sprint === null || sprint === undefined ? "" : ` (a sprint: Run ${r1(run)} ${sl(Math.trunc(num(sprint)))})`;

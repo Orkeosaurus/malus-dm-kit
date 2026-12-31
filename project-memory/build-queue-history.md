@@ -58,7 +58,7 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 
 **12-25 and after ("Swarm it", "work on something", "sawrm it"):**
 - #133 turn sheets PASSED 12-25 (05308be8; [[turn-sheet-engaged-build]]). #134 boxed in PASSED 12-25 ET (27d1ad4b to 9adc48dc; [[boxed-in-build]]). #135 lost presses PASSED 12-26 (1e947a5c, c11f885f; [[table-window-build]]). #137 the DM stops PASSED 12-26 (d57c150, 889dd84; [[dm-stopped-build]]).
-- #138 MAGI practice night slips PASSED 12-26 (7cc49a7, 2a96ab2; his card "Yes, now, before the practice fight"); stays open ([[die-another-day-build]]).
+- #138 MAGI practice night slips PASSED 12-26 (7cc49a7, 2a96ab2; his card "Yes, now, before the practice fight"; practice hands mended in b5a7424, cfbbb68); closed 12-30 after two practice nights ([[die-another-day-build]]).
 - Review item 23, the PC stays awake: PASSED 12-26 (5ecd61f0; [[no-windows-stops-build]]).
 - Campaign rehearsal (review item 13): its five problems #139 to #143 PASSED in a whole evening 12-27 (947f2cda); closed ([[campaign-rehearsal-build]]).
 - Book of Grudges #144 (his pick 12-26 "book of grudges and memory test"): PASSED 12-27 ET (run 5, 56/56; 7a3f8c4 to 716e140; his card "Yes, in its turn"); closed ([[book-of-grudges-build]]).
@@ -75,3 +75,19 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 - B1 journeys by air: PASSED 12-30 4:50 AM ET (ca0c4f4 to 2b29e4a, test fixes 521cee8, b3003c9; his "go code issued"; [[airship-journeys-build]]).
 
 **Practice fight night's slips #169 to #173 (12-30 "swarm it", his "go"):** PASSED 12-30 about 8 AM ET (19f4c69, #170 mended in c50c503; the link drops' cause found, one MCP setting 30 to 45; [[fight-slips-build]]).
+
+**Bug hunt 1, fight and vehicle code (12-28 "Do cloud work"; his "recc" 12-30 to the PC test):** fixes #150 to #152, #161 to #163 PASSED 12-30 9:25 AM ET (7a7d228 to efb2e69, test fix 039936a); closed; #193 filed on the way ([[bug-hunt-dec28]]).
+
+**Background sounds #174 (12-27 "lets add background sounds"; "recc" 12-30; three builds):**
+- B1 nature and weather beds, door sounds, the DM's sound lines, with the WFRP4e Sounds pack: PASSED 12-30 about 11:05 AM ET (92028ec, test fixes a8264cd; his "looks good send it" after its video); switched ON; #174 stays open for B2 and B3 ([[background-sounds-build]]).
+- B2 fight and spell sounds: PASSED 12-31 about 3:15 AM ET (91d3668, first run; his card "Yes, when it's free" after its video); four gun and cannon files wait for his yes to the download ([[fight-sounds-build]]).
+
+**Spell effects by Wind and by spell #180 (12-30 "file as a future issue", "recc" to six; his card "Good, test it when its turn comes"):** PASSED 12-30 about 10:40 PM ET (86289bc0, fixes e78b6ebe, 3f9d824b); closed ([[spell-looks-design]]).
+
+**One more strike by code #179, Rune of Fury and Furious Assault (12-30 "i'd do those as seperate builds"; started 12-31 on "start the things that havent been started"; his card "Yes, when its turn comes"):** PASSED 12-31 about 3:30 AM ET (32e8f0ba, b619c00b, test fix 47775fa0); #179 and #195 closed ([[one-more-strike-build]]).
+
+**Three small bugs from the ideas thread (12-30 "work on em"; his cards "Yes, when it's free" and "Yes, now"):** language in the bubbles #185 and the calendar's two misplaced holidays #205 PASSED 12-31 2:41 AM ET (78a9b306, 3b250e6c, ebceb59d, cafb6657); #186 found fixed by #173; all closed ([[ideas-design]]).
+
+**One window as a player #168 (outage item 10; "recc" to all eight 12-29: one build at the END; his "swarm it", "go"):** PASSED 12-31 about 2:25 AM ET (f372aa8, test scripts 7dde313, bc48a3d); closed ([[one-window-player-build]]).
+
+**Summoning spells by code #176, both builds in one test (12-30 "recc", at the END; started 12-31 on "start the things that havent been started"; his card "Yes, at its turn in the line"):** PASSED 12-31 about 5:10 AM ET (8b25145, PC fixes 2ca7114 to 33c006f; on the way a Fear once overcome is remembered for the encounter, #91's fault, fad9a0b); closed ([[summoning-build]]).

@@ -320,7 +320,7 @@ law on magic, and the Hunt escalation track. Night of Blood is act one.
 - **Miri is competent and wronged.** She did her job perfectly and was framed for it.
 - **The party (this campaign section is the only place the guide names PCs and players):** Dustin plays Gundrik,
   Sable plays Miri, Riki plays Lambert. If one isn't at the table, they're offstage and join
-  later. Dustin plays either from the "Dustin (Player)" login or from the Gamemaster window
+  later. Dustin plays from the "Dustin (Player)" login; the Gamemaster window is for setting up
   (both are him playing Gundrik; Gundrik's whispers and handouts go to the player login when
   it's on, else to the GM screen). Sable and Riki each have a Foundry user, so handouts and whispers
   for Miri and Lambert go to them. The tools read all of this from Foundry, not from this list:
@@ -480,12 +480,12 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Roll desk, `guide/rolls/` | The `[Roll desk: on ...]` line (brought): the roll brief, `roll-brief.md`; quiet nudges and watches, `nudges.md`. |
 | Fights, `guide/fights/` | A fight starts, a `[Blow lines ...]` line: `blow-lines.md`. A fight runs (brought with "Combat started"): `tracker.md`, `attacks.md`, `engaged-advantage.md`, `npc-turns.md`, `round-end.md`. The round counter (brought): `round-counter.md`. The fight desk's report (brought): `desk.md`. An ambush, a sneak attack, someone Surprised (brought): `surprise.md`. |
 | Rules, `guide/rules/` | Fear, Terror, Broken (brought): `fear.md`. A Deathblow (brought): `deathblow.md`. A shot into a melee or a group (brought): `shooting-melee.md`. A leap, a jump down, a fall (brought): `leap-fall.md`. A roll you did not call (brought): `unasked-roll.md`. One PC against another (brought): `pc-vs-pc.md`. Help offered on a test (brought): `assistance.md`. A tainted creature fought (brought): `tainted-fight.md`. Infection after a fight (brought): `after-a-fight.md`. Catching an illness, its days, `> Do: disease` (brought): `sickness.md`. A Critical Wound or injury carried, a broken bone, surgery (brought): `injuries.md`. A healer for hire (with `healer`): `healers.md`. You alone would decide a PC's death with no roll, a ruling the books don't cover or a major plot turn: `magi.md` (with `magi`). |
-| Magic, `guide/magic/` | A cast, channel or prayer (brought): an NPC's `npc-casting.md`, a PC's spell `pc-casting.md`, a PC's prayer, Sin, a Blessed PC near a stricture `sin.md`. A dispel (brought): `dispel.md`. |
+| Magic, `guide/magic/` | A cast, channel or prayer (brought): an NPC's `npc-casting.md`, a PC's spell `pc-casting.md`, a PC's prayer, Sin, a Blessed PC near a stricture `sin.md`. A dispel (brought): `dispel.md`. An area, a ring on the map (brought): `areas.md`. Creatures a spell calls up (brought), a necromancer's sheet: `summoning.md`; a ritual's: `rituals.md`. |
 | Corruption, `guide/corruption/` | A Corruption test's points, Dark Whispers, a limit near, dangerous knowledge: `exposure.md`. A PC mutates, a `[Mutation ...]` line (with `mutations`): `mutation.md`. A PC FALLING to Chaos, a fallen with no card, a player with no character (with `fallen`): `fall.md`. A fallen with no clock, a clock step that changes it, a hireling taken over: `hook.md`. |
 | DM Tools, `guide/tools/` | An NPC line some PCs shouldn't understand: `languages.md`. The weather on an outdoor scene changes: `weather-fx.md`. A visible countdown for the players: `clocks.md`. A module not named here: `not-for-you.md`. A change that did not happen (brought): `failed-change.md`. Pictures, false names, disguises, a token's look against its card (brought; with `meet`): `token-looks.md`. A DM Tools action's args and when: `dm-tools.md`. A door, light, hide or show line that did not happen, a new fixed light (brought): `doors-lights.md`. |
 | Sources, `guide/sources/` | Colour from the novels, or a book's text garbled: `where-to-look.md`. A number or rule mid-scene: `gm-screen.md`. A 2nd edition book, the Enemy Within volumes, a premium module not named here: `books.md`. |
 | Voice, `guide/voice/` | ElevenLabs set up, a cast entry added: `elevenlabs.md`. |
-| Music and sound, `guide/music/` | Asked for music, a search, a preset or a volume: `youtube.md`. The music plainly wrong, a foe or a mood to name: `score.md`. Tagging tracks, a kind Dustin asks for, his switch: `score-more.md`. A scene with no soundscape, a place changing inside one map: `soundscapes.md`. The playlists by hand, levels: `ambience.md`. "waiting: sound is locked", the Tube window: `tube-window.md`. Suno: `suno.md`. A character's theme: `themes.md`. |
+| Music and sound, `guide/music/` | Asked for music, a search, a preset or a volume: `youtube.md`. The music plainly wrong, a foe or a mood to name: `score.md`. Tagging tracks, a kind Dustin asks for, his switch: `score-more.md`. A scene with no soundscape, a place changing inside one map: `soundscapes.md`. A sound the story needs (a howl, a bell), a battle around the party, the place's sounds wrong (`> Do: sound`): `sounds.md`. The playlists by hand, levels: `ambience.md`. "waiting: sound is locked", the Tube window: `tube-window.md`. Suno: `suno.md`. A character's theme: `themes.md`. |
 
 ## Before each session (do this first, every time)
 Code puts `guide/session/start.md` on a session's first prompt; if it is not there, read it first.
@@ -517,7 +517,7 @@ Every action in the world, timestamped, for looking back: `guide/records/action-
   there a full tie goes to the defender: the blow does not land.
 - **Extended Tests (Core p. 154):** `, extended 5, <name>` on a test line puts it on the PC's sheet until 5 SL; each roll's turn says the total; `> Do: extended drop <PC>, <name>` ends it.
 - Several roll results in one prompt (they came in together) are each told, in order.
-- `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free | group | second strike]`, one per
+- `> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, charge | free | group | second strike | furious assault]`, one per
   attack. A PC attacks with `> Test for <PC>: Attack on <token>, Challenging[, defend: Dodge][, group]`. How
   code rolls them and tells the result: `guide/fights/attacks.md`, brought with the "Combat started" message.
 - **Engaged (Core p. 159) and Advantage (Core pp. 164-165) are code's in a fight:** `guide/fights/engaged-advantage.md`.
