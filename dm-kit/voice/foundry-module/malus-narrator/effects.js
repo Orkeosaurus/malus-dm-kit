@@ -10,7 +10,7 @@
 // screen into a miss. With the engine off nothing is settled, so nothing plays. A "> Damage:" line shows blood only.
 // Who sees it: walls and darkness hide an effect as they hide a token (never xray, screen space or above the
 // lighting); nothing is drawn at a hidden token, and nothing at all when the one attacked is hidden. Each player has
-// two switches of their own ("Show effects on my screen", "Shake my screen ..."): each window writes them to a flag on
+// switches of their own ("Show effects on my screen", "Shake my screen ...", "Play fight sounds ..."): each window writes them to a flag on
 // its own user, and the table GM's window reads them to say whom an effect is for. Since 2026-11-27 the table GM's
 // window sends each effect to every screen and each plays its own copy, in its own time (see showHere).
 //
@@ -29,7 +29,7 @@ import { tableGM, onStart } from "./table.js";   // which window acts as the tab
 import { DATA, databaseNames } from "./effects-data.js";
 import { AFTER, FADE, GODS, MISCASTS, areaSize, colourOf, godOf, onSelf, plain, spellLook } from "./spell-looks.js";   // what each spell and prayer looks like (#180)
 import { FILES as SOUNDS, addFightSounds, addMagicSounds, loadSound, startSound } from "./effects-sounds.js";   // what a fight and a spell sound like (#174)
-import { gmPCPlayerOnline } from "./party.js";
+import { gmPC, playersOf } from "./party.js";
 import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name
 
 const MOD = "malus-narrator";
@@ -536,14 +536,15 @@ export function showHere(msg, { Sequence = globalThis.Sequence } = {}) {
 // The sounds of msg that this window plays: { plays: the plan's pieces, load() (each file, at once, so it is ready in its
 // moment), hear(p) (called as the sequence comes to it), told: [{sound, played?, skipped?}] for the PC test }. None when
 // this user or this window has them off, when the browser still holds sound back (a sound is never kept for later), or in
-// a Gamemaster window while its own player's window is in: that one plays them, as the narrator's voice does (chat-story.js).
+// a Gamemaster window while its own player's window is in and hears them: they sound once, as the narrator's voice does
+// (chat-story.js). Magic for the GMs alone is no player's to hear, so the Gamemaster window then plays it.
 // The hidden Claude login is silent too. A token this screen cannot see (dark, a wall) makes no sound here, as it shows no picture.
-const playerWindowIn = () => { try { return gmPCPlayerOnline(); } catch { return false; } };
+const playerWindowHears = (ids) => { try { return playersOf(gmPC()).some((u) => u.active && ids.includes(u.id)); } catch { return false; } };
 function soundsHere(msg, tokens) {
   const all = (msg.plan ?? []).filter((p) => p.part === "sound" && Object.hasOwn(SOUNDS, p.sound)), u = G().user;
   const why = !(msg.sounds ?? []).includes(u.id) ? "not for this user" : setting("fightSoundsMine", true) === false ? "this screen's own switch is off"
-    : G().audio?.locked ? "sound is locked in this window" 
-    : u.name === "Claude" ? "the hidden login is silent" : u.isGM && playerWindowIn() ? "this login's player window plays them" : "";
+    : G().audio?.locked ? "sound is locked in this window"
+    : u.name === "Claude" ? "the hidden login is silent" : u.isGM && playerWindowHears(msg.sounds) ? "this login's player window plays them" : "";
   const seen = (ref) => {
     const t = tokens[typeof ref === "string" ? ref : ref?.near];
     return ref?.point ? true : !!t && t.isVisible !== false;

@@ -408,6 +408,7 @@ async function fight() {
     T = await targets();
     if (T.pistol === null) return fail("3h. the Bandit holds a Pistol", armed);
     await unengage();
+    await inPage((foe) => fromUuidSync(foe.uuid).itemTypes.weapon.find((w) => w.name === "Pistol").update({ "system.loaded.value": true, "system.loaded.amt": 1 }).then(() => true), setup.foe);   // 3f fired it
     const s = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}, Pistol`, 100, { roll: missRoll(50) }, { shot: true });
     if (s.error || !s.failedShot) return fail("3h. the set dice gave a failed shot", s);
     const list = await playsFor(keyOf(s));

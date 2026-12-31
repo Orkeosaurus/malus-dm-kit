@@ -14,7 +14,7 @@
 // a roll decides one. Nothing is told to the DM while it runs. Prints PASS / FAIL / INFO lines; exits 1 on a FAIL. Last each of the
 // four decks is opened and drawn with its walls showing, one screenshot a deck in the temp folder: a person looks whether every wall,
 // door and rail lies on the one in the picture.
-import { sleep, fail, info, check, ev, inPage } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, ev, inPage, hushFights } from "../fight-engine/fight-lib.mjs";
 import { onTheWater } from "../vehicles/boat-lib.mjs";
 import {
   argv, at, begin, clearDigest, drive, dropOwed, end, endFight, first, forceHere, J, lastTest, look, moved, named, nextTurnOf, quiet, S, SM, sq,
@@ -22,6 +22,7 @@ import {
 } from "../vehicles/vehicle-lib.mjs";
 import { lookAtDecks } from "./decks-lib.mjs";
 import { askT, CLEAR, E, drop, helpers, learn, look as sheetOf, patch, putBoats, sail, seaDice } from "./sea-lib.mjs";
+await hushFights();   // a PC test is silent (#174)
 
 const BY = "the sea on a map test (#132)", KEY = "sea", DECK = "ship", PLACE = "zz Sea test deck";
 const ONLY = argv.includes("--only") ? String(argv[argv.indexOf("--only") + 1] ?? "").split(",").map(Number) : null;

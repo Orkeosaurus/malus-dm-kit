@@ -327,31 +327,38 @@ in `effects-sounds.js`. `python3 tools/wfrp-sounds/measure.py <files>` prints a 
   So the sound is a step of the same sequence that our own code plays on the Environment channel, at the same moment as
   the picture. A sound that cannot play is silence and never holds the picture up.
 - **One more world switch, "Fight sounds"** (`malus-narrator.fightSounds`, on by default): off, nobody hears any and the
-  pictures still play. The PC tests run on it: `fight-lib.mjs` `ready()` turns it off for every fight test and back on
-  when the script ends. A practice night already mutes every window it uses, the Environment slider too.
-- **A Gamemaster window is silent while its own player's window is in** (as the narrator's voice is), and so is the hidden
-  Claude login: nobody hears a blow twice.
+  pictures still play. A PC step turns it off first and on last (`docs/agents/pc-step.md`), and `fight-lib.mjs` does so by
+  itself for the tests built on it. A practice night already mutes every window it uses, the Environment slider too.
+- **A Gamemaster window is silent while its own player's window is in and hears the same sound** (as the narrator's voice
+  is), and so is the hidden Claude login: nobody hears a blow twice.
 - **Loudness** was measured in the cloud, not in the PC step: the loudest fifth of a second of each file, and each kind of
-  sound set to one level (`WANT`), under the narrator.
+  sound set to one level (`WANT`), meant to lie under the narrator and over the beds. A gun, a blast and a Critical Wound
+  are the loudest, for under a second. Whether the voice stays clear over them is for his ears.
+- **A plain miss with a blade is its swing alone**, and a bullet that misses is the shot alone. An arrow, a bolt, a stone or
+  a thrown knife that misses thumps down behind.
+- **No sound yet for a breath, a spit or a web** (they have no picture of their own either), nor for a net. The pack has a
+  breath (`trait_breath_1`, heard as frying): for #178's area pictures. A catapult has the sling's whoosh.
 - **A hidden token's blow makes no sound at all**, also where its impact is still drawn on the one it hits.
 - **Damage with no attack** (`> Damage:`, a fall, a trap) has no sound: the design is about attacks.
 
-**The sounds, judged by the listening model.** 69 files of the pack and 4 CC0 ones. The pack has no gunshot, cannon,
+**The sounds, judged by the listening model.** 67 files of the pack and 4 CC0 ones. The pack has no gunshot, cannon,
 sling or net. Guns are three firework bangs the model hears as gunshots, the cannon a recording of one (all CC0,
-`FETCH`, about 280 KB); a sling is a whoosh; a net and a breath are silent. Pack files the model does not hear as their
-name are not used, and something it does hear so stands in: the sword, axe, dagger, fencing and heavy swings (its plain
-whooshes), Nurgle (a gurgling belly), daemonology (Shadow's groan, also for Death, Dark and Undivided), a minor and a
-major miscast (two sizes of explosion). Light, Metal, Life, petty and hedge magic have the plain cast sound. To listen for
-first: the bow shots (the model cannot tell what they are), beasts (a growl) and necromancy (quiet files, played at full
-level), the prayers (choirs).
+`FETCH`, about 280 KB); a sling is a whoosh. Pack files the model hears as something else are not used, and something it
+does hear so stands in: the sword, axe, dagger, fencing and heavy swings (its plain whooshes), Nurgle (a gurgling belly),
+daemonology (Shadow's groan, also for Death, Dark and Undivided), a minor and a major miscast (two sizes of explosion).
+Light, Metal, Life, petty and hedge magic have the plain cast sound. **Used, though the model cannot put a name to them; to
+listen for first:** the bow and crossbow shots (a crack, a cap gun), a bite and a claw, a cut and a stab in flesh (short dry
+sounds it scores low on everything), necromancy (0.13 for speech, then a rattle; a quiet file played at full level), beasts
+(a growl, quiet too), witchcraft (an animal), slaanesh (a theremin), the prayers (choirs, heard as music).
 
 **The PC step, in this order** (sandbox, no player in, nothing is heard):
 1. Sync, merge the branch into `main` (`docs/agents/pc-step.md`), deploy, restart the hidden login, F5 the other windows.
 2. `node tools/fetch-sounds.mjs files` (it asks him once: not on the allow-list; four small new files, the rest are there).
-3. `node dm-kit/build-test/background-sounds/test-fight-sounds.mjs`: the pack as pinned, every file on the PC and decoding, a
+3. `test-beds.mjs --switch off` (the places' sounds). Then `node dm-kit/build-test/background-sounds/test-fight-sounds.mjs
+   --switch off`, and the same without it: the pack as pinned, every file on the PC and decoding, a
    player with the switch off out of the audience, one sound started in the muted hidden login at its level and channel.
 4. `node dm-kit/build-test/effects/test-effects.mjs`: a hit, a dodge, a parry, two shots, a miss, a Critical Wound, a hidden
    attacker and a misfire, each with the kinds of sound it should carry.
 5. `node dm-kit/build-test/effects/test-magic.mjs`: spells, prayers, a Wrath and miscasts, the same way.
 6. `node dm-kit/build-test/fight-engine/test-fight.mjs`.
-7. The Sandbox check is green, and `test-fight-sounds.mjs --switch on` last.
+7. The Sandbox check is green. Last, `test-fight-sounds.mjs --switch on` and `test-beds.mjs --switch on`.

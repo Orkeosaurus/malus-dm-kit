@@ -5,8 +5,9 @@
 // The files are the WFRP4e - Sounds pack's (Data/modules/wfrp4e-sounds, played straight from its folder, the module never
 // switched on) and four CC0 ones the pack has nothing for (FETCH: a gun, a cannon; tools/fetch-sounds.mjs puts them in
 // Data/assets/malus-ambient). Every one was judged by the listening model (Dustin's rule, 2026-12-30: "have it judge every
-// sound"; project-files/research/wfrp-sounds-judged.md): a file it does not hear as what its name says is not here, and
-// something it does hear so stands in its place (the notes at the tables). None from the pack's "funny" folders.
+// sound"; project-files/research/wfrp-sounds-judged.md): a file it hears as something else is not here, and one it does
+// hear so stands in its place (the notes at the tables). A few it cannot put a name to are, and the brief lists them for
+// Dustin's ears. None from the pack's "funny" folders.
 //
 // addFightSounds and addMagicSounds put sound pieces into an effect's plan, so a sound comes with its picture, at the same
 // moment, for the same people. The table's window picks the file (by the plan's seed) and sends it with the plan: every
@@ -31,7 +32,6 @@ export const FILES = {
   "weapon/whip_swing_1.ogg": { loud: -18.7, at: 53, skip: 57 },
   "weapon/bow_fire_2.ogg": { loud: -19.8, at: 27, skip: 39 },
   "weapon/bow_fire_4.ogg": { loud: -25.2, at: 38 },
-  "weapon/crossbow_fire_1.ogg": { loud: -24.1, at: 31, skip: 86 },
   "weapon/crossbow_fire_2.ogg": { loud: -20.8, at: 57, skip: 40 },
   "weapon/gun_misfire_1.ogg": { loud: -22.2, at: 29, skip: 101 },
   "weapon/weapon_misfire_2.ogg": { loud: -22.4, at: 51, skip: 353 },
@@ -48,7 +48,6 @@ export const FILES = {
   "hit/hit_blunt_1.ogg": { loud: -25.4, at: 58, skip: 76 },
   "hit/hit_pierce_1.ogg": { loud: -25.5, at: 29, skip: 311 },
   "hit/hit_bullet_1.ogg": { loud: -13.0, at: 38, skip: 57 },
-  "hit/hit_bullet_2.ogg": { loud: -23.7, at: 38, skip: 64 },
   "hit/damage_soaked_1.ogg": { loud: -13.7, at: 28, skip: 86 },
   "hit/damage_soaked_armour_1.ogg": { loud: -18.9, at: 27, skip: 123 },
   "hit/damage_soaked_armour_2.ogg": { loud: -10.4, at: 58, skip: 36 },
@@ -105,8 +104,8 @@ export const FETCH = {
 };
 export const srcOf = (sound) => (Object.hasOwn(FILES, sound) ? `${FETCH[sound] ? OURS : PACK}${sound}` : null);
 
-// How loud each kind is played: its loudest 200 ms, dB, before the player's own Environment slider. The voice stays over
-// all of it; the beds lie at about -30. A quiet file stops at level 1.
+// How loud each kind is played: its loudest 200 ms, dB, before the player's own Environment slider. Meant to lie under the
+// voice and over the beds (about -30); a shot, a blast and a Critical Wound are the loudest, and over in a second. A quiet file stops at level 1.
 export const WANT = { swing: -28, shot: -24, gun: -15, misfire: -18, hit: -20, soaked: -22, crit: -16, parry: -20, block: -20, dodge: -26, miss: -26,
   blast: -14, cast: -22, mishap: -22, miscast: -16, prayer: -22, wrath: -16 };
 export function levelOf(sound, kind) {
@@ -153,7 +152,7 @@ export const ANIM_SOUNDS = {
   creatureFist: { swing: HEAVY, when: 180, how: "blunt" },
   pincer: { swing: w("melee_swing_10"), when: 180, how: "pierce" },
   arrow: { shot: w("bow_fire_2", "bow_fire_4"), when: 420, how: "pierce", miss: true },
-  bolt: { shot: w("crossbow_fire_1", "crossbow_fire_2"), when: 760, how: "pierce", miss: true },
+  bolt: { shot: w("crossbow_fire_2"), when: 760, how: "pierce", miss: true },
   bullet: { gun: ["fights/gun-1.ogg", "fights/gun-2.ogg", "fights/gun-3.ogg"], when: 0, how: "bullet" },
   cannonball: { gun: ["fights/cannon.ogg"], when: 0, how: "bullet" },
   stone: { shot: w("polearm_swing_2"), when: 770, how: "blunt", miss: true },      // a sling: its whirl (the pack has none)
@@ -169,16 +168,19 @@ const MISS = w("ranged_miss_2");                             // an arrow, bolt, 
 // ---------------------------------------------------------------- how it lands
 // on: what is worn where the blow struck (landsOn), "wood" for a vehicle, "flesh" for nothing
 const h = (...names) => names.map((n) => `hit/${n}.ogg`);
-const FLESH = { slash: h("hit_slash_1", "hit_flesh_2"), pierce: h("hit_pierce_1", "hit_flesh_2"), blunt: h("hit_blunt_1", "hit_flesh_2"), bullet: h("hit_bullet_1", "hit_bullet_2"),
+const FLESH = { slash: h("hit_slash_1", "hit_flesh_2"), pierce: h("hit_pierce_1", "hit_flesh_2"), blunt: h("hit_blunt_1", "hit_flesh_2"), bullet: h("hit_bullet_1"),
   bite: w("trait_bite_1"), claw: w("trait_claw_1") };
 const ARMOUR = { plate: h("hit_plate_3", "hit_plate_4"), mail: h("hit_mail_1"), leather: h("hit_leather_1"), wood: h("damage_soaked_armour_2") };
 const SOAKED = { plate: h("damage_soaked_armour_1"), mail: h("damage_soaked_armour_1"), leather: h("damage_soaked_1"), flesh: h("damage_soaked_1"), wood: h("damage_soaked_armour_2") };
 const CRIT = h("crit_normal_1", "crit_normal_2", "crit_normal_3", "crit_normal_4"), CRIT_AFTER = 80;   // the crack, just after the blow lands
 const BLAST = ["magic/cast_damage_2.ogg", "magic/cast_damage_4.ogg"];   // heard as explosions; a bomb has no sound of its own in the pack
 // The armour a blow meets, from the system's layers at the location struck (actor.system.status.armour[loc].layers): the
-// hardest worn there, as the system's own sounds rank them. A layer with no type (a creature's hide) counts as leather.
+// hardest worn there, as the system's own sounds rank them. A layer with no type (a creature's hide) counts as leather, a
+// vehicle is wood. Asked before the blow is applied, which may damage the armour.
 const RANK = { plate: 3, gromril: 3, othermetal: 3, mail: 2 };
-export function landsOn(layers) {
+export function landsOn(actor, loc = "body") {
+  if (actor?.type === "vehicle") return "wood";
+  const layers = (actor?.status?.armour ?? actor?.system?.status?.armour)?.[loc]?.layers;
   let best = 0;
   for (const l of Array.isArray(layers) ? layers : []) if (Number(l?.value) > 0) best = Math.max(best, RANK[String(l.armourType ?? "").toLowerCase()] ?? 1);
   return ["flesh", "leather", "mail", "plate"][best];
@@ -189,11 +191,11 @@ const o = (...names) => names.map((n) => `opposed/${n}.ogg`);
 const GUARD = { shield: ["block", o("block_shield_2", "block_shield_3", "block_shield_4")], wood: ["parry", o("parry_wood_1", "parry_3")], unarmed: ["parry", o("parry_unarmed_2")],
   metal: ["parry", o("parry_metal_1", "parry_metal_4", "parry_2")] };
 const DODGE = o("dodge_1", "dodge_2", "dodge_3", "dodge_4");
-const WOODEN = new Set(["staff", "club", "greatclub", "spear", "halberd", "glaive"]), BARE = new Set(["fist", "bite", "claws", "creatureFist", "pincer", "slash"]);
+const WOODEN = new Set(["staff", "club", "greatclub", "spear", "halberd", "glaive"]), BARE = new Set(["fist", "bite", "claws", "creatureFist", "pincer"]);
 // guard: { name, anim } of what they defended with (a weapon, a trait, or a Melee skill by its name)
 export function guardOf(guard) {
   const name = plain(guard?.name ?? "");
-  if (/\b(brawling|unarmed)\b/.test(name)) return "unarmed";
+  if (/\b(brawling|unarmed)\b/.test(name) || WHIP.test(name)) return "unarmed";
   if (/\bpolearm\b/.test(name)) return "wood";
   return guard?.anim === "shield" ? "shield" : WOODEN.has(guard?.anim) ? "wood" : BARE.has(guard?.anim) ? "unarmed" : "metal";
 }

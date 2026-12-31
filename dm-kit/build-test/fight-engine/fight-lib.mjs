@@ -109,15 +109,16 @@ export async function reloadClaude() {
   return false;
 }
 
-// A PC test is silent (Dustin's rule): "Fight sounds" (#174) is switched off for the run, and back on when this script ends,
-// however it ends (an exit handler can wait for nothing but another program). A switch that was off stays off.
+// A PC test is silent (Dustin's rule): "Fight sounds" (#174) is switched off for the run, and back on when this script ends
+// (an exit handler can wait for nothing but another program). A switch that was off stays off. A script that is killed leaves
+// it off: `test-fight-sounds.mjs --switch on` is a PC step's last command. ready() does this; a test without ready() calls it.
 const SWITCH = path.join(HERE, "..", "background-sounds", "test-fight-sounds.mjs");
 let hushed = false;
 export async function hushFights() {
-  const was = await ev(`game.settings.settings.has("malus-narrator.fightSounds") ? game.settings.get("malus-narrator", "fightSounds") : null`, 15000).catch(() => null);
+  const was = await ev(`game.settings.settings.has("malus-narrator.fightSounds") && !game.users.some((u) => u.active && !u.isGM) ? game.settings.get("malus-narrator", "fightSounds") : null`, 15000).catch(() => null);
   if (was !== true || hushed) return;
   hushed = true;
-  process.on("exit", () => { spawnSync(process.execPath, [SWITCH, "--switch", "on"], { stdio: "inherit", timeout: 30000, windowsHide: true }); });
+  process.on("exit", () => { if (spawnSync(process.execPath, [SWITCH, "--switch", "on"], { stdio: "inherit", timeout: 30000, windowsHide: true }).status !== 0) process.exitCode = 1; });
   await ev(`game.settings.set("malus-narrator", "fightSounds", false).then(() => true)`, 15000);
   info('"Fight sounds" is off for this run, and goes back on at its end');
 }

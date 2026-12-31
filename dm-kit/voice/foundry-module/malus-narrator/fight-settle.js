@@ -221,7 +221,7 @@ export async function settle(hid) {
     let struckOn = "";   // what the blow lands on, before a hit or a Critical Wound damages it (its sound, #174)
     if (f.winner === "attacker") {
       const loc = res.hitloc?.value ?? "body";
-      struckOn = isVehicle(def) ? "wood" : landsOn((def?.status?.armour ?? def?.system?.status?.armour)?.[loc]?.layers);
+      struckOn = landsOn(def, loc);
       if (!burns && (res.damage?.value === null || res.damage?.value === undefined)) {
         f.hit = { loc: locationName(loc, def), unknown: true };
       } else {
@@ -481,7 +481,7 @@ export async function onFailedShot(msg) {
     if (scatter) { f.scatter = scatter; f.blast = blast; scatter = blast = null; }   // so is a scatter, and its Blast
     Object.assign(f, roundAndNext(td.parent, aTok));
     fightSettled(() => settledInfo({ messageId: aid, sceneId: td.parent?.id ?? null, item, winner: "defender", fumble: !!A.result?.fumble,
-      attacker: tokenFacts(td.parent, aTok), defender: tokenFacts(td.parent, td.id), landed: f.scatter?.at ?? null, misfire: !!f.misfire,
+      attacker: tokenFacts(td.parent, aTok), defender: tokenFacts(td.parent, td.id), landed: f.scatter?.at ?? null, misfire: !!mis,
       crits: (f.misfire?.crits ?? []).map((c) => ({ ...c, side: "attacker" })) }));
     let blow = null;
     try {

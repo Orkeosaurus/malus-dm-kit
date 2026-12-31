@@ -95,6 +95,7 @@ test("a parry sounds by what the defender holds, a shield blocks, a dodge whoosh
   assert.match(by(weapon("Melee (Polearm)")).sound, /parry_wood/, "a Melee skill by its name");
   assert.match(by(weapon("Melee (Brawling)")).sound, /parry_unarmed/);
   assert.match(by(trait("Claws")).sound, /parry_unarmed/);
+  assert.match(by(trait("Weapon")).sound, /parry_metal/, "a creature's Weapon trait is a weapon");
   assert.match(by(null).sound, /parry_metal/);
   assert.deepEqual(kinds(planOf(miss({ defence: "dodge" }))), ["swing", "dodge"]);
   assert.deepEqual(kinds(planOf(miss({ defence: "" }))), ["swing"]);
@@ -140,11 +141,14 @@ test("variants: the seed picks one, and every number a seed can give picks a fil
   assert.ok(F.FILES[heard(planOf(info(), () => 0.9999999))[0].sound]);
 });
 test("landsOn: the hardest armour worn at the spot; a hide with no type counts as leather, a broken piece as nothing", () => {
+  const on = (layers, loc = "head") => F.landsOn({ type: "npc", status: { armour: { [loc]: { layers } } } }, loc);
   assert.equal(F.landsOn(undefined), "flesh");
-  assert.equal(F.landsOn([]), "flesh");
-  assert.equal(F.landsOn([{ value: 1, armourType: "softLeather" }, { value: 2, armourType: "mail" }]), "mail");
-  assert.equal(F.landsOn([{ value: 2, armourType: "plate" }, { value: 2, armourType: "mail" }]), "plate");
-  assert.equal(F.landsOn([{ value: 0, armourType: "plate" }, { value: 1 }]), "leather");
+  assert.equal(on([]), "flesh");
+  assert.equal(on([{ value: 1, armourType: "softLeather" }, { value: 2, armourType: "mail" }]), "mail");
+  assert.equal(on([{ value: 2, armourType: "plate" }, { value: 2, armourType: "mail" }]), "plate");
+  assert.equal(on([{ value: 0, armourType: "plate" }, { value: 1 }]), "leather");
+  assert.equal(F.landsOn({ type: "npc", system: { status: { armour: { body: { layers: [{ value: 1, armourType: "mail" }] } } } } }), "mail", "a blow with no location: the body");
+  assert.equal(F.landsOn({ type: "vehicle" }, "body"), "wood");
 });
 
 // ---------- spells and prayers ----------
@@ -179,7 +183,7 @@ class Seq {
   play() { for (const s of this.sections) s.run?.(); return Promise.resolve(); }
 }
 const tok = (id, x, more = {}) => ({ id, center: { x, y: 100 }, w: 100, h: 100, ...more });
-function foundry({ settings = {}, locked = false, seesAttacker = true, flags = {}, gone = [], name = "Dustin" } = {}) {
+function foundry({ settings = {}, locked = false, seesAttacker = true, flags = {}, gone = [], name = "Gamemaster" } = {}) {
   const S = { fightEffects: true, effectsMine: true, effectsShake: true, fightSounds: true, fightSoundsMine: true, ...settings }, sent = [], started = [];
   const me = { id: "gm", name, isGM: true, active: true, flags: {}, async setFlag(m, k, v) { (this.flags[m] ??= {})[k] = v; } };
   const all = [me, { id: "p1", name: "Player", isGM: false, active: true, flags: { "malus-narrator": { effects: flags } } }];
@@ -233,6 +237,16 @@ test("this window is silent when its own switch is off, while the browser holds 
     assert.equal(f.started.length, 0, JSON.stringify(o));
     assert.ok(Seq.last.sections.some((s) => s.kind === "effect") && !Seq.last.sections.some((s) => s.kind === "thenDo"));
   }
+});
+test("a Gamemaster window whose player's window is in leaves the sounds to that one, but plays what only the GMs hear", async () => {
+  const f = foundry();
+  f.me.character = { name: "Somebody", getFlag: () => null, testUserPermission: (u) => u.id === "p1" };
+  E.play(gunshot, { t0: 0 });
+  await wait(20);
+  assert.equal(f.started.length, 0);
+  E.showHere({ ...f.sent[0].effectsShow, users: ["gm"], sounds: ["gm"] });
+  await wait(20);
+  assert.equal(f.started.length, 2);
 });
 test("a token this screen cannot see makes no sound here; the one it sees does", async () => {
   const f = foundry({ seesAttacker: false });
