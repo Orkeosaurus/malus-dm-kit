@@ -1,11 +1,12 @@
 // Background sounds, Build 3 (spec #174, brief project-files/briefs/background-sounds.md, "Build 3 as built"): sounds at a
-// spot on the map, the real test, for the PC step. Nothing is heard: the world setting "Background sounds" is off for the
-// run in every window; only the hidden login plays, with its own Environment slider at 0. Run from the clone's top
-// folder with no player in the game, after the deploy, a restart of the hidden login (node dm-kit/panel/claude-login.mjs)
-// and node tools/fetch-sounds.mjs files:
-//   node dm-kit/build-test/background-sounds/test-spots.mjs             checks 0 to 5, on four maps of its own in the
-//                                                                       sandbox ("zz Spots test ...", flag world.spotsTest)
-//   node dm-kit/build-test/background-sounds/test-spots.mjs --reset     check 6: a world backup, then one sandbox reset
+// spot on the map, the real test, for the PC step. Nothing is heard: "Background sounds" is off (test-beds.mjs --switch
+// off comes first, and the main run turns it off itself), and only the hidden login plays, its own Environment slider at
+// 0. Each run that changes the world backs it up first. Run from the clone's top folder with no player in the game, after
+// the deploy, a restart of the hidden login (node dm-kit/panel/claude-login.mjs) and node tools/fetch-sounds.mjs files:
+//   node dm-kit/build-test/background-sounds/test-spots.mjs             a world backup, then checks 0 to 5, on four maps of
+//                                                                       its own in the sandbox ("zz Spots test ...", flag
+//                                                                       world.spotsTest)
+//   node dm-kit/build-test/background-sounds/test-spots.mjs --reset     check 6: a world backup, then two sandbox resets
 //   node dm-kit/build-test/background-sounds/test-spots.mjs --cleanup   bins the four maps
 // It activates no scene and moves nobody: the hidden login alone looks at its maps, by a test token that is taken off.
 // Prints PASS / FAIL / INFO lines; exits 1 if any check failed.
@@ -30,18 +31,6 @@ if (!found.page) { console.log(`FAIL ${found.why}`); process.exit(1); }
 const inPage = (fn, arg = null, ms = 60000) => evaluate(found.page, `(${fn.toString()})(${JSON.stringify(arg)})`, ms);
 const sm = (args) => inPage(async (a) => String(await game.macros.getName("Scene Maker").execute({ args: { space: "sandbox", ...a } })), args, 180000);
 
-if (process.argv.includes("--cleanup")) {
-  const out = await inPage(async () => {
-    const f = game.folders.find((x) => x.type === "Scene" && x.name === "Build bin") ?? await Folder.create({ name: "Build bin", type: "Scene" }), names = [];
-    for (const s of game.scenes.filter((x) => x.getFlag("world", "spotsTest") && !x.getFlag("world", "buildBin"))) {
-      names.push(s.name);
-      await s.update({ name: `(bin) ${s.name}`, folder: f.id, navigation: false, "flags.world.buildBin": { name: s.name, folder: s.folder?.id ?? null, by: "background-sounds/test-spots.mjs", at: new Date().toISOString().slice(0, 10) } });
-    }
-    return names;
-  });
-  info(`binned: ${out.join(", ") || "nothing"}`); process.exit(0);
-}
-
 // ---------- 0. what the build relies on ----------
 const facts = await inPage(async () => {
   const data = await (await fetch(`worlds/${game.world.id}/dm-helper/sound-beds.json?t=${Date.now()}`, { cache: "no-store" })).json().catch(() => null), SP = globalThis.MalusSpots;
@@ -50,6 +39,17 @@ const facts = await inPage(async () => {
 });
 info(`Foundry ${facts.foundry}, login ${facts.self}`);
 if (facts.players.length) { check(false, "0. no player is in the game", facts.players); process.exit(1); }
+if (process.argv.includes("--cleanup")) {
+  const out = await inPage(async () => {
+    const f = game.folders.find((x) => x.type === "Scene" && x.name === "Build bin") ?? await Folder.create({ name: "Build bin", type: "Scene" }), names = [];
+    for (const s of game.scenes.filter((x) => x.getFlag("world", "spotsTest") && !x.getFlag("world", "buildBin") && !x.active)) {
+      names.push(s.name);
+      await s.update({ name: `(bin) ${s.name}`, folder: f.id, navigation: false, "flags.world.buildBin": { name: s.name, folder: s.folder?.id ?? null, by: "background-sounds/test-spots.mjs", at: new Date().toISOString().slice(0, 10) } });
+    }
+    return names;
+  });
+  info(`binned: ${out.join(", ") || "nothing"}`); process.exit(0);
+}
 check(facts.build === E.BUILD, `0. this login runs ${E.BUILD} (else: node dm-kit/panel/claude-login.mjs)`, facts.build);
 check(!facts.bad.length, "0. the spots in the world folder's sound-beds.json are whole", facts.bad);
 if (fails) process.exit(1);
@@ -64,18 +64,39 @@ const look = (name) => inPage((n) => {
     odd: mine.filter((d) => d.walls || !d.easing || d.effects?.muffled?.type !== "lowpass" || !d.path || !(d.radius > 0) || (d.flags.world.sceneMaker.fire && !MalusSpots.engine.burning(d, s.lights, s.grid.size))).map((d) => d.toObject()) };
 }, name);
 
+const pc = await load(path.resolve("tools/world-cli/pc.mjs"));
+const saved = pc.backupWorld();
+info(`world backup: ${typeof saved === "string" ? saved : JSON.stringify(saved).slice(0, 200)}`);
+
 // ---------- 6. the sandbox reset ----------
+// Each map's spots are taken off first, so a reset that puts nothing back shows. The first reset gives a start from
+// before this build its sounds; the second puts back what the first one kept.
 if (process.argv.includes("--reset")) {
-  const pc = await load(path.resolve("tools/world-cli/pc.mjs"));
-  info(`6. world backup: ${JSON.stringify(pc.backupWorld()).slice(0, 200)}`);
-  const said = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 300000);
-  info(`6. ${said.split("\n").filter((l) => /as they started/.test(l)).join("\n     ")}`);
-  const maps = await inPage(() => game.scenes.filter((s) => s.getFlag("world", "sandboxStart") && !s.getFlag("world", "buildBin")).map((s) => {
-    const kept = s.getFlag("world", "sandboxStart").sounds, ids = (l) => l.map((x) => x._id ?? x.id).sort().join();
-    return { name: s.name, kept: kept?.length ?? null, same: !!kept && ids(kept) === ids([...s.sounds]) };
-  }));
-  for (const m of maps) check(m.same, `6. ${m.name}: its ${m.kept ?? "no"} sounds are its start's`, m);
-  check(maps.length > 0, "6. the sandbox has fixed maps to put back");
+  if (facts.on) { check(false, '6. "Background sounds" is off (test-beds.mjs --switch off)'); process.exit(1); }
+  const strip = () => inPage(async () => {
+    for (const s of game.scenes.filter((x) => x.getFlag("world", "sandboxStart") && !x.getFlag("world", "buildBin"))) {
+      const ids = s.sounds.filter((d) => MalusSpots.engine.isSpot(d)).map((d) => d.id);
+      if (ids.length) await s.deleteEmbeddedDocuments("AmbientSound", ids);
+    }
+  });
+  const reset = async () => {
+    await strip();
+    const said = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 300000);
+    check(!/spot sounds are not back/.test(said), "6. the reset says nothing of a map left without its sounds", said.split("\n").filter((l) => /not back/.test(l)).join("\n"));
+    return await inPage(async () => {
+      const out = [];
+      for (const s of game.scenes.filter((x) => x.getFlag("world", "sandboxStart") && !x.getFlag("world", "buildBin"))) {
+        const mine = s.sounds.filter((d) => MalusSpots.engine.isSpot(d)).map((d) => `${d.flags.world.sceneMaker.spot} ${d.id}`).sort();
+        const missing = Number(/: (\d+) made/.exec(String(await game.macros.getName("Scene Maker").execute({ args: { space: "sandbox", action: "spot-sounds", place: s.id } })))?.[1] ?? NaN);
+        out.push({ name: s.name, mine, missing, kept: s.getFlag("world", "sandboxStart").sounds?.length ?? null });
+      }
+      return out;
+    }, null, 120000);
+  };
+  const first = await reset(), second = await reset();
+  for (const m of first) check(m.missing === 0 && m.kept !== null, `6. ${m.name}: ${m.mine.length} spots after a reset, none missing, kept in its start`, m);
+  check(first.some((m) => m.mine.length), "6. at least one fixed map sounds", first.map((m) => m.name));
+  check(JSON.stringify(first.map((m) => m.mine)) === JSON.stringify(second.map((m) => m.mine)), "6. a second reset puts the very same ones back", { first, second });
   done();
 }
 
@@ -101,8 +122,8 @@ try {
   check(files.every((f) => f.ok), "1. each file of a spot loads and decodes", files.filter((f) => !f.ok));
 
   // ---------- 2. made maps hold their sounds ----------
-  const MAPS = [["zz Spots test camp", { action: "make", kind: "camp", seed: 7 }, ["campfire"]], ["zz Spots test smithy", { action: "make", kind: "village", seed: 7 }, ["forge", "well"]],
-    ["zz Spots test bank", { action: "make", kind: "riverbank", seed: 11 }, ["river", "mill wheel"]], ["zz Spots test inn", { action: "build", kind: "room", rooms: ["taproom", "bedroom"] }, ["hearth"]]];
+  const MAPS = [["zz Spots test camp", { action: "make", kind: "camp", seed: 7, land: "reikland" }, ["campfire"]], ["zz Spots test smithy", { action: "make", kind: "village", seed: 7, land: "reikland" }, ["forge", "well"]],
+    ["zz Spots test bank", { action: "make", kind: "riverbank", seed: 11, land: "reikland" }, ["river", "mill wheel"]], ["zz Spots test inn", { action: "build", kind: "room", rooms: ["taproom", "bedroom"] }, ["hearth"]]];
   const had = {};
   for (const [place, args, want] of MAPS) {
     if (!(await look(place))) { const said = await sm({ ...args, place, go: false }); if (!(await look(place))) { check(false, `2. ${place} is made`, said.slice(0, 300)); continue; } }

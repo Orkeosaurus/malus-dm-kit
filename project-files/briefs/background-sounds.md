@@ -334,7 +334,12 @@ its action `spot-sounds`; `restoreSounds` in `sandbox.js`; `covered` in `beds-en
   chosen hears no spot at all (that is Foundry's rule), so there the bed keeps them, but not a fire that is out.
 - Files with the same path play as one sound at the nearest spot's loudness, so a river's ten spots are one river.
 - An old map gets its spots on its next `rebuild`: fires and wells from its kept marks and lights, the river from its
-  seed when the walls come out the same. A sandbox start kept before this build gets them at the next reset.
+  seed when the walls and the picture's width come out the same (small and large are tried too). What still stays without:
+  the river of an old map made with rooms or folk of its own (from now on these are kept with the seed), and the well of
+  a map made before 2026-11-26, whose furniture was never marked; its fires sound where its own lights stand.
+- A sandbox start kept before this build gets them at the next reset. If they cannot be made then (a window on the old
+  code), the reset says so and keeps nothing, so the next one tries again.
+- A campfire or a well the DM puts down with `dress` sounds on any battle map of ours, an opened ready map too.
 
 **Readings of the design, told to Dustin.** The forge sounds as its fire alone: hammering would say that a smith is
 at work (decision 5). A well drips; its windlass does not turn by itself, for the same reason. The Scene Maker draws no
@@ -346,7 +351,8 @@ recording that the model hears first as a vehicle, for its low rumble; with the 
 first. None of the other free fire sounds tried was clearly heard as fire either. His ears decide. Hearth, campfire and forge share it.
 
 **The PC step, in this order** (sandbox, no player in, nothing is heard; about 30 minutes, on his yes, at its turn):
-1. Sync, merge the branch into `main` (`docs/agents/pc-step.md`), deploy, `node dm-kit/panel/claude-login.mjs`.
+1. The cloud thread has merged the branch into `main` and pushed. On the PC: steps 1 to 3 of `docs/agents/pc-step.md`,
+   then `node dm-kit/panel/claude-login.mjs`.
 2. `node dm-kit/build-test/background-sounds/test-beds.mjs --switch off`, then the Gamemaster window's reload.
 3. `node tools/fetch-sounds.mjs files` (asks him once; 29 MB down, 5 MB kept): every file there, sha256 right.
 4. `node dm-kit/build-test/background-sounds/test-spots.mjs` (a made camp, smithy, riverbank and inn hold their sounds;

@@ -1051,22 +1051,28 @@ const waterOf = (scene, made) => {
 // what a whole place holds that could sound: the marks of a made place, our own tiles and lights, its water
 async function soundingPlace(scene, water) {
   const f = mflag(scene), d = dims(scene), lib = await propLibrary(), bySrc = new Map(Object.entries(lib.pieces).map(([k, p]) => [p.src, k]));
-  if (f.make && f.river && !water) { const again = await madeAgain(scene); water = again ? waterOf(scene, again.made) : null; }
+  const unmarked = f.make && f.rec?.marks?.furniture === false;      // made before marks: a fire of the remake counts only where a light of the map's own stands
+  const again = f.make && ((f.river && !water) || unmarked) ? await madeAgain(scene) : null;
+  if (again) water ??= waterOf(scene, again.made);
+  const lit = s => scene.lights.some(l => l.flags?.world?.[FLAG]?.made && Math.hypot(l.x - s.box[0] - d.sceneX, l.y - s.box[1] - d.sceneY) < d.size / 2);
+  const solid = unmarked ? (again ? madeMarks(again.D, again.made).solid.filter(s => s?.box && lit(s)) : []) : f.make ? f.rec?.marks?.solid ?? [] : [];
   return { ...water, rect: [d.sceneX, d.sceneY, d.sceneX + d.sceneWidth, d.sceneY + d.sceneHeight], lights: scene.lights,
-    solid: f.make ? (f.rec?.marks?.solid ?? []).filter(s => s?.box).map(s => ({ name: s.name, box: [s.box[0] + d.sceneX, s.box[1] + d.sceneY] })) : [],
+    solid: solid.filter(s => s?.box).map(s => ({ name: s.name, box: [s.box[0] + d.sceneX, s.box[1] + d.sceneY] })),
     tiles: scene.tiles.map(t => { const g = t.flags?.world?.[FLAG]; return { prop: g?.prop ?? (g?.made ? bySrc.get(t.texture?.src) : null), x: t.x, y: t.y }; }) };
 }
-// place: only these pieces (dress); else the whole scene, each spot that has no sound yet. -> how many were made
+// place: only these pieces (dress); else the whole scene, each spot that has no sound yet. -> how many were made, null
+// when they could not be looked at (the module's code or the data is not here)
 async function spotSounds(scene, { place = null, water = null } = {}) {
+  if (isMapScene(scene)) return 0;
   const SP = globalThis.MalusSpots?.engine;
-  if (!SP || isMapScene(scene)) return 0;
+  if (!SP) return null;
   try {
     const data = await (await fetch(`${BASE}/sound-beds.json?t=${Date.now()}`, { cache: "no-store" })).json(), size = dims(scene).size, f = mflag(scene);
     const spots = SP.fresh(SP.spotsOf(place ?? await soundingPlace(scene, water), data, { size }), scene.sounds, size);
     const flags = place ? { dressed: true } : f.make ? { made: true } : f.built ? { built: f.built.kind } : {};
     if (spots.length) await scene.createEmbeddedDocuments("AmbientSound", spots.map(s => SP.soundFor(s, data, { size, perYard: yardsPer(scene), flags })));
     return spots.length;
-  } catch (e) { console.warn("Scene Maker | spot sounds", e); return 0; }
+  } catch (e) { console.warn("Scene Maker | spot sounds", e); return null; }
 }
 
 // ---------- props and piece-built maps (Build 3) ----------
@@ -1499,12 +1505,16 @@ function madeMarks(D, made) {
   return { rooms: m.rooms.map(r => ({ ...r, at: r.at.map(v => Math.round(v * k)) })),
     solid: m.solid.map(x => ({ ...x, box: [Math.round(x.box[0] * k), Math.round(x.box[1] * k), Math.round(x.box[2] * k), Math.round(x.box[3] * k), x.box[4]] })), areas: [], spots: [] };
 }
+// what else shaped a place, kept with its seed since 2026-12-31 so that the same place comes out of it again
+const asIs = a => Object.fromEntries(["size", "rooms", "folk", "features", "only", "ways", "lit"].filter(k => a[k] != null).map(k => [k, a[k]]));
 async function madeAgain(scene) {   // the place from its seed, as the engine draws it | null when its walls are not these
-  const f = mflag(scene), D = await dungeonEngine(), themes = await themesFile();
-  const made = D.make(themes, { place: f.place ?? scene.name, kind: f.make.kind, by: f.make.by, land: f.make.land, season: f.make.season, state: f.make.state,
-    purpose: f.make.purpose, now: f.make.now, seed: f.make.seed });
-  const mine = scene.walls.filter(w => w.flags?.world?.[FLAG]?.made).length;
-  return made.error || made.walls.length + made.doors.length !== mine ? null : { D, made };
+  const f = mflag(scene), D = await dungeonEngine(), themes = await themesFile(), m = f.make;
+  const mine = scene.walls.filter(w => w.flags?.world?.[FLAG]?.made).length, wide = scene.width;
+  for (const asked of m.asked ? [m.asked] : [{}, { size: "small" }, { size: "large" }]) {
+    const made = D.make(themes, { place: f.place ?? scene.name, kind: m.kind, by: m.by, land: m.land, season: m.season, state: m.state, purpose: m.purpose, now: m.now, seed: m.seed, ...asked });
+    if (!made.error && made.walls.length + made.doors.length === mine && Math.round(made.W * (made.k ?? 1)) === wide) return { D, made };
+  }
+  return null;
 }
 async function marksForMade(scene) {
   const f = scene?.getFlag("world", FLAG);
@@ -1543,7 +1553,7 @@ async function makePlace(a) {
     grid: squareGrid({ size: made.pps ?? D.PX, distance: 2, units: "yd" }, { built: true }),
     environment: out ? { darknessLevel: 0, globalLight: { enabled: true, darkness: { min: 0, max: DAYLIGHT_MAX } } } : { darknessLevel: 1, globalLight: { enabled: false } },
     flags: { world: { [FLAG]: { place: name, map: rec.id, made: Date.now(), indoor: !out, underground: !out, river: !!made.river, rec,
-      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, season: made.theme.season ?? null, snow: made.theme.snow ?? null, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? null, seed: made.seed, picture: pic.path,
+      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, season: made.theme.season ?? null, snow: made.theme.snow ?? null, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? null, seed: made.seed, asked: asIs(a), picture: pic.path,
         rooms: made.plan.rooms.map(o => ({ name: o.name, use: o.use ?? null, things: o.things ?? [] })) } } } }
   }));
   if (!scene) return "make: the scene could not be made";
@@ -2824,7 +2834,8 @@ switch (act) {
     const scene = sceneFor(a.place);
     if (!scene) return "spot-sounds: no such scene";
     const made = await spotSounds(scene);
-    return `spot-sounds: ${made} made on "${scene.name}", ${scene.sounds.filter((s) => s.flags.world?.sceneMaker?.spot).length} there now.`;
+    if (made == null) return `spot-sounds: not looked at on "${scene.name}": the Malus Narrator's new code or sound-beds.json is not in this window (press F5)`;
+    return `spot-sounds: ${made} made on "${scene.name}", ${scene.sounds.filter(s => s.flags?.world?.[FLAG]?.spot).length} there now.`;
   }
 
   case "theme": {

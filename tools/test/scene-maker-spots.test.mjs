@@ -97,7 +97,14 @@ test("make: a riverbank sounds along its water, never off the map, and at its mi
   const all = {};
   for (let seed = 1; seed <= 6; seed++) for (const k of spots(await make({ place: `Village ${seed}`, kind: "village", seed }))) all[k] = (all[k] ?? 0) + 1;
   assert.ok(all.forge >= 1 && all.well >= 1, JSON.stringify(all));
-  assert.ok((count(spots(await make({ place: "The Hold", kind: "dungeon", by: "dwarfs", purpose: "hold", seed: 2 }))).hearth ?? 0) >= 1);
+  const hold = await make({ place: "The Hold", kind: "dungeon", by: "dwarfs", purpose: "hold", seed: 2 }), hearths = count(spots(hold)).hearth ?? 0;
+  assert.ok(hearths >= 1);
+  // a map from before furniture was marked: a hearth of the remake counts where a light of the map's own stands on it
+  Object.assign(hold.flags.world.sceneMaker.rec.marks, { solid: [], furniture: false }); delete hold.flags.world.sceneMaker.make.asked;
+  const again = async () => { await hold.deleteEmbeddedDocuments("AmbientSound", hold.sounds.map((d) => d.id)); await SM({ action: "spot-sounds", place: "The Hold" }); return count(spots(hold)).hearth ?? 0; };
+  assert.equal(await again(), hearths);
+  await hold.deleteEmbeddedDocuments("AmbientLight", hold.lights.map((l) => l.id));
+  assert.equal(await again(), 0);
 }));
 
 test("rebuild: a map made before its sounds gets them, the river too; a second rebuild does not double them; undo has the map as it was", quiet(async () => {
@@ -109,6 +116,15 @@ test("rebuild: a map made before its sounds gets them, the river too; a second r
   for (let i = 0; i < 2; i++) {
     assert.match(await SM({ action: "rebuild", scene: "The Bank" }), /^Rebuilt "The Bank"/);
     assert.deepEqual(count(spots(game.scenes.getName("The Bank"))), want);
+  }
+  // the size and rooms asked for shape the water: they are kept with the seed, and an older map's size is found again
+  for (const [place, more] of [["Small Bank", { size: "small" }], ["Large Bank", { size: "large" }], ["Mill Bank", { rooms: ["mill", "house"] }]]) {
+    const s = await make({ place, kind: "riverbank", seed: 5, ...more }), n = count(spots(s)), at = s.sounds.map((d) => [d.x, d.y]);
+    assert.ok(n.river > 0, place);
+    await s.deleteEmbeddedDocuments("AmbientSound", s.sounds.map((d) => d.id));
+    if (more.size) delete s.flags.world.sceneMaker.make.asked;
+    await SM({ action: "spot-sounds", place });
+    assert.deepEqual(s.sounds.map((d) => [d.x, d.y]), at, place);
   }
   await SM({ action: "rebuild", scene: "The Bank", undo: true });
   assert.deepEqual(count(spots(game.scenes.getName("The Bank"))), want, "undo: as it was a rebuild ago");
@@ -140,6 +156,7 @@ test("build: a taproom's fireplace sounds; without the module's code nothing bre
   delete globalThis.MalusSpots;
   await SM({ action: "build", place: "The Other Tap", kind: "room", rooms: ["taproom"] });
   assert.equal(game.scenes.getName("The Other Tap").sounds.length, 0);
+  assert.match(await SM({ action: "spot-sounds", place: "The Other Tap" }), /not looked at/);
 }));
 
 test("a sandbox reset puts a map's sounds back; a start kept before there were any gets them from the map as put back, and keeps them", async () => {
@@ -148,10 +165,19 @@ test("a sandbox reset puts a map's sounds back; a start kept before there were a
   const a = BOX.indexOf("async function restoreType"), b = BOX.indexOf("async function restoreScene");
   assert.ok(a > 0 && b > a);
   const hearth = { x: 504, y: 504, radius: 12, volume: 0.8, path: "p", hidden: false, flags: { world: { sceneMaker: { spot: "hearth" } } } };
-  const asked = [], restoreSounds = new Function("SM", `${BOX.slice(a, b)}\nreturn restoreSounds;`)(async (x) => { asked.push(x); await s.createEmbeddedDocuments("AmbientSound", [hearth]); });
+  let stale = true;
+  const asked = [], restoreSounds = new Function("SM", `${BOX.slice(a, b)}\nreturn restoreSounds;`)(async (x) => {
+    asked.push(x);
+    if (stale) return "spot-sounds: not looked at";
+    await s.createEmbeddedDocuments("AmbientSound", [hearth]);
+    return 'spot-sounds: 1 made on "The Tap", 1 there now.';
+  });
   await s.createEmbeddedDocuments("AmbientSound", [{ ...hearth, _id: "stale", x: 900 }]);
   s.flags.world = { sandboxStart: {} };
-  await restoreSounds(s, s.flags.world.sandboxStart);
+  assert.match(await restoreSounds(s, s.flags.world.sandboxStart), /not looked at/);
+  assert.equal(s.flags.world.sandboxStart.sounds, undefined, "a reset in a window on the old code keeps no empty start");
+  stale = false; asked.length = 0;
+  assert.equal(await restoreSounds(s, s.flags.world.sandboxStart), null);
   assert.deepEqual([asked, s.sounds.map((d) => d.x)], [[{ action: "spot-sounds", place: s.id }], [504]]);
   const kept = s.flags.world.sandboxStart.sounds;
   assert.equal(kept.length, 1);

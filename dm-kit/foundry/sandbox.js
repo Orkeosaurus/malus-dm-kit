@@ -432,17 +432,23 @@ async function restoreType(scene, type, coll, snap, keep = () => false, update =
   return { gone: gone.length, back: missing.length };
 }
 // the sounds at a spot on the map (background sounds #174, Build 3): as they started. A start kept before there were any
-// gets them now, from the map as it has just been put back, and keeps them
+// gets them now, from the map as it has just been put back, and keeps them; when that fails nothing is kept, so the next
+// reset tries again. -> what went wrong, or null
 const mineSpot = s => !!s.flags?.world?.sceneMaker?.spot;
 async function restoreSounds(scene, st) {
-  if (st.sounds) return await restoreType(scene, "AmbientSound", scene.sounds, st.sounds, () => false, (o, d) => {
-    const ch = Object.fromEntries(["x", "y", "radius", "volume", "path", "hidden"].filter(k => d[k] !== o[k]).map(k => [k, o[k]]));
-    return Object.keys(ch).length ? { _id: o._id, ...ch } : null;
-  });
+  if (st.sounds) {
+    await restoreType(scene, "AmbientSound", scene.sounds, st.sounds, () => false, (o, d) => {
+      const ch = Object.fromEntries(["x", "y", "radius", "volume", "path", "hidden"].filter(k => d[k] !== o[k]).map(k => [k, o[k]]));
+      return Object.keys(ch).length ? { _id: o._id, ...ch } : null;
+    });
+    return null;
+  }
   const old = scene.sounds.filter(mineSpot).map(s => s.id);
   if (old.length) await scene.deleteEmbeddedDocuments("AmbientSound", old);
-  await SM({ action: "spot-sounds", place: scene.id });
+  const said = String(await SM({ action: "spot-sounds", place: scene.id }));
+  if (!/^spot-sounds: \d+ made/.test(said)) return said;
   await scene.update({ "flags.world.sandboxStart.sounds": scene.sounds.map(s => s.toObject()) });
+  return null;
 }
 async function restoreScene(scene) {
   const st = scene.getFlag("world", "sandboxStart");
@@ -465,7 +471,7 @@ async function restoreScene(scene) {
   const upd = { "environment.darknessLevel": st.darkness };
   if (st.sm) upd["flags.world.sceneMaker"] = st.sm;
   await scene.update(upd);
-  await restoreSounds(scene, st);
+  const mute = await restoreSounds(scene, st);
   try { if (scene.getFlag("fxmaster", "effects") || scene.getFlag("fxmaster", "presets")) await DT({ action: "fx", scene: scene.name, preset: "off" }); } catch (e) { /* no FX module */ }
   const n = tk.gone - tk.back;
   // someone put back on a square a player's copy now stands on steps aside (token stacking, #106)
@@ -476,7 +482,7 @@ async function restoreScene(scene) {
     if (plan?.moved?.length) aside = `; stepped off a taken square: ${plan.moved.map(m => m.name).join(", ")}`;
     if (plan?.stuck?.length || plan?.pcs?.length) aside += `; STILL ON ONE SQUARE: ${[...(plan.stuck ?? []).map(m => `${m.name} on ${m.on}`), ...(plan.pcs ?? []).map(x => `${x.a.name} and ${x.b.name}`)].join(", ")}`;
   } catch (e) { aside = `; stacks not looked at (${e.message})`; }
-  return `${scene.name}: ${tk.back} start token(s) back, ${Math.max(0, n)} other token(s) gone; doors, lights, sounds, props and pins as they started${aside}`;
+  return `${scene.name}: ${tk.back} start token(s) back, ${Math.max(0, n)} other token(s) gone; doors, lights, sounds, props and pins as they started${aside}${mute ? `; WARNING: its spot sounds are not back (${mute})` : ""}`;
 }
 // the sandbox helper's memory (watches, clocks, wages, accounts, places rolled, time) as it started
 const HELPER_KEEP = ["sandbox", "sandboxStart", "sandboxAlso", "sandboxTime", "sandboxMarks", "sandboxStartTime", "sandboxHidClocks"];

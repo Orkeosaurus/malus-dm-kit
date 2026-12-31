@@ -20,7 +20,7 @@
 import { setTimeout, clearTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM } from "./table.js";
 import * as E from "./beds-engine.js";
-import { registerSpots, initSpots, covered, refresh as refreshSpots } from "./spots.js";
+import { registerSpots, initSpots, covered as leftToMap, refresh as refreshSpots } from "./spots.js";
 import { bookOf } from "./vehicle-engine.js";
 
 const MOD = "malus-narrator";
@@ -86,6 +86,9 @@ export function factsOf(scene, moods = {}) {
   };
 }
 
+// the facts for this window, with what its map sounds by itself
+const factsHere = (scene, moods, data) => ({ ...factsOf(scene, moods), covered: leftToMap(scene, data) });
+
 // ---------- playing ----------
 const Helper = () => globalThis.foundry?.audio?.AudioHelper ?? globalThis.AudioHelper;
 const REAL = {
@@ -148,7 +151,7 @@ async function syncNow() {
   try {
     const scene = shown(), data = await bedsData(), moods = await moodsData();
     S.scene = scene ? { id: scene.id, name: scene.name } : null;
-    S.facts = { ...factsOf(scene, moods), covered: covered(scene, data) };
+    S.facts = factsHere(scene, moods, data);
     S.plan = E.plan(S.facts, data);
     S.error = null;
     refreshSpots();
@@ -217,7 +220,7 @@ export async function line(words, { sceneId = null, test = false } = {}) {   // 
   if (!scene) return "failed: no scene is active";
   const was = overrideOf(scene), now = E.overrideAfter(was, c);
   if (JSON.stringify(was ?? null) !== JSON.stringify(now ?? null)) await setOverride(scene, now);
-  const p = E.plan({ ...factsOf(scene, await moodsData()), override: now }, data);
+  const p = E.plan({ ...factsHere(scene, await moodsData(), data), override: now }, data);
   if (c.op === "bed" || c.op === "travel" || (c.op === "battle" && c.on)) {
     const missing = p.layers.filter((l) => S.failed.has(l.file)).map((l) => l.layer);
     if (missing.length) return `ok: ${E.words(p)}; not on this PC yet: ${missing.join(", ")}`;
@@ -245,7 +248,7 @@ export function state() {
 // what this window would play for given facts (the test asks it at noon and midnight, dry and in rain)
 export async function planFor(over = {}, sceneId = null) {
   const scene = sceneId ? G().scenes.get(sceneId) : shown(), data = await bedsData();
-  const p = E.plan({ ...factsOf(scene, await moodsData()), covered: covered(scene, data), ...over }, data);
+  const p = E.plan({ ...factsHere(scene, await moodsData(), data), ...over }, data);
   return { ...p, words: E.words(p) };
 }
 // The PC step asks every other window: the plan each would play for the same scenes and facts, and what it has heard.

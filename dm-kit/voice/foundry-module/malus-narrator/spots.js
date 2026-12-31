@@ -11,33 +11,32 @@
 // AmbientSound that is not ours is never touched. globalThis.MalusSpots: engine, heard, state, trial.
 import * as E from "./spots-engine.js";
 
-const flagOf = (d) => d?.flags?.world?.sceneMaker ?? {};
 const sizeOf = (scene) => Number(scene?.dimensions?.size ?? scene?.grid?.size) || 100;
 const S = { quiet: () => false, changed: () => {}, trial: false, listening: false };
 
-const ofScene = (scene) => [...(scene?.sounds ?? [])].filter((d) => flagOf(d).spot);
+const ofScene = (scene) => [...(scene?.sounds ?? [])].filter(E.isSpot);
 export function heard(d) {
-  const f = flagOf(d), scene = d?.parent;
-  if (!f.spot) return true;
+  const scene = d?.parent;
+  if (!E.isSpot(d)) return true;
   if (!S.trial && S.quiet(scene)) return false;
-  return !f.fire || E.burning(d, scene?.lights, sizeOf(scene));
+  return !E.flagOf(d).fire || E.burning(d, scene?.lights, sizeOf(scene));
 }
 // the bed layers this window leaves to the map it shows. Only a window with a token to hear by hears the map: the
 // Gamemaster window with none chosen keeps the bed's own river
 export function covered(scene, data) {
   const listening = S.listening && globalThis.canvas?.scene?.id === scene?.id;
-  return E.covered(ofScene(scene).map((d) => ({ kind: flagOf(d).spot, x: d.x, y: d.y })), scene?.lights, data, { listening, size: sizeOf(scene) });
+  return E.covered(ofScene(scene).map((d) => ({ kind: E.flagOf(d).spot, x: d.x, y: d.y })), scene?.lights, data, { listening, size: sizeOf(scene) });
 }
 // a change Foundry does not see by itself (the switch, the DM's word, a fire's light): it looks at each of ours again
 export function refresh() {
   for (const p of globalThis.canvas?.sounds?.placeables ?? [])
-    if (flagOf(p.document).spot && p.source && !!p.source.data?.disabled === p.isAudible) p.initializeSoundSource();
+    if (E.isSpot(p.document) && p.source && !!p.source.data?.disabled === p.isAudible) p.initializeSoundSource();
 }
 
 export function state() {
   const scene = globalThis.canvas?.scene;
   return { build: E.BUILD, listening: S.listening, trial: S.trial, scene: scene?.name ?? null,
-    spots: (globalThis.canvas?.sounds?.placeables ?? []).filter((p) => flagOf(p.document).spot).map((p) => ({ id: p.document.id, kind: flagOf(p.document).spot, heard: p.isAudible, playing: !!p.sound?.playing })) };
+    spots: (globalThis.canvas?.sounds?.placeables ?? []).filter((p) => E.isSpot(p.document)).map((p) => ({ id: p.document.id, kind: E.flagOf(p.document).spot, heard: p.isAudible, playing: !!p.sound?.playing })) };
 }
 // the PC step's: this one window hears them though the switch is off (with its Environment slider at 0, so silently)
 function trial(on) { S.trial = !!on; refresh(); return S.trial; }

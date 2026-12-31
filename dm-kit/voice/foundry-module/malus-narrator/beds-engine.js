@@ -7,13 +7,13 @@
 //            hour       0 to 23 by the world clock
 //            weather    the scene's weather word (flag world.weather), or null
 //            travel     what the party travels in now, a key of data.travel, or null
-//            covered    layers the map sounds itself, from where they stand (spots-engine.js, Build 3): left out here
+//            covered    layers left to the map's own spots (spots-engine.js, Build 3; a fire that is out too): not played here
 //            override   the DM's word, kept on the scene: {bed?, travel?, off?, battle?}
 //   command(words, data)   what a "> Do: sound ..." line means; overrideAfter(was, command) the override it leaves
 //   shotsDue(names, data, {slot, seed})   the small harmless sounds of one 20 second slot of the real clock: the same in
 //                          every window, since each reckons them from the slot's number and the scene's id alone
 //   check(data)            what is wrong with the data file ([] when whole); words(plan) the plan in a line
-export const BUILD = "beds #174 B3 2026-12-31";
+export const BUILD = "beds #174 B3b 2026-12-31";
 export const SLOT = 20;                       // seconds of real time in one slot of the small sounds
 
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -169,7 +169,7 @@ export function words(p) {
   if (!p) return "none";
   if (p.off) return "off (the DM's word)";
   if (!p.layers.length && !p.bed && !p.travel) return "none";
-  const map = p.covered?.length ? `; from its place on the map: ${p.covered.join(", ")}` : "";
+  const map = p.covered?.length ? `; left to the map: ${p.covered.join(", ")}` : "";
   const head = [p.bed ? `${p.bed}${p.part ? ` ${PART[p.part] ?? p.part}` : ""}` : p.people ? "the place's own track," : "",
     p.weather ? `in ${p.weather}${p.travel ? "," : ""}` : "", p.travel ? `by ${p.travel}` : ""].filter(Boolean).join(" ").replace(/,$/, "");
   return `${head}${p.by ? " (the DM's word)" : ""}: ${p.layers.map((l) => l.layer).join(", ") || "nothing"}${map}`;

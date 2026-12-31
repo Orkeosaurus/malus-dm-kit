@@ -92,4 +92,7 @@ test("the bed leaves to the map what the map sounds itself: all of it where some
   assert.deepEqual(E.covered(spots, on, DATA, { listening: false, size: 100 }), []);              // the Gamemaster window with no token chosen keeps its river
   assert.deepEqual(E.covered(spots, out, DATA, { listening: false, size: 100 }), ["campfire"]);
   assert.deepEqual(E.covered([], on, DATA, { listening: true, size: 100 }), []);
+  const forge = { kind: "forge", x: 1500, y: 100 };        // one bed layer stands for every kind of fire: one that burns keeps it
+  assert.deepEqual(E.covered([...spots, forge], on, DATA, { listening: false, size: 100 }), []);
+  assert.deepEqual(E.covered([...spots, forge], out, DATA, { listening: false, size: 100 }), ["campfire"]);
 });
