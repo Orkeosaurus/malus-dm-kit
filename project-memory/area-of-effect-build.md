@@ -34,8 +34,7 @@ lands), `area-lasting.js` (the rings), `map-point.js` (the click on the map, `gl
 **PC test:** `node dm-kit/build-test/magic/test-areas.mjs` (12 minutes, silent with background sounds off, no player in; it puts
 the sandbox back after a run that was cut off). His own look: `project-files/playtest/sandbox-night.md`.
 
-**For Build 2** (creatures and guns; not started): the finder (`E.inside`, `O.takenIn`) and `E.strip`, `E.circle` are what
-Breath, Howl and Spread need.
+**Build 2** (creatures and guns): cloud-done 12-31, [[area-creatures-guns-build]].
 **For summoning #176:** `MalusMapPoint.pick({look, colour, turns})` gives back the spot, or null on a right click.
 **Merging:** cfm96h, tvjfct, rsefyx, 23att7 and vz6yuz share files with it (magic*.js, panel.js, fight-*.js, do.js).
 
