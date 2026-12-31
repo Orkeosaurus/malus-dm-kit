@@ -199,6 +199,17 @@ test("move walks an NPC round the bar and out of the open door; a locked door st
   assert.match(role, /behind the bar/, role);
 });
 
+test("move starts from where the token is stored, not where a covered window still draws it (#84, a walk-in still playing)", async () => {
+  const scene = makeScene(); world(scene);
+  const npc = await tok(scene, "Barkeep", 450, 220, { flags: { world: { sceneMaker: { placed: 1 } } } });
+  await tok(scene, "Miri", 500, 600, { actorId: "pcA" });
+  npc._source = { x: npc.x, y: npc.y, width: 1, height: 1 };                // behind the bar, as the world has it
+  npc.x = O + 650 - 50; npc.y = O + 1000 - 50;                              // drawn outside the front door: a walk not yet played
+  const r = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "yard" });
+  const yards = Number(/Barkeep moved ([\d.]+) yards to .*yard.*through the front door/.exec(r)?.[1]);
+  assert.ok(yards > 10, r);
+});
+
 test("move walks an NPC out of a corner between a bed and the wall; with no gap left, the answer names what blocks it (boxed in, #134)", async () => {
   const marks = CATALOGUE.maps[0].marks, solid = marks.solid;
   const play = async (bed) => {
@@ -287,6 +298,17 @@ test("spot names a place in play; cast takes it; forget takes it back", async ()
   const p = at(scene, "Innkeeper");
   assert.ok(Math.hypot(p.x - (O + 150), p.y - (O + 750)) < 120, JSON.stringify(p));
   assert.match(await SM({ action: "spot", place: "The Bell", op: "forget", name: "the dark corner" }), /Forgot/);
+});
+
+test("point: a place in the map's own words as one point, for an area spell (#178); nothing changes", async () => {
+  const scene = makeScene(); world(scene);
+  const ask = async (where) => JSON.parse(await SM({ action: "point", sceneId: scene.id, at: where }));
+  assert.deepEqual(await ask("west table"), { x: O + 400, y: O + 650, name: "west table" });
+  assert.deepEqual(await ask("the taproom"), { x: O + 500, y: O + 600, name: "taproom" });
+  assert.deepEqual(await ask("the store room door"), { x: O + 1150, y: O + 400, name: "beside the store room door" });
+  assert.match((await ask("the moon")).error, /no spot, room or way in called "the moon"/);
+  assert.match((await ask("hidden")).error, /no place "hidden" on this map/);
+  assert.equal(scene.tokens.length, 0);
 });
 
 test("dress hangs a notice board flat on a wall, and refuses one with no wall near", async () => {
@@ -872,4 +894,32 @@ test("open: boat makes the map her deck with her marker at the tiller, and curre
     await open({ boat: "Typical Barge" });
     assert.deepEqual([calls, game.actors.filter((x) => x.name === "Barge").length], [["BargeA"], 1]);
   } finally { noBoats(); }
+});
+
+test("door-sounds (#174): every door with no sound gets one of Foundry's own by the place's kind; nothing else changes", async () => {
+  const scene = makeScene();
+  world(scene);
+  globalThis.CONFIG = { Wall: { doorSounds: { woodBasic: {}, woodHeavy: {}, stoneBasic: {} } } };
+  try {
+    scene.walls.get("store").doorSound = "woodHeavy";                  // a door that has one keeps it
+    const before = scene.walls.map(w => JSON.stringify({ c: w.c, door: w.door, ds: w.ds }));
+    assert.match(await SM({ action: "door-sounds", dry: true }), /^door-sounds: 1 door would get a sound on 1 scene: The Bell: 1 \(woodBasic\)\.$/);
+    assert.equal(scene.walls.get("front").doorSound, undefined);
+    assert.match(await SM({ action: "door-sounds" }), /^door-sounds: 1 door got a sound/);
+    assert.equal(scene.walls.get("front").doorSound, "woodBasic");
+    assert.equal(scene.walls.get("store").doorSound, "woodHeavy");
+    assert.deepEqual(scene.walls.map(w => JSON.stringify({ c: w.c, door: w.door, ds: w.ds })), before);
+    assert.equal(scene.walls.filter(w => !w.door && w.doorSound).length, 0);
+    assert.match(await SM({ action: "door-sounds", all: true }), /^door-sounds: 0 doors got a sound on 0 scenes\.$/);
+    // a crypt the Scene Maker made: stone
+    scene.flags.world.sceneMaker.map = "made:crypt";
+    delete scene.walls.get("front").doorSound;
+    await SM({ action: "door-sounds" });
+    assert.equal(scene.walls.get("front").doorSound, "stoneBasic");
+    // a Foundry that has no such sound: nothing is set
+    delete scene.walls.get("front").doorSound;
+    globalThis.CONFIG = { Wall: { doorSounds: {} } };
+    assert.match(await SM({ action: "door-sounds" }), /lists no door sounds/);
+    assert.equal(scene.walls.get("front").doorSound, undefined);
+  } finally { delete globalThis.CONFIG; }
 });

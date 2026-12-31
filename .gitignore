@@ -90,3 +90,14 @@ dm-kit/sandbox/handouts/.gitignore
 dm-kit/build-test/guide-lookups/report.md
 # A record file being written by code (notes.py, sessions.py, chapters.py): left only by a crash, never a record
 dm-kit/**/.tmp-*
+# What each player enjoys and the spotlight sheets: session zero tells the players their note is kept on the host's PC
+# (review item 26, 2026-12-25). tools/check-commit.sh refuses them too. A copy: dm-kit/build-test/player-notes/keep-notes.mjs
+dm-kit/players/*.md
+dm-kit/players/*.md.tmp
+dm-kit/players/spotlight-*.json*
+dm-kit/players/practice/*.md
+dm-kit/players/practice/*.md.tmp
+dm-kit/players/practice/spotlight-*.json*
+!dm-kit/players/README.md
+!dm-kit/players/_template.md
+!dm-kit/players/practice/README.md

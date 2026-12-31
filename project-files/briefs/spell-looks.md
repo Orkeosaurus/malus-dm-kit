@@ -1,6 +1,6 @@
 # Brief: spell effects that differ by Wind and by spell
 
-Status: **READY.** Dustin answered all six questions on 2026-12-30 (4:34 AM ET, "recc" to every one). Every answer under
+Status: **LIVE, PASSED on the PC 2026-12-30** (main 86289bc0, fixes e78b6ebe and 3f9d824b). Dustin answered all six questions on 2026-12-30 (4:34 AM ET, "recc" to every one). Every answer under
 "Decisions" is his: do not re-ask.
 Spec issue: #180.
 Asked for by Dustin, 2026-12-30: "winds of magic having different spell effects for different spells", "the different spell
@@ -53,12 +53,19 @@ and no sound for a spell, a fight never waits for an effect, only Ablaze stays o
   book he buys later gets its Wind's set at once, with no change here.
 - **The kind** comes from the spell's own data: magic missile, area, target "You" (a ward when its name says armour, shield,
   cloak and so on), range Touch. Nothing in the system's data tells a curse from a blessing, so the curses are a list of
-  names in the file; one it does not know is a curse when its effect gives a Test to resist it.
-- **An Arcane spell** (no Lore of its own) takes the caster's Wind, as before; hand-picked ones are turned to its hue.
+  names in the file; one it does not know is a curse when its effect gives a Test to resist it. Nor does it tell an area that
+  helps from one that harms: the 23 that help are a list too (`HELPS`), and mark each person with a blessing. A ritual, which
+  has neither range nor target, shows on the one who works it.
+- **An Arcane spell** (no Lore of its own), and a ritual of "Any Lore" or of several, takes the caster's Wind; hand-picked ones are turned to its hue.
 - **A god** is the one the prayer names. A blessing names several: then it is the caster's own, from "Bless (Sigmar)".
 - **Timing:** the circle first, the rest from 0.8 s, by a start time on each piece (Sequencer's `delay`), all over in 4.3 s.
-- **An area piece** plays once in the middle of the targets, about four or five squares wide. #178 Build 3 gives it the true
-  spot and width: it should read the look's `area` pieces from this table and size them, not make a second table.
+- **An area piece** plays once in the middle of the targets (round the caster when the range is "You"), about four or five squares wide. #178 Build 3 gives it the true
+  spot and width: it should read the look's `area` pieces from this table and size them, not make a second table. Until then an
+  area spell cast with nobody named shows its circle alone (there is no spot to play it at), unless it is round the caster.
+  A missile that also takes in an area (Blast and its like) has no `area` piece: Build 3 decides what its ground shows.
+- **People stay in sight:** a cloud, a pool of dark or a wall of fire on the ground lies under the tokens standing in it.
+  Only what is over in a moment (a fireball, a falling rock, the Bad Moon) may cover them.
+- **An area grows half as much** with the Casting Number as other pieces do: it is wide already.
 - `magicFacts` (or the caster's own item when the card carries no spell) hands over name, Casting Number, kind and god.
   `planMagic` turns the look into pieces, `build` learns: a start time, a playing speed, a tint, a falling start, the middle of
   the targets. `LORES` gains the eleven lores it had no colour for.
@@ -88,6 +95,27 @@ rendered over the real map and looked at.
 **On the PC, after his word on the video, no player in, silent:**
 1. The probe: Sequencer knows every name, and `delay`, `playbackRate`, `tint`, `scaleIn` and the `hue` of its ColorMatrix filter do
    what the table expects (they were written from the documentation, not read in the module).
-2. The magic test: a cast of each lore, one of each kind, a prayer of each god the packs have, a miscast in two Winds.
+2. The magic test: a cast of each lore, seven hand-picked spells (8l: one for each thing a look can do), a prayer, a miscast.
+   What Sequencer made of each hand-picked one (delay, speed, tint, size, fall) is printed: read it beside the plan.
 3. Screenshots of a turned colour (gold chains, crimson strands, white light) against the video's.
-4. No console error; the frame rate of an area spell on the biggest sandbox map.
+4. No console error; the frame rate of an area spell on the biggest sandbox map, and of the look with the most pieces (Storm of
+   Shemtek at six people: 19 at once): `film.mjs --map biggest --only crowd,spell-fire-magma-storm`.
+
+**First PC run (2026-12-30, 9:53 to 10:05 PM ET, main 86289bc0):** the probe passed (229 names, every new call taken), test-magic
+505 PASS and 4 FAIL, 18 of 18 comparison shots, 177 pictures a second with 19 pieces at once on The Old Toll Inn. The four:
+- 8d, twice: the test's own mistake. It asked the card alone for the prayer's god; the game reads the prayer itself too, and
+  showed An Invitation in Ranald's gold glint. The test now asks as `magicPlan` does.
+- 8j, twice: **an older fault, since #135 (2026-12-26).** The load's clean-up of a flame a crash left ran while the window was still
+  loading, when it is not yet the table, and was dropped; nothing ran it again. It now waits for `onStart`. A node test plays the load.
+
+**Second PC run (2026-12-30, 10:10 PM ET, main e78b6ebe):** test-magic 509 PASS, 0 FAIL; the 18 comparison shots beside the video:
+17 as drawn, Banishment's white rings light blue and its glow cream. **Cause (`colour-probe.mjs`):** PIXI 7.4.3 multiplies a second
+colour setting into the first with the result written over what it still reads, and Sequencer applies them in the order written, so
+"saturate, then brightness" keeps some colour. 40 looks had it, and the old white and grey circles. `filterFor` in effects.js puts
+brightness first; a node test works every look's sum out as PIXI does. Hue and saturate together would still go wrong: no look has
+both. Sequencer keeps one ColorMatrix a piece, so two filters are no way round it.
+
+**Third PC run (2026-12-30, 10:27 to 10:40 PM ET, main 3f9d824b): PASSED.** colour-probe 3 of 3 (red, green and blue the same in the
+filter on the sprite), test-magic 509 PASS, 0 FAIL (its console check too); twelve more shots, the white, grey and green looks among
+them, all as in the approved video (Shallya's light blue mark and Feather of Lead's gold rune are in it too).
+Film: `J:\warhammer fantasy roleplay\Malus effects video\2026-12-30_2233`.

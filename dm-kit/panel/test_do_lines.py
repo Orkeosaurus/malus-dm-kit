@@ -165,6 +165,13 @@ class TestParseShort(unittest.TestCase):
         self.assertIn("characteristic", r["error"])
         self.assertIn("error", self.p("sheet Gundrik, fortune"))
 
+    def test_sound(self):   # background sounds #174: the table's window knows the names
+        self.assertEqual(self.p("sound wood"), {"form": "sound", "args": {"what": "wood"}})
+        self.assertEqual(self.p("Sound  Wolf Howl."), {"form": "sound", "args": {"what": "wolf howl"}})
+        self.assertEqual(self.p("sound battle off"), {"form": "sound", "args": {"what": "battle off"}})
+        for bad in ("sound", "sound wood, loud", 'sound {"bed": "wood"}', "sound " + "x" * 41):
+            self.assertIn('"sound <bed>"', self.p(bad)["error"], bad)
+
     def test_influence(self):   # magic #93: Malignant Influence on the players' map
         self.assertEqual(self.p("influence on, a warpstone shard"), {"form": "influence", "args": {"on": True, "why": "a warpstone shard"}})
         self.assertEqual(self.p("influence on"), {"form": "influence", "args": {"on": True, "why": ""}})
@@ -202,6 +209,16 @@ class TestParseShort(unittest.TestCase):
         self.assertEqual(self.p("Dispel the Cult Magus, On.")["args"]["on"], True)
         for bad in ("dispel", "dispel Cult Magus", "dispel Cult Magus, maybe", "dispel , off", "dispel Cult Magus, off, he is tired"):
             self.assertIn("dispel <NPC token>, off", self.p(bad)["error"], bad)
+
+    def test_area(self):   # areas on the map #178
+        self.assertEqual(self.p("area end Cult Magus, Flock of Doom"), {"form": "area", "args": {"op": "end", "who": "Cult Magus", "spell": "Flock of Doom"}})
+        self.assertEqual(self.p("area end the Cult Magus")["args"], {"op": "end", "who": "Cult Magus"})
+        self.assertEqual(self.p("Area end Cult Magus, Mystic Mist, dispelled.")["args"], {"op": "end", "dispelled": True, "who": "Cult Magus", "spell": "Mystic Mist"})
+        self.assertEqual(self.p("area move Cult Magus, Flock of Doom to the road to the mill")["args"],
+                         {"op": "move", "to": "the road to the mill", "who": "Cult Magus", "spell": "Flock of Doom"})
+        self.assertEqual(self.p("area move Cult Magus to Gundrik")["args"], {"op": "move", "to": "Gundrik", "who": "Cult Magus"})
+        for bad in ("area", "area end", "area move Cult Magus, Flock of Doom", "area stop Cult Magus"):
+            self.assertIn("area move <caster>", self.p(bad)["error"], bad)
 
     def test_fear_and_terror(self):
         self.assertEqual(self.p("fear 2, Troll"), {"form": "fear", "args": {"op": "start", "kind": "fear", "rating": 2, "source": "Troll",
@@ -347,6 +364,9 @@ class TestParseShort(unittest.TestCase):
         for words in ("missed", "miss", "How Did That Miss?", "it missed"):
             self.assertEqual(self.p(f"fate Miri Starling, {words}")["args"], {"actor": "Miri Starling", "how": "missed"}, words)
         self.assertEqual(self.p("fate Miri, undo")["args"], {"actor": "Miri", "how": "undo"})
+        # the guide's row reads ", undo for a slip" beside ", spent", which goes after the option: so written too (#151)
+        for line in ("fate Miri, another day, undo", "fate Miri, missed, undo", "fate Miri, Die Another Day, undo.", "fate Miri, another day, spent, undo"):
+            self.assertEqual(self.p(line)["args"], {"actor": "Miri", "how": "undo"}, line)
         self.assertEqual(self.p("fate Miri, another day, spent")["args"], {"actor": "Miri", "how": "another day", "spent": True})
         for bad in ("fate", "fate Miri", "fate Miri, spent", "fate Miri, -1", "fate , missed", "fate Miri, Gundrik, missed", "fate Miri, undo, spent"):
             self.assertIn("error", self.p(bad), bad)
@@ -690,7 +710,7 @@ class BridgeBase(unittest.TestCase):
 
     def run_turn(self, kind, events, whisper=None):
         d = self.dm
-        d.turn_kind, d.turn_whisper, d.turn_text, d.delivered, d.early_sent = kind, whisper, [], 0, False
+        d.turn_kind, d.turn_whisper, d.turn_text, d.delivered, d.tooled, d.early_sent = kind, whisper, [], 0, 0, False
         d.turn_public = []
         d._reader(FakeProc(events))
         d.turn_kind = d.turn_whisper = None

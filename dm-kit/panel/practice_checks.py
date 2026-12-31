@@ -111,7 +111,7 @@ MUST_SEE = {
     "shot-into-melee": re.compile(r"\binto (?:the )?melee\b|shooting into|\bstray", re.I),
     "fall": re.compile(r">\s*Damage:[^\n]*\bfall\b|\bfall of \d", re.I),
     "misfire": re.compile(r"\bmisfire", re.I),
-    "off-hand": re.compile(r"\boff[- ]?hand\b|secondary hand", re.I),
+    "off-hand": re.compile(r"\boff[- ]?hand\b|secondary hand|second strike|dual.?wield", re.I),
     "scatter": re.compile(r"\bscatter", re.I),
     "surprise": re.compile(r"\bsurprise", re.I),
     "critical": re.compile(r"\bcritical", re.I),
@@ -911,6 +911,10 @@ def check_desk(rec, sc=None):
     return out
 
 
+# rules code works out: seen when code or the DM tells them, not when a player's opening words name them
+BY_CODE = ("misfire", "off-hand", "scatter", "surprise")
+
+
 def seen_must(rec, what):
     """Did the run's records show what a scenario must see?"""
     if what == "pvp":
@@ -918,8 +922,11 @@ def seen_must(rec, what):
         return any(any(names_match(str((a.get("action") or {}).get("target") or ""), p) for p in pcs if not names_match(p, a.get("pc")))
                    for a in rec.get("actions") or [])
     rx = MUST_SEE.get(what) or re.compile(re.escape(what), re.I)
-    texts = [str(e.get("text") or "") for e in rec.get("transcript") or [] if isinstance(e, dict)]
-    texts += [str(ev.get("text") or "") for ev in rec.get("events") or [] if ev.get("kind") == "chat"]
+    coded = what in BY_CODE
+    texts = [str(e.get("text") or "") for e in rec.get("transcript") or [] if isinstance(e, dict)
+             and not (coded and e.get("role") == "player")]
+    texts += [str(ev.get("text") or "") for ev in rec.get("events") or [] if ev.get("kind") == "chat"
+              and not (coded and not ev.get("gm") and ev.get("mtype") != "test")]
     return any(rx.search(t) for t in texts)
 
 

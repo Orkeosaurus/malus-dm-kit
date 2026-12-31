@@ -34,6 +34,18 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 // the GM window keeps running the table but stays quiet, so the voice is heard once.
 const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();
 
+// The tracker goes past whoever is marked defeated, as code reckons the order (fight-rules.js nextIndex, turn-check.js report):
+// Foundry's own "Skip Defeated" does it, in one step. With it off the DM was told to play a goblin who lay at 0 Wounds (#173).
+export async function skipFallen({ settings = game.settings, key = globalThis.Combat?.CONFIG_SETTING ?? "combatTrackerConfig" } = {}) {
+  try {
+    const was = settings.get("core", key);
+    if (!was || was.skipDefeated === true) return false;
+    await settings.set("core", key, { ...(was.toObject?.() ?? was), skipDefeated: true });
+    console.log("Malus combat | the tracker passes the defeated from now on");
+    return true;
+  } catch (e) { console.warn("Malus combat | the tracker's Skip Defeated", e); return false; }
+}
+
 // ---------------------------------------------------------------- what everyone sees
 function current() {
   const c = game.combats?.find((x) => x.active && isFight(x)) ?? game.combats?.find((x) => isFight(x) && x.scene?.id === canvas?.scene?.id);
@@ -230,7 +242,7 @@ function checkTurn(mode, busy) {
   const scene = playScene(), here = !!scene && modeOfSpace(sceneSpace(scene)) === mode;
   const c = here ? combatOn(scene) : null;
   const note = turnWatch.look(mode, { busy, playing: playing > 0 || !!globalThis.MalusFight?.playing?.(),
-    fight: isFight(c) ? factsOf(c, { isPC: isPartyPC, playersAt }) : null });
+    fight: isFight(c) ? factsOf(c, { isPC: isPartyPC, playersAt, acted: (id) => !!globalThis.MalusFight?.hasActed?.(c, id) }) : null });
   if (note) tellDM(mode, note);
 }
 
@@ -368,6 +380,7 @@ async function run(cmd) {
     // start message names what could not be cleared
     let stacks = "";
     try { stacks = leftWords(await globalThis.MalusStack?.look?.(scene, { why: "a fight's start" })); } catch (e) { console.warn("Malus combat | stacks", e); }
+    await skipFallen();
     if (!c) c = await Combat.implementation.create({ scene: scene.id, active: true });
     // the round counter becomes the fight: the flag off first, so the banner, the engine and the music take it as one
     if (counter) await c.update({ [`flags.${SCOPE}.counter`]: null });

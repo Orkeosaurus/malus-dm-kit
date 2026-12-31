@@ -30,6 +30,7 @@ is outside it and puts an approval prompt in front of Dustin.
 
 2. **Take the push in.**
    `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`
+   Run this one in PowerShell: from Git Bash it ends red ("mingw64\bin\bash.exe" not found; nothing is wrong with the repo).
    One run commits what the DM wrote on the PC, checks the incoming commits, merges them, deploys
    what they brought and pushes. Use it in place of `git pull`: a bare pull skips the game check
    and the commit check, and trips over files the DM has written.

@@ -81,6 +81,39 @@ class Files(unittest.TestCase):
             self.assertEqual(P.lint(sc, CARDS, TYPES, TRAPS, names=["The Toll Keeper", "Goblin Archer", "Miri Starling"]), [], sid)
 
 
+class SetUp(unittest.TestCase):
+    """What a scenario sets up by code (practice/kit.mjs, the second practice fight night): its own words, a kit, set dice."""
+    def test_the_five_fights_of_the_second_night(self):
+        for sid in ("scatter", "misfire", "off-hand", "surprise", "ambushed"):
+            sc = SCEN[sid]
+            self.assertTrue(sc["say"] and sc["expect"], sid)
+            self.assertTrue(sc.get("dice"), sid)
+        self.assertEqual(sum(SCEN[s]["ends"]["dm_turns"] for s in ("misfire", "off-hand", "surprise", "ambushed")), 52)    # the second go; scatter was played whole
+        # a misfire is a Fumble that is even (Core p. 160), 100 first: no target and no melee turns it into a hit. The first throw
+        # is the miss that is to scatter (a hit might end the fight): neither a double nor, on a Dangerous bomb, a 9
+        shots = SCEN["misfire"]["dice"]["pc1"][0]["rolls"]
+        self.assertTrue(shots[0] == 100 and all((n % 11 == 0 or n == 100) and n % 2 == 0 for n in shots))
+        for role in ("pc1", "pc2"):
+            miss = SCEN["scatter"]["dice"][role][0]["rolls"][0]
+            self.assertTrue(miss > 60 and miss % 11 and "9" not in str(miss), role)
+
+    def test_lint_reads_the_kit_and_the_dice(self):
+        ok = SCEN["scatter"]
+        for change, word in (({"kit": {"pc3": {}}}, "no such PC"), ({"kit": {"pc1": {"spells": []}}}, "unknown"),
+                             ({"kit": {"pc1": {"weapons": [{"name": "Bomb", "hand": "left"}]}}}, "hand"),
+                             ({"kit": {"pc1": {"skills": {"Stealth": "20"}}}}, "advances"),
+                             ({"kit": {"pc1": {"talents": [7]}}}, "talent"), ({"kit": {"pc1": {"weapons": [{"name": "Pistol"}, {"name": "Pistol"}]}}}, "twice"), ({"dice": {"pc1": [{"on": "Bomb", "rolls": [101]}]}}, "1 to 100"), ({"dice": {"pc1": [{"rolls": [5]}]}}, "what it is on"),
+                             ({"expect": ""}, "its own expect"), ({"say": "Go, {pc3}"}, "past the party")):
+            self.assertTrue(any(word in b for b in P.lint(dict(ok, **change), CARDS, TYPES, TRAPS)), change)
+
+    def test_the_set_up_line_says_what_was_set_and_what_was_rolled(self):
+        run = {"cast": [{"pc": PCS[0]}, {"pc": PCS[1]}], "kit": SCEN["misfire"]["kit"], "dice": SCEN["misfire"]["dice"]}
+        self.assertEqual(P.set_up_line(dict(run, dice_rolled=[{"login": "Bo", "on": "Pistol", "roll": 100}])),
+                         "Hero given Ranged (Blackpowder), Pistol, Second Pistol; dice set by the test and rolled: Bo's Pistol 100")
+        self.assertIn("rolled: none", P.set_up_line(run))
+        self.assertEqual(P.set_up_line({"cast": run["cast"]}), "")
+
+
 class StandIn(unittest.TestCase):
     def test_parse(self):
         self.assertEqual(SI.parse('{"say": "I draw my axe"}')[0], {"say": "I draw my axe"})
@@ -216,6 +249,41 @@ class Night(NightBase):
         kinds = [json.loads(l)["kind"] for l in open(os.path.join(self.dir, "usage.jsonl"))]
         self.assertIn("practice:stand-in", kinds)
         self.assertIn("practice:judge", kinds)
+
+    def test_a_run_hands_out_its_kit_and_set_dice(self):
+        self.cfg["dm_turns"] = 90
+        self.night.begin(pcs=PCS, only=["scatter"])
+        r = self.night.run_start(seed=3)
+        a, b = (c["login"] for c in r["cast"])
+        self.assertEqual({c["type"] for c in r["cast"]}, {"keen"})
+        self.assertEqual(len(r["first"]["lines"]), 1)                      # the scenario's own words, names in, not the card's
+        self.assertIn("Hero has throwing axes and Runner has bombs", r["first"]["lines"][0])
+        self.assertEqual([r["kit"][x]["weapons"][0]["name"] for x in (a, b)], ["Throwing Axe", "Bomb"])
+        self.assertEqual(r["dice"][b], [{"on": "Bomb", "rolls": [83, 12]}])
+        self.dm(30)
+        self.assertEqual(self.night.tick({"gm_acts": 5})["end_run"], "30 DM turns")
+        self.night.run_end({"events": [], "dice": [{"login": b, "on": "Bomb", "roll": 12, "t": 1}]}, why="30 DM turns")
+        text = open(self.night.end()["report"], encoding="utf-8").read()
+        self.assertIn(f"dice set by the test and rolled: {b}'s Bomb 12", text)
+        self.night.begin(pcs=PCS, only=["melee"])
+        r = self.night.run_start(seed=3)
+        self.assertEqual((r["kit"], r["dice"], r["first"]["lines"][0]), ({}, {}, CARDS["melee"]["say"]))
+
+    def test_a_run_that_stands_still_ends_and_the_next_one_plays(self):
+        self.night.begin(pcs=PCS, only=["melee", "surprise"])
+        self.night.run_start(seed=1)
+        self.clock.t += 5 * 60
+        self.assertEqual(self.night.tick({"gm_acts": 5}), {"go": True})       # the sandbox reset, then its first turn
+        self.dm(2, "Gundrik, what do you do?")
+        self.clock.t += 7 * 60
+        self.assertEqual(self.night.tick({"gm_acts": 5}), {"go": True})
+        self.clock.t += 2 * 60
+        t = self.night.tick({"gm_acts": 5})
+        self.assertEqual(t, {"end_run": "stood still: no DM turn for 8 minutes", "cut": True})
+        self.night.run_end({"events": []}, why=t["end_run"], cut=t["cut"])
+        f = [f for f in self.night.runs[0]["findings"] if f["check"] == "still"][0]
+        self.assertEqual((f["weight"], f["line"]), ("break", "Gundrik, what do you do?"))
+        self.assertEqual(self.night.run_start(seed=2)["scenario"], "surprise")
 
     def test_off_menu_waits(self):
         self.night.begin(pcs=PCS, only=["melee"])

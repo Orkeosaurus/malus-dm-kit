@@ -1259,7 +1259,7 @@ function prepare(map) {
 
   Object.assign(P, {
     stacks, stepAside, unstack, grid: GRID,
-    free, nearestFree, unseen, inNook, route, wallSnap, findings, fix, describe, place, resolve, clearSight, snap,
+    free, nearestFree, unseen, inNook, route, wallSnap, findings, fix, describe, place, resolve, pointOf, clearSight, snap,
     room: p => roomName(regionAt(p)), regionAt, roomName, areaAt, spotAt, outside, biggest,
     rooms: () => regions.map(r => ({ id: r.id, name: roomName(r.id), named: !!r.name, edge: r.edge, area: r.area, centre: { x: r.cx, y: r.cy } })),
     spots: allSpots, occupants, capacity: capOf,

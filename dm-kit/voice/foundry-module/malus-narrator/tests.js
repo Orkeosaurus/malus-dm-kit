@@ -385,7 +385,8 @@ export async function dmRoll(a = {}, { scene = null, space = null } = {}) {
   if (!work || !V.mend) return said;
   // #131: a smith or a cartwright mending a vehicle (why: "mending <vehicle>"; a river boat also "patching <boat>", "pulling
   // <boat> off"): the vehicle's sheet gets what the Test gave
-  return `${said}. ${await V.mend({ who: name, id: actor?.id ?? name, op: work.op, vehicle: work.what, skill: test, ok: !!r.result.ok, sl: r.result.sl, space: sp })}`;
+  const done = await V.mend({ who: name, id: actor?.id ?? name, op: work.op, vehicle: work.what, skill: test, ok: !!r.result.ok, sl: r.result.sl, space: sp });
+  return done ? `${said}. ${done}` : said;   // (""): the reason only sounded like work on a vehicle
 }
 
 

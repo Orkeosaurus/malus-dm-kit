@@ -109,6 +109,8 @@ hear the DM" at the top of the screen means your browser is holding the sound ba
 | `/map back` | Back to the scene the table is on | Only you |
 | `/rules <question>` | Asks the rules clerk, which reads the rulebooks and the table rules. `/rules` alone, or the "Rules" button beside the chat, opens its window | Only you; the DM isn't told |
 | `/papers` | Lists the papers your character holds or has read | Only you |
+| `/tastes` | Your own note of what you enjoy in play, which you can change at any time. The "My tastes" button beside the chat opens it too | Only you and the DM |
+| `/food` | Your character's food and water while they are being counted: days of food on your sheet, your water, and a hunger or thirst test still waiting for you | Only you |
 | `/grudges` | A dwarf's Book of Grudges; `/grudges he spilled my ale` starts a pencil note | Only you; the DM reads the book |
 | `/bug <what went wrong>` | Saves a bug report for fixing later. Costs no turn | Only you; the DM isn't told |
 | `/w gm <text>` | A private line to the DM | You and the DM |
@@ -148,7 +150,8 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
   > Malus Narrator > "My reminders": All reminders, Only when it matters, or Off.
 - **Spending Fortune:** the note's "Reroll" and "+1 SL" buttons, or right-click your roll's card in the
   chat: "Use a Fortune point to reroll" or "... to add +1 SL". A Dark Deal is in the same menu (reroll
-  for 1 Corruption point). Your sheet changes by itself.
+  for 1 Corruption point). Your sheet changes by itself. An attack that missed can be rerolled while your
+  turn lasts, or for 15 seconds after it was told, but not into your next turn; later the button goes dark and no point is taken.
 - **Spending Resolve to drop a Condition:** the note's "Spend 1 Resolve: drop one Stunned" button.
   The point and one level come off, the table sees one line, and the DM is told.
 - **Spending Resolve for a round:** after a failed Fear or Terror test or a Broken, the note's "Spend 1

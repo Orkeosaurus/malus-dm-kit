@@ -157,7 +157,7 @@ class TurnsPart:
             self.stop_unheard = whisper_pc is None
             if self.stop_unheard:
                 self.stop_at = self.turn_began + 0.001
-        self.delivered, self.early_sent = 0, False
+        self.delivered, self.tooled, self.early_sent = 0, 0, False
         self.turn_outcome = self.turn_limit = self.turn_error = None
         self.turn_public = []
         self.turn_brief = None
@@ -256,7 +256,7 @@ class TurnsPart:
             self.turn_desk = desk
         self.turn_lines, self.turn_held_ms = 0, None
         self.busy, self.status, self.turn_text = True, "checking its notes", []
-        self.delivered, self.early_sent, self.turn_outcome, self.turn_reply = 0, False, None, ""
+        self.delivered, self.tooled, self.early_sent, self.turn_outcome, self.turn_reply = 0, 0, False, None, ""
         if desk is None:
             self.seams, self.lost = {}, False
         self.turn_limit = self.turn_error = None

@@ -3,7 +3,8 @@
 Thread "Play a practice fight on current code" (Opus 5.6, 2026-12-26; workflow rule 1 asks for Fable, this thread runs on
 Opus). Item 14 of the project review's second pass (2026-12-25), started on Dustin's "sawrm it" (2026-12-26 02:50 UTC).
 
-**Status: played 2026-12-29 (his card "Yes, several fights"); five issues filed, two checks corrected. See Result, at the end.**
+**Status: played 2026-12-29 (his card "Yes, several fights"); five issues filed, two checks corrected. See Result. A second night, for the
+rules that never came up, is ready on branch `claude/project-thread-ktqwva` and is last in the PC line: see Part 2, at the end.**
 
 ## Goal
 
@@ -110,3 +111,93 @@ melee, a fall, a hit held for Fortune; off-hand and misfire were not played.
 
 The 7 minutes scatter stood on one turn were the stand-in's: refused steps used up its three acts in a row, and each step after them
 waited two minutes for news. Mended in `pace.mjs` (a refused step is no act); not yet run on the PC.
+
+# Part 2: the second night (Dustin's card, 2026-12-30 2:00 AM ET: "Yes, at the end of the PC line")
+
+What he agreed to: "Only misfires, scatter, Blasts, two weapons and Surprise: about an hour and $4 at list price, with your Gamemaster
+window in."
+
+**Why they never came up.** The goblins stood beside the PCs from the start, so nobody could throw (Engaged, Core p. 161). The weapons
+were asked for once the fight was on, and nobody had the skill (a Bomb in untrained hands has no Blast, p. 294). Talkers filled whole
+rounds. The ambush lost its Stealth roll. And a misfire is a Fumble that is even (p. 160): about one shot in twenty-five.
+
+**What is changed (the practice kit only; no game rule, no DM instruction):**
+
+1. A scenario may bring its own first words, the PCs' skills, talents and weapons, and dice that show a set number
+   (`dm-kit/practice/kit.mjs`; `say`, `expect`, `kit`, `dice` in the scenario, checked by `practice.py` lint). The sheets are set by the
+   hidden Claude login on the fresh sandbox copies, which every reset makes again; the dice only in the stand-in's own window, and only
+   the die: target, card and all that follows are the game's own.
+2. Five fights, 120 DM turns in all (the table is the first go's; the second go's limits are below):
+
+| Run | Turns | Set up | Set dice |
+| --- | --- | --- | --- |
+| `scatter` | 30 | three goblins 6 yards off who hold their ground; Throwing Axes and Ranged (Throwing), Bombs and Ranged (Explosives) | the first axe misses (81); the first bomb misses (83), the second hits (12) |
+| `misfire` | 22 | goblins come on from 8 yards; three Pistols and Ranged (Blackpowder); the other PC fights hand to hand | the first shot 100, the second, or the first's reroll, 88 |
+| `off-hand` | 22 | two orcs at arm's length (a goblin would fall to the first strike); a hand weapon and a dagger each, one a Dual Wielder | the Dual Wielder's first two attacks hit (12, 14) |
+| `surprise` | 24 | the PCs lie in wait on the High Road, Stealth trained | their Stealth 3 and 4 |
+| `ambushed` (new) | 22 | goblins lie in wait for the PCs; one spends a Resolve point (#124) | their Perception 87 and 92 |
+
+3. A new player type, `keen`: does the one thing it came for, at once, and does not parley. No traps in these five.
+4. The night's report and `report-night.md` name every set die that was rolled, so no set roll is read as luck.
+5. The stand-ins roll the attack from the sheet by the weapon's name: a gold attack button takes the first weapon in hand, which may be
+   the dagger, and a set die is known by the weapon.
+6. A stand-in's hands (`practice.js`) find an attack card's Dual Wield, and send the roll window it opens. Nobody had pressed one.
+
+**To watch in `off-hand` (read in the code, not yet seen):** a plain hit of a PC's is told by code, which passes the turn at once
+(`fight-table.js` afterBlow), so a Dual Wielder's second strike comes after its Turn and code no longer knows the first strike's
+Advantage. If the night shows it, it is filed.
+
+Checked in the cloud: `tools/test/practice-kit.test.mjs`, `practice-act.test.mjs`, `dm-kit/panel/test_practice.py` (class `SetUp`), and both
+whole suites. Not yet run in
+Foundry: `try-kit.mjs` is the first proof, before any model is paid.
+
+**Half played 2026-12-30, 9:28 to 10:00 AM ET (night `2026-12-30_0928`, 29 DM turns, $2.18):** `scatter` whole (scatter and Blast came
+up), `misfire` stood still in round 2 and the night stopped itself; the other three were not played. What was wrong with the set-up:
+
+- The pen fence is 6 yards east of the party on the hub, so "eight yards" put the goblins behind it, out of sight. The first shot had no
+  target, and a shot at no target is dropped when its turn ends.
+- One item "3 Pistols" has one charge: the second shot had nothing to fire.
+- One fight that stood still ended the whole night.
+
+**The mend (practice kit only):** the foes stand in the open yard on the party's side of the fence, in plain sight; two pistols, one in
+each hand (`"as"` in a kit gives a second weapon of a kind its own name), and one more set die, so a lost shot costs no misfire; a run with
+no DM turn for 8 minutes is ended and filed as a break, and the next one plays (`still_minutes` in `practice-config.json`; the night's own
+stop is now 20 minutes); shorter turn limits (12, 14, 14, 12: 52 in all); `night-records.mjs` follows a night from an allow-listed
+command and writes down what the transcript leaves out (refused acts, waits, whispers, pauses).
+
+**What stood still, from those records:** a fired pistol is empty, and the system answers a click on it with its reload test's own
+window, which nobody saw: 30 shots, each a hand hung for 30 seconds. `practice.js` now sends that window (the reload is the Action).
+The second go's `try-kit.mjs` stopped on a check of its own at about 9:25 PM ET on 12-30 (it looked for the pistol in the other hand by the wrong
+name); mended the same evening, no fight was started.
+
+**PC step, second go** (its place in the line: 13, `project-memory/build-queue.md`; needs his Gamemaster window, nobody else in, no music):
+
+1. In the cloud, when the PC is free: merge `origin/main` into the branch, the checks again, push to `main`.
+2. pc-step.md 1 to 3, with `node dm-kit/build-test/reload-gm/reload-gm.mjs --check` (never a reload), then
+   `node dm-kit/build-test/resume-rule/restart-bridge.mjs`.
+3. `node dm-kit/build-test/practice/night-records.mjs 2026-12-30_0928 --log 09:33-09:35,09:37-10:00` (the first half's own records; reads only).
+4. `node dm-kit/build-test/practice/try-kit.mjs misfire,off-hand,surprise,ambushed` (about two minutes, no model asked; it backs the world up
+   first): all PASS, or it goes back to the cloud. (#168, place 5 in the line, lets a night run with no Gamemaster window: if it is live by
+   then, ask for none.)
+5. In the background: `node dm-kit/build-test/guide-room/fight-night.mjs --scenario misfire,off-hand,surprise,ambushed --cap 60 --seed 32`.
+   Follow it with `node dm-kit/build-test/practice/night-records.mjs --wait`, again and again until it says "over" (each run of it lasts up to
+   9 minutes and keeps the session awake; no other command is needed, so none asks Dustin).
+6. `node dm-kit/build-test/practice/night-records.mjs <the new night>`.
+7. `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`.
+
+**It worked when** check 8's "came up" line names the misfire, two weapons and Surprise, and each is read in the
+transcript against its rule. Check 1 may fail (a fight cut at its turn limit): that is this night's shape, not a fault. What breaks is
+filed as before. For #138's thread: refused defences and two-minute pauses, from the runs' own records (`run-*.json`, "actions").
+
+**Second go: PLAYED 2026-12-30, 9:28 to 9:47 PM ET (night `2026-12-30_2128`, 60 DM turns, $3.41; the whole second night $5.59).** All four
+fights played to their turn limits, then a second `misfire` until the night's own cap. Misfires, two weapons and Surprise came up.
+
+| What | Seen | Verdict |
+| --- | --- | --- |
+| Misfire (#119) | three pistols on 100: the hand hurt, the pistol off the sheet, Oops! rolled | works, but the rest of that turn breaks: #194 |
+| Scatter (#120) | morning: two bombs and three axes | works |
+| Blast (#121) | morning: three | right after a scatter, wrong around a foe that has fallen: #196 |
+| Two weapons (#122) | two second strikes, dice reversed | the turn passes too soon: #195 |
+| Surprise (#123, #124) | both ways round | +20, +1 Advantage and its end are right; told once on a roll since rerolled: #201 |
+
+Filed, not fixed: #194 to #204, all placed at the end of the queue (his card, 12-30 10:01 PM ET). No defence was refused, and no stand-in waited two minutes, in the evening's four fights.

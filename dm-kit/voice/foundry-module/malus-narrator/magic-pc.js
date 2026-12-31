@@ -17,11 +17,14 @@
 //   miscast does, and code takes the 1 Sin it costs, once a prayer (the system would at every roll of the card).
 // - An NPC a cast is on may dispel it before it is used (step 2b, magic-dispel.js), and a second spell of one Lore on one
 //   target in a Round gives its caster +1 Advantage.
-// Rule Zero: code never picks a PC's target, overcast, boon or vent; it never answers a roll for them.
+// - An area (area.js, #178): its spot is the player's click on the map, one centred on them waits for their button, which
+//   names who they can see inside; everyone in it then takes it, and may dispel it. Where a Chain Attack leaps is theirs too.
+// Rule Zero: code never picks a PC's target, spot, overcast, boon or vent; it never answers a roll for them.
 // Pure parts: magic-engine.js (tools/test/magic-pc-engine.test.mjs). This file on a mock: tools/test/magic-pc.test.mjs, magic-pray.test.mjs.
 // magic.js loads it (initPCMagic) and hands it its own helpers. PC step: dm-kit/build-test/magic/test-pc-casting.mjs, test-pc-praying.mjs.
 import * as E from "./magic-engine.js";
-import { openTable, sayModifier } from "./fight.js";
+import * as A from "./area-engine.js";
+import { openTable, sayModifier, noteOwn } from "./fight.js";
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableDue, onStart, busy } from "./table.js";   // which window acts as the table (#135)
@@ -222,6 +225,7 @@ async function fillAndSetup(actor, orig, kind, item, context, options) {
   if (f.refuse) { warn(f.refuse); return null; }
   if (kind !== "channel") {
     const on = inEffectOn(actor, item);
+    if (!on.length && api.areas?.standingFrom?.(actor, item, sceneOfActor(actor))) on.push("the map");   // its ring (#178)
     if (on.length) { warn(E.inEffectText(item.name, on, kind)); return null; }
   }
   // a second spell of one Lore at the same target this Round: +1 Advantage as they cast (its +10 in this roll; the
@@ -313,7 +317,7 @@ export async function redraw(test, msg = test?.message) {
 }
 const flagOf = (m) => m?.getFlag?.(MOD, FLAG) ?? m?.flags?.[MOD]?.[FLAG] ?? null;
 // the cards code still has work on, however far back in the chat (an owed cast never times out): [[message, its flag]]
-const OPEN = ["waiting", "applying", "owed", "touch"];
+const OPEN = ["waiting", "applying", "owed", "touch", "leap"];   // leap: where a Chain Attack goes next (#178)
 function openCards() {
   const out = [];
   for (const m of G().messages?.contents ?? [...(G().messages ?? [])]) {
@@ -371,7 +375,7 @@ export async function resumeCards() {
   if (!isTable()) return 0;
   let n = 0;
   for (const [msg, p] of openCards()) {
-    if (P.recs.has(msg.id) || p.state === "owed") continue;
+    if (P.recs.has(msg.id) || ["owed", "leap"].includes(p.state)) continue;
     P.recs.set(msg.id, { state: "resumed" });
     n++;
     if (p.state === "waiting") {
@@ -448,7 +452,7 @@ export async function onCardChanged(msg) {
     if (["told", "owed"].includes(p.state)) return await playerCast(msg, test, test.context?.previousMessage ?? null, { before: { ...p, sl: was } });
     const c = p.state === "touch" ? P.touchCtx.get(msg.id) : null;
     if (c) { c.test = test; c.f.test = { ...c.f.test, sl }; return; }   // the touch is still to be rolled: it lands with the card as it is now
-    if (["applying", "applied"].includes(p.state)) await say(p.mode, E.lateChangeText({ kind: p.kind, caster: p.caster, spell: p.spell, was, now: sl }));
+    if (["applying", "applied", "leap"].includes(p.state)) await say(p.mode, E.lateChangeText({ kind: p.kind, caster: p.caster, spell: p.spell, was, now: sl }));
   } catch (e) { console.error("Malus magic | a player's cast changed", e); }   // still waiting: its end reads the card again
 }
 // resumed: its reroll's wait is behind it. before: this same card's flag from before its SL changed: its miscast is
@@ -468,7 +472,7 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
     const end = P.waits.get(prev);
     const pm = G().messages?.get?.(prev), old = flagOf(pm);
     if (end) end("rerolled");
-    else if (old && ["applying", "applied", "touch"].includes(old.state)) {
+    else if (old && ["applying", "applied", "touch", "leap"].includes(old.state)) {
       await setState(msg, { ...base, state: "told", closed: true });
       return say(mode, `${E.pcTag(kind)} ${caster}'s ${spell} was rerolled after code had applied it: the first roll stands and nothing more is applied.`);
     } else if (old?.state === "owed" && pm) await setState(pm, { ...old, state: "rerolled" });
@@ -490,6 +494,7 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
     f.outcome = ok ? "cast" : "dispelled";
   } else if (kind === "cast" && passed && !ok) f.short = { fortune: fortuneOf(actor) > 0 && !ctx.fortuneUsedAddSL };
   if (first) note({ id: msg.id, caster, spell, kind, roll: res.roll, ok });
+  if (first && !prev) noteOwn(scene, tok?.id);   // their Action this Round (#173)
   // 1. a miscast after a failed roll waits for a reroll; after a Test that passed (Fortune rerolls only a failed one) at once
   const ms = E.miscastHold({ pc: true, ok: ok || passed, rerolled: !!(ctx.fortuneUsedReroll || prev), fortune: fortuneOf(actor), tables: tabs.roll });
   if (ms && first) {
@@ -518,8 +523,9 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
   }
   if (!ok) { await setState(msg, { ...base, state: "told" }); return say(mode, E.answerLine(f)); }
   f.critical = kind === "cast" && !!res.critical;
-  const self = E.isSelf(api.targetOf?.(item));
-  const p = { ...base, state: "cast", f, self, need: !self && E.needsTarget(api.targetOf?.(item)), boon: f.critical && res.totalPower ? "power" : null,
+  const area = api.areas?.forCard?.({ item, test, ct: tok, scene }) ?? null;   // what an area waits for from them (#178)
+  const self = api.areas?.auraOnSelf?.(item) || (area ? area.need === "self" : E.isSelf(api.targetOf?.(item)));
+  const p = { ...base, state: "cast", f, self, area, need: area ? area.need === "target" : !self && E.needsTarget(api.targetOf?.(item)), boon: f.critical && res.totalPower ? "power" : null,
     boons: boonsOf(kind, item, res), touches: [] };
   if (before?.boon && p.boons.includes(before.boon)) p.boon = before.boon;   // their pick stands
   return settle(msg, p);
@@ -527,8 +533,11 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
 // what the cast is weighed by against a dispel: the caster's own Language (Magick), and the SL it needs
 const oddsOf = (actor, test, item) => ({ skill: api.magickTotal?.(actor) ?? 0,
   need: api.neededFor?.(test, { cn: item?.system?.cn?.value, channelled: test.preData?.itemData?.system?.cn?.SL }) ?? 0 });
-// what it still waits for; nothing left: applied now. clicked: the player's apply button (their spare SL stays spare)
-async function settle(msg, p, { clicked = false, targetIds = null } = {}) {
+// an area whose spot (or whose button, centred on them) is still the player's to give
+const spotDue = (p) => !!p.area && !["self", "target"].includes(p.area.need);
+// what it still waits for; nothing left: applied now. clicked: the player's apply button (their spare SL stays spare).
+// spot: where they clicked for an area {point, tokenId, turn, choice}
+async function settle(msg, p, { clicked = false, targetIds = null, spot = null } = {}) {
   const test = msg.system?.test;
   if (!test) return { error: "the card's test cannot be read" };
   const scene = G().scenes?.get?.(p.sceneId) ?? G().scenes?.active;
@@ -536,6 +545,14 @@ async function settle(msg, p, { clicked = false, targetIds = null } = {}) {
   if (targetIds?.length) p.targets = targetIds.map((id) => scene?.tokens?.get?.(id)).filter(Boolean).map((t) => ({ id: t.id, name: t.name }));
   let targets = (p.targets ?? []).map((t) => scene?.tokens?.get?.(t.id)).filter(Boolean);
   if (p.self && tok) targets = [tok];
+  let area = null;
+  if (p.area) {   // who stands in it now is who it is on
+    const chain = p.area.need === "target";
+    const got = chain ? { area: { tokenId: targets[0]?.id ?? null, leaps: [] }, tokens: targets.slice(0, 1) }
+      : p.self || spot ? api.areas.resolve({ item: test.item ?? test.spell, test, ct: tok, scene, ...(spot ?? {}) }) : { tokens: [] };
+    if (got.error) return { text: `${p.spell}: ${got.error}` };
+    ({ area = null, tokens: targets } = got);
+  }
   // an NPC it is on may dispel it (magic-dispel.js): once the boon is picked (Unstoppable Force stops that) and before
   // anything is overcast; Total Power's tens die comes on top of what is left
   const boonDue = !!p.f.critical && p.boons.length > 0 && !p.boon;
@@ -561,15 +578,15 @@ async function settle(msg, p, { clicked = false, targetIds = null } = {}) {
     const on = targets.filter((t) => !(p.recorded ?? []).includes(t.id));
     if (on.length) { await api.castOn?.(scene, on, test.actor, test.item ?? test.spell); p.recorded = [...(p.recorded ?? []), ...on.map((t) => t.id)]; }
   }
-  const waits = E.waitsFor({ critical: !!p.f.critical && p.boons.length > 0, boon: p.boon, spare: clicked && !back ? 0 : spare, targets: targets.length, needsTarget: p.need });
+  const waits = E.waitsFor({ critical: !!p.f.critical && p.boons.length > 0, boon: p.boon, spare: clicked && !back ? 0 : spare, targets: targets.length, needsTarget: p.need, point: spotDue(p) && (!spot || back) });
   if (waits.length) {
     await setState(msg, { ...p, state: "owed", waits });
     return { owed: waits, text: clicked && waits.includes("target") ? `${p.spell}: target who it is on first (hover over the token and press T), then press the button again.`
       : back && waits.includes("overcast") ? E.boughtBackText({ spell: p.spell, left: spare }) : null };
   }
-  return applyCast(msg, test, p, targets, scene, tok);
+  return applyCast(msg, test, p, targets, scene, tok, area);
 }
-async function applyCast(msg, test, p, targets, scene, tok) {
+async function applyCast(msg, test, p, targets, scene, tok, area = null) {
   await setState(msg, { ...p, state: "applying", waits: [] });
   const item = test.item ?? test.spell;
   const f = { ...p.f, targets: [], notes: [...(p.f.notes ?? [])] };
@@ -579,13 +596,23 @@ async function applyCast(msg, test, p, targets, scene, tok) {
   const u = await api.use(test, targets);
   if (u?.error) f.notes.push(`(The system's magic card was not made: ${u.error}.)`);
   f.scripted = !!api.scripted?.(item); f.damaging = !!api.damaging?.(item);
-  const area = api.areaOf?.(item) ?? [];
-  if (area.length) f.notes.push(`Its area effect${area.length > 1 ? "s" : ""} (${area.map((e) => e.name).join(", ")}): the player places it from the magic card.`);
+  if (area) {
+    const { leap = null } = await api.areas.land({ mode: p.mode, scene, ct: tok, actor: test.actor, item, test, f, boon: p.boon, msg: u?.msg, area, cardId: msg.id });
+    await setState(msg, { ...p, state: leap ? "leap" : "applied", waits: [], leap, cardId: u?.msg?.id ?? null });
+    return { applied: true, said: await say(p.mode, E.answerLine(f)) };
+  }
+  const unplaced = api.areaOf?.(item) ?? [];
+  if (unplaced.length) f.notes.push(E.unplacedText(unplaced.map((e) => e.name)));
   const touch = E.isTouch(api.rangeOf?.(item));
-  const touches = [];
+  const touches = [], harmed = [];
   for (const t of targets) {
     const needs = E.touchNeedsTest({ touch, inFight: !!api.inFight?.(tok), willing: null, same: t === tok, casterSide: side(tok), targetSide: side(t) });
-    if (!needs) { f.targets.push(await api.land(t, { test, item, mode: p.mode, msg: u?.msg, boon: p.boon, spell: item.name })); continue; }
+    if (!needs) {
+      const one = await api.land(t, { test, item, mode: p.mode, msg: u?.msg, boon: p.boon, spell: item.name });
+      if (Number(one.damage?.lost) > 0) harmed.push(t);
+      f.targets.push(one);
+      continue;
+    }
     if (!F().running?.()) {
       f.targets.push({ name: t.name, touch: { won: false, text: `not rolled: fights by code are off; ${p.caster}'s player rolls Brawling at ${t.name}, and the spell lands by its text if it wins` } });
       continue;
@@ -595,8 +622,23 @@ async function applyCast(msg, test, p, targets, scene, tok) {
     api.later(id, (late) => touchLanded(msg.id, id, late));
     f.targets.push({ name: t.name, touch: { rolls: p.caster } });
   }
+  await api.areas?.arcsFrom?.({ scene, ct: tok, item, test, harmed, f });   // a damaging Heavens spell (Core p. 248)
   P.touchCtx.set(msg.id, { test, item, mode: p.mode, msg: u?.msg, boon: p.boon, f });
   await setState(msg, { ...p, state: touches.length ? "touch" : "applied", waits: [], touches });
+  return { applied: true, said: await say(p.mode, E.answerLine(f)) };
+}
+// the same cast going on after the DM had its turn (a touch won, a leap): only what is new
+const goingOn = (f) => ({ ...f, mods: [], tables: [], nulled: [], dispels: [], overcast: "", critical: false, notes: [], area: null, targets: [] });
+// a Chain Attack's next one, the player's pick (to: a token id, or null: it leaps no further)
+async function leapTo(msg, p, to) {
+  if (!to) { await setState(msg, { ...p, state: "applied", leap: null }); return {}; }
+  const test = msg.system?.test, scene = G().scenes?.get?.(p.sceneId) ?? G().scenes?.active, tok = scene?.tokens?.get?.(p.tokenId) ?? null;
+  if (!test || !tok) return { text: `${p.spell}: its card or its caster's token is gone: tell the DM.` };
+  const f = goingOn(p.f), item = test.item ?? test.spell;
+  await setState(msg, { ...p, state: "applying" });
+  const r = await api.areas.leapOn({ mode: p.mode, scene, ct: tok, item, test, f, boon: p.boon, msg: G().messages?.get?.(p.cardId) ?? null, leap: p.leap, to });
+  if (r.error) { await setState(msg, p); return { text: `${p.spell}: ${r.error}` }; }
+  await setState(msg, { ...p, state: r.leap ? "leap" : "applied", leap: r.leap ?? null });
   return { applied: true, said: await say(p.mode, E.answerLine(f)) };
 }
 const side = (t) => Number(t?.disposition ?? t?.document?.disposition ?? 0);
@@ -608,9 +650,10 @@ async function touchLanded(cardId, touchId, late) {
   const tok = tt ? scene?.tokens?.get?.(tt.tokenId) : null;
   const t = late?.won && tok ? await api.land(tok, { test: c.test, item: c.item, mode: c.mode, msg: c.msg, boon: c.boon, spell: c.item.name }) : { name: tt?.name ?? "the target" };
   t.touch = { won: !!late?.won, text: late?.text ?? "" };
-  const rest = (p.touches ?? []).filter((x) => x.id !== touchId);
+  const rest = (p.touches ?? []).filter((x) => x.id !== touchId), f = { ...goingOn(c.f), targets: [t] };
+  if (Number(t.damage?.lost) > 0) await api.areas?.arcsFrom?.({ scene, ct: scene?.tokens?.get?.(p.tokenId) ?? null, item: c.item, test: c.test, harmed: [tok], f });
   await setState(msg, { ...p, touches: rest, state: rest.length ? "touch" : "applied" });
-  await say(c.mode, E.answerLine({ ...c.f, mods: [], tables: [], nulled: [], overcast: "", critical: false, notes: [], targets: [t] }));
+  await say(c.mode, E.answerLine(f));
 }
 // Total Power picked: the roll's tens die joins the SL the player may overcast with, on the card itself
 async function totalPower(msg, p) {
@@ -642,13 +685,19 @@ export function offers() {
     if (p.state === "owed") {
       if ((p.waits ?? []).includes("boon")) {
         for (const b of p.boons ?? []) out.push({ label: `${p.spell}: ${E.BOON_SHORT[b]}`, title: `${E.BOON_NAME[b]}. A Critical Casting: the boon is your pick.`, run: () => ask({ op: "boon", id: m.id, boon: b }) });
-      } else {
+      } else if (spotDue(p)) out.push(...spotOffers(m, p, actor));
+      else {
         const mine = myTargets();
         const names = (mine.length ? mine : p.targets ?? []).map((t) => t.name);
         out.push({ label: E.applyLabel({ spell: p.spell, targets: names, self: p.self }),
           title: `${p.kind === "pray" ? "Buy its extras" : "Overcast"} on the chat card first if you want to (its own buttons). Targets: the tokens you target now (hover and press T), else the ones you ${p.kind === "pray" ? "prayed for" : "cast at"}. Code then applies it.`,
           run: () => ask({ op: "apply", id: m.id, targets: mine.map((t) => t.id) }) });
       }
+    }
+    if (p.state === "leap") {
+      const scene = G().scenes?.get?.(p.sceneId) ?? null;   // only those they can see: the rest is the DM's to say
+      for (const n of (p.leap?.can ?? []).filter((n) => api.areas?.seesToken?.(scene, n.id))) out.push({ label: `${p.spell}: it leaps to ${n.name}`, title: "The last one is at 0 Wounds, so it leaps on: who to is your pick.", run: () => ask({ op: "leap", id: m.id, to: n.id }) });
+      out.push({ label: `${p.spell}: it leaps no further`, title: "Let it end here.", run: () => ask({ op: "leap", id: m.id, to: null }) });
     }
     for (const t of p.touches ?? []) {
       out.push({ label: `${p.spell}: touch ${t.name} (Brawling)`, title: `A touch in a fight: your Opposed Melee (Brawling) Test at ${t.name} first (Core p. 236). The spell lands only if you win.`,
@@ -657,15 +706,33 @@ export function offers() {
   }
   return out;
 }
+// an area's button: click its spot on the map, or, centred on them, apply it (it names who they can see inside). One for
+// each of its effects when the book has them pick.
+function spotOffers(m, p, actor) {
+  const scene = G().scenes?.get?.(p.sceneId) ?? null, ct = scene?.tokens?.get?.(p.tokenId) ?? null, test = m.system?.test, item = test?.item ?? test?.spell;
+  if (!ct || !item) return [];
+  const around = p.area.need === "none", buy = `${p.kind === "pray" ? "Buy its extras" : "Overcast"} on the chat card first if you want to (its own buttons): the area is as big as the card says.`;
+  return (p.area.choices?.length ? p.area.choices : [{ key: null, label: "" }]).map((c) => {
+    const spell = c.key ? `${p.spell} (${c.label})` : p.spell, at = { item, test, ct, scene, choice: c.key };
+    return { label: around ? A.caughtLabel({ spell, names: api.areas.namesFor(at) }) : A.spotLabel({ spell, wall: p.area.wall, way: p.area.need === "way" }),
+      title: around ? `Centred on you. ${buy} Everyone in it is on it, seen or not.` : `${buy} Then click on the map: the area follows your mouse and names who you can see in it. Right click goes back.`,
+      run: async () => {
+        if (around) return ask({ op: "apply", id: m.id, choice: c.key });
+        if (globalThis.canvas?.scene?.id !== scene.id) return warn(`Open ${scene.navName || scene.name} first: ${p.spell} was cast there.`);
+        const got = await api.areas.click(at);
+        return got ? ask({ op: "apply", id: m.id, ...got }) : null;
+      } };
+  });
+}
 // a character's casts still to be applied: the spells' names
-export const owedCasts = (actor) => openCards().filter(([, p]) => p.actorId === actor?.id && ["owed", "touch"].includes(p.state)).map(([, p]) => p.spell);
+export const owedCasts = (actor) => openCards().filter(([, p]) => p.actorId === actor?.id && ["owed", "touch", "leap"].includes(p.state)).map(([, p]) => p.spell);
 // "> Do: owed drop <PC>, <spell>" (do.js): a cast that will not be applied any more (its target gone, the scene over)
 // comes off their buttons and the table state. No spell: all of them (the PC step's clean-up). -> the spells' names,
 // with the miscast already rolled for one that the DM has not been told of
 export async function dropCasts(actor, spell = null) {
   const out = [], want = lc(spell);
   for (const [m, p] of openCards()) {
-    if (p.actorId !== actor?.id || !["owed", "touch"].includes(p.state) || (want && !lc(p.spell).includes(want))) continue;
+    if (p.actorId !== actor?.id || !["owed", "touch", "leap"].includes(p.state) || (want && !lc(p.spell).includes(want))) continue;
     for (const t of p.touches ?? []) F().wantTouch?.(p.caster, t.name, null);
     await setState(m, { ...p, state: "dropped", waits: [], touches: [] });
     const tables = p.state === "owed" ? p.f?.tables ?? [] : [];
@@ -711,6 +778,7 @@ async function touchRoll(actor, cardId, t) {
 // the table GM's window: a player's click
 export async function onOp(q) {
   if (q.op === "let") return (await api.onLet?.(q)) ?? {};   // "let it come": an NPC's cast (magic-dispel.js)
+  if (q.op === "area") return (await api.areas?.onClick?.(q, G().users?.get?.(q.from))) ?? {};   // a standing area moved by its caster (#178)
   const msg = G().messages?.get?.(q.id), p = flagOf(msg);
   if (!msg || !p) return { text: "That cast is no longer on the chat." };
   const actor = G().actors?.get?.(p.actorId), user = G().users?.get?.(q.from);
@@ -731,12 +799,13 @@ export async function onOp(q) {
       if (t) F().wantTouch?.(p.caster, t.name, null);
       return {};
     }
+    if (q.op === "leap") return p.state === "leap" ? await leapTo(msg, p, q.to) : { text: `${p.spell} is done already.` };
     if (p.state !== "owed") return { text: `${p.spell} is not waiting on you now.` };
     if (q.op === "boon") {
       if (!(p.boons ?? []).includes(q.boon)) return { text: "That boon is not one this cast can take." };
       return (await settle(msg, { ...p, boon: q.boon, f: { ...p.f, notes: [...(p.f.notes ?? [])] } })) ?? {};
     }
-    if (q.op === "apply") return (await settle(msg, p, { clicked: true, targetIds: q.targets ?? null })) ?? {};
+    if (q.op === "apply") return (await settle(msg, p, { clicked: true, targetIds: q.targets ?? null, spot: spotDue(p) ? { point: q.point ?? null, tokenId: q.tokenId ?? null, turn: q.turn ?? 0, choice: q.choice ?? null } : null })) ?? {};
     return { text: `"${q.op}" is no button of a cast.` };
   } finally { P.busy.delete(q.id); }
 }
@@ -864,7 +933,8 @@ export function statusParts(scene = G().scenes?.active) {
   for (const [, p] of openCards()) {
     if (p.sceneId && scene?.id && p.sceneId !== scene.id) continue;
     if (p.state === "waiting") out.push(`${p.caster}'s ${p.spell}: ${E.listWords((p.labels ?? []).map(E.aOrThe))} waits on their reroll`);
-    if (p.state === "owed") out.push(`${p.caster}'s ${p.spell} is ${p.kind === "pray" ? "granted" : "cast"}, not yet applied (waits for ${E.listWords((p.waits ?? []).map((w) => ({ boon: "the boon", overcast: p.kind === "pray" ? "its extras" : "their overcast", target: "a target" }[w] ?? w)))})`);
+    if (p.state === "owed") out.push(`${p.caster}'s ${p.spell} is ${p.kind === "pray" ? "granted" : "cast"}, not yet applied (waits for ${E.listWords((p.waits ?? []).map((w) => ({ boon: "the boon", overcast: p.kind === "pray" ? "its extras" : "their overcast", target: "a target", point: p.area?.need === "none" ? "their button" : "their click on the map" }[w] ?? w)))})`);
+    if (p.state === "leap") out.push(`${p.caster}'s ${p.spell}: where it leaps next is their player's pick`);
     if (p.state === "touch") out.push(`${p.caster}'s ${p.spell}: the touch on ${E.listWords((p.touches ?? []).map((x) => x.name))} waits on their Brawling roll`);
   }
   return out;
@@ -900,10 +970,12 @@ export function initPCMagic(helpers = {}) {
     if (flagOf(m)) H.callAll?.("malusMagicOffers");
   });
   H.on("updateChatMessage", (m, ch) => {
-    if (ch?.flags?.[MOD]?.[FLAG] !== undefined) H.callAll?.("malusMagicOffers");
+    if (ch?.flags?.[MOD]?.[FLAG] !== undefined || flagOf(m)?.area) H.callAll?.("malusMagicOffers");
     if (ch?.system) onCardChanged(m);
   });
   H.on("wfrp4e:rollPrayerTest", (t) => { try { keepSin(t); } catch (e) { console.warn("Malus magic | Sin", e); } });
+  // who their button names, one centred on them: as the tokens stand now
+  H.on("updateToken", (_t, ch) => { if (!G().user?.isGM && (ch?.x !== undefined || ch?.y !== undefined) && openCards().some(([, p]) => p.state === "owed" && p.area?.need === "none")) H.callAll?.("malusMagicOffers"); });
   H.on("targetToken", (u) => { if (u?.isSelf) H.callAll?.("malusMagicOffers"); });
   H.on("updateActor", (a, ch) => onActorUpdate(a, ch));
   H.on("updateItem", (it, ch) => { if (isTable() && ch?.system?.cn?.SL !== undefined && it?.parent) primeHeld(it.parent); });

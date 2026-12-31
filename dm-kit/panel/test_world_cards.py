@@ -386,10 +386,46 @@ class Scenes(Base):
         with open(os.path.join(folder, "2026-12-19.md"), encoding="utf-8") as f:
             text = f.read()
         self.assertIn("## 1. 21:40 \u00b7 13 Brauzeit 2512 IC\nAt the mill.\nHans lied about the cellar.\n", text)
-        self.assertIn("## 2. 00:10\nBack at the inn.", text)
+        self.assertIn("## 2. 00:10 +1d\nBack at the inn.", text)      # past midnight: the heading says so (#167)
         es = WC.read_scenes(os.path.join(folder, "2026-12-19.md"))
         self.assertEqual([e["n"] for e in es], [1, 2])
         self.assertAlmostEqual(es[1]["t"], t + 9000, delta=61)          # past midnight, a day on
+
+    def test_a_night_whose_first_summary_comes_after_midnight(self):
+        # #167: the night began at 22:00 on the 27th, its first scene ended at 00:20: read back a day early before
+        folder = os.path.join(self.tmp, "scenes")
+        t = time.mktime((2026, 12, 28, 0, 20, 0, 0, 0, -1))
+        self.assertEqual(WC.file_scene(folder, "2026-12-27", "The party crossed the ford.", now=t,
+                                       game_date="13 Brauzeit 2512 IC"), "ok")
+        self.assertEqual(WC.file_scene(folder, "2026-12-27", "They slept.", now=t + 3600), "ok")
+        path = os.path.join(folder, "2026-12-27.md")
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("## 1. 00:20 +1d \u00b7 13 Brauzeit 2512 IC\nThe party crossed the ford.\n", text)
+        self.assertIn("## 2. 01:20 +1d\nThey slept.\n", text)
+        es = WC.read_scenes(path)
+        self.assertEqual([(e["n"], e["hm"], e["game"]) for e in es], [(1, "00:20", "13 Brauzeit 2512 IC"), (2, "01:20", "")])
+        self.assertEqual([round(e["t"]) for e in es], [round(t), round(t + 3600)])
+        block = WC.tonight_block(folder, "scenes\\", "2026-12-27")        # the DM reads the headings as they are filed
+        self.assertIn("## 1. 00:20 +1d \u00b7 13 Brauzeit 2512 IC\nThe party crossed the ford.", block)
+        self.assertIn("## 2. 01:20 +1d\nThey slept.", block)
+
+    def test_a_file_from_before_the_dated_headings_reads_as_it_did(self):
+        folder = os.path.join(self.tmp, "scenes")
+        os.makedirs(folder)
+        path = os.path.join(folder, "2026-12-19.md")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("# Scene summaries, 2026-12-19\n\n## 1. 21:40\nAt the mill.\n\n## 2. 00:10\nBack at the inn.\n")
+        base = time.mktime((2026, 12, 19, 0, 0, 0, 0, 0, -1))
+        es = WC.read_scenes(path)
+        self.assertEqual([round(e["t"] - base) for e in es], [21 * 3600 + 40 * 60, 86400 + 10 * 60])
+        self.assertIn("## 2. 00:10\nBack at the inn.", WC.tonight_block(folder, "scenes\\", "2026-12-19"))
+        # the next one filed carries its day, and is read by it
+        self.assertEqual(WC.file_scene(folder, "2026-12-19", "To bed.", now=base + 86400 + 3600), "ok")
+        es = WC.read_scenes(path)
+        self.assertEqual((es[2]["n"], round(es[2]["t"] - base)), (3, 86400 + 3600))
+        with open(path, encoding="utf-8") as f:
+            self.assertIn("## 3. 01:00 +1d\nTo bed.", f.read())
 
     def test_too_long_or_empty_is_refused(self):
         folder = os.path.join(self.tmp, "scenes")

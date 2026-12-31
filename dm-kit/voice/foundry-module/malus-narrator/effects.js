@@ -14,8 +14,9 @@
 // window sends each effect to every screen and each plays its own copy, in its own time (see showHere).
 //
 // Build 2 (2026-11-27): magic, Ablaze and the DM's named effects. A spell cast shows a circle under the caster in the
-// colour of its Wind for about three seconds and a mark at each target; a prayer heard a soft light, the Wrath of the
-// Gods a lightning strike; a miscast crackles at the caster, a major one blows up too. They play when the cast or
+// colour of its Wind for about three seconds, then the spell's own look (spell-looks.js, #180: a missile that flies, a
+// ward, a curse, an area; the well-known spells each their own); a prayer heard its god's light, the Wrath of the Gods a
+// lightning strike; a miscast crackles at the caster in its Wind's colour, a major one blows up too. They play when the cast or
 // prayer card is posted (once its dice have landed), on the table GM's client, read from the card's own data; a card
 // whispered or rolled blind shows only to those who may read it. A token with the Ablaze Condition carries a small
 // flame for as long as it burns (one persistent, named Sequencer effect per token: never on a hidden token, ended
@@ -26,16 +27,16 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import { gmReaders } from "./gm-lines.js";   // who sees what only the Gamemaster sees (#168)
 import { DATA, databaseNames } from "./effects-data.js";
+import { AFTER, FADE, GODS, MISCASTS, areaSize, colourOf, godOf, onSelf, plain, spellLook } from "./spell-looks.js";   // what each spell and prayer looks like (#180)
 import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
-export const BUILD = "effects 2026-12-23, a rerolled cast keeps its targets (#93 B2a), a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "effects 2026-12-30c, white and grey looks lose all their colour (#180), a flame a crash left ends at the load again, a look for each spell and god (#180), a rerolled cast keeps its targets (#93 B2a), a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
 
 // ====================================================================== pure parts
 // "Notched Hand-Axe" -> "notched hand axe"; marks off letters (Zweihänder -> zweihander)
-export const words = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
-  .replace(/[^a-z0-9]+/g, " ").trim();
+export const words = plain;
 // a word or words, whole, in a name (a plural "s" counts)
 export function hasWords(name, phrase) {
   const n = ` ${words(name)} `, p = words(phrase);
@@ -117,7 +118,7 @@ export function planFor(info, data = DATA) {
 // ({point}: where a missed throw landed) is no token: walls and darkness hide what plays there.
 function visible(plan, seen) {
   const role = (r) => (typeof r === "string" ? r : r?.near);
-  const ok = (r) => r === undefined || !!r?.point || seen(role(r));
+  const ok = (r) => r === undefined || !!r?.point || (r?.mid ? r.mid.some(seen) : seen(role(r)));
   return plan.filter((p) => ["at", "from", "to", "towards"].every((k) => ok(p[k])))
     .map((p) => (p.away && !seen(p.away) ? (({ away, ...rest }) => rest)(p) : p));
 }
@@ -154,7 +155,14 @@ export function drawnHeight(tokens = {}) {
 // Never xray, screen space or above the lighting: walls and darkness hide an effect as they hide a token. A piece whose
 // token is not on the canvas is left out. Build 2's pieces may carry: below (under the tokens), ms (how long), fadeOut,
 // filter (Sequencer's ColorMatrix), persist with name (stays on the token it is attached to until ended by name),
-// scale (in place of the table's), spin (any way round).
+// scale (in place of the table's), spin (any way round). A spell's (#180): at {mid: [roles]} (the middle of those tokens,
+// sized by the grid), delay (starts this many ms after the sequence does), rate (played faster), tint, fall (comes down
+// from above for this many ms), wide (a picture that is not square keeps its shape).
+// The colour settings as Sequencer must be given them: it applies them in the order they are written, and PIXI 7.4.3 gets the
+// second one wrong unless the first treats red, green and blue alike. So brightness goes first; hue and saturate together
+// would still go wrong (effects-video.test.mjs works every look's sum out as PIXI does).
+export const filterFor = ({ brightness, ...rest }) => (brightness === undefined ? rest : { brightness, ...rest });
+const FALL_FROM = 4;   // what comes down from above starts this many times its size
 export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = [], data = DATA, random = Math.random, grid = 100 } = {}) {
   const seq = new Sequence({ moduleName: MOD, softFail: true });
   const spots = {};
@@ -164,6 +172,10 @@ export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = []
     if (typeof ref === "string") return tokens[ref] ?? null;
     if (ref?.near) return tokens[ref.near] ? (spots[ref.near] ??= beside(tokens[ref.near], random)) : null;
     if (ref?.point) return { x: Number(ref.point.x), y: Number(ref.point.y) };
+    if (ref?.mid) {
+      const on = ref.mid.map((r) => tokens[r]?.center).filter(Boolean), mean = (k) => Math.round(on.reduce((n, c) => n + c[k], 0) / on.length);
+      return on.length ? { x: mean("x"), y: mean("y") } : null;
+    }
     return null;
   };
   const sizeOf = (ref) => tokens[typeof ref === "string" ? ref : ref?.near];
@@ -184,12 +196,19 @@ export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = []
       const scale = p.scale ?? (data.PIECES[p.part] ?? data.PIECES.impact).scale ?? 1;
       const ref = sizeOf(p.at);
       if (typeof p.at === "string" && isToken(at)) e.scaleToObject(scale);
-      else e.size(Math.round(Number(isToken(ref) ? (ref.w ?? ref.width ?? grid) : grid) * scale));
+      else {
+        const wide = Math.round(Number(isToken(ref) ? (ref.w ?? ref.width ?? grid) : grid) * scale);
+        e.size(p.wide ? { width: wide, height: "auto" } : wide);
+      }
     }
+    if (p.delay) e.delay(p.delay);
+    if (p.rate) e.playbackRate(p.rate);
+    if (p.tint) e.tint(p.tint);
+    if (p.fall) e.scaleIn(FALL_FROM, p.fall, { ease: "easeInQuad" });
     if (p.below) e.belowTokens();
     if (p.ms) e.duration(p.ms);
     if (p.fadeOut) e.fadeOut(p.fadeOut);
-    if (p.filter) e.filter("ColorMatrix", p.filter);
+    if (p.filter) e.filter("ColorMatrix", filterFor(p.filter));
     if (p.missed) e.missed();
     if (p.towards) e.rotateTowards(where(p.towards));
     else if (p.part === "blood" && p.away && tokens[p.away]) e.rotateTowards(behind(where(p.at), tokens[p.away]));
@@ -206,10 +225,19 @@ export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = []
 //     spell.system.lore.value, "" for an Arcane spell; null for a prayer, or a card with no spell data on it, when
 //     playMagic reads the caster's own item), cast (the spell took effect), miscast:
 //     "" | "minor" | "major" | "catastrophic" (one an ingredient took is none), prayed (the prayer was heard), wrath,
+//     spell (spellFacts; null when the card carries no spell), prayer (the god or gods a prayer names; null likewise),
 //     targets: [{tokenId, sceneId}] }
 // A cast or prayer test sets its targets aside (context._targets) so that no opposed test starts; they are read there.
 // A speaker with no token (a roll from the sheet of a linked actor) carries the actor, found on the map by playMagic.
 const KINDS = { CastTest: "cast", WomCastTest: "cast", ChannelTest: "channel", PrayerTest: "prayer" };
+// What the look of a spell hangs on, from its item (data or document), or null: spell-looks.js reads it
+export function spellFacts(item) {
+  const s = item?.system;
+  if (!item?.name || !s) return null;
+  const avoid = (e) => (e?.system?.transferData ?? e?.transferData)?.avoidTest?.value;
+  return { name: String(item.name), cn: Number(s.cn?.value) || 0, range: String(s.range?.value ?? ""), target: String(s.target?.value ?? ""),
+    area: !!s.target?.aoe, missile: !!s.magicMissile?.value, resisted: [...(item.effects ?? [])].some((e) => !["", "none"].includes(String(avoid(e) ?? ""))) };
+}
 export function magicFacts(m) {
   if (m?.type !== "test") return null;
   const d = m.system?.testData;
@@ -222,6 +250,7 @@ export function magicFacts(m) {
     key: m.id ?? null, kind, sceneId: sp.scene ?? null, caster: { tokenId: sp.token ?? null }, actorId: sp.actor ?? null,
     itemId: typeof d.preData?.item === "string" ? d.preData.item : item?._id ?? null,
     lore: kind === "prayer" || !item ? null : String(item.system?.lore?.value ?? ""),
+    spell: kind === "prayer" ? null : spellFacts(item), prayer: kind === "prayer" && item ? String(item.system?.god?.value ?? "") : null,
     cast: kind === "cast" && r.castOutcome === "success", miscast,
     prayed: kind === "prayer" && r.outcome === "success", wrath: kind === "prayer" && !!r.wrath,
     targets: [...(c._targets ?? c.targets ?? [])].filter((t) => t?.token).map((t) => ({ tokenId: t.token, sceneId: t.scene ?? null })),
@@ -246,20 +275,20 @@ export function loreKey(value, data = DATA) {
   const w = words(value);
   if (!w) return data.ARCANE_DEFAULT;
   const bare = (k) => k.replace(/s$/, "");
-  const hit = Object.keys(data.LORES).find((k) => k !== data.LORE_DEFAULT && (k === w || bare(k) === bare(w)));
+  const hit = Object.keys(data.LORES).find((k) => k !== data.LORE_DEFAULT && (k === w || bare(k) === bare(w) || data.LORES[k].also?.includes(w)));
   return hit ?? data.LORE_DEFAULT;
 }
-// An Arcane spell has no lore of its own: the caster's "Arcane Magic" talent says which, in the brackets of its name.
+// An Arcane spell has no lore of its own: the caster's "Arcane Magic" (or "Chaos Magic") talent says which, in the brackets of its name.
 // WFRP4e keeps a talent's specification in its name ("Arcane Magic (Fire)"); its talents have no field for it (PC step,
 // 2026-11-27). The brackets may name the lore ("Fire", "Lore of Fire", "Shadows") or its Wind ("Aqshy", from the
-// table's wind names). A table key, or the words for a lore the table has not (necromancy: Dhar later); "" with no
+// table's wind names). A table key, or the words for a lore the table has not (necromancy; loreKey reads them); "" with no
 // such talent, or only the talent's own placeholder ("Any", "Arcane Lore").
 const NO_LORE = new Set(["", "arcane", "arcane lore", "lore"]);   // and anything that starts "any" ("Any", "Any Arcane Lore")
 export function arcaneLore(talents, data = DATA) {
   const winds = Object.fromEntries(Object.entries(data.LORES).map(([k, L]) => [words(/^([^,]+), the /.exec(L.wind ?? "")?.[1]), k]).filter(([w]) => w));
   for (const t of talents ?? []) {
     const name = String(t?.name ?? "");
-    if (!/^\s*arcane magic\b/i.test(name)) continue;
+    if (!/^\s*(?:arcane|chaos) magic\b/i.test(name)) continue;
     const inside = words(/\(([^)]*)\)/.exec(name)?.[1] ?? "").replace(/^(?:the )?lore of (?:the )?/, "");
     if (NO_LORE.has(inside) || /^any\b/.test(inside)) continue;
     if (winds[inside]) return winds[inside];
@@ -269,34 +298,61 @@ export function arcaneLore(talents, data = DATA) {
   return "";
 }
 
-// The pieces a spell, a channelling or a prayer plays, from magicFacts (with hidden added, as the canvas has it now).
-// Roles: "caster" and "target:<n>". A hidden caster (or none on the map) shows nothing at all; a hidden target loses
-// only its own mark. Nothing here shakes the screen (Dustin, 2026-11-23: only a Critical Wound and a gunshot).
-//   { part: "circle", file, at: "caster", below, ms, fadeOut, filter?, wait }   a spell cast, under the caster
-//   { part: "cast", file, at: "caster", wait }                                  a cantrip's or hedge magic's plain cast
-//   { part: "hit", file, at: "target:<n>" }                                     a mark on each target
-//   { part: "crackle" | "blast", file, at: "caster" }                           a miscast; a major one blows up too
-//   { part: "light" | "wrath", file, at: "caster" }                             a prayer heard; the Wrath of the Gods
+// The lore a cast takes its look from: the spell's own; for an Arcane spell, a channelling, or a ritual of "Any Lore" or of several,
+// the caster's (a ritual of "Any Dark Lore" on a caster with none: Dhar)
+export function castLore(value, talents, data = DATA) {
+  const w = words(value);
+  if (w && !/^any\b/.test(w) && !String(value).includes(",")) return value;
+  return arcaneLore(talents, data) || (/\bdark\b/.test(w) ? data.LORE_DEFAULT : "");
+}
+
+// The pieces a spell, a channelling or a prayer plays, from magicFacts (with hidden added, as the canvas has it now, and
+// god, the prayer's as godOf found it). Roles: "caster" and "target:<n>". A hidden caster (or none on the map) shows
+// nothing at all; a hidden target loses only its own mark. Nothing here shakes the screen (Dustin, 2026-11-23: only a
+// Critical Wound and a gunshot). Each piece starts delay ms after the cast's effects do.
+//   { part: "circle" | "cast", file, at: "caster", ... }        a spell cast: under the caster (a cantrip's plain cast over)
+//   { part: "shot", file, from: "caster", to: "target:<n>" }    what flies (back: from the target to the caster)
+//   { part: "hit", file, at: "target:<n>" }                     on each target; on the caster { part: "own" }
+//   { part: "area", file, at: { mid: [roles] } }                once, in the middle of the targets
+//   { part: "crackle" | "blast", file, at: "caster" }           a miscast; a major one blows up too
+//   { part: "light" | "wrath", file, at: "caster" }             a prayer heard; the Wrath of the Gods
 export function planMagic(f, data = DATA) {
   const who = (role) => (role === "caster" ? f?.caster : String(role).startsWith("target:") ? f?.targets?.[Number(role.slice(7))] : null);
   const seen = (role) => !!who(role)?.tokenId && !who(role).hidden;
   if (!f || !seen("caster")) return [];
-  const T = data.TIMING, out = [];
-  const marks = (file) => { if (file) (f.targets ?? []).forEach((_, i) => out.push({ part: "hit", file, at: `target:${i}` })); };
+  const T = data.TIMING, out = [], targets = (f.targets ?? []).map((_, i) => `target:${i}`);
+  const lore = f.kind === "prayer" ? null : loreKey(f.lore, data);
+  // a look's pieces (spell-looks.js) as the plan has them; first: when they start; late: all of them this much later; size: the Casting Number's
+  // round: an area lies round the caster; self: a spell on oneself, whoever is targeted; as: the part a piece on the caster is
+  const add = (pieces, { size = 1, first = AFTER, late = 0, round = false, self = false, as = "own" } = {}) => {
+    for (const x of pieces) {
+      const filter = colourOf(x, lore, data.FILTERS);
+      const all = { file: x.file, delay: (x.after ?? first) + late, ...(x.ms ? { ms: x.ms, fadeOut: FADE } : {}), ...(x.rate ? { rate: x.rate } : {}), ...(x.below ? { below: true } : {}),
+        ...(filter ? { filter } : {}), ...(x.tint ? { tint: x.tint } : {}), ...(x.fall ? { fall: x.fall } : {}), ...(x.wide ? { wide: true } : {}) };
+      const scale = Math.round((x.scale ?? 1) * size * 1000) / 1000, on = x.on ?? "target";
+      const mine = () => out.push({ part: as, at: "caster", ...all, scale });
+      if (on === "shot") for (const t of targets.filter((y) => who(y)?.tokenId !== f.caster.tokenId)) out.push({ part: "shot", ...(x.back ? { from: t, to: "caster" } : { from: "caster", to: t }), ...all });
+      else if (on === "area") {
+        const mid = round ? ["caster"] : targets.filter(seen);
+        if (mid.length) out.push({ part: "area", at: { mid }, ...all, scale: Math.round((x.scale ?? 1) * areaSize(size) * 1000) / 1000 });
+      } else if (on === "caster" || (on === "own" && (self || !targets.length))) mine();
+      else for (const t of targets) out.push({ part: "hit", at: t, ...all, scale });
+    }
+  };
   if (f.kind === "cast" && f.cast) {
-    const L = data.LORES[loreKey(f.lore, data)];
-    if (L.circle) out.push({ part: "circle", file: L.circle, at: "caster", below: true, ms: T.circleMs, fadeOut: T.circleFade,
-      ...(L.filter ? { filter: data.FILTERS[L.filter] } : {}), wait: T.circle });
-    else if (L.cast) out.push({ part: "cast", file: L.cast, at: "caster", wait: T.cast });
-    marks(L.hit);
+    const l = data.LORES[lore], look = spellLook(lore, f.spell), filter = l.filter ? data.FILTERS[l.filter] : colourOf({ hue: l.hue }, lore, data.FILTERS);
+    const part = l.circle ? "circle" : "cast";
+    out.push({ part, file: l.circle ?? l.cast, at: "caster", ...(l.circle || l.below ? { below: true } : {}), ...(l.circle || l.long ? { ms: T.circleMs, fadeOut: T.circleFade } : {}), ...(l.circle ? { rate: T.circleRate } : {}),
+      ...(filter ? { filter } : {}), scale: Math.round(data.PIECES[part].scale * look.size * 1000) / 1000 });
+    add(look.pieces, { size: look.size, round: plain(f.spell?.range) === "you", self: onSelf(f.spell) });
   }
-  if ((f.kind === "cast" || f.kind === "channel") && f.miscast) {
-    out.push({ part: "crackle", file: data.MISCAST.crackle, at: "caster", ...(f.miscast !== "minor" ? { wait: T.crackle } : {}) });
-    if (f.miscast !== "minor") out.push({ part: "blast", file: data.MISCAST.blast, at: "caster" });
-  }
+  if ((f.kind === "cast" || f.kind === "channel") && f.miscast)
+    for (const part of f.miscast === "minor" ? ["crackle"] : ["crackle", "blast"]) add([MISCASTS[part]], { first: 0, late: f.cast ? T.miscast : 0, as: part });
   if (f.kind === "prayer") {
-    if (f.prayed) { out.push({ part: "light", file: data.PRAYER.light, at: "caster", wait: T.light }); marks(data.PRAYER.hit); }
-    if (f.wrath) out.push({ part: "wrath", file: data.PRAYER.wrath, at: "caster" });
+    const god = GODS[f.god];
+    if (f.prayed && god) { add(god.light, { as: "light" }); add(god.hit); }
+    else if (f.prayed) { out.push({ part: "light", file: data.PRAYER.light, at: "caster", ms: T.prayerMs, fadeOut: FADE }); for (const at of targets) out.push({ part: "hit", file: data.PRAYER.hit, at, delay: AFTER }); }
+    if (f.wrath) out.push({ part: "wrath", file: data.PRAYER.wrath, at: "caster", ...(f.prayed ? { delay: T.wrath } : {}) });
   }
   return visible(out, seen);
 }
@@ -522,6 +578,20 @@ export function casterOn(f, scene) {
   const mine = all.filter((t) => t?.actorId === f.actorId);
   return mine.find((t) => !t.hidden) ?? mine[0] ?? null;
 }
+// What a card's magic plays on this scene, as the table has it now (who is hidden, whose Wind, whose god): { lore, targets:
+// [{t, d: its token}], plan }. What the card does not carry is read from the caster's own spell or prayer.
+function magicPlan(f, scene, c) {
+  const tdoc = (t) => ((!t.sceneId || t.sceneId === scene.id) ? scene.tokens?.get?.(t.tokenId) ?? null : null);
+  const targets = (f.targets ?? []).map((t) => ({ t, d: tdoc(t) })), talents = c?.actor?.itemTypes?.talent ?? [];
+  const mine = (f.kind === "cast" && (f.lore === null || !f.spell)) || (f.kind === "prayer" && f.prayer === null) ? c?.actor?.items?.get?.(f.itemId) : null;
+  let lore = f.lore;
+  if (f.kind === "cast" && lore === null) lore = String(mine?.system?.lore?.value ?? "");   // no spell data on the card
+  if (f.kind !== "prayer") lore = castLore(lore, talents);
+  const now = { ...f, lore, spell: f.kind === "cast" ? f.spell ?? spellFacts(mine) : null,
+    god: f.kind === "prayer" ? godOf(f.prayer ?? mine?.system?.god?.value, talents) : null,
+    caster: { tokenId: c ? c.id : null, hidden: !!c?.hidden }, targets: targets.map(({ t, d }) => ({ tokenId: d ? t.tokenId : null, hidden: !!d?.hidden })) };
+  return { lore, targets, plan: planMagic(now) };
+}
 // Send one magic card's effects to every screen (as play() does for an attack), for everyone allowed to see the card.
 // Answers what it did, for MalusEffects.plays.
 export function playMagic(m, f, { t0 = clock() } = {}) {
@@ -533,14 +603,7 @@ export function playMagic(m, f, { t0 = clock() } = {}) {
   const scene = globalThis.canvas?.scene;
   const c = casterOn(f, scene);
   if (!scene || (f.sceneId && scene.id !== f.sceneId) || (!f.sceneId && !c)) return record({ ...base, skipped: "this window shows another scene" });
-  const tdoc = (t) => ((!t.sceneId || t.sceneId === scene.id) ? scene.tokens?.get?.(t.tokenId) ?? null : null);
-  const targets = (f.targets ?? []).map((t) => ({ t, d: tdoc(t) }));
-  let lore = f.lore;
-  if (f.kind === "cast" && lore === null) lore = String(c?.actor?.items?.get?.(f.itemId)?.system?.lore?.value ?? "");   // no spell data on the card
-  if (f.kind === "cast" && !lore) lore = arcaneLore(c?.actor?.itemTypes?.talent ?? []);   // an Arcane spell: the caster's lore
-  const now = { ...f, lore, caster: { tokenId: c ? c.id : null, hidden: !!c?.hidden },
-    targets: targets.map(({ t, d }) => ({ tokenId: d ? t.tokenId : null, hidden: !!d?.hidden })) };
-  const plan = planMagic(now);
+  const { lore, targets, plan } = magicPlan(f, scene, c);
   if (!plan.length) return record({ ...base, lore: f.kind === "cast" ? loreKey(lore) : null, plan, skipped: "nothing to show" });
   const may = viewers(m, G().users);
   const who = audience(G().users).effects.filter((id) => !may || may.includes(id));
@@ -580,6 +643,7 @@ function onMagicCard(m, { changed = false } = {}) {
   magicSeen.add(m.id);
   if (!f.targets.length) f.targets = targetsBefore(m, (id) => (id ? G()?.messages?.get?.(id) : null));
   const t0 = clock();
+  preloadMagic(m, f);
   (changed ? Promise.resolve() : diceLanded(m)).then(() => playMagic(m, f, { t0 })).catch((e) => console.warn("Malus effects | magic", e));
 }
 
@@ -821,9 +885,18 @@ export function filesFor(actors, data = DATA) {
   return [...out];
 }
 const preloaded = new Set();
-function preload(actors) {
+const preload = (actors) => preloadFiles(() => filesFor(actors));
+// A spell's animations go to every screen while its dice still roll, so that a missile does not start late
+function preloadMagic(m, f) {
+  if (!effectsOn()) return;
+  preloadFiles(() => {
+    const scene = globalThis.canvas?.scene, c = casterOn(f, scene);
+    return scene && c ? [...new Set(magicPlan(f, scene, c).plan.map((p) => p.file))] : [];
+  });
+}
+function preloadFiles(list) {
   try {
-    const fresh = filesFor(actors).filter((f) => !preloaded.has(f));
+    const fresh = list().filter((f) => !preloaded.has(f));
     if (!fresh.length || !globalThis.Sequencer?.Preloader?.preloadForClients) return;
     for (const f of fresh) preloaded.add(f);
     Promise.resolve(globalThis.Sequencer.Preloader.preloadForClients(fresh, false)).catch((e) => console.warn("Malus effects | preload", e));
@@ -893,7 +966,7 @@ export function initEffects() {
   H.on("sequencerEffectManagerReady", () => { keptUntil = 0; ablazeSoon(500); });     // and says when it has
   for (const ev of ["createSequencerEffect", "updateSequencerEffect"]) H.on(ev, (e) => { try { hideNotMine(e); } catch {} });   // a GM's own switch, on the flames
   keptUntil = Date.now() + 15000;
-  ablazeSoon(2500);                              // so none is left burning after a crash or a reload
+  onStart(() => ablazeSoon(500));                // so none is left burning after a crash or a reload: once this window is the table (#135)
   onStart(() => { if (isTableGM() && effectsOn() && G().modules?.get?.("autoanimations")?.active)
     console.warn("Malus effects | Automated Animations is on as well as Effects on the map: an attack can show twice. Switch one off."); });
   // for the PC step's test: what played, and the parts; named() is the DM Tools macro's "effect" (any GM's window:

@@ -1,10 +1,10 @@
-// Fights by code (fight.js), a part: Fortune around a hit: a nemesis's lost defence held for the DM, a player's spend after the hit landed.
+// Fights by code (fight.js), a part: Fortune around a hit: a nemesis's lost defence held for the DM, a player's spend after the hit landed or the attack's turn passed.
 // fight.js holds the map of the parts and passes on what other files import.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { lateSpend, lateFact, spendKind, markLanded } from "./late-spend.js";   // a Fortune spend after the hit landed (#105)
+import { lateSpend, lateFact, spendKind, markLanded, markTurn, usedOf } from "./late-spend.js";   // a Fortune spend after the hit landed (#105), or after its turn (#169)
 import { locationName } from "./fight-lines.js";
 import { fireOf, settle } from "./fight-settle.js";
-import { nameOf, isPCActor, sceneOf, tellDM, targetTokenId, recs, G, fortuneOf, until, playerName } from "./fight-table.js";
+import { nameOf, isPCActor, sceneOf, tellDM, targetTokenId, recs, G, fortuneOf, until, playerName, sleep } from "./fight-table.js";
 import { holdLine } from "./fight-words.js";
 import { gmReaders } from "./gm-lines.js";   // who reads a line for the Gamemaster (#168)
 
@@ -72,26 +72,43 @@ export const poolsOf = (a) => ({ fortune: fortuneOf(a), corruption: corruptionOf
 export async function lateBack(r, ot) {
   for (const [T, side] of [[ot?.defenderTest, "def"], [ot?.attackerTest, "atk"]]) {
     const a = T?.actor, was = a && isPCActor(a) ? r.pools?.[a.uuid] : null;
-    if (!was) continue;
-    // the system takes the point in the player's window before it rolls again: give its update a moment to arrive
-    await until(() => fortuneOf(a) < was.fortune || corruptionOf(a) > was.corruption, 1500);
-    // only this test's own spend: its fortuneUsed changed since the hit landed (a point spent on another roll meanwhile is
-    // not given back), or Corruption rose (a Dark Deal); a system that keeps no fortuneUsed is read by the pool alone
-    const now = T?.fortuneUsed;
-    const ownSpend = !now || (!!now.reroll && !was.used?.reroll) || (!!now.SL && !was.used?.SL);
-    const kind = spendKind({ fortuneDrop: ownSpend ? was.fortune - fortuneOf(a) : 0, corruptionRise: corruptionOf(a) - was.corruption });
-    const back = lateSpend({ applied: true, kind });
-    if (!back) continue;
-    const used = T?.fortuneUsed ?? {};
-    const what = used.SL && !was.used?.SL ? "+1 SL" : "reroll";
-    if (back.fortune) await a.update({ "system.status.fortune.value": Math.min(was.fortune, fortuneOf(a) + back.fortune) });
-    if (back.corruption) await a.update({ "system.status.corruption.value": Math.max(was.corruption, corruptionOf(a) + back.corruption) });
-    was.used = { ...used };
-    await whisperPlayer(a, back.words);
-    try { globalThis.DMHelperWatch?.say?.(lateFact({ pc: nameOf(a), what, kind }), r.mode); } catch (e) { console.warn("Malus fight | late fact", e); }
+    if (!was || !(await payBack(a, T, was, r.mode))) continue;
+    was.used = { ...(T?.fortuneUsed ?? {}) };
     const m = T?.message ?? (T?.context?.messageId ? G().messages.get(T.context.messageId) : null);
     if (side === "def" && m) await markLanded(m, { actor: a.uuid, skill: lateSkill(T), hid: r.id });
   }
+}
+// A spend on a PC's attack whose turn has passed (#169). late: late-spend.js lateTurn's answer. The new card, a reroll's,
+// carries the old turn's mark on, so a second spend on it is late too.
+export async function turnBack(T, late, mode) {
+  const a = T?.actor;
+  if (!a || !isPCActor(a)) return;
+  await payBack(a, T, late.mark, mode, late.what);
+  await markTurn(T, late.mark, poolsOf(a), late.mark.until);
+}
+// What this test's own spend cost since `was` ({fortune, corruption, used}) goes back to the sheet, the player gets one
+// line and the DM's digest one fact. pressed: "reroll" | "+1 SL", on an attack whose turn has passed (#169); null for a hit
+// that had landed (#105). -> was anything paid?
+async function payBack(a, T, was, mode, pressed = null) {
+  // the system takes the point in the player's window before it rolls again: give its update a moment to arrive
+  await until(() => fortuneOf(a) < was.fortune || corruptionOf(a) > was.corruption, 1500);
+  const turn = !!pressed;
+  if (turn) await sleep(500);   // rounds later the pool may be lower already, by a spend on another roll
+  // only this test's own spend: its fortuneUsed changed since (a point spent on another roll meanwhile is not given back),
+  // or Corruption rose (a Dark Deal); a system that keeps no fortuneUsed is read by the pool alone
+  const now = turn ? usedOf(T) : T?.fortuneUsed;
+  const ownSpend = !now || (!!now.reroll && !was.used?.reroll) || (!!now.SL && !was.used?.SL);
+  const drop = ownSpend ? was.fortune - fortuneOf(a) : 0;
+  // rounds may lie between an attack and its late spend, and other Corruption in them: that is no Dark Deal on this roll
+  const kind = spendKind({ fortuneDrop: drop, corruptionRise: turn && drop > 0 ? 0 : corruptionOf(a) - was.corruption });
+  const back = lateSpend({ applied: !turn, turn, kind });
+  if (!back) return false;
+  const what = pressed ?? (now?.SL && !was.used?.SL ? "+1 SL" : "reroll");
+  if (back.fortune) await a.update({ "system.status.fortune.value": Math.min(was.fortune, fortuneOf(a) + back.fortune) });
+  if (back.corruption) await a.update({ "system.status.corruption.value": Math.max(was.corruption, corruptionOf(a) + back.corruption) });
+  await whisperPlayer(a, back.words);
+  try { globalThis.DMHelperWatch?.say?.(lateFact({ pc: nameOf(a), what, kind, turn }), mode); } catch (e) { console.warn("Malus fight | late fact", e); }
+  return true;
 }
 export const lateSkill = (T) => { try { return String(T?.skill?.name ?? T?.item?.name ?? ""); } catch { return ""; } };
 // one private line to the PC's own player(s); a card code makes, never a turn (made-by.js marks it "code")

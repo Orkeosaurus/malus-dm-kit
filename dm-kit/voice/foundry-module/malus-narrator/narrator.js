@@ -18,6 +18,7 @@ import "./disease-start.js";   // a disease with "Instant" incubation takes hold
 import { registerEngagedSettings } from "./engaged.js";   // the Engaged status on tokens (#85): its on/off setting is made at init
 import { registerFightSettings } from "./fight.js";   // fights by code: its on/off setting is made at init
 import { registerEffectSettings } from "./effects.js";   // fight effects on the map: its switches are made at init
+import { registerBedsSettings } from "./beds.js";   // background sounds (#174): its world switch is made at init
 import { registerChatSettings } from "./chat-lines.js";   // "Play through": Foundry's chat or the old panel (#25 Build 2)
 import { initMadeBy } from "./made-by.js";   // every chat message says whether a person typed it (#103): its hooks before any other chat hook
 initMadeBy();
@@ -36,7 +37,7 @@ globalThis.MalusNarrator = { lastPlayed: null };
 // while the GM login stays open: the GM window keeps running the table but stays quiet, so the
 // voice is heard once. Who that is comes from Foundry (party.js), not from a name in the code.
 const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();
-Hooks.once("init", () => { registerTipsSettings(); registerPartySettings(); registerTestsSettings(); registerCorruptionSettings(); registerFightSettings(); registerEngagedSettings(); registerEffectSettings(); registerChatSettings(); });
+Hooks.once("init", () => { registerTipsSettings(); registerPartySettings(); registerTestsSettings(); registerCorruptionSettings(); registerFightSettings(); registerEngagedSettings(); registerEffectSettings(); registerChatSettings(); registerBedsSettings(); });
 
 async function readFeed() {
   try {
@@ -92,6 +93,7 @@ Hooks.once("ready", async () => {
   // the guided tutorial's pick of a ready-made character (issue #101)
   try { (await import("./pick.js")).initPick(); } catch (e) { console.error("Malus DM | the tutorial's pick failed to load", e); }
   try { (await import("./upkeep.js")).initUpkeep(); } catch (e) { console.error("Malus DM | upkeep failed to load", e); }
+  try { (await import("./beds.js")).initBeds(); } catch (e) { console.error("Malus DM | background sounds failed to load", e); }
   try { (await import("./soundscape.js")).initSoundscape(); } catch (e) { console.error("Malus DM | soundscape failed to load", e); }
   try { (await import("./opening.js")).initOpening(); } catch (e) { console.error("Malus DM | session opening failed to load", e); }
   try { (await import("./looks.js")).initLooks(); } catch (e) { console.error("Malus DM | token looks failed to load", e); }

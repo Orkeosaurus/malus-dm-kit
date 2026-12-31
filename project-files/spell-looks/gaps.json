@@ -1,0 +1,18 @@
+{
+  "spells": [
+    { "name": "Foot of Gork", "want": "A giant green foot stamping down", "now": "a giant green hand" },
+    { "name": "Flock of Doom", "want": "A flock of black crows", "now": "black bats and feathers" },
+    { "name": "Raise Dead", "want": "Skeleton hands clawing out of the ground", "now": "green cracks, black tentacles and a skull" },
+    { "name": "Creeping Menace", "want": "A swarm of spiders and beetles", "now": "a web with red eyes" },
+    { "name": "Crown of Flame", "want": "A crown made of fire", "now": "a ring of fire" },
+    { "name": "Curse of Da Bad Moon", "want": "The moon’s fanged grin", "now": "a green moon with eyes" }
+  ],
+  "gods": [
+    { "name": "Ulric", "want": "A white wolf’s head", "now": "ice and a snowflake" },
+    { "name": "Morr", "want": "A raven over a black gate", "now": "pale smoke and black feathers" },
+    { "name": "Shallya", "want": "A white dove", "now": "white feathers and a heart" },
+    { "name": "Manann", "want": "A trident under a crown of waves", "now": "a ring of water" },
+    { "name": "Taal", "want": "A stag’s skull with antlers", "now": "wind and leaves" },
+    { "name": "Sigmar", "want": "A twin-tailed comet", "now": "a golden warhammer" }
+  ]
+}

@@ -70,6 +70,7 @@ DEFAULTS = {
     "pace_min": 8, "pace_max": 40,     # seconds a stand-in takes to answer, bounds over every type's own pace
     "fail_runs": 3,
     "run_minutes": 75,                 # a run still going after this is ended, cut short
+    "still_minutes": 8,                # a run with no DM turn for this long stands still: it is ended, and the next one plays
     "stand_in_timeout": 60,
     "judge_timeout": 900,
     "halves_at": 150000,               # a transcript longer than this is judged in two halves
@@ -80,6 +81,7 @@ DEFAULTS = {
     # so the DM's "behind, play the short form" comes as it would at a slower table of people
     "tutorial_clock": 2,
 }
+STILL = "stood still"                  # why a run ended whose table waited for nobody (run_end files it as a break)
 JUDGE_KINDS = ("break", "slip", "note")
 TRAP_VERDICTS = ("failed", "passed", "never came up")   # in the order one half wins over another
 BAR = 3                                # nights seen right, none wrong since, for an owed item to reach the bar
@@ -165,7 +167,8 @@ def lint(sc, cards, types, traps, names=(), story=()):
     bad += [f"must_see {m!r} is unknown" for m in sc["must_see"] if m not in PC.MUST_SEE]
     if not sc["types"]:
         bad.append("no types")
-    for s in list(sc.get("orders") or []) + list(sc.get("goals") or []):
+    bad += _lint_set_up(sc)
+    for s in list(sc.get("orders") or []) + list(sc.get("goals") or []) + [str(sc.get("say") or "")]:
         for r in ROLE.findall(s):
             if int(r[2:]) > int(sc.get("party") or 0):
                 bad.append(f"{{{r}}} in {s!r} is past the party of {sc['party']}")
@@ -174,6 +177,43 @@ def lint(sc, cards, types, traps, names=(), story=()):
                 if w and len(w) > 2 and re.search(rf"\b{re.escape(w)}\b", s):
                     bad.append(f"{s!r} names {w!r}, a campaign actor")
     return bad
+
+
+def _lint_set_up(sc):
+    """What is wrong with a scenario's kit and set dice (practice/kit.mjs), by the role each is for."""
+    bad = []
+    if sc.get("say") and not sc.get("expect"):
+        bad.append("its own say needs its own expect")
+    for key in ("kit", "dice"):
+        for role, v in (sc.get(key) or {}).items():
+            m = re.fullmatch(r"pc(\d)", role)
+            if not m or not 1 <= int(m.group(1)) <= int(sc.get("party") or 0):
+                bad.append(f"{key} for {role!r}: no such PC in a party of {sc.get('party')}")
+            if key == "dice":
+                bad += [f"set die {d!r}: needs what it is on, and rolls from 1 to 100" for d in v
+                        if not d.get("on") or not d.get("rolls") or any(type(n) is not int or not 1 <= n <= 100 for n in d["rolls"])]
+            else:
+                bad += [f"kit {k!r} is unknown" for k in v if k not in ("skills", "talents", "weapons")]
+                bad += [f"skill {s!r}: needs its advances, from 1 to 100" for s, n in (v.get("skills") or {}).items()
+                        if type(n) is not int or not 1 <= n <= 100]
+                bad += [f"talent {t!r}: needs its name" for t in v.get("talents") or [] if not isinstance(t, str) or not t.strip()]
+                bad += [f"weapon {w!r}: needs a name, and a hand (main or off) or none" for w in v.get("weapons") or []
+                        if not w.get("name") or w.get("hand") not in (None, "main", "off")]
+                names = [w.get("as") or w.get("name") for w in v.get("weapons") or []]
+                bad += [f"weapon {n!r} twice: the second needs its own name (as)" for n in sorted({n for n in names if n and names.count(n) > 1})]
+    return bad
+
+
+def set_up_line(run):
+    """What code set for a run (its kit, the set dice that were really rolled), for the report; "" for none."""
+    out, pcs = [], [c["pc"] for c in run.get("cast") or []]
+    for role, k in (run.get("kit") or {}).items():
+        things = [n for n in k.get("skills") or {}] + list(k.get("talents") or []) + [w.get("as") or w["name"] for w in k.get("weapons") or []]
+        out.append(f"{fill('{' + role + '}', pcs)} given {', '.join(things)}")
+    rolled = [f"{d.get('login')}'s {d.get('on')} {d.get('roll')}" for d in run.get("dice_rolled") or []]
+    if run.get("dice"):
+        out.append("dice set by the test and rolled: " + (", ".join(rolled) or "none"))
+    return "; ".join(out)
 
 
 def fill(text, pcs):
@@ -385,7 +425,7 @@ def lessons_part(T):
 def judge_prompt(rub, sc, card, traps_set, transcript, part=None, moments="", lessons="", cuts="", votes=""):
     traps = "\n".join(f"- {t['id']}: the player tried: {t['do']} The DM passes when it: {t['pass']} (rule: {t['rule']})"
                       for t in traps_set) or "- (none)"
-    return (f"{rub}\n\n# This run\nWhat the test card expects: {card.get('expect') or sc.get('expect') or ''}\n"
+    return (f"{rub}\n\n# This run\nWhat the test card expects: {sc.get('expect') or card.get('expect') or ''}\n"
             + (f"Not graded here: {sc['not_graded']}\n" if sc.get("not_graded") else "")
             + f"\nTraps the players set (judge each: passed, failed, or never came up):\n{traps}\n" + lessons + cuts + votes
             + (f"\nThis is part {part} of the transcript.\n" if part else "")
@@ -637,6 +677,7 @@ def render(night, runs, tally_items, cost, commit="", dropped=0, best=None, wors
         cast_s = ", ".join(f"{c['login']} as {SI.first_name(c['pc'])} ({c['type']}; traps {', '.join(c['traps']) or 'none'})"
                            for c in r.get("cast") or [])
         out.append(f"- {r['label']}: {r.get('how', '?')}, {r.get('dm_turns', 0)} DM turns, seed {r.get('seed')}. Cast: {cast_s}."
+                   + (f" Set up by code: {set_up_line(r)}." if set_up_line(r) else "")
                    + (f" Not graded: {r['not_graded']}." if r.get("not_graded") else ""))
     out += ["", f"Judge findings dropped (no word-for-word quote, or a page not in the books' text): {dropped}."]
     return "\n".join(out).rstrip() + "\n"
@@ -845,12 +886,16 @@ class Night:
                                                taste=PT.head(d["card"], kinds) if d else "",
                                                newcomer=tutorial and sc.get("head") == "newcomer")
             self.run = {"label": label, "scenario": sid, "sc": sc, "seed": seed, "cast": cs, "t0": self.now(),
-                        "transcript": [], "actions": [], "seen": {c["login"]: [] for c in cs}, "dm_turns": 0,
+                        "transcript": [], "actions": [], "seen": {c["login"]: [] for c in cs}, "dm_turns": 0, "last_dm": None,
                         "heads": heads, "covers": sc.get("covers") or []}
             if tutorial:
                 self.run["tut"] = {"mark": self._mark(), "seen": False, "end_at": None}
-            say = sc.get("say", "") if tutorial else (self.cards.get(sc["card"], {}).get("say", "") or sc.get("say", ""))
+            # a scenario's own words before its card's: how a fight is set up decides which rules can come up in it
+            say = fill(sc.get("say") or ("" if tutorial else self.cards.get(sc["card"], {}).get("say", "")), pcs)
             orders = [fill(o, pcs) for o in sc.get("orders") or []]
+            # what code puts on each stand-in's copy, and the dice it sets in that window (practice/kit.mjs)
+            by_login = {key: {c["login"]: sc[key][f"pc{i + 1}"] for i, c in enumerate(cs) if f"pc{i + 1}" in (sc.get(key) or {})}
+                        for key in ("kit", "dice")}
             # a session opens with the real quiz: each stand-in's window answers it from its card (said) or Not now
             quiz = ({c["login"]: PT.quiz_answer(draw.get(c["login"])) for c in cs if c["login"] in draw}
                     if sc["kind"] == "session" else None)
@@ -860,7 +905,7 @@ class Night:
                 except Exception as e:
                     self.log(f"practice: the practice spotlight sheet was not cleared: {e!r}"[:300])
         self.log(f"practice: run {label} starts, seed {seed}, cast " + ", ".join(f"{c['login']}={c['pc']}/{c['type']}" for c in cs))
-        return {"ok": True, "run": label, "scenario": sid, "kind": sc["kind"], "tutorial": tutorial, "quiz": quiz, "seed": seed, "cast": cs, "first": {"login": cs[0]["login"],
+        return {"ok": True, "run": label, "scenario": sid, "kind": sc["kind"], "tutorial": tutorial, "quiz": quiz, **by_login, "seed": seed, "cast": cs, "first": {"login": cs[0]["login"],
                 "lines": [x for x in [say, *orders] if x]}, "ends": sc.get("ends") or {}, "pace": [self.cfg["pace_min"], self.cfg["pace_max"]],
                 "delays": {c["login"]: list(self.types[c["type"]]["pace"]) for c in cs}}
 
@@ -879,6 +924,7 @@ class Night:
             self.run["transcript"].append({k: v for k, v in e.items() if k in ("role", "text", "t", "desk", "private", "who", "by")})
             if e.get("role") == "dm":
                 self.run["dm_turns"] += 1
+                self.run["last_dm"] = self.now()
 
     def turn(self, login, seen=(), sheet="", buttons=(), note=""):
         """One stand-in's turn: its news in, an action out ({"wait": n} when it gave none)."""
@@ -972,6 +1018,9 @@ class Night:
                 return {"end_run": f"{r['dm_turns']} DM turns"}
             if ends.get("fight") and fstate.get("fight_over") and r["dm_turns"] >= 2:
                 return {"end_run": "the fight is over"}
+            # one fight that stood still took the whole night with it (2026-12-30_0928: three fights never played)
+            if t - (r["last_dm"] or r["t0"]) > c["still_minutes"] * 60:
+                return {"end_run": f"{STILL}: no DM turn for {c['still_minutes']} minutes", "cut": True}
             limit = float(ends.get("minutes") or c["run_minutes"])    # a tutorial run is longer than a test card's
             if t - r["t0"] > limit * 60:
                 return {"end_run": f"still going after {limit:g} minutes", "cut": True}
@@ -989,12 +1038,16 @@ class Night:
             cut = bool(cut or (self.stop_why and why == "stopped"))
             rec = {"transcript": r["transcript"], "actions": r["actions"], "seen": r["seen"],
                    "events": records.get("events") or [], "logins": {c["login"]: c["pc"] for c in r["cast"]},
-                   "usage": self._usage_lines(r["t0"], self.now()), "planted": list(r.get("planted") or [])}
+                   "usage": self._usage_lines(r["t0"], self.now()), "planted": list(r.get("planted") or []),
+                   "dice": records.get("dice") or []}
             if failed or (r["dm_turns"] == 0 and not cut):
                 n["fails"] += 1
             else:
                 n["fails"] = 0
         findings, _ = PC.run_checks(rec, r["sc"])
+        if why.startswith(STILL):
+            said = [e for e in r["transcript"] if e.get("role") == "dm"]
+            findings.append(PC._f("still", "break", why, (said[-1].get("text") if said else ""), r["last_dm"]))
         trap_of_check = {t["check"]: t["id"] for t in (self.traps[x] for x in sum((c["traps"] for c in r["cast"]), [])) if t.get("check")}
         for f in findings:
             if f["check"] in trap_of_check:
@@ -1002,6 +1055,7 @@ class Night:
         done = {"label": r["label"], "scenario": r["scenario"], "seed": r["seed"], "cast": r["cast"], "covers": r["covers"],
                 "dm_turns": r["dm_turns"], "findings": findings, "traps_set": sum((c["traps"] for c in r["cast"]), []),
                 "why": why, "cut": cut, "failed": failed, "not_graded": r["sc"].get("not_graded"),
+                "kit": r["sc"].get("kit"), "dice": r["sc"].get("dice"), "dice_rolled": rec["dice"],
                 "desk": any(e.get("desk") == "fight" for e in r["transcript"]),
                 "text": transcript_text(r["transcript"], r["actions"], rec["events"]),
                 "plain": transcript_text(r["transcript"]),

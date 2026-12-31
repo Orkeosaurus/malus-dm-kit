@@ -420,14 +420,16 @@ export async function sold(pc, id) {
 
 // ---------------------------------------------------------------- mending (EiS, "Repairing Vehicles")
 // the vehicle a mender means, on the players' map first, then a player's own; no name: the one there is
+const mendable = (space) => [...Land.known(space), ...Hull.hurtShips(space)];
 function toMend(name, space) {
-  const all = [...Land.known(space), ...Hull.hurtShips(space)], hits = lc(name) ? Land.byName(all, name) : all;
+  const all = mendable(space), hits = lc(name) ? Land.byName(all, name) : all;
   return hits.length === 1 ? hits[0] : null;
 }
 const mends = new Map();   // the mender's actor id -> what their last test did, for a Fortune reroll of it
 const AIR_OPS = new Set(["canister", "cloth", "rigging", "evasive"]);
 // A test's result on a vehicle: a Damaged, Broken or Crashed state is mended by a test of its own (a spare wheel by Drive);
-// else 1d10 + SL Wounds back. A river boat's: mendBoat. -> the DM's line
+// else 1d10 + SL Wounds back. A river boat's: mendBoat. -> the DM's line, or "": the reason only sounded like it ("mending her
+// cloak", "pulling the grate loose", "patching up Miri") where no vehicle, or no boat, is there to be meant
 export async function mend({ who, id = who, op = "mend", vehicle, skill = "", ok, sl = 0, space = "campaign", again = false, notes = [] }) {
   const at = dryWord(vehicle), x = toMend(at.what, space) ?? toMend(vehicle, space), hand = G().actors.get(id) ?? G().actors.find((a) => a.name === who), name = hand && !K.playsPC(hand) ? who : first(who);
   if (AIR_OPS.has(op)) {   // aboard an airship in a fight: her fire fought, her rigging climbed, her engine forced (#148 Build 2: air-fight.js)
@@ -435,14 +437,14 @@ export async function mend({ who, id = who, op = "mend", vehicle, skill = "", ok
     return air?.work ? air.work({ who: name, id: hand?.id ?? id, op, vehicle, ok, sl, space, again, notes }) : `Fights in the air are not loaded in the table's window (press F5 there): nothing changed aboard.`;
   }
   if (op !== "mend") {   // a boat patched, bailed, or pulled off the ground
-    if (!x || !isHull(x.a)) return `No river boat called "${vehicle || "that"}" was found: nothing changed on a sheet.`;
+    if (!x || !isHull(x.a)) return mendable(space).some((y) => isHull(y.a)) ? `No river boat called "${vehicle || "that"}" was found: nothing changed on a sheet.` : "";
     if (op === "bail") return Hull.bailedOut(x.a, { who: name, id: hand?.id ?? who, ok, sl, again });
     return op === "patch" ? Hull.patch(x.a, { who: name, ok, again }) : Hull.pulled(x.a, { who: name, ok, sl });
   }
   if (!x) {   // a skycraft's Critical by part, or her Wounds (#148: air.js)
     const sky = await globalThis.MalusSky?.journey?.mend?.({ who: name, id, vehicle, ok, sl, space, again, notes });
     if (sky) return sky;
-    return `No vehicle called "${vehicle || "that"}" was found to mend: nothing changed on a sheet.`;
+    return mendable(space).length ? `No vehicle called "${vehicle || "that"}" was found to mend: nothing changed on a sheet.` : "";
   }
   const last = again ? mends.get(id) : null, a = x.a, w = a.system?.status?.wounds ?? {}, max = num({ value: w.max });
   const was = last && last.actor === a.uuid ? last : { actor: a.uuid, wounds: num(w), harm: stateOf(a).harm, die: null };

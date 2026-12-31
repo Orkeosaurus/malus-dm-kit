@@ -74,13 +74,13 @@ export function misfireRerolled(m) {
 }
 
 // -------- a missed throw's scatter and a Blast (#120, #121; the rules in fight-words.js above scatterText, the geometry blast-engine.js)
-const gridSize = (scene) => Number(scene?.grid?.size) || 100;   // px a square
-const perYard = (scene) => gridSize(scene) / (Number(scene?.grid?.distance) || 2);   // px a yard
-const centreOf = (td) => { const s = gridSize(td?.parent);
+export const gridSize = (scene) => Number(scene?.grid?.size) || 100;   // px a square
+export const perYard = (scene) => gridSize(scene) / (Number(scene?.grid?.distance) || 2);   // px a yard
+export const centreOf = (td) => { const s = gridSize(td?.parent);
   return { x: Number(td?.x ?? 0) + ((Number(td?.width) || 1) * s) / 2, y: Number(td?.y ?? 0) + ((Number(td?.height) || 1) * s) / 2 }; };
 // a wall that stops movement between two points, when this window has that scene drawn (as npc.js reads it): mode "any"
 // -> true or null, "closest" -> the point it meets, or null
-function wallAt(scene, a, b, mode = "any") {
+export function wallAt(scene, a, b, mode = "any") {
   try {
     const backend = globalThis.CONFIG?.Canvas?.polygonBackends?.move;
     if (!backend?.testCollision || globalThis.canvas?.scene?.id !== scene?.id) return null;
@@ -89,7 +89,7 @@ function wallAt(scene, a, b, mode = "any") {
 }
 const isGoneTok = (t) => { try { return !!globalThis.MalusNPC?.isGone?.(t); } catch { return false; } };
 // the tokens a scatter or a Blast can reach: an actor's, not dead, not put away by "> Move: ... out", not out by Die Another Day (#138)
-function reachable(scene) {
+export function reachable(scene) {
   const size = gridSize(scene);
   return [...(scene?.tokens ?? [])].filter((t) => t?.actor && !t.actor.hasCondition?.("dead") && !isGoneTok(t) && !isOut(t))
     .map((t) => ({ id: t.id, name: t.name, x: Number(t.x), y: Number(t.y), w: Number(t.width) || 1, h: Number(t.height) || 1, size,

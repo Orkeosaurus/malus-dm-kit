@@ -653,6 +653,12 @@
    "tool": []
   },
   {
+   "file": "guide/music/sounds.md",
+   "when": "the story needs a sound (a howl, a bell, a scream), a battle rages around the party, or the place's own sounds are wrong.",
+   "event": [],
+   "tool": []
+  },
+  {
    "file": "guide/music/soundscapes.md",
    "when": "the party arrives at a scene with no soundscape, or the place changes inside one map.",
    "event": [],
@@ -1075,6 +1081,14 @@
    "when": "a PC may dispel an NPC's spell, or an NPC dispelled one: `: a dispel waits`, or an answer with a dispel in it (code brings this).",
    "event": [
     "dispel"
+   ],
+   "tool": []
+  },
+  {
+   "file": "guide/magic/areas.md",
+   "when": "a spell or prayer with an area is about to be cast, one lands or stands on the map, or a `[Areas, from the DM Helper.` line comes in (code brings this).",
+   "event": [
+    "area"
    ],
    "tool": []
   },

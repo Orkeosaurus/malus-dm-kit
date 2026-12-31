@@ -23,8 +23,9 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { RUN_WAIT_MS } from "./blows-engine.js";
 import * as PC from "./magic-pc.js";
 import * as D from "./magic-dispel.js";
+import * as A from "./area.js";   // everyone inside a spell's area (#178)
 
-export const BUILD = "magic 2026-12-26 #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-30 #178 B1 r3 (areas) after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -113,7 +114,7 @@ export async function influence(on, why = "", { scene = G().scenes?.active } = {
 // still waiting
 export const statusLine = (scene = G().scenes?.active) => {
   let more = [];
-  try { more = [...PC.statusParts(scene), ...D.statusParts(scene)]; } catch (e) { console.warn("Malus magic | status", e); }
+  try { more = [...PC.statusParts(scene), ...D.statusParts(scene), ...A.statusParts(scene)]; } catch (e) { console.warn("Malus magic | status", e); }
   return [E.influenceWords(influenceOf(scene)), ...more].filter(Boolean).join(". ");
 };
 
@@ -182,10 +183,24 @@ async function apply(actor, effectData, messageId) {
 }
 // a scripted effect on one target: put on, or its own test first
 async function putEffect(effect, tok, { test, mode, msg, casterSl, spell }) {
-  const out = { name: effect.name ?? spell };
+  let data = null;
+  try { data = effect.convertToApplied?.(test) ?? effect.toObject?.(); }
+  catch (e) { console.warn("Malus magic | effect", e); return { name: effect.name ?? spell, state: "other", why: String(e?.message ?? e).slice(0, 120) }; }
+  return putData(data, tok, { mode, msgId: msg?.id ?? null, c: { sl: casterSl, spell } }, { name: effect.name ?? spell, avoidTest: effect.system?.transferData?.avoidTest });
+}
+// the same as plain data, for an area that keeps it (area.js, #178): without the cast's test, which putData puts back
+function dataOf(effect, test) {
+  const d = effect.convertToApplied?.(test) ?? effect.toObject?.() ?? {}, src = typeof d.toObject === "function" ? d.toObject() : d;
+  const out = { ...src, name: src.name ?? effect.name };
+  return JSON.parse(JSON.stringify(noTest(out)));
+}
+const noTest = (d) => { if (!d?.system?.sourceData?.test) return d; const { test: _test, ...rest } = d.system.sourceData; return { ...d, system: { ...d.system, sourceData: rest } }; };
+// x: {mode, msgId (the magic card), test, c: {sl, spell}}
+async function putData(data, tok, x, { name = data?.name ?? x.c.spell, avoidTest = null } = {}) {
+  const out = { name }, spell = x.c.spell, msg = x.msgId ? { id: x.msgId } : null, mode = x.mode, casterSl = x.c.sl;
   try {
-    const data = effect.convertToApplied?.(test) ?? effect.toObject?.();
-    const avoid = E.avoidSpec(data?.system?.transferData?.avoidTest ?? effect.system?.transferData?.avoidTest);
+    if (x.test && data?.system?.sourceData && !data.system.sourceData.test) data = { ...data, system: { ...data.system, sourceData: { ...data.system.sourceData, test: x.test } } };
+    const avoid = E.avoidSpec(data?.system?.transferData?.avoidTest ?? avoidTest);
     const dur = data?.duration?.rounds ? `${data.duration.rounds} Rounds` : "";
     if (avoid?.system) {   // only the system can run a script's test: its own route, in the owner's window
       if (await apply(tok.actor, [data], msg?.id) === "held") return { ...out, state: "held" };
@@ -218,17 +233,19 @@ async function putEffect(effect, tok, { test, mode, msg, casterSl, spell }) {
     return { ...out, state: "other", why };
   }
 }
-// what lands on one target: damage, then each scripted effect
-async function land(tok, { test, item, mode, msg, boon, spell }) {
+// what lands on one target: damage, then each scripted effect. An area says which (area.js, #178): amount (0: its rule
+// does the harm), effects (data, in place of the item's own), wounded (data that goes on whoever lost a Wound)
+async function land(tok, { test, item, mode, msg, boon, spell, amount = null, effects = null, wounded = [], x = null }) {
   const t = { name: tok.name, effects: [] };
-  const dmg = Number(test.result?.damage);
+  const dmg = amount ?? Number(test?.result?.damage);
   if (Number.isFinite(dmg) && dmg > 0 && F().harm) {
-    const raw = test.result?.hitloc?.result ?? "body";
+    const raw = test?.result?.hitloc?.result ?? "body";
     const loc = tok.actor?.convertHitLoc?.(raw) ?? raw;
     const d = await F().harm(tok, dmg, { test, item, loc, extraCrit: boon === "wound" });
     t.damage = d.error ? { amount: dmg, loc: d.loc, error: d.error } : d;
   }
-  for (const e of effectsOf(item)) t.effects.push(await putEffect(e, tok, { test, mode, msg, casterSl: Number(test.result?.SL ?? 0), spell }));
+  if (!effects) for (const e of effectsOf(item)) t.effects.push(await putEffect(e, tok, { test, mode, msg, casterSl: Number(test.result?.SL ?? 0), spell }));
+  else for (const d of [...effects, ...(Number(t.damage?.lost) > 0 ? wounded : [])]) t.effects.push(await putData(d, tok, x));
   return t;
 }
 
@@ -261,29 +278,42 @@ export async function line(text, mode = "campaign") {
   if (isPCActor(actor)) return refuse(mode, what, `${ct.name} is a PC: their player casts or prays from the sheet (Rule Zero).`);
   const items = spellsOf(actor, p.kind);
   const word = p.kind === "pray" ? "prayer" : "spell";
-  const head = E.splitHead(p.head, items.map((i) => i.name));
+  const head = E.splitPlace(p.head, items.map((i) => i.name));
   if (!head.name) return refuse(mode, what, `${ct.name} has no ${word} "${head.asked}" on the sheet (has: ${items.map((i) => i.name).join(", ") || "none"}).`);
   const item = items.find((i) => i.name === head.name);
+  const plan = A.planOf({ item, ct, scene });   // an area (area.js, #178): somebody named or a place says where it goes
   // the targets: the head's, then the parts after it that name a token (the rest are notes)
-  const names = [...head.targets], notes = [...p.notes];
+  const names = [...head.targets], notes = [...p.notes], places = [], aimed = !!plan && !["none", "target"].includes(plan.need);
+  // "towards Otto" names Otto, "at the well" the well
+  const where = (x) => (tokenNamed(toks, A.bare(x)) ? names.push(A.bare(x)) : places.push(x));
+  head.places.forEach(where);
   for (const x of p.more) {   // "Gundrik and Otto": each name a token, or the part is a note
     const parts = E.targetsIn(x), hits = parts.filter((n) => tokenNamed(toks, n));
-    if (!hits.length) { notes.push(x); continue; }
+    if (!hits.length) { if (aimed && !places.length && E.saysWhere(x)) where(x); else notes.push(x); continue; }
     if (hits.length < parts.length) return refuse(mode, what, `no single token "${parts.find((n) => !tokenNamed(toks, n))}" on ${scene.name}.`);
     names.push(...parts);
   }
   const targets = [];
   for (const n of names) {
     const tt = tokenNamed(toks, n);
+    if (!tt?.actor && aimed && names.length === 1 && !places.length) { places.push(n); continue; }   // "on the well": a place
     if (!tt?.actor) return refuse(mode, what, `no single token "${n}" on ${scene.name}.`);
     if (isOut(tt)) return refuse(mode, what, outWhy(tt.name));
     if (!targets.includes(tt)) targets.push(tt);
   }
-  if (!targets.length && E.isSelf(targetOf(item))) targets.push(ct);
-  return cast({ p, what, mode, scene, ct, actor, item, targets, notes });
+  if (A.auraOnSelf(item)) targets.splice(0, targets.length, ct);   // an aura is its caster's, whoever was named
+  if (!plan && !targets.length && E.isSelf(targetOf(item))) targets.push(ct);
+  let area = null;
+  if (plan) {
+    const a = await A.aim(plan, { ct, scene, item, targets, places, said: notes, far: (p.overcast ?? []).includes("range") });
+    if (a.error) return refuse(mode, what, a.error);
+    area = a.area; notes.push(...a.notes);
+    targets.splice(0, targets.length, ...a.tokens);   // who stands in it now: they may dispel it
+  }
+  return cast({ p, what, mode, scene, ct, actor, item, targets, notes, area });
 }
 
-async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
+async function cast({ p, what, mode, scene, ct, actor, item, targets, notes, area = null }) {
   const lores = loresOf(actor, item), winds = windsOf(lores);
   const mods = [], f = { kind: p.kind, caster: ct.name, spell: item.name, mods, notes: notes.map((n) => `(${n})`), targets: [] };
   let slBonus = p.sl;
@@ -365,7 +395,7 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes }) {
     if (boon === "unstoppable") { try { await test.message?.setFlag?.(MOD, "unstoppable", true); } catch {} }
   }
   if (!ok) return say(mode, E.answerLine(f));
-  return inRun({ what, mode, scene, ct, actor, item, targets, f, test, msg: test.message, boon, columns: p.overcast, willing: p.willing, channelled: channelledBefore,
+  return inRun({ what, mode, scene, ct, actor, item, targets, area, f, test, msg: test.message, boon, columns: p.overcast, willing: p.willing, channelled: channelledBefore,
     odds: { sl: PC.rolledSl(test), skill: D.magickOf(actor)?.total ?? 0, need: D.neededFor(test, { cn: f.cn, channelled: channelledBefore }), power: boon === "power" } });
 }
 // The rest of a cast, in the run it is a line of: the run waits while PCs may dispel it, as long as it does for an
@@ -387,7 +417,7 @@ async function dispelled(c, before = null) {
   const { f, test, mode } = c;
   if (f.kind === "cast" && c.boon !== "unstoppable") {
     const d = await D.dispels({ msg: c.msg, test, spell: f.spell, caster: c.ct, scene: c.scene, targets: c.targets, willing: c.willing, mode, offer: true, asked: c.asked, odds: c.odds,
-      keep: { what: c.what, casterId: c.ct.id, itemId: c.item.id, targetIds: c.targets.map((t) => t.id), f, boon: c.boon, columns: c.columns, willing: c.willing, channelled: c.channelled, odds: c.odds } }, before);
+      keep: { what: c.what, casterId: c.ct.id, itemId: c.item.id, targetIds: c.targets.map((t) => t.id), area: c.area ?? null, f, boon: c.boon, columns: c.columns, willing: c.willing, channelled: c.channelled, odds: c.odds } }, before);
     f.dispels = d.texts;
     Object.assign(f, roundOf(c.ct));
     if (!d.stands) { f.outcome = "dispelled"; return say(mode, E.answerLine(f)); }
@@ -403,20 +433,24 @@ async function goOn(msg, d) {
     await D.closeOffers(msg, d);
     return say(d.mode, `${E.refusedLine(k.what, "the Gamemaster window reloaded while it waited, and its card or its caster is gone now: apply it by the spell's text, or let it go.")}`);
   }
-  return dispelled({ what: k.what, mode: d.mode, scene, ct, actor: ct.actor, item, targets: k.targetIds.map(by).filter(Boolean), f: k.f, test, msg, boon: k.boon, columns: k.columns, willing: k.willing, channelled: k.channelled, odds: k.odds }, d);
+  return dispelled({ what: k.what, mode: d.mode, scene, ct, actor: ct.actor, item, targets: k.targetIds.map(by).filter(Boolean), area: k.area ?? null, f: k.f, test, msg, boon: k.boon, columns: k.columns, willing: k.willing, channelled: k.channelled, odds: k.odds }, d);
 }
 // 3. "Use", then what lands on each target
-async function landOn({ mode, scene, ct, actor, item, targets, f, test, boon, willing }) {
+async function landOn({ mode, scene, ct, actor, item, targets, area = null, f, test, boon, willing }) {
   if (f.kind === "cast") await D.castOn(scene, targets, castLores(actor, item));   // the Round's record of the Lore on them
   const u = await use(test, targets);
   if (u.error) f.notes.push(`(The system's magic card was not made: ${u.error}.)`);
   f.scripted = scripted(item); f.damaging = damaging(item);
-  if (areaOf(item).length) f.notes.push(`Its area effect${areaOf(item).length > 1 ? "s" : ""} (${areaOf(item).map((e) => e.name).join(", ")}): place it from the magic card.`);
+  if (area) {
+    await A.land({ mode, scene, ct, actor, item, test, f, boon, msg: u.msg, area });
+    return say(mode, E.answerLine(f));
+  }
+  if (areaOf(item).length) f.notes.push(E.unplacedText(areaOf(item).map((e) => e.name)));
   const touch = E.isTouch(rangeOf(item));
-  const waits = [];
+  const waits = [], harmed = [], hits = async (tok) => { const t = await land(tok, { test, item, mode, msg: u.msg, boon, spell: item.name }); if (Number(t.damage?.lost) > 0) harmed.push(tok); return t; };
   for (const tok of targets) {
     const needs = E.touchNeedsTest({ touch, inFight: inFight(ct), willing, same: tok === ct, casterSide: sideOf(ct), targetSide: sideOf(tok) });
-    if (!needs) { f.targets.push(await land(tok, { test, item, mode, msg: u.msg, boon, spell: item.name })); continue; }
+    if (!needs) { f.targets.push(await hits(tok)); continue; }
     if (!F().running?.()) {   // the touch's Opposed Test is settled by the fight engine: off, it is the DM's to roll
       f.targets.push({ name: tok.name, touch: { won: false, text: `not rolled: fights by code are off; roll it with "> Attack: ${ct.name}, Unarmed on ${tok.name}" and apply the spell by its text` } });
       continue;
@@ -439,10 +473,11 @@ async function landOn({ mode, scene, ct, actor, item, targets, f, test, boon, wi
       f.targets.push({ name: tok.name, touch: { waiting: true, pc: isPCActor(tok.actor) } });
       continue;
     }
-    const t = res.won ? await land(tok, { test, item, mode, msg: u.msg, boon, spell: item.name }) : { name: tok.name };
+    const t = res.won ? await hits(tok) : { name: tok.name };
     t.touch = { won: res.won, text: res.text };
     f.targets.push(t);
   }
+  await A.arcsFrom({ scene, ct, item, test, harmed, f });   // a damaging Heavens spell (Core p. 248)
   return say(mode, E.answerLine(f));
 }
 // in a fight, the round and whose turn is next, as an attack's answer gives them
@@ -473,6 +508,7 @@ const RUNS = {
   force: (list) => { M.forced = [...(list ?? [])]; return M.forced.length; },
   influence: ({ on, why }) => influence(!!on, why),
   ...PC.RUNS,   // Build 2a: pcState, standing, interrupt, vent, sweep
+  areas: () => A.handle.state(), area: (a) => A.doArea(a),   // #178
 };
 const asked = new Map();
 const isTable = () => !!F().tableGM?.();
@@ -503,13 +539,14 @@ export function initMagic() {
   try { globalThis.MalusTests?.onResult?.(RESIST, onResist); } catch (e) { console.warn("Malus magic | resist handler", e); }
   G().socket.on(CHANNEL, (m) => { onSocket(m).catch((e) => console.warn("Malus magic | socket", e)); });
   try {
-    PC.initPCMagic({ use, land, say, later, roundOf, armourOf, loresOf, spellLoresOf, windsOf, influenceOf, targetOf, rangeOf, areaOf, effectsOf,
+    A.initAreas({ effectsOf, areaOf, targetOf, rangeOf, dataOf, putData, land, loresOf, spellLoresOf, fightOf: PC.fightOf, toTable: PC.toTable, warn: PC.warn });   // #178
+    PC.initPCMagic({ use, land, say, later, areas: A, roundOf, armourOf, loresOf, spellLoresOf, windsOf, influenceOf, targetOf, rangeOf, areaOf, effectsOf,
       scripted, damaging, inFight, strip,
       sameLore, castOn: (scene, targets, actor, item) => D.castOn(scene, targets, castLores(actor, item)),   // Build 2b (magic-dispel.js)
       dispels: D.dispels, weighAgain: D.weighAgain, neededFor: D.neededFor, magickTotal: (a) => D.magickOf(a)?.total ?? 0, onLet: D.onLet });
     D.initDispel({ forcedDie, stepCost, goOn });
   } catch (e) { console.error("Malus magic | a player's caster (Build 2)", e); }
   globalThis.MalusMagic = Object.assign(M, { line, touched, influence, statusLine, ask, onResist,
-    offers: () => [...PC.offers(), ...D.offers()], takes: (test) => PC.takes(test) || D.takes(test), dispelSwitch: D.dispelSwitch, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf, sinChanged: PC.sinChanged, dropCasts: PC.dropCasts, owedCasts: PC.owedCasts });
+    areas: A.handle, area: A.doArea, offers: () => [...PC.offers(), ...D.offers(), ...A.offers()], takes: (test) => PC.takes(test) || D.takes(test), dispelSwitch: D.dispelSwitch, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf, sinChanged: PC.sinChanged, dropCasts: PC.dropCasts, owedCasts: PC.owedCasts });
   console.log("Malus magic | ready");
 }

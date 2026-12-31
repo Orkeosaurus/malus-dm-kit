@@ -5,7 +5,7 @@ When: an NPC is about to cast a spell, channel or pray, or a `[Magic, from the D
 The NPC must be a token on the players' map with the spell or prayer on its sheet. One line each, in the reply that
 tells it (in a fight, in its turn, among its other lines):
 ```
-> Cast: <caster>, <spell>[ on <target>[ and <target>]][, +/-N <why>][, +/-N SL <why>][, overcast <columns>][, boon <name>][, willing | unwilling]
+> Cast: <caster>, <spell>[ on <target>[ and <target>] | at <place>][, +/-N <why>][, +/-N SL <why>][, overcast <columns>][, boon <name>][, willing | unwilling]
 > Channel: <caster>, <spell>[, +/-N <why>]
 > Pray: <caster>, <prayer>[ on <target>][, +/-N <why>]
 ```
@@ -26,8 +26,7 @@ tells it (in a fight, in its turn, among its other lines):
   PC's player defends. `willing` or `unwilling` overrules who counts as unwilling.
 - **The answer** is one `[Magic, from the DM Helper. ...]` line: tell what it gave, apply nothing it applied. A
   miscast or Wrath it rolled is yours to apply, by its text, with `> Damage:`, `> Do: condition` and `> Do: sheet`.
-  "No scripted effect: apply it by the spell's text" means the same for the spell itself. An area effect is
-  placed from the system's magic card.
+  "No scripted effect: apply it by the spell's text" means the same for the spell itself. Areas: `areas.md`.
 - **Malignant Influence** (a warpstone shard, a daemon's lair, a cursed place): `> Do: influence on, <what makes it>`
   on that map, `> Do: influence off` when it is gone. While it stands every cast and channel there ticks the system's
   box (a failed one is a Minor Miscast); a Dark Lore caster's own never does.

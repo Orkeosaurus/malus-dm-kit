@@ -106,6 +106,25 @@ test("the note says where the tracker stands and how to put it right, for a play
   assert.doesNotMatch(g, /ask Goblin/);
 });
 
+test("the note says when the Action is made already: a PC is offered no other, a foe's turn is ended (#173)", () => {
+  const acted = (i) => fight({ turn: i, key: `c1:2:${i}`, turns: TURNS.map((t, k) => ({ ...t, acted: k === i })) });
+  const n = T.note(acted(1), { who: "Ysolde", round: null });
+  assert.match(n, /Brakka Ironfist's Action this Round is made: offer no other, unless a line of code's has just given them a Deathblow or a second strike\. If Brakka Ironfist's player has ended their turn, write "> Combat: next" and nothing else\./);
+  assert.match(n, /ask Brakka Ironfist only whether they still move or are done\./);
+  assert.doesNotMatch(n, /what they do/);
+  const g = T.note(acted(0), { who: "Ysolde", round: null });
+  assert.match(g, /Goblin 2's Action this Round is made: once any Deathblow is done, write "> Combat: next" and nothing else\./);
+  assert.doesNotMatch(g, /play its turn/);
+});
+
+test("the facts: an Action made is a foe's or a player's", () => {
+  const cb = (tokenId, actor) => ({ tokenId, name: tokenId, actor });
+  const f = T.factsOf({ id: "c1", started: true, round: 1, turn: 0, turns: [cb("pc", { pc: true }), cb("foe", {}), cb("other", {})] },
+    { isPC: (a) => !!a.pc, playersAt: () => [{ name: "Dana" }], acted: (id) => id !== "other" });
+  assert.deepEqual(f.turns.map((t) => t.acted), [true, true, false]);
+  assert.equal(T.report(f).acted, true);
+});
+
 // ---------------------------------------------------------------- when it looks
 const look = (w, more = {}) => w.look("campaign", { busy: false, playing: false, fight: fight(), ...more });
 
@@ -175,7 +194,7 @@ test("the tracker's facts from Foundry's combat: whose turn, a player's or not, 
   assert.deepEqual(T.report(f), { round: 2, turn: "Ysolde", pc: true, hidden: false, acted: false, next: "Otto", nextPC: true });
   const struck = T.factsOf({ ...c, turn: 0, turns: c.turns.map((t, i) => ({ ...t, tokenId: `t${i}` })) }, { isPC: (a) => a?.type === "character", playersAt: () => [], acted: () => true });
   assert.equal(T.report(struck).acted, true, "a foe that has had its Action this Round");
-  assert.equal(struck.turns[1].acted, false, "a PC's Action is their player's business");
+  assert.equal(struck.turns[1].acted, true, "a PC whose attack or spell is told: the DM offers them no other (#173)");
   assert.equal(T.factsOf({ ...c, started: false }, {}), null);
   assert.equal(T.factsOf(null, {}), null);
 });

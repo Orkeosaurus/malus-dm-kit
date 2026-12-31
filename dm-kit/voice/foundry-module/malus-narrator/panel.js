@@ -16,11 +16,11 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged } from "./fight.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
-import { label as owedLabel, lineEnds, sameExtended, extendedText } from "./tests-engine.js";
+import { label as owedLabel, lineEnds, lineDifficulty, isDifficulty, sameExtended, extendedText } from "./tests-engine.js";
 import { healEnds } from "./sick-engine.js";   // disease and healing (#94): a Heal line's endings   // Build 2: against, extended N
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, statusLine } from "./typing.js";
@@ -489,13 +489,15 @@ function parseTests(text) {
     }
     // #94: a Heal test's own endings: "on <patient>", staunch, dressed, tend, what was used (sick-engine.js healEnds)
     if (!t.on && norm(t.name) === "heal") { const h = healEnds(ends.rest); if (h) { t.heal = { on: h.on, mode: h.mode, used: h.used, ...(h.what ? { what: h.what } : {}) }; ends.rest = h.rest; } }
-    for (let p of ends.rest) {
+    // the difficulty the line names by itself; a reason that only opens with such a word stays a note (#162)
+    const set = lineDifficulty(ends.rest.map((p) => (t.on && fightPart(p.replace(/[−–]/g, "-").trim()) ? "" : p)));
+    t.difficulty = set.difficulty;
+    for (let [i, p] of ends.rest.entries()) {
       p = p.replace(/[−–]/g, "-").trim();
       const fp = t.on ? fightPart(p) : null;   // defend: <skill> (the engine reads it), free, charge
       if (fp) { Object.assign(t, fp); t.modifier += fp.called ?? 0; continue; }
-      const d = Object.keys(DIFFICULTY).sort((a, b) => b.length - a.length).find((k) => p.toLowerCase().startsWith(k));
       let mm;
-      if (d) t.difficulty = DIFFICULTY[d];
+      if (i === set.at || isDifficulty(p)) continue;
       else if ((mm = p.match(/^([+-]\s*\d+)\s*SB\b\s*(.*)$/i))) { t.successBonus = (t.successBonus ?? 0) + Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
       else if ((mm = p.match(/^([+-]\s*\d+)\s*SL\b\s*(.*)$/i))) { t.slBonus += Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
       else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { t.modifier += Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
@@ -1329,6 +1331,8 @@ export function initPanel() {
   for (const h of ["createItem", "updateItem", "deleteItem"]) Hooks.on(h, (it) => {   // an Extended Test of this PC's (#90 Build 2)
     try { if (it?.type === "extendedTest" && it.parent?.id === pc()?.id) drawPending(); } catch {}
   });
+  // a foe targeted after a sheet attack at nobody (#170): that roll is the attack on it, unless the DM's line offers one
+  Hooks.on("targetToken", (user) => { if (user?.id === game.user.id) targetsChanged((a) => pending.some((t) => t.on && offerFor(t, a.name))); });
   // Any test a character rolls on this client (panel button or character sheet) goes to the DM.
   Hooks.on("wfrp4e:rollTest", (test) => {
     try {
@@ -1346,7 +1350,7 @@ export function initPanel() {
         pending = markRolled(pending, describe(test)).filter((t) => t.everyone || !t.on || (t.names ?? []).some((n) => !(t.done ?? []).includes(firstName(n))));
         drawPending();
       };
-      if (engineTakes(test)) return engineHas();
+      if (engineTakes(test)) { anotherAttack(test); return engineHas(); }
       // a player's cast or channel (#93 Build 2a): the table's window tells the DM the whole of it in one turn
       if (globalThis.MalusMagic?.takes?.(test)) return engineHas();
       if (globalThis.MalusShip?.takes?.(test)) return;   // Fortune on a part of a Crew Test (ship.js, sailing #132)
@@ -1402,7 +1406,7 @@ export function initPanel() {
         kept.then((r) => {
           if (r?.carried) return engineHas();
           if (r?.untold) {   // it was at nobody: the player is told too
-            try { ui.notifications?.warn?.("Your attack had no target, so it has hit nobody yet. Tell the DM whom you meant. Next time point at the foe and press T before you roll."); } catch {}
+            try { ui.notifications?.warn?.("Your attack had no target, so it has hit nobody yet. Point at the foe you meant and press T: this same roll becomes the attack on it."); } catch {}
           }
           return send(text + (r?.fact ?? ""), "roll", fields);
         })

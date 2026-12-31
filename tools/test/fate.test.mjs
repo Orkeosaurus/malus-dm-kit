@@ -195,3 +195,32 @@ test("in a fight Fate goes down only by the option its player chose", async () =
   globalThis.game.combats.length = 0;
   assert.equal(await sheet({ by: -1 }), "ok", "outside a fight the sheet line stands");
 });
+
+test("How Did That Miss? takes the blow's infection test off the fight, with the Death's own id; the undo puts it back (#171)", async () => {
+  const asked = [];
+  globalThis.MalusSick = { missed: async (t, items) => { asked.push(["missed", t.name, items]); return { combat: "c1", off: [{ d: t.id, item: items[0] }] }; }, missedBack: async (was) => { asked.push(["back", was.off[0].item]); } };
+  try {
+    await miri.createEmbeddedDocuments("Item", [{ name: "Cracked Skull", type: "critical", system: { wounds: { value: "Death" } } }]);
+    const id = [...miri.items].at(-1).id;
+    assert.match(await run("missed"), /Cracked Skull\) is off the sheet\..* Code takes the infection test it would have brought off the fight's record\.$/);
+    assert.deepEqual(asked, [["missed", "Miri Starling", [id]]]);
+    await run("undo");
+    assert.deepEqual(asked.at(-1), ["back", id]);
+    await run("undo");
+    assert.equal(asked.length, 2, "once");
+    await run("another day");
+    assert.equal(asked.length, 2, "Die Another Day: the wound was real, so its test stands");
+    // a hit still waiting never landed on the record either
+    await run("undo");
+    globalThis.MalusFight = { letGo: async () => 1 };
+    await run("missed");
+    assert.equal(asked.length, 2);
+    // a Critical Wound of that blow's that was not Death is on the sheet still: the DM is told which
+    globalThis.MalusFight = { letGo: async () => 0 };
+    await miri.createEmbeddedDocuments("Item", [{ name: "Broken Nose", type: "critical", system: { wounds: { value: "1" } } }]);
+    const nose = [...miri.items].at(-1).id;
+    globalThis.MalusSick.missed = async (t) => ({ combat: "c1", off: [{ d: t.id, item: nose, last: true }] });
+    await run("undo");
+    assert.match(await run("missed"), /its Critical Wound \(Broken Nose\) by taking it off their sheet\. Code takes the infection test/);
+  } finally { delete globalThis.MalusSick; delete globalThis.MalusFight; }
+});

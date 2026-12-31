@@ -224,6 +224,15 @@ test("sin (#93 Build 2b): on the sheet, a PC's told to the table with its reason
   assert.match(await run(w, "dispel", { who: "Innkeeper", on: true }), /^failed: magic by code is not loaded/);
 });
 
+test("area (#178): the line goes to magic's areas with the players' map; not loaded says so", async () => {
+  const w = world(), asked = [];
+  w.env.magic = { area: async (a, o) => { asked.push([a.op, a.who, !!o.scene]); return "ok: it is over"; } };
+  assert.equal(await run(w, "area", { op: "end", who: "Cult Magus" }), "ok: it is over");
+  assert.deepEqual(asked, [["end", "Cult Magus", true]]);
+  w.env.magic = null;
+  assert.match(await run(w, "area", { op: "end", who: "Cult Magus" }), /^failed: magic by code is not loaded/);
+});
+
 test("corruption (#92): the line goes to Corruption's code with the players' scene and the space; not loaded says so", async () => {
   const w = world();
   const asked = [];
@@ -263,6 +272,17 @@ test("grudge: the Book of Grudges gets the actors by name, in the line's own spa
   assert.match(await run(w, "grudge", { op: "meet", actor: "Zed", culprit: "x" }), /^failed: no actor "Zed"/);
   w.env.grudges = null;
   assert.match(await run(w, "grudge", { op: "tonight" }), /^failed: the Book of Grudges is not loaded/);
+});
+
+test("sound (#174): beds.js takes the DM's words as they are; not loaded fails", async () => {
+  const w = world();
+  const asked = [];
+  w.env.beds = { line: (what) => { asked.push(what); return what === "kazoo" ? 'failed: no sound "kazoo"' : "ok"; } };
+  assert.equal(await run(w, "sound", { what: "wolf howl" }), "ok");
+  assert.match(await run(w, "sound", { what: "kazoo" }), /^failed: no sound/);
+  assert.deepEqual(asked, ["wolf howl", "kazoo"]);
+  w.env.beds = null;
+  assert.match(await run(w, "sound", { what: "wood" }), /^failed: background sounds are not loaded/);
 });
 
 test("influence (#93): magic.js sets or clears Malignant Influence on the players' map; not loaded fails", async () => {

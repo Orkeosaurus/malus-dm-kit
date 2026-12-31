@@ -89,7 +89,7 @@ await ev("(MalusTests.quiet = true, MalusTests.forced = [], true)");
 const fortuneWas = await inPage(({ id }) => game.actors.get(id).system.status.fortune.value, C);
 const helper = (args) => inPage(async (args) => String(await game.macros.getName("DM Helper").execute({ args })), { ...args, space: "sandbox" }, 60000);
 const cardsSince = (t0) => inPage(({ t0 }) => game.messages.filter((m) => Number(m.timestamp) >= t0).map((m) => ({ id: m.id, whisper: m.whisper, blind: !!m.blind,
-  token: m.speaker?.token ?? null, actor: m.speaker?.actor ?? null, alias: m.speaker?.alias ?? null, rolls: m.rolls?.length ?? 0, test: !!m.system?.test,
+  token: m.speaker?.token ?? null, actor: m.speaker?.actor ?? null, alias: m.speaker?.alias ?? null, rolls: m.rolls?.length ?? 0, test: !!m.system?.test, t: Number(m.timestamp),
   hidden: !!m.flags?.["malus-narrator"]?.hiddenRoll, options: !!m.flags?.["malus-narrator"]?.optionsNote, text: String(m.flavor || m.content || "").replace(/<[^>]+>/g, " ").slice(0, 160) })), { t0 });
 const claudeId = await ev("game.users.getName('Claude')?.id ?? null");
 const tableRolls = async (src) => (await ask("state")).rolls.filter((r) => !src || r.src === src);
@@ -273,6 +273,9 @@ try {
   if (!A) info("4. no second sandbox copy: PC against PC was not checked");
   else {
     t0 = Date.now() - 500;
+    // the cards there before this step, by id: a card's own time is its window's clock, which this script's need not match (12-30:
+    // the cards of steps 2 and 3 came back as "since" this step's start, and the check below read them as the player's side rolled)
+    const had4 = new Set(await inPage(() => game.messages.map((m) => m.id)));
     const AN = A.name.split(/\s+/)[0];
     const first = await inPage(async ({ a, c, at }) => {
       const actor = game.actors.get(a.id);
@@ -289,7 +292,9 @@ try {
     check(dl?.length === 1, `4. ${PCNAME}'s Cool opened in the player's window`, dl);
     const owedC = (await ask("state")).owed.filter((e) => e.actorId === C.id && e.asker === "opposed");
     check(owedC.length === 1 && /Opposed Test: against .*Charm/.test(owedC[0].why ?? ""), "4. it is an owed test (a gold button until rolled)", owedC);
-    check(!(await cardsSince(t0)).some((m) => m.actor === C.id && m.test), `4. code did not roll ${PCNAME}'s side`, await cardsSince(t0));
+    const since4 = await cardsSince(t0), new4 = since4.filter((m) => !had4.has(m.id));
+    if (new4.length !== since4.length) info(`4. ${since4.length - new4.length} older card(s) carry a time after this step's start (the script's clock ${t0 + 500}, the table window's now ${await ev("Date.now()")}, this script's now ${Date.now()}; their times: ${since4.filter((m) => had4.has(m.id)).map((m) => m.t).join(", ")}): left out by id`);
+    check(!new4.some((m) => m.actor === C.id && m.test), `4. code did not roll ${PCNAME}'s side`, new4);
     const t1 = Date.now();
     info(`4. the player rolls it: ${await rollDialogOf(C.id)}`);
     const out = await waitFor(async () => (await ask("state")).lines.find((l) => l.at >= t1 - 1000 && /Owed test rolled/.test(l.text) && /Opposed Test, Core p\. 153/.test(l.text)) ?? null, 20000);

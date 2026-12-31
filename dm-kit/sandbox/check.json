@@ -27,7 +27,8 @@
       "food animal": "needs an animal's own sheet: the food PC step adds one (dm-kit/build-test/food)"
     },
     "Scene Maker": {
-      "squares": "a one-time pass over every map of both spaces, run once by the PC step after a world backup (square grid build, 2026-11-30); its dry run would list campaign scenes in the sandbox check"
+      "squares": "a one-time pass over every map of both spaces, run once by the PC step after a world backup (square grid build, 2026-11-30); its dry run would list campaign scenes in the sandbox check",
+      "door-sounds": "a one-time pass over every door of both spaces, run once by the PC step after a world backup (background sounds #174, dm-kit/build-test/background-sounds); a made door gets its sound as it is made"
     },
     "why": "An action listed here is not fired by the check, with the reason. Empty: every action is fired."
   },
@@ -167,6 +168,7 @@
     { "id": "sm-reveal-hide", "group": "Scene Maker", "name": "reveal hidden: true", "macro": "Scene Maker", "args": { "action": "reveal", "place": "{ready}", "who": "{tag} guard", "hidden": true }, "expect": "^Hidden on \"{ready}\": " },
     { "id": "sm-spot", "group": "Scene Maker", "name": "spot (name a spot in play)", "macro": "Scene Maker", "args": { "action": "spot", "place": "{ready}", "name": "{tag} spot", "at": [6, 6] }, "expect": "^Spot \"{tag} spot\" named on \"{ready}\"" },
     { "id": "sm-move", "group": "Scene Maker", "name": "move an NPC to the spot", "macro": "Scene Maker", "args": { "action": "move", "place": "{ready}", "who": "{tag} guard", "to": "{tag} spot" }, "expect": "^On \"{ready}\":", "seconds": 90 },
+    { "id": "sm-point", "group": "Scene Maker", "name": "point (one place as one point)", "macro": "Scene Maker", "args": { "action": "point", "place": "{ready}", "at": "{tag} spot" }, "expect": "^\\{\"x\":\\d+,\"y\":\\d+,\"name\":\"{tag} spot\"" },
     { "id": "sm-spot-forget", "group": "Scene Maker", "name": "spot forget", "macro": "Scene Maker", "args": { "action": "spot", "place": "{ready}", "op": "forget", "name": "{tag} spot" }, "expect": "^Forgot the spot \"{tag} spot\"" },
     { "id": "sm-check", "group": "Scene Maker", "name": "check (tokens in a wrong place)", "macro": "Scene Maker", "args": { "action": "check", "place": "{ready}" }, "expect": "nothing in a wrong place|in a wrong place" },
     { "id": "sm-unstack", "group": "Scene Maker", "name": "unstack (two tokens on one square)", "macro": "Scene Maker", "args": { "action": "unstack", "place": "{ready}" }, "expect": "no two tokens share a square|stepped|on one square|still on|not moved|nothing looked at" },
@@ -208,7 +210,7 @@
     { "id": "do-door-locked", "group": "Doors, lights, tokens", "name": "a Do line locks it again", "do": ["> Do: door {door}, locked"], "state": { "door": ["{door}", "locked"] } },
     { "id": "do-light-off", "group": "Doors, lights, tokens", "name": "a Do line puts a hub light out", "do": ["> Do: light {light}, off"], "state": { "light": ["{light}", true] } },
     { "id": "do-light-on", "group": "Doors, lights, tokens", "name": "a Do line lights it again", "do": ["> Do: light {light}, on"], "state": { "light": ["{light}", false] } },
-    { "id": "do-options", "group": "Doors, lights, tokens", "name": "a Do line asks for a copy's spend note (#99); nobody plays it during the check", "do": ["> Do: options {copy}"], "expect": "not in the game: nothing was shown|shown the full note|holds nothing to spend" },
+    { "id": "do-options", "group": "Doors, lights, tokens", "name": "a Do line asks for a copy's spend note (#99); nobody plays it during the check, so it says so and shows nothing", "do": ["> Do: options {copy}"], "refusal": true, "expect": "not in the game: nothing was shown|shown the full note|holds nothing to spend", "bad": "no such form|not a Do line|is not loaded|switched off|no player's character" },
     { "id": "do-not-engaged", "group": "Doors, lights, tokens", "name": "a Do line rules a fighter not Engaged (#85); with no fight on the hub nobody is (\"engaged <A> with <B>\" needs a fight: dm-kit/build-test/engaged)", "do": ["> Do: not engaged {copy}"], "expect": "nobody is Engaged|Engaged now" },
     { "id": "do-advantage", "group": "Doors, lights, tokens", "name": "a Do line hands out Advantage (#86); no fight runs during the check, so it is refused and nothing changes", "do": ["> Do: advantage {hidden}, +1"], "refusal": true, "expect": "refused: Advantage is only held in a fight", "bad": "no such form|not a Do line" },
     { "id": "do-unhitch", "group": "Doors, lights, tokens", "name": "a Do line takes a creature out of a harness it is not in (#131): refused, and nothing changes", "do": ["> Do: unhitch {hidden}"], "refusal": true, "expect": "is in no harness", "bad": "no such form|not a Do line" },

@@ -3,9 +3,9 @@
 Issue #138, found by the practice night 2026-12-25_2158 (scenario `death-fate`). Thread "Fix Die Another Day in fights"
 (Opus 5.6, 2026-12-26; workflow rule 1 asks for Fable, this thread runs on Opus), on Dustin's "get to work swarm it".
 
-**Status: live, PC step passed 2026-12-26 (main 7cc49a7 and the test fix 2a96ab2, tested at d5df4fbd), on Dustin's card "Yes, now,
-before the practice fight" (21:16Z). Checks 1 to 4 are green. Check 5 was played on 2026-12-29: two small slips of the practice
-players' hands were left, mended on 2026-12-30 and tested in the cloud only. #138 stays open until a practice night shows neither.**
+**Status: done, #138 closed 2026-12-30 ET. Live, PC step passed 2026-12-26 (main 7cc49a7 and the test fix 2a96ab2, tested at
+d5df4fbd), on Dustin's card "Yes, now, before the practice fight" (21:16Z). Check 5 was played in the practice nights of 2026-12-29 and
+2026-12-30; two small slips of the practice players' hands from the first (b5a7424, cfbbb68) did not come back in the second.**
 
 ## Goal
 
@@ -102,3 +102,11 @@ players, because the night's transcript leaves refused acts out):
   (Basic)", as `HEAD.md` tells it to, and the buttons name the weapons. Now that is the weapon with the best target (`fightButton`).
 - Pauses: two of two minutes, after a move and a target (23:39 and 23:41). Refused steps had used up the three acts in a row; b5a7424.
 - Left to others: #171 (the infection test of a wound that How Did That Miss? undid), #169 (a late reroll), #173.
+
+**Again on 2026-12-30** (nights 2026-12-30_0928 and 2026-12-30_2128, seven fights, 218 acts, both with the two mends in):
+
+- The defence popup: 9 of 9 choices went through. None named the skill, so the mend for "Melee (Basic)" is proved by its node test alone.
+- Pauses: no player waited more than a minute after a step or a target, also not after two refused steps (09:36:48, 09:37:01).
+- "End my turn": 14 of 14 on the player's own turn. Four more were refused rightly: before the tracker was on, on a goblin's turn, and
+  twice after the fight.
+- Die Another Day was chosen once (09:36:22), 37 seconds after the tracker had gone off, and the run ended there: still check 3 alone.
