@@ -12,6 +12,7 @@ from test_table_manner import RESULT, TOOL, TXT, FakeProc, assistant
 
 # that night's own copy: every practice night writes report-night.md again
 NIGHT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build-test", "guide-room", "report-night-2026-12-29.md")
+NIGHT2 = NIGHT.replace("2026-12-29", "2026-12-30")      # both halves of the second one (#202)
 NOTES = ("Reveal them, then start the fight.",
          "Nothing was added. Retrying once.",
          "Setting up the ambush as an order. First the map.",
@@ -20,6 +21,16 @@ GLITCH = ("A glitch had put two of them on top of the party for a moment, but I 
           "could see it.")
 WALKERS = ("The three road walkers now stand on the map about thirty-two yards east of the boulders, spread across the "
            "road, just as I told it. ")
+NOTES2 = ("Placing the goblins went wrong on the first try, so I'm checking where they landed this time.",
+          "Still placing the goblins. The coordinates aren't taking, so I'm moving them to the named spots instead.",
+          "Checking where the goblins actually stand, since the helper still shows them about 12 yards off behind a wall.")
+SAID2 = ("Combat didn't start last time, so I'm starting it again.", "Nothing has changed: it's still round 1 and Lambert's turn.")
+WORKINGS = ('> Fight check: the combat tracker never started (`status` shows "Combat: none"), and both goblin attacks failed. One did '
+            "nothing and the other could not be finished. No Wounds were lost: Lambert is still 12/12. I'm treating those attacks as "
+            "not made and starting the fight again from the top.",
+            "> Failure found: Goblin 2's attack on Lambert did nothing, because Foundry errored with \"Cannot read properties of "
+            "undefined (reading 'system')\". Earlier goblin attacks also failed (\"skill is not defined\"). The goblin tokens are "
+            "probably missing a weapon or skill item. `/bug` it so it gets saved. No Wounds changed.")
 HAZE = ("Midday haze lies over the pass. The road runs east between walls of rock and ledges, and scree and boulders "
         "crowd the edges of the muddy ruts.")
 
@@ -64,14 +75,51 @@ class Take(unittest.TestCase):
                      "There was a glitch with your sheet: roll it again, please.", "Nothing was added."):
             self.assertEqual(WN.take(text, before_tool=False), (text, []))
 
-    def test_every_other_line_of_the_night_stays(self):
-        if not os.path.exists(NIGHT):
+    def cut_of(self, night, more_than):
+        if not os.path.exists(night):
             self.skipTest("the night's transcript is not here")
-        with open(NIGHT, encoding="utf-8") as f:
-            replies = re.findall(r"^\[\d\d:\d\d:\d\d\] DM(?: \([^)\n]*\))?:\n(.*?)(?=^\[\d\d:\d\d:\d\d\] |\Z)", f.read(), re.S | re.M)
-        self.assertGreater(len(replies), 100)
-        cut = [c for r in replies for c in WN.take(r)[1]]
-        self.assertEqual(" ".join(cut), " ".join([*NOTES, GLITCH]))
+        with open(night, encoding="utf-8") as f:
+            replies = re.findall(r"^\[\d\d:\d\d:\d\d\] DM(?: \([^)\n]*\))?:\n(.*?)(?=^\[\d\d:\d\d:\d\d\] |\Z)",
+                                 f.read().replace("\n[hidden] >", "\n>"), re.S | re.M)
+        self.assertGreater(len(replies), more_than)
+        return " ".join(c for r in replies for c in WN.take(r)[1])
+
+    def test_every_other_line_of_the_night_stays(self):
+        self.assertEqual(self.cut_of(NIGHT, 100), " ".join([*NOTES, GLITCH]))
+
+    def test_every_other_line_of_the_second_night_stays(self):
+        self.assertEqual(self.cut_of(NIGHT2, 80), " ".join([*NOTES2, *SAID2, *(w[2:] for w in WORKINGS)]))
+
+    def test_the_second_nights_notes_go(self):                          # #202
+        for note in NOTES2:
+            self.assertEqual((WN.take(note)[0], " ".join(WN.take(note)[1])), ("", note))
+            self.assertEqual(WN.take(note, before_tool=False), (note, []))
+        for said in SAID2:                                              # these two are never news to a table
+            for before in (True, False):
+                self.assertEqual(WN.take(said + " " + HAZE, before), (HAZE, [said]))
+
+    def test_the_workings_go_from_an_aside(self):                       # #202
+        for line in WORKINGS:
+            for before in (True, False):
+                self.assertEqual(WN.take(f"{HAZE}\n\n{line}\n\n> Combat: start Goblin", before),
+                                 (f"{HAZE}\n\n> Combat: start Goblin", [line[2:]]))
+
+    def test_an_aside_that_speaks_to_a_player_keeps_the_rest(self):
+        self.assertEqual(WN.take('> (OOC) Bo, your shot is not played. Foundry errored with "skill is not defined". Please roll it again.\n'),
+                         ("> (OOC) Bo, your shot is not played. Please roll it again.", ['Foundry errored with "skill is not defined".']))
+
+    def test_an_aside_about_the_rules_or_the_table_stays(self):
+        for text in ("> Rules: it's round 1 and Lambert's turn.", "> (OOC) If they're not on your screen yet, press F5 or use `/look`.",
+                     "> Fight check: both goblins are down, and the tracker is off.", '> Do: note say, "the tracker never started"',
+                     "> Set-up note: the pen fence was in the way, so they stand 4 yards off.", "> Lambert's Stealth is undefeated so far."):
+            self.assertEqual(WN.take(text), (text, []))
+
+    def test_a_story_near_the_second_nights_words_stays(self):
+        for text in ("The fight never started: he only laughs and puts the knife away.", "Nothing has changed in the taproom since last night.",
+                     "Still moving, the cart rolls on down the hill.", "Checking whether the door is locked, Otto leans in.",
+                     "Checking where the guard stands, he slips past.", "The helper wipes his hands on his apron.",
+                     "Placing the lamp on the sill, she waits."):
+            self.assertEqual(WN.take(text), (text, []))
 
     def test_a_story_that_uses_the_same_words_stays(self):
         for text in ("The fight goes out of him, and he sits down in the straw.",
