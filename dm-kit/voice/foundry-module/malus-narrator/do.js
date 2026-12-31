@@ -59,6 +59,8 @@
 //   breath {who, type}                           what sort of Breath a player's spell is: fire, cold ... (#178 Build 2)
 //   whirlwind {who}                              which of those Engaged opposes a player's Whirlwind of Death (#178 Build 2,
 //                                                fight-whirl.js)
+//   summon {op: end | animal | done | order | bodies | rites | raise | longer | send, who, spell?, creature?, order?, n?, bones?,
+//                                                at?, dispelled?}   what a spell called up (#176, summon.js)
 //   disease {actor, disease, op, skill?, difficulty?, by?}   an illness (issue #94 Build 2): op add puts the owned compendium's
 //                                                disease item on the sheet, test gives the resist test first (a PC's owed, a
 //                                                fail adds it), days changes what is left, cured ends it (sick.js diseaseLine)
@@ -574,6 +576,12 @@ export async function runLine(line, env) {
     const g = env.fight === undefined ? globalThis.MalusFight : env.fight;
     if (!g?.whirl) return "failed: fights by code is not loaded in the table's window (press F5 there)";
     return String((await g.whirl(a.who)) ?? "failed: no answer");
+  }
+  if (form === "summon") {                                  // creatures a spell called up (summon.js, #176)
+    const g = env.summon === undefined ? globalThis.MalusSummon : env.summon;
+    if (!g?.doSummon) return "failed: summoning by code is not loaded in the table's window (press F5 there)";
+    if (!scene) return "failed: no map is up for the players";
+    return String((await g.doSummon(a, { scene })) ?? "failed: no answer");
   }
 
   if (["casting", "praying", "interrupt", "vent", "dispel"].includes(form)) {   // magic-pc.js, magic-dispel.js (#93 Build 2)

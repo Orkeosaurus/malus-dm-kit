@@ -206,9 +206,9 @@ const rollDialog = () => inPlayer(async ({ id }) => {
   catch (e) { try { app.element?.querySelector?.("button[type=submit], button[data-action=submit]")?.click(); } catch {} return `button (submit threw: ${String(e?.message ?? e).slice(0, 80)})`; }
 }, C);
 const goldButtons = () => inPlayer(() => [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")]
-  .filter((b) => !b.closest("[hidden]")).map((b) => b.textContent.trim()).filter((t) => /^Roll /.test(t)));
+  .filter((b) => !b.closest("[hidden]")).map((b) => b.textContent.trim()).filter((t) => /^Roll /.test(t) && !window.__left?.includes(t)));
 const pressGold = () => inPlayer(async ({ id }) => {
-  const b = [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")].find((x) => !x.closest("[hidden]") && /^Roll /.test(x.textContent.trim()));
+  const b = [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")].find((x) => !x.closest("[hidden]") && /^Roll /.test(x.textContent.trim()) && !window.__left?.includes(x.textContent.trim()));
   if (b) { b.click(); return "clicked"; }
   const e = MalusTests.owedFor(game.actors.get(id))[0];
   if (!e) return "nothing owed here";
@@ -250,6 +250,9 @@ try {
   if (!C.player) throw new Error("the sandbox copy has no player login");
   await openPlayer(C.player);
   info(`${C.player} is in the game from a headless Edge`);
+  const left = await goldButtons();                                         // what the sandbox DM asked for in an earlier test is not this one's
+  await inPlayer((left) => { window.__left = left; return true; }, left);
+  if (left.length) info(`buttons left from before: ${j(left)}`);
   check((await pv("globalThis.MalusPsych?.build ?? null")) === BUILD, `0. the player's window runs ${BUILD}`);
   const dm0 = await dmState();
 
@@ -284,7 +287,17 @@ try {
   const fearLine = lines.find((l) => /overcame the Fear of|is afraid of/.test(l));
   info(`3. the DM's line: ${fearLine ?? "none"}; the sheet: ${j(sh.fears)}`);
   check(sh.fears.length === 0 ? /overcame the Fear of/.test(fearLine ?? "") : /is afraid of .* SL\)/.test(fearLine ?? ""), "3. the line says what the sheet shows (overcome at once, or afraid with its SL)", { fearLine, sh });
-  if (sh.fears.length === 0) check((await ask("memory")).overcame?.[C.uuid]?.length === 1, "3. overcome: remembered for the encounter", await ask("memory"));
+  if (sh.fears.length === 0) check((await ask("memory")).overcame?.[C.uuid.replace(/\./g, "-")]?.length === 1, "3. overcome: remembered for the encounter", await ask("memory"));
+  // whatever the dice did: what is kept of a Fear overcome comes back out of Foundry's flag (a dot in its key is lost there)
+  const kept = await inPage(async ({ id }) => {
+    const P = MalusPsych, hub = window.__ft.hub(), t = hub.tokens.find((x) => x.actorId === id), was = hub.getFlag("world", "malusPsych") ?? null;
+    await hub.setFlag("world", "malusPsych", P.engine.remember(P.memoryOf(hub), { overcame: { who: t.actor.uuid, kind: "actor:zz" } }));
+    const got = P.facts(t).overcame;
+    await hub.unsetFlag("world", "malusPsych");
+    if (was) await hub.setFlag("world", "malusPsych", was);
+    return { uuid: t.actor.uuid, got };
+  }, { id: C.id });
+  check(kept.got.includes("actor:zz"), "3. a Fear overcome is read back from the map's memory", kept);
 
   // ---------- 10. the -1 SL against the feared kind ----------
   await clean();

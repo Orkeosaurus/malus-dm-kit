@@ -1101,6 +1101,22 @@
    "tool": []
   },
   {
+   "file": "guide/magic/summoning.md",
+   "when": "a spell, prayer or ritual that calls creatures up is about to be cast or lands, a necromancer or daemonologist is called for, or a `[Summoning, from the DM Helper.` line comes in (code brings this).",
+   "event": [
+    "summon"
+   ],
+   "tool": []
+  },
+  {
+   "file": "guide/magic/rituals.md",
+   "when": "a Winds of Magic ritual that brings a creature (an Incarnate Elemental, the Living Swamp, Create Construct, Invocate Daemon, Create Familiar) is about to be cast or has been (code brings this).",
+   "event": [
+    "ritual"
+   ],
+   "tool": []
+  },
+  {
    "file": "guide/adventures/running.md",
    "when": "starting a loaded adventure, a `[Started adventures ...]` block, a part done or the last part loaded near its end, an adventure finished (code brings this with an `adventure` answer and with that block).",
    "event": [

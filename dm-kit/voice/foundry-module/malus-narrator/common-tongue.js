@@ -12,9 +12,11 @@
 // from the species on the sheet (NATIVE below; the species' own Language skill in its Core skill list, pp. 35-37).
 // Thread "Give everyone Reikspiel in chat languages". Test: tools/test/common-tongue.test.mjs; in Foundry:
 // dm-kit/build-test/common-tongue/test-common-tongue.mjs.
+import { isLent } from "./party.js";
+
 export const POLYGLOT = "polyglot";
 const MARK = Symbol.for("malus-narrator.common-tongue");
-export const VERSION = 2;   // the Foundry test reloads a window that runs an older one
+export const VERSION = 3;   // the Foundry test reloads a window that runs an older one
 
 // Species words -> native tongue, as plain lower-case names (Core pp. 35-37; Ghassally: Rough Nights and Hard Days).
 // A tongue missing from Polyglot's language list is skipped.
@@ -55,8 +57,8 @@ export function nativeTongue(actor, g = globalThis.game) {
   return Object.keys(langs).find((k) => plain(k) === want || plain(langs[k]?.label) === want) ?? "";
 }
 
-// A player character: WFRP4e's "character" actors, and anything a player owns.
-export const isPlayerCharacter = (actor) => !!actor && !actor.getFlag?.("world", "fallen") && (actor.type === "character" || actor.hasPlayerOwner === true);
+// A player character: WFRP4e's "character" actors, and anything a player owns but a creature their spell called up (#176).
+export const isPlayerCharacter = (actor) => !!actor && !actor.getFlag?.("world", "fallen") && (actor.type === "character" || (actor.hasPlayerOwner === true && !isLent(actor)));
 
 // Literate by the provider's own rule: it already gave the actor a written language, or (WFRP4e) the actor has
 // the talent Polyglot's "Read/Write Talent" setting names.

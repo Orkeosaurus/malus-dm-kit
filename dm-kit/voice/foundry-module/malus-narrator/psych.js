@@ -32,7 +32,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { untilOf, encounterOfMark } from "./resolve-mark.js";   // a Resolve spend's immunity (spend reminders #99 Build 2)
 
-export const BUILD = "psychology 2026-12-26, a PC out by Die Another Day tests nothing (#138), Resolve immunity, no vehicle tests or frightens (#129)";
+export const BUILD = "psychology 2026-12-31 b, an overcome Fear is remembered, a Swarm neither tests nor frightens by its Size (#176), a PC out by Die Another Day tests nothing (#138), Resolve immunity, no vehicle tests or frightens (#129)";
 const MOD = "malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 const HOLD = "malusFearHold";        // a token's world flag: the DM holds its Fear or Terror back
@@ -97,7 +97,7 @@ export function facts(td, { combat = null, memory = null } = {}) {
   const im = traitOf(a, "immunity to psychology");
   const fearless = [...(a?.items ?? [])].filter((i) => i.type === "talent" && /^fearless\b/i.test(String(i.name ?? "")))
     .map((i) => (i.system?.specification?.value && !/\(/.test(i.name) ? `${i.name} (${i.system.specification.value})` : i.name));
-  const fear = traitOf(a, "fear"), terror = traitOf(a, "terror");
+  const fear = traitOf(a, "fear"), terror = traitOf(a, "terror"), swarm = !!traitOf(a, "swarm");
   const mem = memory ?? memoryOf(td?.parent);
   return {
     id: td.id, name: td.name, kind: kindOf(td), side: pc ? E.FRIENDLY : Math.sign(num(td.disposition, 0)), size: sizeOf(a),
@@ -106,8 +106,9 @@ export function facts(td, { combat = null, memory = null } = {}) {
     down: !a || !!cond(a, "dead") || !!cond(a, "unconscious") || !!globalThis.MalusNPC?.isGone?.(td) || !!globalThis.MalusNPC?.isOut?.(td),
     pc, player: pc ? playerOf(a) : null, away: pc && !!tests()?.playerAway?.(a),
     // a Resolve spend's mark (#99 Build 2), read by its own encounter's rounds, so the words carry its last round
-    immune: im ? "Immunity to Psychology" : resolveImmune(a, td?.parent) ? E.immuneNow({ immuneUntil: untilOf(a, "psych") }) : null,
-    fearless, afraid: fearsOf(a).map((f) => f.kind).filter(Boolean), overcame: mem?.overcame?.[a?.uuid] ?? [],
+    // (a Swarm ignores the Psychology rules, Core p. 342, and the Size trait's, its errata)
+    swarm, immune: im ? "Immunity to Psychology" : swarm ? "a Swarm" : resolveImmune(a, td?.parent) ? E.immuneNow({ immuneUntil: untilOf(a, "psych") }) : null,
+    fearless, afraid: fearsOf(a).map((f) => f.kind).filter(Boolean), overcame: mem?.overcame?.[E.memKey(a?.uuid)] ?? [],
     inTracker: !!combat?.combatants?.some?.((cb) => cb.tokenId === td.id),
     x: num(td.x), y: num(td.y), w: num(td.width, 1) * size, h: num(td.height, 1) * size,
   };

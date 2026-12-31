@@ -923,3 +923,150 @@ test("door-sounds (#174): every door with no sound gets one of Foundry's own by 
     assert.equal(scene.walls.get("front").doorSound, undefined);
   } finally { delete globalThis.CONFIG; }
 });
+
+// ---------- a spell's creatures and a caster's sheet (summoning #176) ----------
+const deep = (a, b) => { const o = { ...(a ?? {}) }; for (const [k, v] of Object.entries(b ?? {})) o[k] = v && typeof v === "object" && !Array.isArray(v) && o[k] && typeof o[k] === "object" ? deep(o[k], v) : v; return o; };
+async function summoning(run) {
+  const { casterLore } = await import("../../dm-kit/voice/foundry-module/malus-narrator/summon-engine.js");
+  const scene = makeScene(); world(scene);
+  foundry.utils = { mergeObject: deep, setProperty: setPath };
+  globalThis.MalusSummon = { engine: { casterLore } };
+  const T = (name, value = "") => ({ _id: `t${name}`, type: "trait", name, system: { specification: { value }, disabled: false } });
+  const S = (name, lore, cn, ritual = false) => ({ _id: `s${name}`, type: "spell", name, system: { lore: { value: [lore] }, ritual: { value: ritual }, cn: { value: cn }, memorized: { value: false } } });
+  const C = (n, chars) => ({ _id: `c${n}`, type: "career", name: ["Hexer", "Witch", "Wyrd", "Warlock"][n - 1], system: { careergroup: { value: "Witch" }, level: { value: n }, current: { value: false }, complete: { value: false },
+    talents: ["Arcane Magic (Witchcraft)", "Petty Magic"], skills: ["Channelling", "Cool"], characteristics: chars } });
+  const pack = (collection, documentName, docs) => Object.assign({ collection, documentName, metadata: { label: collection, packageName: collection.split(".")[0] },
+    getIndex: async () => docs, getDocument: async id => { const d = docs.find(x => x._id === id); return { ...d, uuid: `Compendium.${collection}.${id}`, toObject: () => structuredClone(d) }; } });
+  const sheets = [["Skeleton", []], ["Human", [T("Prejudice", "choose one")]], ["Giant Rat", [T("Size", "Small"), T("Skittish")]], ["Lesser Horror", []], ["Sleepy Rat", [{ ...T("Swarm"), system: { specification: { value: "" }, disabled: true } }, T("Fear", "1")]]]
+    .map(([name, items]) => ({ _id: `a${name}`, name, type: "creature", items, system: { characteristics: { int: { value: 30 }, wp: { value: 30 } } }, prototypeToken: { width: 1, name } }));
+  const packs = [pack("wfrp4e-core.actors", "Actor", sheets),
+    pack("wfrp4e-core.items", "Item", [T("Swarm"), T("Spellcaster", "Various"), T("Fear"), T("Size", "Average"), { ...T("Suffuse with Aqshy"), type: "talent" }, S("Raise Dead", "necromancy", 8), S("Reanimate", "necromancy", 6), S("A Long Rite", "necromancy", 20, true), S("Bolt", "", 4), S("Manifest Lesser Daemon", "daemonology", 7), C(1, { int: true, wp: true }), C(2, { int: true, wp: true })])];
+  game.packs = Object.assign(new Map(packs.map(p => [p.collection, p])), { [Symbol.iterator]: () => packs[Symbol.iterator]() });
+  game.wfrp4e = { config: { magicLores: { necromancy: "Necromancy", daemonology: "Daemonology" }, magicWind: { necromancy: "Dhar" } } };
+  game.actors.fromCompendium = d => d.toObject();
+  let n = 0;
+  globalThis.Actor = { create: async (d) => {
+    const a = doc({ ...structuredClone(d), id: `made${++n}`, uuid: `Actor.made${n}`, folder: { id: d.folder }, hasPlayerOwner: false });
+    a.toObject = () => { const { id, uuid, parent, getFlag, update, toObject, getTokenDocument, createEmbeddedDocuments, folder, hasPlayerOwner, ...rest } = a; return structuredClone(rest); };
+    a.getTokenDocument = async () => ({ toObject: () => ({ name: a.prototypeToken.name, width: a.prototypeToken.width ?? 1, height: 1, actorId: a.id, actorLink: false, flags: {}, delta: {} }) });
+    a.createEmbeddedDocuments = async (_t, list) => { a.items.push(...list); // the system's own: a career on a creature is taken in
+      for (const c of list) for (const k of Object.keys(c.system.characteristics)) a.system.characteristics[k].advances = 5 * c.system.level.value; return list; };
+    game.actors.push(a); return a; } };
+  try { await run(scene, { actor: name => game.actors.find(x => x.name === name) }); } finally { delete globalThis.Actor; delete globalThis.MalusSummon; }
+}
+const summon = async (more) => JSON.parse(await SM({ action: "summon", sceneId: "sc1", ...more }));
+
+test("summon: nine Skeletons on the nearest free squares, unlinked, numbered, seen, on their caster's side and lent to their player; what fits nowhere is said (#176)", () => summoning(async scene => {
+  game.users = coll([{ id: "u1" }]);
+  const r = await summon({ creature: "Skeleton", n: 9, at: { x: O + 750, y: O + 500 }, side: 1, lend: ["u1", "gone"], flags: { "malus-narrator": { summon: { id: "r1" } } } });
+  assert.equal(r.error, undefined);
+  assert.equal(r.tokens.length, 9);
+  assert.equal(r.short, 0);
+  const t = scene.tokens.get(r.tokens[0].id);
+  assert.equal(t.name, "Skeleton 1");
+  assert.deepEqual([t.hidden, t.actorLink, t.disposition], [false, false, 1]);
+  assert.deepEqual(t.delta.ownership, { default: 0, u1: 3 });
+  assert.equal(t.flags["malus-narrator"].summon.id, "r1");
+  assert.ok(t.flags.world.sceneMaker.placed);
+  assert.equal(new Set(scene.tokens.map(x => `${x.x},${x.y}`)).size, 9, "each on a square of its own");
+  for (const x of r.tokens) assert.ok(Math.hypot(x.x - O - 750, x.y - O - 500) <= 300, "near where they were called");
+  // more of them later carry on the count
+  const more = await summon({ creature: "Skeleton", n: 1, at: { x: O + 750, y: O + 500 }, side: 1 });
+  assert.equal(more.tokens[0].name, "Skeleton 10");
+}));
+
+test("summon: a body stands up where it lay, by its own name, its own token no hindrance; a sheet nobody owns is said (#176)", () => summoning(async scene => {
+  const body = await tok(scene, "Innkeeper", 500, 600);
+  const r = await summon({ creature: "Skeleton", points: [{ x: O + 500, y: O + 600, name: "Innkeeper, risen", key: body.id, exact: true }], ignore: [body.id], side: -1 });
+  assert.equal(r.tokens[0].name, "Innkeeper, risen");
+  assert.equal(r.tokens[0].key, body.id);
+  assert.deepEqual([r.tokens[0].x, r.tokens[0].y], [O + 500, O + 600]);
+  assert.deepEqual(scene.tokens.at(-1).delta, {}, "nobody's: no ownership of its own");
+  const none = await summon({ creature: "Wyrm of Nowhere", n: 1, at: { x: O + 500, y: O + 600 } });
+  assert.match(none.error, /"Wyrm of Nowhere" has no owned sheet/);
+  assert.deepEqual(await summon({ op: "owned", names: ["Lesser Horror", "Blue Horror", "skeleton"] }), { names: ["Lesser Horror", "Skeleton"] });
+}));
+
+test("summon: two bodies on one square rise on two; a creature lent to a player is moved by no hand but theirs (#176)", () => summoning(async scene => {
+  const r = await summon({ creature: "Skeleton", points: ["a", "b"].map(key => ({ x: O + 500, y: O + 600, key, exact: true })), side: 1, lend: ["p1"], flags: { "malus-narrator": { summon: { id: "r1", lent: true } } } });
+  assert.equal(new Set(r.tokens.map(t => `${t.x},${t.y}`)).size, 2);
+  for (const by of [undefined, "dm"]) assert.match(await SM({ action: "move", place: scene.id, who: r.tokens[0].name, to: { near: r.tokens[1].id }, by }), /only that player moves it\. Not moved/);
+}));
+
+test("summon: the free squares alone, for some that come along to a new map; nothing is placed (#176)", () => summoning(async scene => {
+  await tok(scene, "Innkeeper", 500, 600);
+  const n = scene.tokens.length, r = await summon({ op: "spots", at: { x: O + 500, y: O + 600 }, n: 3 });
+  assert.equal(r.points.length, 3);
+  assert.equal(new Set(r.points.map(p => `${p.x},${p.y}`)).size, 3);
+  assert.ok(r.points.every(p => !(p.x === O + 500 && p.y === O + 600)), "not where somebody stands");
+  assert.equal(scene.tokens.length, n);
+}));
+
+test("summon: a sheet as the spell changes it is made once, the owned one stays as it is (#176)", () => summoning(async (scene, w) => {
+  const sheet = { name: "Giant Rat Swarm", traits: [["Swarm", ""], ["Size", "Little"]], lacks: ["Skittish"], dark: [["Fear", "1"]] };
+  const r = await summon({ creature: "Giant Rat", sheet, n: 1, at: { x: O + 750, y: O + 500 } });
+  assert.equal(r.tokens[0].name, "Giant Rat Swarm");
+  const made = w.actor("Giant Rat Swarm"), traits = Object.fromEntries(made.items.map(i => [i.name, i]));
+  assert.deepEqual(Object.keys(traits).sort(), ["Fear", "Size", "Swarm"]);
+  assert.equal(traits.Size.system.specification.value, "Little");
+  assert.equal(traits.Fear.system.disabled, true, "waits for the dark");
+  assert.equal(traits.Fear.system.specification.value, 1);
+  assert.ok(!traits.Swarm.system.disabled);
+  assert.equal(w.actor("Giant Rat").items.length, 2);
+  await summon({ creature: "Giant Rat", sheet, n: 1, at: { x: O + 750, y: O + 500 } });
+  assert.equal(game.actors.filter(x => x.name === "Giant Rat Swarm").length, 1);
+  // a ritual's: suffused with its maker's Wind, and another sheet for another Wind
+  const small = { name: "Small One", traits: [["Size", "Small"]], talents: ["Suffuse with Aqshy"] };
+  await summon({ creature: "Giant Rat", sheet: small, n: 1, at: { x: O + 750, y: O + 500 } });
+  assert.deepEqual(w.actor("Small One").items.filter(i => i.type === "talent").map(i => i.name), ["Suffuse with Aqshy"]);
+  const other = await summon({ creature: "Giant Rat", sheet: { ...small, talents: ["Suffuse with Ulgu"] }, n: 1, at: { x: O + 750, y: O + 500 } });
+  assert.deepEqual(other.missing, ["Suffuse with Ulgu"]);
+  assert.equal(game.actors.filter(x => x.name === "Small One").length, 2);
+}));
+
+test("summon: a trait the owned sheet has switched off is on for the spell, on a sheet an older build made too; they come with all their Wounds (#176)", () => summoning(async (scene, w) => {
+  const sheet = { name: "Sleepy Rat Swarm", traits: [["Swarm", ""]], lacks: [], dark: [["Fear", "1"]] }, at = { x: O + 750, y: O + 500 };
+  await summon({ creature: "Sleepy Rat", sheet, n: 1, at });
+  const made = w.actor("Sleepy Rat Swarm"), trait = (n) => made.items.find(i => i.name === n);
+  assert.equal(trait("Swarm").system.disabled, false);
+  assert.ok(!trait("Fear").system.disabled, "one it has by day too stays on");
+  assert.equal(w.actor("Sleepy Rat").items[0].system.disabled, true, "the owned one stays as it is");
+  trait("Swarm").system.disabled = true;                                   // as the first build left it
+  made.updateEmbeddedDocuments = async (_t, ups) => { for (const u of ups) made.items.find(i => i._id === u._id).system.disabled = u["system.disabled"]; };
+  const put = scene.createEmbeddedDocuments, hurt = { system: { status: { wounds: { value: 5, max: 25 } } }, update: async d => { hurt.system.status.wounds.value = d["system.status.wounds.value"]; } };
+  scene.createEmbeddedDocuments = async (...a) => { const l = await put(...a); for (const t of l) t.actor = hurt; return l; };
+  const r = await summon({ creature: "Sleepy Rat", sheet, n: 1, at });
+  assert.equal(r.error, undefined);
+  assert.equal(trait("Swarm").system.disabled, false, "put right when it is used again");
+  assert.equal(hurt.system.status.wounds.value, 25);
+}));
+
+test("cast: a Necromancer nobody has a sheet for is made on demand, once, with that Lore's spells and what it can reach (#176)", () => summoning(async (scene, w) => {
+  const r = await SM({ action: "cast", place: "The Bell", who: [{ name: "Necromancer", as: "The Pale Clerk", at: "yard", hidden: false }] });
+  assert.match(r, /Necromancer \[sheet made\]: Core's Human, Spellcaster \(Necromancy\)/);
+  assert.match(r, /Raise Dead.*Reanimate|Reanimate.*Raise Dead/);
+  assert.doesNotMatch(r, /Long Rite|Manifest/);
+  assert.match(r, /CN 3 at most.*channels first for Raise Dead \(CN 8\), Reanimate \(CN 6\)/);
+  assert.match(r, /career: 1 to 4/);
+  assert.ok(scene.tokens.find(t => t.name === "The Pale Clerk"));
+  const n = w.actor("Necromancer");
+  assert.ok(n.items.filter(i => i.type === "spell").every(i => i.system.memorized.value));
+  assert.equal(n.items.find(i => i.name === "Spellcaster").system.specification.value, "Necromancy");
+  assert.equal(w.actor("Human").items.length, 1, "Core's Human is not touched");
+  assert.doesNotMatch(await SM({ action: "cast", place: "The Bell", who: [{ name: "Necromancer", at: "yard", hidden: false }] }), /sheet made/);
+  assert.equal(game.actors.filter(x => x.name === "Necromancer").length, 1);
+}));
+
+test("cast: a career gives that caster its skills, Arcane spells come by name, and one that is not owned is said (#176)", () => summoning(async (scene, w) => {
+  const r = await SM({ action: "cast", place: "The Bell", who: [{ name: "Necromancer", career: 2, spells: ["Bolt", "Dread Nothing"], at: "yard", hidden: false }] });
+  assert.match(r, /Hexer, Witch \(the Witch career/);
+  assert.match(r, /Arcane: Bolt/);
+  assert.match(r, /no owned spell "Dread Nothing"/);
+  const n = w.actor("Necromancer (career 2, Bolt, Dread Nothing)"), career = n.items.find(i => i.name === "Hexer");
+  assert.deepEqual(career.system.talents, ["Arcane Magic (Necromancy)", "Petty Magic"]);
+  assert.deepEqual(career.system.skills, ["Channelling (Dhar)", "Cool"]);
+  assert.equal(n.system.characteristics.wp.advances, 10);
+  assert.equal(n.items.find(i => i.name === "Bolt").system.lore.value, "necromancy");
+  assert.ok(scene.tokens.find(t => t.name === "Necromancer"));
+  assert.match(await SM({ action: "cast", place: "The Bell", who: [{ name: "Spellcaster (Moonbeams)", at: "yard" }] }), /no Lore "moonbeams"/i);
+}));

@@ -337,6 +337,16 @@ sort it is). It shows as a gold button and never times out; the table state says
 is cast and not yet applied (2026-12-23, magic #93 Build 2a).
 _Avoid_: pending spell, held power (that is channelled SL not yet cast)
 
+**Summoned creature**:
+A creature a spell or prayer called up, kept by code under one record for each cast: what came, whose it is, how it is
+controlled and when it ends. The creatures of one cast are its **group**, which has one turn in a fight (2026-12-31, #176).
+_Avoid_: minion, pet, hireling (that is a person paid by the party)
+
+**Lent creature**:
+A summoned creature a player's caster controls: their player moves it and strikes with it, and neither the DM's lines nor
+code do. It is never a player character: no hand, look or owed test of one goes to it.
+_Avoid_: the player's token, a second PC
+
 **Offered dispel**:
 An NPC's spell that waits while a player whose character may dispel it picks "Dispel" or "let it come".
 It never times out and code never picks; it goes on without them only when their player has left the

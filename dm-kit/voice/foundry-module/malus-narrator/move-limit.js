@@ -25,7 +25,8 @@ import * as E from "./move-limit-engine.js";
 import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { allowanceOf, fightOn, isPCToken, tally } from "./npc.js";
 import { battleMap, mountOf } from "./stack.js";
-import { gmPC, isTutorialCopy, claimUserOf } from "./party.js";
+import { gmPC, isTutorialCopy, claimUserOf, isLent } from "./party.js";
+import { groupLines } from "./group-turn.js";   // a spell's creatures act on one turn (#176)
 import { isFight } from "./rounds-engine.js";
 
 const MOD = "malus-narrator";
@@ -45,8 +46,9 @@ export function keepRoundHistory(cls = globalThis.CONFIG?.Combat?.documentClass)
   const mine = async function (combatant, context) {
     // a fight only: the round counter outside a fight (#75) and anything else keep Foundry's own way
     if (!isFight(this) || !combatant || typeof this.clearMovementHistories !== "function") return core.call(this, combatant, context);
-    const out = await this.clearMovementHistories([combatant]);
-    await dropBonus(combatant.token);                       // yards the DM gave end with the path they were added to
+    const whose = groupLines(this, combatant);              // a summoned group's turn starts for all of them at once (#176)
+    const out = await this.clearMovementHistories(whose);
+    for (const cb of whose) await dropBonus(cb.token);      // yards the DM gave end with the path they were added to
     return out;
   };
   mine._malusMoveLimit = true;
@@ -56,11 +58,13 @@ export function keepRoundHistory(cls = globalThis.CONFIG?.Combat?.documentClass)
 
 // ---------------------------------------------------------------- whose yards a move spends
 // A move of a PC's token spends that PC's yards; so does a move of the mount a PC rides. -> {pc, mount} | null
+// A creature a player's spell called up spends its own (#176): it is held as their character is, by its own sheet.
 // A vehicle a PC drives: {pc: the driver, vehicle}.
 export function moverOf(td) {
   const scene = td?.parent;
   if (!scene) return null;
   if (globalThis.MalusVehicle?.isDriven?.(td)) { const d = globalThis.MalusAboard?.driver?.(td); return d && isPCToken(d) ? { pc: d, mount: null, vehicle: td } : null; }
+  if (isLent(td)) return { pc: td, mount: null };
   if (isPCToken(td)) { const m = mountOf(td); return { pc: td, mount: m ? scene.tokens?.get?.(m) ?? null : null }; }
   const rider = [...(scene.tokens ?? [])].find((r) => r.id !== td.id && isPCToken(r) && mountOf(r) === td.id);
   return rider ? { pc: rider, mount: td } : null;
@@ -118,7 +122,9 @@ function measure(who, c, o = {}) {
   if (who.vehicle) return measureDriven(who, c, o);
   const from = who.mount ?? who.pc;                       // a mounted PC goes by its mount's allowance (decision C)
   const al = allowanceOf(from.actor), opt = { action: o.action, amphibious: amphibious(from.actor) };
-  const l = E.limitOf(al, { ...opt, bonus: E.bonusOf(flagOf(who.pc), c?.id), paid: E.paidOf(flagOf(who.pc), c?.id) });
+  const bonus = E.bonusOf(flagOf(who.pc), c?.id), all = E.limitOf(al, { ...opt, bonus, paid: E.paidOf(flagOf(who.pc), c?.id) });
+  // one that stood up with its Move has only what a rule gives it on top (#176)
+  const l = E.stoodOf(flagOf(who.pc), c?.id) ? { ...all, limit: all.bonus, base: 0, why: "it stood up with its Move" } : all;
   // a mount that is not on the tracker has no path of its own: its rider's counts, whichever token is moved. The yards a
   // vehicle carried the PC are not theirs; what they drove one is, as much of the Round as it took
   const flag = flagOf(who.pc), own = E.yardsIn(historyLegs(who.pc), al, opt) - E.yardsIn([{ yards: E.carriedOf(flag, c?.id), action: "walk" }], al, opt);
@@ -164,7 +170,7 @@ export async function carried(td, go) {
 export function whole(td) {
   const c = fightOf(td), flag = flagOf(td);
   if (!c) return false;
-  return E.moveWhole({ a: allowanceOf(td.actor), legs: historyLegs(td), carried: E.carriedOf(flag, c.id), drove: droveOf(td, c).yards, tally: tally(td).moved, paid: E.paidOf(flag, c.id) });
+  return E.moveWhole({ a: allowanceOf(td.actor), legs: historyLegs(td), carried: E.carriedOf(flag, c.id), drove: droveOf(td, c).yards, tally: tally(td).moved, paid: E.paidOf(flag, c.id) || E.stoodOf(flag, c.id) });
 }
 export async function spend(td) {
   const c = fightOf(td);
@@ -255,6 +261,17 @@ export async function yards(td, a = {}) {
   catch (e) { return `failed: the yards could not be kept on ${who.pc.name}'s token (${e?.message ?? e})`; }
   return E.gaveLine({ name: who.pc.name, yards: add, sprint, run: al.run, left: stateOf(who, c).left });
 }
+// A summoned group's hands (summon-fight.js, #176): a free Move's yards, and a Move spent on standing up. -> were they kept?
+export async function free(td, yardsMore) {
+  const c = fightOf(td);
+  if (c && yardsMore > 0) await td.setFlag("world", E.FLAG, E.bonusAfter(flagOf(td), c.id, yardsMore));
+  return !!c;
+}
+export async function stood(td) {
+  const c = fightOf(td);
+  if (c) await td.setFlag("world", E.FLAG, E.stoodAfter(flagOf(td), c.id));
+  return !!c;
+}
 // a PC's extra yards end where its path is cleared (its own next Turn's start: keepRoundHistory), and with the fight
 async function dropBonus(td) {
   try { if (td && flagOf(td)) await td.unsetFlag("world", E.FLAG); } catch (e) { console.warn("Malus move limit | flag", e); }
@@ -320,7 +337,7 @@ export function initMoveLimit(H = globalThis.Hooks) {
     });
   } catch (e) { console.warn("Malus move limit | socket", e); }
   globalThis.MalusMoveLimit = {
-    build: E.BUILD, get patched() { return hooks.patched; }, yards, ask, carried, whole, spend,
+    build: E.BUILD, get patched() { return hooks.patched; }, yards, ask, carried, whole, spend, free, stood,
     // where a token's PC stands this Round: {name, limit, base, bonus, why, spent, left, mounted, fight} | null
     state: (td) => { const who = moverOf(td); if (!who) return null; const c = fightOf(who.pc); return { ...stateOf(who, c), fight: !!c }; },
     hooks: () => ({ preMove: hooks.preMove, judged: hooks.judged, last: hooks.last }),

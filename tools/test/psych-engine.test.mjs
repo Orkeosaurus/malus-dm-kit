@@ -36,6 +36,13 @@ test("Size (Core p. 341): one step smaller is Fear 1, two or more is Terror at t
   assert.deepEqual([s.kind, s.rating, s.why], ["fear", 1, "size"]);
 });
 
+test("a Swarm frightens nobody by its Size and is frightened by nobody's (Core p. 342, errata); its own trait still counts", () => {
+  assert.deepEqual(E.listStarts([...party(), foe("Rats", { size: 5, swarm: true })], { fight: true }), []);
+  assert.deepEqual(E.listStarts([pc("Ogre", { size: 4 }), foe("Rats", { size: 1, swarm: true })], { fight: true }), []);
+  assert.equal(E.causesFact(foe("Rats", { size: 5, swarm: true }), party()), "");
+  assert.equal(one(E.listStarts([...party(), foe("Rats", { size: 5, swarm: true, fear: 1 })], { fight: true })).why, "trait");
+});
+
 test("Size starts something only between unlike sides, and a neutral token starts nothing", () => {
   assert.deepEqual(E.listStarts([...party(), tok("Ox", { side: 0, size: 5 })], { fight: true }), [], "a neutral large token");
   assert.deepEqual(E.listStarts([...party(), tok("Big hireling", { size: 4 })], { fight: true }), [], "nobody tests for a friend");
@@ -208,4 +215,6 @@ test("the encounter's memory: who overcame which kind, which Terrors showed", ()
   m = E.remember(m, { overcame: { who: "Miri", kind: "troll" } });
   m = E.remember(m, { overcame: { who: "Miri", kind: "troll" }, met: ["wight"] });
   assert.deepEqual(m, { overcame: { Miri: ["troll"] }, met: ["wight"], warned: [] });
+  // Foundry splits a flag's key at its dots: an actor's uuid goes in without them
+  assert.deepEqual(E.remember(null, { overcame: { who: "Actor.ab1", kind: "troll" } }).overcame, { "Actor-ab1": ["troll"] });
 });

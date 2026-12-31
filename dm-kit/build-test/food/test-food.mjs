@@ -105,7 +105,7 @@ async function deployed() {
   const [dh, sb, fi, fm, fe] = await Promise.all([get(`${w}/dm-helper.js`), get(`${w}/sandbox.js`), get(`${w}/food-items.json`),
     get("modules/malus-narrator/food.js"), get("modules/malus-narrator/food-engine.js")]);
   let items = 0; try { items = JSON.parse(fi).items.length; } catch { /* missing */ }
-  return { dmHelper: dh.includes("MalusFood"), sandbox: sb.includes("malusFoodRolled"), items, module: fm.includes("food 2026-12-04"), engine: fe.includes("export function dawn") };
+  return { dmHelper: dh.includes("MalusFood"), sandbox: sb.includes("malusFoodRolled"), items, module: fm.includes("food 2026-12-31"), engine: fe.includes("export function dawn") };
 }
 
 // the campaign as it stands: what nothing in this test may change

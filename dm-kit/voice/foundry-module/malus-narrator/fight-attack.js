@@ -292,14 +292,19 @@ export function sheetRoll(test) {
 }
 
 // -------- the DM's lines
+// a.from, a.to: the tokens themselves, when code strikes for a spell's creatures (summon-fight.js, #176)
 export async function npcAttack(a, mode) {
   const scene = playersScene();
   const asked = askedKind(a.weapon);
   const what = `> Attack: ${a.attacker}${a.target ? ` on ${a.target}` : ""}${a.second ? ", second strike" : asked ? `, ${a.weapon}` : ""}${a.furious ? `, furious assault${a.byMove ? ", by move" : ""}` : ""}`;
   if (!scene) return tellDM(mode, refusedLine(what, "there is no active scene."));
   const toks = scene.tokens.contents ?? [...scene.tokens];
-  const at = tokenNamed(toks, a.attacker);
-  let tt = tokenNamed(toks, a.target);
+  const at = a.from ?? tokenNamed(toks, a.attacker);
+  let tt = a.to ?? tokenNamed(toks, a.target);
+  if (!a.from) {   // "the Skeletons of <caster>": all of them in one go; a player's own: refused
+    const called = await globalThis.MalusSummon?.fight?.dmAttack?.({ a, at, tt, scene, mode });
+    if (called) return called.refuse ? tellDM(mode, refusedLine(what, called.refuse)) : called;
+  }
   if (!at?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.attacker}" on ${scene.name}.`));
   if (a.furious && (asked === "howl" || asked === "whirlwind")) return tellDM(mode, refusedLine(what, furiousRefusal("ranged", at.name, { weapon: a.weapon })));   // each takes the whole Action
   if (asked === "howl" && traitAsked(a, at.actor)) return isPCActor(at.actor) ? tellDM(mode, refusedLine(what, `${at.name} is a PC: what they do is their player's.`)) : howl({ at, item: traitAsked(a, at.actor), scene, mode, what });
@@ -354,9 +359,10 @@ export async function npcAttack(a, mode) {
   const said = [a.weapon, ...a.notes].filter(Boolean).join(" "), line = `> Attack: ${at.name} on ${tt.name}, Breath`;
   const spew = kind === "breath" || kind === "vomit" ? planSpew({ item, at, tt, scene, said, line, spent: paid?.spend ?? 0 }) : null;
   if (spew?.why) return tellDM(mode, refusedLine(what, spew.why));
-  if (!free && !second && !pay) await takeTurn(scene, at.id);
+  const own = !free && !pay && !a.keeps;   // its own Action; pay: a Furious Assault (#179); keeps: one a spell gave it free, beside its own (summon-fight.js, #176)
+  if (own && !second) await takeTurn(scene, at.id);
   if (unloaded(item)) {   // no shot: its Action reloads it (never setupWeapon, which throws on an unloaded weapon)
-    if (!free) noteActed(scene, at.id);
+    if (own) noteActed(scene, at.id);
     const r = await reload(actor, item);
     await tellDM(mode, reloadLine({ who: at.name, weapon: item.name, ...r, ...roundAndNext(scene, at.id) }));
     return { reload: r };
@@ -396,7 +402,7 @@ export async function npcAttack(a, mode) {
   if (second) {   // spent once the system made its roll; as the card's Dual Wield button, the "dualwielder" effect (-10 to
     second.first.used = true;   // its defences until its next Turn)
     try { if (!actor.hasSystemEffect?.("dualwielder")) await actor.addSystemEffect?.("dualwielder"); } catch (e) { console.warn("Malus fight | Dual Wielder effect", e); }
-  } else if (!free && !paid && !pay) noteActed(scene, at.id);   // (one it paid for takes no Action)
+  } else if (own && !paid) noteActed(scene, at.id);   // (one it paid for takes no Action)
   markArea(test, wide?.mark);
   forced(test);
   afterSetup(test, { group: grp?.info ?? null, ...words });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering, or how it meets a vehicle

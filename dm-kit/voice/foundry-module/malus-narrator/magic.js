@@ -25,8 +25,10 @@ import { RUN_WAIT_MS } from "./blows-engine.js";
 import * as PC from "./magic-pc.js";
 import * as D from "./magic-dispel.js";
 import * as A from "./area.js";   // everyone inside a spell's area (#178)
+import * as Summon from "./summon.js";   // creatures a spell calls up (#176)
+import { rowOf as summonRow } from "./summon-engine.js";
 
-export const BUILD = "magic 2026-12-31 #178 B2 (Breath and Stream of Corruption are attacks) after #178 B1 r4 (areas) after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-31 #178 B2 (Breath and Stream of Corruption are attacks) after #176 B2 r2 (summoning) after #178 B1 r4 (areas) after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -115,7 +117,7 @@ export async function influence(on, why = "", { scene = G().scenes?.active } = {
 // still waiting
 export const statusLine = (scene = G().scenes?.active) => {
   let more = [];
-  try { more = [...PC.statusParts(scene), ...D.statusParts(scene), ...A.statusParts(scene)]; } catch (e) { console.warn("Malus magic | status", e); }
+  try { more = [...PC.statusParts(scene), ...D.statusParts(scene), ...A.statusParts(scene), ...Summon.statusParts(scene)]; } catch (e) { console.warn("Malus magic | status", e); }
   return [E.influenceWords(influenceOf(scene)), ...more].filter(Boolean).join(". ");
 };
 
@@ -282,9 +284,10 @@ export async function line(text, mode = "campaign") {
   const head = E.splitPlace(p.head, items.map((i) => i.name));
   if (!head.name) return refuse(mode, what, `${ct.name} has no ${word} "${head.asked}" on the sheet (has: ${items.map((i) => i.name).join(", ") || "none"}).`);
   const item = items.find((i) => i.name === head.name);
-  const plan = A.planOf({ item, ct, scene });   // an area (area.js, #178): somebody named or a place says where it goes
+  const calls = p.kind === "channel" ? null : summonRow(item.name);   // it calls a creature up (summon.js, #176)
+  const plan = calls ? null : A.planOf({ item, ct, scene });   // an area (area.js, #178): somebody named or a place says where it goes
   // the targets: the head's, then the parts after it that name a token (the rest are notes)
-  const names = [...head.targets], notes = [...p.notes], places = [], aimed = !!plan && !["none", "target"].includes(plan.need);
+  const names = [...head.targets], notes = [...p.notes], places = [], aimed = calls ? calls.at !== "target" : !!plan && !["none", "target"].includes(plan.need);
   // "towards Otto" names Otto, "at the well" the well
   const where = (x) => (tokenNamed(toks, A.bare(x)) ? names.push(A.bare(x)) : places.push(x));
   head.places.forEach(where);
@@ -303,8 +306,14 @@ export async function line(text, mode = "campaign") {
     if (!targets.includes(tt)) targets.push(tt);
   }
   if (A.auraOnSelf(item)) targets.splice(0, targets.length, ct);   // an aura is its caster's, whoever was named
-  if (!plan && !targets.length && E.isSelf(targetOf(item))) targets.push(ct);
-  let area = null;
+  if (!plan && !calls && !targets.length && E.isSelf(targetOf(item))) targets.push(ct);
+  let area = null, summon = null;
+  if (calls) {
+    const a = await Summon.aim({ item, ct, scene, targets, places, notes, far: (p.overcast ?? []).includes("range") });
+    if (a.error) return refuse(mode, what, a.error);
+    summon = a.summon;
+    notes.splice(0, notes.length, ...a.notes); targets.splice(0, targets.length, ...a.targets);
+  }
   if (plan) {
     const a = await A.aim(plan, { ct, scene, item, targets, places, said: notes, far: (p.overcast ?? []).includes("range") });
     if (a.error) return refuse(mode, what, a.error);
@@ -319,10 +328,10 @@ export async function line(text, mode = "campaign") {
     const why = F().breathPlan?.(ct, targets[0], { ...b, look: true })?.why;
     if (why) return refuse(mode, what, why);
   }
-  return cast({ p, what, mode, scene, ct, actor, item, targets, notes, area });
+  return cast({ p, what, mode, scene, ct, actor, item, targets, notes, area, summon });
 }
 
-async function cast({ p, what, mode, scene, ct, actor, item, targets, notes, area = null }) {
+async function cast({ p, what, mode, scene, ct, actor, item, targets, notes, area = null, summon = null }) {
   const lores = loresOf(actor, item), winds = windsOf(lores);
   const mods = [], f = { kind: p.kind, caster: ct.name, spell: item.name, mods, notes: notes.map((n) => `(${n})`), targets: [] };
   let slBonus = p.sl;
@@ -404,7 +413,7 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes, are
     if (boon === "unstoppable") { try { await test.message?.setFlag?.(MOD, "unstoppable", true); } catch {} }
   }
   if (!ok) return say(mode, E.answerLine(f));
-  return inRun({ what, mode, scene, ct, actor, item, targets, area, f, test, msg: test.message, boon, columns: p.overcast, willing: p.willing, channelled: channelledBefore,
+  return inRun({ what, mode, scene, ct, actor, item, targets, area, summon, f, test, msg: test.message, boon, columns: p.overcast, willing: p.willing, channelled: channelledBefore,
     odds: { sl: PC.rolledSl(test), skill: D.magickOf(actor)?.total ?? 0, need: D.neededFor(test, { cn: f.cn, channelled: channelledBefore }), power: boon === "power" } });
 }
 // The rest of a cast, in the run it is a line of: the run waits while PCs may dispel it, as long as it does for an
@@ -426,7 +435,7 @@ async function dispelled(c, before = null) {
   const { f, test, mode } = c;
   if (f.kind === "cast" && c.boon !== "unstoppable") {
     const d = await D.dispels({ msg: c.msg, test, spell: f.spell, caster: c.ct, scene: c.scene, targets: c.targets, willing: c.willing, mode, offer: true, asked: c.asked, odds: c.odds,
-      keep: { what: c.what, casterId: c.ct.id, itemId: c.item.id, targetIds: c.targets.map((t) => t.id), area: c.area ?? null, f, boon: c.boon, columns: c.columns, willing: c.willing, channelled: c.channelled, odds: c.odds } }, before);
+      keep: { what: c.what, casterId: c.ct.id, itemId: c.item.id, targetIds: c.targets.map((t) => t.id), area: c.area ?? null, summon: c.summon ?? null, f, boon: c.boon, columns: c.columns, willing: c.willing, channelled: c.channelled, odds: c.odds } }, before);
     f.dispels = d.texts;
     Object.assign(f, roundOf(c.ct));
     if (!d.stands) { f.outcome = "dispelled"; return say(mode, E.answerLine(f)); }
@@ -442,15 +451,19 @@ async function goOn(msg, d) {
     await D.closeOffers(msg, d);
     return say(d.mode, `${E.refusedLine(k.what, "the Gamemaster window reloaded while it waited, and its card or its caster is gone now: apply it by the spell's text, or let it go.")}`);
   }
-  return dispelled({ what: k.what, mode: d.mode, scene, ct, actor: ct.actor, item, targets: k.targetIds.map(by).filter(Boolean), area: k.area ?? null, f: k.f, test, msg, boon: k.boon, columns: k.columns, willing: k.willing, channelled: k.channelled, odds: k.odds }, d);
+  return dispelled({ what: k.what, mode: d.mode, scene, ct, actor: ct.actor, item, targets: k.targetIds.map(by).filter(Boolean), area: k.area ?? null, summon: k.summon ?? null, f: k.f, test, msg, boon: k.boon, columns: k.columns, willing: k.willing, channelled: k.channelled, odds: k.odds }, d);
 }
 // 3. "Use", then what lands on each target
-async function landOn({ mode, scene, ct, actor, item, targets, area = null, f, test, boon, willing }) {
+async function landOn({ mode, scene, ct, actor, item, targets, area = null, summon = null, f, test, boon, willing }) {
   if (f.kind === "cast") await D.castOn(scene, targets, castLores(actor, item));   // the Round's record of the Lore on them
   const u = await use(test, targets);
   if (u.error) f.notes.push(`(The system's magic card was not made: ${u.error}.)`);
   f.scripted = scripted(item); f.damaging = damaging(item);
   if (breathSpell(item)) return breathes({ mode, ct, item, tt: targets[0], f, test, boon });
+  if (summon) {
+    await Summon.land({ mode, scene, ct, actor, item, test, f, sl: PC.rolledSl(test), targets, summon });
+    return say(mode, E.answerLine(f));
+  }
   if (area) {
     await A.land({ mode, scene, ct, actor, item, test, f, boon, msg: u.msg, area });
     return say(mode, E.answerLine(f));
@@ -531,6 +544,7 @@ const RUNS = {
   influence: ({ on, why }) => influence(!!on, why),
   ...PC.RUNS,   // Build 2a: pcState, standing, interrupt, vent, sweep
   areas: () => A.handle.state(), area: (a) => A.doArea(a),   // #178
+  summons: () => ({ build: Summon.BUILD, records: Summon.records(), lines: Summon.S.lines, status: Summon.statusParts() }), summon: (a) => Summon.doSummon(a),   // #176
 };
 const asked = new Map();
 const isTable = () => !!F().tableGM?.();
@@ -561,14 +575,15 @@ export function initMagic() {
   try { globalThis.MalusTests?.onResult?.(RESIST, onResist); } catch (e) { console.warn("Malus magic | resist handler", e); }
   G().socket.on(CHANNEL, (m) => { onSocket(m).catch((e) => console.warn("Malus magic | socket", e)); });
   try {
-    A.initAreas({ effectsOf, areaOf, targetOf, rangeOf, dataOf, putData, land, loresOf, spellLoresOf, fightOf: PC.fightOf, toTable: PC.toTable, warn: PC.warn });   // #178
-    PC.initPCMagic({ use, land, breathOf, say, later, areas: A, roundOf, armourOf, loresOf, spellLoresOf, windsOf, influenceOf, targetOf, rangeOf, areaOf, effectsOf,
+    A.initAreas({ effectsOf, areaOf, targetOf, rangeOf, dataOf, putData, land, loresOf, spellLoresOf, windsOf, fightOf: PC.fightOf, toTable: PC.toTable, warn: PC.warn });   // #178
+    Summon.initSummoning({ toTable: PC.toTable });   // #176
+    PC.initPCMagic({ use, land, breathOf, say, later, areas: A, summons: Summon, roundOf, armourOf, loresOf, spellLoresOf, windsOf, influenceOf, targetOf, rangeOf, areaOf, effectsOf,
       scripted, damaging, inFight, strip,
       sameLore, castOn: (scene, targets, actor, item) => D.castOn(scene, targets, castLores(actor, item)),   // Build 2b (magic-dispel.js)
       dispels: D.dispels, weighAgain: D.weighAgain, neededFor: D.neededFor, magickTotal: (a) => D.magickOf(a)?.total ?? 0, onLet: D.onLet });
     D.initDispel({ forcedDie, stepCost, goOn });
   } catch (e) { console.error("Malus magic | a player's caster (Build 2)", e); }
   globalThis.MalusMagic = Object.assign(M, { line, touched, influence, statusLine, ask, onResist,
-    areas: A.handle, area: A.doArea, offers: () => [...PC.offers(), ...D.offers(), ...A.offers()], takes: (test) => PC.takes(test) || D.takes(test), dispelSwitch: D.dispelSwitch, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf, sinChanged: PC.sinChanged, breathType: PC.breathType, dropCasts: PC.dropCasts, owedCasts: PC.owedCasts });
+    areas: A.handle, area: A.doArea, offers: () => [...PC.offers(), ...D.offers(), ...A.offers(), ...Summon.offers()], takes: (test) => PC.takes(test) || D.takes(test), dispelSwitch: D.dispelSwitch, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf, sinChanged: PC.sinChanged, breathType: PC.breathType, dropCasts: PC.dropCasts, owedCasts: PC.owedCasts });
   console.log("Malus magic | ready");
 }

@@ -10,7 +10,7 @@
 //   (the "Fight sounds" are put off by fight-lib.mjs itself; test-fight-sounds.mjs --switch on, last, puts them back)
 // Then, beside it (what held before still holds): test-fight-rules.mjs --only t (thrown weapons: scatter, Blast, Incendiary),
 // test-one-more-strike.mjs (it shares the attack line and its settling), ../fight-engine/test-table-rules.mjs, ../fight-engine/test-fight.mjs, ../magic/test-areas.mjs, test-magic-lines.mjs,
-// test-pc-casting.mjs, test-pc-praying.mjs and ../sandbox/test-check.mjs.
+// test-pc-casting.mjs, test-pc-praying.mjs, test-summoning.mjs (#176) and ../sandbox/test-check.mjs.
 // In the sandbox only, on a free block of the hub: the set-up of ../fight-engine, the Core "Human" cast as "Test Bandit" (it
 // is given each creature's trait in turn) and four more with 60 Wounds each, one sandbox copy with its player in the game
 // from a headless Edge, and a second copy played by this login. Every die is set. Everything made is taken off at the end and
