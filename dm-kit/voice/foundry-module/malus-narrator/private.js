@@ -7,6 +7,11 @@
 // The sender sees their own message. A GM login sees the others folded away, as whispers.js folds them in the
 // chat, because someone may play a PC from the Gamemaster window; "Show" opens one. Every other login gets an
 // empty placeholder in its place, so the indexes the panel replays by stay the same.
+// The owner's seat (#168; party.js ownerHere) is a player's login too, whose player also keeps the machine. The bridge
+// sorts each of its Gamemaster lines as it writes it, `health`: true, how the machine does, in code's own words alone; a
+// string, those words where the line itself quotes more; anything else is story. The seat reads the first two, and of a
+// story line only that there is one ({role: "kept"}, keptLine). Another's private words, and that a private note went
+// out, are not even counted.
 // The GM client filters what it relays to players on their own computers (panel.js initRelay), and every panel
 // filters what it reads from the bridge itself. Test: tools/test/private.test.mjs.
 import { OPPOSED_BY_CODE, HIDDEN_SIDE } from "./tests-engine.js";   // the words of an Opposed Test's hidden other side (#90 Build 2)
@@ -15,6 +20,10 @@ export const SECRET_NOTE = /^The DM sent .+ a private note\.$/;
 export const FIGHT_LINE = /^\[Fight, from the DM Helper\./;
 
 const placeholder = (e) => ({ role: "hidden", text: "", t: e?.t });
+const forSeat = (e) => (e.role !== "note" || SECRET_NOTE.test(String(e.text ?? "")) ? placeholder(e) : e.health === true ? e
+  : typeof e.health === "string" ? { ...e, text: e.health, health: true } : { role: "kept", text: "", t: e.t });
+export const keptLine = (n) => (n === 1 ? "1 note for the Gamemaster, kept from you because it may spoil."
+  : `${n} notes for the Gamemaster, kept from you because they may spoil.`);
 // The NPC turn sheets combat.js puts under a fight's start note (issue #24, npc.js): the foes' plans, the DM's alone,
 // cut for every login, GM ones too (whoever plays from the Gamemaster window is a player); the bridge's prompt keeps them.
 export const SHEETS = "\n[Turn sheets, from the DM Helper.";
@@ -58,8 +67,9 @@ export const isSecret = (e) => !!e && typeof e === "object"
   && (!!e.private || (e.role === "note" && (!!e.secret || SECRET_NOTE.test(String(e.text ?? ""))))
     || (e.role === "roll" && FIGHT_LINE.test(String(e.text ?? ""))));
 
-// The history as `viewer` (a Foundry User, or {id, isGM}) may see it. No viewer: nothing secret is shown.
-export function forViewer(history, viewer) {
+// The history as `viewer` (a Foundry User, or {id, isGM}) may see it. No viewer: nothing secret is shown. seat: the
+// viewer is the owner's seat now.
+export function forViewer(history, viewer, { seat = false } = {}) {
   const id = viewer?.id ?? null, gm = !!viewer?.isGM;
   return (Array.isArray(history) ? history : []).map((x) => {
     const e = noSheets(x);
@@ -68,12 +78,12 @@ export function forViewer(history, viewer) {
       if (id && e.by === id) return e;               // the sender's own message
       return gm ? { ...e, folded: true } : placeholder(e);
     }
-    return gm ? e : placeholder(e);                    // the DM's "sent <PC> a private note" line, a fight line
+    return gm ? e : seat ? forSeat(e) : placeholder(e);   // the DM's "sent <PC> a private note" line, a fight line, a note
   });
 }
 
 // A /state answer with its history filtered for `viewer` (anything else in it is left as it is).
-export function stateForViewer(state, viewer) {
+export function stateForViewer(state, viewer, how) {
   if (!state || typeof state !== "object" || !Array.isArray(state.history)) return state;
-  return { ...state, history: forViewer(state.history, viewer) };
+  return { ...state, history: forViewer(state.history, viewer, how) };
 }

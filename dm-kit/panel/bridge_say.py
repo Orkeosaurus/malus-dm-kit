@@ -93,13 +93,13 @@ def hand_capped(mode, n):
     d = B.DMS.get(mode) or B.DMS.get("campaign")
     if d is not None:
         d.add("note", f"The table hand has made its {n} calls this hour: until the hour turns, small chores go back to "
-                      "the DM (quiet nudges, music moods, names on tokens).", secret=True)
+                      "the DM (quiet nudges, music moods, names on tokens).", secret=True, health=True)
 
 
 def hand_alive():
     """hand.js on the table GM's window was heard from lately (its state, or its asking for chores): someone is there
     to post "Table help" and run requests."""
-    return time.time() - max(B.HAND_SEEN["t"], B.CHORES.polled or 0) < B.HAND_STATE_SECONDS
+    return time.time() - B.table_heard() < B.HAND_STATE_SECONDS
 
 
 def _hand_states():
@@ -123,9 +123,17 @@ def is_owner(user_id, u=None):
     (a GM login or a player of the PC played from the GM window: hand.js says which, and checks again), or ""."""
     if not user_id:
         return ""
-    if str(user_id) in G.config(B.HAND.cfg() if B.HAND else {})["owners"]:
+    if str(user_id) in B.owners_listed():
         return "config"
     return "login" if (u if u is not None else B.hand_user(user_id)).get("owner") else ""
+
+
+def who_asks(data):
+    """(login, owner) of the login a request names by its id: what hand_user and is_owner say, never the caller's word
+    (owners.py)."""
+    uid = str((data or {}).get("user_id") or "").strip()
+    login = B.hand_user(uid)
+    return login, B.is_owner(uid, login)
 
 
 def gather_hold(mode, setting, seconds):

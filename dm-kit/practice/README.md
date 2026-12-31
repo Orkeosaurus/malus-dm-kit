@@ -4,8 +4,9 @@ Stand-ins play the sandbox DM while nobody is at the table, so Dustin wakes up t
 players, issue #100; brief `project-files/briefs/practice-players.md`). Build 1: practice fights. Build 3: practice scenes, a free `session` and taste cards. Build 4: the guided
 tutorial played through by newcomers and by the troublesome types.
 
-- **Start:** the "Practice night" button on the Gamemaster window's panel (sandbox scenes only), or the macro
-  "Practice night" (Macros > Sandbox). Pressed again while a night is on, it stops it. The bridge starts
+- **Start:** the "Practice night" button on the DM panel (sandbox scenes only) of a Gamemaster window, or of the owner's
+  seat when no such window is in, or the macro "Practice night" (Macros > Sandbox). That one window may stay open and
+  goes quiet; no Gamemaster window is needed (the hidden Claude login carries the stand-ins' lines). Pressed again while a night is on, it stops it. The bridge starts
   `windows.mjs`, which drives Foundry; the night's brain is `panel/practice.py`.
 - **Stops:** the cap of DM turns, 07:00 by the PC's clock, any real login joining, three failed runs in a row, the
   button. The table, the sound, the sandbox and the logins are put back each time.

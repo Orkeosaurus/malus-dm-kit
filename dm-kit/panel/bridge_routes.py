@@ -27,10 +27,11 @@ The panel talks to http://127.0.0.1:30777:
                      "save" takes practice_ok (true | false) from a real player's own form: the tick that lets a
                      stand-in play with that note
   GET  /awards       ?mode=  XP by the book (awards.py, issue #97): the proposal waiting on Dustin's card, and the gate
-  POST /awards       {mode, op: "approve", rev, rows: [{id, amount?, struck?}], user, gm, test?} from a human GM login
-                     on the PC itself (never over the players' relay, never the Claude login): the kept rows run as Do
-                     lines and the DM hears what was given, changed and struck (test: not told); "later" logs; "aside"
-                     (sandbox only) moves the proposal file aside. Log: logs\\awards.log
+  POST /awards       {mode, op: "approve", rev, rows: [{id, amount?, struck?}], user_id, user, test?} from the game's
+                     owner on the PC itself, by the login's id (owners.py; never over the players' relay, never the
+                     Claude login): the kept rows run as Do lines and the DM hears what was given, changed and struck
+                     (test: not told); "later" logs; "aside" (sandbox only) moves the proposal file aside. Log:
+                     logs\\awards.log
   GET  /handouts     the DM's player handouts (handouts/*.json), images copied into the world
   POST /handout-line    {mode, text, whisper?} the PC test (issue #28): handout lines carried out as a DM reply's are
   POST /handout-move    {id, op: show|give, by, to, player, party} a player's Show to... / Give to... (issue #28 Build 2)
@@ -155,8 +156,9 @@ Table extras (2026-11-18):
                         over the relay. Its settings and switch: world-config.json
   GET  /tone            ?mode=  the mode's Tone line ({text, since, by} or null) and whether the last story, start-up,
                         handover and fight desk prompts carried it (tone.py, #114 B2)
-  POST /tone            {mode, text | clear: true, user, gm}  set or clear it, from a human Gamemaster window on the PC
-                        (never over the relay, never the Claude login): every story prompt then ends with it
+  POST /tone            {mode, text | clear: true, user_id, user}  set or clear it, from the game's owner on the PC,
+                        by the login's id (owners.py; never over the relay, never the Claude login): every story
+                        prompt then ends with it
   POST /rules           {text, user_id, user}  a question for the rules clerk (rules_clerk.py);
                         returns {ok, id}. The DM is not told and spends no turn.
   GET  /rules-out       answers waiting for delivery;  POST /rules-delivered {ids: [...]}
@@ -167,6 +169,15 @@ Table extras (2026-11-18):
   GET  /health          {table_seen_seconds, health, health_seconds, dm: {busy, last_reply_seconds}}
                         for the pre-session check (check_malus.py). No turn, no model.
   GET  /awake           {held, why: ["players" | "practice"], trouble}: is the PC kept from sleeping (awake.py)
+  GET  /login-watch     {table_heard_ago, starts, last_start_ago, waiting, held, trouble}: the hidden login kept in when no
+                        window is the table (login_watch.py, #168);  POST {hold: true | false} the PC test's hold, in memory;
+                        POST {starting: true} from claude-login.mjs: it is bringing the login in now, so leave it to it
+  POST /seat-test       {owners: [login ids], seconds} | {line: health|story|dm, text}: the PC test of the owner's seat, in
+                        memory only, the lines in the sandbox's history (bridge_seat.py seat_test)
+  GET  /state           ?table=combat|fight|ooc  the table's window reading the DM's replies on: with no since, from where
+                        the table last read, and "left" says where that was (bridge_seat.py table_replies)
+  GET  /state           also "owners": the login ids listed as the table's own, and "table_login": the red line for the
+                        owner's window when the hidden login could not be brought back, or null
   GET  /roster          ?mode=  the last "Who is here" post from npc.js, nothing handed (NPC movement, the PC test)
 
 Token looks (2026-11-20, brief token-art-known.md; looks.py, the module's looks.js):
@@ -445,7 +456,10 @@ class Handler(BaseHTTPRequestHandler):
                 since = int(q.get("since", ["0"])[0])
             except ValueError:
                 since = 0
-            return self._send(200, B.dm_for(q.get("mode", ["campaign"])[0]).snapshot(since))
+            dm, reader = B.dm_for(q.get("mode", ["campaign"])[0]), q.get("table", [""])[0]
+            if reader in B.TABLE_READERS:                # the table's window reads the DM's replies on (#168)
+                return self._send(200, B.table_replies(dm, reader, since if "since" in q else None))
+            return self._send(200, dm.snapshot(since))
         q = parse_qs(urlparse(self.path).query)
         if self.path.startswith("/tutorial"):
             return self._send(200, B.tutorial_op({"op": "status"}))
@@ -476,7 +490,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"whispers": B.list_whispers()})
         if self.path.startswith("/known"):         # the players' "What we know" journal (#114 Build 2)
             return self._send(200, B.known_get(q.get("mode", ["campaign"])[0]))
-        if self.path.startswith("/tone"):          # the Tone line (#114 Build 2): GM windows on the PC only
+        if self.path.startswith("/tone"):          # the Tone line (#114 Build 2): the owner's windows, on the PC only
             return self._send(200, B.tone_get(q.get("mode", ["campaign"])[0]))
         if self.path.startswith("/people"):
             folder = B.SANDBOX_NPC_DIR if q.get("mode", ["campaign"])[0] == "tutorial" else B.NPC_DIR
@@ -497,6 +511,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, B.health())
         if self.path.startswith("/awake"):
             return self._send(200, B.AWAKE.status())
+        if self.path.startswith("/login-watch"):
+            return self._send(200, B.LOGIN_WATCH.status())
         if self.path.startswith("/refresh"):
             return self._send(200, B.dm_for(q.get("mode", ["campaign"])[0]).refresh_status())
         if self.path.startswith("/chores"):
@@ -590,6 +606,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, B.sandbox_reset(data.get("set")))
         if self.path == "/tutorial":               # the guided tutorial's run (issue #101, tutorial_run.py)
             return self._send(200, B.tutorial_op(data))
+        if self.path == "/seat-test":              # the owner's seat's PC test (#168): never over the relay
+            return self._send(200, B.seat_test(data))
+        if self.path == "/login-watch":            # memory only
+            if data.get("starting") is True:       # claude-login.mjs, whoever ran it
+                B.LOGIN_WATCH.coming()
+            if "hold" in data:                     # the PC test's: nothing is started while it is on
+                B.LOGIN_WATCH.hold(data["hold"] is True)
+            return self._send(200, {"ok": True, **B.LOGIN_WATCH.status()})
         if self.path == "/practice":               # practice nights (#100): the button, the macro and windows.mjs, on the PC only
             return self._send(200, B.practice_op(data))
         if self.path == "/sandbox-check":

@@ -72,7 +72,8 @@ function makeModel() {
 function table() {
   sent = [];
   globalThis.Roll = FakeRoll;
-  globalThis.ChatMessage = { create: async (m) => { sent.push({ chat: m }); }, getWhisperRecipients: (w) => (w === "GM" ? ["gm1"] : []) };
+  globalThis.ChatMessage = { create: async (m) => { sent.push({ chat: m }); } };
+  globalThis.game = { users: [{ id: "gm1", name: "Gamemaster", isGM: true, active: true }, { id: "p1", name: "A Player", isGM: false, active: true }], actors: [], settings: { get: () => "" } };
   globalThis.foundry = { utils: { mergeObject: (a, b) => Object.assign(a, b) } };
 }
 
