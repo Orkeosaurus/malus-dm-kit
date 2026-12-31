@@ -272,7 +272,7 @@ player's cast, the code checker.
 9. `cast {who: "Necromancer"}` at career 3: the sheet by the book, its spells on it, and `> Cast:` accepts them.
 10. The Sandbox check still passes, and the campaign's characters are unchanged.
 
-**What the PC test showed (12-31, seven runs, 3:50 to 5:00 AM ET).** `test-summoning.mjs` 61 checks, `test-rituals.mjs` 31, the ten
+**What the PC test showed (12-31, nine runs, 3:50 to 5:10 AM ET).** `test-summoning.mjs` 61 checks, `test-rituals.mjs` 31, the ten
 older tests they touch 437, the Sandbox check all green. The four things to read in Foundry:
 
 1. The system fills Raise Dead's and Reanimate's own column ("Skeletons") by itself and spends nothing on it: the extra batch is

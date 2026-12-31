@@ -89,3 +89,5 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 **Three small bugs from the ideas thread (12-30 "work on em"; his cards "Yes, when it's free" and "Yes, now"):** language in the bubbles #185 and the calendar's two misplaced holidays #205 PASSED 12-31 2:41 AM ET (78a9b306, 3b250e6c, ebceb59d, cafb6657); #186 found fixed by #173; all closed ([[ideas-design]]).
 
 **One window as a player #168 (outage item 10; "recc" to all eight 12-29: one build at the END; his "swarm it", "go"):** PASSED 12-31 about 2:25 AM ET (f372aa8, test scripts 7dde313, bc48a3d); closed ([[one-window-player-build]]).
+
+**Summoning spells by code #176, both builds in one test (12-30 "recc", at the END; started 12-31 on "start the things that havent been started"; his card "Yes, at its turn in the line"):** PASSED 12-31 about 5:10 AM ET (8b25145, PC fixes 2ca7114 to 33c006f; on the way a Fear once overcome is remembered for the encounter, #91's fault, fad9a0b); closed ([[summoning-build]]).
