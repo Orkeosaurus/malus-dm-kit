@@ -223,3 +223,14 @@ test("'Ere We Go: a hobgoblin's is for hobgoblins, an orc's for orcs", async () 
   assert.equal(w.orc.effects.length, 1); assert.equal(w.goblin.effects.length, 0);
   assert.equal(w.scene.regions.length, 0, "put on at once: no ring");
 });
+
+test("Great Fires of U'Zhul: what its own script puts on its target is told, those around by the row", async () => {
+  const w = await field(), harm = globalThis.MalusFight.harm, cond = (id, n) => ({ isCondition: true, conditionId: id, isNumberedCondition: n !== true, conditionValue: n });
+  w.learn(w.magus, spell("Great Fires of U'Zhul", { damage: 10, target: "AoE (8 yards)", duration: "2 Rounds" }));
+  globalThis.MalusFight.harm = async (tok, amount, o) => { const r = await harm(tok, amount, o); if (tok.name === "Lambert") tok.actor.effects.push(cond("ablaze", 2), cond("prone", true)); return r; };
+  A.TESTS.push(passed());
+  const said = await line(w, "> Cast: Cult Magus, Great Fires of U'Zhul on Lambert", { damage: 13 });
+  assert.match(said, /Lambert: 13 damage, body: Wounds \d+ -> \d+; Ablaze x2; Prone/);
+  assert.match(said, /Sister Anna: .*8 damage/);
+  assert.doesNotMatch(said, /Sister Anna: [^.]*Ablaze x2/);
+});

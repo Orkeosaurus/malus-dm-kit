@@ -1,7 +1,7 @@
 // Malus Narrator: areas that stand on the map (issue #178 Build 1, brief project-files/briefs/area-of-effect.md).
 // A spell's area that lasts is a Region everyone sees, in its Lore's colour, with our record on it (a flag, as text). The
 // table GM's window does the rest: whoever comes in gets what its row and its own scripted effect say, whoever leaves loses
-// it, what falls due at the end of a Round falls then (the hook malusRoundEnd), and it ends with its Rounds on the tracker
+// it, what falls due at the end of a Round falls then (the hook malusRoundEnd, called in every window), and it ends with its Rounds on the tracker
 // or on the game clock. The system would put an effect on and off by a flag of its own (effectData); it is not written, so
 // nothing is put on twice and a row can say who counts.
 // - A random vortex (Winds of Magic) goes where its table sends it at the end of its caster's turn, over whatever stands
