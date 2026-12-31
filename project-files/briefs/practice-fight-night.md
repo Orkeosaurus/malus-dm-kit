@@ -200,4 +200,4 @@ fights played to their turn limits, then a second `misfire` until the night's ow
 | Two weapons (#122) | two second strikes, dice reversed | the turn passes too soon: #195 |
 | Surprise (#123, #124) | both ways round | +20, +1 Advantage and its end are right; told once on a roll since rerolled: #201 |
 
-Filed, not fixed and not placed: #194 to #204. No defence was refused, and no stand-in waited two minutes, in the evening's four fights.
+Filed, not fixed: #194 to #204, all placed at the end of the queue (his card, 12-30 10:01 PM ET). No defence was refused, and no stand-in waited two minutes, in the evening's four fights.

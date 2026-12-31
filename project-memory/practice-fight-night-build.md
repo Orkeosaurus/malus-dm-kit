@@ -13,7 +13,8 @@ fixed, LIVE and PASSED 12-30 ([[fight-slips-build]]): #169 to #173.
 
 **SECOND NIGHT 12-30 (his card 2:00 AM ET "Yes, at the end of the PC line"):** misfires, scatter, Blasts, two weapons and Surprise, each came
 up. Code sets the sheets and a few dice (`dm-kit/practice/kit.mjs`). Morning `2026-12-30_0928` (29 DM turns, $2.18; the second fight stood
-still), evening `2026-12-30_2128` (60 DM turns, 19 minutes, $3.41). **Filed 12-30, not placed, not fixed:**
+still), evening `2026-12-30_2128` (60 DM turns, 19 minutes, $3.41). **Filed 12-30; Dustin placed them all at the
+END of the queue (his card 12-30 10:01 PM ET, "All of it, at the end of the queue"; one or two builds, his yes before each PC test):**
 - #194 after a pistol blows up, a foe's attack or `> Combat: next` on that player's turn fails (`hands.js` actsSince reads a card with no `try`)
 - #195 Dual Wielder: code passes the turn after a plain first hit, before the second strike; the DM is not told of it
 - #196 a Blast on a foe that falls catches nobody else (guess: the fallen token's elevation); shares files with #178
