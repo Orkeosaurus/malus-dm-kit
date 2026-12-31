@@ -27,6 +27,9 @@ is outside it and puts an approval prompt in front of Dustin.
    Dustin's own Gamemaster user and never uses a password. Done when it prints `PASS`; on `FAIL`, report its line.
    Dustin's own Foundry window opens on his desktop at the join page;
    a check that needs *his* Gamemaster window (sound, the DM's voice) still waits for him to log in there.
+   That window is also Foundry's server: closing it stops the game for every login (it cut a test off on
+   2026-12-31). A test that needs his Gamemaster out asks for "leave Foundry open at the login page, not
+   logged in", never for the window closed.
 
 2. **Take the push in.**
    `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`
