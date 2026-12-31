@@ -30,7 +30,7 @@ import { gmReaders } from "./gm-lines.js";   // who sees what only the Gamemaste
 import { DATA, databaseNames } from "./effects-data.js";
 import { AFTER, FADE, GODS, MISCASTS, areaSize, colourOf, godOf, onSelf, plain, spellLook } from "./spell-looks.js";   // what each spell and prayer looks like (#180)
 import { FILES as SOUNDS, addFightSounds, addMagicSounds, loadSound, startSound } from "./effects-sounds.js";   // what a fight and a spell sound like (#174)
-import { gmPC, playersOf } from "./party.js";
+import { ownSeat } from "./party.js";
 import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name
 
 const MOD = "malus-narrator";
@@ -539,7 +539,7 @@ export function showHere(msg, { Sequence = globalThis.Sequence } = {}) {
 // a Gamemaster window while its own player's window is in and hears them: they sound once, as the narrator's voice does
 // (chat-story.js). Magic for the GMs alone is no player's to hear, so the Gamemaster window then plays it.
 // The hidden Claude login is silent too. A token this screen cannot see (dark, a wall) makes no sound here, as it shows no picture.
-const playerWindowHears = (ids) => { try { return playersOf(gmPC()).some((u) => u.active && ids.includes(u.id)); } catch { return false; } };
+const playerWindowHears = (ids) => { try { return [...G().users].some((u) => u.active && ids.includes(u.id) && ownSeat(u)); } catch { return false; } };
 function soundsHere(msg, tokens) {
   const all = (msg.plan ?? []).filter((p) => p.part === "sound" && Object.hasOwn(SOUNDS, p.sound)), u = G().user;
   const why = !(msg.sounds ?? []).includes(u.id) ? "not for this user" : setting("fightSoundsMine", true) === false ? "this screen's own switch is off"
