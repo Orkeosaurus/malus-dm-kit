@@ -17,7 +17,7 @@
 //   0. the build in this login, the table's window and the player's
 //   b. a Dragon's Breath over two PCs and an NPC: 2 Advantage gone, one roll, a Dodge button alone for the player, one line
 //      when the last has rolled, one on the way there in it, the hidden one only named to the DM, its Action still to come;
-//      with 1 Advantage refused. Then one of smoke: the ring, its walls stop sight and not a step, and they go with it
+//      with 1 Advantage refused; two of them Prone, and the roll no easier for it. Then one of smoke: the ring, its walls stop sight and not a step, and they go with it
 //   v. a Troll's Vomit: 3 Advantage, those beside its target, Stunned, 1 damage to what they wear, no box opens
 //   h. a Banshee's Howl: no roll to hit, all its Advantage, everyone living in earshot, their Endurance Tests
 //   s. a blunderbuss at Short range takes in those near its target, at Point Blank and Extreme its Damage goes up and down by
@@ -197,6 +197,8 @@ try {
     info(`b. with 1 Advantage: ${r.text}`);
     check(/did nothing: .* has 1 Advantage and its Breath takes 2\./.test(r.text) && !r.aid && (await look())[FOE].adv === 1, "b. with 1 Advantage it is refused, and nothing is rolled or paid", r);
     await setAdv(FOE, 2);
+    // two of those in it lie Prone: that eases a blow in melee, and must not ease the one roll at them all
+    await inPage(async ({ names }) => { for (const n of names) await window.__ft.hub().tokens.find((t) => t.name === n).actor.addCondition("prone"); await window.__ft.sleep(500); }, { names: [ALLY, TARGET] });
     let mid = null, labels = null, pressed = null, second = null, early = null;
     r = await attack(`> Attack: ${FOE}, Breath on ${PC}`, [51, DODGE_BAD, DODGE_BAD], { until: /it takes in/, then: async (aid, t0) => {
       mid = await waitFor(async () => { const c = await cards(aid); return c.length >= 3 + (PC2 ? 1 : 0) ? { cards: c.map((x) => x.who), adv: (await look())[FOE].adv } : null; }, 20000);
@@ -208,8 +210,10 @@ try {
     } });
     info(`b. ${r.text}`);
     const rolled = r.aid ? await cardOf(r.aid) : null, n1 = await look(), IN = [...PCS, TARGET, ALLY];
+    const bs = await inPage(({ n }) => window.__ft.hub().tokens.find((t) => t.name === n).actor.system.characteristics.bs.value, { n: FOE });
     check(mid?.adv === 0, "b. 2 Advantage are gone as it breathes", mid);
     check(j([...(mid?.cards ?? [])].sort()) === j([...IN].sort()), "b. one roll, a card at each one it takes in: the two PCs, the NPC beside them and the one on the way", { mid, rolled });
+    check(rolled?.target === bs && rolled?.at === IN.length, `b. it is rolled on the creature's own ${bs}, whoever lies Prone in it, at all ${IN.length} of them`, rolled);
     check(labels?.length === 1 && labels[0].startsWith("Defend with Dodge"), "b. the player's window has a Dodge button, and no other defence", labels);
     info(`b. ${PC}'s player: ${pressed}; ${PC2} (this login): ${j(second)}`);
     if (two) check(!(early ?? []).some((l) => /it takes in/.test(l)), "b. nothing is told while one of them has yet to roll", early);

@@ -37,7 +37,7 @@ LINE_KINDS = ("Combat", "Attack", "Test", "Damage", "Heal", "Do", "Move", "NPC",
 LINE = re.compile(r"^\s*>\s*\**\s*(Combat|Attack|Test(?:\s+for\s+[^:]+?)?|Damage|Heal|Do|Move|NPC|Cast|Channel|Pray)\s*\**\s*:\s*(.*)$", re.I)
 SHAPE = {
     "combat": re.compile(r"^\S"),
-    "attack": re.compile(r"^.+?\s+on\s+\S", re.I),
+    "attack": re.compile(r"^.+?\s+on\s+\S|^[^,;]+?[,;]?\s.*\bhowl(?:s|ing)?\b", re.I),   # a Ghostly Howl is at nobody (#178)
     "test": re.compile(r"^\S"),
     "damage": re.compile(r"^[^,]+,\s*\S"),
     "heal": re.compile(r"^[^,]+,\s*\S"),      # disease and healing #94: "<token>, N[, reason]"

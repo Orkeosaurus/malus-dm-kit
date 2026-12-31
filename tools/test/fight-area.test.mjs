@@ -66,6 +66,35 @@ test("a Dragon's Breath: one roll at everyone in it, each their own Dodge, one l
   assert.doesNotMatch(s, /Engaged with: (?:Lambert|Miri)/, "it is no blow in melee");
 });
 
+test("someone lying Prone in a Breath shifts nothing: it is set up at one, and as no blow in melee", async () => {
+  const { dragon, lambert, bandit } = lair(), seen = [], setup = dragon.setupTrait;
+  bandit.conds.add("prone");
+  dragon.itemTypes.trait.find((t) => t.name === "Breath").system.rollable.attackType = "melee";
+  dragon.setupTrait = function (i, ctx) { seen.push([ctx.targets.map((t) => t.name), i.system.rollable.attackType]); return setup.call(this, i, ctx); };
+  await attack("> Attack: Red Dragon, Breath on Lambert");
+  assert.deepEqual(seen, [[["Lambert"], ""]]);
+  assert.equal(dragon.itemTypes.trait.find((t) => t.name === "Breath").system.rollable.attackType, "melee", "as its sheet says it, afterwards");
+  assert.ok(await until(() => lambert.isOpposing && lost(bandit) > 0), "all the same, everyone in it is struck");
+});
+
+test("a miss rolled again with Fortune while its line is written is settled anew", async () => {
+  const { bandit } = lair({ dice: [90, 5], miri: [6, 9] });
+  W.tok("Lambert").x = 5000;
+  let again = false;
+  W.hooks.malusFightSettled = [() => {
+    if (again) return;
+    again = true;
+    const m = W.game.messages.find((x) => x.type === "handler"), slow = m.setFlag;
+    m.setFlag = async (...x) => { if ("said" in x[2]) await wait(300); return slow(...x); };          // its words take their time
+    Object.assign(m.attack.result, { roll: 5, SL: "+6", outcome: "success" });
+    m.system.opposedHandler.computeOpposeResult();
+  }];
+  await attack("> Attack: Red Dragon, Breath on Bandit");
+  assert.equal(lost(bandit), 0);
+  assert.ok(await until(() => lost(bandit) > 0), said().join("\n"));
+  delete W.hooks.malusFightSettled;
+});
+
 test("with 1 Advantage the Breath is refused, and nothing is rolled or paid", async () => {
   const { dragon } = lair({ advantage: 1 });
   const s = await strike("> Attack: Red Dragon, Breath on Lambert");
@@ -216,6 +245,34 @@ test("Corrosive Blood: a sword's blow sprays whoever is Engaged with it, once, i
   assert.deepEqual(blows().map((b) => [b.kind, b.from, b.targets]), [["blood", "t-Beast", ["t-Lambert"]]]);
 });
 
+test("Corrosive Blood: a second blow that lands while the first is told sprays again", async () => {
+  const beast = actor("Beast", { wounds: 40, ws: 20, traits: [{ name: "Weapon", damage: 7 }, { name: "Corrosive Blood" }] });
+  const lambert = pc("Lambert", "p1", { ws: 60 }), miri = pc("Miri", "p2", { ws: 60 });
+  map([beast, lambert, miri], { at: { Beast: [1, 0], Lambert: [0, 0], Miri: [2, 0] }, foes: ["Beast"], dice: [90, 90] });
+  globalThis.MalusNPC = { ...globalThis.MalusNPC, engagedWith: (td) => (td.name === "Beast" ? [W.tok("Lambert"), W.tok("Miri")] : [W.tok("Beast")]) };
+  const update = beast.applyDamage;
+  beast.applyDamage = async function (...a) { const was = lost(beast), r = await update.apply(this, a); for (const fn of W.hooks.updateActor) fn(beast, { system: { status: { wounds: { value: 0 } } } }, { deltaWounds: was - lost(beast) }); return r; };
+  const hit = async (who) => { const t = await who.setupWeapon(who.itemTypes.weapon[0], { targets: [W.tok("Beast")] }); t.preData.roll = 20; await t.roll(); };
+  await hit(lambert);
+  await until(() => lost(beast));
+  await hit(miri);
+  assert.ok(await until(() => said().filter((s) => /Corrosive Blood/.test(s)).length === 2, 8000), said().join("\n"));
+  await wait(900);
+  assert.equal(blows().filter((b) => b.kind === "blood").length, 2);
+});
+
+test("the system's own cards for what code does stay out: its blood, its second scatter; never the bomb's own roll", () => {
+  const g = pc("Gundrik", "p1");
+  map([g, actor("Orc")], { at: { Gundrik: [0, 0], Orc: [2, 0] }, foes: ["Orc"] });
+  const kept = (m) => W.hooks.preCreateChatMessage.every((fn) => fn({ speaker: { scene: "s1" }, ...m }) !== false);
+  assert.equal(kept({ content: "<b>Corrosive Blood</b> sprays" }), false);
+  assert.equal(kept({ flavor: "Grudgebuster Bomb", content: "<strong>9</strong>: Failed to Scatter" }), false);
+  assert.equal(kept({ flavor: "Grudgebuster Bomb", type: "test", content: "the attack" }), true);
+  assert.equal(kept({ content: "<p><b>Scatter</b>: Gundrik's Grudgebuster bounds on</p>" }), true);
+  W.game.combats = [];
+  assert.equal(kept({ content: "<b>Corrosive Blood</b> sprays" }), true, "outside a fight the table does it by hand");
+});
+
 // a player's Whirlwind of Death on three foes: the roll is made at nobody (panel.js), the DM picks who opposes it
 function storm({ dice = [90], foes = 3 } = {}) {
   const g = pc("Gundrik", "p1", { ws: 60, talents: ["Whirlwind of Death"] }), orcs = Array.from({ length: foes }, (_, i) => actor(`Orc ${i + 1}`, { wounds: 30, ws: 30 }));
@@ -300,13 +357,31 @@ test("a player's Spread shot is set up at everyone it takes in, and says so befo
   const g = pc("Gundrik", "p1", { bs: 60, weapon: "Blunderbuss", group: "blackpowder", spread: 3, bands: BANDS }), a = actor("Ann"), b = actor("Bo");
   map([g, a, b], { at: { Gundrik: [0, 0], Ann: [3, 0], Bo: [4, 0] }, foes: ["Ann", "Bo"] });
   const gun = g.itemTypes.weapon[0], c = F.spreadContext(g, gun, { targets: [W.tok("Ann")] });
-  assert.deepEqual(c.targets.map((x) => x.name), ["Ann", "Bo"]);
+  assert.deepEqual(c.targets.map((x) => x.name), ["Ann"], "set up at the one it is aimed at: what lies on the others does not shift the roll");
   assert.equal(c.appendTitle, " (also at Bo)");
   assert.equal(c.malusArea.band, "short");
   assert.equal(F.spreadContext(g, gun, c), c, "once");
   const same = { targets: [W.tok("Ann")] };
   gun.properties = gun.system.properties = { qualities: {} };
   assert.equal(F.spreadContext(g, gun, same), same, "a weapon with no Spread is left alone");
+});
+
+test("the others a shot takes in join the roll once it is set up; aimed at another in the window, it is worked out anew", () => {
+  const g = pc("Gundrik", "p1", { bs: 60, weapon: "Blunderbuss", group: "blackpowder", spread: 3, bands: BANDS }), a = actor("Ann"), b = actor("Bo"), c = actor("Cid");
+  map([g, a, b, c], { at: { Gundrik: [0, 0], Ann: [3, 0], Bo: [4, 0], Cid: [3, 9] }, foes: ["Ann", "Bo", "Cid"] });
+  const gun = g.itemTypes.weapon[0], ctx = F.spreadContext(g, gun, { targets: [W.tok("Ann")] });
+  const roll = (who) => ({ actor: g, item: gun, preData: { options: { malusArea: ctx.malusArea } }, context: { speaker: { token: "t-Gundrik", scene: "s1" }, targets: [{ token: `t-${who}`, scene: "s1" }] } });
+  const at = (t) => t.context.targets.map((x) => x.token);
+  const one = roll("Ann");
+  F.aimAtAll(one); F.aimAtAll(one);
+  assert.deepEqual(at(one), ["t-Ann", "t-Bo"], "once");
+  const two = roll("Bo");
+  F.aimAtAll(two);
+  assert.deepEqual(at(two), ["t-Bo", "t-Ann"]);
+  assert.equal(two.preData.options.malusArea.first, "t-Bo");
+  const far = roll("Cid");
+  F.aimAtAll(far);
+  assert.deepEqual(at(far), ["t-Cid"], "nobody stands near that one");
 });
 
 test("a Spread weapon's band goes into the roll in the words the system compares with", () => {
@@ -335,6 +410,55 @@ test("a spell that is a Breath attack: an NPC's is rolled at once, past armour, 
   assert.ok(a.conds.has("poisoned") && worn.length === 1);
   assert.equal(adv(magus), 1, "nothing paid, and the hit's own Advantage");
   assert.match((await globalThis.MalusFight.breathe(W.tok("Magus"), W.tok("Ann"), { name: "Breath", type: "fire", damage: 7 })).test ? "made" : "", /made/);
+  assert.ok(await until(() => said().length === 2));
   W.tok("Ann").x = 5000;
   assert.match((await globalThis.MalusFight.breathe(W.tok("Magus"), W.tok("Ann"), { name: "Breath", type: "fire", damage: 7 })).error, /its Breath reaches 23/);
+});
+
+// a wall that stops both steps and sight between any two points either side of x
+const walled = (x) => { globalThis.canvas = { scene: W.scene }; const testCollision = (a, b) => (a.x < x) !== (b.x < x); globalThis.CONFIG = { Canvas: { polygonBackends: { move: { testCollision }, sight: { testCollision } } } }; };
+const noWalls = () => { delete globalThis.CONFIG; delete globalThis.canvas; };
+test("a wall: nobody vomits at someone they do not see, and whoever a Howl does not reach behind one is named to the DM", async () => {
+  try {
+    const troll = actor("Troll", { t: 50, bs: 60, adv: 3, traits: [{ name: "Vomit", damage: 9, char: "bs" }] });
+    map([troll, actor("Guard")], { at: { Troll: [0, 0], Guard: [2, 0] }, foes: ["Troll"], dice: [20, 90] });
+    walled(150);
+    assert.match(await strike("> Attack: Troll, Vomit on Guard"), /Troll does not see Guard from there/);
+    assert.equal(adv(troll), 3);
+    const banshee = actor("Banshee", { i: 40, adv: 2, traits: [{ name: "Ghostly Howl" }] }), near = actor("Ann"), far = actor("Bo");
+    map([banshee, near, far], { at: { Banshee: [0, 0], Ann: [1, 0], Bo: [4, 0] }, foes: ["Banshee"] });
+    walled(300);
+    await attack("> Attack: Banshee, Ghostly Howl");
+    assert.ok(lost(near) > 0 && lost(far) === 0);
+    assert.match(said()[0], /Behind a wall from it, left to you: Bo\./);
+  } finally { noWalls(); }
+});
+
+test("only an attack at several, a Bite, a Tail or a Tongue ends the attacker's name at its comma", () => {
+  const read = (l) => { const a = F.parseAttackLine(l); return [a.attacker, a.weapon, a.target]; };
+  assert.deepEqual(read("> Attack: Hans, the Butcher on Ann, Cleaver"), ["Hans, the Butcher", "Cleaver", "Ann"]);
+  assert.deepEqual(read("> Attack: Red Dragon, Breath on Ann"), ["Red Dragon", "Breath", "Ann"]);
+  assert.deepEqual(read("> Attack: Hans, the Butcher, whirlwind on Ann"), ["Hans, the Butcher", "whirlwind", "Ann"]);
+  assert.deepEqual(read("> Attack: Bear, its bite on Ann"), ["Bear", "bite", "Ann"]);
+});
+
+test("a foe's Whirlwind the system makes no roll for costs no Fortune; a player's still asks when the table's window is loaded anew", async () => {
+  const boss = actor("Slayer King", { ws: 60, fortune: 1, talents: ["Whirlwind of Death"] }), a = actor("Ann", { wounds: 30 });
+  map([boss, a], { at: { "Slayer King": [2, 2], Ann: [1, 2] }, foes: ["Slayer King"], dice: [21, 90] });
+  globalThis.MalusNPC = { ...globalThis.MalusNPC, engagedWith: () => [W.tok("Ann")] };
+  boss.setupWeapon = async () => null;
+  assert.match(await strike("> Attack: Slayer King, whirlwind on Ann"), /the system made no roll/);
+  assert.equal(boss.system.status.fortune.value, 1);
+  const { g } = storm();
+  await whirl(g, 21);
+  assert.ok(await until(() => said().length === 1));
+  assert.equal(F.whirlWaits(), true, "the table does not change hands meanwhile");
+  await F.whirlSwept();
+  assert.equal(said().length, 2, "asked again");
+  assert.match(await globalThis.MalusFight.whirl("Orc 2"), /^ok/);
+  assert.ok(await until(() => said().length === 3));
+  await F.whirlSwept();
+  await wait(100);
+  assert.equal(said().length, 3, "an answered one is not");
+  assert.equal(F.whirlWaits(), false);
 });

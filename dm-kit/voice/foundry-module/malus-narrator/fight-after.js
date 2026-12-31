@@ -5,24 +5,25 @@ import * as O from "./area-ops.js";
 import { blastRating } from "./blast-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { harmWords } from "./magic-engine.js";
-import { traitKind } from "./fight-area-engine.js";
+import { besides, traitKind } from "./fight-area-engine.js";
 import { areaBlow, xOf } from "./fight-area.js";
 import { blastAt, centreOf, gridSize, scatterShot } from "./fight-blast.js";
 import { spellHarm } from "./fight-harm.js";
-import { G, engagedTokens, engineOn, fightOn, isDown, isOut, isPCActor, isTableGM, modeOf, recs, roundAndNext, tellDM, tokenOf, until, withSheets, wounds } from "./fight-table.js";
+import { G, engagedTokens, engineOn, engineRunning, fightOn, isDown, isOut, isPCActor, isTableGM, modeOf, recs, roundAndNext, targetTokenId, tellDM, tokenOf, until, withSheets, wounds } from "./fight-table.js";
 import { blastText, bloodLine, bounceText } from "./fight-words.js";
 
 const done = new Set();          // "<attack message id>|<what>": what an attack does once, whatever it was aimed at
 const once = (test, what) => { const k = `${test?.context?.messageId ?? test?.message?.id}|${what}`; if (done.has(k)) return false; done.add(k); return true; };
 const named = (item, re) => re.test(String(item?.name ?? "").trim());
 const ammoOf = (test) => { const id = test?.preData?.ammoId ?? test?.item?.system?.currentAmmo?.value; return (id ? test?.actor?.items?.get?.(id) : null) ?? test?.item?.system?.ammo ?? test?.item?.ammo ?? null; };
-// everyone living within some yards of a point does the ops of a row -> the words, one each, and the hidden for the DM alone
+// everyone living within some yards of a point does the ops of a row -> the words, one each; the hidden, and those a wall
+// stands before, for the DM alone
 async function around(scene, at, yards, x, { skip = [], z = 0, who = "living", head }) {
   if (!O.measured(scene)) return [`${head} (this map has no yards: say who that is, and call their Tests by the book).`];
-  const { tokens, hidden } = O.takenIn(scene, circle(at, yards, z), x.from, { who }), out = [];
+  const { tokens, hidden, sheltered } = O.takenIn(scene, circle(at, yards, z), x.from, { who }), out = [], aside = besides({ hidden, sheltered });
   for (const t of tokens.filter((t) => !skip.includes(t.id))) out.push(`${t.name}: ${(await O.runOps(x.row.cast, "cast", t, x)).join(", ")}`);
-  if (!out.length && !hidden.length) return [];
-  return [`${head}: ${out.length ? `${out.join("; ")}.` : "nobody anyone sees."}${hidden.length ? ` Hidden there, left to you: ${hidden.join(", ")}.` : ""}`];
+  if (!out.length && !aside) return [];
+  return [`${head}: ${out.length ? `${out.join("; ")}.` : "nobody anyone sees."}${aside ? ` ${aside}` : ""}`];
 }
 
 // After an attack landed or was beaten (settle), or a shot failed (onFailedShot; failed: true, landed: where a missed throw
@@ -66,8 +67,9 @@ async function bounce({ A, scene, item, point, struck }) {
 // Whatever wounds such a creature, its blood sprays everyone Engaged with it: 1d10 each, less Toughness Bonus and armour.
 // Once a blow, after the blow's own line: its Critical Wound costs it Wounds a moment later, and that is the same blow
 const SETTLE_MS = 700;
+const REACH = 2;                 // yards from its skin: those Engaged with it stand there (for whoever draws it)
 const seen = new Map();          // actor uuid -> its Wounds as last seen, for a change that does not say how much
-const due = new Map();           // actor uuid -> the timer of its splash
+const due = new Map();           // actor uuid -> {timer, blows: the attacks that wounded it since} of its splash
 const spraying = new Set();      // actor uuids hurt by blood at this moment: that sets off no more
 const corrosive = (a) => (a?.itemTypes?.trait ?? []).some((t) => !t.system?.disabled && traitKind(t) === "blood");
 export function primeBlood(scene = G().scenes?.active) { for (const t of scene?.tokens ?? []) if (corrosive(t.actor)) seen.set(t.actor.uuid, wounds(t.actor)); }
@@ -77,8 +79,11 @@ export function onWounds(actor, changes, options = {}) {
   seen.set(actor.uuid, now);
   if (!isTableGM() || !engineOn() || spraying.has(actor.uuid)) return;
   const lost = Number.isFinite(Number(options.deltaWounds)) ? -Number(options.deltaWounds) : was - now;
-  if (!(lost > 0) || due.has(actor.uuid)) return;
-  due.set(actor.uuid, setTimeout(() => splash(actor).catch((e) => console.error("Malus fight | Corrosive Blood", e)), SETTLE_MS));
+  if (!(lost > 0)) return;
+  const wait = due.get(actor.uuid) ?? { timer: setTimeout(() => splash(actor).catch((e) => console.error("Malus fight | Corrosive Blood", e)), SETTLE_MS), blows: new Set() };
+  due.set(actor.uuid, wait);
+  const td = tokenOf(actor), told = [...recs.values()].filter((r) => r.settling), blow = told.find((r) => targetTokenId(r.id) === td?.id) ?? told[0];
+  if (blow) wait.blows.add(blow.id);
 }
 // who was Engaged with it as it was struck: the record still knows when the blow brought it down
 function besideIt(td) {
@@ -92,13 +97,18 @@ function besideIt(td) {
 async function splash(actor) {
   const td = tokenOf(actor);
   await until(() => ![...recs.values()].some((r) => r.settling), 20000);
-  clearTimeout(due.get(actor.uuid));
+  const times = Math.max(1, due.get(actor.uuid)?.blows.size ?? 1);      // (another blow landed while the first was told)
+  clearTimeout(due.get(actor.uuid)?.timer);
   due.delete(actor.uuid);
   if (!td || isOut(td)) return;
   const hit = besideIt(td).filter((t) => !isOut(t));
   if (!hit.length) return;
+  for (let i = 0; i < times; i++) await spray(actor, td, hit.filter((t) => !isOut(t)));
+}
+async function spray(actor, td, hit) {
+  if (!hit.length) return;
   const scene = td.parent, parts = [], name = (actor.itemTypes.trait ?? []).find((t) => traitKind(t) === "blood")?.name ?? "Corrosive Blood";
-  areaBlow({ kind: "blood", scene, from: td.id, targets: hit.map((t) => t.id), item: name });
+  areaBlow({ kind: "blood", scene, from: td.id, r: REACH, targets: hit.map((t) => t.id), item: name });
   for (const t of hit) {
     const amount = await O.dice("1d10", `${td.name}'s ${name}: Damage`, t.name);
     spraying.add(t.actor.uuid);
@@ -108,6 +118,12 @@ async function splash(actor) {
   const f = roundAndNext(scene, null);
   await tellDM(modeOf(scene), withSheets(bloodLine({ who: td.name, name, parts, round: f.round }), f));
 }
-// the trait's own chat card asks the table to roll what code has just done
+// the cards of the system's own scripts for what code does here: the trait's asks the table to roll its blood, and a
+// Grudgebuster rolls a scatter of its own for where it bounds to, another than the one code used
 export const isBloodCard = (content) => /^\s*<b>Corrosive Blood<\/b>/i.test(String(content ?? ""));
-export const bloodByCode = (scene) => isTableGM() && engineOn() && !!fightOn(scene);
+export const isBounceCard = (m) => /^\s*grudgebuster\b/i.test(String(m?.flavor ?? "")) && ["base", undefined].includes(m?.type) && !m?.rolls?.length;
+// may this card go up? In the window that makes it: the table's for the blood, the thrower's for the bomb
+export function byCode(m, scene) {
+  if (!fightOn(scene)) return false;
+  return (isBloodCard(m?.content) && isTableGM() && engineOn()) || (isBounceCard(m) && engineRunning());
+}

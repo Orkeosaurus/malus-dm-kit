@@ -6,7 +6,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { markLanded, markTurn, lateTurn, turnOf } from "./late-spend.js";   // a Fortune spend after the hit landed (#105), or after the attack's turn (#169)
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
 import { sureHit } from "./vehicle-engine.js";   // a blow at a vehicle (#129)
-import { areaMoves, areaOf, goesOut, isSpewed, leftOut, onceForAll, spewed, spewHarm, toldTogether, woundsBesides } from "./fight-area.js";   // an attack at more than one (#178)
+import { areaMoves, areaOf, goesOut, isSpewed, leftOut, onceForAll, hitBesides, spewHarm, toldTogether, woundsBesides } from "./fight-area.js";   // an attack at more than one (#178)
 import { afterHit } from "./fight-after.js";     // what the odd weapon does besides (#178)
 import { clearStaleOppose, strayHit } from "./fight-attack.js";
 import { strikeBlast, applyMisfire, misfireWait, scatterShot, blastAt } from "./fight-blast.js";
@@ -278,7 +278,7 @@ export async function settle(hid) {
         if (ap.crit) f.crits.push(await critical(def, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
         f.hit.after = await afterCrits(def, f.crits.slice(n0), f.hit.after);
         if (wounds(def) < before) woundedDef = true;
-        const besides = await spewed(A, def, f.hit);   // what a Breath's type does, Vomit's acid (#178)
+        const besides = await hitBesides(A, def, f.hit);   // what a Breath's type does, Vomit's acid (#178)
         if (besides) f.notes.push(besides);
         await atZero(def, before, f.notes, scene, way?.moving);
         if (whirl) f.notes.push(...await whirlwindHits(whirl, { A, scene, first: targetTokenId(hid), damage: dmg, loc }));
@@ -359,8 +359,10 @@ export async function settle(hid) {
     r.failed = true;
     await failed(r.mode, e, r.applied, r.card, r.blastSaid);
     await leftOut(r);
-  } finally { r.settling = false; }
-  if (r.asked && r.asked !== about && r.asked === r.result) await settle(hid);
+  } finally {      // (whichever way it was told, alone or in the line of an attack at several)
+    r.settling = false;
+    if (r.asked && r.asked !== about && r.asked === r.result) await settle(hid);
+  }
 }
 
 // Every resolved melee attack passes through here, from an NPC line or a player's own roll. The NPC movement

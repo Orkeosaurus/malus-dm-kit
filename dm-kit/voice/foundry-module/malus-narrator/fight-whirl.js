@@ -3,7 +3,8 @@
 import { listNames } from "./area-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { harmWords } from "./magic-engine.js";
-import { areaBlow, areaOf } from "./fight-area.js";
+import { mainHand } from "./fight-area-engine.js";
+import { areaBlow, areaOf, markArea } from "./fight-area.js";
 import { clearStaleOppose } from "./fight-attack.js";
 import { blowAtFallen } from "./fight-finish.js";
 import { spellHarm } from "./fight-harm.js";
@@ -48,7 +49,18 @@ export async function onWhirl(msg) {
   if (foes.length === 1) return meet(w, foes[0]);
   waits.set(td.id, w);
   w.timer = setTimeout(() => { waits.delete(td.id); meet(w, nearest(td, foes)).catch((e) => console.error("Malus fight | Whirlwind", e)); }, MOMENT_MS);
+  await msg.setFlag(MOD, "whirlAsked", Date.now());
   return tellDM(mode, whirlLine({ ...f, foes: foes.map((t) => t.name), seconds: MOMENT_MS / 1000, round: roundAndNext(td.parent, td.id).round }));
+}
+// the DM was asked and has not picked: the table stays in this window (fight.js)
+export const whirlWaits = () => waits.size > 0;
+// a table's window loaded anew in the middle of that: the roll is still there, and asks again
+export async function whirlSwept() {
+  if (!isTableGM()) return;
+  for (const m of [...(G().messages ?? [])].slice(-50)) {
+    const asked = Number(m.getFlag?.(MOD, "whirlAsked") ?? 0);
+    if (asked && Date.now() - asked < 5 * MOMENT_MS && !m.getFlag(MOD, "whirl")) await onWhirl(m);
+  }
 }
 function stopWait(id) { const w = waits.get(id); if (w) clearTimeout(w.timer); waits.delete(id); return w ?? null; }
 const nearest = (td, foes) => { const N = globalThis.MalusNPC, far = (t) => { try { return N.apart(td, t).yards; } catch { return 0; } }; return [...foes].sort((a, b) => far(a) - far(b))[0]; };
@@ -90,7 +102,7 @@ export async function whirlwindHits(whirl, { A, scene, first, damage, loc }) {
 export async function npcWhirlwind({ a, at, tt, scene, mode, what }) {
   const refuse = (why) => tellDM(mode, refusedLine(what, why)), actor = at.actor;
   if (!hasTalent(actor)) return refuse(`${at.name} has no ${NAME} Talent.`);
-  const item = (actor.itemTypes?.weapon ?? []).find((w) => w.system?.isEquipped && w.system?.isMelee && !w.system?.offhand?.value);
+  const item = mainHand(actor.itemTypes?.weapon);
   if (!item) return refuse(`${at.name} has no melee weapon in hand for it.`);
   const by = engagedTokens(at);
   if (!by.some((t) => t.id === tt.id)) return refuse(by.length ? `${tt.name} is not Engaged with ${at.name}, and it strikes those who are: ${listNames(by.map((t) => t.name))}.` : `${at.name} is Engaged with nobody, and it strikes everyone Engaged with it.`);
@@ -99,12 +111,16 @@ export async function npcWhirlwind({ a, at, tt, scene, mode, what }) {
   if (await blowAtFallen({ what, at, tt, scene, mode, item, ranged: false })) return;
   await clearStaleOppose(actor);
   const ids = [tt.id, ...by.filter((t) => t.id !== tt.id).map((t) => t.id)], mark = { kind: "whirlwind", name: NAME, first: tt.id, ids };
-  if (fortuneOf(actor)) await actor.update({ "system.status.fortune.value": fortuneOf(actor) - 1 });
+  const fortune = fortuneOf(actor);      // (one whose sheet has no Fortune at all pays with its Action alone)
+  if (fortune) await actor.update({ "system.status.fortune.value": fortune - 1 });
   want(at.name, tt.name, {});
   const test = await actor.setupWeapon(item, { skipDialog: true, targets: [targetFor(tt)], appendTitle: ` - ${NAME}`, whirlwind: true, malusArea: mark,
     malusWords: { outnumber: a.outnumber ?? null, vehicle: {} }, fields: { modifier: a.modifier, rollMode: "publicroll" } });
-  if (!test) return refuse(`the system made no roll for ${at.name}'s ${item.name}.`);
-  if (test.preData && !areaOf(test)) (test.preData.options ??= {}).malusArea = mark;
+  if (!test) {
+    if (fortune) await actor.update({ "system.status.fortune.value": fortune });      // never made: the point goes back
+    return refuse(`the system made no roll for ${at.name}'s ${item.name}.`);
+  }
+  markArea(test, mark);
   noteActed(scene, at.id);
   forced(test);
   afterSetup(test, { outnumber: a.outnumber ?? null });

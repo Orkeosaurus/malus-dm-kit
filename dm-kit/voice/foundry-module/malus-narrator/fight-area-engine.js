@@ -21,6 +21,8 @@ const ASKED = { breath: /\bbreath(?:e|es|ed|ing)?\b/i, vomit: /\bvomit(?:s|ed|in
 export const askedKind = (words) => Object.keys(ASKED).find((k) => ASKED[k].test(String(words ?? ""))) ?? null;
 // a blow a creature may add to its Action for 1 Advantage (Tentacles and Horns have rules of their own, and stay as they are)
 export const isPaidBlow = (item) => item?.type === "trait" && /^(?:bite|tail|tongue)\b/i.test(nameOf(item));
+// the weapon in a fighter's main hand, for a blow in melee
+export const mainHand = (items) => (items ?? []).find((i) => i.type === "weapon" && i.system?.isEquipped && i.system?.isMelee && !i.system?.offhand?.value) ?? null;
 export const isWeaponTrait = (item) => item?.type === "trait" && /^weapon\b/i.test(nameOf(item));
 // only a Dodge avoids it, it is no blow in melee, and being outnumbered does not matter to it
 export const isSpew = (kind) => kind === "breath" || kind === "vomit";
@@ -138,7 +140,7 @@ export function tongueRange(name) { const m = String(name ?? "").match(/\((\d+)[
 
 // ---------------------------------------------------------------- the words
 const VERB = { fire: "breathed fire", cold: "breathed cold", corrosion: "breathed corrosion", electricity: "breathed lightning", poison: "breathed poison", smoke: "breathed smoke" };
-// "Red Dragon breathed fire at Lambert (Breath (Fire), for 2 Advantage)"
+// "<attacker> breathed fire at <target> (Breath (Fire), for 2 Advantage)"
 export function spewHead({ kind, type = null, attacker, target, name, spent = 0 }) {
   const did = kind === "vomit" ? "vomited" : kind === "spread" ? "shot" : VERB[type] ?? "breathed";
   return `${attacker} ${did} at ${target} (${name}${spent ? `, for ${spent} Advantage` : ""})`;

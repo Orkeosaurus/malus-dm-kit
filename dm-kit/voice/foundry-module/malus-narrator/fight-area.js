@@ -25,6 +25,8 @@ const traits = (a) => (a?.itemTypes?.trait ?? []).filter((t) => !t.system?.disab
 export const areaOf = (test) => test?.preData?.options?.malusArea ?? null;
 // only a Dodge avoids it, and it is no blow in melee
 export const isSpewed = (test) => E.isSpew(areaOf(test)?.kind);
+// the system keeps the setup's context on the test; where it did not, the mark goes on here
+export const markArea = (test, mark) => { if (mark && test?.preData && !areaOf(test)) (test.preData.options ??= {}).malusArea = mark; };
 const together = (mark) => !!mark && (E.isSpew(mark.kind) || (mark.kind === "spread" && mark.ids.length > 1));
 // the defences that may meet this attack, of those an actor has
 export const defencesTo = (test, options, how) => (isSpewed(test) ? options.filter((o) => o.kind === "dodge") : defencesAgainst(options, how));
@@ -34,7 +36,7 @@ const ordinary = (a) => (a?.itemTypes?.weapon ?? []).some((w) => w.system?.isEqu
 // the attack a creature makes when the DM names none: a weapon in hand, its Weapon trait, then a trait that costs nothing
 export function firstChoice(items) {
   const free = (i) => i.type === "trait" && !E.isPaidBlow(i) && !E.traitKind(i);
-  return items.find((i) => i.type === "weapon" && i.system?.isEquipped && i.system?.isMelee && !i.system?.offhand?.value) ?? items.find((i) => i.type === "weapon" && i.system?.isEquipped)
+  return E.mainHand(items) ?? items.find((i) => i.type === "weapon" && i.system?.isEquipped)
     ?? items.find(E.isWeaponTrait) ?? items.find(free) ?? items.find((i) => i.type === "trait" && !E.traitKind(i)) ?? items.find((i) => i.type === "trait") ?? items[0] ?? null;
 }
 // -> {need, spend, what} in Advantage: a Free Attack beside its Action | null: an ordinary attack. A Bite, Tail or Tongue
@@ -81,7 +83,7 @@ export function planSpew({ item, at, tt, scene, said = "", spent = 0, kind = E.t
   if (scaled) {
     const off = E.nearestYards(from, target, per);
     if (off > reach.range + A.SLACK) return { why: `${tt.name} is ${Math.round(off)} yards away, and its ${kind === "breath" ? "Breath" : "Vomit"} reaches ${reach.range}. Nothing was rolled: bring it closer first, or name somebody nearer.` };
-    if (kind === "breath" && sightBlocked(scene, centreOf(at), centreOf(tt))) return { why: `${at.name} does not see ${tt.name} from there (a wall is in the way). Nothing was rolled.` };
+    if (sightBlocked(scene, centreOf(at), centreOf(tt))) return { why: `${at.name} does not see ${tt.name} from there (a wall is in the way). Nothing was rolled.` };
   }
   const found = scaled ? E.spewed({ from, target, r: reach.r, between: kind === "breath" && !brim, tokens: reachable(scene), pxPerYard: per, square: num(scene.grid?.distance, 2), blocked: (a, b) => !!wallAt(scene, a, b) })
     : { hit: [tt.id], sheltered: [], hidden: [] };
@@ -101,7 +103,15 @@ export function planBreath(at, tt, b) {
 export const breathItem = (actor, b) => new globalThis.Item.implementation({ name: b.name, type: "trait", img: "icons/svg/fire.svg", flags: { wfrp4e: { breath: b.type } },
   system: { rollable: { value: true, damage: true, skill: "", rollCharacteristic: "bs", bonusCharacteristic: "", dice: "", defaultDifficulty: "challenging", SL: true, attackType: "melee" },
     specification: { value: String(b.damage) }, qualities: { value: [{ name: "magical", value: null }] }, flaws: { value: [] } } }, { parent: actor });
-// a Critical Casting's Critical Wound goes with it: on each one it wounds
+// A Breath or a Vomit set up in this window: it is no blow in melee, so nothing the system adds to one (against the
+// Prone, the Surprised, for a horse) may come into its roll. The trait says "melee" on every sheet: not while it is set up
+export async function setupSpew(actor, item, ctx) {
+  const roll = item.system.rollable, was = roll.attackType;
+  roll.attackType = "";
+  try { return await actor.setupTrait(item, globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx); }
+  finally { roll.attackType = was; }
+}
+// A Critical Casting's Critical Wound goes with it: on each one it wounds
 export const woundsBesides = (test) => !!areaOf(test)?.wound;
 // the yards between shooter and target as the system measures them for its range bands
 function shotYards(scene, a, b) {
@@ -120,6 +130,24 @@ export function planSpread(item, by, tt) {
   const ids = [tt.id, ...E.nextTargets({ first: plain(tt), tokens: others, rating, band, pxPerYard: perYard(scene) })];
   return { mark: { kind: "spread", name: item.name, first: tt.id, ids, band, rating }, tokens: ids.map((id) => scene.tokens.get(id)) };
 }
+// One roll at several is set up at the one it is aimed at alone: what lies on the others (Prone, Blinded) would shift that
+// one roll against everybody. They come in here, before it is made. In every window (fight-odds.js afterSetup)
+export function aimAtAll(test) {
+  try {
+    const list = test?.context?.targets, first = list?.[0];
+    let mark = areaOf(test);
+    if (!first || !mark) return;
+    const scene = G().scenes?.get?.(first.scene) ?? G().scenes?.active;
+    if (mark.kind === "spread" && first.token !== mark.first) {    // the player aimed at another while the roll's window was open
+      const plan = planSpread(test.item, scene?.tokens?.get?.(test.context.speaker?.token) ?? null, scene?.tokens?.get?.(first.token));
+      mark = plan?.mark ?? null;
+      test.preData.options.malusArea = mark;
+    }
+    if (!together(mark)) return;
+    test.context.targets = mark.ids.map((id) => list.find((x) => x.token === id) ?? speaker(scene?.tokens?.get?.(id))).filter(Boolean);
+  } catch (e) { console.warn("Malus fight | the others it takes in", e); }
+}
+const speaker = (td) => td?.actor?.speakerData?.(td) ?? null;
 // panel.js, around every weapon roll set up in a window: a Spread weapon's shot goes at everyone its shot takes in, and
 // their names are on the roll's window before the player rolls. -> the context, changed or not
 export function spreadContext(actor, item, context = {}) {
@@ -130,7 +158,7 @@ export function spreadContext(actor, item, context = {}) {
     if (!plan) return context;
     const also = plan.tokens.slice(1).map((t) => t.name);
     if (also.length && !G().user?.isGM) { try { globalThis.ui?.notifications?.info(`${item.name}: the shot spreads to ${A.listNames(also)} too.`); } catch {} }
-    return { ...context, targets: plan.tokens.map(targetFor), malusArea: plan.mark, ...(also.length ? { appendTitle: `${context.appendTitle ?? ""} (also at ${A.listNames(also)})` } : {}) };
+    return { ...context, targets: [targetFor(tt)], malusArea: plan.mark, ...(also.length ? { appendTitle: `${context.appendTitle ?? ""} (also at ${A.listNames(also)})` } : {}) };
   } catch (e) { console.warn("Malus fight | Spread", e); return context; }
 }
 // Spread's Damage by range (Up in Arms p. 89): WFRP4e 10.1.2 has it, but compares the band's key ("pb") with its words
@@ -165,7 +193,7 @@ export async function corrode(actor) {
   return out.length ? `The acid does 1 damage to ${A.listNames(out)}.` : "";
 }
 // What a hit by one does besides its Damage -> the line's words. hit: {wounds, ward}
-export async function spewed(test, actor, hit) {
+export async function hitBesides(test, actor, hit) {
   const mark = areaOf(test);
   if (mark?.kind === "spread" && !together(mark)) return spreadSaid(mark);      // (at several, the line of the lot says it once)
   if (!E.isSpew(mark?.kind) || !hit || hit.ward || hit.unknown || hit.none || actor?.type === "vehicle") return "";
@@ -304,12 +332,12 @@ export async function howl({ at, item, scene, mode, what }) {
   if (short) return refuse(short);
   const spent = advOf(at.actor), r = E.reachOf("howl", facts(at.actor)).r, from = { id: at.id, side: O.sideOf(at) };
   await at.actor.setAdvantage(0);
-  const { tokens, hidden } = O.takenIn(scene, A.circle(centreOf(at), r, O.heightOf(at)), from, { who: ["others", "living"] });
+  const { tokens, hidden, sheltered } = O.takenIn(scene, A.circle(centreOf(at), r, O.heightOf(at)), from, { who: ["others", "living"] });
   areaBlow({ kind: "howl", scene, from: at.id, r, targets: tokens.map((t) => t.id), item: item.name });
   const x = xOf(at, item, { key: "ghostly howl", mode }), parts = [];
   for (const t of tokens) parts.push(`${t.name}: ${(await O.runOps(x.row.cast, "cast", t, x)).join(", ")}.`);
   const f = roundAndNext(scene, at.id);
-  await tellDM(mode, withSheets(howlLine({ who: at.name, name: item.name, spent, r, parts, besides: E.besides({ hidden }), ...f }), f));
+  await tellDM(mode, withSheets(howlLine({ who: at.name, name: item.name, spent, r, parts, besides: E.besides({ hidden, sheltered }), ...f }), f));
   return { howled: tokens.map((t) => t.id) };
 }
 

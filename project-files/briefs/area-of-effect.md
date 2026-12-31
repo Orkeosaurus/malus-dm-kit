@@ -202,8 +202,14 @@ for the lot), `fight-whirl.js`, `fight-after.js` (Corrosive Blood, Bone Smasher,
 `fight-smoke.js`. Where the code parts from the text above:
 
 - **One roll is one test** with every creature in it as its target, so the system opens a card for each and a Fortune reroll
-  stays one. The attacker's Advantage moves by the one it was aimed at alone; a Fumble and a miss are told once.
-- **Whirlwind's wait** is two minutes, then the nearest opposes it. An NPC's takes the one the line names.
+  stays one. It is set up at the one it is aimed at alone, and the others join it before it is rolled: the system adds up
+  what lies on every target (Prone +20, Blinded +10 each), and that would ease the one roll against them all. A Breath or
+  a Vomit is not set up as a blow in melee, though every sheet stores it as one. The attacker's Advantage moves by the one it was aimed at alone; a Fumble and a miss are told once.
+- **Whirlwind's wait** is two minutes, then the nearest opposes it. A table window loaded anew in that time asks again. An
+  NPC's takes the one the line names; one whose sheet has no Fortune at all pays with its Action alone.
+- **Corrosive Blood** sprays once a blow, twice when a second blow lands while the first is told. Blood that wounds another
+  such creature sets off no more, or two of them side by side would never stop.
+- **A Grudgebuster's own script** rolls a scatter for its bounce, another than code's. Its card is kept out in a fight.
 - **Smoke** is Build 1's ring with 16 walls around it that stop sight and nothing else. They carry the ring's id and go with
   it, or when a table's window next opens.
 - **A type's effects** (Ablaze, Stunned, Poisoned, past armour, the gear) are done by code and the trait's own script is held
@@ -219,7 +225,7 @@ for the lot), `fight-whirl.js`, `fight-after.js` (Corrosive Blood, Bone Smasher,
 - **On a map with no yards** only the one named is hit, and the DM names the rest.
 - **Not stopped:** a parry rolled from the sheet against a Breath. The button and the NPCs only Dodge.
 - `Hooks.callAll("malusAreaBlow", {kind, sceneId, from, to, r, type, targets, item})` comes once a blow, for Build 3's
-  pictures; `malusFightSettled` says `area: true` for each one struck.
+  pictures (a blood's `r` counts from the creature's skin; a ring of smoke has `lore: "smoke"` on its record); `malusFightSettled` says `area: true` for each one struck.
 
 ### Build 3: pictures the size of the area
 

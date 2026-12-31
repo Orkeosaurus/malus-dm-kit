@@ -3,7 +3,7 @@
 import { sheetCase, sheetFoe, sheetFact } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 import { rangedSkill, untrainedRefusal } from "./ranged-skill.js";   // which skill shoots a ranged weapon (#118)
 import { weaponFacts, offhandBook, secondRefusal } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
-import { areaOf, breathItem, costOf, defencesTo, firstChoice, goesOut, howl, isSpewed, joinArea, planBreath, planSpew, planSpread, setAside, spreadWords, tooShort, traitAsked } from "./fight-area.js";   // Breath, Vomit, Howl and Spread (#178 Build 2)
+import { areaOf, breathItem, costOf, defencesTo, firstChoice, goesOut, howl, isSpewed, joinArea, markArea, planBreath, planSpew, planSpread, setAside, setupSpew, spreadWords, tooShort, traitAsked } from "./fight-area.js";   // Breath, Vomit, Howl and Spread (#178 Build 2)
 import { askedKind, traitKind, tongueRange } from "./fight-area-engine.js";
 import { duals, dualLive, dualName, offhandOf } from "./fight-chain.js";
 import { blowAtFallen } from "./fight-finish.js";
@@ -365,7 +365,7 @@ export async function npcAttack(a, mode) {
   const wide = spew ?? planSpread(item, at, tt);   // who else it takes in: a Breath's fire, a Spread weapon's shot (#178)
   if (spew) setAside(at.id, spew.aside);
   const words = { outnumber: a.outnumber ?? null, vehicle: { moving: a.moving, called: a.called, part: a.part } };   // the DM's, for the odds
-  const ctx = { skipDialog: true, targets: (wide?.tokens ?? [tt]).map(targetFor), ...(wide ? { malusArea: wide.mark } : {}), fields: { modifier: a.modifier + b.modifier + (grp?.info.bonus ?? 0), rollMode: "publicroll" },
+  const ctx = { skipDialog: true, targets: [targetFor(tt)], ...(wide ? { malusArea: wide.mark } : {}), fields: { modifier: a.modifier + b.modifier + (grp?.info.bonus ?? 0), rollMode: "publicroll" },
     ...(grp ? { malusGroup: grp.info } : {}),   // panel.js's wrapper of setupWeapon reads it: no -20 for this shot
     ...(item.type === "weapon" ? { malusWords: words } : {}),   // and these: it works the odds out before the line below can
     ...(second ? { appendTitle: ` (${localized("SHEET.Offhand", "Offhand")})`, dualWieldOffhand: true, ...(second.first.roll != null ? { offhandReverse: second.first.roll } : {}) } : {}) };
@@ -375,7 +375,7 @@ export async function npcAttack(a, mode) {
   if (was) N.error = function (m, ...rest) { try { notes.push(strip(String(m?.message ?? m))); } catch {} return was.call(this, m, ...rest); };
   let test;
   // a trait's attack does not pass panel.js's wrapper of setupWeapon: Fear's -1 SL is put in here (psych.js, #91)
-  try { test = item.type === "trait" ? await actor.setupTrait(item, globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx) : await actor.setupWeapon(item, ctx); }
+  try { test = spew ? await setupSpew(actor, item, ctx) : item.type === "trait" ? await actor.setupTrait(item, globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx) : await actor.setupWeapon(item, ctx); }
   finally { if (was) N.error = was; }
   if (!test) {
     if (paid) await actor.modifyAdvantage(paid.spend);   // never made: what it paid goes back
@@ -385,7 +385,7 @@ export async function npcAttack(a, mode) {
     second.first.used = true;   // its defences until its next Turn)
     try { if (!actor.hasSystemEffect?.("dualwielder")) await actor.addSystemEffect?.("dualwielder"); } catch (e) { console.warn("Malus fight | Dual Wielder effect", e); }
   } else if (!free && !paid) noteActed(scene, at.id);   // (one it paid for is a Free Attack: its Action is still to come)
-  if (wide && !areaOf(test) && test.preData) (test.preData.options ??= {}).malusArea = wide.mark;
+  markArea(test, wide?.mark);
   forced(test);
   afterSetup(test, { group: grp?.info ?? null, ...words });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering, or how it meets a vehicle
   await test?.roll();
@@ -399,10 +399,9 @@ export async function breathe(at, tt, b) {
   await clearStaleOppose(actor);
   setAside(at.id, plan.aside);
   want(at.name, tt.name, {});
-  const ctx = { skipDialog: true, targets: plan.tokens.map(targetFor), malusArea: plan.mark, fields: { rollMode: "publicroll" } };
-  const test = await actor.setupTrait(breathItem(actor, b), globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx);
+  const test = await setupSpew(actor, breathItem(actor, b), { skipDialog: true, targets: [targetFor(tt)], malusArea: plan.mark, fields: { rollMode: "publicroll" } });
   if (!test) return { error: `the system made no roll for ${at.name}'s ${b.name}.` };
-  if (!areaOf(test) && test.preData) (test.preData.options ??= {}).malusArea = plan.mark;
+  markArea(test, plan.mark);
   forced(test);
   afterSetup(test, {});
   await test.roll();
@@ -416,11 +415,12 @@ export function breathPlan(at, tt, b) {
   want(at.name, tt.name, {});
   return { mark: plan.mark };
 }
-// their window: the roll's own dialog, set up at everyone the table said -> the test, not rolled yet, or null
+// their window: the roll's own dialog, at everyone the table said -> the test, not rolled yet, or null
 export async function breathRoll(actor, b, mark, scene) {
-  const targets = mark.ids.map((id) => scene?.tokens?.get?.(id)).filter(Boolean).map(targetFor), ctx = { targets, malusArea: mark };
-  const test = await actor.setupTrait(breathItem(actor, b), globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx);
-  if (test?.preData && !areaOf(test)) (test.preData.options ??= {}).malusArea = mark;
+  const first = scene?.tokens?.get?.(mark.first);
+  if (!first) return null;
+  const test = await setupSpew(actor, breathItem(actor, b), { targets: [targetFor(first)], malusArea: mark });
+  markArea(test, mark);
   if (test) afterSetup(test, {});
   return test ?? null;
 }

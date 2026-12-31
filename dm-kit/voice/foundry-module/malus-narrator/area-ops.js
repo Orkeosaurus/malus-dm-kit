@@ -35,9 +35,11 @@ export const heightOf = (t) => num(t?._source?.elevation ?? t?.elevation);
 export const measured = (scene) => /^\s*(?:yd|yds|yard|yards)\b/i.test(String(scene?.grid?.units ?? "")) && num(scene?.grid?.distance) > 0;
 export const mapRect = (scene) => { const d = scene?.dimensions ?? {}; return d.sceneRect ?? { x: num(d.sceneX), y: num(d.sceneY), width: num(d.sceneWidth), height: num(d.sceneHeight) }; };
 // who a rule takes in there: those everybody sees (the caster, hidden or not), nearest first, and the names of the hidden
+// and of those behind a wall from its middle
 export function takenIn(scene, shape, from, rule) {
-  const all = inShape(scene, shape).hit.map((h) => byId(scene, h.id)).filter((t) => t?.actor && takesIn(t, from, rule)), unseen = (t) => t.hidden && t.id !== from.id;
-  return { tokens: all.filter((t) => !unseen(t)), hidden: all.filter(unseen).map((t) => t.name) };
+  const found = inShape(scene, shape), who = (list) => list.map((h) => byId(scene, h.id)).filter((t) => t?.actor && takesIn(t, from, rule));
+  const all = who(found.hit), unseen = (t) => t.hidden && t.id !== from.id;
+  return { tokens: all.filter((t) => !unseen(t)), hidden: all.filter(unseen).map((t) => t.name), sheltered: who(found.sheltered).filter((t) => !unseen(t)).map((t) => t.name) };
 }
 export const inShape = (scene, shape) => E.inside({ shape, tokens: reachable(scene), pxPerYard: perYard(scene), blocked: (a, b) => !!wallAt(scene, a, b) });
 

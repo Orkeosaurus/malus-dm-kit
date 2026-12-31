@@ -636,9 +636,9 @@ function patchSetup() {
       // every weapon roll at a target, from a sheet too: Shooting into Melee's -20 (fight.js afterSetup, Core p. 162)
       // an attacker afraid of its target's kind: -1 SL where the system does not take it itself (psych.js, #91)
       const feared = (c) => (kind === "weapon" ? globalThis.MalusPsych?.withFear?.(this, c) ?? c : c);
-      // Whirlwind of Death is rolled at nobody: the DM picks which of those Engaged opposes it (fight-whirl.js); a Spread
+      // A player's Whirlwind of Death is rolled at nobody: the DM picks which of those Engaged opposes it (fight-whirl.js); a Spread
       // weapon's shot goes at everyone its shot takes in (fight-area.js, #178)
-      if (kind === "weapon" && context?.whirlwind && !context.malusArea && engineRunning()) context = { ...context, skipTargets: true, targets: [] };
+      if (kind === "weapon" && context?.whirlwind && !context.malusArea && isPC(this) && engineRunning()) context = { ...context, skipTargets: true, targets: [] };
       const fear = (c) => (kind === "weapon" ? spreadContext(this, what, feared(c)) : c);
       const group = context?.malusGroup ?? null;
       // an NPC's attack line (fight-attack.js npcAttack) hands over the DM's words on it: these odds are worked out first

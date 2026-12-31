@@ -50,7 +50,7 @@
 // Other files import from fight.js, never from a part. A change to any part changes BUILD here, or a test keeps the old code.
 // A part's top-level code uses nothing of another part (they import each other in rings): inside functions only.
 import { setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { bloodByCode, isBloodCard, onWounds, primeBlood } from "./fight-after.js";
+import { byCode, onWounds, primeBlood } from "./fight-after.js";
 import { areasOpen, tokenGone } from "./fight-area.js";
 import { defenceOptions, clearStaleOppose, preparePCAttack, onHandler, rollDefence, sheetCaseOf, keepSheetAttack, touchAttack, breathe, breathPlan, breathRoll } from "./fight-attack.js";
 import { misfireHolds, misfireRerolled } from "./fight-blast.js";
@@ -65,7 +65,7 @@ import { onResult, onFailedShot, letGo } from "./fight-settle.js";
 import { G, isTableGM, engineOn, engineRunning, sceneOf, modeOf, forced, tellDM, recs, holdsHit, gained, wantTouch, roundAndNext, hasActed, actedOver, takeActed, CHANNEL, F } from "./fight-table.js";
 import { smokeGone, smokeSwept } from "./fight-smoke.js";
 import { TEST_RUNS, asked, ask, onTestAsk } from "./fight-test.js";
-import { isWhirl, onWhirl, whirlPick } from "./fight-whirl.js";
+import { isWhirl, onWhirl, whirlPick, whirlSwept, whirlWaits } from "./fight-whirl.js";
 import { busy, handOver } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 export { TAG, shotRefusal, HOLD_HEAD, holdLine, heldRefusal, cardText, failLine, resultLine, damageLine, refusedLine, unloaded, reloadLine, misfireHoldFor,
   misfireText, misfireAloneLine, misfireHoldLine, scatterText, blastText, scatterHoldLine, deathblowNote, strayText, groupText, offLine, outWhy, deathLine, fateLines } from "./fight-words.js";
@@ -79,7 +79,8 @@ export { defenceOptions, clearStaleOppose, engineTakes, preparePCAttack, isStray
   touchAttack } from "./fight-attack.js";
 export { anotherAttack, targetsChanged } from "./fight-handback.js";
 export { openTable, critReply, critAsk, putCrit, reload, namedDamage, hurt, spellHarm } from "./fight-harm.js";
-export { areaOf, smokeRises, spreadContext, spreadWords } from "./fight-area.js";
+export { whirlSwept, whirlWaits } from "./fight-whirl.js";
+export { aimAtAll, areaOf, smokeRises, spreadContext, spreadWords } from "./fight-area.js";
 export { smokeGone } from "./fight-smoke.js";
 export { breathOfSpell } from "./fight-area-engine.js";
 export { isWhirl } from "./fight-whirl.js";
@@ -121,7 +122,7 @@ export function initFight() {
   H.on("updateChatMessage", (m) => { if (m.type === "handler") seeHandler(m); });
   const watching = () => !isTableGM() && !!G().user?.isGM;   // a Gamemaster window that is not the table: it only keeps up (#135)
   H.on("updateActor", (a, ch, o) => { try { onWounds(a, ch, o); } catch (e) { console.warn("Malus fight | blood", e); } });   // Corrosive Blood (#178)
-  H.on("preCreateChatMessage", (m) => { try { if (isBloodCard(m?.content) && bloodByCode(sceneOf(m.speaker) ?? G().scenes?.active)) return false; } catch {} return undefined; });
+  H.on("preCreateChatMessage", (m) => { try { if (byCode(m, sceneOf(m.speaker) ?? G().scenes?.active)) return false; } catch {} return undefined; });   // a card of the system's for what code does (#178)
   H.on("createToken", (td) => { if (td?.parent === G().scenes?.active) primeBlood(td.parent); });
   H.on("updateScene", (sc, ch) => { if (ch?.active) primeBlood(sc); });
   H.on("deleteToken", (td) => tokenGone(td));
@@ -134,7 +135,7 @@ export function initFight() {
   H.on("createCombatant", (cb) => { if (isTableGM() && engineOn()) primeFight(cb.combat); });
   H.on("updateCombat", (c, ch) => { if (isTableGM() && engineOn()) onCombatUpdate(c, ch).catch((e) => console.error("Malus fight | round", e)); });
   H.on("deleteCombat", (c) => { if (watching()) keepUp.end(c); if (isTableGM()) onCombatEnd(c).catch(() => {}); });
-  busy("a fight", () => linesPlaying() || holdsHit() || areasOpen() || misfireHolds.size > 0);
+  busy("a fight", () => linesPlaying() || holdsHit() || areasOpen() || whirlWaits() || misfireHolds.size > 0);
   handOver("fight", () => [...gained], (ids) => { for (const id of ids) gained.add(id); });   // who gained Advantage this Round
   handOver("fight actions", actedOver, takeActed);   // who has had their Action: foes (#141), and a PC by their own attack or spell (#173)
   G().socket.on(CHANNEL, (msg) => {
@@ -146,7 +147,7 @@ export function initFight() {
     if (msg?.fightTestReply?.to === G().user.id) asked.get(msg.fightTestReply.id)?.(msg.fightTestReply);
   });
   try { for (const c of G().combats ?? []) primeFight(c); } catch {}   // a reload in the middle of a fight
-  try { primeBlood(); smokeSwept().catch((e) => console.warn("Malus fight | smoke", e)); } catch {}
+  try { primeBlood(); smokeSwept().catch((e) => console.warn("Malus fight | smoke", e)); whirlSwept().catch((e) => console.warn("Malus fight | Whirlwind", e)); } catch {}
   setInterval(() => pollDM().catch((e) => console.error("Malus fight | poll", e)), 2000);
   // for the PC step's test (dm-kit/build-test/fight-engine): read what the engine did, drive its parts
   globalThis.MalusFight = Object.assign(F, {

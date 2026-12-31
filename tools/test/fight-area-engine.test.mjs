@@ -1,6 +1,7 @@
 // Creatures and guns that hit more than one, the pure parts (fight-area-engine.js, issue #178 Build 2).
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import * as E from "../../dm-kit/voice/foundry-module/malus-narrator/fight-area-engine.js";
 
 const trait = (name) => ({ type: "trait", name });
@@ -15,6 +16,11 @@ test("which trait it is, and what the DM's words ask for", () => {
   assert.equal(E.traitKind(trait("Bite")), null);
   assert.equal(E.traitKind({ type: "weapon", name: "Breath" }), null);
   for (const [w, k] of [["Breath", "breath"], ["breathes fire", "breath"], ["ghostly howl", "howl"], ["Vomit", "vomit"], ["whirlwind", "whirlwind"], ["Whirlwind of Death", "whirlwind"], ["Sword", null], [null, null]]) assert.equal(E.askedKind(w), k, w);
+});
+
+test("the sorts of Breath the DM may name on a > Do: line (do_lines.py) are the ones code knows", () => {
+  const py = readFileSync(new URL("../../dm-kit/panel/do_lines.py", import.meta.url), "utf8"), list = py.match(/def _breath[\s\S]*?kind not in \(([^)]*)\)/)[1];
+  assert.deepEqual([...list.matchAll(/"(\w+)"/g)].map((m) => m[1]).sort(), [...E.TYPE_NAMES].sort());
 });
 
 test("Bite, Tail and Tongue cost 1 Advantage; Tentacles, Horns and Weapon do not", () => {

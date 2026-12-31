@@ -19,7 +19,7 @@ async function clear(scene, walls) {
 // Smoke fills its area for as many Rounds as the creature's Toughness Bonus, and nobody sees through it (Core p. 338).
 // The ring is an area like a spell's (area-lasting.js ends it); its walls stop sight, never a step, a sound or a shot
 export async function smokeStands({ scene, by, at, z = 0, r, rounds, x }) {
-  const made = await S.make(scene, circle(at, r, z), x, { colour: "#8d8d8d", time: { n: rounds, unit: "round" }, caster: by?.name });
+  const made = await S.make(scene, circle(at, r, z), x, { colour: "#8d8d8d", lore: "smoke", time: { n: rounds, unit: "round" }, caster: by?.name });
   if (!made) return null;
   const T = globalThis.CONST ?? {}, none = T.WALL_SENSE_TYPES?.NONE ?? 0, normal = T.WALL_SENSE_TYPES?.NORMAL ?? 20;
   await scene.createEmbeddedDocuments("Wall", ringOf(at, r * perYard(scene)).map((c) => ({ c, move: T.WALL_MOVEMENT_TYPES?.NONE ?? 0, sight: normal, light: none, sound: none, flags: { [MOD]: { smoke: made.region.id } } })));
