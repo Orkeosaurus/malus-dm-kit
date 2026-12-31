@@ -29,7 +29,7 @@
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { FOE, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, freeBlock } from "../fight-engine/fight-lib.mjs";
 import { TARGET, j, rx, waitFor, dmState, doLine, ask, askF, askT, lineMark, linesSince, castsSince, sameBuild, pv,
   inPlayer, openPlayer, closePlayer, pressGold, casterOf, putTarget, keepOf, putBack } from "./pc-lib.mjs";
@@ -49,6 +49,10 @@ check(st0?.build === AREAS, `0. the table's window runs ${AREAS}`, st0?.build ??
 check((await ev("globalThis.MalusMagic?.areas?.BUILD ?? null")) === AREAS, "0. this login runs the same areas");
 if (st0?.build !== AREAS) finish();
 const dm0 = await dmState();
+try {
+  const bk = (await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href)).backupWorld();
+  check(!!bk?.path, "0. the world is backed up before the test changes anything", bk);
+} catch (e) { fail("0. world backup", e.message); finish(); }
 
 const setup = await setupFight({ tracker: false });
 if (setup.error) { fail("set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
