@@ -420,3 +420,20 @@ test("the score PC test's in-page half (dm-kit/build-test/music-fit/page.mjs): t
   assert.match(await inPage("yt", { action: "score", end: true }), /ended; layer 1 is quiet$/);
   assert.equal((await inPage("live")).length, 116, "YouTube unreadable here: the saved tracks");
 });
+
+test("a scene's track stopped and asked for again at once plays, though YouTube has not paused yet", async () => {
+  const t = await setup();
+  const url = `https://youtu.be/${PLAIN[0]}`, L2 = t.players[1];
+  t.app._handleImport = async (tab, u) => { const s = t.app.tabsState[tab]; s.playlist = [{ id: u.slice(-11), title: "a track" }]; s.currentIndex = -1; await t.app.playNext(tab); };
+  assert.match(await t.run({ op: "play", url }), /^playing /);
+  assert.match(await t.run({ op: "play", url }), /^already playing /);
+  const late = [];
+  L2.pauseVideo = () => { late.push(1); };                                    // told to, and still says it plays
+  await t.run({ op: "stop" });
+  const loads = [];
+  const load = L2.loadVideoById.bind(L2);
+  L2.loadVideoById = (id) => { loads.push(id); load(id); };
+  assert.match(await t.run({ op: "play", url }), /^playing /);
+  assert.deepEqual(loads, [PLAIN[0]], "the track is started anew");
+  assert.ok(late.length);
+});
