@@ -38,3 +38,94 @@ test("what gets a bubble: a PC's in-character line or emote, nothing else", () =
   assert.equal(B.bubbleKind({ ...base, pc: false }), null, "an NPC");
   assert.equal(B.bubbleKind({ ...base, authorName: "Claude" }), null, "the hidden login");
 });
+
+// ---------- a line in another language (#185) ----------
+// The chat scrambles it for a player whose character does not know the language (Polyglot). The bubble and the line at
+// the bottom of the screen show the same line outside the chat, so they must not say it in plain words.
+const SECRET = "The gold is under the third barrel.";
+const spoken = (language, extra = {}) => ({ style: 2, whisper: [], rolls: [], author: { name: "Dustin (Player)" }, content: `<p>${SECRET}</p>`,
+  speaker: { actor: "gundrik", alias: "Gundrik", token: null, scene: null }, flags: language ? { polyglot: { language } } : {}, ...extra });
+
+// one player's window: which languages Polyglot says they understand, and the speaker's token on their map, if any
+function windowOf({ knows = ["reikspiel"], isGM = false, token = null, polyglot = true, messages = [], ask = null } = {}) {
+  const said = [], lines = [];
+  const el = () => { const kids = {}; return { className: "", style: {}, children: [], remove() {}, set innerHTML(_) {}, querySelector: (q) => (kids[q] ??= { textContent: "" }),
+    appendChild(d) { this.children.push(d); lines.push(d); }, get firstChild() { return this.children[0]; }, text: () => kids.span?.textContent ?? "" }; };
+  const actor = { id: "gundrik", name: "Gundrik Gimlisnev", type: "character", hasPlayerOwner: true, getFlag: () => undefined, getActiveTokens: () => (token ? [token] : []),
+    testUserPermission: () => true, ownership: { p1: 3 } };
+  class ChatBubbles { say(tok, message) { said.push(String(message)); } }
+  const player = { id: "p1", name: "Dustin (Player)", isGM: false, active: true, character: actor };
+  globalThis.game = { user: { id: "u2", isGM }, users: Object.assign([player], { get: () => player }), actors: Object.assign([actor], { get: (id) => (id === "gundrik" ? actor : null) }),
+    messages: { contents: messages }, settings: { get: (mod, key) => (key === "chatBubbles" ? true : undefined) },
+    polyglot: polyglot ? { knownLanguages: new Set(knows), ...(ask ? { isLanguageknownOrUnderstood: ask } : {}) } : undefined };
+  globalThis.document = { createElement: el, head: { appendChild() {} }, body: { appendChild() {} } };
+  globalThis.foundry = { canvas: { animation: { ChatBubbles } } };
+  const bubbles = new ChatBubbles();
+  globalThis.canvas = { scene: { id: "here" }, tokens: { get: (id) => (token?.id === id ? token : null) }, hud: { bubbles } };
+  return { said, lines, bubbles };
+}
+const TOKEN = { id: "t1", scene: { id: "here" }, actor: { id: "gundrik" } };
+
+test("a language this window's player does not know is not understood; one they know, the GM, and no Polyglot are", () => {
+  windowOf();
+  assert.equal(B.understood(spoken("khazalid")), false);
+  assert.equal(B.understood(spoken("reikspiel")), true);
+  assert.equal(B.understood(spoken(null)), true, "no language on it");
+  windowOf({ knows: ["reikspiel", "khazalid"] });
+  assert.equal(B.understood(spoken("khazalid")), true);
+  windowOf({ isGM: true });
+  assert.equal(B.understood(spoken("khazalid")), true, "a Gamemaster");
+  windowOf({ polyglot: false });
+  assert.equal(B.understood(spoken("khazalid")), true, "no Polyglot: the chat shows it plain too");
+});
+
+test("Polyglot's own answer is asked first, and one that fails counts as not understood", () => {
+  windowOf({ knows: [], ask: (l) => l === "khazalid" });
+  assert.equal(B.understood(spoken("khazalid")), true);
+  windowOf({ knows: ["khazalid"], ask: () => { throw new Error("not ready"); } });
+  assert.equal(B.understood(spoken("khazalid")), false);
+});
+
+test("the speaker has no token here: the line at the bottom does not say it", () => {
+  const w = windowOf();
+  assert.equal(B.handle(spoken("khazalid")), "line");
+  const shown = w.lines.map((d) => d.text()).join(" ");
+  assert.ok(!shown.includes("barrel"), shown);
+  assert.ok(shown.includes(B.UNKNOWN), shown);
+  windowOf({ knows: ["khazalid"] });
+  assert.equal(B.handle(spoken("khazalid")), "line");
+  assert.equal(w.lines.at(-1).text(), SECRET, "who knows it reads it (the box is made once a window)");
+});
+
+test("the message carries no token but the speaker stands here: the bubble does not say it", () => {
+  const w = windowOf({ token: TOKEN });
+  assert.equal(B.handle(spoken("khazalid")), "bubble");
+  assert.deepEqual(w.said, [B.UNKNOWN]);
+  const k = windowOf({ token: TOKEN, knows: ["khazalid"] });
+  B.handle(spoken("khazalid"));
+  assert.ok(k.said[0].includes(SECRET));
+});
+
+test("the bubble Foundry draws by itself, a long line too, does not say it", () => {
+  const long = `<p>${SECRET} ${"And there is more to say of it. ".repeat(8)}</p>`;
+  const at = { speaker: { actor: "gundrik", token: "t1", scene: "here" } };
+  for (const content of [`<p>${SECRET}</p>`, long]) {
+    const w = windowOf({ token: TOKEN, messages: [spoken(null, { ...at, content: "<p>Morning.</p>" }), spoken("khazalid", { ...at, content })] });
+    assert.equal(B.cutBubbles(), true);
+    w.bubbles.say(TOKEN, content, {});
+    assert.deepEqual(w.said, [B.UNKNOWN]);
+    w.bubbles.say(TOKEN, "<p>Morning.</p>", {});
+    assert.equal(w.said[1], "<p>Morning.</p>", "his line in the common tongue stays");
+  }
+  const k = windowOf({ token: TOKEN, knows: ["khazalid"], messages: [spoken("khazalid", { ...at, content: long })] });
+  B.cutBubbles();
+  k.bubbles.say(TOKEN, long, {});
+  assert.ok(k.said[0].startsWith(SECRET) && k.said[0].endsWith("…"), k.said[0]);
+});
+
+test("the same words said by someone else in the common tongue are not hidden", () => {
+  const w = windowOf({ token: TOKEN, messages: [spoken("khazalid", { speaker: { actor: "x", token: "t9", scene: "here" } })] });
+  B.cutBubbles();
+  w.bubbles.say(TOKEN, `<p>${SECRET}</p>`, {});
+  assert.ok(w.said[0].includes(SECRET));
+});

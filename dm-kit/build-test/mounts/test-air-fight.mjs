@@ -21,10 +21,11 @@
 // (her token's movement history after a move in code's name), what an arrow costs her, and the Bomb's own card.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { sleep, fail, info, check, finish, ev, inPage, reloadClaude, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, finish, ev, inPage, reloadClaude, giveRangedSkill, hushFights } from "../fight-engine/fight-lib.mjs";
 import { argv, at, begin, digestNow, doLine, end, endFight, first, forceHere, forceTable, helper, J, newDigest, nextTurnOf, quiet, SM, startFight, tableLine, tok, waitFor, wheels } from "../vehicles/vehicle-lib.mjs";
 
 const AF = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/air-fight-engine.js")).href);
+await hushFights();   // a PC test is silent (#174)
 const BY = "air fight test (#148)", KEY = "airfight", ASKER = "air_sail", MODE = "tutorial";
 const ONLY = argv.includes("--only") ? String(argv[argv.indexOf("--only") + 1] ?? "").split(",").map(Number) : null;
 const SHIP = "zz Test Airship", GOB = "zz Air Goblin", HAND = "zz Air Deckhand", BOMBER = "zz Air Bomber";

@@ -15,9 +15,8 @@ Sources: **Core** = WFRP4e rulebook. **2e** = second edition core rulebook, pp. 
 Hexenstag, Nachexen 32, Jahrdrung 33, **Mitterfruhl**, Pflugzeit 33, Sigmarzeit 33, Sommerzeit 33, **Sonnstill**, Vorgeheim 33,
 **Geheimnistag**, Nachgeheim 32, Erntezeit 33, **Mittherbst**, Brauzeit 33, Kaldezeit 33, Ulriczeit 33, **Mondstille**, Vorhexen 33.
 
-**Our data differs.** `dm-kit/foundry/timeline.json` and `tools/timeline/build-timeline.py` put Sonnstill before Sommerzeit and
-Mondstille before Ulriczeit, so both come 33 days too early. 2e's table and the Dwarf module's agree with each other against it.
-Whether Calendaria's own "Imperial (Warhammer)" calendar has the same order can only be read on the PC. Filed as its own bug.
+Our own data had Sonnstill and Mondstille 33 days too early until 2026-12-31 (#205, fixed). Foundry's calendar (Calendaria's "Imperial
+(Warhammer)") has the books' order.
 
 ## The Empire
 

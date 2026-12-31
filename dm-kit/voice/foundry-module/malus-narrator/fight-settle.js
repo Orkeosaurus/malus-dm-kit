@@ -20,6 +20,7 @@ import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, e
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
   playersScene, sleep, tellDM, fightOn, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, rollerToken, noteOwn, told, isVehicle, isOut, recs, RUN } from "./fight-table.js";
 import { airAtZero, airHit, blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
+import { landsOn } from "./effects-sounds.js";   // what a blow meets where it lands, for its sound (#174)
 import { deathLine, resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
 // the facts of an opposed result, before anything is applied
@@ -218,8 +219,10 @@ export async function settle(hid) {
       return;
     }
     let woundedDef = false, woundedAtk = false;
+    let struckOn = "";   // what the blow lands on, before a hit or a Critical Wound damages it (its sound, #174)
     if (f.winner === "attacker") {
       const loc = res.hitloc?.value ?? "body";
+      struckOn = landsOn(def, loc);
       if (!burns && (res.damage?.value === null || res.damage?.value === undefined)) {
         f.hit = { loc: locationName(loc, def), unknown: true };
       } else {
@@ -324,7 +327,8 @@ export async function settle(hid) {
     fightSettled(() => settledInfo({ handlerId: hid, sceneId: scene?.id ?? null, item: A.item, winner: f.winner,
       attacker: tokenFacts(scene, A.context?.speaker?.token), defender: tokenFacts(scene, targetTokenId(hid) ?? D.context?.speaker?.token),
       defence: f.def ? defenceKind(D) : "", wounds: Number.isFinite(f.hit?.before) && !isVehicle(def) ? f.hit.before - wounds(def) : 0,
-      crits: f.crits.map((c, i) => ({ ...c, side: i < nDef ? "defender" : "attacker" })), fumble: !!A.result?.fumble, down: wounds(def) <= 0 }));
+      crits: f.crits.map((c, i) => ({ ...c, side: i < nDef ? "defender" : "attacker" })), fumble: !!A.result?.fumble, down: wounds(def) <= 0,
+      struckOn, guard: f.def ? D.item : null }));
     f.held = !!r.held;
     const line = resultLine(f);
     r.line = line;
@@ -390,7 +394,7 @@ export const itemFacts = (item) => ({ name: String(item?.name ?? ""), type: item
 // The hook's facts, plain values only: crits are [{side: "defender" | "attacker", death, deflected?}] (one turned by
 // armour is none), wounds what the defender lost in all
 export function settledInfo({ handlerId = null, messageId = null, sceneId = null, attacker = null, defender = null, item = null,
-  winner = "defender", defence = "", wounds = 0, crits = [], fumble = false, down = false, landed = null } = {}) {
+  winner = "defender", defence = "", wounds = 0, crits = [], fumble = false, down = false, landed = null, struckOn = "", guard = null, misfire = false } = {}) {
   const tok = (t) => ({ tokenId: t?.tokenId ?? null, hidden: !!t?.hidden });
   return {
     handlerId, messageId, sceneId, attacker: tok(attacker), defender: tok(defender),
@@ -401,6 +405,8 @@ export function settledInfo({ handlerId = null, messageId = null, sceneId = null
     fumble: !!fumble, down: !!down,
     // where a missed throw came down (#120), px on the scene: effects.js plays the throw (and a bomb's blast) there
     landed: landed && Number.isFinite(Number(landed.x)) && Number.isFinite(Number(landed.y)) ? { x: Math.round(Number(landed.x)), y: Math.round(Number(landed.y)) } : null,
+    // for its sound (effects-sounds.js, #174): what is worn where the blow landed (or "wood", a vehicle), what the defender held it off with, a misfire
+    struckOn: struckOn || "", guard: guard ? itemFacts(guard) : null, misfire: !!misfire,
   };
 }
 // the defender of a held hit is gone: its actor deleted, or its token no longer on the fight's scene
@@ -478,7 +484,7 @@ export async function onFailedShot(msg) {
     if (scatter) { f.scatter = scatter; f.blast = blast; scatter = blast = null; }   // so is a scatter, and its Blast
     Object.assign(f, roundAndNext(td.parent, aTok));
     fightSettled(() => settledInfo({ messageId: aid, sceneId: td.parent?.id ?? null, item, winner: "defender", fumble: !!A.result?.fumble,
-      attacker: tokenFacts(td.parent, aTok), defender: tokenFacts(td.parent, td.id), landed: f.scatter?.at ?? null,
+      attacker: tokenFacts(td.parent, aTok), defender: tokenFacts(td.parent, td.id), landed: f.scatter?.at ?? null, misfire: !!mis,
       crits: (f.misfire?.crits ?? []).map((c) => ({ ...c, side: "attacker" })) }));
     let blow = null;
     try {

@@ -18,7 +18,7 @@
 // after. Prints PASS / FAIL / INFO lines; exits 1 on a FAIL.
 import { pathToFileURL } from "node:url";
 import path from "node:path";
-import { sleep, fail, info, check, ev, inPage, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, ev, inPage, giveRangedSkill, hushFights } from "../fight-engine/fight-lib.mjs";
 import {
   argv, at, begin, behind, clearDigest, doLine, drive, drivePct, dropOwed, end, endFight, first, flanks, forceTable, inFront, J, lastTest, look, MODE, moved, named,
   nextTurnOf, put, quiet, S, same, seated, setDrive, SM, sq, startFight, still, tableLine, target, tok, waitFor, wheels, whole
@@ -26,6 +26,7 @@ import {
 
 const W = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/vehicle-wreck-engine.js")).href);
 const { opposedOutcome } = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/tests-engine.js")).href);
+await hushFights();   // a PC test is silent (#174)
 const BY = "vehicles wrecks test (#131)", KEY = "highway";
 const ONLY = argv.includes("--only") ? String(argv[argv.indexOf("--only") + 1] ?? "").split(",").map(Number) : null;
 const WAGON = "zz Test Wagon", COACH = "zz Test Coach", CART = "zz Test Cart", GOB = "zz Test Goblin", ARCHER = "zz Test Archer", RIDER = "zz Test Rider";

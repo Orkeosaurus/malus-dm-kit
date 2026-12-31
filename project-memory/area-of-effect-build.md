@@ -6,7 +6,7 @@ metadata:
 ---
 
 Spec #178, brief `project-files/briefs/area-of-effect.md` ("Built differently" says where the code parts from it), the survey
-and Dustin's answers in [[area-of-effect-survey]]. Three builds.
+and Dustin's answers in [[area-of-effect-survey]]. Three builds. Build 3 (the pictures) is in [[area-pictures-build]].
 
 **BUILD 1 (spells and prayers): LIVE, PASSED on the PC 12-31 about 1:35 AM ET** (main cf9456a9; his yes 12-30 11:45 PM and
 12-31 1:19 AM ET). Opus 5.6 at medium, not Fable. Run 3: areas 67 checks, magic lines 32, player casting 54, praying 64, thrown
