@@ -1,19 +1,21 @@
 // Malus Narrator: the Tone button (world cards #114 Build 2, decision 14; brief project-files/briefs/world-cards.md,
-// "Build 2: the Tone line"). SillyTavern's "author's note" inside the kit: in Dustin's own Gamemaster window (never a
-// player's, never the hidden Claude login) the DM panel has a Tone button. It sets or clears one short line of mood,
+// "Build 2: the Tone line"). SillyTavern's "author's note" inside the kit: where the game's owner is now, their own
+// Gamemaster window or the owner's seat (#168, party.js ownerHere; never another player's window, never the hidden
+// Claude login), the DM panel has a Tone button. It sets or clears one short line of mood,
 // at most 150 characters, one for the campaign and one for the sandbox (the mode the window is in). Until he clears
 // it, the bridge ends every story DM prompt with it (tone.py); the fight and roll desks, the handover, the helpers, the
 // practice stand-ins and the rules clerk never get it. Players never see it: it is not in /state, the relay never
-// carries /tone, and no player's window has the button. Check Malus shows it while it is set.
+// carries /tone, and no other player's window has the button. Check Malus shows it while it is set.
 // Tests: tools/test/tone.test.mjs; in Foundry dm-kit/build-test/world-cards/test-world-cards-b2.mjs.
 import { setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { ownerHere } from "./party.js";
 
 export const MAX = 150;
 const LABEL = { campaign: "campaign", tutorial: "sandbox" };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-// Only a human Gamemaster window has the button (the bridge refuses the rest too, tone.refused).
-export const canSet = (user) => !!user?.isGM && user.name !== "Claude";
+// Who has the button now (the bridge refuses the rest too, tone.refused).
+export const canSet = (user) => ownerHere(user);
 
 // The button's words and tooltip for the mode's Tone ({text, since, by} or null).
 export function buttonText(tone) { return tone ? "Tone: on" : "Tone"; }   // as "Alerts: on"
@@ -64,7 +66,7 @@ export async function toneDialog(deps) {
   const ask = request(choice, tone);
   if (!ask) return tone;
   let r;
-  try { r = await api("/tone", { ...ask, user: user.name, gm: !!user.isGM }); }
+  try { r = await api("/tone", { ...ask, user: user.name, user_id: user.id }); }
   catch { notify.warn("The DM isn't running. Use the Start Malus shortcut."); return tone; }
   if (!r?.ok) { notify.warn(`Tone: ${r?.error ?? "the DM did not take it"}`); return tone; }
   notify.info(ask.clear ? `Tone cleared for the ${LABEL[m]} DM.` : `Tone set for the ${LABEL[m]} DM.`);
@@ -73,9 +75,10 @@ export async function toneDialog(deps) {
 
 // The panel's button: its words follow the mode's Tone (asked every 30 s and after each press).
 export function initToneButton(btn, { api, mode }) {
-  if (!btn || !canSet(game.user)) return;
+  if (!btn || game.user.name === "Claude") return;
   const show = (tone) => { btn.textContent = buttonText(tone); btn.title = buttonTitle(tone, mode()); };
   const look = async () => {
+    if (!canSet(game.user)) return;                       // (panel.js drawOwner hides it meanwhile)
     try { show((await api(`/tone?mode=${mode()}`))?.tone ?? null); } catch { /* the bridge is not running */ }
   };
   btn.onclick = async () => {

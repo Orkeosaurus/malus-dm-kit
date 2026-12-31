@@ -22,9 +22,10 @@ export const GENTLE_MS = 15_000;   // how long an asked Edge may take to close
 export const KILL_MS = 10_000;     // how long killed processes may take to go
 export const POLL_MS = 500;
 
-// Edge's switches for the hidden login.
+// Edge's switches for the hidden login. Its sound is muted, but a video may start in it with no click: with no Gamemaster
+// window open this window runs the table's music, which every player's own window then plays (#168; soundscape.js wakeSound).
 export const edgeArgs = (profile, port, url) => [`--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, "--headless=new",
-  "--mute-audio", "--window-size=1600,900", "--no-first-run", "--no-default-browser-check", "--disable-sync",
+  "--mute-audio", "--autoplay-policy=no-user-gesture-required", "--window-size=1600,900", "--no-first-run", "--no-default-browser-check", "--disable-sync",
   "--disable-features=Translate", url];
 
 // One argument as Windows splits a command line (CommandLineToArgvW).

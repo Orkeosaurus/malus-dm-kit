@@ -321,20 +321,30 @@ def fresh_health(c, st):
     return h.get("health")
 
 
+HIDDEN = "Claude"        # the hidden login: with no Gamemaster window in, its window is the table (#135, #168)
+
+
 def check_gm(c, st):
+    """Is a window the table: a Gamemaster window, or the hidden Claude login, which is enough to play."""
+    name = "The table's window"
     if st.get("health") is None:
-        return result("gm", "Gamemaster login", "wait", "Can't tell yet: the DM isn't running.", 'Double-click "Start Malus".')
+        return result("gm", name, "wait", "Can't tell yet: the DM isn't running.", 'Double-click "Start Malus".')
     seen = st["health"].get("table_seen_seconds")
     if seen is None or seen > c["table_alive_seconds"]:
-        return result("gm", "Gamemaster login", "wait", "Nobody is logged into Malus as Gamemaster.",
-                      "Log into Malus as Gamemaster in the Foundry window.")
-    return result("gm", "Gamemaster login", "ok", f"The Gamemaster window is connected (it last checked in {ago(seen)}).")
+        gone = (st.get("state") or {}).get("table_login")       # login_watch.py tried and gave up
+        if gone:
+            return result("gm", name, "fail", gone, 'Close Foundry, then double-click "Start Malus".')
+        return result("gm", name, "wait", "Waiting for the hidden Claude login (or a Gamemaster window) to run the table.",
+                      "It comes in by itself within a few minutes. Logging into Malus as Gamemaster in the Foundry window works too.")
+    if ((st["health"].get("health") or {}).get("reportedBy")) == HIDDEN:
+        return result("gm", name, "ok", f"The hidden Claude login runs the table (it last checked in {ago(seen)}). No Gamemaster window is needed.")
+    return result("gm", name, "ok", f"The Gamemaster window is connected (it last checked in {ago(seen)}).")
 
 
 def check_inside(c, st):
     h = fresh_health(c, st)
     if not h:
-        return result("inside", "Inside Foundry", "wait", "Waiting for the Gamemaster window.", "Log into Malus as Gamemaster in the Foundry window.")
+        return result("inside", "Inside Foundry", "wait", "Waiting for the table's window.", "See the line above.")
     mods = h.get("modules") or {}
     problems, fixes = [], []
     for m in c["required_modules"]:
@@ -354,8 +364,12 @@ def check_inside(c, st):
         fixes.append("tell Claude the DM Helper script is missing")
     warn = []
     if h.get("audioLocked"):
-        warn.append("sound is blocked until someone clicks")
-        fixes.append("click once anywhere in the Foundry window")
+        if h.get("reportedBy") == HIDDEN:        # nobody can click there (soundscape.js wakeSound should have unlocked it)
+            warn.append("the music can't start by itself, as the hidden login's sound is blocked")
+            fixes.append("tell Claude; for tonight, log into Malus as Gamemaster and click once in that window")
+        else:
+            warn.append("sound is blocked until someone clicks")
+            fixes.append("click once anywhere in the Foundry window")
     for snd in h.get("sounds") or []:        # each login plays the DM's voice itself (issue #25, chat-story.js)
         if snd.get("locked") and not (h.get("audioLocked") and snd.get("name") == h.get("reportedBy")):   # said above
             warn.append(f"{snd.get('name')}: sound is waiting for a click")
@@ -418,8 +432,8 @@ def check_voice(c, st, speak=True):
     if not speak:
         return result("voice", "Narrator voice", "info", f"Voice settings are fine (engine {engine}); no test line this time.")
     if fresh_health(c, st) is None:
-        return result("voice", "Narrator voice", "wait", "The test line waits for the Gamemaster window.",
-                      "Log into Malus as Gamemaster in the Foundry window.")
+        return result("voice", "Narrator voice", "wait", "The test line waits for the table's window.",
+                      "See \"The table's window\" above.")
     last = last_reply_seconds(st)
     if last is not None and last < c["voice_quiet_minutes"] * 60:
         return result("voice", "Narrator voice", "info", f"The DM spoke {ago(last)}, so no test line during a game.")

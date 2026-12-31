@@ -21,7 +21,9 @@ is outside it and puts an approval prompt in front of Dustin.
    With Foundry closed it runs Start Malus without its check page (sync, dated world backup, DM bridge,
    Foundry on Malus), waits up to 8 minutes for the world (G: is a USB disk that can take a minute to wake),
    then logs the passwordless "Claude" Gamemaster user in. With Foundry running it only brings the Claude
-   login back, and refuses when more than one user is connected. It never opens Setup, never logs in as
+   login back, and refuses when more than one user is connected. (Since #168 the bridge brings that login back by itself
+   when no window has been the table for a minute: `GET /login-watch`. A test that keeps it out for longer on purpose
+   holds that off first, `POST /login-watch {"hold": true}`, and lets it go after.) It never opens Setup, never logs in as
    Dustin's own Gamemaster user and never uses a password. Done when it prints `PASS`; on `FAIL`, report its line.
    Dustin's own Foundry window opens on his desktop at the join page;
    a check that needs *his* Gamemaster window (sound, the DM's voice) still waits for him to log in there.

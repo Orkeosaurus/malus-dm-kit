@@ -5,14 +5,17 @@
 //     a target, a popup answered, a Fortune spend from the result's own menu. Foundry refuses what a player may not do.
 //   - the hidden Claude login: the night's recorder (record.start/take): who changed what, with the time, so
 //     practice_checks.py can tell a PC's own player from the DM's hand.
-//   - the table's Gamemaster window: the night's sound off and back (a socket message from the Claude login), and its
-//     volumes reported for the PC step's check.
+//   - a window with a person's speakers, a Gamemaster's or the owner's seat (#168): the night's sound off and back (a
+//     socket message from the Claude login), and its volumes reported for the PC step's check. Foundry Tube is held off
+//     by whichever window is the table, the hidden login's too.
 // windows.mjs drives all three over the browsers' debug ports. Nothing here talks to the DM or the bridge.
 import * as E from "./practice-engine.js";
 import { setInterval, clearInterval, setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { currentPC } from "./panel.js";
 import { clearStaleOppose, ownSecond } from "./fight.js";
 import { isCounter, isFight } from "./rounds-engine.js";
+import { ownSeat } from "./party.js";
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 
 const MOD = "malus-narrator";
 const SOCKET = `module.${MOD}`;
@@ -20,7 +23,6 @@ const VOL_KEYS = ["globalPlaylistVolume", "globalAmbientVolume", "globalInterfac
 const VOL_STORE = "malusPracticeVolumes";
 const now = () => Date.now() / 1000;
 const isPracticeLogin = (u) => !!u?.getFlag?.("world", "practice");
-const tableGM = () => game.user.isGM && game.user.name !== "Claude";
 
 // ---------- a stand-in's hands ----------
 let seen = [];
@@ -487,26 +489,29 @@ function initRecorder() {
   });
 }
 
-// ---------- the table's Gamemaster window: the night's sound ----------
+// ---------- the night's sound ----------
 function volumes() {
   const out = {};
   for (const k of VOL_KEYS) { try { out[k] = game.settings.get("core", k); } catch {} }
   return out;
 }
-// Foundry Tube (the music and the scene ambience) is a YouTube player the volumes do not reach: while a night has this
-// window muted, its layers are stopped now and every 20 seconds (the score starts fight music by itself)
+// Foundry Tube (the music and the scene ambience) is a YouTube player the volumes do not reach, played from the table's
+// window: while the night is on (still()), the window that is the table stops its layers now and every 20 seconds (the
+// score starts fight music by itself)
 let tubeTimer = null;
-const stopTube = () => { try { game.macros.getName("YouTube Music")?.execute({ args: { action: "stop" } }); } catch {} };
-function holdTube(on) {
+const stopTube = () => { if (!tableGM()) return; try { game.macros.getName("YouTube Music")?.execute({ args: { action: "stop" } }); } catch {} };
+function holdTube(still) {
   if (tubeTimer) { clearInterval(tubeTimer); tubeTimer = null; }
-  if (!on) return;
+  if (!still) return;
   stopTube();
-  tubeTimer = setInterval(() => { if (localStorage.getItem(VOL_STORE)) stopTube(); else holdTube(false); }, 20000);
+  tubeTimer = setInterval(() => { if (still()) stopTube(); else holdTube(null); }, 20000);
 }
+const standInsIn = () => game.users.some((u) => u.active && isPracticeLogin(u));
+const muted = () => !!localStorage.getItem(VOL_STORE);
 async function mute(on) {
-  holdTube(on);
+  holdTube(on ? muted : null);
   if (on) {
-    if (!localStorage.getItem(VOL_STORE)) localStorage.setItem(VOL_STORE, JSON.stringify(volumes()));
+    if (!muted()) localStorage.setItem(VOL_STORE, JSON.stringify(volumes()));
     for (const k of VOL_KEYS) { try { await game.settings.set("core", k, 0); } catch {} }
   } else {
     let was = null;
@@ -577,30 +582,36 @@ export function initPractice() {
       stack: (e) => push("stack", e, null),                      // the watcher is this window
       hands: (e) => push("hands", e, null),                      // this window is the table (the only Gamemaster in, #110)
       record: { start: startRecord, take: takeRecord },
-      // the Gamemaster window's sound: "mute" | "unmute" | "ask"; its answers come back to this login
-      sound: (what) => { heard = []; game.socket.emit(SOCKET, { practiceSound: what, from: game.user.id }); return true; },
+      // the sound of every window with a person's speakers: "mute" | "unmute" | "ask"; each answers this login. This
+      // window has none of its own (its browser is muted), and holds Foundry Tube off while it is the table
+      sound: (what) => {
+        heard = [];
+        if (what !== "ask") holdTube(what === "mute" ? () => true : null);
+        game.socket.emit(SOCKET, { practiceSound: what, from: game.user.id });
+        return true;
+      },
       heard: () => heard.slice(),
       // the last run's open blows let go; how many comes back a moment later (null until then)
       clear: () => { cleared = null; if (runsFights()) clearHere().then((n) => { cleared = n; }); else game.socket.emit(SOCKET, { practiceClear: true, from: game.user.id }); return true; },
       cleared: () => cleared,
+      ownSeat: (id) => ownSeat(game.users.get(id)),              // windows.mjs: a night leaves the owner's seat alone (#168)
     });
-  } else if (game.user.isGM) {
-    game.socket.on(SOCKET, async (m) => {
+    if (standInsIn()) holdTube(standInsIn);                      // this page came back in the middle of a night
+  } else if (!isPracticeLogin(game.user)) {
+    if (game.user.isGM) game.socket.on(SOCKET, async (m) => {
       if (!m?.practiceClear || game.users.get(m.from)?.name !== "Claude" || !runsFights()) return;
       game.socket.emit(SOCKET, { practiceCleared: await clearHere(), to: m.from });
     });
-  }
-  if (tableGM()) {
     game.socket.on(SOCKET, async (m) => {
-      if (!m?.practiceSound || game.users.get(m.from)?.name !== "Claude") return;
+      if (!m?.practiceSound || game.users.get(m.from)?.name !== "Claude" || !(game.user.isGM || ownSeat(game.user))) return;
       const v = m.practiceSound === "ask" ? volumes() : await mute(m.practiceSound === "mute");
-      game.socket.emit(SOCKET, { practiceVolumes: v, to: m.from, by: game.user.name, muted: !!localStorage.getItem(VOL_STORE) });
+      game.socket.emit(SOCKET, { practiceVolumes: v, to: m.from, by: game.user.name, muted: muted() });
     });
     // a night that ended while this window was shut: the sound comes back at the next load (the music stays stopped);
     // a night still on keeps Foundry Tube stopped
-    if (localStorage.getItem(VOL_STORE)) {
-      if (!game.users.some((u) => u.active && isPracticeLogin(u))) mute(false);
-      else holdTube(true);
+    if (muted()) {
+      if (!standInsIn()) mute(false);
+      else holdTube(muted);
     }
   }
   globalThis.MalusPractice = api;

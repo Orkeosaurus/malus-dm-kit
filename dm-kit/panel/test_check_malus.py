@@ -90,6 +90,34 @@ class Inside(unittest.TestCase):
         self.assertEqual(cm.check_gm(C, {"health": None})["state"], "wait")
 
 
+class TheTablesWindow(unittest.TestCase):
+    """The hidden Claude login's window runs the table when no Gamemaster window is in (#135, #168): play needs no more."""
+    HIDDEN = dict(GOOD, reportedBy="Claude")
+
+    def test_the_hidden_login_is_enough(self):
+        r = cm.check_gm(C, st_with(self.HIDDEN))
+        self.assertEqual(r["state"], "ok")
+        self.assertIn("hidden Claude login runs the table", r["detail"])
+        self.assertIn("Gamemaster window", cm.check_gm(C, st_with(dict(GOOD, reportedBy="Gamemaster")))["detail"])
+
+    def test_nobody_yet_says_what_is_waited_for_and_what_to_do(self):
+        r = cm.check_gm(C, st_with(GOOD, seen=900))
+        self.assertIn("hidden Claude login", r["detail"])
+        self.assertIn("by itself", r["fix"])
+
+    def test_a_login_that_could_not_be_brought_back_is_red(self):
+        r = cm.check_gm(C, {**st_with(GOOD, seen=900), "state": {"table_login": "Gone: restart Malus."}})
+        self.assertEqual((r["state"], r["detail"]), ("fail", "Gone: restart Malus."))
+        self.assertEqual(cm.check_gm(C, {**st_with(self.HIDDEN), "state": {"table_login": None}})["state"], "ok")
+
+    def test_locked_sound_in_a_window_nobody_can_click_in(self):
+        r = cm.check_inside(C, st_with(dict(self.HIDDEN, audioLocked=True)))
+        self.assertEqual(r["state"], "warn")
+        self.assertIn("music", r["detail"])
+        self.assertNotIn("click once anywhere", r["fix"].lower())
+        self.assertIn("lick once anywhere", cm.check_inside(C, st_with(dict(GOOD, audioLocked=True)))["fix"])
+
+
 class PlayersAndVersions(unittest.TestCase):
     def test_players(self):
         d = cm.check_players(C, st_with(GOOD))["detail"]

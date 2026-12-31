@@ -7,7 +7,7 @@
 // 1. Seeds two sandbox cards (slugs wc2-*): a lore card the party knows, with a marked word in its Said, Truth and
 //    Secrets, and a thing card it does not know. GET /known: only the known card, only its "Players know".
 // 2. "What we know (Sandbox)" in a player login's own window (headless Edge): the known card is there, the marked word
-//    and the unknown card are nowhere in any journal the player can open. That window has no Tone button.
+//    and the unknown card are nowhere in any journal the player can open. That window has no Tone button (but the owner's seat, #168).
 // 3. The campaign log's move: "Places" holds no entry and points to the cards; "Rulings and improvised facts" points
 //    to the cards (lines the DM filed there tonight wait for the after-session fold: INFO); Frohnbach is a place card.
 // 4. How they talk: every sandbox NPC card with sample lines has `Says: "<first line>"` in its summary (npc_cards.py).
@@ -147,6 +147,7 @@ const viewer = B ?? A;
 if (!A || !viewer) { fail("0. a player login owns a PC (one plays, one looks)", table.party); await finish(); }
 const tableGM = await f.ev(`game.users.find((u) => u.active && u.isGM && u.name !== "Claude")?.name ?? null`);
 const GM = tableGM ?? "Dustin";
+const [GM_ID, CLAUDE_ID] = await f.ev(`[game.users.find((u) => u.isGM && u.name !== "Claude")?.id ?? null, game.user.id]`);   // the bridge asks by id (#168)
 info(`the table's window: ${tableGM ?? "this hidden Claude login (no Gamemaster window is in)"}; the line is played as ${A.pc} (${A.user}); ${viewer.user}'s login looks`);
 const was = table.active;
 restore = async () => { if (was) { await activate(f, was.id); info(`the table is back on "${was.name}"`); } };
@@ -189,16 +190,16 @@ check(j1?.folder === "Sandbox handouts" && j1?.observer === 2, "2. it is in Sand
 // the Tone is set before the player looks, so the player's window can show it is nowhere there
 const before = t0.tone;
 if (before) info(`a sandbox Tone was set (${JSON.stringify(before)}): it is put back at the end`);
-const r1 = await post("/tone", { mode: MODE, text: TONE_TEXT, user: "Claude", gm: true });
+const r1 = await post("/tone", { mode: MODE, text: TONE_TEXT, user: "Claude", user_id: CLAUDE_ID });
 check(!r1.ok, "5. the Claude login cannot set the Tone", r1);
-const r2 = await post("/tone", { mode: MODE, text: TONE_TEXT, user: GM, gm: true, via: "relay" });
+const r2 = await post("/tone", { mode: MODE, text: TONE_TEXT, user: GM, user_id: GM_ID, via: "relay" });
 check(!r2.ok, "5. a Tone sent over the players' relay is refused", r2);
-const r3 = await post("/tone", { mode: MODE, text: TONE_TEXT, user: GM, gm: true });
+const r3 = await post("/tone", { mode: MODE, text: TONE_TEXT, user: GM, user_id: GM_ID });
 check(r3.ok && r3.tone?.text === TONE_TEXT, `5. the Tone is set as ${GM}'s Gamemaster window sets it`, r3);
 const prevRestore = restore;
 restore = async () => {
-  const back = before ? await post("/tone", { mode: MODE, text: before.text, user: before.by || GM, gm: true })
-    : await post("/tone", { mode: MODE, clear: true, user: GM, gm: true });
+  const back = before ? await post("/tone", { mode: MODE, text: before.text, user: before.by || GM, user_id: GM_ID })
+    : await post("/tone", { mode: MODE, clear: true, user: GM, user_id: GM_ID });
   info(before ? `the sandbox's own Tone is back: ${back.ok} (its "since" is now; it was ${before.since})` : "no Tone left set");
   await prevRestore();
 };
@@ -247,12 +248,14 @@ try {
     return { gm: game.user.isGM, mine: j ? j.testUserPermission(game.user, "OBSERVER") : null,
       lore: j ? j.pages.contents.some((p) => (p.text?.content ?? "").includes(${JSON.stringify(LORE)})) : false,
       all, page: document.body.innerText, chat: game.messages.contents.map((m) => m.content).join(" "),
-      button: !!document.querySelector(".mdm-tonebtn") };
+      button: [...document.querySelectorAll(".mdm-tonebtn")].some((b) => !b.hidden) };
   })()`, 60000);
   check(!seen.gm && seen.mine === true && seen.lore, `2. ${viewer.user}'s own window opens "What we know (Sandbox)" and finds the known card`, { gm: seen.gm, mine: seen.mine, lore: seen.lore });
   check(!seen.all.includes(MARK), `2. the marked word (Said, Truth, Secrets) is in no journal ${viewer.user} can open`);
   check(!seen.all.includes(THING), `2. the card the party does not know is in no journal ${viewer.user} can open`);
-  check(!seen.button, `5. ${viewer.user}'s window has no Tone button`);
+  // the owner's seat has it while no Gamemaster window is in (#168)
+  const seat = !tableGM && await f.ev(`MalusPractice.ownSeat(game.users.find((u) => u.name === ${JSON.stringify(viewer.user)})?.id)`);
+  check(seen.button === seat, `5. ${viewer.user}'s window has ${seat ? "the" : "no"} Tone button`);
   check(![seen.page, seen.chat, seen.all].some((t) => t.includes("Tone, from Dustin") || t.includes(TONE_TEXT)),
     `5. ${viewer.user}'s window shows nothing of the Tone (page, chat, journals)`);
 } catch (e) {
@@ -297,7 +300,7 @@ else info("5. no fight desk turn ran since the bridge started: the unit test tes
 const row = py("import check_malus as cm; print(json.dumps(cm.check_tone(cm.load_config(), {})))");
 check(row?.name === "Tone line" && row.detail.includes("Sandbox: Tone set since") && row.detail.includes(TONE_TEXT.replace(/\.$/, "")),
   "5. Check Malus's \"Tone line\" row shows it, with its date", row);
-const c1 = await post("/tone", { mode: MODE, clear: true, user: GM, gm: true });
+const c1 = await post("/tone", { mode: MODE, clear: true, user: GM, user_id: GM_ID });
 check(c1.ok && c1.tone === null, "5. cleared", c1);
 const tPlay2 = Date.now() / 1000;
 const p2 = await play("I thank him and wait by the forge.", { who: A.pc, user: A.user });

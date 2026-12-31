@@ -8,7 +8,7 @@ At a night's end the DM proposes the XP (and at an adventure's end a Fate or Res
 
 In a mode whose gate is "ask" (do-config.json "awards"; the campaign), such a line is not sent to the Gamemaster
 window: it joins the open proposal kept here, and its result is HELD (not a failure: no fix turn). Dustin sees the
-proposal on a card in his own Gamemaster window (malus-narrator/awards.js), may change an amount or strike a row, and
+proposal on a card where he sits, his own Gamemaster window or the owner's seat (malus-narrator/awards.js, #168), may change an amount or strike a row, and
 presses Approve; only then does the bridge run the kept rows as Do lines (do.js), and the DM hears what was given,
 changed and struck (dm_line). In a "now" mode (the sandbox, "sandbox_awards") the lines run at once, as before.
 
@@ -22,6 +22,7 @@ import json
 import os
 import re
 import time
+import owners as OW
 
 KINDS = ("xp", "fate", "resilience")
 GATES = ("ask", "now")
@@ -30,7 +31,9 @@ SANDBOX_ASK = ("[XP in the sandbox is held for Dustin's card now, as in the camp
                "approves. Do not say it is on the sheets; propose by guide/session/xp.md.]")
 XP_MAX = 1000
 STAT_MAX = 5                          # a Fate or Resilience rise on the card: 0 (struck) to 5
-NEVER = ("claude",)                    # the hidden login never approves (Dustin's own GM login does)
+REFUSED = {"relay": "only on the PC itself", "nobody": "the approval names no login", "unknown": OW.UNKNOWN,
+           "claude": "the Claude login never approves XP: the game's owner does",
+           "player": "only the game's owner approves XP, from a Gamemaster login or the owner's own seat"}
 TAIL = ("Tell the table each award and its reason in one short reply, and write the XP ledger rows. His changes "
         "stand: do not argue them or propose them again.]")
 
@@ -120,19 +123,11 @@ def show(row, amount=None):
     return f"{row['pc']} {what}" + (f" ({row['reason']})" if row.get("reason") else "")
 
 
-def approver_refused(data):
-    """Why an approval from this caller is refused, or None. Only a human GM login on the PC itself: never over the
-    players' relay, never the hidden Claude login, never a player's window."""
-    if str((data or {}).get("via") or "") == "relay":
-        return "only on the PC itself"
-    who = str((data or {}).get("user") or "").strip()
-    if not who:
-        return "the approval names no login"
-    if who.lower() in NEVER:
-        return "the Claude login never approves XP: Dustin's own Gamemaster login does"
-    if (data or {}).get("gm") is not True:
-        return "only a Gamemaster login approves XP"
-    return None
+def approver_refused(data, login, owner):
+    """Why an approval from this caller is refused, or None. Only the game's owner on the PC itself (owners.py; login and
+    owner are the bridge's own look at the id, bridge who_asks): never over the players' relay, never the hidden Claude
+    login, never another player's window."""
+    return REFUSED.get(OW.why_not(data, login, owner))
 
 
 def dm_line(given, changed, struck, failed):
