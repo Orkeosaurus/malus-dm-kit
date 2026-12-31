@@ -1,17 +1,18 @@
 // Malus Narrator: the ready check (thread "Add ready checks and emotes, fix roll claiming", 2026-11-20; brief
 // project-files/briefs/ready-check-bubbles-rolls.md part A; Dustin's answers: all recommended).
-// The DM starts one with "> Table: ready check[: why]" in a reply (bridge.py, ready.py); Dustin's GM login starts
-// one with the panel's "Ready?" button or "/ready <why>" in the chat. Every login that plays a PC then gets a popup
+// The DM starts one with "> Table: ready check[: why]" in a reply (bridge.py, ready.py); the game's owner starts
+// one with the panel's "Ready?" button or "/ready <why>" in the chat, from the GM login or the owner's seat (#168). Every login that plays a PC then gets a popup
 // of its own (never inside the panel, so it works with the panel closed): the reason, "Ready" and "Give me a
-// minute", who has answered, and one soft chime. It closes for everyone when all are ready, or when the GM presses
+// minute", who has answered, and one soft chime. It closes for everyone when all are ready, or when the owner presses
 // "Start anyway". The table's GM window (the GM login, else the hidden Claude login) tells the bridge who is
 // expected: the logged-in players who play a PC, and the GM login when it plays one and that PC's player is away.
 // The bridge's /state carries the check; the panel's poll hands it here (Hooks "malusState").
 // Test: tools/test/ready.test.mjs; in Foundry dm-kit/build-test/ready-check/test-ready-check.mjs.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM } from "./table.js";   // which window acts as the table (#135)
-import { api } from "./panel.js";
-import { pcOf, pcNameOf, gmPC, gmPCPlayerOnline, isPC, inGame, isTutorialCopy, tutorialRunning, claimedCopies } from "./party.js";
+import { api, direct, mode } from "./panel.js";
+import { ownerAct, ownerDo } from "./owner.js";   // from the owner's seat it goes to the table's window (#168)
+import { pcOf, pcNameOf, gmPC, gmPCPlayerOnline, isPC, inGame, isTutorialCopy, tutorialRunning, claimedCopies, ownerHere } from "./party.js";
 import * as TE from "./tests-engine.js";   // Fortune at a session's start (issue #90): the sums and the line
 import { bookOf, readBook, OWED } from "./grudges-engine.js";   // what a dwarf's extra Grudges cost of it
 
@@ -25,12 +26,13 @@ export function expectedPeople(users) {
   return (users ?? []).filter((u) => u.active && u.name !== "Claude" && u.plays).map((u) => ({ id: u.id, name: u.name }));
 }
 
+// me: {id, name, plays, owner}: owner, the game's owner is at this login now (party.js ownerHere).
 // What this login shows for a check: null (nothing) or {title, reason, rows, mine, canAnswer, canStart, closed}.
 export function viewFor(ready, me) {
   if (!ready || me?.name === "Claude") return null;
   const expected = ready.expected ?? [];
   const isExpected = expected.some((p) => p.id === me.id);
-  if (!isExpected && !me.isGM && !me.plays) return null;
+  if (!isExpected && !me.owner && !me.plays) return null;
   const answers = ready.answers ?? {};
   const rows = expected.map((p) => ({ name: p.name, state: answers[p.id]?.answer ?? "waiting" }));
   for (const [id, a] of Object.entries(answers)) if (!expected.some((p) => p.id === id)) rows.push({ name: a.name, state: a.answer });
@@ -38,7 +40,7 @@ export function viewFor(ready, me) {
     id: ready.id, open: !!ready.open, closed: ready.closed ?? null,
     title: ready.open ? "Ready?" : ready.closed === "ready" ? "Everyone's ready" : "Starting",
     reason: ready.reason || "", rows, mine: answers[me.id]?.answer ?? null,
-    canAnswer: !!ready.open && (isExpected || me.plays), canStart: !!ready.open && !!me.isGM,
+    canAnswer: !!ready.open && (isExpected || me.plays), canStart: !!ready.open && !!me.owner,
   };
 }
 
@@ -48,7 +50,7 @@ const plays = (u) => {
   if (!u.isGM) return !!pcOf(u);
   return !!gmPC() && !gmPCPlayerOnline();     // the GM window plays a PC only while that PC's player is away
 };
-const meNow = () => ({ id: game.user.id, name: game.user.name, isGM: game.user.isGM, plays: plays(game.user) });
+const meNow = () => ({ id: game.user.id, name: game.user.name, owner: ownerHere(game.user), plays: plays(game.user) });
 
 let box = null, shownId = null, chimed = new Set(), lastExpect = { id: null, key: "", t: 0 }, hideTimer = null;
 
@@ -84,7 +86,7 @@ function build() {
     const b = ev.target.closest("button");
     if (!b) return;
     if (b.dataset.answer) answer(b.dataset.answer);
-    else if (b.classList.contains("mr-anyway")) api("/ready", { op: "anyway", by: game.user.name }).catch(warn);
+    else if (b.classList.contains("mr-anyway")) startAnyway();
     else if (b.classList.contains("mr-close")) { box.hidden = true; }
   });
 }
@@ -197,13 +199,20 @@ function sendExpected(ready) {
   api("/ready", { op: "expect", id: ready.id, people, ...(fortune !== null ? { fortune } : {}) }).catch(() => {});
 }
 
+// The game's owner starts one, and closes one ("Start anyway"): asked of the bridge by the window that does it (owner.js)
+const ask = async (m) => { const r = await ownerDo("ready", { ...m, mode: mode() }, { what: "your ready check" }); if (!r?.ok && !r?.told) ui.notifications.warn(r?.error ?? "The ready check did not start."); };
 export async function startReady(reason = "") {
-  if (!game.user.isGM || game.user.name === "Claude") return ui.notifications.info("Only the GM starts a ready check.");
-  try { await api("/ready", { op: "start", reason: String(reason ?? "").trim(), by: game.user.name }); }
-  catch { warn(); }
+  if (!ownerHere(game.user)) return ui.notifications.info("Only the game's owner starts a ready check.");
+  await ask({ op: "start", reason: String(reason ?? "").trim() });
+}
+export const startAnyway = () => ask({ op: "anyway" });
+export function registerReadyOwner() {
+  ownerAct("ready", async (m, user) => (await direct("/ready", { ...(m.op === "anyway" ? { op: "anyway" } : { op: "start", reason: String(m.reason ?? "") }), by: user.name,
+    mode: m.mode === "tutorial" ? "tutorial" : "campaign" })) ?? { ok: true });
 }
 
 export function initReady() {
+  registerReadyOwner();
   Hooks.on("malusState", (st) => {
     try { draw(st?.ready ?? null); sendExpected(st?.ready); fortuneStep(st?.ready ?? null); } catch (e) { console.warn("Malus DM | ready check failed", e); }
   });

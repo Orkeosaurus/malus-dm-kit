@@ -37,6 +37,8 @@ const table = await inPage(() => ({ world: game.world?.id, self: game.user?.name
   gm: game.users.find((u) => u.active && u.isGM && u.name !== "Claude")?.name ?? null,
   gmId: game.users.find((u) => u.active && u.isGM && u.name !== "Claude")?.id ?? null,
   gmName: game.users.find((u) => u.isGM && u.name !== "Claude")?.name ?? "Gamemaster",
+  ownerId: game.users.find((u) => u.isGM && u.name !== "Claude")?.id ?? null,       // the bridge asks by id (#168)
+  claudeId: game.user.id,
   copy: (() => { const a = game.actors.find((x) => x.type === "character" && x.getFlag("world", "tutorialCopy"));
     return a ? { id: a.id, name: a.name } : null; })() }));
 if (table.world !== "malus") { console.log("FAIL the Malus world is not running"); process.exit(1); }
@@ -87,7 +89,7 @@ if (table.gmId) {
   await sleep(7000);                                   // the window looks every 5 s
   const p = await probe();
   check(p && !p.timeout && /for your OK/.test(p.card?.text ?? "") && p.marked, `1. ${table.gm}'s window shows the card and "XP waiting"`, p);
-} else info("1. no Gamemaster window open: the card itself waits for Dustin's look");
+} else info("1. no Gamemaster window open: the card on the owner's seat is dm-kit/build-test/owners-seat/test-owners-seat.mjs");
 
 // ---------- 2. a bridge restart keeps it ----------
 const rs = spawnSync(process.execPath, ["dm-kit/build-test/resume-rule/restart-bridge.mjs"], { encoding: "utf8", timeout: 120000 });
@@ -107,11 +109,11 @@ info(heard != null ? `2. the table window reported the sandbox's map to the new 
 
 // ---------- 3. approve: Claude and the relay refused, then the human GM ----------
 const rows = [{ id: v2.rows[1].id, amount: 35 }, { id: v2.rows[2].id, struck: true }];
-const noC = await post("/awards", { mode: MODE, op: "approve", rev: v2.rev, rows, user: "Claude", gm: true, test: true });
+const noC = await post("/awards", { mode: MODE, op: "approve", rev: v2.rev, rows, user: "Claude", user_id: table.claudeId, gm: true, test: true });
 check(noC.ok === false && /Claude/.test(noC.error), "3. a press from the Claude login is refused", noC);
-const noR = await post("/awards", { mode: MODE, op: "approve", rev: v2.rev, rows, user: table.gmName, gm: true, via: "relay", test: true });
+const noR = await post("/awards", { mode: MODE, op: "approve", rev: v2.rev, rows, user: table.gmName, user_id: table.ownerId, gm: true, via: "relay", test: true });
 check(noR.ok === false, "3. a press over the players' relay is refused", noR);
-const ok = await post("/awards", { mode: MODE, op: "approve", rev: v2.rev, rows, user: table.gmName, gm: true, test: true });
+const ok = await post("/awards", { mode: MODE, op: "approve", rev: v2.rev, rows, user: table.gmName, user_id: table.ownerId, gm: true, test: true });
 check(ok.ok && !ok.open && !ok.failed?.length, `3. approved as ${table.gmName}: every kept row on the sheet`, ok);
 await sleep(2000);
 const s3 = await sheet();
@@ -170,7 +172,7 @@ if (DM) {
   const s7 = await sheet();
   check(s7.total === before7.total, "7. nothing on the sheet before the OK", s7);
   if (v7.rows?.length) {
-    const a7 = await post("/awards", { mode: MODE, op: "approve", rev: v7.rev, rows: [], user: table.gmName, gm: true });
+    const a7 = await post("/awards", { mode: MODE, op: "approve", rev: v7.rev, rows: [], user: table.gmName, user_id: table.ownerId, gm: true });
     check(a7.ok, "7. approved (the DM is told)", a7);
     await sleep(3000);
     let t3 = null;

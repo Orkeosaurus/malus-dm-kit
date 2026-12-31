@@ -19,6 +19,8 @@
 // clicks the counter, so it is loaded by narrator.js for every login, players' too. Pure parts tested by
 // tools/test/disease-start.test.mjs; the PC step's test: dm-kit/build-test/disease-start/.
 
+import { gmReaders, tellSeat } from "./gm-lines.js";   // who reads a line for the Gamemaster (#168)
+
 export const BUILD = "instant diseases take hold at once (#49)";
 
 const INSTANT = /^\s*(instant|immediate)/i;
@@ -66,7 +68,8 @@ export function wrapStart(Model) {
       try {
         await this.parent.update({ "system.duration.active": true });
         const msg = this.getMessageData(holdLine(this.parent?.name ?? "The disease", this.incubation?.value, this.duration?.value));
-        await ChatMessage.create(foundry.utils.mergeObject(msg, { whisper: ChatMessage.getWhisperRecipients("GM") }));
+        await ChatMessage.create(foundry.utils.mergeObject(msg, { whisper: gmReaders("disease-start", game.users) }));
+        await tellSeat("disease-start");
       } catch (e) { console.error("Malus disease | could not start", this.parent?.name, e); }
       return;
     }
