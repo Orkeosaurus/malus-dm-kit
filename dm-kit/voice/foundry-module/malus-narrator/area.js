@@ -21,7 +21,7 @@ import { tokenNamed } from "./fight.js";
 import { pick } from "./map-point.js";
 import { onStart } from "./table.js";   // when this window becomes the table (#135)
 
-export const BUILD = "areas 2026-12-31 #178 B2 r1";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "areas 2026-12-31 #178 B2 r2 (creatures and guns) after B3 r2 (the pictures)";   // change it with every push: the PC test reloads a login that runs another
 const { G, F, lc, sideOf, perYard, centreOf, byId, heightOf } = O;
 const TOUCH_YARDS = 2;        // a circle inscribed at arm's length
 const ARC_YARDS = 2;          // Lore of Heavens (Core p. 248)
@@ -197,6 +197,22 @@ export async function click({ item, test, ct, scene, choice = null }) {
 }
 
 // ---------------------------------------------------------------- it lands
+// What effects.js shows of it (#178 Build 3), said before the harm, so that the burst is seen first. Two are said after, when it is
+// known where they end: a line that stops at whoever it does not wound, a vortex on its first way. what: "area" | "leap" | "arcs" |
+// "pass" (area-looks.js planLanding); open: it comes from a ring everyone sees, so it shows whether its caster is seen or not.
+// Nothing waits for it, and nothing here hangs on it.
+function show(what, x, scene, more = {}) {
+  try { globalThis.Hooks?.callAll?.("malusAreaLands", { what, sceneId: scene?.id ?? null, cardId: x.cardId ?? null, caster: x.from.id ?? null, item: x.item ?? null, actor: x.wizard ?? null, ...more }); }
+  catch (e) { O.wait(e, "an area's picture"); }
+}
+const idsOf = (tokens) => tokens.map((t) => t.id);
+// whether code lands this test's cast itself, so its card leaves the picture to the landing (effects.js): a line of the DM's, or a player's
+export function lands(test, ct) {
+  const item = test?.item ?? test?.spell ?? test?.prayer;
+  if (!item || !ct || !(test.preData?.options?.malusLine || globalThis.MalusMagic?.takes?.(test))) return false;
+  const plan = planOf({ item, test, ct, scene: ct.parent });
+  return !!plan && plan.shape !== "self";
+}
 // the Lore's own touch ("you may"): code puts it on whoever is not of the caster's side (Life's healing: on those who are,
 // and on the Undead), never on a wizard of that Lore
 function loreFor(tok, lore, from) {
@@ -243,16 +259,19 @@ const isHeavens = (item, actor) => (O.api.loresOf?.(null, item) ?? []).some((l) 
 const arcsOut = (x) => x.item?.type === "spell" && x.c.wpb > 0 && isHeavens(x.item, x.wizard);
 async function arcsInto(f, scene, hurt, x) {
   if (!hurt.length || !arcsOut(x)) return;
-  const done = new Set(hurt.map((t) => t.id)), hidden = [];
+  const done = new Set(hurt.map((t) => t.id)), hidden = [], went = [];
   for (const from of hurt) {
     for (const id of x.near.get(from.id) ?? O.inShape(scene, E.circle(centreOf(from), ARC_YARDS, heightOf(from))).hit.map((h) => h.id)) {
       const t = byId(scene, id);
       if (!t?.actor || done.has(t.id) || !O.takesIn(t, x.from, { who: "not:heavens" })) continue;
       done.add(t.id);
       if (t.hidden) { hidden.push(t.name); continue; }
-      f.targets.push({ name: `${t.name} (the lightning arcs from ${from.name})`, effects: [], damage: await F().harm(t, x.c.wpb, { test: x.test, item: O.quiet(x.item, ["applyDamage"]), loc: O.locOn(t.actor, x.loc), scene }) });
+      went.push({ from, t });
     }
   }
+  if (went.length) show("arcs", x, scene, { pairs: went.map((a) => idsOf([a.from, a.t])) });
+  for (const { from, t } of went)
+    f.targets.push({ name: `${t.name} (the lightning arcs from ${from.name})`, effects: [], damage: await F().harm(t, x.c.wpb, { test: x.test, item: O.quiet(x.item, ["applyDamage"]), loc: O.locOn(t.actor, x.loc), scene }) });
   if (hidden.length) f.notes.push(`(Hidden within its arc, no player was told, left to you: ${E.listNames(hidden)}.)`);
 }
 // a damaging spell at named targets, no area (magic.js, magic-pc.js): what its Lore adds. harmed: the tokens that lost Wounds
@@ -288,15 +307,22 @@ export async function land({ mode, scene, ct, actor, item, test, f, boon = null,
   }
   const shape = shapeOf(plan, { ct, scene, at: area.point, turn: area.turn, z: area.z });
   x.at = shape.kind === "circle" ? shape.at : null;
-  const colour = S.colourOf(item, O.api.spellLoresOf?.(actor, item) ?? []);
+  const lores = O.api.spellLoresOf?.(actor, item) ?? [], colour = S.colourOf(item, lores);
+  x.lore = item?.type === "prayer" ? "prayer" : lc(lores[0]);   // kept with a ring: the loop inside it goes by it, in windows that cannot see the caster
   const where = plan.need === "none" ? `centred on ${ct.name}` : plan.need === "way" ? `towards ${area.where?.replace(/^(?:near|beside) /, "") ?? "where they clicked"}` : !area.where ? "where they clicked" : !area.place ? `on ${area.where}` : /^(?:near|beside) /.test(area.where) ? area.where : `at ${area.where}`;
   if (plan.vortex) return vortex({ plan, x, scene, ct, actor, f, shape, area, colour, where });
   if (plan.delay) return comet({ plan, x, scene, f, shape, area, colour, where });
   const got = caughtIn(plan, shape, { ct, scene, choice });
   f.kindly = (choice?.who ?? row.who) === "allies" || [row.who].flat().includes("allies");
+  const shown = (tokens, to = null) => show("area", x, scene, { shape: to ? { ...shape, to } : shape, wall: plan.shape === "wall", targets: idsOf(tokens) });
+  if (!row.less) shown(got.tokens);
   let ring = null;
   if (plan.lasts) ring = await ringFor({ plan, x, scene, shape, choice, got, colour, f });
   const hit = await strike(got.tokens, x, { plan, choice, somebody: area.tokenId, ring });
+  if (row.less) {   // one that stops at whoever it does not wound: only now is it known how far it flew
+    const struck = got.tokens.slice(0, hit.targets.length), stopped = struck.length && !(num(hit.targets.at(-1).damage?.lost) > 0);
+    shown(struck, stopped ? centreOf(struck.at(-1)) : null);
+  }
   f.targets.push(...(f.scripted || f.damaging || plan.scripted ? hit.targets : []));
   say(f, got, { where, ct, shape, scene, unscripted: !(f.scripted || f.damaging || plan.scripted) });
   if (plan.scripted) f.scripted = true;
@@ -335,6 +361,7 @@ async function vortex({ plan, x, scene, ct, actor, f, shape, area, colour, where
     rec.first = false;
     f.area += ` ${O.testLabel(spec)}: ${O.rolledWords(r.result)}, ${await S.vortexFirst(region, rec, r.result.ok)}.`;
   } else f.area += r?.state === "owed" ? ` The ${O.testLabel(spec)} for its first way is owed in their player's window: it goes when they roll.` : ` The ${O.testLabel(spec)} for its first way could not be rolled (${r?.state === "away" ? "their player is away" : r?.why ?? "no test engine"}): it waits where it is; "> Do: area end ${ct.name}, ${x.c.spell}" takes it off.`;
+  show("area", x, scene, { shape: rec.shape, open: true });   // the storm where its ring now stands
   f.notes.push(`Code moves it at the end of ${ct.name}'s turn by the vortex table and does what it does to all it passes (${E.timeWords(plan.time)}).`, ...(n ? [n] : []));
   return {};
 }
@@ -357,6 +384,7 @@ function again(scene, x, rec) {
 async function hitAll(scene, tokens, x, rec) {
   const { plan } = again(scene, x, rec), f = { targets: [], notes: [] };
   if (!x.item) return tokens.length ? [`its card is gone, so ${E.listNames(tokens.map((t) => t.name))} take it by the spell's text`] : [];
+  if (tokens.length) show("pass", x, scene, { targets: idsOf(tokens), open: true });
   const hit = await strike(tokens, x, { plan });
   f.targets.push(...hit.targets);
   await arcsInto(f, scene, hit.hurt, x);
@@ -367,6 +395,7 @@ async function landComet(scene, shape, x, rec) {
   const { ct, plan } = again(scene, x, rec), got = caughtIn(plan, shape, { ct, scene });
   x.at = shape.at;
   if (!x.item) return `Its card is gone: ${got.tokens.length ? `in it ${got.tokens.length === 1 ? "is" : "are"} ${E.listNames(got.tokens.map((t) => t.name))}` : "nobody is in it"}; land it by the spell's text.`;
+  show("area", x, scene, { shape, targets: idsOf(got.tokens), open: true });
   const hit = await strike(got.tokens, x, { plan }), f = { targets: hit.targets, notes: [] };
   await arcsInto(f, scene, hit.hurt, x);
   say(f, got, { where: null, ct, shape, scene });
@@ -378,6 +407,7 @@ async function landComet(scene, shape, x, rec) {
 // leaps: the ids the line named, in order. An NPC's goes to the nearest foe when none is named; a player picks.
 async function chain({ plan, x, scene, ct, f, at, leaps = [], left, done = [] }) {
   while (at?.actor) {
+    show("leap", x, scene, { from: done.at(-1) ?? null, targets: [at.id] });
     const hit = await strike([at], x, { plan }), t = hit.targets[0];
     f.targets.push(t);
     await arcsInto(f, scene, hit.hurt, x);
@@ -445,5 +475,5 @@ export function initAreas(helpers = {}) {
     globalThis.MalusTests?.onResult?.(O.ASKER, ({ entry, result }) => (entry?.data?.kind ? S.onCasterTest(entry.data, result) : O.onAreaTest({ entry, result }, { marks: S.mark })));
   } catch (e) { O.wait(e, "the Tests' handler"); }
 }
-export const handle = { BUILD, ward: S.ward, state: () => ({ build: BUILD, lines: S.L.lines, areas: [...(G().scenes ?? [])].flatMap((sc) => S.areasOn(sc).map(({ region, rec }) => ({ scene: sc.name, id: region.id, ...rec }))) }) };
+export const handle = { BUILD, lands, ward: S.ward, state: () => ({ build: BUILD, lines: S.L.lines, areas: [...(G().scenes ?? [])].flatMap((sc) => S.areasOn(sc).map(({ region, rec }) => ({ scene: sc.name, id: region.id, ...rec }))) }) };
 export { onClick } from "./area-lasting.js";

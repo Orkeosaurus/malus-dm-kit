@@ -26,6 +26,7 @@
 //   c. Corrosive Blood from a sword blow: everyone Engaged loses Wounds once, in a line of its own, the trait's card kept out
 //   t. a Bear's Bite with 1 Advantage: gone, its Action still there; with none refused; no weapon named: its Weapon trait
 //   m. the spell Breath: an NPC's rolled at once, a player's from their button once the DM said which sort; no trait is left
+//   and for each of them (not the Bite): its picture at the size of the area played once, and a fog drifts in the smoke
 //   9. nothing reached the campaign's PCs; no DM turn was given; no area, wall, token or item is left
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import path from "node:path";
@@ -158,6 +159,9 @@ const pressFight = (words, roll) => inPlayer(async ({ words, roll }) => {
   return drawn ? "drawn and pressed" : "pressed (not drawn in this window)";
 }, { words, roll });
 const smokes = () => inPage(() => { const hub = window.__ft.hub(); return { rings: hub.regions.filter((r) => r.flags?.["malus-narrator"]?.area).length, walls: hub.walls.filter((w) => w.flags?.["malus-narrator"]?.smoke).length }; });
+// the picture at the area's true size (Build 3, ../effects/test-magic.mjs 8m plays each one alone): once a blow, by the table's window
+const shown = async (label, t0) => { const d = (await ev(`MalusEffects.ask("state")`, 20000)).plays.filter((p) => p.kind === "area blow" && p.at >= t0).map((p) => p.skipped ?? p.error ?? p.plan.length);
+  check(d.length === 1 && d[0] > 0, `${label} its picture played once`, d); };
 const names = (said, list) => list.every((n) => said.includes(n));
 // a copy's Dodge that fails by 1 SL: they are hit, and not hard
 const nearMiss = async (id) => rollFor(-1, await inPage(({ id }) => MalusFight.defenceOptions(game.actors.get(id)).find((o) => o.kind === "dodge").target, { id })) ?? 92;
@@ -223,6 +227,7 @@ try {
     check(n1[LURKER].n === 0 && new RegExp(`Hidden in it, no player was told, left to you: [^.]*${rx(LURKER)}`).test(r.text), "b. the hidden one is unhurt and named to the DM alone", { said: r.text, now: n1[LURKER] });
     check(n1[FRIEND].n === 0 && !r.text.includes(FRIEND), "b. the one four yards from its target is untouched", n1[FRIEND]);
     check(!(await acted(FOE)), "b. it was a Free Attack: its Action is still to come");
+    await shown("b.", r.t0);
     const spied = await inPlayer(({ who, t0 }) => game.messages.contents.filter((x) => x.timestamp >= t0 && x.visible && `${x.content} ${x.flavor}`.includes(who)).length, { who: LURKER, t0: r.t0 });
     check(spied === 0, "b. nothing the player can read names the hidden one", spied);
 
@@ -236,6 +241,8 @@ try {
     info(`b. ${r.text}`);
     const s0 = await waitFor(async () => { const s = await smokes(); return s.walls ? s : null; }, 10000);
     check(s0?.rings === 1 && s0?.walls === 16, "b. a Breath of smoke leaves one ring on the map, with its walls", s0);
+    const loop = await waitFor(async () => { const l = (await ev(`MalusEffects.ask("state")`, 20000)).loops ?? []; return l.length ? l : null; }, 15000);
+    check(loop?.length === 1, "b. and its fog drifts in it", loop);
     const through = (a, b) => inPlayer(async ({ a, b, blk }) => { await new Promise((r) => setTimeout(r, 1000)); const p = ([c, r]) => ({ x: blk.x + (c + 0.5) * blk.gs, y: blk.y + (r + 0.5) * blk.gs }), B = CONFIG.Canvas.polygonBackends;
       return { sight: !!B.sight.testCollision(p(a), p(b), { type: "sight", mode: "any" }), move: !!B.move.testCollision(p(a), p(b), { type: "move", mode: "any" }) }; }, { a, b, blk });
     const t1 = await through([8, 2], [0, 2]);
@@ -259,6 +266,7 @@ try {
     const r = await attack(`> Attack: ${FOE}, Vomit on ${TARGET}`, [41, DODGE_BAD, DODGE_BAD], { until: /it takes in/ });
     const n = await look();
     info(`v. ${r.text}`);
+    await shown("v.", r.t0);
     check(n[FOE].adv === 0 && /for 3 Advantage/.test(r.text) && /each of the 2 it takes in/.test(r.text), "v. 3 Advantage gone, one roll at the two within 2 yards", { r: r.lines, adv: n[FOE].adv });
     for (const x of [TARGET, ALLY]) check(n[x].n === 1 && n[x].conds.stunned === 1, `v. ${x} lost Wounds once and is Stunned once`, n[x]);
     check(n[FRIEND].n === 0, "v. whoever stands farther off is untouched", n[FRIEND]);
@@ -281,6 +289,7 @@ try {
     await askT("force", []);
     const n = await look();
     info(`h. ${r.text}`);
+    await shown("h.", r.t0);
     check(n[FOE].adv === 0 && /for 4 Advantage\): it reaches everyone living within 40 yards/.test(r.text), "h. all its Advantage is gone, and it reaches its Initiative in yards", r.lines);
     for (const x of [TARGET, ALLY, FRIEND]) check(n[x].n === 1 && n[x].conds.deafened === 3 && !!n[x].conds.broken, `h. ${x} lost Wounds once, is Deafened three times, and Broken on a failed Endurance Test`, n[x]);
     const attacks = await inPage(({ from }) => game.messages.contents.slice(from).filter((m) => m.type === "handler").length, { from: cards0 });
@@ -309,6 +318,7 @@ try {
       const r = await attack(`> Attack: ${FOE} on ${TARGET}, Blunderbuss`, [21], { until: /Blunderbuss|did nothing/ });
       const c = r.aid ? await cardOf(r.aid) : null, cs = r.aid ? await cards(r.aid) : [], n = await look();
       info(`s. ${label}: ${r.text}`);
+      await shown(`s. ${label}:`, r.t0);
       await endFight();
       return { r, c, cs, n, over: cs[0]?.damage != null && c ? cs.find((x) => x.who === TARGET).damage - c.sl : null };
     };
@@ -367,6 +377,7 @@ try {
     const t1 = Date.now() - 300, picked = await doLine(`> Do: whirlwind ${TARGET}`);
     const r = await told(null, t1, /The same blow on/, 40000), n = await look();
     info(`w. ${picked} | ${r.text}`);
+    await shown("w.", t1);
     check(/^ok: /.test(picked), "w. the DM's line picks the one who opposes it", picked);
     const dealt = [...r.text.matchAll(/The same blow on ([^:]+): (\d+) damage/g)].map((m) => [m[1], +m[2]]), first = +(/Hit, [^:]+: (\d+) damage/.exec(r.text)?.[1] ?? NaN);
     check(dealt.length === 2 && dealt.every(([, d]) => d === first) && [FOE, TARGET, FRIEND].every((x) => n[x].n === 1), "w. the same Damage falls on all three, once each", { dealt, first, now: n });
@@ -379,6 +390,7 @@ try {
     await engage([[FOE, TARGET], [FOE, ALLY]]);
     const q = await attack(`> Attack: ${FOE}, whirlwind on ${TARGET}`, [21, DODGE_BAD], { until: /The same blow on|did nothing/ }), m = await look();
     info(`w. ${q.text}`);
+    await shown("w. a foe's:", q.t0);
     check(q.text.includes(`The same blow on ${ALLY}`) && m[TARGET].n === 1 && m[ALLY].n === 1, "w. a foe's: the one named opposes it, and everyone Engaged with it is struck once", { r: q.lines, theirs, sword });
     check(await acted(FOE), "w. and it was its Action");
     await endFight();
@@ -395,6 +407,7 @@ try {
     await engage([[TARGET, FOE], [TARGET, ALLY]]);
     const r = await attack(`> Attack: ${FOE} on ${TARGET}, Hand Weapon`, [21, DODGE_BAD], { until: /sprays everyone Engaged/, ms: 40000 }), n = await look();
     info(`c. ${j(r.lines)}`);
+    await shown("c.", r.t0);
     check(r.lines.filter((l) => /sprays everyone Engaged with it, 1d10 Damage each/.test(l)).length === 1, "c. the blow's line, then one line for its blood", r.lines);
     check([FOE, ALLY].every((x) => n[x].n === 1) && n[TARGET].n >= 1 && n[FRIEND].n === 0, "c. everyone Engaged with it loses Wounds once, nobody else", n);
     const asked = await inPage(({ t0 }) => game.messages.contents.filter((m) => m.timestamp >= t0 && /targets engaged with/i.test(String(m.content))).length, { t0: r.t0 });
@@ -443,6 +456,7 @@ try {
     const r = await told(null, t0, /it takes in|breathed/, 60000), n = await look();
     info(`m. ${r.text} | the cast: ${j((await ask("state")).lines.at(-1)?.text ?? null)}`);
     check(new RegExp(`${rx(FOE)} breathed fire at ${rx(TARGET)} \\(Breath`).test(r.text) && n[TARGET].n === 1 && !!n[TARGET].conds.ablaze, "m. an NPC's Breath spell is rolled at once, at everyone in it, fire as the line said", { r: r.lines, now: n[TARGET] });
+    await shown("m.", t0);
     check(j(await itemsOf(FOE)) === j(items0), "m. the trait it is rolled as is on nobody's sheet");
     await ask("force", []);
     await endFight();
@@ -469,6 +483,7 @@ try {
     const gold = await pressGold("Breath: breathe fire"), p = await told(null, t1, /it takes in|breathed/, 40000), k = await look();
     await inPlayer(({ id }) => { delete game.actors.get(id).setupTrait; return true; }, { id: C.id });
     info(`m. the gold button: ${gold}. ${p.text}`);
+    await shown("m. a player's:", t1);
     check(/breathed fire at/.test(p.text) && k[TARGET].n === 1, "m. their gold button rolls it, and one line tells what it did", { r: p.lines, now: k[TARGET] });
     await endFight();
   }

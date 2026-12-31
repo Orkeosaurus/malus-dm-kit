@@ -67,7 +67,7 @@ const shapesOf = (scene, shape) => { const o = outline(shape, perYard(scene)); r
 export async function make(scene, shape, x, { colour, time = null, who = null, species = null, effects = [], linger = null, range = null, inside = null, ...more } = {}) {
   const now = nowOn(scene), ends = E.endsFor(time, now);
   if (ends?.combat) ends.seen = Number(now.combat?.round) || 1;
-  const rec = { key: x.key, c: x.c, from: x.from, caster: x.caster ?? x.c.caster, actorId: x.actorId ?? null, spell: x.c.spell, cardId: x.cardId ?? null, msgId: x.msgId ?? null, itemUuid: x.itemUuid ?? null, boon: x.boon ?? null, loc: x.loc ?? null,
+  const rec = { key: x.key, c: x.c, from: x.from, caster: x.caster ?? x.c.caster, actorId: x.actorId ?? null, spell: x.c.spell, cardId: x.cardId ?? null, msgId: x.msgId ?? null, itemUuid: x.itemUuid ?? null, boon: x.boon ?? null, loc: x.loc ?? null, lore: x.lore ?? null,
     mode: x.mode, shape, who, species, effects, linger, range, ends, made: roundNow(scene), inside: [...(inside ?? [])], people: {}, held: [], marked: [], chased: [], ...more };
   const data = { name: `${rec.spell} (${rec.caster})`, color: colour ?? "#b56cd6", visibility: globalThis.CONST?.REGION_VISIBILITY?.ALWAYS ?? 3, shapes: shapesOf(scene, shape), flags: { [MOD]: { [FLAG]: JSON.stringify(rec) } } };
   const [region] = await scene.createEmbeddedDocuments("Region", [data]);

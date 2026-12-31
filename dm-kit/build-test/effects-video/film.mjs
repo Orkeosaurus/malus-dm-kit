@@ -4,6 +4,7 @@
 //                                                                   with the two tokens on it, and three trial clips
 //   node dm-kit/build-test/effects-video/film.mjs --map road        every shot on that map (its sandboxFixed key)
 //   ... --map biggest   on the widest of them (the frame rate); --only crowd: the most pieces at once, at six people (not in the video)
+//   ... --areas     the areas at their true size instead (shots.mjs areaShots, #178 Build 3); with --only, those of them
 //   ... --only weapon-sword,terror    those shots alone   --at 12,8  the square to stand on   --dark 0.2  a dimmer map
 //   ... --sheet     beside the clips, sheet-<n>.jpg: each shot a row of stills (SHEET_AT ms after it starts), six shots a sheet
 //   ... --bps 12000000 --fps 30       the recording       --no-backup  without the world backup (a second run)
@@ -17,7 +18,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { CASTS, crowd, lookFiles, shots } from "./shots.mjs";
+import { CASTS, areaShots, crowd, lookFiles, placed, shots } from "./shots.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MOD_DIR = path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator");
@@ -25,6 +26,7 @@ const root = (f) => pathToFileURL(path.resolve(f)).href;
 const E = await import(pathToFileURL(path.join(MOD_DIR, "effects.js")).href);
 const D = await import(pathToFileURL(path.join(MOD_DIR, "effects-data.js")).href);
 const L = await import(pathToFileURL(path.join(MOD_DIR, "spell-looks.js")).href);
+const [K, A, R] = await Promise.all(["area-looks.js", "area-engine.js", "area-lasting.js"].map((f) => import(pathToFileURL(path.join(MOD_DIR, f)).href)));
 const { ev, inPage, reloadClaude, STATE, sleep } = await import("../fight-engine/fight-lib.mjs");
 const { cdp } = await import("../effects/fx-lib.mjs");
 const { findGamePage } = await import(root("tools/claude-login.mjs"));
@@ -100,8 +102,8 @@ function installFilm() {
       for (const f of w.files) { try { if ((await fetch(f, { method: "HEAD" })).ok) { src = f; break; } } catch {} }
       if (!src) return { error: `no picture for ${w.role}: ${w.files.join(", ")}` };
       const id = foundry.utils.randomID();
-      const doc = new CONFIG.Token.documentClass({ _id: id, name: w.role, actorId: null, actorLink: false, hidden: false, elevation: 0, width: 1, height: 1,
-        x: Math.round(at.x + w.x * g - g / 2), y: Math.round(at.y + w.y * g - g / 2), texture: { src }, displayName: 0, displayBars: 0,
+      const doc = new CONFIG.Token.documentClass({ _id: id, name: w.role, actorId: null, actorLink: false, hidden: false, elevation: 0, width: w.size, height: w.size,
+        x: Math.round(at.x + (w.x - w.size / 2) * g), y: Math.round(at.y + (w.y - w.size / 2) * g), texture: { src }, displayName: 0, displayBars: 0,
         sight: { enabled: false }, ...(level ? { level } : {}), flags: { world: { effectsVideo: true } } }, { parent: s });
       v.mine.add(id);
       v.roles[w.role] = { token: id };
@@ -193,7 +195,7 @@ if (!has("no-backup")) {
   catch (e) { stop(`no world backup (${e.message}): nothing filmed`); }
 }
 const only = arg("only")?.split(",").map((s) => s.trim()).filter(Boolean) ?? null;
-const list = [...(only?.includes("crowd") ? [crowd(E, D)] : []), ...shots(E, D, L)];
+const list = [...(only?.includes("crowd") ? [crowd(E, D)] : []), ...(has("areas") ? areaShots(E, D, L, K, A, R) : shots(E, D, L))];
 const unknown = (only ?? []).filter((id) => !list.some((s) => s.id === id));
 if (unknown.length) stop(`no shot called ${unknown.join(", ")}`);
 const p = (n) => String(n).padStart(2, "0"), now = new Date();
@@ -213,9 +215,10 @@ hold.send(JSON.stringify({ id: 2, method: "Page.bringToFront" }));
 await sleep(2000);
 
 let before = null;
-const castOf = (k) => ({ scale: CASTS[k].scale, who: CASTS[k].who.map((w, i) => ({ role: w.role, x: w.x, y: w.y, files: lookFiles(k)[i] })) });
+const castOf = (k) => ({ scale: CASTS[k].scale, who: CASTS[k].who.map((w, i) => ({ role: w.role, x: w.x, y: w.y, size: w.size ?? 1, files: lookFiles(k)[i] })) });
+let grid = 100;   // px a square on the map it films
 async function film(s, at) {
-  const r = await call("shoot", { id: s.id, plan: s.plan, seed: s.seed, fps, bps, ...(has("sheet") ? { stills: SHEET_AT } : {}), ...(s.max ? { max: s.max } : {}) }, 40000).catch((e) => ({ error: e.message }));
+  const r = await call("shoot", { id: s.id, plan: has("areas") ? placed(s.plan, at, grid / 100) : s.plan, seed: s.seed, fps, bps, ...(has("sheet") ? { stills: SHEET_AT } : {}), ...(s.max ? { max: s.max } : {}) }, 40000).catch((e) => ({ error: e.message }));
   const file = `${String(s.n).padStart(2, "0")}-${s.id}.webm`;
   if (r.bytes > 0) {
     const fd = fs.openSync(path.join(dir, file), "w");
@@ -256,7 +259,8 @@ try {
     const m = arg("map") === "biggest" ? [...maps].sort((a, b) => b.size - a.size)[0] : maps.find((x) => x.key === (arg("map") ?? "road"));
     if (!m) stop(`no sandbox map "${arg("map")}"`);
     if (!(await call("view", m.id, 120000))) stop(`${m.key} did not come up`);
-    let spot = await call("spot");
+    grid = Number(await ev("canvas.scene.grid.size")) || 100;
+    let spot = (has("areas") ? await call("spot", { cols: 15, rows: 9 }) : null) ?? await call("spot");
     if (arg("at")) spot = await inPage(([c, r]) => { const q = canvas.dimensions.sceneRect, g = canvas.scene.grid.size; return { x: q.x + c * g, y: q.y + r * g, square: [c, r] }; }, arg("at").split(",").map(Number));
     Object.assign(clips, { map: m.key, spot });
     let on = null, done = 0;

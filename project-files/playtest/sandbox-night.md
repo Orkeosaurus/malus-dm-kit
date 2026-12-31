@@ -21,10 +21,16 @@ the three oldest open checks (#40, #52, #59) and decide the fight desk.
 
 - [ ] **Start Malus**, then **Check Malus**: every row green, and the row with the Claude plan's use
       well under 80% (a night like this is a long one for the DM).
-- [ ] Two windows: the Foundry app (your Gamemaster window) and **Play Malus (Player)**. You play
-      from the player window all night. Most looks below are about what a *player* sees, and a
-      Gamemaster window cannot show them.
-- [ ] Sound on in the player window, and click once on the page so the browser lets it play.
+- [ ] One window (#168): in the Foundry app, log in as **Dustin (Player)**, and leave Gamemaster logged
+      out. The hidden Claude login runs the table. You play from there all night: most looks below are
+      about what a *player* sees. If you need a Gamemaster's hand, log out and in as Gamemaster in the
+      same window, then back. Never close the app itself: it is also the server.
+- [ ] Sound on in that window, and click once on the page. For music that was already running when you
+      log in, tick Configure Settings > Foundry Tube > **Auto play on Startup** once; without it you hear
+      the next track, not the one that is on.
+- [ ] **The one window itself** (#168): Ready?, Tone, Practice night and Start tutorial are in your
+      panel. You hear the DM and the music. Start one ready check. Log into Gamemaster and back once.
+      Nothing you read should give the story away.
 - [ ] Open the **MAGI app** and leave it open (stop 3 uses it).
 - [ ] Journal > Sandbox > **Sandbox test card** open in the player window. Every order below is a
       line of that card.
@@ -194,7 +200,8 @@ night" is ticked.
   them: "right", another kind, or "only when asked".
 - **Your own Practice night button** (#100): one night started from the button, and a read of its
   report.
-- **The XP card** (#97): your look at it in your Gamemaster window, at the first real session.
+- **The XP card** (#97): your look at it, at the first real session. It comes to your player login too when no
+  Gamemaster window is in (#168).
 - **The branching timeline** (#45): the first time the party changes a world event in real play.
 - **The tastes quiz** (#77): at the campaign's session zero.
 - **Malus opening by itself at a Windows sign-in** (#149): after its fix has had its PC test.
@@ -230,6 +237,9 @@ night" is ticked.
   breathes fire, two of you standing close together. Each of you should get a Dodge button of your own at the same moment, and
   the story should wait for both rolls, then tell it once. If you own a blunderbuss, shoot it at two foes side by side: the
   roll's window should name the second one before you roll. Say if the wait feels long.
+- **Pictures the size of the area** (#178, Build 3, on your PC since 12-31): on the same night. The burst should reach the ring and
+  no further, and a ring that stays should have a faint loop you can still see the tokens through. Say if a loop is too strong,
+  too weak or tiring to look at for a whole fight, and whether your screen slows down with two or three rings at once.
 
 ## Not yours
 

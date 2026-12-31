@@ -25,6 +25,8 @@
 //   5. Dome: an arrow from outside meets a Ward of 6, one from inside and a sword do not, and no box opens in any window
 //   6. a player's Blast from their own window: the gold button, the circle and names under the mouse, never the hidden
 //      one's, "Out of range" and no landing past it, then a click lands it on everyone inside
+//   1, 2, 4. what is seen of them (#178 Build 3): the burst as wide as the area, sent by the table's window with no error; one loop
+//      in the ring on both screens, moved with it, gone with it; none ever written into the world
 //   7. nothing reached the campaign's PCs; no DM turn was given; no area, token or effect is left
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
@@ -79,6 +81,15 @@ async function line(text, dice = [5]) {
   await sleep(700);                       // what the table wrote reaches this window
   return said ?? "(no answer)";
 }
+// what the map shows (effects.js): the landings played since `at`, and the loops that run in the rings on this screen and the table's
+const fxState = () => ev('MalusEffects.ask("state")', 20000);
+const landings = async (at) => (await fxState()).plays.filter((p) => p.kind === "area" && p.at >= at);
+const loops = async () => ({ table: (await fxState()).loops, here: await inPage(() => (Sequencer.EffectManager.getEffects({ sceneId: window.__ft.hub().id }) ?? []).map((e) => String(e?.data?.name ?? "")).filter((n) => n.startsWith("malus-area-"))) });
+async function loopsAre(n, what) {
+  const got = await waitFor(async () => { const l = await loops(); return l.table.length === n && l.here.length === n ? l : null; }, 12000) ?? await loops();
+  check(got.table.length === n && got.here.length === n && j([...got.table].sort()) === j([...got.here].sort()), what, got);
+  return got.here;
+}
 let blk = null, wpWas = null, keepC = null, spotC = null, player = false, hub = null;
 const stand = (at, hide = [LURKER]) => standOn(blk, at, hide);
 const whole = () => wholeAgain({ names: [PC, FOE, ...MINE], W: WOUNDS, pcs: [PC] });
@@ -132,7 +143,7 @@ try {
   let off = await stand({ [FOE]: [0, 2], [PC]: [4, 2], [FRIEND]: [5, 2], [ALLY]: [4, 3], [LURKER]: [3, 1], [TARGET]: [6, 2] });
   if (off.length) fail("1. set-up: everyone on their square", off);
   await whole();
-  let l0 = await look(), said = await line(`> Cast: ${FOE}, Blast on ${PC}`), l1 = await look();
+  let shown = Date.now(), l0 = await look(), said = await line(`> Cast: ${FOE}, Blast on ${PC}`), l1 = await look();
   info(`1. ${said}`);
   check(/It is cast\./.test(said) && /The area: 6 yards across, on /.test(said), "1. the Blast is cast and says how big and where it is", said);
   for (const n of [PC, FRIEND, ALLY]) { const d = lostBy(said, n); check(l1[n].n === 1 && !!d && d.to === l1[n].w, `1. ${n} lost Wounds once, as the answer says (${l0[n].w} -> ${l1[n].w})`, { d, now: l1[n] }); }
@@ -141,6 +152,11 @@ try {
   check(l1[TARGET].n === 0 && !said.includes(TARGET), "1. the one a yard outside is untouched and not named", l1[TARGET]);
   const told = await inPage(({ who }) => game.messages.contents.slice(-15).filter((m) => !m.whisper.length && `${m.content} ${m.flavor}`.includes(who)).length, { who: LURKER });
   check(told === 0, "1. no public card names the hidden one", told);
+  await sleep(2000);
+  const burst = await landings(shown), wide = Math.max(0, ...(burst[0]?.plan ?? []).filter((p) => p.part === "area").map((p) => p.px?.[0] ?? 0));
+  check(burst.length === 1 && burst[0].what === "area" && !burst[0].skipped && !burst[0].error && burst[0].here === "played", "1. the Blast is seen once, as one landing, with no error", burst.map(({ plan, ...x }) => x));
+  check(wide >= 3 * blk.gs && wide <= 6 * blk.gs, `1. its burst is as wide as the area: the clip is ${wide} px for 6 yards (${3 * blk.gs} px), its picture a little short of its frame`, burst[0]?.plan);
+  check(!(burst[0]?.plan ?? []).some((p) => p.part === "hit" && /target:3/.test(p.at)), "1. no mark on a fourth: the hidden one is not given away", burst[0]?.plan);
   await inPage(async ({ uuid, id }) => { await fromUuidSync(uuid).items.get(id).update({ "system.range.value": "4" }); return true; }, { uuid: setup.foe.uuid, id: kit.got.Blast });
   await whole();
   said = await line(`> Cast: ${FOE}, Blast on ${PC}`);
@@ -164,6 +180,9 @@ try {
   check(on.length === 1 && /Great Fires/.test(on[0]?.name ?? "") && /stands on the map as a ring/.test(said), "2. one ring stands on the map, and the answer says so", { on, said });
   const seenIt = await inPage(async () => { await window.__ft.sleep(300); const r = window.__ft.hub().regions.find((x) => x.flags?.["malus-narrator"]?.area); return r ? { visibility: r.visibility, always: CONST.REGION_VISIBILITY.ALWAYS } : null; });
   check(!!seenIt && seenIt.visibility === seenIt.always, "2. everyone sees it", seenIt);
+  await loopsAre(1, "2. one loop burns inside it, on the table's screen and on this one");
+  const written = await inPage(() => [window.__ft.hub().flags?.sequencer, game.journal.getName("sequencerDatabase")?.flags?.sequencer?.effects].some((x) => JSON.stringify(x ?? null).includes("malus-area-")));
+  check(written === false, "2. and nothing of it is written into the world", written);
   await stand({ [FRIEND]: [4, 3] });      // walks in
   await sleep(1500);
   check((await look())[FRIEND].n === 0, "2. walking in costs nothing by itself: it burns at the Round's end");
@@ -178,6 +197,7 @@ try {
   if (!r.lines.some((x) => /is over/.test(x))) await sleep(4000);
   on = await rings();
   check(!on.length && !(await standing()).length, "2. it ends with its 2 Rounds: no ring is left", { on, lines: r.lines });
+  await loopsAre(0, "2. and its loop is gone from both screens");
   await endFight();
 
   // ---------- 3. the three that were wrong ----------
@@ -248,6 +268,7 @@ try {
   const endF = r.lines.find((x) => /End of Round 1, Flock of Doom/.test(x)) ?? "";
   check(new RegExp(`${rx(TARGET)}: \\d+ damage`).test(endF), "4. at the Round's end it hurts whoever is in it", r);
   check((await look())[TARGET].conds.includes("blinded"), "4. and the Blinded does not wear off while they stand in it");
+  const [loop0] = await loopsAre(1, "4. one flock circles inside its ring, on both screens");
   await askT("force", [1]);
   let moved = await doLine(`> Do: area move ${FOE}, Flock of Doom to ${ALLY}`);
   await sleep(1500);
@@ -256,6 +277,9 @@ try {
   l1 = await look();
   check(/^ok: .*Charm Animal.*is moved\. In it now: /.test(moved) && l1[ALLY].conds.includes("blinded"), "4. the DM's line moves it on the caster's Charm Animal Test: whoever it is on now is Blinded", { moved, now: l1[ALLY] });
   check(!l1[TARGET].conds.includes("blinded"), "4. and whoever it left sees again", l1[TARGET]);
+  await sleep(1500);
+  const [loop1] = await loopsAre(1, "4. the flock went with its ring: one loop, not two");
+  check(!!loop1 && loop1 !== loop0, "4. and it is where the ring is now", { loop0, loop1 });
   const ended = await doLine(`> Do: area end ${FOE}, Flock of Doom`);
   await sleep(1000);
   check(/^ok/.test(ended) && !(await rings()).length && !(await look())[ALLY].conds.includes("blinded"), "4. the DM's line ends it, and its Blinded goes", ended);
@@ -401,6 +425,7 @@ try {
 }
 
 // ---------- 7. nothing reached the campaign ----------
+{ const l = await ev('MalusEffects.ask("state")', 20000).then((s) => s.loops).catch((e) => [e.message]); check(!l.length, "7. no ring's loop is left on the map", l); }
 const after = await campaign();
 check(j(after) === j(before), "7. the campaign's PCs are as they were (Wounds, Advantage, items)", { before, after });
 finish();

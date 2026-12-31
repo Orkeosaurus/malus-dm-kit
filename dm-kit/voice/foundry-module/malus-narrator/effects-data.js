@@ -7,6 +7,7 @@
 // by the PC step's probe. A name used for a shot is the pack's entry above its lengths (".05ft" to ".90ft"):
 // Sequencer picks the length by the distance. Generic: nothing here knows a campaign, a place or a person.
 import { MORE_LORES, lookFiles } from "./spell-looks.js";
+import { areaFiles } from "./area-looks.js";   // an area at its true size (#178 Build 3)
 
 // ---------------------------------------------------------------- the attacks
 // onTarget: played on the one struck (a bite, claws), not swung from the attacker. gun: muzzle flash, smoke and a
@@ -234,7 +235,7 @@ export function databaseNames(data = DATA) {
   for (const a of Object.values(data.ANIMS)) if (a.file) out.add(a.file);
   for (const p of Object.values(data.PIECES)) if (p.file) out.add(p.file);
   for (const L of Object.values(data.LORES ?? {})) for (const f of [L.circle, L.cast]) if (f) out.add(f);
-  for (const f of [...Object.values(data.PRAYER ?? {}), ...lookFiles(), data.ABLAZE?.file]) if (f) out.add(f);
+  for (const f of [...Object.values(data.PRAYER ?? {}), ...lookFiles(), ...areaFiles(), data.ABLAZE?.file]) if (f) out.add(f);
   for (const n of Object.values(data.NAMED ?? {})) for (const f of [n.file, n.line]) if (f) out.add(f);
   for (const f of [data.TERROR?.over, data.TERROR?.under]) if (f) out.add(f);
   return [...out];
