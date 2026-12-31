@@ -171,7 +171,8 @@ export function leftWords(ends, { combat = null, worldTime = 0 } = {}) {
   if (!ends) return "until ended";
   if (ends.combat) { const n = Math.max(0, ends.last - (combat?.id === ends.combat ? num(combat.round, 1) : num(ends.seen, 1)) + 1); return `${n} Round${n === 1 ? "" : "s"} left`; }
   const s = Math.max(0, ends.time - num(worldTime));
-  return ends.rounds ? `${Math.ceil(s / 10)} Round${Math.ceil(s / 10) === 1 ? "" : "s"} left` : s >= 86400 ? `${Math.ceil(s / 86400)} days left` : s >= 3600 ? `${Math.ceil(s / 3600)} hours left` : `${Math.max(1, Math.ceil(s / 60))} minutes left`;
+  const left = (n, w) => `${n} ${w}${n === 1 ? "" : "s"} left`;
+  return ends.rounds ? left(Math.ceil(s / 10), "Round") : s >= 86400 ? left(Math.ceil(s / 86400), "day") : s >= 3600 ? left(Math.ceil(s / 3600), "hour") : left(Math.max(1, Math.ceil(s / 60)), "minute");
 }
 
 // ---------------------------------------------------------------- who counts

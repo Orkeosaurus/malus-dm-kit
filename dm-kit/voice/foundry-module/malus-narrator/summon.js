@@ -24,7 +24,7 @@ import { onStart } from "./table.js";          // when this window becomes the t
 import { setTimeout } from "./clock.js";       // timers that keep time in a covered window (#52)
 import * as Fight from "./summon-fight.js";
 
-export const BUILD = "summoning 2026-12-31 #176 B2 r3";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "summoning 2026-12-31 #176 B2 r4";   // change it with every push: the PC test reloads a login that runs another
 const { MOD, G, F, lc, isTable, byId, centreOf, perYard } = O;
 const FLAG = E.FLAG, KEY = "summons", BRIDGE = "http://127.0.0.1:30777";
 const OWNER = 3;
@@ -266,7 +266,7 @@ async function bring(rec) {
   const text = [E.cameText({ n: made.length, one, many: row.at === "bodies" ? noun.many : row.many ?? null, short, where: row.at === "target" ? `beside ${E.listNames(rec.targets.map((id) => byId(scene, id)?.name).filter(Boolean))}` : row.at === "bodies" ? "" : rec.where,
     prone: row.prone, until: E.endWords(rec.ends, nowOn(rec)), capped: rec.capped }), ...said];
   if (row.control) text.push(await control(rec, row, made[0]));
-  if (rec.hold !== "order" && rec.hold !== "feral" && rec.state !== "control") text.push(E.whoText({ hold: rec.hold, pc: rec.pc, players: anyIn(rec), caster: rec.caster, n: made.length }));
+  else if (rec.hold !== "order") text.push(E.whoText({ hold: rec.hold, pc: rec.pc, players: anyIn(rec), caster: rec.caster, n: made.length }));
   if (row.inside) text.push(`It stands inside ${row.inside} and cannot leave it.`);
   if (row.longer) text.push(`In ${row.longer} its days count double: "> Do: summon longer ${rec.caster}, ${rec.spell}".`);
   if (row.note) text.push(row.note);

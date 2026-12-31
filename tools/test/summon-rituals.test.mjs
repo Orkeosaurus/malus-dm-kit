@@ -24,6 +24,7 @@ test("an Incarnate Elemental: Opposed Willpower against its Strength; won, it is
   await w.M.line("> Cast: Cult Magus, Conjuration of the Jack O' Cinders", "tutorial"); await calm();
   assert.deepEqual(A.GIVEN.map((g) => [g.who, g.characteristic]), [["Incarnate Elemental of Fire", "s"], ["Cult Magus", "wp"]]);
   assert.match(last(), new RegExp(`One Incarnate Elemental of Fire is here now, around Cult Magus, ${wpb} days left\\.`));
+  assert.equal(last().match(/yours to play/g).length, 1, "whose it is, said once");
   assert.match(last(), /Opposed Willpower \(.*\) against its Strength \(.*\): it obeys\. It is yours to play, on Cult Magus's side\./);
   assert.match(last(), /In Extreme Saturation its days count double/);
   assert.equal(w.rec().ends.time, 20 * 3600 + wpb * 86400);
