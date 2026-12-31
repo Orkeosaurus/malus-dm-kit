@@ -3,6 +3,7 @@
 //   node dm-kit/build-test/effects-video/film.mjs --look            a still of the best open ground on each sandbox map,
 //                                                                   with the two tokens on it, and three trial clips
 //   node dm-kit/build-test/effects-video/film.mjs --map road        every shot on that map (its sandboxFixed key)
+//   ... --map biggest   on the widest of them (the frame rate); --only crowd: the most pieces at once, at six people (not in the video)
 //   ... --only weapon-sword,terror    those shots alone   --at 12,8  the square to stand on   --dark 0.2  a dimmer map
 //   ... --bps 12000000 --fps 30       the recording       --no-backup  without the world backup (a second run)
 // Nothing is written to the world. The hidden Claude login looks at a sandbox map (scene.view(), never activated); the
@@ -15,13 +16,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { CASTS, lookFiles, shots } from "./shots.mjs";
+import { CASTS, crowd, lookFiles, shots } from "./shots.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MOD_DIR = path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator");
 const root = (f) => pathToFileURL(path.resolve(f)).href;
 const E = await import(pathToFileURL(path.join(MOD_DIR, "effects.js")).href);
 const D = await import(pathToFileURL(path.join(MOD_DIR, "effects-data.js")).href);
+const L = await import(pathToFileURL(path.join(MOD_DIR, "spell-looks.js")).href);
 const { ev, inPage, reloadClaude, STATE, sleep } = await import("../fight-engine/fight-lib.mjs");
 const { cdp } = await import("../effects/fx-lib.mjs");
 const { findGamePage } = await import(root("tools/claude-login.mjs"));
@@ -55,7 +57,7 @@ function installFilm() {
     }
   }
   v.maps = () => game.scenes.filter((s) => s.getFlag("world", "sandboxFixed") && !/^tutorial-|journey/.test(String(s.getFlag("world", "sandboxFixed"))))
-    .map((s) => ({ id: s.id, key: String(s.getFlag("world", "sandboxFixed")), name: s.name }));
+    .map((s) => ({ id: s.id, key: String(s.getFlag("world", "sandboxFixed")), name: s.name, size: s.width * s.height }));
   v.view = async (id) => {
     const s = game.scenes.get(id);
     if (canvas.scene?.id !== id) await s.view();
@@ -176,8 +178,8 @@ if (!has("no-backup")) {
   try { const b = (await import(root("tools/world-cli/pc.mjs"))).backupWorld(); info(`world backup: ${b.path} (${b.files} files)`); }
   catch (e) { stop(`no world backup (${e.message}): nothing filmed`); }
 }
-const list = shots(E, D);
 const only = arg("only")?.split(",").map((s) => s.trim()).filter(Boolean) ?? null;
+const list = [...(only?.includes("crowd") ? [crowd(E, D)] : []), ...shots(E, D, L)];
 const unknown = (only ?? []).filter((id) => !list.some((s) => s.id === id));
 if (unknown.length) stop(`no shot called ${unknown.join(", ")}`);
 const p = (n) => String(n).padStart(2, "0"), now = new Date();
@@ -237,7 +239,7 @@ try {
       }
     }
   } else {
-    const m = maps.find((x) => x.key === (arg("map") ?? "road"));
+    const m = arg("map") === "biggest" ? [...maps].sort((a, b) => b.size - a.size)[0] : maps.find((x) => x.key === (arg("map") ?? "road"));
     if (!m) stop(`no sandbox map "${arg("map")}"`);
     if (!(await call("view", m.id, 120000))) stop(`${m.key} did not come up`);
     let spot = await call("spot");

@@ -53,12 +53,19 @@ and no sound for a spell, a fight never waits for an effect, only Ablaze stays o
   book he buys later gets its Wind's set at once, with no change here.
 - **The kind** comes from the spell's own data: magic missile, area, target "You" (a ward when its name says armour, shield,
   cloak and so on), range Touch. Nothing in the system's data tells a curse from a blessing, so the curses are a list of
-  names in the file; one it does not know is a curse when its effect gives a Test to resist it.
-- **An Arcane spell** (no Lore of its own) takes the caster's Wind, as before; hand-picked ones are turned to its hue.
+  names in the file; one it does not know is a curse when its effect gives a Test to resist it. Nor does it tell an area that
+  helps from one that harms: the 23 that help are a list too (`HELPS`), and mark each person with a blessing. A ritual, which
+  has neither range nor target, shows on the one who works it.
+- **An Arcane spell** (no Lore of its own), and a ritual of "Any Lore" or of several, takes the caster's Wind; hand-picked ones are turned to its hue.
 - **A god** is the one the prayer names. A blessing names several: then it is the caster's own, from "Bless (Sigmar)".
 - **Timing:** the circle first, the rest from 0.8 s, by a start time on each piece (Sequencer's `delay`), all over in 4.3 s.
-- **An area piece** plays once in the middle of the targets, about four or five squares wide. #178 Build 3 gives it the true
-  spot and width: it should read the look's `area` pieces from this table and size them, not make a second table.
+- **An area piece** plays once in the middle of the targets (round the caster when the range is "You"), about four or five squares wide. #178 Build 3 gives it the true
+  spot and width: it should read the look's `area` pieces from this table and size them, not make a second table. Until then an
+  area spell cast with nobody named shows its circle alone (there is no spot to play it at), unless it is round the caster.
+  A missile that also takes in an area (Blast and its like) has no `area` piece: Build 3 decides what its ground shows.
+- **People stay in sight:** a cloud, a pool of dark or a wall of fire on the ground lies under the tokens standing in it.
+  Only what is over in a moment (a fireball, a falling rock, the Bad Moon) may cover them.
+- **An area grows half as much** with the Casting Number as other pieces do: it is wide already.
 - `magicFacts` (or the caster's own item when the card carries no spell) hands over name, Casting Number, kind and god.
   `planMagic` turns the look into pieces, `build` learns: a start time, a playing speed, a tint, a falling start, the middle of
   the targets. `LORES` gains the eleven lores it had no colour for.
@@ -88,6 +95,8 @@ rendered over the real map and looked at.
 **On the PC, after his word on the video, no player in, silent:**
 1. The probe: Sequencer knows every name, and `delay`, `playbackRate`, `tint`, `scaleIn` and the `hue` of its ColorMatrix filter do
    what the table expects (they were written from the documentation, not read in the module).
-2. The magic test: a cast of each lore, one of each kind, a prayer of each god the packs have, a miscast in two Winds.
+2. The magic test: a cast of each lore, seven hand-picked spells (8l: one for each thing a look can do), a prayer, a miscast.
+   What Sequencer made of each hand-picked one (delay, speed, tint, size, fall) is printed: read it beside the plan.
 3. Screenshots of a turned colour (gold chains, crimson strands, white light) against the video's.
-4. No console error; the frame rate of an area spell on the biggest sandbox map.
+4. No console error; the frame rate of an area spell on the biggest sandbox map, and of the look with the most pieces (Storm of
+   Shemtek at six people: 19 at once): `film.mjs --map biggest --only crowd,spell-fire-magma-storm`.

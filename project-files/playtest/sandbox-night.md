@@ -155,6 +155,9 @@ blessing on any copy, and the look is at the windows, so a poor chance on the ro
       those are added at the roll without you ticking anything.
 - [ ] **A player's prayer** (#93). "Give me a blessing; I pray." Look for: it runs from the sheet
       like a spell; if the Wrath of the Gods comes, code rolls it, once, and it takes exactly 1 Sin.
+- [ ] **Spells that look like themselves** (#180; you have seen every one on the video, so this is only how it feels in
+      play). Cast two spells of one Wind, one that flies and one that covers an area. Look for: the circle first, then the
+      spell, over before the next line of the fight; nobody hidden under a cloud; no stutter on the players' windows.
 - [ ] **Corruption in your own window** (#92). "Give me 3 Corruption." Look for: the test opens in
       your player window, and a private line tells you how many more points you can take. Nobody
       else sees that line.
