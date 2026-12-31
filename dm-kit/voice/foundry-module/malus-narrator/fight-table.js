@@ -4,7 +4,7 @@ import { stopNote, withNote, wakeLine } from "./blows-engine.js";   // routine b
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, tableDue } from "./table.js";   // which window acts as the table (#135)
 import { playersOf, claimUserOf, isLent, summonOf } from "./party.js";
-import { skips, isUp } from "./group-turn.js";               // a spell's creatures act on one turn (#176)
+import { skips, isUp, goesOn } from "./group-turn.js";               // a spell's creatures act on one turn (#176)
 import { isFight } from "./rounds-engine.js";                 // the round counter (#75 Build 2) is no fight: the engine stays off
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { lc, normName, firstName } from "./fight-lines.js";
@@ -222,15 +222,17 @@ export function wantTouch(caster, target, touchId) {
 export function fightOn(scene) {
   return G().combats?.find((c) => isFight(c) && c.scene?.id === scene?.id) ?? null;
 }
-export function roundAndNext(scene, attackerTokenId) {
+// (one of a spell's group struck: the turn is all of theirs, and goes on till each has, or the caller says they are done, #176)
+export function roundAndNext(scene, attackerTokenId, { done = [] } = {}) {
   const c = fightOn(scene);
   if (!c) return {};
+  const still = goesOn(c, attackerTokenId, { done, acted: (id) => hasActed(c, id) }), from = isUp(c, attackerTokenId) ? c.combatant.tokenId : attackerTokenId;
   const past = skips(c), turns = (c.turns ?? []).map((t, i) => ({ tokenId: t.tokenId, name: t.name, defeated: (t.isDefeated ?? t.defeated) || past[i] }));
-  const k = nextIndex(turns, c.turn, attackerTokenId);
+  const k = still ? Number(c.turn) || 0 : nextIndex(turns, c.turn, from);
   // the foes' turn sheets up to the next PC's turn (npc.js, issue #24): last, under a head private.js cuts for every login
   let sheets = [];
   try { if (k !== null) sheets = globalThis.MalusNPC?.sheetsFor?.(c, { from: k }) ?? []; } catch (e) { console.warn("Malus fight | turn sheets", e); }
-  return { round: c.round || 1, next: k === null ? null : turns[k].name, nextPC: k === null ? false : isPCActor(c.turns?.[k]?.actor) || isLent(c.turns?.[k]), sheets };
+  return { round: c.round || 1, next: still ? `still ${still}` : k === null ? null : turns[k].name, nextPC: k === null ? false : isPCActor(c.turns?.[k]?.actor) || isLent(c.turns?.[k]), sheets };
 }
 // the one the tracker goes to next, the defeated passed over
 const upNext = (c) => {

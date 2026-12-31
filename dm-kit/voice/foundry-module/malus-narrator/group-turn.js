@@ -4,7 +4,7 @@
 // own: the rest of a group whose turn it was or will be, and those that act only from the next Round (raised at the end of
 // this one). summon-engine.js passedOver says which. Every part that reckons who comes next asks skips() (fight-table.js,
 // turn-check.js, npc.js). On a mock: tools/test/summon-turns.test.mjs.
-import { passedOver } from "./summon-engine.js";
+import { passedOver, nounOf } from "./summon-engine.js";
 import { summonOf } from "./party.js";
 import { isFight } from "./rounds-engine.js";
 
@@ -39,6 +39,15 @@ export function isUp(c, id) {
   const cb = c?.combatant;
   if (!cb || !id) return false;
   return tokenId(cb) === id || groupLines(c, cb).some((x) => tokenId(x) === id);
+}
+// One of the group whose turn it is has struck: is the turn theirs yet? done: those known to have struck, or true when the
+// group is through. acted: (token id) => has it had its Action? -> "Cult Magus's Skeleton group" (whose turn it still is) | null
+export function goesOn(c, id, { done = [], acted = () => false } = {}) {
+  if (done === true || !isUp(c, id)) return null;
+  const left = groupLines(c, c.combatant).filter((x) => !isOut(x) && tokenId(x) !== id && !done.includes(tokenId(x)) && !acted(tokenId(x)));
+  if (!left.length) return null;
+  const rec = globalThis.MalusSummon?.recOf?.(groupOf(c.combatant));
+  return rec ? `${rec.caster}'s ${nounOf(rec).one} group` : c.combatant.name;
 }
 
 // Foundry picks the next line in one go, before it waits for anything, going past the defeated: while it picks, the lines

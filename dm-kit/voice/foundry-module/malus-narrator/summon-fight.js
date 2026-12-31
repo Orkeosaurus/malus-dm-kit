@@ -101,7 +101,8 @@ async function groupStrikes(rec, target, { a = {}, mode = rec.mode } = {}) {
   if (c && near.some((t) => !free.includes(t.id))) await takeTurn(scene, live[0].id);
   const { blows, notes, struck } = await strikes({ attackers: near, target, mode, a, free });
   if (c) await spend(rec, c, struck);
-  const next = c ? roundAndNext(scene, [...c.turns].find((cb) => near.some((t) => t.id === cb.tokenId) && isUp(c, cb.tokenId))?.tokenId ?? near[0].id) : null;
+  // a player's group has the turn till each has struck or its player ends it; an NPC's is through with the DM's one line
+  const next = c ? roundAndNext(scene, near[0].id, { done: rec.players.length ? struckIn(rec, c) : true }) : null;
   const w = near.length < able.length ? [`${E.plural(able.length - near.length, "more", "more")} of them not in reach.`] : [];
   const text = blows.length ? E.blowsText({ one: near.length === 1, whose: `${rec.caster}'s ${near.length === 1 ? near[0].name : who.many}`, target: target.name, blows, notes: [...notes, ...w], tail: tailOf(next) }) : [...notes, tailOf(next)].filter(Boolean).join(" ");
   await tellDM(mode, withSheets(`${E.TAG} ${text}`, next));

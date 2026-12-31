@@ -18,7 +18,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { FOE, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, freeBlock } from "../fight-engine/fight-lib.mjs";
 import { TARGET, j, rx, waitFor, dmState, doLine, ask, askF, askT, lineMark, linesSince, castsSince, sameBuild, pv,
-  inPlayer, openPlayer, closePlayer, pressGold, casterOf, putTarget, keepOf, putBack, warns } from "./pc-lib.mjs";
+  inPlayer, openPlayer, closePlayer, pressGold, casterOf, putTarget, keepOf, putBack } from "./pc-lib.mjs";
 import { clearHub, routinesBack, stand, fight, endFight, overRound, steps, boxes, giveItem } from "./hub-lib.mjs";
 import { E, BUILD, summons, line, records, toldSince, fightLines, endAll, look, squares, cond, whole, boost, lastCast, clockTo, owned, fieldOf, tokenOn, binFields } from "./summon-lib.mjs";
 
@@ -285,15 +285,23 @@ try {
     check(refusals.every((s) => /player's to move and strike with/.test(s)), "2. the DM's > Move: and > Attack: of one of them are refused", refusals);
     await pressGold(": done");
     await sleep(1500);
-    await steps(PC); await overRound(); await steps(toks.map((t) => t.name));      // a turn of theirs with a Move unspent
-    // probe: tell which are still up; one is dragged a square, then past its Run
-    const drag = (id, yards) => inPlayer(async ({ id, yards }) => { const t = canvas.scene.tokens.get(id), from = { x: t.x, y: t.y }; await t.move([{ x: t.x + yards * 50, y: t.y }], { method: "dragging", constrainOptions: { ignoreWalls: true } }).catch(() => {}); await new Promise((r) => setTimeout(r, 1500)); return Math.round((t._source.x - from.x) / 50); }, { id, yards });
-    await warns();
-    const d1 = await drag(toks[0]?.id, 2), d2 = await drag(toks[0]?.id, 60), w = await warns();
-    check(d1 === 2 && d2 === 0, "2. their player drags one, and is refused past its Run", { d1, d2, w });
+    await steps(PC);
+    off = await stand(blk, { [toks[0]?.name]: [1, 0] });                  // a free strip beside it: a square with somebody on it is refused (#106)
+    await overRound(); await steps(toks.map((t) => t.name));              // a turn of theirs with a Move unspent
+    // one is dragged a square, then past its Run
+    const drag = (id, yards) => inPlayer(async ({ id, yards }) => {
+      const t = canvas.scene.tokens.get(id), x = t._source.x, t0 = Date.now();
+      let error = null;
+      try { await t.move([{ x: x + yards * 50, y: t._source.y }], { method: "dragging", showRuler: false, animate: false }); } catch (e) { error = String(e?.message ?? e); }
+      await new Promise((r) => setTimeout(r, 1200));
+      return { yards: Math.round((t._source.x - x) / 50), error, limit: MalusMoveLimit.refused().filter((r) => r.at >= t0).at(-1)?.line ?? null, taken: globalThis.MalusStack?.refused?.().filter((r) => r.at >= t0).at(-1)?.line ?? null };
+    }, { id, yards });
+    const d1 = await drag(toks[0]?.id, 2), d2 = await drag(toks[0]?.id, 60);
+    check(d1.yards === 2 && d2.yards === 0 && !!d2.limit, "2. their player drags one, and is refused past its Run", { off, d1, d2 });
     await whole([TARGET]);
     const near = toks.slice(0, 3).map((t) => t.name);
-    await stand(blk, { [near[0]]: [5, 2], [near[1]]: [7, 2], ...(near[2] ? { [near[2]]: [6, 1] } : {}) });
+    off = await stand(blk, { [near[0]]: [5, 2], [near[1]]: [7, 2], ...(near[2] ? { [near[2]]: [6, 1] } : {}) });
+    if (off.length) info(`2. not on their square: ${off.join("; ")}; all: ${j((await look(rec)).map((t) => [t.name, (t.x - blk.x) / blk.gs, (t.y - blk.y) / blk.gs]))}`);
     const aimAt = (name) => inPlayer(({ name }) => { const t = canvas.tokens.placeables.find((x) => x.name === name); for (const o of [...game.user.targets]) o.setTarget(false, { releaseOthers: false }); t?.setTarget(true, { releaseOthers: true }); return !!t; }, { name });
     await aimAt(TARGET);
     await sleep(800);
@@ -302,6 +310,7 @@ try {
     said = await waitFor(async () => (await fightLines(t0)).at(-1) ?? null, 40000);
     info(`2. one alone (${j(alone)}): ${said}`);
     check(new RegExp(rx(near[0])).test(said ?? ""), "2. one of them attacks from its own sheet", { alone, said });
+    check(/Next: still .*Skeleton group's turn/.test(said ?? ""), "2. and the turn is told as theirs still", said);
     await sleep(1500);
     await aimAt(TARGET);
     labels = await inPlayer(() => MalusMagic.offers().map((o) => o.label));

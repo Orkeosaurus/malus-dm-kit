@@ -99,7 +99,11 @@ test("everybody who reckons whose turn is next goes past them too", () => {
   c.turn = 1;
   T.noteGroup(c);
   assert.deepEqual(T.skips(c), [false, false, true, true, false]);
-  assert.equal(F.roundAndNext(W.scene, "t-Skeleton 1").next, "Karl");
+  // one of them struck: the turn is theirs till the others have, too
+  for (const n of [1, 3]) assert.deepEqual([F.roundAndNext(W.scene, `t-Skeleton ${n}`).next, F.roundAndNext(W.scene, `t-Skeleton ${n}`).nextPC], ["still Cult Magus's Skeleton group", true]);
+  assert.equal(F.roundAndNext(W.scene, "t-Skeleton 3", { done: ["t-Skeleton 1", "t-Skeleton 2"] }).next, "Karl");
+  assert.equal(F.roundAndNext(W.scene, "t-Skeleton 2", { done: true }).next, "Karl");
+  assert.equal(F.roundAndNext(W.scene, "t-Karl").next, "Skeleton 1", "a foe's free blow in between changes nothing");
   const f = Check.report(Check.factsOf(c, { isPC: (a) => a.type === "character", playersAt: () => [], skips: T.skips }));
   assert.deepEqual([f.turn, f.next], ["Skeleton 1", "Karl"]);
   assert.ok(T.isUp(c, "t-Skeleton 3"), "the turn is the whole group's");
