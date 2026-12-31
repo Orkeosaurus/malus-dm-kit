@@ -58,7 +58,7 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 
 **12-25 and after ("Swarm it", "work on something", "sawrm it"):**
 - #133 turn sheets PASSED 12-25 (05308be8; [[turn-sheet-engaged-build]]). #134 boxed in PASSED 12-25 ET (27d1ad4b to 9adc48dc; [[boxed-in-build]]). #135 lost presses PASSED 12-26 (1e947a5c, c11f885f; [[table-window-build]]). #137 the DM stops PASSED 12-26 (d57c150, 889dd84; [[dm-stopped-build]]).
-- #138 MAGI practice night slips PASSED 12-26 (7cc49a7, 2a96ab2; his card "Yes, now, before the practice fight"); stays open ([[die-another-day-build]]).
+- #138 MAGI practice night slips PASSED 12-26 (7cc49a7, 2a96ab2; his card "Yes, now, before the practice fight"; practice hands mended in b5a7424, cfbbb68); closed 12-30 after two practice nights ([[die-another-day-build]]).
 - Review item 23, the PC stays awake: PASSED 12-26 (5ecd61f0; [[no-windows-stops-build]]).
 - Campaign rehearsal (review item 13): its five problems #139 to #143 PASSED in a whole evening 12-27 (947f2cda); closed ([[campaign-rehearsal-build]]).
 - Book of Grudges #144 (his pick 12-26 "book of grudges and memory test"): PASSED 12-27 ET (run 5, 56/56; 7a3f8c4 to 716e140; his card "Yes, in its turn"); closed ([[book-of-grudges-build]]).

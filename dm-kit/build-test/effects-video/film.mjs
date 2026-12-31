@@ -3,7 +3,9 @@
 //   node dm-kit/build-test/effects-video/film.mjs --look            a still of the best open ground on each sandbox map,
 //                                                                   with the two tokens on it, and three trial clips
 //   node dm-kit/build-test/effects-video/film.mjs --map road        every shot on that map (its sandboxFixed key)
+//   ... --map biggest   on the widest of them (the frame rate); --only crowd: the most pieces at once, at six people (not in the video)
 //   ... --only weapon-sword,terror    those shots alone   --at 12,8  the square to stand on   --dark 0.2  a dimmer map
+//   ... --sheet     beside the clips, sheet-<n>.jpg: each shot a row of stills (SHEET_AT ms after it starts), six shots a sheet
 //   ... --bps 12000000 --fps 30       the recording       --no-backup  without the world backup (a second run)
 // Nothing is written to the world. The hidden Claude login looks at a sandbox map (scene.view(), never activated); the
 // tokens in the film are made in that window's memory alone, never sent to the server, and any write that names one of
@@ -15,17 +17,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { CASTS, lookFiles, shots } from "./shots.mjs";
+import { CASTS, crowd, lookFiles, shots } from "./shots.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MOD_DIR = path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator");
 const root = (f) => pathToFileURL(path.resolve(f)).href;
 const E = await import(pathToFileURL(path.join(MOD_DIR, "effects.js")).href);
 const D = await import(pathToFileURL(path.join(MOD_DIR, "effects-data.js")).href);
+const L = await import(pathToFileURL(path.join(MOD_DIR, "spell-looks.js")).href);
 const { ev, inPage, reloadClaude, STATE, sleep } = await import("../fight-engine/fight-lib.mjs");
 const { cdp } = await import("../effects/fx-lib.mjs");
 const { findGamePage } = await import(root("tools/claude-login.mjs"));
 
+const SHEET_AT = [250, 800, 1400, 2100, 3000];
 const OUT = "J:\\warhammer fantasy roleplay\\Malus effects video";
 const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : process.argv[i + 1] ?? d; };
 const has = (k) => process.argv.includes(`--${k}`);
@@ -55,7 +59,7 @@ function installFilm() {
     }
   }
   v.maps = () => game.scenes.filter((s) => s.getFlag("world", "sandboxFixed") && !/^tutorial-|journey/.test(String(s.getFlag("world", "sandboxFixed"))))
-    .map((s) => ({ id: s.id, key: String(s.getFlag("world", "sandboxFixed")), name: s.name }));
+    .map((s) => ({ id: s.id, key: String(s.getFlag("world", "sandboxFixed")), name: s.name, size: s.width * s.height }));
   v.view = async (id) => {
     const s = game.scenes.get(id);
     if (canvas.scene?.id !== id) await s.view();
@@ -119,9 +123,20 @@ function installFilm() {
     R.render(canvas.app.stage);
     return (canvas.app.view ?? canvas.app.canvas).toDataURL("image/jpeg", 0.85).split(",")[1];
   };
+  // a small picture of the map this moment, on a row of the sheet; sheet() gives the page up and starts the next
+  v.sheet = (() => {
+    const W = 480, H = 270, c = document.createElement("canvas"), x = c.getContext("2d");
+    let rows = 0;
+    const next = (n, cols) => { c.width = W * cols; c.height = (H + 26) * n; x.fillStyle = "#111"; x.fillRect(0, 0, c.width, c.height); rows = 0; };
+    const row = (id) => { x.fillStyle = "#fff"; x.font = "18px sans-serif"; x.fillText(id, 8, rows * (H + 26) + 19); rows++; };
+    const cell = (i) => { const R = canvas.app.renderer; R.render(canvas.app.stage); x.drawImage(canvas.app.view ?? canvas.app.canvas, i * W, (rows - 1) * (H + 26) + 26, W, H); };
+    return { next, row, cell, page: () => c.toDataURL("image/jpeg", 0.85).split(",")[1] };
+  })();
+  v.sheetNext = ({ n, cols }) => { v.sheet.next(n, cols); return true; };
+  v.sheetPage = () => v.sheet.page();
   v.preload = async (files) => { await Sequencer.Preloader.preload(files, false); return files.filter((f) => !Sequencer.Database.entryExists(f)); };
   // one shot: record the map, play the plan, and stop when all it made has gone
-  v.shoot = async ({ id, plan, seed, fps, bps, lead = 500, tail = 400, min = 900, max = 6000 }) => {
+  v.shoot = async ({ id, plan, seed, fps, bps, stills = null, lead = 500, tail = 400, min = 900, max = 6000 }) => {
     const M = await import("/modules/malus-narrator/effects.js");
     const at = canvas.stage.pivot, was = { x: at.x, y: at.y, scale: canvas.stage.scale.x };
     const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m));
@@ -139,6 +154,7 @@ function installFilm() {
     const r = M.showHere({ key: `film:${id}`, sceneId: canvas.scene.id, plan, refs: v.roles, users: [game.user.id], shake: [game.user.id], grid: canvas.scene.grid.size, seed });
     let error = r.skipped ?? null, settled = false;
     Promise.resolve(r.going).then(() => { settled = true; }, (e) => { error = String(e?.message ?? e); settled = true; });
+    if (stills) { min = Math.max(min, stills.at(-1) + 100); v.sheet.row(id); stills.forEach((ms, i) => setTimeout(() => { try { v.sheet.cell(i); } catch (e) { console.warn("film | a still", e); } }, ms)); }
     const want = plan.filter((p) => p.file).length;
     const gone = ({ e }) => e.destroyed || !e.parent || e._ended === true;
     while (!error && performance.now() - t1 < max) {
@@ -176,8 +192,8 @@ if (!has("no-backup")) {
   try { const b = (await import(root("tools/world-cli/pc.mjs"))).backupWorld(); info(`world backup: ${b.path} (${b.files} files)`); }
   catch (e) { stop(`no world backup (${e.message}): nothing filmed`); }
 }
-const list = shots(E, D);
 const only = arg("only")?.split(",").map((s) => s.trim()).filter(Boolean) ?? null;
+const list = [...(only?.includes("crowd") ? [crowd(E, D)] : []), ...shots(E, D, L)];
 const unknown = (only ?? []).filter((id) => !list.some((s) => s.id === id));
 if (unknown.length) stop(`no shot called ${unknown.join(", ")}`);
 const p = (n) => String(n).padStart(2, "0"), now = new Date();
@@ -199,7 +215,7 @@ await sleep(2000);
 let before = null;
 const castOf = (k) => ({ scale: CASTS[k].scale, who: CASTS[k].who.map((w, i) => ({ role: w.role, x: w.x, y: w.y, files: lookFiles(k)[i] })) });
 async function film(s, at) {
-  const r = await call("shoot", { id: s.id, plan: s.plan, seed: s.seed, fps, bps, ...(s.max ? { max: s.max } : {}) }, 40000).catch((e) => ({ error: e.message }));
+  const r = await call("shoot", { id: s.id, plan: s.plan, seed: s.seed, fps, bps, ...(has("sheet") ? { stills: SHEET_AT } : {}), ...(s.max ? { max: s.max } : {}) }, 40000).catch((e) => ({ error: e.message }));
   const file = `${String(s.n).padStart(2, "0")}-${s.id}.webm`;
   if (r.bytes > 0) {
     const fd = fs.openSync(path.join(dir, file), "w");
@@ -237,14 +253,16 @@ try {
       }
     }
   } else {
-    const m = maps.find((x) => x.key === (arg("map") ?? "road"));
+    const m = arg("map") === "biggest" ? [...maps].sort((a, b) => b.size - a.size)[0] : maps.find((x) => x.key === (arg("map") ?? "road"));
     if (!m) stop(`no sandbox map "${arg("map")}"`);
     if (!(await call("view", m.id, 120000))) stop(`${m.key} did not come up`);
     let spot = await call("spot");
     if (arg("at")) spot = await inPage(([c, r]) => { const q = canvas.dimensions.sceneRect, g = canvas.scene.grid.size; return { x: q.x + c * g, y: q.y + r * g, square: [c, r] }; }, arg("at").split(",").map(Number));
     Object.assign(clips, { map: m.key, spot });
-    let on = null;
-    for (const s of list.filter((x) => !only || only.includes(x.id))) {
+    let on = null, done = 0;
+    const todo = list.filter((x) => !only || only.includes(x.id)), ROWS = 6;
+    for (const s of todo) {
+      if (has("sheet") && done % ROWS === 0) await call("sheetNext", { n: Math.min(ROWS, todo.length - done), cols: SHEET_AT.length });
       if (s.cast !== on) {
         const r = await call("stage", { ...castOf(s.cast), at: spot, dark });
         if (r.error || r.seen < r.of) bad(`cast ${s.cast}: ${r.error ?? `${r.seen} of ${r.of} tokens can be seen`}`);
@@ -252,6 +270,7 @@ try {
         on = s.cast;
       }
       await film(s, spot);
+      if (has("sheet") && (++done % ROWS === 0 || done === todo.length)) fs.writeFileSync(path.join(dir, `sheet-${Math.ceil(done / ROWS)}.jpg`), Buffer.from(await call("sheetPage"), "base64"));
     }
   }
   const w = await inPage(() => ({ dropped: window.__fxv.dropped, writes: window.__fxv.writes }));

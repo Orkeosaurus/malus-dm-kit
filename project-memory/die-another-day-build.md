@@ -14,7 +14,10 @@ Practice fight night 12-29 (night 2026-12-29_2257, by its own records): "End my 
 right, Die Another Day not chosen (the PC test proves it). Two small slips of the stand-ins' hands left, both mended 12-30 and only
 tested in the cloud: a defence named "Melee (Basic)" was refused 2 of 19 times (practice-engine.js `fightButton`), and four
 refused steps used up the acts in a row, so two waits of 2 minutes (b5a7424, pace.mjs).
-OWED, #138 stays open for it: the next practice night with a fight shows neither. Then close #138.
+**#138 CLOSED 12-30 ET** after the second practice night (seven fights 12-30, 218 acts, read from their records): 9 of 9 defences
+taken, no two-minute wait, also not after refused steps, "End my turn" 14 of 14 on a PC's own turn. Not seen in play, only tested:
+a defence named "Melee" (nobody said it) and Die Another Day in a running fight (Lambert's player chose it 09:36:22, 37 s after
+the tracker went off, and the run ended there).
 **Trap:** report-night.md leaves refused acts out; read `actions` in the night's run-*.json (J:, panel/logs/practice).
 
 **What it does:** `> Do: fate <PC>, another day | missed[, spent]`, `> Do: fate <PC>, undo` (`fate.js`). Another day: off the
