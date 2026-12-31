@@ -25,6 +25,7 @@
 // Pure parts are exported and tested in tools/test/effects.test.mjs. Campaign-neutral: no campaign, PC or player name.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
+import { gmReaders } from "./gm-lines.js";   // who sees what only the Gamemaster sees (#168)
 import { DATA, databaseNames } from "./effects-data.js";
 import { AFTER, FADE, GODS, MISCASTS, areaSize, colourOf, godOf, onSelf, plain, spellLook } from "./spell-looks.js";   // what each spell and prayer looks like (#180)
 import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name
@@ -359,8 +360,7 @@ export function planMagic(f, data = DATA) {
 // Who may see a card's effect: null for everyone (a public card); a blind roll's only the GMs; a whispered one's (a
 // private or self roll) those it is whispered to and the GMs
 export function viewers(m, users) {
-  const all = [...(users ?? [])].filter(Boolean);
-  const gms = all.filter((u) => u.isGM).map((u) => u.id);
+  const gms = gmReaders("effects", users);
   if (m?.blind) return gms;
   const w = [...(m?.whisper ?? [])].map((x) => x?.id ?? x).filter(Boolean);
   return w.length ? [...new Set([...gms, ...w])] : null;

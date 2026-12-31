@@ -6,9 +6,10 @@
 //
 //   node windows.mjs [--only owed-fight,melee] [--cap 30]
 //
-// A night: the checks before the first run (no player in, the hidden Claude login in, the Gamemaster window answers,
-// the practice logins exist), a note of the table's scene and each campaign PC, the table on the sandbox hub, the
-// Gamemaster window's sound off. Then run after run: a sandbox reset, each stand-in's practice login given its PC's
+// A night: the checks before the first run (nobody in but the game's owner, the hidden Claude login in, the practice
+// logins exist), a note of the table's scene and each campaign PC, the table on the sandbox hub, the sound off in every
+// window with a person's speakers (a Gamemaster's, the owner's seat; who.mjs). No Gamemaster window is needed: the
+// hidden login is the table then (#135, #168) and carries the stand-ins' lines. Then run after run: a sandbox reset, each stand-in's practice login given its PC's
 // sandbox copy, one headless Edge window per stand-in logged in as that login, the first stand-in saying the test
 // card's line, then each stand-in's turns at its own pace until the bridge ends the run. After the last run (or a
 // stop: the cap, 07:00, a real login, the button): the sandbox reset, the logins' copies taken back and the windows
@@ -30,6 +31,7 @@ import { fileURLToPath } from "node:url";
 import { FIGHT, turnCame, bannerNote } from "./banner.mjs";
 import { goesOn, handsNow } from "./pace.mjs";
 import { kitFn, diceFn, diceUsedFn } from "./kit.mjs";
+import { notNow, notYet, foreign, soundWindows } from "./who.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));    // dm-kit\practice, whatever the working folder
 const PANEL = path.join(HERE, "..", "panel");
@@ -38,7 +40,7 @@ const FOUNDRY = "http://localhost:30000";
 const CLAUDE_PORT = 9333;
 const FIRST_PORT = 9351;
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const BUILD = "practice 2026-12-30 an empty pistol's reload test";   // practice-engine.js BUILD: the hidden login must run this
+const BUILD = "practice 2026-12-31 the owner's seat (#168), an empty pistol's reload test";   // practice-engine.js BUILD: the hidden login must run this
 // The logins file lives in J:\Malus\MalusPractice (off C: since 2026-12-25), not under AppData: the Claude desktop app is a packaged app,
 // and Windows hands its processes a private copy of AppData, so a file made from inside the app is unseen by a bridge
 // started outside it (PC step pass 6). Older copies are still found: the plain AppData one, then the app's own.
@@ -143,6 +145,7 @@ async function tubeFn() {
 // The state before a night: who is in, the logins, the sandbox copies, the campaign PCs' note, the table's scene.
 function stateFn() {
   const flag = (d, k) => d?.getFlag?.("world", k);
+  const seat = (u) => !!globalThis.MalusPractice?.ownSeat?.(u.id);
   const practice = game.users.filter((u) => flag(u, "practice"));
   const isCopy = (a) => a.type === "character" && flag(a, "tutorialCopy") && !flag(a, "tutorialPlay") && !flag(a, "tutorialMaster");
   const campaign = game.actors.filter((a) => a.type === "character" && !flag(a, "tutorialCopy") && !flag(a, "tutorialMaster")
@@ -152,8 +155,9 @@ function stateFn() {
   const copies = game.actors.filter(isCopy).sort((x, y) => (order(x) - order(y)) || x.name.localeCompare(y.name));
   const hub = game.scenes.find((s) => flag(s, "tutorial") && flag(s, "sandboxFixed") === "hub");
   return {
-    ready: !!game.ready, self: game.user.name, build: globalThis.MalusPractice?.build ?? null,
-    present: game.users.filter((u) => u.active && !u.isGM && !flag(u, "practice")).map((u) => u.name),
+    ready: !!game.ready, self: game.user.name, build: globalThis.MalusPractice?.build ?? null, knowsSeat: !!globalThis.MalusPractice?.ownSeat,
+    present: game.users.filter((u) => u.active && !u.isGM && !flag(u, "practice") && !seat(u)).map((u) => u.name),
+    seats: game.users.filter((u) => u.active && seat(u)).map((u) => u.name),
     gms: game.users.filter((u) => u.active && u.isGM && u.name !== "Claude").map((u) => u.name),
     logins: practice.map((u) => ({ id: u.id, name: u.name, active: u.active, role: u.role, character: u.character?.id ?? null })),
     // who plays the real PC behind each copy (tastes in practice, Build 3): its player logins, and whether it is the
@@ -176,7 +180,9 @@ function stateFn() {
 
 // Who is in, for the ticks (light: the hidden login also serves the DM all night)
 function whoFn() {
-  return { present: game.users.filter((u) => u.active && !u.isGM && !u.getFlag("world", "practice")).map((u) => u.name),
+  const seat = (u) => !!globalThis.MalusPractice?.ownSeat?.(u.id);
+  return { present: game.users.filter((u) => u.active && !u.isGM && !u.getFlag("world", "practice") && !seat(u)).map((u) => u.name),
+    seats: game.users.filter((u) => u.active && seat(u)).map((u) => u.name),
     gms: game.users.filter((u) => u.active && u.isGM && u.name !== "Claude").map((u) => u.name) };
 }
 
@@ -276,8 +282,8 @@ async function main() {
     s = await inClaude(stateFn).catch(() => null);
   }
   if (!s?.ready) return refuse("the hidden Claude login is not in the world yet");
-  if (s.present.length) return refuse(`someone is in the game: ${s.present.join(", ")}`);
   if (s.build !== BUILD) {
+    if (notYet(s)) return refuse(notYet(s));
     log(`the hidden Claude login runs ${s.build ?? "no practice.js"}: reloading it`);
     try { await claude("setTimeout(() => location.reload(), 100), 'reloading'", 5000); } catch {}
     claudePage = null;
@@ -286,6 +292,7 @@ async function main() {
     if (s?.build !== BUILD && await relogin()) s = await inClaude(stateFn).catch(() => s);
     if (s?.build !== BUILD) return refuse(`the hidden Claude login still runs ${s?.build ?? "no practice.js"} after a reload`);
   }
+  if (notNow(s)) return refuse(notNow(s));                      // after the build check: an older practice.js knows no owner's seat
   if (!s.macro) return refuse("no Sandbox setup macro in the world");
   if (s.tutorial) return refuse("a tutorial is running (Sandbox setup tutorial end ends it): it may be a real table's");
   if (!s.hub) return refuse("no sandbox hub scene");
@@ -299,11 +306,12 @@ async function main() {
   const left = await inClaude(ownedFn, []);
   if (left.length) return refuse(`a practice login owns something before the night: ${left.join("; ")}`);
 
-  // the Gamemaster window answers (it carries the players' lines to the bridge) and goes quiet
-  const vol = await sound("mute");
-  if (!vol) return refuse("the Gamemaster window does not answer (it must be open: it carries the players' lines to the DM)");
+  // every window with a person's speakers answers and goes quiet; the hidden login holds Foundry Tube off with them
+  const loud = soundWindows(s), quiet = await sound("mute", loud);
   night.muted = true;
-  log(`the Gamemaster window (${vol.by}) is muted: ${J(vol.practiceVolumes)}; Foundry Tube: ${await inClaude(tubeFn).catch((e) => e.message)}`);
+  const silent = loud.filter((n) => !quiet.some((v) => v.by === n));
+  if (silent.length) { await sound("unmute", loud); return refuse(`${silent.join(" and ")}'s window does not answer, so its sound can't be put off (press F5 there)`); }
+  log(`${quiet.map((v) => `${v.by}'s window is muted: ${J(v.practiceVolumes)}`).join("; ") || "no window with speakers is open"}; Foundry Tube: ${await inClaude(tubeFn).catch((e) => e.message)}`);
 
   const begin = await bridge({ op: "begin", only: ONLY.length ? ONLY : undefined, cap: CAP ?? undefined,
     pcs: s.copies.map((c) => c.name), campaign: s.campaign.map((a) => a.name), present: s.present, login_ids: s.logins.map((l) => l.id),
@@ -311,7 +319,7 @@ async function main() {
     owners: { ...Object.fromEntries(s.copies.map((c) => [c.name, { players: c.players, gm: c.gm }])),
       ...Object.fromEntries(Object.entries(OWNERS ?? {}).map(([k, v]) => [/^\d+$/.test(k) ? (s.copies[Number(k) - 1]?.name ?? k) : k, v])) },
     seed: SEED ?? undefined });
-  if (!begin?.ok) { await sound("unmute"); return refuse(begin?.why ?? "the bridge would not begin"); }
+  if (!begin?.ok) { await sound("unmute", loud); return refuse(begin?.why ?? "the bridge would not begin"); }
   night.begun = true;
   night.before = s;
   log(`night ${begin.night}: plan ${begin.plan.join(", ")}, until ${new Date(begin.until * 1000).toLocaleTimeString()}`);
@@ -332,16 +340,17 @@ async function main() {
   await finish();
 }
 
-async function sound(what) {
+// said to every window with speakers, and the answers of those named (10 seconds at most) -> [{by, practiceVolumes}]
+async function sound(what, names) {
+  let h = [];
   try {
     await claude(`MalusPractice.sound(${J(what)})`);
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 20 && names.some((n) => !h.some((v) => v.by === n)); i++) {
       await sleep(500);
-      const h = await claude("MalusPractice.heard()");
-      if (h?.length) return h[h.length - 1];
+      h = (await claude("MalusPractice.heard()")) ?? [];
     }
   } catch (e) { log(`sound ${what}: ${e.message}`); }
-  return null;
+  return h;
 }
 
 function refuse(why) {
@@ -565,9 +574,9 @@ async function playRun(rs, byName, secret) {
       if (Date.now() - lastTick >= TICK_MS) {
         lastTick = Date.now();
         const st = await inClaude(whoFn).catch(() => null);
-        const foreign = st ? [...st.present, ...st.gms.filter((g) => !night.before.gms.includes(g))] : [];
+        const others = st ? foreign(st, night.before) : [];
         const gmActs = events.filter((e) => e.gm && e.kind !== "chat").length;
-        const tk = await bridge({ op: "tick", foundry: { foreign, fight_over: fightOver, gm_acts: gmActs } });
+        const tk = await bridge({ op: "tick", foundry: { foreign: others, fight_over: fightOver, gm_acts: gmActs } });
         if (tk.stop) { why = "stopped"; cut = true; stop = true; stopped.why = tk.stop; log(`stop: ${tk.stop}`); break; }
         if (tk.end_run) { why = tk.end_run; cut = !!tk.cut; if (tk.failed) failed = tk.failed; break; }
       }
@@ -668,8 +677,9 @@ async function finish() {
   const stillIn = (after?.logins ?? []).filter((l) => l.active).map((l) => l.name);
   if (stillIn.length) owners.push(`still logged in: ${stillIn.join(", ")}`);
   await claude("MalusPractice.record.take(true)").catch(() => {});
-  const vol = night.muted ? await sound("unmute") : null;
-  const volumes = night.muted ? (vol ? `back to ${J(vol.practiceVolumes)}` : "NOT confirmed back: the Gamemaster window did not answer") : "never muted";
+  const loud = soundWindows(night.before ?? {}), back = night.muted ? await sound("unmute", loud) : [];
+  const volumes = !night.muted ? "never muted" : !loud.length ? "no window with speakers was open"
+    : loud.map((n) => { const v = back.find((x) => x.by === n); return v ? `${n}: back to ${J(v.practiceVolumes)}` : `${n}: NOT confirmed back, that window did not answer (its sound comes back when it loads again)`; }).join("; ");
   // the bridge waits for the judges before it writes the report: a long wait is no failure here
   const end = await bridge({ op: "end", final: { differences, owners_left: owners, volumes, why: stopped.why ?? night.why } })
     .catch((e) => ({ report: `still being written by the bridge (${e.message})` }));
@@ -683,7 +693,7 @@ async function cleanup() {
   const want = arg("--scene");
   const s = await step("the state", stateFn);
   if (!s) { log("FAIL the hidden Claude login does not answer"); process.exitCode = 1; return; }
-  if (s.present.length) { log(`FAIL someone is in the game: ${s.present.join(", ")}`); process.exitCode = 1; return; }
+  if (notNow(s)) { log(`FAIL ${notNow(s)}`); process.exitCode = 1; return; }
   log(`stray practice windows closed, ${await sweepStray()} old profile(s) deleted`);
   if (s.tutorial && argv.includes("--tutorial")) await endTutorial("clean-up");   // only on the word: it may be a real table's
   else if (s.tutorial) log("a tutorial is running: left alone (--tutorial ends it); the sandbox reset is refused while it runs");
@@ -707,6 +717,6 @@ if (argv.includes("--cleanup")) cleanup().catch((e) => { log(`ERROR ${e.stack ??
 else main().catch(async (e) => {
   log(`ERROR ${e.stack ?? e}`);
   if (night.begun) { stopped.why = stopped.why ?? `windows.mjs failed: ${e.message}`; await finish().catch((x) => log(`clean-up failed: ${x.message}`)); }
-  else if (night.muted) await sound("unmute");
+  else if (night.muted) await sound("unmute", []);
   process.exitCode = 1;
 });

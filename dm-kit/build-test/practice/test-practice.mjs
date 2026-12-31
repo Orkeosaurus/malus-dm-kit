@@ -112,7 +112,8 @@ try {
   check(/All checks passed/.test(out), "0. the practice logins exist, are Players with the practice flag, own nothing; the password file is outside the clone", out);
 } catch (e) { fail("0. tools/practice-logins.mjs --check", String(e.stdout ?? e.message)); }
 const vol0 = await ask();
-check(!!vol0, "0. the Gamemaster window answers (it must be open)", vol0);
+const loud = before.table.gm.length > 0;            // no Gamemaster window: nothing with speakers to put off (#168)
+if (loud) check(!!vol0, "0. the Gamemaster window answers", vol0); else info("0. no Gamemaster window is in: the hidden Claude login is the table");
 info(`0. its volumes before: ${JSON.stringify(vol0?.practiceVolumes)}`);
 const st0 = await bridge({ op: "status" });
 check(st0?.ok && st0.state === "idle", "0. the bridge answers /practice and no night is on", st0);
@@ -157,7 +158,7 @@ for (let i = 0; i < 60 * 90 && startA?.ok; i++) {
 check(on, "1. night A began");
 check(!!last?.report, "1. night A ended with a report", last);
 check(sawOn, "7. game-on.mjs said \"on\" during the night");
-check(mutedSeen === true, "6. the Gamemaster window's volumes were 0 during the night", mutedSeen);
+if (loud) check(mutedSeen === true, "6. the Gamemaster window's volumes were 0 during the night", mutedSeen);
 
 // ---------- what night A left ----------
 const dir = nightA ? path.join(LOGS, "practice", nightA) : null;
@@ -198,7 +199,7 @@ if (planted) {
 }
 else fail("3. the fault could not be planted (no stand-in's token on the map when the run had 4 DM turns)");
 const vol1 = await ask();
-check(!!vol1 && JSON.stringify(vol1.practiceVolumes) === JSON.stringify(vol0?.practiceVolumes), "6. the volumes are back as before", vol1?.practiceVolumes);
+if (loud) check(!!vol1 && JSON.stringify(vol1.practiceVolumes) === JSON.stringify(vol0?.practiceVolumes), "6. the volumes are back as before", vol1?.practiceVolumes);
 
 // ---------- night B: a real login stops it ----------
 if (process.argv.includes("--no-stop")) info("4. skipped (--no-stop)");

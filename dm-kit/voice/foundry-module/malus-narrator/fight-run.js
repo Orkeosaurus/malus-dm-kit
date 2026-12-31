@@ -8,7 +8,7 @@ import { firstName, normName, fightPart, attackTarget, tokenNamed, parseAttackLi
 import { testShotRefusal } from "./fight-odds.js";
 import { playersScene, want, tellDM, BRIDGE, isTableGM, engineOn, until, fightOn, sleep, RUN, stopAt, halted, wake } from "./fight-table.js";
 import { refusedLine, offLine, secondActionLine, haltedLine, shortWalk, fellShort } from "./fight-words.js";
-import { bookmark } from "./table.js";   // the table's window: its start, and what it hands on (#135)
+import { bookmark, repliesPath, newReplies } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 
 // "> Test for <PC>: Attack on <token>, ..., defend: <skill> | free | charge": remember the words for that attack
 export function noteTestLine(line) {
@@ -65,14 +65,15 @@ export async function pollDM() {
   for (const mode of ["campaign", "tutorial"]) {
     let st;
     const from = place[mode].get();
-    try { st = await (await fetch(`${BRIDGE}/state?mode=${mode}&since=${from ?? 0}`, { cache: "no-store" })).json(); } catch { return; }
+    try { st = await (await fetch(BRIDGE + repliesPath("fight", mode, from), { cache: "no-store" })).json(); } catch { return; }
     // the table passed on, or an earlier look read the same replies, while the bridge answered: they are played there
     if (!isTableGM() || place[mode].get() !== from) return;
     stopAt[mode] = Math.max(stopAt[mode], Number(st.stopAt) || 0);   // (a bridge started again has forgotten it: a run still under way has not)
     place[mode].set(st.count);
-    if (from === undefined || st.count < from) continue;   // first look, or a new session
+    const replies = newReplies(st, from);
+    if (!replies.length) continue;
     lines++;
-    try { await playReplies(st.history ?? [], mode, on); } finally { lines--; }
+    try { await playReplies(replies, mode, on); } finally { lines--; }
   }
 }
 async function playReplies(history, mode, on) {

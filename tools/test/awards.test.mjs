@@ -16,7 +16,8 @@ const VIEW = { open: true, id: "p1", rev: 4, since: "2026-12-06", session_mark: 
   { id: "r3", pc: "miri", kind: "xp", amount: 50, reason: "short-term Ambition" },
   { id: "r4", pc: "Lambert", kind: "fate", amount: 1, reason: "the adventure's end" }] };
 
-test("only a human GM login sees the card: never the Claude login, never a player", () => {
+test("only a human GM login sees the card, or the owner's seat (owners-seat.test.mjs): never the Claude login, never a player", () => {
+  globalThis.game = { users: [], actors: [], settings: { get: () => "" } };   // no PC is played from the GM login: no owner's seat
   assert.equal(canSeeCard({ name: "Gamemaster", isGM: true }), true);
   assert.equal(canSeeCard({ name: "Claude", isGM: true }), false);
   assert.equal(canSeeCard({ name: "Sable", isGM: false }), false);
