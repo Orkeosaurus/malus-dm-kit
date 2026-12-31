@@ -20,7 +20,7 @@ Keep this file to OPEN items. When a build passes, move its line to [[build-queu
 **THE PC LINE (coordinator's order, 12-30 2:02 AM ET; it replaces "at the END" and any other place named further down).** One at a time;
 each test on his card or his yes; whoever is off the PC messages the NEXT thread here and takes its own line out. Paused while Dustin
 plays a game on the PC; it resumes only on his word.
-**PAUSED? Seen 12-30 about 10:36 PM ET: Dawn of War 4 running on his PC (graphics card near 90%).** By his rule no PC test starts until he says he is done; take this line out on his word.
+(Not paused: Dustin 12-30 11:45 PM ET, "done playing"; the Areas B1 thread was told.)
 (Spell effects #180 PASSED and left the PC 12-30 about 10:40 PM ET; it told the Areas B1 thread. On main: effects.js, effects-data.js, spell-looks.js, which #178 B3 and #174 B2 change next.)
 4. Airship fights B2, branch 6gauve: `cmsg_01KARzM13gEMfH6PzGapfBBV44CFqAw9ZpnAcsJYFkA3ZH` ([[airship-journeys-build]]); told the PC is free 12-30 4:50 AM ET, when B1 passed
 5. One window as a player #168, branch rsefyx: `cmsg_01KARzM13gEMfH6PzGapfBBVBNwAP2Xdy8jekSD3C1jCVu` ([[one-window-player-build]])
