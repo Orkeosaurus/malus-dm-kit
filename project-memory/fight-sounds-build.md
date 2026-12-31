@@ -10,8 +10,8 @@ Background sounds #174, Build 2. Thread "Add fight sounds (background sounds Bui
 its section "Build 2 as built". Design and his answers: [[background-sounds-design]].
 
 **State: CLOUD-DONE 12-31, branch `claude/project-thread-6z3ig3`, NOT on main. Nothing of it has run in Foundry.** All node,
-Python and lint checks pass, two reviews done. The video (his look, as he asked for sounds) and a card for his yes to the PC
-test were posted 12-31; this file says so once he answers.
+Python and lint checks pass, two reviews done. The video (his look, as he asked for sounds) was posted 12-31.
+**HIS YES TO THE PC TEST IS IN** (card, 12-31 2:07 AM ET, "Yes, when it's free"; don't re-ask). He named no sound to change.
 
 **The video:** `/mnt/project-files/background-sounds/fight-sounds-trailer.mp4` (3:09, 48 numbered sounds on the films he already
 saw, picked and timed by the game's own code, about 7 dB louder than the game). Redraw: `source-fights/` beside it (plans.mjs, mix.py, video.mjs).
