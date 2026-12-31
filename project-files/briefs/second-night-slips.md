@@ -33,7 +33,7 @@ fights run to their end.
 3. A shot at nobody whose turn ends is told to its player and the DM: it came to nothing (and that it was a misfire or a Fumble).
 4. A failed double on any defence in a fight is a Fumble with its Oops! (Core p. 160), Dodge included (the system marks only a weapon's).
 5. A foe's "> Attack:" before its turn: when all before it are done (an Action made, a Move made, down, Unconscious, Surprised, a PC's turn that is
-   over) the tracker goes on to it; otherwise it is refused, naming whose turn comes first. `, extra`, `, free` and `, second strike` are let through.
+   over or whose player is away; a PC awake at 0 Wounds still has their turn) the tracker goes on to it; otherwise it is refused, naming whose turn comes first. `, extra`, `, free` and `, second strike` are let through.
 6. "Bleeding" in the DM's prose with no such Condition: the attacks look-up already says a Condition is named only when it is
    there. Code cannot tell a colourful word from a Condition, so nothing is built (known limit).
 7. The Rule Zero check leaves a rule's words alone: "acting last", "goes last", "loses the next Action" are what a table gave.
@@ -67,7 +67,8 @@ fights run to their end.
 
 - **#194.** `log.js` and `practice.js` read cards too; both were looked at and already guard it.
 - **#196.** In a covered window Foundry draws a token late: `td.x` is where it is drawn, `_source.x` where it stands. The Blast's
-  point came from one and its people from the other.
+  point came from one and its people from the other. That this is what happened that night is inferred from the code, not seen: the
+  PC test throws a Bomb at a foe who falls and prints each token's saved and drawn place and height, before and after.
 - **#197.** Measured for the DM's lines. A player's own attack from the sheet at a foe out of reach is not checked. An attack `, over` a wall or a
   table is let through when the DM writes the word.
 - **#198, #199.** Kept by code: acting last, -10, the lost Move, the lost Action. The -10 goes on an attack only (a spell or another Test is
@@ -106,6 +107,8 @@ long a held hit waits, who tells what in a fight.
    `node dm-kit/build-test/fight-slips/test-fight-slips.mjs`, `node dm-kit/build-test/die-another-day/test-die-another-day.mjs`,
    `node dm-kit/build-test/blows/test-blows.mjs`.
 5. `python -m unittest discover -s dm-kit/panel -p "test_*.py"`.
+
+The practice nights' transcript of 2026-12-30 that `test_working_notes.py` reads is in the repo with it (no book text).
 
 **Owed to a practice night** (his yes for it is a question of its own; five fights of 30 turns need `--cap 150`): #201, #202, #204, and whether a fight that
 runs to its end shows an Oops! kept into the next Round.

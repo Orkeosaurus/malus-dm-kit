@@ -1,4 +1,4 @@
-// Fights by code (fight.js), a part: A second blow in the same Turn: Deathblow (Core p. 160) and Dual Wielder's second strike (Core p. 136).
+// Fights by code (fight.js), a part: A second blow in the same Turn: Deathblow (Core p. 160), Dual Wielder's second strike (Core p. 136), and a player's that no rule gives, stopped before its dice (#200).
 // fight.js holds the map of the parts and passes on what other files import.
 import { secondRoll, secondOpen, secondNote, secondNotePC, secondAfter, advantageBack } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
 import { normName, tokenNamed } from "./fight-lines.js";

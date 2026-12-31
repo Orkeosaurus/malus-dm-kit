@@ -259,7 +259,7 @@ export function noteActed(scene, tokenId) {
 }
 // A player character's stands on their line of the tracker too: their own window reads it there before it rolls a second attack
 // (fight-chain.js ownSecond, #200). key: "acted", or "deathblow" while one is still open to them; value: the Round
-const lineOf = (c, tokenId) => [...(c?.combatants ?? [])].find((cb) => cb.tokenId === tokenId) ?? null;
+export const lineOf = (c, tokenId) => [...(c?.combatants ?? [])].find((cb) => cb.tokenId === tokenId) ?? null;
 export const ownMark = (c, tokenId, key) => lineOf(c, tokenId)?.flags?.[MOD]?.[key] ?? null;
 export function markOwn(c, tokenId, key, value) {
   const cb = lineOf(c, tokenId);
@@ -276,35 +276,40 @@ export const spentAction = (c, tokenId) => { const round = roundFor(c, tokenId);
 // ... and handed on with the table, when another window becomes it (#135)
 export const actedOver = () => [...acted].map(([k, ids]) => [k, [...ids]]);
 export const takeActed = (list) => { for (const [k, ids] of list ?? []) acted.set(k, new Set([...(acted.get(k) ?? []), ...ids])); };
+// Is this fighter done with the turn the tracker is on or comes to? A foe that struck, moved or can do nothing; a PC as hands.js says
+// (one awake at 0 Wounds still has their turn, Core p. 172), and one with nobody to play them or nothing they can do
+function turnDone(c, cb) {
+  const H = globalThis.MalusHands, N = globalThis.MalusNPC, td = cb.token ?? c.scene?.tokens?.get?.(cb.tokenId) ?? null;
+  if (cb.isDefeated ?? cb.defeated) return true;
+  if (isPCActor(cb.actor)) return !!(N?.isDown?.(td) || (cb === c.combatant ? H?.turnOver?.(c) : H?.noTurn?.(cb)));
+  if (isDown(td) || ["unconscious", "surprised"].some((k) => cb.actor?.hasCondition?.(k)) || hasActed(c, cb.tokenId)) return true;
+  try { return Number(N?.moveLeft?.(td)?.moved) > 0; } catch { return false; }
+}
+// The tracker on to this fighter, past those who are done. An Oops! can put the order of a new Round another way on the way there (#199), so
+// it is looked at again at each step. -> null, or the one it stopped at
+async function walkTo(c, tokenId) {
+  for (let i = 0; i < c.turns.length && c.combatant && c.combatant.tokenId !== tokenId; i++) {
+    if (!turnDone(c, c.combatant)) return c.combatant;
+    await stepOn(c);
+  }
+  return null;
+}
 // A foe's attack written while the tracker still stands on the PC before it, whose turn is done (hands.js turnOver): the
 // tracker goes on to the foe, as the "> Combat: next" the DM left out would have taken it (#138). Nobody is passed over.
 export async function takeTurn(scene, tokenId) {
   const c = fightOn(scene), cb = c?.combatant;
   if (!cb || cb.tokenId === tokenId || !isPCActor(cb.actor)) return;
-  if (upNext(c) !== tokenId || !globalThis.MalusHands?.turnOver?.(c)) return;
-  for (let i = 0; i < c.turns.length && c.combatant?.tokenId !== tokenId; i++) await stepOn(c);
+  if (upNext(c) === tokenId && globalThis.MalusHands?.turnOver?.(c)) await walkTo(c, tokenId);
 }
-// The DM's "> Attack:" for a foe whose turn is still to come: the tracker goes on to it when everybody before it is done with theirs (a
-// foe that struck, moved or can do nothing, a PC whose turn may be left), else nothing moves and it waits (#203: a blow played
-// on another foe's turn, and its own turn's blow refused later). One whose turn has gone by strikes late, as ever.
-// -> null, or whom it waits for: {name, pc}
+// The DM's "> Attack:" for a foe whose turn is still to come: the tracker goes on to it when everybody before it is done with theirs,
+// else it waits (#203: a blow played on another foe's turn, and its own turn's blow refused later). One whose turn has gone by
+// strikes late, as ever. -> null, or whom it waits for: {name, pc}
 export async function beforeIt(scene, tokenId) {
-  const c = fightOn(scene), turns = c?.turns ?? [], n = turns.length, i = turns.findIndex((t) => t.tokenId === tokenId), at = Number(c?.turn) || 0;
+  const c = fightOn(scene), turns = c?.turns ?? [], i = turns.findIndex((t) => t.tokenId === tokenId), at = Number(c?.turn) || 0;
   if (!c?.combatant || !globalThis.MalusHands?.turnOver || i < 0 || i === at || (i < at && upNext(c) !== tokenId)) return null;
-  const done = (cb) => {
-    const td = cb.token ?? scene.tokens?.get?.(cb.tokenId) ?? null;
-    if (isDown(td) || ["unconscious", "surprised"].some((k) => cb.actor?.hasCondition?.(k))) return true;
-    if (isPCActor(cb.actor)) return cb === c.combatant && !!globalThis.MalusHands.turnOver(c);
-    if (hasActed(c, cb.tokenId)) return true;
-    try { return Number(globalThis.MalusNPC?.moveLeft?.(td)?.moved) > 0; } catch { return false; }
-  };
-  for (let s = 0; s < n; s++) {
-    const cb = turns[(at + s) % n];
-    if (cb.tokenId === tokenId) break;
-    if (!(s && (cb.isDefeated ?? cb.defeated)) && !done(cb)) return { name: cb.name, pc: isPCActor(cb.actor) };
-  }
-  for (let s = 0; s < n && c.combatant?.tokenId !== tokenId; s++) await stepOn(c);
-  return null;
+  // (from the end of a Round only those who are down stand between: upNext)
+  const wait = (i > at ? turns.slice(at, i) : [c.combatant]).find((cb) => !turnDone(c, cb)) ?? (await walkTo(c, tokenId));
+  return wait ? { name: wait.name, pc: isPCActor(wait.actor) } : null;
 }
 export const withSheets = (line, f) => (f?.sheets?.length
   ? `${line}\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${f.sheets.join("\n")}` : line);

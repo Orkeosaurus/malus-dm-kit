@@ -1,4 +1,4 @@
-// Fights by code (fight.js), a part: a sheet attack at no target that code handed back: a foe targeted afterwards takes the same roll (#170).
+// Fights by code (fight.js), a part: a sheet attack at no target that code handed back: a foe targeted afterwards takes the same roll (#170), or it is told that nothing came of it (#203).
 // fight.js holds the map of the parts and passes on what other files import.
 // A PC's attack rolled from the sheet on their own turn at no target, with no one foe it could be at, is resolved on nobody
 // (fight-attack.js keepSheetAttack). While that turn lasts the roll waits: the moment its player targets one foe (T), the

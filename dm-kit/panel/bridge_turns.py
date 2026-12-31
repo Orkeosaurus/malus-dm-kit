@@ -157,7 +157,7 @@ class TurnsPart:
             self.stop_unheard = whisper_pc is None
             if self.stop_unheard:
                 self.stop_at = self.turn_began + 0.001
-        self.delivered, self.tooled, self.early_sent, self.start_shown = 0, 0, False, 0.0
+        self.delivered, self.tooled, self.early_sent, self.start_shown_at = 0, 0, False, 0.0
         self.turn_outcome = self.turn_limit = self.turn_error = None
         self.turn_public = []
         self.turn_brief = None

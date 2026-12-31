@@ -17,7 +17,7 @@
 // #201, #202 and #204 are proved by the Python tests and by the next practice night: none of them in it.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { FOE, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart } from "../fight-engine/fight-lib.mjs";
+import { FOE, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
 import { post } from "../fresh-conversation/lib.mjs";
 
 const KEEP = process.argv.includes("--keep"), THUG = "Test Thug", TWIN = "Test Twin", MODE = "tutorial";
@@ -352,34 +352,58 @@ async function blast() {
   await fresh();
   const b = await give({ type: "weapon", name: "Bomb" });
   if (b.error) return fail("blast. set-up: a Bomb", b.error);
+  const had = await inPage((pc) => { const it = game.actors.get(pc.id).itemTypes.skill.find((i) => /^ranged \(explosives\)$/i.test(i.name)); return it ? { id: it.id, advances: Number(it.system?.advances?.value ?? 0) } : null; }, setup.pc);
+  const k = await giveRangedSkill(setup.pc.uuid, "explosives", 40);      // (an untrained thrower's Bomb has no Blast, Core p. 294)
+  if (k.error) { await drop(b.id); return fail("blast. set-up: the thrower's skill", k.error); }
   try {
-    const r = await inPage(async ({ pc, foe, THUG, bomb }) => {
-      const ft = window.__ft, hub = ft.hub(), s = hub.grid?.size ?? 100, B = await import("/modules/malus-narrator/fight.js");
-      const me = hub.tokens.find((t) => t.actorId === pc.id), it = hub.tokens.get(foe.token), th = hub.tokens.find((t) => t.name === THUG);
-      // another player's copy, who is not in the game and not on the tracker, within the Blast
-      const other = hub.tokens.find((t) => t.actorId !== pc.id && t.actor?.type === "character" && t.actor?.hasPlayerOwner && !t.hidden);
-      const home = other ? { x: other.x, y: other.y } : null;
-      if (other) {
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    const off = await putOff(FOE, 4);      // 8 yards: the thrower stands outside the 5 yards of the Blast
+    if (off.error) return fail("blast. set-up: the Bandit 8 yards off", off.error);
+    // the Thug, and another player's copy who is not in the game nor on the tracker, beside the Bandit; the Bandit falls to anything
+    const at = await inPage(async ({ pc, foe, THUG }) => {
+      const ft = window.__ft, hub = ft.hub(), s = hub.grid?.size ?? 100, it = hub.tokens.get(foe.token), th = hub.tokens.find((t) => t.name === THUG);
+      const other = hub.tokens.find((t) => t.actorId !== pc.id && t.actor?.type === "character" && t.actor?.hasPlayerOwner && !t.hidden) ?? null, home = other ? { x: other.x, y: other.y } : null;
+      const beside = async (t) => {
+        for (const [dx, dy] of [[0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [1, 0], [-1, 0]]) {
           const x = Math.round(it.x / s) * s + dx * s, y = Math.round(it.y / s) * s + dy * s;
-          if (hub.tokens.some((o) => o.id !== other.id && Math.abs(o.x - x) < s && Math.abs(o.y - y) < s)) continue;
-          if (await ft.place(other, x, y)) break;
+          if (hub.tokens.some((o) => o.id !== t.id && Math.abs(o.x - x) < s && Math.abs(o.y - y) < s)) continue;
+          if (await ft.place(t, x, y)) return true;
         }
-      }
-      await it.actor.update({ "system.status.wounds.value": 0 });       // struck and down already
-      const w = (t) => Number(t.actor.system.status.wounds.value), was = [w(me), w(th), other ? w(other) : null], drawn = hub.tokens.filter((t) => t.x !== t._source.x || t.y !== t._source.y).map((t) => t.name);
-      const gs = hub.grid?.size ?? 100, point = { x: it._source.x + gs / 2, y: it._source.y + gs / 2 };
-      const out = await B.blastAt(hub, point, { item: game.actors.get(pc.id).items.get(bomb), rating: 5, struck: { id: it.id, defended: false }, where: it.name });
-      const is = [w(me), w(th), other ? w(other) : null];
-      if (home) await ft.place(other, home.x, home.y);
-      return { was, is, drawn, away: out.away, other: other?.name ?? null, hit: out.hit.map((v) => v.name), text: B.blastText(out), error: out.error ?? null };
-    }, { pc: setup.pc, foe: setup.foe, THUG, bomb: b.id }, 60000);
-    info(`blast. tokens this window has drawn elsewhere than they stand: ${r.drawn.join(", ") || "none"}`);
-    check(!r.error && r.hit.includes(THUG) && r.hit.includes(PC), "blast. the Bandit is down, and the Thug and the copy beside it are caught", r);
-    check(r.is[0] < r.was[0] && r.is[1] < r.was[1], "blast. both lose Wounds", r);
-    if (r.other) check(r.away?.includes(r.other) && r.is[2] === r.was[2] && /their player is not in the game/.test(r.text), `blast. ${r.other}, whose player is not in, is spared and named to the DM`, r);
+        return false;
+      };
+      const ok = await beside(th);
+      if (other) await beside(other);
+      await it.actor.update({ "system.status.wounds.value": 1 });
+      await game.combats.find((x) => x.getFlag("world", "fightTest")).unsetFlag("world", "malusEngaged");
+      await ft.sleep(1000);
+      return { ok, other: other ? { id: other.id, name: other.name, home } : null };
+    }, { pc: setup.pc, foe: setup.foe, THUG });
+    check(at.ok, "blast. set-up: the Thug beside the Bandit", at);
+    // where each token stands and where this window has it drawn, with its height, before and after the Bandit falls (#196: what moved was guessed)
+    const stands = () => inPage(({ ids, THUG }) => window.__ft.hub().tokens.filter((t) => ids.includes(t.id) || t.name === THUG).map((t) => ({ name: t.name, wounds: Number(t.actor.system.status.wounds.value),
+      saved: [t._source.x, t._source.y, t._source.elevation], drawn: [t.x, t.y, t.elevation] })), { ids: [setup.foe.token, at.other?.id], THUG });
+    const was = await stands(), t0 = Date.now() - 500;
+    await force([{ roll: OPEN }]);
+    const a = await attack({ roll: HIT, weapon: b.id }), l = await line(t0, /Blast \d/, 90000);
+    await sleep(2000);
+    const is = await stands(), of = (list, n) => list.find((x) => x.name === n);
+    info(`blast. before: ${JSON.stringify(was)}`);
+    info(`blast. after: ${JSON.stringify(is)}`);
+    check(a.aid && l, "blast. the Bomb strikes the Bandit and goes off", a.error ?? (await lines(t0)));
+    check(of(is, FOE)?.wounds <= 0, "blast. the Bandit falls", of(is, FOE));
+    check(of(is, THUG)?.wounds < of(was, THUG)?.wounds, "blast. and the Thug beside it is caught all the same", l);
+    if (at.other) check(of(is, at.other.name)?.wounds === of(was, at.other.name)?.wounds && /their player is not in the game/.test(l ?? ""), `blast. ${at.other.name}, whose player is not in, is spared and named to the DM`, l);
     else info("blast. no other player's copy on the hub: the spared PC is not proved here (the cloud test does)");
-  } finally { await drop(b.id); }
+    if (at.other) await inPage(async ({ id, home }) => window.__ft.place(window.__ft.hub().tokens.get(id), home.x, home.y), at.other);
+  } finally {
+    await drop(b.id);
+    // the skill as it was: taken off only when this test put it on
+    await inPage(async ({ pc, name, had }) => {
+      const C = game.actors.get(pc.id), it = had ? C.items.get(had.id) : C.itemTypes.skill.find((i) => i.name === name);
+      if (it && had) await it.update({ "system.advances.value": had.advances }); else if (it) await it.delete();
+      return true;
+    }, { pc: setup.pc, name: k.name, had });
+    await putOff(FOE, 1);
+  }
 }
 
 async function castNear() {

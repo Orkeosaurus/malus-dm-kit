@@ -36,6 +36,11 @@ export function wordsFor(roll, tableText = "") {
 // Round they were put last in
 export const dueOf = (cb) => { try { return cb?.getFlag?.(MOD, DUE_FLAG) ?? cb?.flags?.[MOD]?.[DUE_FLAG] ?? null; } catch { return cb?.flags?.[MOD]?.[DUE_FLAG] ?? null; } };
 export const isDue = (due, id, round) => !!due && num(due[id], 0) > 0 && num(due[id]) === num(round, 1);
+// what is due from this one of the tracker in this Round -> {last, minus, move, action} as true or false, null when nothing is kept
+export function dueNow(cb, round) {
+  const due = cb ? dueOf(cb) : null;
+  return due ? Object.fromEntries(["last", "minus", "move", "action"].map((k) => [k, isDue(due, k, round)])) : null;
+}
 const KEPT = new Set(["last", "minus", "move", "action"]);
 export const keeps = (id) => KEPT.has(id);
 // place: where the fighter stands in this Round's order against the tracker, "past", "now" or "later"; acted, moved: their
@@ -48,7 +53,7 @@ export function dueRound(id, { round = 1, place = "past", acted = false, moved =
 }
 export const keepDue = (was, id, round) => ({ ...(was ?? {}), [id]: Math.max(num(was?.[id]), num(round)) });
 
-// for the Oops! line and its card: "round 3: Gundrik acts last"
+// for the Oops! line and its card: "Round 3: <fighter> acts last"
 export function keptWords(id, round, who) {
   return { last: `Round ${round}: ${who} acts last`, minus: `Round ${round}: ${who}'s Action is at -10`, move: `Round ${round}: ${who} has no Move`,
     action: `Round ${round}: ${who} has no Action` }[id] ?? "";

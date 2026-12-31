@@ -214,6 +214,16 @@ test("hold: a card whose pistol blew up cannot be read any more: it is a roll of
   assert.equal(await H.holdFor(c, "next"), null);
 });
 
+test("noTurn: a PC whose player is away or who can do nothing is waited for nowhere in the order (#203)", () => {
+  const cb = (w) => w.c.turns.find((t) => /Lambert/.test(t.name ?? t.actor?.name));
+  const here = cb(world());
+  assert.equal(H.noTurn(here), false);
+  assert.equal(H.noTurn({ ...here, actor: here.actor, isDefeated: true }), true);
+  const w = world({ away: ["riki"] });
+  w.users.get("bo").active = false;
+  assert.equal(H.noTurn(cb(w)), true);
+});
+
 test("hold: 'next 2' from the goblin stops at the PC even when the PC defended on the goblin's turn", async () => {
   const { c } = world();
   game.scenes = { active: c.scene };

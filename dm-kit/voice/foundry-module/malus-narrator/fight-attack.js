@@ -173,12 +173,12 @@ export async function onHandler(msg) {
     return turnBack(A, late, r.mode);
   }
   r.turn = turnOf(A, fightOn(rollerToken(A)?.parent));
-  if (!r.free && !r.stray && !r.touch && isPCActor(A.actor)) noteOwn(target.parent, rollerToken(A)?.id);   // before its result: no second one meanwhile (#200)
   if (isOut(by) || isOut(target)) {   // rolled from the sheet by, or at, one who is out of the encounter (#138): it is played on nobody
     if (actor.flags?.oppose?.opposeMessageId === id) await actor.clearOpposed?.();
     await dropBlow(r);
     return tellDM(r.mode, refusedLine(`${by?.name ?? nameOf(A.actor)}'s attack on ${target.name}`, isOut(by) ? outNoPart(by.name) : outUnhurt(target.name)));
   }
+  if (!r.free && !r.stray && !r.touch && isPCActor(A.actor)) noteOwn(target.parent, rollerToken(A)?.id);   // before its result: no second one meanwhile (#200)
   const ranged = isRanged(A.item);
   if (isVehicle(actor) && !ranged) return meetBlow(id, r, A, target);   // a blow at a vehicle (#129)
   const cannot = r.free || !!r.stray || actor.hasCondition?.("unconscious") || actor.hasCondition?.("surprised");

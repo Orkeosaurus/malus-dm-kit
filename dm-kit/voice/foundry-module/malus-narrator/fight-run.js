@@ -48,18 +48,15 @@ async function healLine(line, mode) {
   return null;
 }
 
-// a foe's second Action in one Round: refused, and the DM hears so (#141) -> whether it was
+// a foe's second Action in one Round: refused, and the DM hears so (#141); so is one before its turn has come (#203) -> whether it was
 async function onceARound(a, line, mode) {
-  const who = secondAction(a, playersScene());
-  const scene = playersScene(), c = who ? fightOn(scene) : null, lost = !!c && lostAction(c, tokenNamed(scene.tokens.contents ?? [...scene.tokens], a.attacker)?.id);
-  if (who) await tellDM(mode, secondActionLine(line.trim().replace(/\*+/g, ""), who, { lost }));
-  return !!who || await beforeItsTurn(a, line, mode);
+  const scene = playersScene(), td = scene ? tokenNamed(scene.tokens.contents ?? [...scene.tokens], a.attacker) : null, who = secondAction(a, scene);
+  if (who) await tellDM(mode, secondActionLine(line.trim().replace(/\*+/g, ""), who, { lost: lostAction(fightOn(scene), td?.id) }));
+  return !!who || await beforeItsTurn(a, td, line, mode);
 }
-// ... or its attack before its turn has come (#203)
-async function beforeItsTurn(a, line, mode) {
-  const scene = playersScene(), td = a.free || a.second || a.extra || a.ram || !scene ? null : tokenNamed(scene.tokens.contents ?? [...scene.tokens], a.attacker);
-  if (!td?.actor || isPCActor(td.actor)) return false;
-  const it = await beforeIt(scene, td.id);
+async function beforeItsTurn(a, td, line, mode) {
+  if (!td?.actor || isPCActor(td.actor) || a.free || a.second || a.extra || a.ram) return false;
+  const it = await beforeIt(td.parent ?? playersScene(), td.id);
   if (it) await tellDM(mode, beforeTurnLine(line.trim().replace(/\*+/g, ""), td.name, it));
   return !!it;
 }

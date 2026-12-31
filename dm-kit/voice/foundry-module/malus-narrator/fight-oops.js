@@ -1,15 +1,9 @@
 // Fights by code (fight.js), a part: What an Oops! costs in a Round to come (#199): kept on the tracker, the order put right at a Round's start, its -10 on an attack.
 // fight.js holds the map of the parts and passes on what other files import. The rules and the words: oops-engine.js.
-import { MOD, DUE_FLAG, dueOf, isDue, keeps, dueRound, keepDue, keptWords, orderStep } from "./oops-engine.js";
+import { MOD, DUE_FLAG, dueOf, dueNow, keeps, dueRound, keepDue, keptWords, orderStep } from "./oops-engine.js";
 import { sayModifier } from "./fight-odds.js";
-import { fightOn, hasActed, isPCActor, isTableGM, nameOf, rollerToken } from "./fight-table.js";
+import { fightOn, hasActed, isPCActor, isTableGM, lineOf, nameOf, rollerToken } from "./fight-table.js";
 
-const lineOf = (c, tokenId) => [...(c?.combatants ?? [])].find((cb) => cb.tokenId === tokenId) ?? null;
-// what is due from this fighter now -> {last, minus, move, action} as true or false, null outside a fight
-export function oopsDue(td) {
-  const c = fightOn(td?.parent), due = c ? dueOf(lineOf(c, td.id)) : null;
-  return due ? Object.fromEntries(["last", "minus", "move", "action"].map((k) => [k, isDue(due, k, c.round || 1)])) : null;
-}
 // Has it moved this Round? An NPC's Turn is tallied (npc.js), a PC's path is counted (move-limit.js)
 function hasMoved(td) {
   try { return isPCActor(td.actor) ? Number(globalThis.MalusMoveLimit?.state?.(td)?.spent) > 0.05 : Number(globalThis.MalusNPC?.tally?.(td)?.moved) > 0.05; }
@@ -51,7 +45,7 @@ export function oopsOdds(test) {
     const o = test?.preData?.options;
     if (!o || o.malusOops != null || test.context?.defending || test.actor?.isOpposing) return 0;
     const td = rollerToken(test), c = fightOn(td?.parent);
-    if (!c || c.combatant?.tokenId !== td.id || !oopsDue(td)?.minus) return 0;
+    if (!c || c.combatant?.tokenId !== td.id || !dueNow(lineOf(c, td.id), c.round || 1)?.minus) return 0;
     o.malusOops = -10;
     test.preData.testModifier = (Number(test.preData.testModifier) || 0) - 10;
     sayModifier(test, -10, "Oops! last Round (Core p. 160)");

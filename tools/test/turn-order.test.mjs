@@ -13,7 +13,9 @@ function yard({ over = true, order = ["Gundrik", "Troll", "Lambert"] } = {}) {
   world(order.map((n) => a[n]), { at: { Gundrik: [0, 0], Troll: [1, 0], Lambert: [2, 0], Wolf: [3, 0] }, foes: ["Troll", "Wolf"], dice: [20, 94, 20, 94] });
   W.game.users.push(...["p1", "p2"].map((id) => ({ id, name: id, isGM: false, active: true, targets: new Set() })));
   W.asked = 0;
-  globalThis.MalusHands = { turnOver: () => { W.asked++; return over; } };   // hands.js: may this turn be left?
+  // hands.js: may this turn be left? and has a PC further on none to wait for (its own test: hands.test.mjs)
+  globalThis.MalusHands = { turnOver: () => { W.asked++; return over; }, noTurn: (cb) => !!W.away?.includes(cb.name) || ["unconscious", "surprised"].some((k) => cb.actor.conds.has(k)) };
+  W.away = [];
   globalThis.MalusCombat = { line: async (cmd) => { if (cmd === "next") await W.combat.nextTurn(); return null; } };
   return a;
 }
@@ -198,6 +200,41 @@ test("... one that can do nothing, or has only moved, is done too; a player's tu
   a.Gundrik.conds.add("surprised"); a.Lambert.conds.add("surprised");
   await run("> Attack: Troll on Gundrik");
   assert.equal(now(), "Troll", "an ambush: the Surprised have no Action to wait for");
+});
+
+test("... a PC awake at 0 Wounds still has their turn (Core p. 172); one whose player is away has none", async () => {
+  let a = yard({ order: ["Gundrik", "Troll"], over: false });
+  a.Gundrik.system.status.wounds.value = 0;
+  await run("> Attack: Troll on Lambert");
+  assert.equal(now(), "Gundrik");
+  assert.match(said().at(-1), /Gundrik's turn comes first/);
+  a = yard({ order: ["Troll", "Gundrik", "Wolf"] });
+  a.Gundrik.system.status.wounds.value = 0;
+  a.Troll.conds.add("surprised");
+  await run("> Attack: Wolf on Lambert");
+  assert.equal(now(), "Troll", "he stands between them, and is not passed over");
+  yard({ order: ["Troll", "Lambert", "Wolf"] }).Troll.conds.add("surprised");
+  W.away = ["Lambert"];
+  await run("> Attack: Wolf on Gundrik");
+  assert.equal(now(), "Wolf", "nobody is waited for who cannot answer");
+});
+
+test("... a new Round whose order an Oops! has changed: the tracker stops at the first who has a turn (#199)", async () => {
+  yard({ order: ["Troll", "Lambert", "Wolf", "Gundrik"] });
+  const c = W.combat, round = c.round;
+  await c.update({ turn: 3 });
+  await c.turns[0].setFlag("malus-narrator", "oops", { last: round + 1 });
+  globalThis.MalusHands.turnOver = (x) => x.combatant.name === "Gundrik";
+  await run("> Attack: Troll on Gundrik");
+  assert.deepEqual([c.round, now(), c.turns.at(-1).name], [round + 1, "Lambert", "Troll"]);
+  assert.match(said().at(-1), /Lambert's turn comes first/);
+  yard({ order: ["Troll", "Lambert", "Wolf", "Gundrik"] });
+  const d = W.combat;
+  await d.update({ turn: 3 });
+  await d.turns[0].setFlag("malus-narrator", "oops", { last: d.round + 1 });
+  globalThis.MalusHands.turnOver = (x) => x.combatant.name === "Gundrik";
+  await attack("> Attack: Troll on Gundrik");
+  assert.equal(now(), "Lambert", "nor does a blow played by itself take everybody's turn");
 });
 
 // Fourth campaign rehearsal, 2026-12-27: the DM had closed the session, and the run written before it played on and killed a PC.

@@ -28,12 +28,12 @@ import { isPC, playsNameOf, playersOf } from "./party.js";
 import * as R from "./npc-rules.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 import { sceneSpace, helperJournalName } from "./space.js";
-import { dueOf, isDue } from "./oops-engine.js";   // what an Oops! costs a fighter (#199)
+import { dueNow } from "./oops-engine.js";   // what an Oops! costs a fighter (#199)
 import { FLAG as MOVE_FLAG, bonusOf as moveBonus } from "./move-limit-engine.js";   // yards the DM gave a PC this Round (#115)
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
 
-export const BUILD = "npc-state 2026-12-31 b, what an Oops! costs a fighter this Round #199, what keeps a foe out of reach and how far it can still go #197, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
+export const BUILD = "npc-state 2026-12-31 c, what an Oops! costs a fighter this Round #199, what keeps a foe out of reach and how far it can still go #197, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
@@ -162,8 +162,8 @@ export function actorFacts(actor) {
 export const allowanceOf = (actor) => { const f = actorFacts(actor); return R.allowance(f); };
 // the same for a token in a fight, with what an Oops! costs it this Round (Core p. 160, #199); actor: a rider's mount goes for them
 function oopsNow(td) {
-  const c = fightOn(td?.parent), due = c ? dueOf([...(c.combatants ?? [])].find((x) => (x.tokenId ?? x.token?.id) === td.id)) : null;
-  return due ? { move: isDue(due, "move", c.round || 1), action: isDue(due, "action", c.round || 1), minus: isDue(due, "minus", c.round || 1) } : null;
+  const c = fightOn(td?.parent);
+  return c ? dueNow([...(c.combatants ?? [])].find((x) => (x.tokenId ?? x.token?.id) === td.id), c.round || 1) : null;
 }
 export const allowanceFor = (td, actor = td?.actor) => R.allowance({ ...actorFacts(actor), oops: oopsNow(td) });
 // what is left of a Turn's allowance once `used` yards of it are walked

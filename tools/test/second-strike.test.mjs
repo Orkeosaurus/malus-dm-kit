@@ -121,6 +121,30 @@ test("... the window that rolls it needs nothing but the tracker: a player's own
   assert.equal(stopped(a), null, "a new Round, a new Action");
 });
 
+test("... while a misfire still waits on the player's Fortune, too", async () => {
+  const a = yard({ ...plain, dice: [88], told: false });
+  Object.assign(a.Brakka.items[0].system, { isMelee: false, isRanged: true, weaponGroup: { value: "blackpowder" } });
+  a.Brakka.system.status.fortune.value = 1;
+  const rolled = W.rolled;
+  W.rolled = (t) => { Object.assign(t.result, { fumble: "Fumble", misfire: "Misfire", misfireDamage: 9 }); return rolled(t); };
+  await roll(a.Brakka, "Orc");
+  await calm();
+  assert.equal(blows().length, 0, "the misfire has not landed yet");
+  assert.ok(stopped(a), "its Action is made all the same");
+  await globalThis.MalusFight.ask("dropHolds");
+});
+
+test("... an attack at one who is out of the encounter was played on nobody: it is no Action (#138)", async () => {
+  const a = yard({ ...plain, dice: [20], told: false });
+  const npc = globalThis.MalusNPC;
+  globalThis.MalusNPC = { ...npc, isOut: (td) => td?.id === "t-Orc" };
+  try {
+    await roll(a.Brakka, "Orc");
+    assert.ok(await until(() => /did nothing/i.test(said().at(-1) ?? "")), said().join("\n"));
+    assert.equal(stopped(a), null);
+  } finally { globalThis.MalusNPC = npc; }
+});
+
 test("... and after the tracker has gone on to the foe, too", async () => {
   const a = yard({ ...plain });
   await roll(a.Brakka, "Orc");

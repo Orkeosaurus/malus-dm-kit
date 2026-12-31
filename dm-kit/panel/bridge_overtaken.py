@@ -49,7 +49,10 @@ class OvertakenPart:
                     t["rolled"].append(r["pc"])
                 elif not t["held"]:
                     return False                             # a reroll of a test the DM has had: it goes on at once
-                left = [n for n in t["names"] if n not in t["rolled"]]
+                want = set(t["names"])
+                if t["everyone"]:                            # (as the roll desk's _roll_left: those at the table, and the panel's own word)
+                    want = self._roll_party(time.time()) | {RD.first_name(n) for n in (f.get("offer") or {}).get("left") or [] if n}
+                left = sorted(want - set(t["rolled"]))
                 wait = float(self.gather_cfg()["roll_wait_seconds"])
                 if not t["held"] and (not left or self.busy or wait <= 0 or self.desk is not None or self.desk_pending is not None):
                     return False
@@ -98,7 +101,7 @@ class OvertakenPart:
     def _overtaken(self, text):
         """Why these words of the running turn must not be shown any more, or None. A whisper's answer, the fight desk's
         and "> (quiet)" always go on, and so does the reply after one that was held back."""
-        if (not str(text or "").strip() or self.turn_desk is not None or self.turn_whisper or self.over_again
+        if (not str(text or "").strip() or self.turn_desk is not None or self.turn_whisper or self.held_back
                 or self.turn_kind not in ("player", "raw", "roll") or W.is_quiet_reply(text)):
             return None
         start, results = self._news()
@@ -112,10 +115,10 @@ class OvertakenPart:
     def _fight_wait(self, text):
         """The piece of this reply the table has read starts a fight: the rest waits for the tracker's word, at most
         START_WAIT seconds from then. On the reader's thread; raises TurnGone when the turn ends meanwhile."""
-        if not self.start_shown or self.over_again or self._briefed(text) or not B.hand_alive():
+        if not self.start_shown_at or self.held_back or self._briefed(text) or not B.hand_alive():
             return
         turn = self._rz_turn_now()
-        while time.time() < self.start_shown + OV.START_WAIT:
+        while time.time() < self.start_shown_at + OV.START_WAIT:
             with self.inbox.mutex:
                 there = any(it[0] == "roll" and OV.RUNNING.match(str(it[1])) for x in self.inbox.queue for it in GA.expand(x))
             if there:
@@ -140,10 +143,10 @@ class OvertakenPart:
     def _over_end(self, kind):
         """A turn ends: only one reply in a row is held back."""
         if kind in ("player", "raw", "roll"):
-            self.over_again = self.turn_outcome == "overtaken"
+            self.held_back = self.turn_outcome == "overtaken"
 
     def _early_out(self, raw):
         """An early beat was shown (raw: as the DM wrote it): its test lines count from now, and so does its fight."""
         self._ask_reply(raw)
         if RF.starts_fight(raw):
-            self.start_shown = time.time()
+            self.start_shown_at = time.time()

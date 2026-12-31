@@ -170,14 +170,14 @@ async function giveAblaze(actor, n) {
   catch (e) { console.warn("Malus fight | Ablaze", e); return 0; }
 }
 const ablazeFact = (n, want) => (n ? { ablaze: n } : { ablaze: 0, ablazeFailed: want });
-// A Blast at a point (Core p. 297). test: the attack's (its SL and damage, the weapon); rating: its yards (0: none, e.g.
-// unused, the Blast an untrained thrower's weapon lost, Core p. 294); struck: {id, defended} the one the attack was at,
-// on a hit or a defended throw (none after a scatter); noSL: a hit only the bonus for a group made (+0 SL, Core p. 162);
-// a PC whose player is not in the game takes no part (procedures/whos-at-the-table.md), so no Blast finds them (#203), unless the DM
+// A PC whose player is not in the game takes no part (procedures/whos-at-the-table.md), so no Blast finds them (#203), unless the DM
 // put them on the tracker by name
 function absent(td, scene) {
   try { return isPC(td.actor) && !inGame(td.actor) && !(fightOn(scene)?.combatants ?? []).some((cb) => cb.tokenId === td.id); } catch { return false; }
 }
+// A Blast at a point (Core p. 297). test: the attack's (its SL and damage, the weapon); rating: its yards (0: none, e.g.
+// unused, the Blast an untrained thrower's weapon lost, Core p. 294); struck: {id, defended} the one the attack was at,
+// on a hit or a defended throw (none after a scatter); noSL: a hit only the bonus for a group made (+0 SL, Core p. 162);
 // reached: the ids of the tokens it has reached, filled as it goes (strikeBlast); where: the line's words for the point.
 // -> blastText's record; never throws
 export async function blastAt(scene, point, { test = null, item = test?.item ?? null, rating = 0, unused = 0, scattered = false, struck = null, noSL = false, reached = new Set(), elevation = 0, where = "where it landed" } = {}) {

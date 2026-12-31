@@ -125,6 +125,17 @@ class Waits(Table):
         self.assertEqual(self.queued(), [GUNDRIK, LAMBERT])
         self.assertFalse(self.dm._held())
 
+    def test_a_test_for_everyone_waits_for_those_at_the_table(self):
+        was = B.HAND_STATE.get("campaign")
+        self.addCleanup(lambda: B.HAND_STATE.pop("campaign", None) if was is None else B.HAND_STATE.update(campaign=was))
+        B.HAND_STATE["campaign"] = {"t": time.time(), "users": [{"id": "u0", "pc": "Gundrik", "active": True}, {"id": "u1", "pc": "Lambert", "active": True},
+                                                                  {"id": "u2", "pc": "Miri", "active": False}]}
+        self.turn(ASK.replace("for Gundrik and Lambert", "for everyone"))
+        self.roll(GUNDRIK)
+        self.assertEqual(self.queued(), [])
+        self.roll(LAMBERT)                                     # Miri's player is not in: nobody waits for her
+        self.assertEqual(self.queued(), [GUNDRIK, LAMBERT])
+
     def test_it_goes_alone_after_its_moment(self):
         self.turn(ASK)
         self.roll(GUNDRIK)

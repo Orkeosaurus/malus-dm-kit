@@ -103,6 +103,8 @@ export function turnOver(c, moved = 0) {
     canAct: E.canAct({ statuses, defeated: !!(cb.isDefeated ?? cb.defeated) }),
     acts: actsSince(a, users, since - 2000) }).leave;
 }
+// has this PC no turn to wait for, wherever they stand in the order? Nobody in to play them, or nothing they can do with it (#203)
+export const noTurn = (cb) => !inGame(cb?.actor) || !E.canAct({ statuses: [...(cb.actor.statuses ?? [])], defeated: !!(cb.isDefeated ?? cb.defeated) });
 const strikeOpen = (c) => { try { return !!globalThis.MalusFight?.strikeToCome?.(c, c.combatant?.tokenId); } catch { return false; } };   // (#195)
 // The note combat.js returns instead of moving the tracker, or null when the turn may be left.
 export async function holdFor(c, cmd = "next", moved = 0) {
@@ -276,7 +278,7 @@ export function initHands(H = globalThis.Hooks) {
     starts.set(c.id, { key: turnKey(c), at: NaN, prevAt: null });
     lastCb.set(c.id, cbOf(c));
   }
-  globalThis.MalusHands = { build: E.BUILD, allow, endMyTurn, turnOver, held: () => held.slice(), refused: () => refused.slice(),
+  globalThis.MalusHands = { build: E.BUILD, allow, endMyTurn, turnOver, noTurn, held: () => held.slice(), refused: () => refused.slice(),
     starts: () => Object.fromEntries(starts), ask, guardHere };   // (ask, guardHere: the PC test's, in the hidden login)
   console.log("Malus DM | hands ready");
 }

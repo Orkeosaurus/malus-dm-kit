@@ -458,6 +458,7 @@ export async function onFailedShot(msg) {
   const throwMiss = !mis && !strayFirst && !!td0 && isThrown(item);
   const rating = throwMiss ? blastRating(item) : 0, unused = throwMiss && !rating ? unusedBlast(item) : 0;
   let misfire = null, scatter = null, blast = null;
+  if (isPCActor(A.actor)) noteOwn(scene0 ?? me?.parent, me?.id);   // before a wait for their Fortune: no second attack meanwhile (#200)
   if (mis) {
     const how = await misfireWait(aid, A, mis, { mode: modeOf(scene0) });
     if (how === "rerolled" || how === "dropped") return;
