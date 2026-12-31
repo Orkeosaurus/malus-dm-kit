@@ -31,7 +31,7 @@ import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as t
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
-export const BUILD = "effects 2026-12-30b, a flame a crash left ends at the load again, a look for each spell and god (#180), a rerolled cast keeps its targets (#93 B2a), a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "effects 2026-12-30c, white and grey looks lose all their colour (#180), a flame a crash left ends at the load again, a look for each spell and god (#180), a rerolled cast keeps its targets (#93 B2a), a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
 
 // ====================================================================== pure parts
 // "Notched Hand-Axe" -> "notched hand axe"; marks off letters (Zweihänder -> zweihander)
@@ -157,6 +157,10 @@ export function drawnHeight(tokens = {}) {
 // scale (in place of the table's), spin (any way round). A spell's (#180): at {mid: [roles]} (the middle of those tokens,
 // sized by the grid), delay (starts this many ms after the sequence does), rate (played faster), tint, fall (comes down
 // from above for this many ms), wide (a picture that is not square keeps its shape).
+// The colour settings as Sequencer must be given them: it applies them in the order they are written, and PIXI 7.4.3 gets the
+// second one wrong unless the first treats red, green and blue alike. So brightness goes first; hue and saturate together
+// would still go wrong (effects-video.test.mjs works every look's sum out as PIXI does).
+export const filterFor = ({ brightness, ...rest }) => (brightness === undefined ? rest : { brightness, ...rest });
 const FALL_FROM = 4;   // what comes down from above starts this many times its size
 export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = [], data = DATA, random = Math.random, grid = 100 } = {}) {
   const seq = new Sequence({ moduleName: MOD, softFail: true });
@@ -203,7 +207,7 @@ export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = []
     if (p.below) e.belowTokens();
     if (p.ms) e.duration(p.ms);
     if (p.fadeOut) e.fadeOut(p.fadeOut);
-    if (p.filter) e.filter("ColorMatrix", p.filter);
+    if (p.filter) e.filter("ColorMatrix", filterFor(p.filter));
     if (p.missed) e.missed();
     if (p.towards) e.rotateTowards(where(p.towards));
     else if (p.part === "blood" && p.away && tokens[p.away]) e.rotateTowards(behind(where(p.at), tokens[p.away]));
