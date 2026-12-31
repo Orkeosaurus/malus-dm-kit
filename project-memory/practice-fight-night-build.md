@@ -23,7 +23,7 @@ END of the queue (his card 12-30 10:01 PM ET, "All of it, at the end of the queu
 - #199 an Oops! that reaches into the next round is never kept; #200 a PC's second attack in one turn is fought
 - #201 the DM answers before a roll or the fight's start has reached it; #202 its notes to itself still told (after #172)
 - #203 nine small fight slips; #204 the practice night's own slips (fights cut at 12 to 14 turns, a run's open blow lands in the next run,
-  Advantage carried over, stand-ins too slow for the 15 seconds of Fortune)
+  Advantage carried over, stand-ins too slow for the 15 seconds of Fortune, two checks that fail for nothing)
 
 What worked: misfire damage and the pistol gone, scatter, a scattered Blast on friend and foe, off-hand die reversed, +20 and +1 Advantage on
 the Surprised, Surprise ending at the first attack, Fortune on Opposed Tests.
@@ -39,6 +39,7 @@ With #168 live a night may need no Gamemaster window; both touch practice.js, pr
 **Traps:** every night writes `build-test/guide-room/report-night.md` again: a test that needs one night keeps its own copy
 (`report-night-2026-12-29.md`). Code's lines to the DM carry the turn sheets, which name every Condition with its page: cut at
 "[Turn sheets" before reading a cause from them. The transcript leaves out `> Do:` and `> Move:` lines and refused acts. "skill is not
-defined" from an attack means that its attacker was deleted while the hit waited. A fired pistol is empty: the system rolls no attack with it.
+defined" from an attack means that its attacker was deleted while the hit waited. A fired pistol is empty: the system rolls no attack with it. Until #204 is
+mended, check 4 "a second ... effect" on two foes with one name ("Road thief 1" and "2") is the check's own mistake.
 
 Related: [[practice-player-build]], [[project-review-dec22]], [[magi-vote-build]]
