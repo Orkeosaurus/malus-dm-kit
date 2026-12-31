@@ -317,7 +317,7 @@ async function placeTokens(scene, actor, points, extra = {}) {
     const td = await actor.getTokenDocument({}, { parent: scene });
     const o = td.toObject();
     const ex = { ...(extra.each?.(made.length) ?? {}), ...(extra.all ?? {}) };
-    for (const k of ["flags", "texture"]) if (ex[k]) ex[k] = foundry.utils.mergeObject(o[k] ?? {}, ex[k], { inplace: false });   // merged, not replaced
+    for (const k of ["flags", "texture", "delta"]) if (ex[k]) ex[k] = foundry.utils.mergeObject(o[k] ?? {}, ex[k], { inplace: false });   // merged, not replaced
     Object.assign(o, ex);
     o.x = Math.round(p.x - (o.width ?? 1) * gs / 2);
     o.y = Math.round(p.y - (o.height ?? 1) * gs / 2);
@@ -536,6 +536,132 @@ async function castActor(name, packId = null, { on = null } = {}) {
   actor = await Actor.create(data, { skipSpecialisationChoice: true });
   await wholeCraft(actor);
   return actor ? { actor } : { error: `"${name}": import failed.` };
+}
+
+// ---------- a spell's creatures and a caster's sheet (summoning #176, brief project-files/briefs/summoning.md) ----------
+// which of these names has a sheet: in the cast folder, among the world's NPCs, or in an owned bestiary -> [the sheets' own names]
+async function ownedSheets(names) {
+  const cast = game.folders.find(f => f.type === "Actor" && f.name === CAST)?.id ?? null, out = [];
+  const packs = [];
+  for (const pid of BESTIARIES) { const pack = game.packs.get(pid); if (pack) packs.push(await pack.getIndex()); }
+  for (const n of names) {
+    const here = game.actors.find(x => lc(x.name) === lc(n) && x.type !== "character" && !x.hasPlayerOwner && (x.folder?.id === cast || !SANDBOX || isSandboxActor(x)));
+    const e = here ?? packs.map(idx => idx.find(x => lc(x.name) === lc(n))).find(Boolean);
+    if (e && !out.includes(e.name)) out.push(e.name);
+  }
+  return out;
+}
+// an item of the owned packs by its name and type, as data | null
+async function ownedItem(type, name) {
+  const packs = [...game.packs].filter(p => p.documentName === "Item" && /^wfrp4e/.test(p.metadata?.packageName ?? p.collection ?? ""))
+    .sort((x, y) => (y.collection === "wfrp4e-core.items") - (x.collection === "wfrp4e-core.items"));
+  for (const pack of packs) {
+    const e = (await pack.getIndex()).find(x => x.type === type && lc(x.name) === lc(name));
+    if (e) { const d = (await pack.getDocument(e._id)).toObject(); delete d._id; return d; }
+  }
+  return null;
+}
+// a trait put on a sheet's data: "Size", "Large" changes the one it has; off: on the sheet but switched off (the module turns
+// it on when the spell says so). -> "" | what could not be found
+async function giveTrait(data, name, spec = "", off = false) {
+  const had = data.items.find(i => i.type === "trait" && lc(i.name) === lc(name));
+  const d = had ?? await ownedItem("trait", name);
+  if (!d) return name;
+  d.system ??= {};
+  if (spec !== "") foundry.utils.setProperty(d, "system.specification.value", isNaN(spec) ? spec : Number(spec));
+  if (!had) { if (off) d.system.disabled = true; data.items.push(d); }
+  if (off && !had) d.flags = foundry.utils.mergeObject(d.flags ?? {}, { world: { [FLAG]: { dark: true } } });
+  return "";
+}
+// A sheet as a spell changes it ("adding the Swarm Trait"): a copy of the owned one with the traits put on and taken off, one
+// for all casts, in the cast folder. want: {name, traits: [[name, bracket]], lacks: [names], dark: [[name, bracket]]}
+async function changedSheet(base, want) {
+  const key = `${base.name}|${want.name}`, castFolder = await folder(CAST, "Actor");
+  const had = game.actors.find(x => x.folder?.id === castFolder.id && x.flags?.world?.[FLAG]?.changed === key);
+  if (had) return { actor: had };
+  const data = base.toObject(), missing = [];
+  delete data._id; delete data.folder; delete data.sort; delete data._stats;
+  data.name = want.name;
+  data.prototypeToken = { ...(data.prototypeToken ?? {}), name: want.name, actorLink: false };
+  data.ownership = { default: 0 };
+  data.items = (data.items ?? []).filter(i => !(i.type === "trait" && (want.lacks ?? []).some(l => lc(i.name) === lc(l))));
+  for (const [n, spec] of want.traits ?? []) { const m = await giveTrait(data, n, spec); if (m) missing.push(m); }
+  for (const [n, spec] of want.dark ?? []) { const m = await giveTrait(data, n, spec, true); if (m) missing.push(m); }
+  data.folder = castFolder.id;
+  data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { changed: key, source: base.flags?.world?.[FLAG]?.source ?? base.uuid }, ...(SANDBOX ? { sandbox: true } : {}) } });
+  const actor = await Actor.create(data, { skipSpecialisationChoice: true });
+  return actor ? { actor, missing } : { error: `"${want.name}": the sheet could not be made` };
+}
+// A spellcaster nobody has a sheet for (Dustin, 2026-12-30: "yes when a necromancer is called for"): Core's Human with the
+// Spellcaster trait of that Lore and the Lore's own spells, memorised (Core pp. 310-311). spells: Arcane spells of that Lore
+// by name; career: 1 to 4 adds that level of Core's Witch career (p. 108) and those under it, the system's own way.
+const loreAsked = n => globalThis.MalusSummon?.engine?.casterLore?.(n) ?? null;
+// such a sheet's own name: the plain one is "Necromancer", another build of it says what it has
+const casterName = (n, { career = 0, spells = [] } = {}) => { const w = [career ? `career ${career}` : "", ...[].concat(spells ?? [])].filter(Boolean); return w.length ? `${n} (${w.join(", ")})` : n; };
+const until = async (ok, ms = 4000) => { for (const t0 = Date.now(); !ok() && Date.now() - t0 < ms;) await new Promise(r => setTimeout(r, 100)); return ok(); };
+async function casterSheet(name, { career = 0, spells = [] } = {}) {
+  const lore = loreAsked(name), level = Math.max(0, Math.min(4, Math.trunc(Number(career) || 0))), Title = lore.replace(/^./, c => c.toUpperCase());
+  const lores = game.wfrp4e?.config?.magicLores ?? {}, wind = game.wfrp4e?.config?.magicWind?.[lore] ?? "Dhar";
+  if (Object.keys(lores).length && !(lore in lores)) return { error: `"${name}": no Lore "${lore}" here (${Object.keys(lores).join(", ")}). Nothing placed.` };
+  const base = await castActor("Human");
+  if (base.error) return base;
+  const data = base.actor.toObject(), notes = [], castFolder = await folder(CAST, "Actor");
+  delete data._id; delete data.folder; delete data.sort; delete data._stats;
+  data.name = casterName(name, { career, spells });
+  data.prototypeToken = { ...(data.prototypeToken ?? {}), name, actorLink: false };
+  data.ownership = { default: 0 };
+  data.folder = castFolder.id;
+  const m = await giveTrait(data, "Spellcaster", Title);
+  if (m) return { error: `"${name}": the Spellcaster trait is in none of the owned packs. Nothing placed.` };
+  // the Lore's own spells, and the Arcane ones asked for, each once
+  const own = [], arcane = [], docs = [];
+  for (const pack of [...game.packs].filter(p => p.documentName === "Item" && /^wfrp4e/.test(p.metadata?.packageName ?? p.collection ?? ""))) {
+    for (const e of await pack.getIndex({ fields: ["system.lore.value", "system.ritual.value"] })) if (e.type === "spell") docs.push({ pack, e });
+  }
+  docs.sort((x, y) => (y.pack.collection === "wfrp4e-core.items") - (x.pack.collection === "wfrp4e-core.items"));
+  const loreIn = e => [e.system?.lore?.value ?? ""].flat().map(lc);
+  const add = async (hit, list) => {
+    const d = (await hit.pack.getDocument(hit.e._id)).toObject(); delete d._id;
+    if (data.items.some(i => i.type === "spell" && lc(i.name) === lc(d.name))) return;
+    foundry.utils.setProperty(d, "system.memorized.value", true);
+    if (list === arcane) foundry.utils.setProperty(d, "system.lore.value", lore);
+    data.items.push(d); list.push(d);
+  };
+  for (const hit of docs) if (loreIn(hit.e).includes(lore) && !hit.e.system?.ritual?.value) await add(hit, own);
+  const missed = [];
+  for (const s of [].concat(spells ?? [])) { const hit = docs.find(x => lc(x.e.name) === lc(s)); if (hit) await add(hit, arcane); else missed.push(s); }
+  data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: base.actor.flags?.world?.[FLAG]?.source ?? base.actor.uuid, caster: lore, career: level }, ...(SANDBOX ? { sandbox: true } : {}) } });
+  const actor = await Actor.create(data, { skipSpecialisationChoice: true });
+  if (!actor) return { error: `"${name}": the sheet could not be made. Nothing placed.` };
+  const added = [];
+  for (let n = 1; n <= level; n++) {
+    let step = null;
+    for (const pack of [...game.packs].filter(p => p.collection === "wfrp4e-core.items")) {
+      const e = (await pack.getIndex({ fields: ["system.careergroup.value", "system.level.value"] })).find(x => x.type === "career" && lc(x.system?.careergroup?.value) === "witch" && Number(x.system?.level?.value) === n);
+      if (e) { step = (await pack.getDocument(e._id)).toObject(); delete step._id; }
+    }
+    if (!step) { notes.push(`level ${n} of the Witch career is not in the Core items`); break; }
+    foundry.utils.setProperty(step, "system.current.value", true);
+    foundry.utils.setProperty(step, "system.complete.value", true);
+    // its Arcane Magic is the Lore asked for, its Channelling that Lore's wind
+    step.system.talents = (step.system.talents ?? []).map(t => /^arcane magic\b/i.test(t) ? `Arcane Magic (${Title})` : t);
+    step.system.skills = (step.system.skills ?? []).map(t => /^channelling\b/i.test(t) ? `Channelling (${wind})` : t);
+    const chars = Object.keys(step.system.characteristics ?? {}).filter(k => step.system.characteristics[k]);
+    const [item] = await actor.createEmbeddedDocuments("Item", [step], { skipSpecialisationChoice: true });
+    // a creature's sheet takes a career in by itself (the system's own onCreate); an NPC's is told to, past its question
+    if (actor.type !== "creature") await actor.system.advance?.(item);
+    const done = await until(() => chars.every(k => Number(actor.system.characteristics?.[k]?.advances ?? 0) >= 5 * n));
+    if (!done) notes.push(`${step.name} went on the sheet, but its advances did not all come: look at the sheet`);
+    added.push(step.name);
+  }
+  const skill = re => actor.items.find(i => i.type === "skill" && re.test(i.name) && Number(i.system?.advances?.value ?? 0) > 0)?.system?.total?.value ?? null;
+  const tongue = skill(/^language \(magick\)/i), channel = skill(/^channelling/i), int = Number(actor.system.characteristics?.int?.value ?? 0), wp = Number(actor.system.characteristics?.wp?.value ?? 0);
+  const best = Math.floor((tongue ?? int) / 10), cn = d => Number(d.system?.cn?.value ?? 0);
+  const far = [...own, ...arcane].filter(d => cn(d) > best).map(d => `${d.name} (CN ${cn(d)})`);
+  notes.unshift(`${actor.name} [sheet made]: Core's Human, Spellcaster (${Title})${added.length ? `, ${added.join(", ")} (the Witch career, Core p. 108)` : ""}. Spells, memorised: ${own.map(d => d.name).join(", ") || "none owned for that Lore"}${arcane.length ? `; Arcane: ${arcane.map(d => d.name).join(", ")}` : ""}.` +
+    ` Language (Magick) ${tongue ?? `none, so Int ${int}`}, Channelling ${channel ?? `none, so WP ${wp}`}: a cast reaches CN ${best} at most${far.length ? `, so short of a Critical Casting it channels first for ${far.join(", ")}` : ", all it knows"}.${level ? "" : " career: 1 to 4 gives it a real caster's skills."}`);
+  if (missed.length) notes.push(`no owned spell ${missed.map(x => `"${x}"`).join(", ")}`);
+  return { actor, notes };
 }
 
 // ---------- a river (driven vehicles #131, Build 3: the module's boat.js) ----------
@@ -2121,7 +2247,11 @@ switch (act) {
       }
       count -= goneList.length;
       if (count <= 0) continue;
-      const got = await castActor(w.name, w.pack, { on: count === 1 && !w.as && !w.label ? scene : null });
+      // a spellcaster nobody has a sheet for is made on demand, never ahead (#176)
+      const wants = loreAsked(w.name) ? { career: Number(w.career ?? a.career) || 0, spells: [].concat(w.spells ?? a.spells ?? []) } : null;
+      let got = await castActor(wants ? casterName(w.name, wants) : w.name, w.pack, { on: count === 1 && !w.as && !w.label ? scene : null });
+      if (wants && got.error) got = await casterSheet(w.name, wants);
+      if (got.notes) out.push(...got.notes);
       if (got.error) { out.push(got.error); continue; }
       const actor = got.actor;
       // a mounted NPC (mounts #111 Build 2): on: "<mount>" makes the mount under each rider and seats them
@@ -2505,6 +2635,48 @@ switch (act) {
     if (a.at == null || a.at === "") return JSON.stringify({ error: "point needs at" });
     const eng = await placer(scene, recOf(await catalogue(), scene)), t = eng.resolve(a.at), p = eng.pointOf(t);
     return JSON.stringify(p ? { x: Math.round(p.x), y: Math.round(p.y), name: t.name ?? String(a.at) } : { error: t?.error ?? `no place "${a.at}" on this map` });
+  }
+
+  case "summon": {
+    // the creatures a spell calls up (the module's summon.js, #176): the sheet by the one import path, the nearest free squares
+    // from the middle out, unlinked tokens with their own Wounds, lent to their player when they have one. JSON out.
+    //   {op: "owned", names}: which of these have a sheet. {sceneId, creature, sheet?, n, at: {x, y} | points: [{x, y, name?, key?, exact?}],
+    //   ignore: [token ids], side, lend: [user ids], flags} -> {tokens: [{id, name, x, y}], name, short} | {error}
+    if (lc(a.op) === "owned") return JSON.stringify({ names: await ownedSheets([].concat(a.names ?? [])) });
+    const scene = game.scenes.get(a.sceneId);
+    if (!scene) return JSON.stringify({ error: "no such scene" });
+    const got = await castActor(String(a.creature ?? ""));
+    if (got.error) return JSON.stringify({ error: got.error.replace(/: not found, nothing placed\./, " has no owned sheet.") });
+    const changed = a.sheet ? await changedSheet(got.actor, a.sheet) : got;
+    if (changed.error) return JSON.stringify({ error: changed.error });
+    const actor = changed.actor, gs = dims(scene).size, size = Math.max(1, Number(actor.prototypeToken?.width ?? 1));
+    if (lc(a.op) === "sheet") return JSON.stringify({ actorId: actor.id, name: actor.name, missing: changed.missing ?? [] });
+    const eng = await placer(scene, recOf(await catalogue(), scene)), ignore = new Set([].concat(a.ignore ?? []));
+    const n = Math.max(1, Math.min(60, Math.trunc(Number(a.n) || 1)));
+    const stoodOn = p => scene.tokens.some(t => !ignore.has(t.id) && !t.hidden && Math.abs(t.x + (t.width ?? 1) * gs / 2 - p.x) < (size + (t.width ?? 1)) * gs / 2 - 1 && Math.abs(t.y + (t.height ?? 1) * gs / 2 - p.y) < (size + (t.height ?? 1)) * gs / 2 - 1);
+    let pts = [];
+    if (Array.isArray(a.points)) {
+      for (const p of a.points.slice(0, 60)) {
+        // a body rises exactly where its own token lay (exact), unless somebody stands there; the rest on the nearest free square
+        const q = p.exact && !stoodOn(p) ? { x: p.x, y: p.y } : eng.nearestFree(p, 1, size, { maxSq: 12, ignore, taken: pts })[0];
+        if (q) pts.push({ ...q, as: p.name ?? null, key: p.key ?? null });
+      }
+    } else pts = eng.nearestFree(a.at, n, size, { maxSq: 24, ignore });
+    if (!pts.length) return JSON.stringify({ error: "no free square there", name: actor.name });
+    const own = a.sheet?.name ?? actor.prototypeToken?.name ?? actor.name, base = String(a.label ?? own);
+    const existing = scene.tokens.filter(t => lc(t.name).startsWith(lc(base))).length, numbered = pts.length > 1 || existing > 0;
+    const names = pts.map((p, i) => p.as ?? (numbered ? `${base} ${existing + i + 1}` : base));
+    let plain = null;
+    try { plain = await globalThis.MalusLooks?.castPlain?.(scene, actor, names, { linked: false }) ?? null; } catch (e) { plain = null; }
+    const lend = [].concat(a.lend ?? []).filter(id => game.users.get(id));
+    const made = await placeTokens(scene, actor, pts, {
+      all: { hidden: false, disposition: Number(a.side ?? -1), actorLink: false, displayName: HOVER,
+        ...(lend.length ? { delta: { ownership: { default: 0, ...Object.fromEntries(lend.map(id => [id, 3])) } } } : {}) },
+      each: i => ({ name: names[i], ...(plain?.[i]?.img ? { texture: { src: plain[i].img } } : {}),
+        flags: { ...(a.flags ?? {}), ...(plain?.[i]?.img ? { world: { malusPlain: { was: { img: actor.prototypeToken?.texture?.src ?? null }, at: Date.now() } } } : {}) } }) });
+    const at = t => { const i = names.indexOf(t.name); return pts[i] ?? { x: t.x + t.width * gs / 2, y: t.y + t.height * gs / 2 }; };
+    return JSON.stringify({ name: own, actorId: actor.id, missing: changed.missing ?? [], short: Math.max(0, (Array.isArray(a.points) ? a.points.length : n) - made.length),
+      tokens: made.map(t => ({ id: t.id, name: t.name, x: Math.round(at(t).x), y: Math.round(at(t).y), key: at(t).key ?? null })) });
   }
 
   case "check": {
