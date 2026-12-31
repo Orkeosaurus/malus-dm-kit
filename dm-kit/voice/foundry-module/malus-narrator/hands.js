@@ -105,7 +105,7 @@ export function turnOver(c, moved = 0) {
 }
 // has this PC no turn to wait for, wherever they stand in the order? Nobody in to play them, or nothing they can do with it (#203)
 export const noTurn = (cb) => !inGame(cb?.actor) || !E.canAct({ statuses: [...(cb.actor.statuses ?? [])], defeated: !!(cb.isDefeated ?? cb.defeated) });
-const strikeOpen = (c) => { try { return !!globalThis.MalusFight?.strikeToCome?.(c, c.combatant?.tokenId); } catch { return false; } };   // (#195)
+const strikeOpen = (c) => { try { return globalThis.MalusFight?.strikeToCome?.(c, c.combatant?.tokenId) ?? null; } catch { return null; } };   // (#195, #179)
 // The note combat.js returns instead of moving the tracker, or null when the turn may be left.
 export async function holdFor(c, cmd = "next", moved = 0) {
   if (turnOver(c, moved)) return null;

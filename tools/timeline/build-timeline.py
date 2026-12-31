@@ -42,8 +42,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # world.js's fallback read dates on it; in play world.js uses the world's own calendar module when there is one.
 CALENDAR = [{"name": n, "days": d, **({"fest": True} if d == 1 else {})} for n, d in [
     ("Hexenstag", 1), ("Nachexen", 32), ("Jahrdrung", 33), ("Mitterfruhl", 1), ("Pflugzeit", 33), ("Sigmarzeit", 33),
-    ("Sonnstill", 1), ("Sommerzeit", 33), ("Vorgeheim", 33), ("Geheimnistag", 1), ("Nachgeheim", 32), ("Erntezeit", 33),
-    ("Mittherbst", 1), ("Brauzeit", 33), ("Kaldezeit", 33), ("Mondstille", 1), ("Ulriczeit", 33), ("Vorhexen", 33)]]
+    ("Sommerzeit", 33), ("Sonnstill", 1), ("Vorgeheim", 33), ("Geheimnistag", 1), ("Nachgeheim", 32), ("Erntezeit", 33),
+    ("Mittherbst", 1), ("Brauzeit", 33), ("Kaldezeit", 33), ("Ulriczeit", 33), ("Mondstille", 1), ("Vorhexen", 33)]]
 WHAT_MAX, SAY_MAX, SIGNS_MAX, BECAUSE_MAX = 300, 160, 200, 120
 LINKS = ("needs", "leans", "instead")                  # what a fix may change on an event already in the file
 STOP = set("the a an of and to in on at by for with from as is was were be been his her their its that this "

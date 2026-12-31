@@ -1,8 +1,9 @@
 // The video of every spell's look, last step (issue #180): the full reel, or the short trailer, from render.py's films.
-//   node project-files/spell-looks/reel.mjs <plan.json> <folder of films> <out.mp4> [--trailer]
+//   node project-files/spell-looks/reel.mjs <plan.json> <folder of films> <out.mp4> [--trailer | --areas]
 // The reel: a card for each Wind, its hand-picked spells one by one with their names, then its kinds of spell four to a page with
 // the spells that wear them; the gods, the miscasts, and what the pack has no picture for (gaps.json). Every section is a
-// chapter. The trailer: the best of each Wind, about 70 seconds. Silent: spells have no sound. The letters are the trailer's
+// chapter. The trailer: the best of each Wind, about 70 seconds. --areas: the areas at their true size (#178 Build 3), four to a
+// page, from plan.mjs --areas. Silent: spells have no sound. The letters are the trailer's
 // (/mnt/project-files/trailer/source/fonts). Needs ffmpeg and Playwright's Chromium.
 import fs from "node:fs";
 import os from "node:os";
@@ -12,9 +13,9 @@ import { createRequire } from "node:module";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
-const args = process.argv.slice(2).filter((a) => !a.startsWith("--")), short = process.argv.includes("--trailer");
+const args = process.argv.slice(2).filter((a) => !a.startsWith("--")), short = process.argv.includes("--trailer"), wide = process.argv.includes("--areas");
 const [planFile, films, out] = args;
-if (!planFile || !films || !out) { console.log("usage: node reel.mjs <plan.json> <folder of films> <out.mp4> [--trailer]"); process.exit(2); }
+if (!planFile || !films || !out) { console.log("usage: node reel.mjs <plan.json> <folder of films> <out.mp4> [--trailer | --areas]"); process.exit(2); }
 const FONTS = "/mnt/project-files/trailer/source/fonts", FPS = 30, W = 1920, H = 1080;
 const plan = JSON.parse(fs.readFileSync(planFile, "utf8")), secs = JSON.parse(fs.readFileSync(path.join(films, "secs.json"), "utf8"));
 const gaps = JSON.parse(fs.readFileSync(new URL("./gaps.json", import.meta.url), "utf8"));
@@ -26,8 +27,10 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "reel-"));
 function view(s, most = 1.6) {
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   const add = (x, y, r) => { x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); };
-  for (const [x, y] of s.tokens) add(x, y, 125);
-  for (const p of s.pieces) if (p.size) add(p.from.x, p.from.y, p.size[0] * 0.44);
+  for (const [x, y] of s.tokens ?? []) add(x, y, 125);
+  for (const f of s.field ?? []) add(...f.at, f.size * 0.75);     // an area: its people and its ring
+  if (s.ring?.r) add(...s.ring.at, s.ring.r + 25);
+  if (!s.field) for (const p of s.pieces) if (p.size) add(p.from.x, p.from.y, p.size[0] * 0.44);
   const zoom = Math.max(1, Math.min(most, W / (x1 - x0), H / ((y1 - y0) * 1.12))), w = W / zoom, h = H / zoom;
   const x = Math.max(0, Math.min(W - w, (x0 + x1) / 2 - w / 2)), y = Math.max(0, Math.min(H - h, (y0 + y1) / 2 - h * 0.46));
   return `crop=${Math.round(w / 2) * 2}:${Math.round(h / 2) * 2}:${Math.round(x)}:${Math.round(y)}`;
@@ -75,7 +78,7 @@ async function shot(s, { from = 0.2, long = 9, small = s.section, name = s.spell
 const some = (l, n = 3) => (l?.length ? `${l.slice(0, n).join(", ")}${l.length > n ? `, ${l.length - n} more` : ""}` : "");
 async function four(list, part, { words, from = 0.2 } = {}) {
   const at = (i) => `left:${(i % 2) * 960}px;top:${(i >> 1) * 540}px`;
-  let html = list.map((s, i) => `<div class="cell" style="--c:${colourOf(s)};${at(i)}"><h3>${esc(s.look === "kind" ? KINDS[s.kind] : s.title)}</h3><p>${esc(some(s.like))}</p></div>`).join("");
+  let html = list.map((s, i) => `<div class="cell" style="--c:${colourOf(s)};${at(i)}"><h3>${esc(s.look === "kind" ? KINDS[s.kind] : s.title)}</h3><p>${esc(wide ? s.line : some(s.like))}</p></div>`).join("");
   for (let i = list.length; i < 4; i++) html += `<div class="cell words" style="${at(i)}"><p>${i === list.length ? esc(words ?? "") : ""}</p></div>`;
   jobs.push({ png: await draw(html), cells: list, grid: true, from, secs: Math.max(...list.map((s) => secs[s.id])) - from, part });
 }
@@ -91,6 +94,15 @@ if (short) {
   await pick(["spell-necromancy-raise-dead", "spell-witchcraft-the-evil-eye", "spell-daemonology-octagram", "spell-tzeentch-tzeentch-s-firestorm", "spell-nurgle-area", "spell-slaanesh-area", "spell-big-waaagh-foot-of-gork", "spell-little-waaagh-curse-of-da-bad-moon", "spell-great-maw-area"], 2.1);
   await four(["prayer-sigmar", "prayer-ulric", "prayer-morr", "prayer-rhya"].map((id) => by.get(id)), "Prayers");
   await card(`<h1>${plan.length} looks</h1><i></i><p>The full reel shows every one</p>`, 2.4, "End");
+} else if (wide) {
+  await card(`<h1>Areas at their true size</h1><i></i><p>The thin ring is the book’s own width. In the game it stays on the map only while the area lasts.</p>`, 4, "Areas at their true size");
+  for (const x of sections) {
+    const all = of(x), line = all.every((s) => s.line === all[0].line) ? all[0].line : "";   // said once, on the card
+    if (line) for (const s of all) s.line = "";
+    await card(`<h1>${esc(x)}</h1><i></i><p>${esc(line[0]?.toUpperCase() ?? "")}${esc(line.slice(1))}</p>`, 1.8, x);
+    for (let i = 0; i < all.length; i += 4) await four(all.slice(i, i + 4), x, { from: 0 });
+  }
+  await card(`<h1>That is all ${plan.length}</h1><i></i><p>Name any you want changed.</p>`, 3, "End");
 } else {
   await card(`<h1>Every spell’s look</h1><i></i><p>${plan.length} looks. Hand-picked spells first in each Wind, then its kinds of spell.</p>`, 3.2, "Every spell's look");
   for (const x of sections) {
@@ -137,7 +149,7 @@ let t = 0;
 const marks = [];
 for (const j of jobs) { if (marks.at(-1)?.p !== j.part) marks.push({ p: j.part, at: Math.round(1000 * t) }); t += j.secs; }
 fs.writeFileSync(path.join(tmp, "list.txt"), jobs.map((j) => `file '${j.out}'`).join("\n"));
-fs.writeFileSync(path.join(tmp, "meta.txt"), `;FFMETADATA1\ntitle=${short ? "Spell effects" : "Every spell's look"}\n${short ? "" : marks.map((m, k) => `[CHAPTER]\nTIMEBASE=1/1000\nSTART=${m.at}\nEND=${marks[k + 1]?.at ?? Math.round(1000 * t)}\ntitle=${m.p}\n`).join("")}`);
+fs.writeFileSync(path.join(tmp, "meta.txt"), `;FFMETADATA1\ntitle=${short ? "Spell effects" : wide ? "Areas at their true size" : "Every spell's look"}\n${short ? "" : marks.map((m, k) => `[CHAPTER]\nTIMEBASE=1/1000\nSTART=${m.at}\nEND=${marks[k + 1]?.at ?? Math.round(1000 * t)}\ntitle=${m.p}\n`).join("")}`);
 await run("ffmpeg", ["-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", path.join(tmp, "list.txt"), "-i", path.join(tmp, "meta.txt"), "-map_metadata", "1", "-map", "0:v", "-c", "copy", "-movflags", "+faststart", out]);
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`${out}: ${t.toFixed(1)} s, ${jobs.length} pieces, ${(fs.statSync(out).size / 1048576).toFixed(1)} MB`);

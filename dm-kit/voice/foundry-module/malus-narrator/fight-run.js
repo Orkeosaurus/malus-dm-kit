@@ -55,7 +55,7 @@ async function onceARound(a, line, mode) {
   return !!who || await beforeItsTurn(a, td, line, mode);
 }
 async function beforeItsTurn(a, td, line, mode) {
-  if (!td?.actor || isPCActor(td.actor) || a.free || a.second || a.extra || a.ram) return false;
+  if (!td?.actor || isPCActor(td.actor) || a.free || a.second || a.furious || a.extra || a.ram) return false;
   const it = await beforeIt(td.parent ?? playersScene(), td.id);
   if (it) await tellDM(mode, beforeTurnLine(line.trim().replace(/\*+/g, ""), td.name, it));
   return !!it;

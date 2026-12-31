@@ -335,6 +335,10 @@ export const isVehicle = (actor) => actor?.type === "vehicle";
 // out of the encounter by Die Another Day (#138, npc.js)
 export const isOut = (td) => { try { return !!globalThis.MalusNPC?.isOut?.(td); } catch { return false; } };
 export const isDown = (td) => { const a = td?.actor; return !a || isOut(td) || wounds(a) <= 0 || !!a.hasCondition?.("dead") || !!(combatantOf(td)?.isDefeated); };
+// Sets an attack up with a weapon or an attack trait. A trait's does not pass panel.js's wrapper of setupWeapon: Fear's -1 SL
+// is put in here (psych.js, #91). options: the system's, for its dialog
+export const setupAttack = (actor, item, ctx, options) => (item.type === "trait"
+  ? actor.setupTrait(item, globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx, options) : actor.setupWeapon(item, ctx, options));
 // -------- the Engaged status (#85 Build 1, engaged.js): the rules of this build stand back when it is switched off
 export const engagedOn = () => { try { return !!globalThis.MalusNPC?.engagedStatusOn?.(); } catch { return false; } };
 export const engagedTokens = (td) => { try { return globalThis.MalusNPC?.engagedWith?.(td) ?? []; } catch { return []; } };

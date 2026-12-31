@@ -129,7 +129,7 @@ export function offhandOdds(test) {
     const o = test?.preData?.options;
     if (!o || o.malusOffhand != null || test.item?.type !== "weapon") return 0;
     const defending = !!(test.context?.defending || test.actor?.isOpposing);
-    const n = offhandFix({ ...weaponFacts(test.item, test.actor), defending });
+    const n = offhandFix({ ...weaponFacts(test.item, test.actor), defending, second: !!o.dualWieldOffhand });   // one runed weapon's second strike too (#179)
     o.malusOffhand = n;
     if (!n) return 0;
     test.preData.testModifier = (Number(test.preData.testModifier) || 0) + n;

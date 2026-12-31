@@ -234,3 +234,53 @@ test("Great Fires of U'Zhul: what its own script puts on its target is told, tho
   assert.match(said, /Sister Anna: .*8 damage/);
   assert.doesNotMatch(said, /Sister Anna: [^.]*Ablaze x2/);
 });
+
+// ---------- #178 Build 3: what the pictures are told (effects.js plays them; area-looks.test.mjs)
+const shown = () => { const got = []; Hooks.on("malusAreaLands", (e) => got.push({ ...e, hits: A.HITS.length })); return got; };
+test("a cast that lands says so before the harm: where, how big, on whom, off whose card; one that falls short says nothing", async () => {
+  const w = await field(), got = shown();
+  w.learn(w.magus, spell("Blast", { damage: 6, target: "AoE (8 yards)" }));
+  await line(w, "> Cast: Cult Magus, Blast on Lambert", { damage: 9 });
+  assert.equal(got.length, 1);
+  const [e] = got;
+  assert.deepEqual([e.what, e.sceneId, e.caster, e.item.name, e.targets, e.wall, e.hits], ["area", "s1", "tC", "Blast", ["tL", "tA"], false, 0]);
+  assert.deepEqual([e.shape.kind, e.shape.r, e.shape.at], ["circle", 4, { x: 2000, y: 500 }]);
+  assert.ok(e.cardId, "the card its circle played from");
+});
+test("the pictures of a wall, a line that stops, a chain and an arc: each as it went", async () => {
+  const w = await field(), got = shown();
+  w.learn(w.magus, spell("Firewall", { damage: 6, target: "Special" }));
+  await line(w, "> Cast: Cult Magus, Firewall on Lambert", { damage: 9 });
+  assert.deepEqual([got[0].wall, got[0].shape.kind], [true, "line"]);
+  got.length = 0; A.HITS.length = 0;
+  w.learn(w.magus, spell("The Amber Spear", { damage: 12, target: "Special", range: "60 yards" }));
+  await line(w, "> Cast: Cult Magus, The Amber Spear on Goblin", { damage: 4 });
+  assert.ok(got[0].hits >= 1, "seen once it is known how far it flew");
+  assert.deepEqual([got[0].targets, got[0].shape.to], [["tG", "tO"], { x: 23 * 50, y: 500 }], "the Orc takes no Wound: it ends there, not at the end of its range");
+  got.length = 0;
+  w.learn(w.magus, spell("Chain Attack", { damage: 6, target: "Special", range: "60 yards" }));
+  w.lambert.system.status.wounds.value = 3;
+  await line(w, "> Cast: Cult Magus, Chain Attack on Lambert", { damage: 9 });
+  assert.deepEqual(got.map((e) => [e.what, e.from, e.targets]), [["leap", null, ["tL"]], ["leap", "tL", ["tA"]]]);
+  got.length = 0;
+  w.learn(w.magus, spell("Dart of Storm", { damage: 6, target: "1", lore: "heavens" }));
+  w.lambert.system.status.wounds.value = 12;
+  Object.assign(w.tok("tA"), A.at(41.5, 10));
+  await line(w, "> Cast: Cult Magus, Dart of Storm on Lambert", { damage: 9 });
+  assert.deepEqual(got.map((e) => [e.what, e.pairs]), [["arcs", [["tL", "tA"]]]]);
+});
+test("lands: a DM's line and a player's cast by code leave the picture to the landing; a hand's roll, a spell on oneself and one with no area do not", async () => {
+  const w = await field(), areas = globalThis.MalusMagic.areas;
+  const blast = spell("Blast", { damage: 6 }), bolt = spell("Bolt", { damage: 6, target: "1" }), stair = spell("Spiral Stair", { range: "You" });
+  const test = (item, malusLine = true, actor = w.magus) => ({ item, actor, result: {}, preData: { options: { malusLine }, rollClass: "CastTest" } });
+  assert.deepEqual([areas.lands(test(blast), w.tok("tC")), areas.lands(test(blast, false), w.tok("tC")), areas.lands(test(bolt), w.tok("tC")), areas.lands(test(stair), w.tok("tC")), areas.lands(test(blast), null), areas.lands(null, null)],
+    [true, false, false, false, false, false]);
+  const pc = globalThis.MalusMagic.takes(test(blast, false, w.lambert));
+  assert.equal(areas.lands(test(blast, false, w.lambert), w.tok("tL")), pc, "a player's: as the magic engine takes it");
+});
+test("a ring keeps which Lore's it is, for the loop inside it", async () => {
+  const w = await field();
+  w.learn(w.magus, spell("Flock of Doom", { damage: 4, target: "AoE (8 yards)", duration: "3 rounds", lore: "beasts", areas: [effect("Flock", { type: "area", stays: true })] }));
+  await line(w, "> Cast: Cult Magus, Flock of Doom on Lambert", { damage: 4 });
+  assert.equal(w.rec().lore, "beasts");
+});

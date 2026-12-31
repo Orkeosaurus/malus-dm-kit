@@ -80,5 +80,12 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 
 **Background sounds #174 (12-27 "lets add background sounds"; "recc" 12-30; three builds):**
 - B1 nature and weather beds, door sounds, the DM's sound lines, with the WFRP4e Sounds pack: PASSED 12-30 about 11:05 AM ET (92028ec, test fixes a8264cd; his "looks good send it" after its video); switched ON; #174 stays open for B2 and B3 ([[background-sounds-build]]).
+- B2 fight and spell sounds: PASSED 12-31 about 3:15 AM ET (91d3668, first run; his card "Yes, when it's free" after its video); four gun and cannon files wait for his yes to the download ([[fight-sounds-build]]).
 
 **Spell effects by Wind and by spell #180 (12-30 "file as a future issue", "recc" to six; his card "Good, test it when its turn comes"):** PASSED 12-30 about 10:40 PM ET (86289bc0, fixes e78b6ebe, 3f9d824b); closed ([[spell-looks-design]]).
+
+**One more strike by code #179, Rune of Fury and Furious Assault (12-30 "i'd do those as seperate builds"; started 12-31 on "start the things that havent been started"; his card "Yes, when its turn comes"):** PASSED 12-31 about 3:30 AM ET (32e8f0ba, b619c00b, test fix 47775fa0); #179 and #195 closed ([[one-more-strike-build]]).
+
+**Three small bugs from the ideas thread (12-30 "work on em"; his cards "Yes, when it's free" and "Yes, now"):** language in the bubbles #185 and the calendar's two misplaced holidays #205 PASSED 12-31 2:41 AM ET (78a9b306, 3b250e6c, ebceb59d, cafb6657); #186 found fixed by #173; all closed ([[ideas-design]]).
+
+**One window as a player #168 (outage item 10; "recc" to all eight 12-29: one build at the END; his "swarm it", "go"):** PASSED 12-31 about 2:25 AM ET (f372aa8, test scripts 7dde313, bc48a3d); closed ([[one-window-player-build]]).

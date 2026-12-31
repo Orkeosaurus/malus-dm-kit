@@ -25,9 +25,9 @@ class Pure(unittest.TestCase):
 
     def test_a_foe_that_has_acted_is_not_told_to_play_its_turn(self):
         struck = dict(FIGHT, turn="Goblin 1", pc=False, acted=True)
-        self.assertIn("Goblin 1's turn (yours, its Action this Round made: once any Deathblow is done, end its turn with "
+        self.assertIn("Goblin 1's turn (yours, its Action this Round made: once any Deathblow or extra strike is done, end its turn with "
                       "\"> Combat: next\")", TR.line(state(struck)))
-        self.assertIn("Brakka's turn (a player character, their Action this Round made, so offer no other but a Deathblow or a second strike code has told you of: only their player ends it)",
+        self.assertIn("Brakka's turn (a player character, their Action this Round made, so offer no other but a Deathblow, a second strike or a Furious Assault code has told you of: only their player ends it)",
                       TR.line(state(dict(FIGHT, acted=True))))
 
     def test_what_an_oops_costs_this_round_is_on_the_line(self):   # (#199)

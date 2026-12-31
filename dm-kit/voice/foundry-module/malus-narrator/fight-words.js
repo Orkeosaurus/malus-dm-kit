@@ -87,7 +87,7 @@ const oopsText = (o) => `${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} ${
   : '(not applied: play it; Wounds it costs are a "> Damage:" line).'}`;
 export function resultLine(f) {
   const out = [TAG];
-  out.push(`${f.attacker} ${f.ranged ? "shot at" : "attacked"} ${f.defender}${f.weapon ? ` (${f.weapon})` : ""}: ${testText(f.atk)}.`);
+  out.push(`${f.attacker} ${f.ranged ? "shot at" : "attacked"} ${f.defender}${f.weapon || f.by ? ` (${[f.weapon, f.by].filter(Boolean).join(", ")})` : ""}: ${testText(f.atk)}.`);
   if (f.def) out.push(`${f.defender} defended with ${f.def.how}: ${testText(f.def)}.`);
   else if (f.unopposed) out.push(`${f.defender} did not defend (${f.unopposed}).`);
   if (f.failedShot) out.push("Miss: the shot failed.", scatterText(f.scatter));   // a missed throw scatters (#120)
@@ -144,8 +144,8 @@ export const beforeTurnLine = (what, who, it) => refusedLine(what, `${it.pc ? `$
   : `${it.name}'s turn comes first, and it has not acted this Round: play it, or pass it with "> Combat: next".`} Tell no blow of ${who}'s yet. Only if a rule lets it strike out of its turn, write the line again with ", extra".`);
 
 // a player character's second attack stopped before its dice (#200): what their player reads, and what the DM does
-export const ownSecondText = (who, { lost = false } = {}) => `${lost ? `${who} lost this Round's Action to an Oops! (Core p. 160)` : `${who}'s Action this Round is made, and it has only the one`}, so no dice were rolled. `
-  + "Move if you still can, or press End my turn. If a rule gives you this attack, say so in the chat: the DM can offer it.";
+export const ownSecondText = (who, { lost = false, furious = false } = {}) => `${lost ? `${who} lost this Round's Action to an Oops! (Core p. 160)` : `${who}'s Action this Round is made, and it has only the one`}, so no dice were rolled. `
+  + (furious ? "Your Furious Assault goes by its button on the note in the chat. " : "") + "Move if you still can, or press End my turn. If a rule gives you this attack, say so in the chat: the DM can offer it.";
 export const ownSecondLine = (who, weapon, { lost = false } = {}) => `Code stopped a second attack of ${who}'s${weapon ? ` (${weapon})` : ""} before the dice: their Action this Round is ${lost ? "lost to an Oops! (Core p. 160)" : "made"}, `
   + `and their player was told so. Tell no blow of it. Only if a rule gives them the attack, offer it: "> Test for ${who}: Attack on <token>, free" for a free attack, or ", extra" for one more (Frenzy).`;
 

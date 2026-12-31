@@ -1,6 +1,6 @@
 ---
 name: ideas-design
-description: Design round for the 12-30 ideas (#181-#183, #187-#191) and bugs #185, #186, #205: state
+description: Design round for the 12-30 ideas (#181-#183, #187-#191): questions, draft briefs; bugs #185, #186, #205 done
 metadata:
   type: project
 ---
@@ -20,14 +20,18 @@ hidden dice pick them (our own table rule); 11 battlefields: bodies, blood, scor
 wild goes to bones over weeks; 12 Dwarf stone ages one step slower, wood does not; 13 holy days: code tells the DM the day and who keeps it
 from three days before to the day after, NPCs bring it up, no change to dice or prices; 14 order: holy days, drunk, ruins + battlefields
 together, mail, scars, whispers, bad maps, all at the END of the queue.
-**Next:** his answers, then a brief for each in `project-files/briefs/`, then tell the coordinator so it starts the builds.
+**Seven briefs DRAFTED on these answers 12-31**, on main, marked DO NOT BUILD: `project-files/briefs/` holy-days, drunk-mode, places-that-age
+(#190 then #189), slow-mail, scars-that-show, corruption-whispers, bad-maps. **Next:** his answers, change the drafts to fit, status READY,
+tell the coordinator so it starts the builds.
 
-**Holiday dates: DONE**, `project-files/research/holy-days.md` (on main). No dated Elf festival found; no book says shops shut or prices change.
-**#205 (filed 12-31, not placed):** our calendar has Sonnstill and Mondstille 33 days too early against 2e p. 174 and the Dwarf module; whether
-Calendaria has it too must be read on the PC (`world {op: "today"}` prints both). Goes before or with the holy days build.
-**#185 (language leak): CLOUD-DONE 12-31** on branch `claude/project-thread-f0tvip` (78a9b306), NOT on main; only `bubbles.js` and its tests.
-PC test: HIS YES IS IN (card, 12-30 11:55 PM ET, "Yes, when it's free"; line 15 of the PC line), about 20 minutes with #186, no player in: `node dm-kit/build-test/bubbles/test-bubbles.mjs`.
-**#186 ("Test Failed" notice): fixed since the #173 build is live**; quiet for three failed pistol shots on the 12-30 practice night. Still to see:
-an NPC's failed shot and one full `test-fight-rules.mjs`; do it with #185's PC test, then close both.
+**Holiday dates: DONE**, `project-files/research/holy-days.md`. No dated Elf festival found; no book says shops shut or prices change.
+
+**The bugs, all LIVE, PASSED and closed 12-31 2:41 AM ET (his two cards):**
+- #185: a line in a language the player's PC does not know shows "(says something in a language you don't know)" in our bubble and at the
+  bottom of the screen. The bubble Foundry draws itself shows scrambled letters: Polyglot 2.10.4 scrambles the words before our code gets them.
+- #205: our list had Sonnstill and Mondstille 33 days early; Foundry's calendar (Calendaria) had them right. A test holds the order.
+- #186: fixed by the #173 build; eight notices on the 12-30 nights, none started a DM turn. Not seen: a missed NPC shot fired from the
+  Gamemaster window (the mark is the same there).
+**Trap for PC tests:** a made-up chat message needs `CONFIG.ChatMessage.documentClass` (WFRP4e's own class); plain `ChatMessage` is refused.
 
 Related: [[build-queue]], [[fight-slips-build]], [[world-timeline-build]]

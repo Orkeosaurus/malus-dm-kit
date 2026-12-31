@@ -73,9 +73,13 @@ fights run to their end.
   table is let through when the DM writes the word.
 - **#198, #199.** Kept by code: acting last, -10, the lost Move, the lost Action. The -10 goes on an attack only (a spell or another Test is
   the DM's), and for a moment at the Round's start the tracker can show the old order.
-- **#195, #200.** Not stopped before the dice: a trait rolled as an attack, a spell after an attack, a Dual Wield press after a miss. With Frenzy or
-  Furious Assault on the sheet a melee attack is let through, since code does not know whether they apply. The hidden Claude login is
+- **#195, #200.** Not stopped before the dice: a trait rolled as an attack, a spell after an attack, a Dual Wield press after a miss. With Frenzy
+  on the sheet a melee attack is let through, since code does not know whether it applies. The hidden Claude login is
   exempt (its build tests roll many attacks in one Round) unless `MalusFight.stopHere` is set.
+- **With one more strike (#179), on main since 12-31 3:30 AM ET.** It cured #195 too: its words on the DM's line are the ones kept, and this
+  build's hold on the turn stays beside them, for a Furious Assault as well: a foe's early attack or `> Combat: next` does not step past
+  either one. A Furious Assault goes by its button or the DM's line, where it is paid for, so a second attack from the sheet by one
+  who has the talent is now stopped before the dice and points at that button. A Move lost to an Oops! cannot pay for one.
 - **#203 3.** The roll's Fumble is named to the DM, and no Oops! or misfire is rolled for it.
 - **#203 9.** Only a thrown or shot Blast. An area spell asks nobody who is away (#178).
 

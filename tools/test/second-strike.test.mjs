@@ -9,7 +9,7 @@ import { F, W, actor, said, world } from "./small-fight.mjs";
 const MOD = "malus-narrator";
 // a turn with Brakka (a player's), an Orc and a Wolf; told: what the bridge does with a routine blow
 function yard({ dice = [20, 94], brakka = {}, told = true, order = ["Brakka", "Orc", "Wolf"] } = {}) {
-  const a = { Brakka: actor("Brakka", { type: "character", owner: "p1", weapon: "Axe", offhand: "Dagger", has: ["Dual Wielder"], ...brakka }), Orc: actor("Orc", { wounds: 30 }), Wolf: actor("Wolf", { wounds: 30 }) };
+  const a = { Brakka: actor("Brakka", { type: "character", owner: "p1", weapon: "Axe", offhand: "Dagger", talents: ["Dual Wielder"], ...brakka }), Orc: actor("Orc", { wounds: 30 }), Wolf: actor("Wolf", { wounds: 30 }) };
   world(order.map((n) => a[n]), { at: { Brakka: [0, 0], Orc: [1, 0], Wolf: [0, 1] }, foes: ["Orc", "Wolf"], dice });
   W.game.users.push({ id: "p1", name: "p1", isGM: false, active: true, targets: new Set() });
   globalThis.MalusHands = { turnOver: () => true };
@@ -37,10 +37,10 @@ test("a plain first hit of a Dual Wielder's keeps the turn, and the DM's line sa
   assert.equal(now(), "Brakka", "nobody passes their turn on");
   const b = blows()[0];
   assert.equal(b.blow.routine, false);
-  assert.match(b.text, /Dual Wielder \(Core p\. 136\): Brakka may strike again with the Dagger/);
-  assert.match(b.text, /still Brakka's turn/);
+  assert.match(b.text, /Dual Wielder \(Core p\. 136\): Brakka's player may strike again with the Dagger/);
+  assert.match(b.text, /Brakka's Turn is not over: wait for that strike/);
   assert.doesNotMatch(b.text, /> Attack: Brakka/, "never a line the DM would roll for them (Rule Zero)");
-  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Brakka"), true);
+  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Brakka"), "second");
 });
 
 test("... until it is made, hit or miss; the next turn's plain blow goes on as ever", async () => {
@@ -50,7 +50,7 @@ test("... until it is made, hit or miss; the next turn's plain blow goes on as e
   await roll(a.Brakka, "Wolf", { hand: "w2", dualWieldOffhand: true });
   assert.ok(await settled(2), said().join("\n"));
   await calm();
-  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Brakka"), false);
+  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Brakka"), null);
   assert.match(blows()[1].text, /Dual Wielder's second strike/);
 });
 
@@ -63,13 +63,13 @@ test("... a pistol in the other hand that misses has made it too, and the first 
   assert.ok(adv() > 0, "the first strike gave Advantage");
   await roll(a.Brakka, "Wolf", { hand: "w2", dualWieldOffhand: true });
   assert.ok(await settled(2), said().join("\n"));
-  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Brakka"), false);
+  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Brakka"), null);
   assert.match(blows()[1].text, /It missed, so the 1 Advantage the first strike gave goes too/);
   assert.equal(adv(), 0);
 });
 
 test("a hit without the talent, or a miss with it, opens none: the tracker goes on", async () => {
-  let a = yard({ brakka: { has: [] } });
+  let a = yard({ brakka: { talents: [] } });
   await roll(a.Brakka, "Orc");
   await settled();
   assert.ok(await until(() => now() === "Orc"));
@@ -78,13 +78,13 @@ test("a hit without the talent, or a miss with it, opens none: the tracker goes 
   await roll(a.Brakka, "Orc");
   await settled();
   assert.ok(await until(() => now() === "Orc"));
-  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Brakka"), false);
+  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Brakka"), null);
 });
 
 test("a foe's hit that opens one says what it said before, with the DM's own line", async () => {
   yard({ order: ["Orc", "Brakka", "Wolf"], dice: [94, 20] });
   const orc = W.tok("Orc").actor;
-  orc.has = (n) => (n === "Dual Wielder" ? n : null);
+  orc.has = (n) => (n === "Dual Wielder" ? { name: n } : null);
   orc.itemTypes.weapon.push({ ...orc.itemTypes.weapon[0], id: "w2", name: "Knife", system: { ...orc.itemTypes.weapon[0].system, offhand: { value: true } } });
   const t = await orc.setupWeapon(orc.itemTypes.weapon[0], { targets: [W.tok("Wolf")] });
   t.preData.roll = 20;
@@ -96,7 +96,7 @@ test("a foe's hit that opens one says what it said before, with the DM's own lin
 // ---------------------------------------------------------------- a second attack no rule gives (#200)
 const flag = () => W.combat.combatants.get("cb-t-Brakka").flags[MOD] ?? {};
 const stopped = (a, item = "w1", more = {}) => F.ownSecond(a.Brakka, a.Brakka.items.find((i) => i.id === item), more);
-const plain = { brakka: { offhand: null, has: [] } };
+const plain = { brakka: { offhand: null, talents: [] } };
 
 test("a player's first attack is theirs; a second one in the same turn is stopped before the dice, and both are told why (#200)", async () => {
   const a = yard({ ...plain, dice: [94, 20], told: false });
@@ -174,7 +174,7 @@ test("what a rule gives goes through: the DM's free or extra, the second strike,
   assert.ok(stopped(a), "last Round's");
 });
 
-test("... an empty pistol's click is its reload, no attack; Frenzy and Furious Assault are the DM's to judge, in melee", async () => {
+test("... an empty pistol's click is its reload, no attack; Frenzy is the DM's to judge, in melee", async () => {
   const a = yard({ ...plain, told: false });
   const cb = W.combat.combatants.get("cb-t-Brakka"), axe = a.Brakka.items[0];
   await cb.setFlag(MOD, "acted", 2);
@@ -183,12 +183,36 @@ test("... an empty pistol's click is its reload, no attack; Frenzy and Furious A
   assert.equal(stopped(a), null);
   axe.system.loaded.value = true;
   assert.ok(stopped(a));
-  for (const n of ["Frenzy", "Furious Assault"]) {
-    a.Brakka.itemTypes.talent = [{ type: "talent", name: n, system: {} }];
-    assert.equal(stopped(a), null, n);
-  }
+  a.Brakka.itemTypes.talent = [{ type: "talent", name: "Frenzy", system: {} }];
+  assert.equal(stopped(a), null);
   Object.assign(axe.system, { isMelee: false, isRanged: true });
-  assert.ok(stopped(a), "a shot is no Free Attack of either");
+  assert.ok(stopped(a), "a shot is no Free Attack of it");
+});
+
+// ---------------------------------------------------------------- Furious Assault (Core p. 138, #179) beside #195 and #200
+const furious = { brakka: { offhand: null, talents: ["Furious Assault"] } };
+test("a hit that opens a Furious Assault keeps the turn until it is made; from the sheet, unpaid, it is stopped and shown its button", async () => {
+  const a = yard({ ...furious, dice: [24, 94, 24, 94] });
+  await roll(a.Brakka, "Orc");
+  await settled();
+  await calm();
+  assert.equal(now(), "Brakka");
+  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Brakka"), "furious");
+  assert.match(stopped(a).player, /Your Furious Assault goes by its button on the note in the chat/);
+  assert.equal(stopped(a, "w1", { second: true }), null, "by its button, or the DM's line");
+  await a.Brakka.setFlag(MOD, "furious", { ...a.Brakka.flags[MOD].furious, used: true });
+  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Brakka"), null);
+  assert.doesNotMatch(stopped(a).player, /Furious Assault/);
+});
+
+test("a Move lost to an Oops! cannot pay for a Furious Assault (#199)", async () => {
+  const L = await import("../../dm-kit/voice/foundry-module/malus-narrator/move-limit.js"), hooks = globalThis.Hooks;
+  yard({ ...furious });
+  L.initMoveLimit({ on() {} });
+  globalThis.Hooks = hooks;
+  assert.equal(globalThis.MalusMoveLimit.whole(W.tok("Brakka")), true);
+  await W.combat.combatants.get("cb-t-Brakka").setFlag(MOD, "oops", { move: 2 });
+  assert.equal(globalThis.MalusMoveLimit.whole(W.tok("Brakka")), false);
 });
 
 test("nothing is stopped outside a fight, for a foe, or with the fight engine off", async () => {

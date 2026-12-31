@@ -13,6 +13,8 @@
 //           opponent of your choice" with the first roll reversed (34 is 43), or with the Critical table's roll when the
 //           first strike was a Critical, at the off-hand penalty, Opposed anew. Then "all your defensive rolls until the
 //           start of your next Turn suffer a penalty of -10", and no Advantage for a hit "unless both attacks hit".
+//   Dwarf Player's Guide, the Rune of Fury (#179): whoever wields the weapon has Dual Wielder, and for it the one weapon
+//           counts as two, one in each hand. Two foes its wielder picks, no area.
 // What WFRP4e 10.1.2 does (wfrp4e.js, read on the PC 2026-12-20): WeaponDialog.computeFields gives the -20 (less
 // Ambidextrous) to every test with a one-handed weapon in the secondary hand, unless the weapon is of the Parry group and
 // has Defensive among its usable Qualities (its properties drop them all when the wielder lacks the weapon's skill). That
@@ -20,6 +22,8 @@
 // Its WeaponTest marks result.canDualWield (Dual Wielder, the primary hand, a weapon in the other, not an edited test)
 // on any roll, hit or miss; its card's Dual Wield button rolls the off-hand weapon with offhandReverse (the roll
 // reversed, a new die for a double or 100) and puts on the "dualwielder" effect (-10 to defences, gone at its Turn).
+// The Rune of Fury is an effect on the weapon; its script marks canDualWield on every roll with it, the second strike too,
+// and gives no penalty. The card's button then finds no weapon in the other hand, and rolls nothing (read 2026-12-31).
 
 export const OFFHAND = -20;
 
@@ -34,10 +38,17 @@ export function weaponFacts(item, actor) {
   };
 }
 
+// A Rune of Fury on this weapon, by its name or (a translated module) by the script it runs on the weapon's roll
+const FURY_SCRIPT = "BY4feKp244bQOWlB";
+export const furyRune = (item) => [...(item?.effects ?? [])].some((e) => !e?.disabled
+  && (/^\s*rune of fury\b/i.test(e?.name ?? "") || (e?.system?.scriptData ?? []).some((x) => String(x?.script ?? "").includes(FURY_SCRIPT))));
+
 const ambiBack = (ambi) => Math.min(20, Math.max(0, Number(ambi) || 0) * 10);
 
-// The off-hand penalty a test with this weapon takes by the book. defending: the test opposes an attack.
-export function offhandBook({ offhand = false, twoHanded = false, parryDefensive = false, ambi = 0, defending = false } = {}) {
+// The off-hand penalty a test with this weapon takes by the book. defending: the test opposes an attack. second: it is the
+// second strike, which is the other hand's, with one runed weapon for both hands too
+export function offhandBook({ offhand = false, twoHanded = false, parryDefensive = false, ambi = 0, defending = false, second = false } = {}) {
+  if (second && !defending) return OFFHAND + ambiBack(ambi);
   if (!offhand || twoHanded) return 0;
   if (parryDefensive && defending) return 0;
   return OFFHAND + ambiBack(ambi);
@@ -60,21 +71,26 @@ export function secondRoll({ roll, critRoll = null } = {}) {
   const s = String(r);
   return Number(s.length === 1 ? `${s}0` : `${s[1]}${s[0]}`);
 }
+// How long the DM waits for a player's blow that is theirs to make (a second strike, a Furious Assault), never code's or the
+// DM's. late: Fortune made the hit after the tracker had moved on (late-spend.js), so another's Turn has begun
+export const waitWords = (attacker, what, late = false) => (late
+  ? `The tracker has moved on since the roll that Fortune changed: before the next one acts, wait for that ${what}, or for their word that they are done.`
+  : `${attacker}'s Turn is not over: wait for that ${what}, or for their word that they are done.`);
 // May a second strike follow this attack? canDualWield: the system's mark on the roll. Dual Wielder is "for your
 // Action": a free attack (out of its Turn) or a stray shot that hit someone else opens none.
 export const secondOpen = ({ canDualWield = false, hit = false, free = false, stray = false } = {}) => !!canDualWield && !!hit && !free && !stray;
 
-// The words on an NPC's hit that opens a second strike (the DM chooses whether it takes it)
-export function secondNote({ attacker, weapon, roll = null, crit = false } = {}) {
+// The words on a hit that opens a second strike. An NPC's: the DM chooses whether it takes it. A PC's (pc): their player
+// does, by the button on their card, and until then their Turn is not over (#195). rune: the one weapon is both hands'
+export function secondNote({ attacker, weapon, roll = null, crit = false, pc = false, rune = false, late = false } = {}) {
+  const by = `Dual Wielder (Core p. 136${rune ? "; a Rune of Fury makes the one weapon count as two" : ""})`;
+  if (pc) return `${by}: ${attacker}'s player may strike again with the ${weapon} at a foe in reach that they pick, by the Dual Wield button on their card. `
+    + `It is their choice. ${waitWords(attacker, "strike", late)}`;
   const die = roll == null ? "a new roll (the first was a double)" : crit ? `the Critical table's roll, ${roll}` : `the same roll reversed, ${roll}`;
-  return `Dual Wielder (Core p. 136): ${attacker} may strike again with the ${weapon} at a foe in reach, ${die}, with the off-hand penalty, `
+  return `${by}: ${attacker} may strike again with the ${weapon} at a foe in reach, ${die}, with the off-hand penalty, `
     + `Opposed anew: "> Attack: ${attacker} on <token>, second strike", this Turn, or leave it. If it does, its defences are at -10 until `
     + "its next Turn, and this hit's Advantage counts only if both strikes hit.";
 }
-// ... and on a player character's: the strike is their player's button, and the turn is theirs until it is made or let go (#195)
-export const secondNotePC = ({ attacker, weapon } = {}) => `Dual Wielder (Core p. 136): ${attacker} may strike again with the ${weapon} at a foe in reach. `
-  + `That is their player's choice, by the Dual Wield button on the attack's card. It is still ${attacker}'s turn until they strike or say they are done: `
-  + "tell this hit, ask them, and play nobody else's turn before that.";
 // The words on the second strike's own line. tookBack: the Advantage the first strike gave, taken back for a miss
 export function secondAfter({ attacker, hit = false, tookBack = 0 } = {}) {
   const out = [`Dual Wielder's second strike (Core p. 136): ${attacker}'s defences are at -10 until the start of its next Turn.`];

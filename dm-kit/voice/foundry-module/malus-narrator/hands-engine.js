@@ -5,7 +5,7 @@
 //   - the lines the DM gets
 // Campaign-neutral: no scene, actor or player name here. Test: tools/test/hands.test.mjs.
 
-export const BUILD = "hands #110 2026-12-31 r11 (a PC with no turn to wait for, wherever they stand #203; a second strike to come keeps the turn #195; the order put right after an Oops! #199; a card that cannot be read is a roll #194; a Fortune reroll is no Action of a new turn #169; 2026-12-27: 'she ends her turn' in a longer line counts; a foe that has acted is not to be played again; r5: turnOver, #138; whose turn it is sent before the DM hears, #141)";   // bump on every change to hands.js or this file: the PC test reloads a login that runs another
+export const BUILD = "hands #110 2026-12-31 r12 (a Furious Assault to come keeps the turn too #179; a PC with no turn to wait for, wherever they stand #203; a second strike to come keeps the turn #195; the order put right after an Oops! #199; a card that cannot be read is a roll #194; a Fortune reroll is no Action of a new turn #169; 2026-12-27: 'she ends her turn' in a longer line counts; a foe that has acted is not to be played again; r5: turnOver, #138; whose turn it is sent before the DM hears, #141)";   // bump on every change to hands.js or this file: the PC test reloads a login that runs another
 
 // ---------------------------------------------------------------- a PC's turn (decision A)
 // A line that is ONLY a turn-ending word ("done", "pass", "end my turn", "that's it", "nothing else", "I wait"), in
@@ -31,8 +31,8 @@ export function canAct({ statuses = [], defeated = false } = {}) {
   return !s.has("unconscious") && !s.has("surprised");
 }
 
-// t: {pc, canAct, playerIn, second, acts: [{roll?, text?}]}, second: Dual Wielder's second strike is still open to them, so the
-// first strike's roll has not ended the turn (Core p. 136, #195); acts being what the PC's player did since the turn began (their End
+// t: {pc, canAct, playerIn, second, acts: [{roll?, text?}]}, second: Dual Wielder's second strike or a Furious Assault is still open to
+// them, so the first strike's roll has not ended the turn (Core pp. 136, 138; #195); acts being what the PC's player did since the turn began (their End
 // my turn button does not ask: it moves the tracker itself).  -> {leave: true, why} | {leave: false}
 export function turnVerdict(t) {
   if (!t?.pc) return { leave: true, why: "not a pc" };
@@ -58,12 +58,12 @@ const list = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, 
 
 // The DM's note when its "> Combat: next" (or turn, or round) would leave a PC's turn with no word from its player.
 // It reads as a line that did nothing, so a reply's run stops there and names the lines not played (#88).
-// second: they have a second strike still to come.
+// second: the blow their hit opened and they have not made yet: "second" (Dual Wielder's strike) or "furious" (Furious Assault).
 export function heldNote({ cmd = "next", pc, players = [], moved = 0, second = false }) {
   const who = players.length ? `${list(players)} ${players.length === 1 ? "has" : "have"} been shown the End my turn button.` : "";
   const before = moved ? ` (${moved} turn${moved === 1 ? "" : "s"} moved on before it.)` : "";
-  if (second) return (`"> Combat: ${cmd}" did nothing: it is still ${pc}'s turn.${before} Their hit opened Dual Wielder's second strike (Core p. 136), ` +
-    `and they have neither made it nor let it go: the Dual Wield button on the attack's card, "done", or their End my turn button. ${who} ` +
+  if (second) return (`"> Combat: ${cmd}" did nothing: it is still ${pc}'s turn.${before} Their hit opened ${second === "furious" ? "a Furious Assault (Core p. 138)" : "Dual Wielder's second strike (Core p. 136)"}, ` +
+    `and they have neither made it nor let it go: the ${second === "furious" ? "button on the note in their own window" : "Dual Wield button on the attack's card"}, "done", or their End my turn button. ${who} ` +
     `Ask them, and play nobody else's turn before that.`).replace(/\s+/g, " ").trim();
   return (`"> Combat: ${cmd}" did nothing: it is still ${pc}'s turn.${before} A PC's turn ends only on its player's word ` +
     `(Rule Zero): their Action rolled, "done" or "pass", or their End my turn button. ${who} Wait for them, and tell ` +

@@ -16,7 +16,7 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged, ownSecond, tellStopped } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged, offhandOf, furiousWord, paidFor, ownSecond, tellStopped } from "./fight.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
@@ -494,7 +494,7 @@ function parseTests(text) {
     t.difficulty = set.difficulty;
     for (let [i, p] of ends.rest.entries()) {
       p = p.replace(/[−–]/g, "-").trim();
-      const fp = t.on ? fightPart(p) : null;   // defend: <skill> (the engine reads it), free, charge
+      const fp = t.on ? fightPart(p) : null;   // defend: <skill> (the engine reads it), free, charge, furious assault
       if (fp) { Object.assign(t, fp); t.modifier += fp.called ?? 0; continue; }
       let mm;
       if (i === set.at || isDifficulty(p)) continue;
@@ -553,6 +553,7 @@ function presetLabel(t) {
   if (t.free) s += ", a free attack (+20, +1 Advantage)";
   if (t.extra) s += ", one more attack this Round";
   if (t.charge) s += ", charging (+1 Advantage)";
+  if (t.furious) s += `, a Furious Assault (${t.byMove ? "the Move" : "1 Advantage, or the Move with none"})`;
   if (t.group) s += ", into the group (no -20; whom it hits is rolled)";
   if (t.outnumber) s += t.outnumber.bonus ? `, outnumbering (+${t.outnumber.bonus})` : ", not outnumbered";
   if (t.moving != null) s += t.moving ? ", it is moving" : ", it stands still";   // a vehicle attacked in melee (#129)
@@ -603,6 +604,7 @@ function patchSetup() {
   const wrap = (fn, kind, nameOf) => {
     const orig = proto[fn];
     proto[fn] = function (what, context = {}, options) {
+      if (kind === "weapon" && !what && context?.dualWieldOffhand) what = offhandOf(this) ?? what;   // the card's Dual Wield with one runed weapon: the system finds none in the other hand (#179)
       if (kind === "weapon" && isStraying(what)) return orig.call(this, what, context, options);   // the engine's stray shot
       if (context?.malusForce != null) {   // the PC step's forced die (tests.js extendedRoll): on the test before it is rolled
         const die = Number(context.malusForce);
@@ -621,7 +623,8 @@ function patchSetup() {
             delete context.malusFields;
           }
         }
-        t = owed ? null : context?.malusPreset ?? matchPending(this, kind, nameOf(what));
+        // (nor a Furious Assault by its player's button: at their own target, paid for already, #179)
+        t = owed || context?.malusFurious ? null : context?.malusPreset ?? matchPending(this, kind, nameOf(what));
         if (t) {
           const f = context.fields ?? {};
           context = { ...context, fields: { ...f, difficulty: t.difficulty, modifier: (Number(f.modifier) || 0) + t.modifier,
@@ -631,7 +634,9 @@ function patchSetup() {
       } catch (e) { console.warn("Malus DM | preset failed", e); }
       if (kind === "weapon") {   // a second attack this Round that no rule gives them: stopped before the dice (#200)
         let no = null;
-        try { no = ownSecond(this, what, { offer: t, second: !!context?.dualWieldOffhand, touch: !!context?.malusTouch }); } catch (e) { console.warn("Malus DM | second attack", e); }
+        // a Furious Assault: by its player's button, or on the DM's line while it is open (said below when its button finds it is not)
+        const furious = () => !!context?.malusFurious || (!!t?.furious && (!!context.malusButton || !furiousWord(this, what, t).why));
+        try { no = ownSecond(this, what, { offer: t, second: !!context?.dualWieldOffhand || furious(), touch: !!context?.malusTouch }); } catch (e) { console.warn("Malus DM | second attack", e); }
         if (no) { ui.notifications.warn(no.player); tellStopped(no, canvas?.scene); return Promise.resolve(null); }
         if (context?.malusTouch) { context = { ...context }; delete context.malusTouch; }
       }
@@ -654,11 +659,15 @@ function patchSetup() {
         return kind === "weapon" ? Promise.resolve(orig.call(this, what, fear(context), options)).then(shot) : orig.call(this, what, context, options);
       }
       return (async () => {
-        let ups = 0, prep = null;
+        let ups = 0, prep = null, extra = null;
         try {
           if (t?.on && kind === "weapon") {
             const button = !!context.malusButton;
             delete context.malusButton;
+            if (t.furious) {   // the player said "furious assault" (#179). A sheet's roll that cannot be one is a plain attack: the line was an earlier Turn's
+              extra = furiousWord(this, what, t);
+              if (extra.why) { if (button) { ui.notifications.warn(extra.why); return null; } extra = null; }
+            }
             prep = await preparePCAttack(this, what, t.on, { free: !!t.free, charge: !!t.charge, group: !!t.group, button });
             if (prep.why) { ui.notifications.warn(prep.why); if (button) return null; }
             ups = prep.ups ?? 0;
@@ -666,7 +675,10 @@ function patchSetup() {
             if (prep.modifier) context = { ...context, fields: { ...(context.fields ?? {}), modifier: (Number(context.fields?.modifier) || 0) + prep.modifier } };
           } else await clearStaleOppose(this);
         } catch (e) { console.warn("Malus DM | fight setup failed", e); }
-        const test = await orig.call(this, what, fear(context), options);
+        // the library's dialog answers nobody when it is closed, unless it is asked to: what was given or paid must come back
+        if (extra) context = { ...context, ...extra.ctx };
+        const setup = () => orig.call(this, what, fear(context), ups || extra ? { ...options, resolveClose: true } : options);
+        const test = extra ? await paidFor(extra.td, extra.pay, setup) : await setup();
         if (test && kind === "weapon") afterSetup(test, { group: prep?.group ?? group, outnumber: odds, vehicle });
         // the roll's dialog was cancelled: the Advantage the attack gave goes back (it was never made)
         if (!test && ups) { try { await this.modifyAdvantage(-ups); } catch (e) { console.warn("Malus DM | Advantage back", e); } }

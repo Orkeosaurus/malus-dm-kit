@@ -195,7 +195,7 @@ async function dual() {
     const a = await attack({ roll: HIT, weapon: main.two ? made[0] : null });
     check(a.dual, "dual. the system offers the second strike on the card", a);
     const l = await line(t0, /Hit, /);
-    check(/Dual Wielder \(Core p\. 136\): .* may strike again with the Dagger.*their player's choice/.test(l ?? ""), "dual. the DM's line says that the second strike is still to come", l);
+    check(/Dual Wielder \(Core p\. 136\): .*'s player may strike again with the Dagger.*Turn is not over/.test(l ?? ""), "dual. the DM's line says that the second strike is still to come", l);
     await sleep(3000);
     check((await tracker()).turn === PC, "dual. the turn is still the copy's", await tracker());
     check((await inPage((pc) => { const c = game.combats.find((x) => x.getFlag("world", "fightTest")); return !!MalusFight.strikeToCome(c, c.turns.find((t) => t.actorId === pc.id)?.tokenId); }, setup.pc)), "dual. and code knows that a strike is open");
