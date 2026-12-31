@@ -5,7 +5,7 @@ change, and at least every five seconds:
   - line()     the one line on every prompt in a fight: whose turn it is. In the campaign rehearsal the DM's words ran six
                minutes ahead of the tracker; it now reads the tracker before it writes. hidden: the players' tracker shows
                "Someone unseen" there; only the DM is told the name. acted: whose turn it is has made their Action this
-               Round (a foe, or a PC by an attack or a spell).
+               Round (a foe, or a PC by an attack or a spell). oops: what an Oops! costs them this Round (oops-engine.js, #199).
   - now_on()   the fight a silent table waits in: bridge_eyes.py then knows whom to ask.
 Older than SECONDS it says nothing: a stale turn would be worse than none. Pure. Test: test_tracker.py."""
 import time
@@ -23,7 +23,8 @@ def clean(data):
     except (TypeError, ValueError):
         n = 1
     return {"round": n, "turn": name("turn"), "pc": data.get("pc") is True, "hidden": data.get("hidden") is True,
-            "acted": data.get("acted") is True, "next": name("next"), "nextPC": data.get("nextPC") is True}
+            "acted": data.get("acted") is True, "next": name("next"), "nextPC": data.get("nextPC") is True,
+            **({"oops": data["oops"].strip()[:300]} if isinstance(data.get("oops"), str) and data["oops"].strip() else {})}
 
 
 def now_on(state, now=None):
@@ -49,6 +50,7 @@ def line(state, now=None, stopping=False):
         whose = "yours, its Action this Round made: once any Deathblow is done, end its turn with \"> Combat: next\""
     if f.get("hidden"):
         whose += "; hidden: the table sees \"Someone unseen\", so never name it"
+    oops = f" {f['oops']}." if f.get("oops") else ""
     then = f"; then {f['next']}{' (a player character)' if f['nextPC'] else ''}" if f.get("next") else ""
     only = "Name" if f.get("hidden") else "The table sees this: name"
-    return f"[Tracker now: round {f['round']}, {f['turn']}'s turn ({whose}){then}. {only} no other turn or round.{STOPPING if stopping else ''}]"
+    return f"[Tracker now: round {f['round']}, {f['turn']}'s turn ({whose}){then}.{oops} {only} no other turn or round.{STOPPING if stopping else ''}]"

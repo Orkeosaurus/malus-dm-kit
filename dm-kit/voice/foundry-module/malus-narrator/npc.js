@@ -28,11 +28,12 @@ import { isPC, playsNameOf, playersOf } from "./party.js";
 import * as R from "./npc-rules.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 import { sceneSpace, helperJournalName } from "./space.js";
+import { dueOf, isDue } from "./oops-engine.js";   // what an Oops! costs a fighter (#199)
 import { FLAG as MOVE_FLAG, bonusOf as moveBonus } from "./move-limit-engine.js";   // yards the DM gave a PC this Round (#115)
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
 
-export const BUILD = "npc-state 2026-12-31, what keeps a foe out of reach and how far it can still go #197, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
+export const BUILD = "npc-state 2026-12-31 b, what an Oops! costs a fighter this Round #199, what keeps a foe out of reach and how far it can still go #197, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
@@ -159,10 +160,16 @@ export function actorFacts(actor) {
   };
 }
 export const allowanceOf = (actor) => { const f = actorFacts(actor); return R.allowance(f); };
+// the same for a token in a fight, with what an Oops! costs it this Round (Core p. 160, #199); actor: a rider's mount goes for them
+function oopsNow(td) {
+  const c = fightOn(td?.parent), due = c ? dueOf([...(c.combatants ?? [])].find((x) => (x.tokenId ?? x.token?.id) === td.id)) : null;
+  return due ? { move: isDue(due, "move", c.round || 1), action: isDue(due, "action", c.round || 1), minus: isDue(due, "minus", c.round || 1) } : null;
+}
+export const allowanceFor = (td, actor = td?.actor) => R.allowance({ ...actorFacts(actor), oops: oopsNow(td) });
 // what is left of a Turn's allowance once `used` yards of it are walked
 const leftOf = (a, used) => ({ ...a, walk: Math.max(0, a.walk - used), run: Math.max(0, a.run - used), fly: Math.max(0, a.fly - used) });
 // how far this NPC can still go this Turn: {moved, walk, run, fly, move, action, ...} (npc-rules.js allowance)
-export const moveLeft = (td) => { const moved = num(tally(td).moved); return { ...leftOf(allowanceOf(td.actor), moved), moved }; };
+export const moveLeft = (td) => { const moved = num(tally(td).moved); return { ...leftOf(allowanceFor(td), moved), moved }; };
 
 // ---------------------------------------------------------------- the clock, the helper's journal, hirelings (Build 2)
 // The world time, the seconds since midnight and the seconds in a day, from the calendar (Calendaria, else Foundry's own)
@@ -278,7 +285,7 @@ export function planMove(td, rt, a = {}) {
     const as = pace && pace !== "walk" ? pace : "walk";
     return { ok: true, path: rt.path, yards: num(rt.yards), doors: rt.doors ?? [], short: 0, as, speed: R.paceSpeed(as, rt.yards, sq), notes };
   }
-  const f = actorFacts(td.actor), al = R.allowance(f), used = num(tally(td).moved);
+  const f = actorFacts(td.actor), al = allowanceFor(td), used = num(tally(td).moved);
   const m = R.measureMove({ yards: rt.yards, allowance: al, used, how: pace });
   if (num(rt.yards) > 0 && m.allowed <= 0) {
     if (m.as === "none") return { ok: false, why: `it cannot move this Turn: ${al.notes.join("; ")}` };
@@ -445,7 +452,7 @@ export const freshScene = (scene, now = Date.now()) => now - num(shownAt.get(sce
 const pcName = (td) => String(td?.name ?? "").split(/\s*\(/)[0].trim() || td?.name;
 export function sheetFacts(td, { routeYards = null } = {}) {
   const f = actorFacts(td.actor);
-  const a = R.allowance(f);
+  const a = allowanceFor(td);
   const eng = engagedWith(td).filter((o) => foes(td, o));
   const used = num(tally(td).moved);
   const left = leftOf(a, used);

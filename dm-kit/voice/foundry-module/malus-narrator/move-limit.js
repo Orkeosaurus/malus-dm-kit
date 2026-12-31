@@ -21,7 +21,7 @@
 // (dm-kit/build-test/move-limit/test-move-limit.mjs). Campaign-neutral: no scene, actor or player name here.
 import * as E from "./move-limit-engine.js";
 import { tableGM } from "./table.js";   // which window acts as the table (#135)
-import { allowanceOf, fightOn, isPCToken } from "./npc.js";
+import { allowanceFor, allowanceOf, fightOn, isPCToken } from "./npc.js";
 import { battleMap, mountOf } from "./stack.js";
 import { gmPC, isTutorialCopy, claimUserOf } from "./party.js";
 import { isFight } from "./rounds-engine.js";
@@ -115,7 +115,7 @@ export function stateOf(who, c, o = {}) { const { exact, ...st } = measure(who, 
 function measure(who, c, o = {}) {
   if (who.vehicle) return measureDriven(who, c, o);
   const from = who.mount ?? who.pc;                       // a mounted PC goes by its mount's allowance (decision C)
-  const al = allowanceOf(from.actor), opt = { action: o.action, amphibious: amphibious(from.actor) };
+  const al = allowanceFor(who.pc, from.actor), opt = { action: o.action, amphibious: amphibious(from.actor) };
   const l = E.limitOf(al, { ...opt, bonus: E.bonusOf(flagOf(who.pc), c?.id) });
   // a mount that is not on the tracker has no path of its own: its rider's counts, whichever token is moved. The yards a
   // vehicle carried the PC are not theirs; what they drove one is, as much of the Round as it took
@@ -221,7 +221,7 @@ export async function yards(td, a = {}) {
   if (!who) return `refused: ${td?.name ?? "that"} is not a player character's token: an NPC's moves are yours to make ("> Move:")`;
   const c = fightOf(who.pc);
   if (!c) return `refused: a PC's movement is only counted in a fight, and ${who.pc.name} is in none on this map`;
-  const from = who.mount ?? who.pc, al = allowanceOf(from.actor);
+  const from = who.mount ?? who.pc, al = allowanceFor(who.pc, from.actor);
   if (a.again) {
     drivenHere.delete(who.pc.id);
     try { await who.pc.clearMovementHistory?.(); } catch (e) { return `failed: ${who.pc.name}'s path could not be cleared (${e?.message ?? e})`; }

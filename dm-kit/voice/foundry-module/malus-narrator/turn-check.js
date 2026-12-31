@@ -6,6 +6,7 @@
 // tracker to fit the words: that would skip a player's turn (Rule Zero).
 // hand.js sends the bridge the same facts (report), for the tracker line on the DM's prompt.
 // No Foundry in this file but factsOf's reading. Campaign-neutral. Test: tools/test/turn-check.test.mjs.
+import { dueOf, dueWords } from "./oops-engine.js";
 const NOTES = 2;            // notes for one turn of the tracker: a DM that will not hear it is not asked for ever
 
 const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
@@ -16,12 +17,13 @@ const quote = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // c: Foundry's combat (a fight, not the round counter) -> {key, round, turn, turns: [{name, pc, players, out, hidden, acted}]}, or null
 // hidden: the players' tracker shows "Someone unseen" there; acted: its Action this Round is made (fight-table.js noteActed: a
 // foe's, or a PC's own attack or spell; no other roll of a player's is taken for one)
+// oops: what an Oops! costs this one this Round, in words (oops-engine.js, #199)
 export function factsOf(c, { isPC, playersAt, acted = () => false }) {
   if (!c?.started || !c.turns?.length) return null;
   const turns = [...c.turns].map((cb) => {
     const pc = !!cb.actor && !!isPC(cb.actor);
     return { name: cb.name, pc, players: pc ? playersAt(cb.actor).map((u) => u.name) : [], out: !!(cb.isDefeated ?? cb.defeated),
-      hidden: !!cb.hidden, acted: !!acted(cb.tokenId) };
+      hidden: !!cb.hidden, acted: !!acted(cb.tokenId), oops: dueWords(dueOf(cb), c.round || 1) };
   });
   const turn = Math.min(Math.max(Number(c.turn) || 0, 0), turns.length - 1);
   return { key: `${c.id}:${c.round}:${c.turn}`, round: c.round || 1, turn, turns };
@@ -35,7 +37,7 @@ export function report(f) {
     const t = f.turns[(f.turn + s) % n];
     if (!t.out && !t.hidden) next = t;
   }
-  return { round: f.round, turn: plain(now.name), pc: now.pc, hidden: !!now.hidden, acted: !!now.acted, next: next ? plain(next.name) : null, nextPC: !!next?.pc };
+  return { round: f.round, turn: plain(now.name), pc: now.pc, hidden: !!now.hidden, acted: !!now.acted, next: next ? plain(next.name) : null, nextPC: !!next?.pc, ...(now.oops ? { oops: now.oops } : {}) };
 }
 
 // ---------------------------------------------------------------- the turn a reply gives

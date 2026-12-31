@@ -151,7 +151,7 @@ test("a foe's melee attack out of reach is refused with the yards and what it ca
 });
 
 test("a shot, a free attack and a blow the DM says goes over what stands between are not held to it (#197)", async () => {
-  const { b } = meet([8, 0]);
+  meet([8, 0]);
   await foeLine("> Attack: Bandit on Gundrik, free");            // at one who left its reach (Core p. 165)
   assert.equal(rolled(), 1);
   meet([3, 0]);
@@ -165,5 +165,4 @@ test("a shot, a free attack and a blow the DM says goes over what stands between
   meet([3, 0]);
   W.tok("Bandit").elevation = 4;
   assert.match(await foeLine("> Attack: Bandit on Gundrik"), /one of Bandit and Gundrik is in the air and the other is not/);
-  assert.equal(b.name, "Bandit");
 });

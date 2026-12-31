@@ -46,15 +46,18 @@ const plays = (actor, userId) => playersAt(actor).some((u) => u.id === userId);
 // when each combat's current turn began (this window's clock), and the one before it: hands-engine's sinceOf
 const starts = new Map();
 const lastCb = new Map();   // combat id -> the combatant whose turn it was, as last seen
-const turnKey = (c) => `${c.round}:${c.turn}`;
+const turnKey = (c) => `${c.round}:${c.turn}:${c.combatant?.id ?? ""}`;
 const cbOf = (c) => (c.combatant ? { id: c.combatant.id, name: c.combatant.name, actor: c.combatant.actor } : null);
 export function noteTurn(c, userId = null) {
   if (!c?.id) return;
   const key = turnKey(c), was = starts.get(c.id);
   if (was?.key === key) return;
-  starts.set(c.id, { key, at: now(), prevAt: was?.at ?? null });
+  // the same step with another fighter in its place: the order was put right after an Oops! (fight-oops.js, #199), nobody's turn ended
+  const sameStep = !!was && was.key.split(":", 2).join(":") === key.split(":", 2).join(":");
+  starts.set(c.id, sameStep ? { ...was, key } : { key, at: now(), prevAt: was?.at ?? null });
   const before = lastCb.get(c.id);
   lastCb.set(c.id, cbOf(c));
+  if (sameStep) return;
   // a player ended their own PC's turn with Foundry's own control (the button's route tells the DM itself)
   if (!tableGM() || !userId || !before?.actor || !isFight(c)) return;
   const u = G().users?.get?.(userId);
@@ -147,11 +150,12 @@ async function onEndTurn(m) {
   const u = G().users?.get?.(m.from);
   if (!u || !plays(cb.actor, u.id)) return;
   const name = cb.name;
-  await c.nextTurn();   // (its updateCombat comes from this GM login: noteTurn tells nothing for it)
+  await c.nextTurn();   // (tellEnded waits for the order; its updateCombat comes from this GM login: noteTurn tells nothing for it)
   await tellEnded(c, u, name, "button");
 }
 
 async function tellEnded(c, u, pc, how) {
+  await globalThis.MalusFight?.orderSet?.(c);   // who is next, once an Oops! of last Round has had its say (#199)
   const nx = c.combatant;
   const line = E.endedNote({ player: u.name, pc, next: nx?.name ?? null, nextPC: !!nx?.actor && isPC(nx.actor),
     acted: !!globalThis.MalusFight?.hasActed?.(c, nx?.tokenId) });
@@ -256,6 +260,7 @@ const answerTest = async (q) => G().socket.emit(SOCKET, { handsState: await ask(
 export function initHands(H = globalThis.Hooks) {
   H.on("preMoveToken", onPreMove);
   H.on("updateCombat", (c, ch, o, uid) => { if (("turn" in (ch ?? {})) || ("round" in (ch ?? {}))) noteTurn(c, uid); });
+  H.on("updateCombatant", (cb, ch) => { if ("initiative" in (ch ?? {})) noteTurn(cb.combat ?? cb.parent); });
   H.on("createCombat", (c) => noteTurn(c));
   onPress("malusEndTurn", onEndTurn);
   try {

@@ -401,6 +401,19 @@ test("guard: the hidden login is never a guard window, even as the table, unless
   assert.equal(H.onPreMove(td, { method: "api" }, {}), undefined);
 });
 
+test("noteTurn: the order put right after an Oops! changes who stands at the step, and nobody's turn has ended by it (#199)", async () => {
+  const { c } = world({ me: "gm" });
+  H._test.starts.delete("fight"); H._test.lastCb.delete("fight");
+  H.noteTurn(c);
+  const was = H._test.starts.get("fight").at;
+  c.turns.push(c.turns.shift());                       // the first in the order goes last: the turn's number stays
+  H.noteTurn(c, "riki");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(sent.bridge.length, 0, "no word of a turn ended");
+  assert.equal(H._test.lastCb.get("fight").id, c.combatant.id);
+  assert.equal(H._test.starts.get("fight").at, was);
+});
+
 test("noteTurn: a player ending their own PC's turn on Foundry's tracker wakes the DM", async () => {
   const { c } = world({ me: "gm" });
   H._test.starts.delete("fight"); H._test.lastCb.delete("fight");

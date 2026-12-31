@@ -307,8 +307,8 @@ export async function settle(hid) {
       woundedAtk = true;
       await atZero(atk, before, f.notes, scene);
     }
-    if (A.result?.fumble) f.oops.push(await oops(atk));
-    if (f.def && D.result?.fumble) f.oops.push(await oops(opp));
+    if (A.result?.fumble) f.oops.push(await oops(atk, { td: rollerToken(A), acted: !r.free }));
+    if (f.def && D.result?.fumble) f.oops.push(await oops(opp, { td: rollerToken(D) }));
     for (const c of f.crits) if (c.death) f.notes.push(c.pc ? deathLine(c.on) : `${c.on}'s Critical Wound is Death: marked dead.`);
     for (const c of f.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
     if (!r.stray) {   // Surprise ends after the first attack on them, a free attack too (Core pp. 157, 169); a stray shot was not at them
@@ -487,7 +487,7 @@ export async function onFailedShot(msg) {
     if (strays && await strayHit(A, td, f, surpriseNote)) continue;
     const caught = strays || misfire || scatter ? "" : await coverCaught(A, td);   // their cover aboard a wagon takes it (#131)
     if (caught) f.notes.push(caught);
-    if (A.result?.fumble) f.oops.push(await oops(A.actor));
+    if (A.result?.fumble) f.oops.push(await oops(A.actor, { td: me, acted: true }));
     if (misfire) { f.misfire = misfire; misfire = null; }   // told on the first line only
     if (scatter) { f.scatter = scatter; f.blast = blast; scatter = blast = null; }   // so is a scatter, and its Blast
     Object.assign(f, roundAndNext(td.parent, aTok));
@@ -509,7 +509,7 @@ export async function onFailedShot(msg) {
   }
   // its target gone from the map while it waited: the misfire still lands, and is told by itself
   if (misfire) {
-    await tellDM(modeOf(scene0), misfireAloneLine({ who, weapon: item?.name, misfire, oops: A.result?.fumble ? [await oops(A.actor)] : [],
+    await tellDM(modeOf(scene0), misfireAloneLine({ who, weapon: item?.name, misfire, oops: A.result?.fumble ? [await oops(A.actor, { td: me, acted: true })] : [],
       atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), fumble: !!A.result?.fumble } }));
   }
 }

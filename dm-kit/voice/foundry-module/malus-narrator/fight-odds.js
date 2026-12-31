@@ -9,6 +9,7 @@ import { attackWeapon, groupBonus, MELEE_SHOT } from "./fight-rules.js";
 import { blowOdds, shotOdds } from "./fight-vehicle.js";
 import { isRanged, hasPistol, engagedOn, engagedTokens, tokenOf, isPCActor, playersScene, isDown, MACHINE, localized, MOD, advOf, config, G, tokenDoc,
   engineRunning, isVehicle, isOut } from "./fight-table.js";
+import { oopsOdds } from "./fight-oops.js";
 import { shotRefusal, refusedLine, outNoPart } from "./fight-words.js";
 
 // May this fighter not shoot this weapon now? -> the names it is Engaged with (an empty list when only the status
@@ -257,6 +258,7 @@ export const straying = new Set();   // weapon uuids whose stray shot is being s
 // vehicle: the DM's words on a vehicle attacked, {moving, called, part} (fight-lines.js).
 export function afterSetup(test, { group = null, outnumber = null, vehicle = {} } = {}) {
   offhandOdds(test);   // the off-hand -20 the system leaves off an attack (#122): in every window, the engine on or not
+  oopsOdds(test);      // the -10 of an Oops! last Round (#199)
   heldOdds(test);      // a second strike's roll without the first strike's Advantage (#122)
   rangedLabel(test);   // a shot with no skill for it says Ballistic Skill on its card, as it is rolled (#118)
   vehicleOdds(test);   // a shot at a vehicle counts its Size by the books, not the system's (#118)

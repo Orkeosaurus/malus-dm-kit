@@ -164,6 +164,7 @@ const clipExists = (clip) => {
 
 const ROUND_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 let lastKey = null, lastCombat = null, announceTimer = null;
+const turnKey = (c) => `${c.id}:${c.round}:${c.combatant?.id ?? c.turn}`;   // by who it is: an Oops! can change the order in place (#199)
 
 function announce() {
   const c = current();
@@ -173,7 +174,7 @@ function announce() {
     return;
   }
   const now = c.combatant;
-  const key = `${c.id}:${c.round}:${c.turn}`;
+  const key = turnKey(c);
   if (key === lastKey) return;
   const fresh = lastCombat !== c.id;
   const newRound = !fresh && lastKey && Number(lastKey.split(":")[1]) !== c.round;
@@ -348,6 +349,8 @@ export async function readyArms(actors) {
   }
   return n;
 }
+// the order as an Oops! of last Round leaves it, before anyone is told whose turn it is (fight-oops.js, #199)
+const orderSet = async (c) => { try { await globalThis.MalusFight?.orderSet?.(c); } catch (e) { console.warn("Malus combat | the order", e); } };
 const actorsOf = (made) => made.map((cb) => cb.actor ?? cb.token?.actor ?? null);
 
 async function rollFor(c, ids) {
@@ -416,11 +419,12 @@ async function run(cmd) {
         const held = await holdFor(c, cmd.trim(), i);
         if (held) return held;
         await c.nextTurn();
+        await orderSet(c);
       }
       return null;
     }
     case "previous": case "back": await c.previousTurn(); return null;
-    case "round": { const held = await holdFor(c, cmd.trim()); if (held) return held; await c.nextRound(); return null; }
+    case "round": { const held = await holdFor(c, cmd.trim()); if (held) return held; await c.nextRound(); await orderSet(c); return null; }
     case "turn": {
       const t = tokensFor(scene, arg)[0];
       const i = c.turns.findIndex((cb) => cb.tokenId === t?.id);
@@ -507,7 +511,7 @@ Hooks.once("ready", () => {
   style.textContent = CSS;
   document.head.appendChild(style);
   const c = current();
-  if (c) { lastKey = `${c.id}:${c.round}:${c.turn}`; lastCombat = c.id; }   // no fanfare on reload
+  if (c) { lastKey = turnKey(c); lastCombat = c.id; }   // no fanfare on reload
   drawBanner();
   for (const h of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant", "canvasReady"]) {
     Hooks.on(h, refresh);

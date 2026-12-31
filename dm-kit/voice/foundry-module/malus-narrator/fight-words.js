@@ -82,7 +82,9 @@ const roundText = (f) => (f.round ? `Round ${f.round}.${f.next ? ` Next: ${f.nex
 
 // The one line the DM gets for an attack. f: {attacker, defender, weapon, ranged, atk, def, unopposed, failedShot,
 // winner, diff, hit: {loc, damage, wounds, before, after, ward, unknown, ablazeOnly (an Incendiary's, #121), none: why it does no harm (#131)}, crits, oops, notes, advantage, round, next}
-const oopsText = (o) => `${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} (not applied: play it; Wounds it costs are a "> Damage:" line).`;
+// kept: what code keeps of it for a Round to come (fight-oops.js, #199); the rest of an Oops! is the DM's to play
+const oopsText = (o) => `${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} ${o.kept ? `(${o.kept}: code keeps that, so tell it and do nothing for it${o.id === "last" ? "; the weapon's 1 Damage is yours to note" : ""}).`
+  : '(not applied: play it; Wounds it costs are a "> Damage:" line).'}`;
 export function resultLine(f) {
   const out = [TAG];
   out.push(`${f.attacker} ${f.ranged ? "shot at" : "attacked"} ${f.defender}${f.weapon ? ` (${f.weapon})` : ""}: ${testText(f.atk)}.`);
@@ -130,7 +132,7 @@ export function damageLine(f) {
 export const runDownLine = (text, f) => `${TAG} ${text} ${roundText(f)}`;
 export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`;
 // a foe's second "> Attack:" in one Round (#141, fight-chain.js secondAction)
-export const secondActionLine = (what, who) => refusedLine(what, `${who}'s Action this Round is made, and it has only the one. Tell no second blow. ` +
+export const secondActionLine = (what, who, { lost = false } = {}) => refusedLine(what, `${lost ? `${who} lost this Round's Action to an Oops! (Core p. 160). Tell no blow. ` : `${who}'s Action this Round is made, and it has only the one. Tell no second blow. `}` +
   `Its turn ends with "> Combat: next". Only if a rule gives it one more attack this Round (a trait, Frenzy), write the line again with ", extra".`);
 
 // a run left where it stood because the table asked to stop (the lines dropped follow: blows-engine.js stopNote)

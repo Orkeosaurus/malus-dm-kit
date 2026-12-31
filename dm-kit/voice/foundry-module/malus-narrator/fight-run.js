@@ -6,7 +6,7 @@ import { secondAction } from "./fight-chain.js";
 import { namedDamage } from "./fight-harm.js";
 import { firstName, normName, fightPart, attackTarget, tokenNamed, parseAttackLine, parseDamageLine } from "./fight-lines.js";
 import { testShotRefusal } from "./fight-odds.js";
-import { playersScene, want, tellDM, BRIDGE, isTableGM, engineOn, until, fightOn, sleep, RUN, stopAt, halted, wake } from "./fight-table.js";
+import { playersScene, want, tellDM, BRIDGE, isTableGM, engineOn, until, fightOn, lostAction, sleep, RUN, stopAt, halted, wake } from "./fight-table.js";
 import { refusedLine, offLine, secondActionLine, haltedLine, shortWalk, fellShort } from "./fight-words.js";
 import { bookmark } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 
@@ -51,7 +51,8 @@ async function healLine(line, mode) {
 // a foe's second Action in one Round: refused, and the DM hears so (#141) -> whether it was
 async function onceARound(a, line, mode) {
   const who = secondAction(a, playersScene());
-  if (who) await tellDM(mode, secondActionLine(line.trim().replace(/\*+/g, ""), who));
+  const scene = playersScene(), c = who ? fightOn(scene) : null, lost = !!c && lostAction(c, tokenNamed(scene.tokens.contents ?? [...scene.tokens], a.attacker)?.id);
+  if (who) await tellDM(mode, secondActionLine(line.trim().replace(/\*+/g, ""), who, { lost }));
   return !!who;
 }
 

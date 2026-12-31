@@ -4,6 +4,7 @@ import { stopNote, withNote, wakeLine } from "./blows-engine.js";   // routine b
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, tableDue } from "./table.js";   // which window acts as the table (#135)
 import { playersOf, claimUserOf } from "./party.js";
+import { dueOf, isDue } from "./oops-engine.js";               // an Action lost to an Oops! (#199)
 import { isFight } from "./rounds-engine.js";                 // the round counter (#75 Build 2) is no fight: the engine stays off
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { lc, normName, firstName } from "./fight-lines.js";
@@ -143,6 +144,8 @@ export async function tellDM(mode, text, blow = null) {
   return ans;
 }
 
+// The tracker one turn on, and the order as an Oops! of last Round leaves it (fight-oops.js), before anyone is told whose turn it is
+async function stepOn(c) { await c.nextTurn(); await F.orderSet?.(c); }
 // A blow outside a run that code told (a PC's attack from the gold button, as a rule): code moves the tracker on when it
 // was that PC's turn (never after a free attack), and the holder gets its turn only when a foe is to act next.
 export async function afterBlow(mode, blow, ans, scene) {
@@ -151,7 +154,7 @@ export async function afterBlow(mode, blow, ans, scene) {
     let c = fightOn(scene);
     if (!c) return;
     let moved = false;
-    if (blow.attacker.pc && !blow.free && c.combatant?.tokenId && c.combatant.tokenId === blow.attacker.tokenId) { await c.nextTurn(); moved = true; }
+    if (blow.attacker.pc && !blow.free && c.combatant?.tokenId && c.combatant.tokenId === blow.attacker.tokenId) { await stepOn(c); moved = true; }
     await wake(mode, scene, moved);
   } catch (e) { console.warn("Malus fight | after a told blow", e); }
 }
@@ -159,7 +162,9 @@ export async function afterBlow(mode, blow, ans, scene) {
 // not after a run that only moved the tracker (#138): that one asks for a turn only while somebody of the party stands, or
 // foes alone on the tracker would be played round and round
 export async function wake(mode, scene, moved = false, lastBlow = null, told = true) {
-  const c = fightOn(scene), cb = c?.combatant;
+  const c = fightOn(scene);
+  if (c) await F.orderSet?.(c);
+  const cb = c?.combatant;
   if (!cb || isPCActor(cb.actor)) return false;
   if (!told && !(c.turns ?? []).some((t) => isPCActor(t.actor) && !isDown(scene?.tokens?.get?.(t.tokenId)))) return false;
   let sheets = [];
@@ -253,7 +258,9 @@ export function noteActed(scene, tokenId) {
 }
 // A player character's own attack or spell, on their own turn: the DM is not to ask them for another (#173)
 export function noteOwn(scene, tokenId) { if (tokenId && fightOn(scene)?.combatant?.tokenId === tokenId) noteActed(scene, tokenId); }
-export const hasActed = (c, tokenId, round = c?.round || 1) => !!acted.get(`${c?.id}:${round}`)?.has(tokenId);
+export const hasActed = (c, tokenId, round = c?.round || 1) => !!acted.get(`${c?.id}:${round}`)?.has(tokenId) || lostAction(c, tokenId, round);
+// ... or lost to an Oops! (Core p. 160, #199): kept on its line of the tracker (fight-oops.js)
+export const lostAction = (c, tokenId, round = c?.round || 1) => isDue(dueOf([...(c?.combatants ?? [])].find((cb) => cb.tokenId === tokenId)), "action", round);
 // Is its Action made for the Round an Action now would be for? (#141)
 export const spentAction = (c, tokenId) => { const round = roundFor(c, tokenId); return !!round && hasActed(c, tokenId, round); };
 // ... and handed on with the table, when another window becomes it (#135)
@@ -265,7 +272,7 @@ export async function takeTurn(scene, tokenId) {
   const c = fightOn(scene), cb = c?.combatant;
   if (!cb || cb.tokenId === tokenId || !isPCActor(cb.actor)) return;
   if (upNext(c) !== tokenId || !globalThis.MalusHands?.turnOver?.(c)) return;
-  for (let i = 0; i < c.turns.length && c.combatant?.tokenId !== tokenId; i++) await c.nextTurn();
+  for (let i = 0; i < c.turns.length && c.combatant?.tokenId !== tokenId; i++) await stepOn(c);
 }
 export const withSheets = (line, f) => (f?.sheets?.length
   ? `${line}\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${f.sheets.join("\n")}` : line);
