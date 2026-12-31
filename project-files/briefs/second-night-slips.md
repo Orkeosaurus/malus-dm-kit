@@ -19,7 +19,7 @@ fights run to their end.
 | #197 melee from any distance | A foe's melee attack at a target out of reach is refused: how far off, and how far the foe can still move this Turn |
 | #198 the Oops! table | The Core module's own table has its first three rows in the wrong order (read in the world 2026-12-31). Code goes by the number rolled and Core p. 160. The world's table is put right by a world change file |
 | #199 what an Oops! costs later | Code keeps it on the fighter and applies it when due: acts last next Round, -10 to the next Action, no Move, no Action. The DM and the player are told when it falls due |
-| #200 a second attack in one Turn | Stopped before the dice; the player reads why, the DM is told. (Dustin's call, asked on a card 12-31; built as the recommended answer until he says otherwise) |
+| #200 a second attack in one Turn | Stopped before the dice; the player reads why, the DM is told. (Dustin, card 2026-12-31 1:32 AM ET: "Stop it before the dice") |
 | #201 the DM speaks before the news | A roll the DM asked several players for waits a few seconds for the others. A reply that was overtaken (an asked roll, a reroll or "Combat started" came in while it was written) is not shown: the news has the DM's next turn, with a line that says so. After its own `> Combat: start` the rest of the reply waits a moment for the fight to be there |
 | #202 working notes | `working_notes.py` knows the sentences of that night |
 | #203 nine small slips | See below |
