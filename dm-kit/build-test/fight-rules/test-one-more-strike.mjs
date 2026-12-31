@@ -244,8 +244,8 @@ try {
     await P.run(() => { window.__warns = []; for (const k of ["warn", "info"]) { const f = ui.notifications[k].bind(ui.notifications); ui.notifications[k] = (m, o) => { window.__warns.push(String(m)); return f(m, o); }; } return true; });
     info(`${C.player} is in from a headless Edge, their reminders: ${await P.run(async () => { await game.settings.set("malus-narrator", "optionsLevel", "matters"); return MalusOptions.level(); })}`);
     const target = (id) => P.run(async (id) => { for (const t of [...game.user.targets]) t.setTarget(false, { releaseOthers: true }); if (id) canvas.tokens.get(id)?.setTarget(true, { releaseOthers: true }); await new Promise((r) => setTimeout(r, 500)); return [...game.user.targets].map((t) => t.name); }, id);
-    // the copy's attack as its player rolls it, its die set; the foe's defence fails
-    const strike = async (id, roll) => { await ev(`MalusFight.ask("force", ${J([DOWN])})`, 15000);
+    // the copy's attack as its player rolls it, its die set; the foe's defence fails, or rolls what foe says
+    const strike = async (id, roll, foe = DOWN) => { await ev(`MalusFight.ask("force", ${J([foe])})`, 15000);
       const t0 = Date.now() - 500;
       const r = await P.run(async ({ C, id, roll }) => { const a = game.actors.get(C.id), t = await a.setupWeapon(a.items.get(C.weapon), { skipDialog: true, targets: [canvas.tokens.get(id)], fields: { rollMode: "publicroll" } });
         t.preData.roll = roll; t.preData.hitloc = 50; await t.roll(); return { id: t.message?.id ?? t.context?.messageId }; }, { C, id, roll });
@@ -275,6 +275,9 @@ try {
     check(/Dual Wielder \(Core p\. 136; a Rune of Fury [^)]*\): .*'s player may strike again with the .* by the Dual Wield button on their card/.test(first.line), "1. a player's hit with one runed weapon: the DM hears the second strike is their player's to make", first.line);
     await sleep(4000);
     check(await whose() === was.token, "1. the tracker stays on their Turn while it is open (#195)", await whose());
+    // (the engine is quiet here, so nothing would move it: what decides it at the table is that the hit is no routine blow)
+    const blow = await ev(`MalusFight.ask("state")`, 15000).then((s) => (s.lines ?? []).filter((l) => l.at >= first.t0 && /attacked/.test(l.text)).at(-1)?.blow ?? null);
+    check(blow?.routine === false, "1. the hit is no routine blow, which code would tell and move on from (#195)", blow);
     info(`the player targets: ${(await target(B.id)).join(", ")}`);
     const t1 = Date.now() - 500, third = await wounds(D.uuid);
     await ev(`MalusFight.ask("force", ${J([DOWN])})`, 15000);
@@ -362,10 +365,9 @@ try {
     await turnOf(was.token); await whole(C.uuid);
     const luck = await P.run(async ({ C }) => { const a = game.actors.get(C.id), v = a.system.status.fortune.value; await a.update({ "system.status.fortune.value": 1 }); return v; }, { C });
     try {
-      const miss = await strike(A.id, 99);
+      const miss = await strike(A.id, 95, { roll: 25 });   // no Fumble; a defence that succeeds by little, so the reroll's 12 beats it
       check(/Miss/.test(miss.line), "4b. set-up: the copy's strike misses", miss.line);
-      await turnOf(A.id);
-      await ev(`MalusFight.ask("force", ${J([DOWN])})`, 15000);
+      info(`4b. the tracker steps on to ${await inPage(async () => { const c = game.combats.find((x) => x.getFlag("world", "fightTest")); await c.nextTurn(); await window.__ft.sleep(900); return c.combatant?.name; })}`);
       const t5 = Date.now() - 500;
       await P.run((aid) => { const t = game.messages.get(aid)?.system?.test, dice = t.rollDices.bind(t); t.rollDices = async function () { this.preData.roll = 12; this.preData.hitloc = 50; return dice(); }; t.useFortune("reroll"); return true; }, miss.id);
       const l5 = await line(t5, /attacked/), n5 = await note(t5); info(bare(l5));
