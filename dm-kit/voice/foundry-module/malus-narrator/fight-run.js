@@ -8,6 +8,7 @@ import { firstName, normName, fightPart, attackTarget, tokenNamed, parseAttackLi
 import { testShotRefusal } from "./fight-odds.js";
 import { playersScene, want, tellDM, BRIDGE, isTableGM, engineOn, until, fightOn, lostAction, sleep, RUN, stopAt, halted, wake, beforeIt, isPCActor } from "./fight-table.js";
 import { refusedLine, offLine, secondActionLine, beforeTurnLine, haltedLine, shortWalk, fellShort } from "./fight-words.js";
+import { isLent, summonOf } from "./party.js";   // a spell's creatures (#176)
 import { bookmark, repliesPath, newReplies } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 
 // "> Test for <PC>: Attack on <token>, ..., defend: <skill> | free | charge": remember the words for that attack
@@ -54,10 +55,17 @@ async function onceARound(a, line, mode) {
   if (who) await tellDM(mode, secondActionLine(line.trim().replace(/\*+/g, ""), who, { lost: lostAction(fightOn(scene), td?.id) }));
   return !!who || await beforeItsTurn(a, td, line, mode);
 }
+// "the Skeletons of <caster>": one of those a line names together (summon-fight.js, #176), whose one turn is all of theirs
+function firstOf(scene, who) {
+  const rec = globalThis.MalusSummon?.fight?.named?.(scene, who), cb = rec ? (fightOn(scene)?.turns ?? []).find((t) => summonOf(t)?.id === rec.id) : null;
+  return cb ? cb.token ?? scene.tokens.get(cb.tokenId) : null;
+}
 async function beforeItsTurn(a, td, line, mode) {
-  if (!td?.actor || isPCActor(td.actor) || a.free || a.second || a.furious || a.extra || a.ram) return false;
-  const it = await beforeIt(td.parent ?? playersScene(), td.id);
-  if (it) await tellDM(mode, beforeTurnLine(line.trim().replace(/\*+/g, ""), td.name, it));
+  if (a.free || a.second || a.furious || a.extra || a.ram) return false;
+  const scene = td?.parent ?? playersScene(), one = td ?? firstOf(scene, a.attacker);
+  if (!one?.actor || isPCActor(one.actor) || isLent(one) || summonOf(one)?.hold === "swarm") return false;   // (a player's creatures and a swarm: never by the DM's line)
+  const it = await beforeIt(scene, one.id);
+  if (it) await tellDM(mode, beforeTurnLine(line.trim().replace(/\*+/g, ""), td?.name ?? a.attacker, it));
   return !!it;
 }
 

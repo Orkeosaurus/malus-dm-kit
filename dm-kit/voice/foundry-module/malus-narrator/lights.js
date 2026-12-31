@@ -20,7 +20,7 @@ import { setTimeout } from "./clock.js";   // timers that keep time in a covered
 import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import * as E from "./lights-engine.js";
 import { sceneSpace, activeSpace, modeOfSpace, isSandboxActor, CAMPAIGN_JOURNAL, SANDBOX_JOURNAL } from "./space.js";
-import { isPC } from "./party.js";
+import { isPC, isLent } from "./party.js";
 
 const FLAG = E.FLAG;
 const MACHINE = { "malus-narrator": { machine: true } };   // a post no person typed (chat-kind.js)
@@ -83,7 +83,7 @@ async function takeOne(sheet, k) {
 // a PC or a hireling can only light what the sheet holds (decision 4); anyone else the DM gave one
 export function strictFor(actor) {
   if (!actor) return false;
-  if (isPC(actor) || actor.hasPlayerOwner) return true;
+  if (isPC(actor) || (actor.hasPlayerOwner && !isLent(actor))) return true;   // (a summoned creature lent to a player is no PC, #176)
   if (/hireling/i.test(actor.folder?.name ?? "")) return true;
   return [CAMPAIGN_JOURNAL, SANDBOX_JOURNAL].some((n) => (game.journal.getName(n)?.getFlag("world", "dmHelperLedger") ?? [])
     .some((h) => h.actorId === actor.id && h.status === "employed"));

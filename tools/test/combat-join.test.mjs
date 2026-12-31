@@ -38,6 +38,7 @@ function world({ gmIn = true, inGame = ["riki"] } = {}) {
 }
 
 globalThis.Hooks = { once() {}, on() {} };
+globalThis.CONST = {};
 const P = await import(MOD("party.js"));
 const C = await import(MOD("combat.js"));
 
@@ -178,4 +179,39 @@ test("a cart and its team take no line, named or not, and the start says so (#13
   assert.equal(C.rigsText(all.rigs), " No line of their own, they move on the driver's turn: Cart, Nag.");
   assert.equal(C.rigsText([]), "");
   delete globalThis.MalusVehicle;
+});
+
+// ---------------------------------------------------------------- a spell's creatures come in (joinGroup, summoning #176)
+// a tracker that sorts itself by Initiative, as Foundry's does, and keeps the place it stands on by its number alone
+function tracker(names, { turn = 0, roll = 50 } = {}) {
+  const c = { id: "c1", round: 3, turn, combatants: list([]), rolled: 0, get turns() { return [...this.combatants].sort((a, b) => (b.initiative ?? -1) - (a.initiative ?? -1)); }, get combatant() { return this.turns[this.turn]; },
+    async createEmbeddedDocuments(_t, ds) { const made = ds.map((d) => ({ id: `cb-${d.tokenId}`, ...d, name: d.tokenId, initiative: null, actor: { itemTypes: { weapon: [] }, items: [] }, token: { flags: {} } })); this.combatants.push(...made); return made; },
+    async updateEmbeddedDocuments(_t, us) { for (const u of us) Object.assign(this.combatants.get(u._id), u); }, async rollInitiative(ids) { this.rolled += ids.length; for (const id of ids) this.combatants.get(id).initiative = roll; }, async update(d) { Object.assign(this, d); } };
+  c.combatants.push(...names.map(([name, initiative]) => ({ id: name, tokenId: name, name, initiative, actor: { itemTypes: { weapon: [] } }, token: { flags: {} } })));
+  return c;
+}
+const two = [1, 2].map((i) => ({ id: `s${i}`, actorId: "b", hidden: false, actor: { itemTypes: { weapon: [] }, items: [] } }));
+
+test("a group joins on one Initiative roll, and whoever's turn it is keeps it", async () => {
+  world();
+  globalThis.MalusFight = { hasActed: () => false };
+  const c = tracker([["Karl", 40], ["Otto", 30]]), r = await C.joinGroup(c, { id: "s" }, two);
+  assert.deepEqual([r.made.length, c.rolled, c.combatant.name, r.passed], [2, 1, "Karl", true]);
+  const low = tracker([["Karl", 40], ["Otto", 30]], { roll: 35 }), q = await C.joinGroup(low, { id: "s" }, two);
+  assert.deepEqual([low.combatant.name, q.passed], ["Karl", false]);
+});
+
+test("raised as the last Round ended, one faster than everybody goes first in this one, unless somebody has acted already", async () => {
+  world();
+  globalThis.MalusFight = { hasActed: () => false };
+  const c = tracker([["Karl", 40], ["Otto", 30]]), r = await C.joinGroup(c, { id: "s" }, two, { first: true });
+  assert.deepEqual([c.combatant.name, r.passed], ["s1", false]);
+  globalThis.MalusFight = { hasActed: (_c, id) => id === "Karl" };
+  const late = tracker([["Karl", 40], ["Otto", 30]]), q = await C.joinGroup(late, { id: "s" }, two, { first: true });
+  assert.deepEqual([late.combatant.name, q.passed], ["Karl", true]);
+  const second = tracker([["Karl", 40], ["Otto", 30]], { turn: 1 });
+  globalThis.MalusFight = { hasActed: () => false };
+  await C.joinGroup(second, { id: "s" }, two, { first: true });
+  assert.equal(second.combatant.name, "Otto", "Karl has had his turn");
+  delete globalThis.MalusFight;
 });

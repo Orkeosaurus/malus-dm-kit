@@ -18,7 +18,7 @@
 //             boat: "<a barge's or patrol boat's sheet, or its own name>" makes the map her deck, her marker at the tiller;
 //             a ship of the sea by her own sheet's name too, for a boarding (sailing #132 Build 3);
 //             current: "south" is the way a river runs there (river boats #131 Build 3, the module's boat.js)
-//   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?, on?, crew?, team?, facing?}]}
+//   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?, on?, crew?, team?, facing?, career?, spells?}]}
 //             foes or folk from the bestiaries, each token placed by the placement engine (placement.js, token placement
 //             2026-11-26): role (placement-roles.json: innkeeper behind the bar, horse in a stall or the pen, guard by the
 //             door...) or at (a spot, a room, an area, {near: "<token>"}, {near: "<token>", yards: 8, side?: "east"} (that far off, in their sight,
@@ -34,7 +34,11 @@
 //             in harness in front; the first of the crew with Drive takes the reins, a litter's crew its handles; a coracle, a row boat or a skiff goes on the
 //             nearest water, the first of its crew with Row or Sail at her oars or tiller. A ship of the sea (ship-token.js) lies
 //             about her place at her true length, facing: "east" (north without it), and turns the way she is dragged. A cast
-//             Gyrocopter gets its Steam Gun, a Gyrobomber its Clattergun, when its sheet has no weapon (#118)
+//             Gyrocopter gets its Steam Gun, a Gyrobomber its Clattergun, when its sheet has no weapon (#118). A caster nobody
+//             has a sheet for ("Necromancer", "Daemonologist", "Witch", "Spellcaster (Fire)") is made on demand: career: 1 to 4
+//             adds that level of Core's Witch career, spells: [...] Arcane ones by name (summoning #176)
+//   summon    {op?: owned | sheet | spots, sceneId, creature, sheet?, n, at | points, side, lend, flags}   the module's own (summon.js,
+//             #176): places what a spell calls up; see "summon" below
 //   meet      {who, name?, picture?, card?, place?, known?, op?: sweep | untie, dry?, undo?}   the party now knows
 //             this token's person: their name and picture, on every map; known: false takes a mistake back
 //   disguise  {who, as, face?, picture?}                  a known person is a stranger again on that token
@@ -75,6 +79,9 @@
 //             undo: true swaps back to the map as it was before the last rebuild; op: "list" says how each scene
 //             of the space would be rebuilt. open, make, build, journey and town keep a new map's start by
 //             themselves. See "rebuild" below.
+//   spot-sounds {place?}                                  gives a place the sounds of its fires, wells and water where they
+//             stand, if it has none yet (background sounds #174, Build 3): make, build, dress and rebuild do it by
+//             themselves; the sandbox reset asks for it
 //   squares   {dry?, undo?, scene?, also?, skip?}          every place map in the world onto squares in one pass, after a
 //             world backup (square grid build, 2026-11-30, spec #83): dry lists, undo puts the old grid and token places back
 //
@@ -318,7 +325,7 @@ async function placeTokens(scene, actor, points, extra = {}) {
     const td = await actor.getTokenDocument({}, { parent: scene });
     const o = td.toObject();
     const ex = { ...(extra.each?.(made.length) ?? {}), ...(extra.all ?? {}) };
-    for (const k of ["flags", "texture"]) if (ex[k]) ex[k] = foundry.utils.mergeObject(o[k] ?? {}, ex[k], { inplace: false });   // merged, not replaced
+    for (const k of ["flags", "texture", "delta"]) if (ex[k]) ex[k] = foundry.utils.mergeObject(o[k] ?? {}, ex[k], { inplace: false });   // merged, not replaced
     Object.assign(o, ex);
     o.x = Math.round(p.x - (o.width ?? 1) * gs / 2);
     o.y = Math.round(p.y - (o.height ?? 1) * gs / 2);
@@ -537,6 +544,140 @@ async function castActor(name, packId = null, { on = null } = {}) {
   actor = await Actor.create(data, { skipSpecialisationChoice: true });
   await wholeCraft(actor);
   return actor ? { actor } : { error: `"${name}": import failed.` };
+}
+
+// ---------- a spell's creatures and a caster's sheet (summoning #176, brief project-files/briefs/summoning.md) ----------
+// which of these names has a sheet: in the cast folder, among the world's NPCs, or in an owned bestiary -> [the sheets' own names]
+async function ownedSheets(names) {
+  const cast = game.folders.find(f => f.type === "Actor" && f.name === CAST)?.id ?? null, out = [];
+  const packs = [];
+  for (const pid of BESTIARIES) { const pack = game.packs.get(pid); if (pack) packs.push(await pack.getIndex()); }
+  for (const n of names) {
+    const here = game.actors.find(x => lc(x.name) === lc(n) && x.type !== "character" && !x.hasPlayerOwner && (x.folder?.id === cast || !SANDBOX || isSandboxActor(x)));
+    const e = here ?? packs.map(idx => idx.find(x => lc(x.name) === lc(n))).find(Boolean);
+    if (e && !out.includes(e.name)) out.push(e.name);
+  }
+  return out;
+}
+// an item of the owned packs by its name and type, as data | null
+async function ownedItem(type, name) {
+  const packs = [...game.packs].filter(p => p.documentName === "Item" && /^wfrp4e/.test(p.metadata?.packageName ?? p.collection ?? ""))
+    .sort((x, y) => (y.collection === "wfrp4e-core.items") - (x.collection === "wfrp4e-core.items"));
+  for (const pack of packs) {
+    const e = (await pack.getIndex()).find(x => x.type === type && lc(x.name) === lc(name));
+    if (e) { const d = (await pack.getDocument(e._id)).toObject(); delete d._id; return d; }
+  }
+  return null;
+}
+// a trait put on a sheet's data: "Size", "Large" changes the one it has, and one it has switched off (the owned Giant Rat's
+// Swarm) is switched on; off: on the sheet but switched off (the module turns it on when the spell says so).
+// -> "" | what could not be found
+async function giveTrait(data, name, spec = "", off = false, type = "trait") {
+  const had = data.items.find(i => i.type === type && lc(i.name) === lc(name));
+  const d = had ?? await ownedItem(type, name);
+  if (!d) return name;
+  d.system ??= {};
+  if (spec !== "") foundry.utils.setProperty(d, "system.specification.value", isNaN(spec) ? spec : Number(spec));
+  const waits = off && (!had || !!had.system.disabled);                    // one it has already, by day too, stays on
+  if (waits) d.flags = foundry.utils.mergeObject(d.flags ?? {}, { world: { [FLAG]: { dark: true } } });
+  if (waits || d.system.disabled) d.system.disabled = waits;
+  if (!had) data.items.push(d);
+  return "";
+}
+// A sheet as a spell changes it ("adding the Swarm Trait"): a copy of the owned one with the traits put on and taken off, one
+// for all casts, in the cast folder. want: {name, traits: [[name, bracket]], lacks: [names], dark: [[name, bracket]], talents: [names]}
+async function changedSheet(base, want) {
+  const key = [base.name, want.name, ...(want.talents ?? [])].join("|"), castFolder = await folder(CAST, "Actor");
+  const had = game.actors.find(x => x.folder?.id === castFolder.id && x.flags?.world?.[FLAG]?.changed === key);
+  if (had) {                                                               // made by an older build, a trait of it may be off yet
+    const asleep = [...(had.items ?? [])].filter(i => i.type === "trait" && i.system?.disabled && (want.traits ?? []).some(([n]) => lc(n) === lc(i.name))).map(i => ({ _id: i.id ?? i._id, "system.disabled": false }));
+    if (asleep.length) await had.updateEmbeddedDocuments("Item", asleep);
+    return { actor: had };
+  }
+  const data = base.toObject(), missing = [];
+  delete data._id; delete data.folder; delete data.sort; delete data._stats;
+  data.name = want.name;
+  data.prototypeToken = { ...(data.prototypeToken ?? {}), name: want.name, actorLink: false };
+  data.ownership = { default: 0 };
+  data.items = (data.items ?? []).filter(i => !(i.type === "trait" && (want.lacks ?? []).some(l => lc(i.name) === lc(l))));
+  for (const [n, spec] of want.traits ?? []) { const m = await giveTrait(data, n, spec); if (m) missing.push(m); }
+  for (const n of want.talents ?? []) { const m = await giveTrait(data, n, "", false, "talent"); if (m) missing.push(m); }
+  for (const [n, spec] of want.dark ?? []) { const m = await giveTrait(data, n, spec, true); if (m) missing.push(m); }
+  data.folder = castFolder.id;
+  data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { changed: key, source: base.flags?.world?.[FLAG]?.source ?? base.uuid }, ...(SANDBOX ? { sandbox: true } : {}) } });
+  const actor = await Actor.create(data, { skipSpecialisationChoice: true });
+  return actor ? { actor, missing } : { error: `"${want.name}": the sheet could not be made` };
+}
+// A spellcaster nobody has a sheet for (Dustin, 2026-12-30: "yes when a necromancer is called for"): Core's Human with the
+// Spellcaster trait of that Lore and the Lore's own spells, memorised (Core pp. 310-311). spells: Arcane spells of that Lore
+// by name; career: 1 to 4 adds that level of Core's Witch career (p. 108) and those under it, the system's own way.
+const loreAsked = n => globalThis.MalusSummon?.engine?.casterLore?.(n) ?? null;
+// such a sheet's own name: the plain one is "Necromancer", another build of it says what it has
+const casterName = (n, { career = 0, spells = [] } = {}) => { const w = [career ? `career ${career}` : "", ...[].concat(spells ?? [])].filter(Boolean); return w.length ? `${n} (${w.join(", ")})` : n; };
+const until = async (ok, ms = 4000) => { for (const t0 = Date.now(); !ok() && Date.now() - t0 < ms;) await new Promise(r => setTimeout(r, 100)); return ok(); };
+async function casterSheet(name, { career = 0, spells = [] } = {}) {
+  const lore = loreAsked(name), level = Math.max(0, Math.min(4, Math.trunc(Number(career) || 0))), Title = lore.replace(/^./, c => c.toUpperCase());
+  const lores = game.wfrp4e?.config?.magicLores ?? {}, wind = game.wfrp4e?.config?.magicWind?.[lore] ?? "Dhar";
+  if (Object.keys(lores).length && !(lore in lores)) return { error: `"${name}": no Lore "${lore}" here (${Object.keys(lores).join(", ")}). Nothing placed.` };
+  const base = await castActor("Human");
+  if (base.error) return base;
+  const data = base.actor.toObject(), notes = [], castFolder = await folder(CAST, "Actor");
+  delete data._id; delete data.folder; delete data.sort; delete data._stats;
+  data.name = casterName(name, { career, spells });
+  data.prototypeToken = { ...(data.prototypeToken ?? {}), name, actorLink: false };
+  data.ownership = { default: 0 };
+  data.folder = castFolder.id;
+  const m = await giveTrait(data, "Spellcaster", Title);
+  if (m) return { error: `"${name}": the Spellcaster trait is in none of the owned packs. Nothing placed.` };
+  // the Lore's own spells, and the Arcane ones asked for, each once
+  const own = [], arcane = [], docs = [];
+  for (const pack of [...game.packs].filter(p => p.documentName === "Item" && /^wfrp4e/.test(p.metadata?.packageName ?? p.collection ?? ""))) {
+    for (const e of await pack.getIndex({ fields: ["system.lore.value", "system.ritual.value"] })) if (e.type === "spell") docs.push({ pack, e });
+  }
+  docs.sort((x, y) => (y.pack.collection === "wfrp4e-core.items") - (x.pack.collection === "wfrp4e-core.items"));
+  const loreIn = e => [e.system?.lore?.value ?? ""].flat().map(lc);
+  const add = async (hit, list) => {
+    const d = (await hit.pack.getDocument(hit.e._id)).toObject(); delete d._id;
+    if (data.items.some(i => i.type === "spell" && lc(i.name) === lc(d.name))) return;
+    foundry.utils.setProperty(d, "system.memorized.value", true);
+    if (list === arcane) foundry.utils.setProperty(d, "system.lore.value", lore);
+    data.items.push(d); list.push(d);
+  };
+  for (const hit of docs) if (loreIn(hit.e).includes(lore) && !hit.e.system?.ritual?.value) await add(hit, own);
+  const missed = [];
+  for (const s of [].concat(spells ?? [])) { const hit = docs.find(x => lc(x.e.name) === lc(s)); if (hit) await add(hit, arcane); else missed.push(s); }
+  data.flags = foundry.utils.mergeObject(data.flags ?? {}, { world: { [FLAG]: { source: base.actor.flags?.world?.[FLAG]?.source ?? base.actor.uuid, caster: lore, career: level }, ...(SANDBOX ? { sandbox: true } : {}) } });
+  const actor = await Actor.create(data, { skipSpecialisationChoice: true });
+  if (!actor) return { error: `"${name}": the sheet could not be made. Nothing placed.` };
+  const added = [];
+  for (let n = 1; n <= level; n++) {
+    let step = null;
+    for (const pack of [...game.packs].filter(p => p.collection === "wfrp4e-core.items")) {
+      const e = (await pack.getIndex({ fields: ["system.careergroup.value", "system.level.value"] })).find(x => x.type === "career" && lc(x.system?.careergroup?.value) === "witch" && Number(x.system?.level?.value) === n);
+      if (e) { step = (await pack.getDocument(e._id)).toObject(); delete step._id; }
+    }
+    if (!step) { notes.push(`level ${n} of the Witch career is not in the Core items`); break; }
+    foundry.utils.setProperty(step, "system.current.value", true);
+    foundry.utils.setProperty(step, "system.complete.value", true);
+    // its Arcane Magic is the Lore asked for, its Channelling that Lore's wind
+    step.system.talents = (step.system.talents ?? []).map(t => /^arcane magic\b/i.test(t) ? `Arcane Magic (${Title})` : t);
+    step.system.skills = (step.system.skills ?? []).map(t => /^channelling\b/i.test(t) ? `Channelling (${wind})` : t);
+    const chars = Object.keys(step.system.characteristics ?? {}).filter(k => step.system.characteristics[k]);
+    const [item] = await actor.createEmbeddedDocuments("Item", [step], { skipSpecialisationChoice: true });
+    // a creature's sheet takes a career in by itself (the system's own onCreate); an NPC's is told to, past its question
+    if (actor.type !== "creature") await actor.system.advance?.(item);
+    const done = await until(() => chars.every(k => Number(actor.system.characteristics?.[k]?.advances ?? 0) >= 5 * n));
+    if (!done) notes.push(`${step.name} went on the sheet, but its advances did not all come: look at the sheet`);
+    added.push(step.name);
+  }
+  const skill = re => actor.items.find(i => i.type === "skill" && re.test(i.name) && Number(i.system?.advances?.value ?? 0) > 0)?.system?.total?.value ?? null;
+  const tongue = skill(/^language \(magick\)/i), channel = skill(/^channelling/i), int = Number(actor.system.characteristics?.int?.value ?? 0), wp = Number(actor.system.characteristics?.wp?.value ?? 0);
+  const best = Math.floor((tongue ?? int) / 10), cn = d => Number(d.system?.cn?.value ?? 0);
+  const far = [...own, ...arcane].filter(d => cn(d) > best).map(d => `${d.name} (CN ${cn(d)})`);
+  notes.unshift(`${actor.name} [sheet made]: Core's Human, Spellcaster (${Title})${added.length ? `, ${added.join(", ")} (the Witch career, Core p. 108)` : ""}. Spells, memorised: ${own.map(d => d.name).join(", ") || "none owned for that Lore"}${arcane.length ? `; Arcane: ${arcane.map(d => d.name).join(", ")}` : ""}.` +
+    ` Language (Magick) ${tongue ?? `none, so Int ${int}`}, Channelling ${channel ?? `none, so WP ${wp}`}: a cast reaches CN ${best} at most${far.length ? `, so short of a Critical Casting it channels first for ${far.join(", ")}` : ", all it knows"}.${level ? "" : " career: 1 to 4 gives it a real caster's skills."}`);
+  if (missed.length) notes.push(`no owned spell ${missed.map(x => `"${x}"`).join(", ")}`);
+  return { actor, notes };
 }
 
 // ---------- a river (driven vehicles #131, Build 3: the module's boat.js) ----------
@@ -1036,6 +1177,43 @@ async function showMap(scene, rec, a, made) {
     notes.length ? `Notes: ${notes.join("; ")}` : ""].filter(Boolean).join("\n");
 }
 
+// ---------- sounds at a spot on the map (background sounds #174, Build 3) ----------
+// A fire, a well, a mill's wheel and a river sound from where they stand, as Foundry's own AmbientSounds. What sounds,
+// how loud and how far is "spots" in sound-beds.json; where, and each sound's settings, is the Malus Narrator module's
+// spots-engine.js; whether a window hears one now (the switch, a fire that is out) is its spots.js. Travel and town maps
+// get none (his answer 7, 2026-12-30). A failure here never stops what called it.
+// the water of a place the engine made, in scene pixels
+const waterOf = (scene, made) => {
+  const d = dims(scene), k = made.k ?? 1, at = ([x, y]) => [x * k + d.sceneX, y * k + d.sceneY];
+  return { river: made.river?.pts.map(at) ?? null, wheels: (made.buildings ?? []).filter(b => b.wheel).map(b => at(b.wheel.c)) };
+};
+// what a whole place holds that could sound: the marks of a made place, our own tiles and lights, its water
+async function soundingPlace(scene, water) {
+  const f = mflag(scene), d = dims(scene), lib = await propLibrary(), bySrc = new Map(Object.entries(lib.pieces).map(([k, p]) => [p.src, k]));
+  const unmarked = f.make && f.rec?.marks?.furniture === false;      // made before marks: a fire of the remake counts only where a light of the map's own stands
+  const again = f.make && ((f.river && !water) || unmarked) ? await madeAgain(scene) : null;
+  if (again) water ??= waterOf(scene, again.made);
+  const lit = s => scene.lights.some(l => l.flags?.world?.[FLAG]?.made && Math.hypot(l.x - s.box[0] - d.sceneX, l.y - s.box[1] - d.sceneY) < d.size / 2);
+  const solid = unmarked ? (again ? madeMarks(again.D, again.made).solid.filter(s => s?.box && lit(s)) : []) : f.make ? f.rec?.marks?.solid ?? [] : [];
+  return { ...water, rect: [d.sceneX, d.sceneY, d.sceneX + d.sceneWidth, d.sceneY + d.sceneHeight], lights: scene.lights,
+    solid: solid.filter(s => s?.box).map(s => ({ name: s.name, box: [s.box[0] + d.sceneX, s.box[1] + d.sceneY] })),
+    tiles: scene.tiles.map(t => { const g = t.flags?.world?.[FLAG]; return { prop: g?.prop ?? (g?.made ? bySrc.get(t.texture?.src) : null), x: t.x, y: t.y }; }) };
+}
+// place: only these pieces (dress); else the whole scene, each spot that has no sound yet. -> how many were made, null
+// when they could not be looked at (the module's code or the data is not here)
+async function spotSounds(scene, { place = null, water = null } = {}) {
+  if (isMapScene(scene)) return 0;
+  const SP = globalThis.MalusSpots?.engine;
+  if (!SP) return null;
+  try {
+    const data = await (await fetch(`${BASE}/sound-beds.json?t=${Date.now()}`, { cache: "no-store" })).json(), size = dims(scene).size, f = mflag(scene);
+    const spots = SP.fresh(SP.spotsOf(place ?? await soundingPlace(scene, water), data, { size }), scene.sounds, size);
+    const flags = place ? { dressed: true } : f.make ? { made: true } : f.built ? { built: f.built.kind } : {};
+    if (spots.length) await scene.createEmbeddedDocuments("AmbientSound", spots.map(s => SP.soundFor(s, data, { size, perYard: yardsPer(scene), flags })));
+    return spots.length;
+  } catch (e) { console.warn("Scene Maker | spot sounds", e); return null; }
+}
+
 // ---------- props and piece-built maps (Build 3) ----------
 // Props are Tiles from prop-library.json (Forgotten Adventures free pieces and JB2A fires already on
 // the PC), placed in map squares around a point; a lit prop gets a Foundry light, and a prop that
@@ -1175,6 +1353,7 @@ async function dressScene(scene, rec, lib, items, partySize, eng = null) {
   if (tiles.length) await scene.createEmbeddedDocuments("Tile", tiles);
   if (lights.length) await scene.createEmbeddedDocuments("AmbientLight", lights);
   if (walls.length) await scene.createEmbeddedDocuments("Wall", walls);
+  await spotSounds(scene, { place: { tiles: tiles.map(t => ({ prop: t.flags.world[FLAG].prop, x: t.x, y: t.y })), lights } });
   return { out, tiles: tiles.length, lights: lights.length, walls: walls.length };
 }
 
@@ -1361,6 +1540,7 @@ async function buildPlace(a) {
     try { eng = await placer(scene, null); } catch (e) { eng = null; }
     const r = await dressScene(scene, null, lib, [].concat(a.props), party().length, eng); extra = `\nProps: ${r.out.join("; ")}`;
   }
+  await spotSounds(scene);
   await keepQuiet(scene, "made by build");
   return `Built "${name}" (scene ${scene.id}, not shown): ${info.join("")}. ${tiles.length} pieces, ${walls.length} walls (${walls.filter(w => w.door).length} doors), ${lights.length} lights.` + extra +
     `\nLook at it with get-scene-image before play, then open {place: "${name}"} when the party gets there.`;
@@ -1464,16 +1644,24 @@ function madeMarks(D, made) {
   return { rooms: m.rooms.map(r => ({ ...r, at: r.at.map(v => Math.round(v * k)) })),
     solid: m.solid.map(x => ({ ...x, box: [Math.round(x.box[0] * k), Math.round(x.box[1] * k), Math.round(x.box[2] * k), Math.round(x.box[3] * k), x.box[4]] })), areas: [], spots: [] };
 }
+// what else shaped a place, kept with its seed since 2026-12-31 so that the same place comes out of it again
+const asIs = a => Object.fromEntries(["size", "rooms", "folk", "features", "only", "ways", "lit"].filter(k => a[k] != null).map(k => [k, a[k]]));
+async function madeAgain(scene) {   // the place from its seed, as the engine draws it | null when its walls are not these
+  const f = mflag(scene), D = await dungeonEngine(), themes = await themesFile(), m = f.make;
+  const mine = scene.walls.filter(w => w.flags?.world?.[FLAG]?.made).length, wide = scene.width;
+  for (const asked of m.asked ? [m.asked] : [{}, { size: "small" }, { size: "large" }]) {
+    const made = D.make(themes, { place: f.place ?? scene.name, kind: m.kind, by: m.by, land: m.land, season: m.season, state: m.state, purpose: m.purpose, now: m.now, seed: m.seed, ...asked });
+    if (!made.error && made.walls.length + made.doors.length === mine && Math.round(made.W * (made.k ?? 1)) === wide) return { D, made };
+  }
+  return null;
+}
 async function marksForMade(scene) {
   const f = scene?.getFlag("world", FLAG);
   if (!f?.make || !f.rec || f.rec.marks || f.marksTried) return;
   try {
-    const D = await dungeonEngine(), themes = await themesFile();
-    const made = D.make(themes, { place: f.place ?? scene.name, kind: f.make.kind, by: f.make.by, land: f.make.land, season: f.make.season, state: f.make.state,
-      purpose: f.make.purpose, now: f.make.now, seed: f.make.seed });
-    const mine = scene.walls.filter(w => w.flags?.world?.[FLAG]?.made).length;
-    if (made.error || made.walls.length + made.doors.length !== mine) { await scene.update({ [`flags.world.${FLAG}.marksTried`]: Date.now() }); return; }
-    const m = madeMarks(D, made);
+    const again = await madeAgain(scene);
+    if (!again) { await scene.update({ [`flags.world.${FLAG}.marksTried`]: Date.now() }); return; }
+    const m = madeMarks(again.D, again.made);
     await scene.update({ [`flags.world.${FLAG}.rec.marks`]: { rooms: m.rooms, solid: [], areas: [], spots: [], furniture: false } });
   } catch (e) { console.warn("Scene Maker | marks for a made place", e); }
 }
@@ -1504,7 +1692,7 @@ async function makePlace(a) {
     grid: squareGrid({ size: made.pps ?? D.PX, distance: 2, units: "yd" }, { built: true }),
     environment: out ? { darknessLevel: 0, globalLight: { enabled: true, darkness: { min: 0, max: DAYLIGHT_MAX } } } : { darknessLevel: 1, globalLight: { enabled: false } },
     flags: { world: { [FLAG]: { place: name, map: rec.id, made: Date.now(), indoor: !out, underground: !out, river: !!made.river, rec,
-      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, season: made.theme.season ?? null, snow: made.theme.snow ?? null, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? null, seed: made.seed, picture: pic.path,
+      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, season: made.theme.season ?? null, snow: made.theme.snow ?? null, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? null, seed: made.seed, asked: asIs(a), picture: pic.path,
         rooms: made.plan.rooms.map(o => ({ name: o.name, use: o.use ?? null, things: o.things ?? [] })) } } } }
   }));
   if (!scene) return "make: the scene could not be made";
@@ -1536,6 +1724,7 @@ async function makePlace(a) {
   const sky = (made.openings ?? []).map(op => { const [x, y] = off(op.x, op.y);
     return L(scene, { x: Math.round(x), y: Math.round(y), walls: true, config: { ...op.config }, flags: { world: { [FLAG]: { made: true, opening: op.room ?? "way in" } } } }); });
   const skyDocs = sky.length ? await scene.createEmbeddedDocuments("AmbientLight", sky) : [];
+  await spotSounds(scene, { water: waterOf(scene, made) });
   made.secs = (performance.now() - t0) / 1000;
   const skyIds = skyDocs.length ? `\nOpening lights: ${skyDocs.map((d, i) => `${made.openings[i].room ?? "way in"} ${d.id}`).join("; ")}.` : "";
   const text = D.describe(made, made.theme, req) + skyIds + `\nPicture ${pic.kb} KB${art.length ? ` (${art.length} pre-made art files)` : " (textures made by code)"}.`;
@@ -1743,6 +1932,7 @@ async function rebuildMap(a) {
   }
   const r = startWithNow(scene, start, a);
   const made = await remake(scene, r.data, "before rebuild");
+  await spotSounds(made);                      // a start kept before the map had its spot sounds (#174 Build 3)
   const hurt = made.tokens.filter(t => t.actorLink && t.actor && !isPlayerToken(t))
     .map(t => ({ t, w: t.actor.system?.status?.wounds })).filter(x => x.w && Number(x.w.value) < Number(x.w.max))
     .map(x => `${x.t.name} ${x.w.value}/${x.w.max}`);
@@ -2122,7 +2312,11 @@ switch (act) {
       }
       count -= goneList.length;
       if (count <= 0) continue;
-      const got = await castActor(w.name, w.pack, { on: count === 1 && !w.as && !w.label ? scene : null });
+      // a spellcaster nobody has a sheet for is made on demand, never ahead (#176)
+      const wants = loreAsked(w.name) ? { career: Number(w.career ?? a.career) || 0, spells: [].concat(w.spells ?? a.spells ?? []) } : null;
+      let got = await castActor(wants ? casterName(w.name, wants) : w.name, w.pack, { on: count === 1 && !w.as && !w.label ? scene : null });
+      if (wants && got.error) got = await casterSheet(w.name, wants);
+      if (got.notes) out.push(...got.notes);
       if (got.error) { out.push(got.error); continue; }
       const actor = got.actor;
       // a mounted NPC (mounts #111 Build 2): on: "<mount>" makes the mount under each rider and seats them
@@ -2366,6 +2560,7 @@ switch (act) {
       if (isPlayerToken(t) && !land?.npcDrives?.(t)) { lines.push(`${t.name}: players move their own tokens. Not moved.`); continue; }
       const pcOn = scene.tokens.find(o => o.id !== t.id && isPlayerToken(o) && mountedOn(scene, o)?.id === t.id);   // mounts #111
       if (pcOn) { lines.push(`${t.name} carries ${pcOn.name}: a PC's mount moves only with its player's hand (Rule Zero). Not moved.`); continue; }
+      if (a.by !== "routine" && t.flags?.["malus-narrator"]?.summon?.lent) { lines.push(`${t.name} was called up by a player's spell: only that player moves it. Not moved.`); continue; }   // #176 (its walk after its caster aside)
       if (NPC?.isGone?.(t)) { lines.push(`${t.name} has gone out: cast it to bring it back. Not moved.`); continue; }
       // a mounted NPC (mounts #111): the pair walks as its mount, by the mount's size (a horse does not squeeze through
       // a one-square door); the table's window carries the rider along (malus-narrator/mount.js)
@@ -2509,6 +2704,55 @@ switch (act) {
     if (a.at == null || a.at === "") return JSON.stringify({ error: "point needs at" });
     const eng = await placer(scene, recOf(await catalogue(), scene)), t = eng.resolve(a.at), p = eng.pointOf(t);
     return JSON.stringify(p ? { x: Math.round(p.x), y: Math.round(p.y), name: t.name ?? String(a.at) } : { error: t?.error ?? `no place "${a.at}" on this map` });
+  }
+
+  case "summon": {
+    // the creatures a spell calls up (the module's summon.js, #176): the sheet by the one import path, the nearest free squares
+    // from the middle out, unlinked tokens with their own Wounds, lent to their player when they have one. JSON out.
+    //   {op: "owned", names}: which of these have a sheet; {op: "spots", at, n, size}: the nearest free squares alone, for some that
+    //   come along to a new map. {sceneId, creature, sheet?, n, at: {x, y} | points: [{x, y, name?, key?, exact?}],
+    //   ignore: [token ids], side, lend: [user ids], flags} -> {tokens: [{id, name, x, y}], name, short} | {error}
+    if (lc(a.op) === "owned") return JSON.stringify({ names: await ownedSheets([].concat(a.names ?? [])) });
+    const scene = game.scenes.get(a.sceneId);
+    if (!scene) return JSON.stringify({ error: "no such scene" });
+    if (lc(a.op) === "spots") {
+      const eng = await placer(scene, recOf(await catalogue(), scene));
+      return JSON.stringify({ points: eng.nearestFree(a.at, Math.max(1, Math.min(60, Math.trunc(Number(a.n) || 1))), Math.max(1, Number(a.size) || 1), { maxSq: 24 }).map(p => ({ x: p.x, y: p.y })) });
+    }
+    const got = await castActor(String(a.creature ?? ""));
+    if (got.error) return JSON.stringify({ error: got.error.replace(/: not found, nothing placed\./, " has no owned sheet.") });
+    const changed = a.sheet ? await changedSheet(got.actor, a.sheet) : got;
+    if (changed.error) return JSON.stringify({ error: changed.error });
+    const actor = changed.actor, gs = dims(scene).size, size = Math.max(1, Number(actor.prototypeToken?.width ?? 1));
+    if (lc(a.op) === "sheet") return JSON.stringify({ actorId: actor.id, name: actor.name, missing: changed.missing ?? [] });
+    const eng = await placer(scene, recOf(await catalogue(), scene)), ignore = new Set([].concat(a.ignore ?? []));
+    const n = Math.max(1, Math.min(60, Math.trunc(Number(a.n) || 1)));
+    const stoodOn = p => scene.tokens.some(t => !ignore.has(t.id) && !t.hidden && Math.abs(t.x + (t.width ?? 1) * gs / 2 - p.x) < (size + (t.width ?? 1)) * gs / 2 - 1 && Math.abs(t.y + (t.height ?? 1) * gs / 2 - p.y) < (size + (t.height ?? 1)) * gs / 2 - 1);
+    let pts = [];
+    if (Array.isArray(a.points)) {
+      for (const p of a.points.slice(0, 60)) {
+        // a body rises exactly where its own token lay (exact), unless somebody stands there; the rest on the nearest free square
+        const q = p.exact && !stoodOn(p) && !pts.some(o => Math.abs(o.x - p.x) < gs * size - 1 && Math.abs(o.y - p.y) < gs * size - 1) ? { x: p.x, y: p.y } : eng.nearestFree(p, 1, size, { maxSq: 12, ignore, taken: pts })[0];
+        if (q) pts.push({ ...q, as: p.name ?? null, key: p.key ?? null });
+      }
+    } else pts = eng.nearestFree(a.at, n, size, { maxSq: 24, ignore });
+    if (!pts.length) return JSON.stringify({ error: "no free square there", name: actor.name });
+    const own = a.sheet?.name ?? actor.prototypeToken?.name ?? actor.name, base = String(a.label ?? own);
+    const existing = scene.tokens.filter(t => lc(t.name).startsWith(lc(base))).length, numbered = pts.length > 1 || existing > 0;
+    const names = pts.map((p, i) => p.as ?? (numbered ? `${base} ${existing + i + 1}` : base));
+    let plain = null;
+    try { plain = await globalThis.MalusLooks?.castPlain?.(scene, actor, names, { linked: false }) ?? null; } catch (e) { plain = null; }
+    const lend = [].concat(a.lend ?? []).filter(id => game.users.get(id));
+    const made = await placeTokens(scene, actor, pts, {
+      all: { hidden: false, disposition: Number(a.side ?? -1), actorLink: false, displayName: HOVER,
+        ...(lend.length ? { delta: { ownership: { default: 0, ...Object.fromEntries(lend.map(id => [id, 3])) } } } : {}) },
+      each: i => ({ name: names[i], ...(plain?.[i]?.img ? { texture: { src: plain[i].img } } : {}),
+        flags: { ...(a.flags ?? {}), ...(plain?.[i]?.img ? { world: { malusPlain: { was: { img: actor.prototypeToken?.texture?.src ?? null }, at: Date.now() } } } : {}) } }) });
+    // a trait the spell put on may have raised their Wounds (a Swarm has five times as many): they come with all of them
+    await Promise.all(made.map(t => { const w = t.actor?.system?.status?.wounds; return w?.max > 0 && w.value !== w.max ? t.actor.update({ "system.status.wounds.value": w.max }) : null; }));
+    const at = t => { const i = names.indexOf(t.name); return pts[i] ?? { x: t.x + t.width * gs / 2, y: t.y + t.height * gs / 2 }; };
+    return JSON.stringify({ name: own, actorId: actor.id, missing: changed.missing ?? [], short: Math.max(0, (Array.isArray(a.points) ? a.points.length : n) - made.length),
+      tokens: made.map(t => ({ id: t.id, name: t.name, x: Math.round(at(t).x), y: Math.round(at(t).y), key: at(t).key ?? null })) });
   }
 
   case "check": {
@@ -2780,6 +3024,14 @@ switch (act) {
     }
     if (!Object.keys(globalThis.CONFIG?.Wall?.doorSounds ?? {}).length) return "door-sounds: this Foundry lists no door sounds (CONFIG.Wall.doorSounds)";
     return `door-sounds: ${n} door${n === 1 ? "" : "s"} ${a.dry ? "would get" : "got"} a sound on ${out.length} scene${out.length === 1 ? "" : "s"}${out.length ? `: ${out.join("; ")}` : ""}.`;
+  }
+
+  case "spot-sounds": {
+    const scene = sceneFor(a.place);
+    if (!scene) return "spot-sounds: no such scene";
+    const made = await spotSounds(scene);
+    if (made == null) return `spot-sounds: not looked at on "${scene.name}": the Malus Narrator's new code or sound-beds.json is not in this window (press F5)`;
+    return `spot-sounds: ${made} made on "${scene.name}", ${scene.sounds.filter(s => s.flags?.world?.[FLAG]?.spot).length} there now.`;
   }
 
   case "theme": {

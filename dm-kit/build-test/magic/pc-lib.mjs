@@ -45,11 +45,14 @@ export const linesSince = async (mark) => (await ask("state")).lines.filter((l) 
 export const castsSince = async (t0) => (await ask("pcState")).casts.filter((c) => Number(c.at) >= t0);
 export const statusLine = async () => String(await ev("MalusMagic.statusLine()"));
 export const postedSince = (t0) => inPage((t0) => game.messages.contents.filter((m) => m.timestamp >= t0).map((m) => String(m.content).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()), t0);
-// check 0: this login and the table's window run the build on disk (after ready()). -> whose the table's window is
-export async function sameBuild() {
+// check 0: this login and the table's window run the build on disk (after ready()). beside: {MalusSummon: <its build>}, other
+// parts a test needs new in this login too. -> whose the table's window is
+export async function sameBuild(beside = {}) {
+  const old = async () => { for (const [k, v] of Object.entries(beside)) if ((await ev(`globalThis.${k}?.build ?? null`)) !== v) return k; return null; };
   let here = await ev("globalThis.MalusMagic?.build ?? null");
-  if (here !== BUILD) {
-    info(`this login runs magic ${here ?? "none"}: reloading it`);
+  const stale = await old();
+  if (here !== BUILD || stale) {
+    info(`this login runs ${stale ? `an old ${stale}` : `magic ${here ?? "none"}`}: reloading it`);
     if (!(await reloadClaude())) { fail("0. the Claude login came back after a reload"); finish(); }
     await inPage(install);
     here = await ev("globalThis.MalusMagic?.build ?? null");

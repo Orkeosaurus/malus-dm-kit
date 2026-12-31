@@ -80,6 +80,11 @@ fights run to their end.
   build's hold on the turn stays beside them, for a Furious Assault as well: a foe's early attack or `> Combat: next` does not step past
   either one. A Furious Assault goes by its button or the DM's line, where it is paid for, so a second attack from the sheet by one
   who has the talent is now stopped before the dice and points at that button. A Move lost to an Oops! cannot pay for one.
+- **With summoning (#176), on main since 12-31 5:10 AM ET.** A spell's creatures share one turn, so #203 5 reads them together: a DM's line for
+  "the Skeletons of <caster>" before their turn is refused like one foe's, and their turn is done once one of them has acted or none of them can.
+  A creature lent to a player is waited for like a player's character; a swarm's turn is code's, and the DM is told to wait for it, not to
+  play it. An Oops! that costs one of a group its Action or Move costs that one alone; "acts last" is left to the DM there, since it has
+  no turn of its own to put last.
 - **#203 3.** The roll's Fumble is named to the DM, and no Oops! or misfire is rolled for it.
 - **#203 9.** Only a thrown or shot Blast. An area spell asks nobody who is away (#178).
 
@@ -109,7 +114,8 @@ long a held hit waits, who tells what in a fight.
 3. `node dm-kit/build-test/second-night/test-second-night.mjs`: all of it passes. One part again: `--only <part>`.
 4. What is shared still holds: `node dm-kit/build-test/fight-rules/test-fight-rules.mjs --only to`,
    `node dm-kit/build-test/fight-slips/test-fight-slips.mjs`, `node dm-kit/build-test/die-another-day/test-die-another-day.mjs`,
-   `node dm-kit/build-test/blows/test-blows.mjs`, `node dm-kit/build-test/fight-rules/test-one-more-strike.mjs` (15 minutes; #179, which this build meets).
+   `node dm-kit/build-test/blows/test-blows.mjs`, `node dm-kit/build-test/fight-rules/test-one-more-strike.mjs` (15 minutes; #179, which this build meets),
+   `node dm-kit/build-test/magic/test-summoning.mjs --only 1,6,2` (#176's fights: an NPC's group, a swarm, a player's own creatures).
 5. `python -m unittest discover -s dm-kit/panel -p "test_*.py"`.
 
 The practice nights' transcript of 2026-12-30 that `test_working_notes.py` reads is in the repo with it (no book text).

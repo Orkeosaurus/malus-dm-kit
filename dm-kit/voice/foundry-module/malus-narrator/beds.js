@@ -14,11 +14,15 @@
 //   - On the move, the game picks only what it can see: a PC's token aboard a boat on the map (a river boat, or a ship
 //     when that boat's voyage is under way). A cart, a coach and a skycraft are the DM's word until their journeys keep
 //     a record of being under way.
+//   - What the map sounds itself (a river, a campfire: spots.js, Build 3) is left out of the bed, and follows the same
+//     switch, mute and DM's word.
 // globalThis.MalusBeds: line, state, planFor, ask, decode, board, hear, mute. Campaign-neutral.
 import { setTimeout, clearTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM } from "./table.js";
 import * as E from "./beds-engine.js";
+import { registerSpots, initSpots, covered as leftToMap, refresh as refreshSpots } from "./spots.js";
 import { bookOf } from "./vehicle-engine.js";
+import { isLent } from "./party.js";
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
@@ -61,7 +65,7 @@ const shown = () => G().scenes?.viewed ?? globalThis.canvas?.scene ?? G().scenes
 function travelOn(scene) {
   for (const t of scene?.tokens ?? []) {
     const craftId = t.flags?.world?.malusAboard?.craft;
-    if (!craftId || !t.actor?.hasPlayerOwner) continue;
+    if (!craftId || !t.actor?.hasPlayerOwner || isLent(t)) continue;
     const craft = scene.tokens.get?.(craftId) ?? [...scene.tokens].find((x) => x.id === craftId);
     const a = craft?.actor;
     if (!a || a.type !== "vehicle") continue;
@@ -82,6 +86,9 @@ export function factsOf(scene, moods = {}) {
     override: scene?.getFlag?.("world", FLAG) ?? null,
   };
 }
+
+// the facts for this window, with what its map sounds by itself
+const factsHere = (scene, moods, data) => ({ ...factsOf(scene, moods), covered: leftToMap(scene, data) });
 
 // ---------- playing ----------
 const Helper = () => globalThis.foundry?.audio?.AudioHelper ?? globalThis.AudioHelper;
@@ -145,9 +152,10 @@ async function syncNow() {
   try {
     const scene = shown(), data = await bedsData(), moods = await moodsData();
     S.scene = scene ? { id: scene.id, name: scene.name } : null;
-    S.facts = factsOf(scene, moods);
+    S.facts = factsHere(scene, moods, data);
     S.plan = E.plan(S.facts, data);
     S.error = null;
+    refreshSpots();
     const hear = bedsOn() && !S.mute;
     if (hear && S.plan.layers.length && audio().locked()) { waitForUnlock(); return; }
     await mix(hear ? S.plan.layers : [], (Number(data.fade) || 3) * 1000);
@@ -213,7 +221,7 @@ export async function line(words, { sceneId = null, test = false } = {}) {   // 
   if (!scene) return "failed: no scene is active";
   const was = overrideOf(scene), now = E.overrideAfter(was, c);
   if (JSON.stringify(was ?? null) !== JSON.stringify(now ?? null)) await setOverride(scene, now);
-  const p = E.plan({ ...factsOf(scene, await moodsData()), override: now }, data);
+  const p = E.plan({ ...factsHere(scene, await moodsData(), data), override: now }, data);
   if (c.op === "bed" || c.op === "travel" || (c.op === "battle" && c.on)) {
     const missing = p.layers.filter((l) => S.failed.has(l.file)).map((l) => l.layer);
     if (missing.length) return `ok: ${E.words(p)}; not on this PC yet: ${missing.join(", ")}`;
@@ -240,7 +248,8 @@ export function state() {
 }
 // what this window would play for given facts (the test asks it at noon and midnight, dry and in rain)
 export async function planFor(over = {}, sceneId = null) {
-  const p = E.plan({ ...factsOf(sceneId ? G().scenes.get(sceneId) : shown(), await moodsData()), ...over }, await bedsData());
+  const scene = sceneId ? G().scenes.get(sceneId) : shown(), data = await bedsData();
+  const p = E.plan({ ...factsHere(scene, await moodsData(), data), ...over }, data);
   return { ...p, words: E.words(p) };
 }
 // The PC step asks every other window: the plan each would play for the same scenes and facts, and what it has heard.
@@ -272,7 +281,7 @@ export async function board(a = {}) {
   const data = await bedsData(), A = audio();
   if (trying) { const t = trying; trying = null; await A.stop(t, 300); }
   if (a.stop) return "stopped";
-  const l = a.layer ? data.layers?.[a.layer] : null, n = a.named ? data.named?.[a.named] : null, sh = a.shot ? data.shots?.[a.shot] : null;
+  const l = a.layer ? data.layers?.[a.layer] : a.spot ? data.spots?.[a.spot] : null, n = a.named ? data.named?.[a.named] : null, sh = a.shot ? data.shots?.[a.shot] : null;
   const src = l?.file ?? n?.file ?? sh?.files?.[0];
   if (!src) return "no such sound";
   if (A.locked()) return "sound is locked in this window: click in it once";
@@ -282,6 +291,7 @@ export async function board(a = {}) {
 export function mute(on) { S.mute = !!on; sync(); return S.mute; }
 
 export function registerBedsSettings() {
+  registerSpots((scene) => !bedsOn() || S.mute || !!overrideOf(scene)?.off);
   G().settings.register(MOD, "bedsOn", {
     name: "Background sounds",
     hint: "Birds, wind, rain, a river: the sounds of the place the party is in, picked by the game from the place, the hour and the weather, on each player's own Environment slider. Off: none play, and scenes go back to their YouTube tracks alone.",
@@ -299,6 +309,7 @@ export function initBeds(test = null) {
     if (b?.ask) answer(b.ask).catch(() => {});
     if (b?.told) asked.get(b.told.id)?.push(b.told);
   });
+  initSpots(sync);
   H.on("canvasReady", () => sync());
   H.on("updateWorldTime", () => sync());
   H.on("updateScene", (scene, change) => {

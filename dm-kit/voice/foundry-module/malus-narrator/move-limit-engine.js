@@ -7,7 +7,7 @@
 //   - the DM's "> Do: yards" line: a sprint's yards, the yards kept on the token, the answers (decision F)
 // Campaign-neutral: no scene, actor or player name here. Test: tools/test/move-limit.test.mjs.
 
-export const BUILD = "move limit #115, a Move lost to an Oops! #199 2026-12-31, a Move paid for a Furious Assault #179, a vehicle's driver, a boat's #131 B3";   // bump on every change to move-limit.js or this file: the PC test reloads a login that runs another
+export const BUILD = "move limit #115, a summoned group's #176, a Move lost to an Oops! #199 2026-12-31, a Move paid for a Furious Assault #179, a vehicle's driver, a boat's #131 B3";   // bump on every change to move-limit.js or this file: the PC test reloads a login that runs another
 
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
@@ -113,6 +113,9 @@ export function bonusAfter(flag, combatId, add) {
 // ---------------------------------------------------------------- aboard a vehicle and driving one (#131)
 // carried: yards of the recorded path that were the vehicle's, not the fighter's own steps. drove: {yards the vehicle went
 // this Round, share: of the driver's Round (a Run is the whole of it), test: why a Drive test was asked | null}
+// stood: it used its Move to stand up (a summoned group's button, #176)
+export const stoodOf = (flag, combatId) => kept(flag, combatId).stood === true;
+export const stoodAfter = (flag, combatId) => ({ ...kept(flag, combatId), combat: combatId, bonus: bonusOf(flag, combatId), stood: true });
 export const carriedOf = (flag, combatId) => Math.max(0, num(kept(flag, combatId).carried));
 export const carriedAfter = (flag, combatId, yards) => ({ ...kept(flag, combatId), combat: combatId, bonus: bonusOf(flag, combatId), carried: r1(carriedOf(flag, combatId) + Math.max(0, num(yards))) });
 export function droveOf(flag, combatId) {

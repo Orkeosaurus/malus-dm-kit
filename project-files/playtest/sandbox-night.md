@@ -223,6 +223,9 @@ night" is ticked.
   too quiet, or loop badly. The far horn has no sound yet, and the "battle" sound is drum music.
   In the inn, sit a few minutes: talk, laughter, a burp or a hiccup should come now and then, under the music. Say
   if the talk is words you can follow, or if any of it is too much.
+- **Sounds from a spot on the map** (#174, Build 3): after its PC test, on the made camp, inn or riverbank. Walk your
+  token up to the fire, then behind a wall: louder as you come near, duller through the wall. Put the light out and it
+  should stop. Say whether the fire sounds like a fire: the listening model only half hears it as one.
 
 - **Journeys by air** (#148, Build 1): at any sandbox night, ask the DM for a flight in an airship with you at the
   controls. You should be asked fins or steam and how high, roll your own take-off, see the wind's dice and the coal
@@ -245,6 +248,12 @@ night" is ticked.
   Target a foe, press one, roll: that is your extra attack, once a Round. Say if the note comes at the right moment, or
   too late to be of use. Then ask for a Rune of Fury on your axe: after a hit, the card's Dual Wield button should strike
   a second foe you target with the same axe, and the turn should wait for you until you press it or say you are done.
+
+- **Creatures a spell calls up** (#176, on your PC since 12-31): ask for the Raise Dead spell and a fight, and cast it with a lot of
+  Success Levels, so ten Skeletons or so stand up. You click where they rise, they get up at the end of the Round, and they
+  are yours: drag the ones you want, target a foe, press the button that makes all in reach strike. Say whether a turn with
+  ten of them is quick enough, and whether you could tell which were yours. Then let the caster go down: they should all
+  fall at once.
 
 ## Not yours
 

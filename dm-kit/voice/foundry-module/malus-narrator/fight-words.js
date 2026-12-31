@@ -139,8 +139,9 @@ export const secondActionLine = (what, who, { lost = false } = {}) => refusedLin
 export const nothingText = (x) => `Your ${x.weapon} roll${x.roll != null ? ` of ${x.roll}` : ""} had no target, and ${x.pc}'s turn is over: nothing came of it.`;
 export const nothingLine = (x) => `${x.pc}'s ${x.weapon} roll${x.roll != null ? ` of ${x.roll}` : ""} on their turn was at nobody, and the turn is over: nothing came of it, and their player was told. `
   + `Tell no hit and no harm of it.${x.fumble ? " (The dice were a Fumble: code rolled no Oops! or misfire for it.)" : ""}`;
-// a foe's "> Attack:" before its turn (#203, fight-table.js beforeIt). it: {name, pc}, whose turn comes first
+// a foe's "> Attack:" before its turn (#203, fight-table.js beforeIt). it: {name, pc, code}, whose turn comes first; code: a swarm's (#176)
 export const beforeTurnLine = (what, who, it) => refusedLine(what, `${it.pc ? `${it.name}'s turn comes first, and only their player ends it: wait for them.`
+  : it.code ? `${it.name}'s turn comes first, and code plays it by itself: write the line again once the tracker has gone on.`
   : `${it.name}'s turn comes first, and it has not acted this Round: play it, or pass it with "> Combat: next".`} Tell no blow of ${who}'s yet. Only if a rule lets it strike out of its turn, write the line again with ", extra".`);
 
 // a player character's second attack stopped before its dice (#200): what their player reads, and what the DM does

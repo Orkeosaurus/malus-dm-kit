@@ -202,3 +202,13 @@ test("a people place has no bed, only the small sounds its mood names: a tavern 
   for (let slot = 0; slot < 180; slot++) n += E.shotsDue(inn.shots, DATA, { slot, seed: "inn" }).length;      // an hour in a tavern
   assert.ok(n > 30 && n < 120, `${n} small sounds in an hour`);
 });
+
+test("what the map sounds itself is left out of the bed, the weather and a boat's water, and the words say so (Build 3)", () => {
+  const day = { hour: 12, covered: ["river"] };
+  const bank = E.plan({ bed: "riverbank", ...day }, DATA);
+  assert.deepEqual([bank.layers.map((l) => l.layer), bank.covered], [["day birds"], ["river"]]);
+  assert.equal(E.words(bank), "riverbank by day: day birds; left to the map: river");
+  assert.deepEqual(E.plan({ bed: "wood", travel: "river boat", ...day }, DATA).layers.map((l) => l.layer), ["leaves", "day birds", "timber"]);
+  assert.deepEqual(E.plan({ bed: "wood", ...day }, DATA).covered, []);          // a layer the bed never had is no news
+  assert.equal(E.words(E.plan({ bed: "wood", ...day }, DATA)), "wood by day: leaves, day birds");
+});

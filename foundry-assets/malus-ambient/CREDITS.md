@@ -21,8 +21,8 @@ required; it is listed here so you know where each came from.
 ## Background sounds (spec #174), picked 2026-12-30
 
 All CC0 from OpenGameArt.org. `node tools/fetch-sounds.mjs files` downloads them and checks each against the sha256 in
-`dm-kit/foundry/sound-beds.json`, which is the list that counts; no file was changed after the download. Each was
-judged by a listening model before it was picked (`tools/judge-sounds.py`; what it heard is in the data).
+`dm-kit/foundry/sound-beds.json`, which is the list that counts. No file was changed after the download but the two marked "made": the tool puts
+those together out of the download (`make` in the data). Each was judged by a listening model before it was picked (`tools/judge-sounds.py`; what it heard is in the data).
 
 | File | Source page | Author |
 |---|---|---|
@@ -45,6 +45,9 @@ judged by a listening model before it was picked (`tools/judge-sounds.py`; what 
 | shots/gull.wav | https://opengameart.org/content/solo-seagull-sound-effects | Rango Mango |
 | named/scream.wav | https://opengameart.org/content/girly-scream | KasunL |
 | named/door-close.wav (from the pack: door_close.wav) | https://opengameart.org/content/various-sound-effects | laleksic |
+| spots/fire.wav (made: fire.wav six times louder, one channel) | https://opengameart.org/content/fireplace-sound-loop | PagDev |
+| spots/drips.wav (made: ten single drops over 23 seconds, water-drop-02.wav and water-drop-03.wav from the pack) | https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx | Vehicle |
+| spots/mill-wheel.wav (from the pack: as_r_waterfall.wav) | https://opengameart.org/content/nhfea-sound | Roars Games |
 
 Fourteen more sounds (a rooster, a cow, a horse, a growl, applause, a church bell, burps, a hiccup, a cough, talk, coins)
 are not in this folder: the game plays them straight out of the WFRP4e - Sounds pack (`Data/modules/wfrp4e-sounds`,

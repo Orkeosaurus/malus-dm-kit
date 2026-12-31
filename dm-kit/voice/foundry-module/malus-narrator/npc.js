@@ -24,7 +24,8 @@
 // tools/test/npc-roster.test.mjs (this file with a small Foundry), tools/test/turn-sheet.test.mjs (Engaged and the turn sheet), tools/test/routines.test.mjs (the routines).
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
-import { isPC, playsNameOf, playersOf } from "./party.js";
+import { isPC, playsNameOf, playersOf, summonOf, isLent } from "./party.js";
+import { skips } from "./group-turn.js";   // a spell's creatures act on one turn (#176)
 import * as R from "./npc-rules.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 import { sceneSpace, helperJournalName } from "./space.js";
@@ -33,7 +34,7 @@ import { FLAG as MOVE_FLAG, bonusOf as moveBonus, paidOf, PAID_WHY } from "./mov
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
 
-export const BUILD = "npc-state 2026-12-31 d, no Move after one paid for a Furious Assault (#179), what an Oops! costs a fighter this Round #199, what keeps a foe out of reach and how far it can still go #197, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
+export const BUILD = "npc-state 2026-12-31 e, what a spell called up follows its caster, moves as one group and is never moved for its player #176, no Move after one paid for a Furious Assault (#179), what an Oops! costs a fighter this Round #199, what keeps a foe out of reach and how far it can still go #197, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
@@ -131,7 +132,8 @@ export function reachGap(a, b) {
 // Foes by disposition: hostile against friendly and PCs. Neutral tokens are nobody's foe (section 5).
 const HOSTILE = -1, FRIENDLY = 1;
 const side = (td) => (isPCToken(td) ? FRIENDLY : num(td.disposition, 0));
-export const foes = (a, b) => { const x = side(a), y = side(b); return (x === HOSTILE && y === FRIENDLY) || (x === FRIENDLY && y === HOSTILE); };
+const loose = (td) => summonOf(td)?.hold === "feral";   // a spell's creature nobody controls: everyone's foe (#176)
+export const foes = (a, b) => { const x = side(a), y = side(b); if (loose(a) || loose(b)) return true; return (x === HOSTILE && y === FRIENDLY) || (x === FRIENDLY && y === HOSTILE); };
 
 // What the rules need off the live actor (never copied into the flag)
 export function actorFacts(actor) {
@@ -213,6 +215,8 @@ export function routineOf(td) {
   const st = stateOf(td) ?? {};
   if (st.routine) return st.routine;
   if (st.stay || st.gone) return null;
+  const by = summonOf(td) ? globalThis.MalusSummon?.followsOf?.(td) : null;   // what a spell called up follows its caster (#176)
+  if (by) return { kind: "follow", who: by.id, name: isPCToken(by) ? pcName(by) : by.name, spell: true };
   const h = hirelingOf(td), emp = h ? employerToken(td, h) : null;
   return emp ? { kind: "follow", who: emp.id, name: pcName(emp), hire: true } : null;
 }
@@ -495,13 +499,13 @@ export function sheetsFor(combat, opts = {}) {
   const turns = combat?.turns ?? [];
   const n = turns.length;
   if (!n) return [];
-  const out = [];
+  const out = [], past = skips(combat);
   const start = opts.from ?? num(combat.turn);
   for (let s = 0; s < n; s++) {
     const cb = turns[(start + s) % n];
     const td = cb?.token;
-    if (!td || cb.isDefeated || cb.defeated) continue;
-    if (isPCToken(td)) { if (s > 0 || !opts.includeCurrent) break; continue; }
+    if (!td || cb.isDefeated || cb.defeated || past[(start + s) % n] || summonOf(td)?.hold === "swarm") continue;   // (a swarm's turn is code's)
+    if (isPCToken(td) || isLent(td)) { if (s > 0 || !opts.includeCurrent) break; continue; }
     if (side(td) !== HOSTILE) continue;
     try { out.push(turnSheet(td, opts)); } catch (e) { console.warn("Malus NPC | turn sheet", td.name, e); }
   }
@@ -629,6 +633,9 @@ export async function runLine(form, args, env = {}) {
     if (!p) return `failed: not a Move line ("> Move: <who> to <place>[, walk | run | charge | disengage | flee | fly][, then <doing>]")`;
     const m = env.macro?.("Scene Maker") ?? G()?.macros?.getName?.("Scene Maker");
     if (!m) return "failed: no Scene Maker macro";
+    // what a spell called up (#176): a player's own to move, never the DM's; "the Skeletons of <caster>" is the whole group
+    const called = globalThis.MalusSummon?.fight?.moveWho?.(scene, p.who) ?? null;
+    if (called?.refuse) return `failed: [Move] refused: ${called.refuse}`;
     // an afraid NPC sent at the creature it fears tests first (Core p. 190; psych.js, #91): a fail refuses the move
     try {
       const ps = env.psych === undefined ? globalThis.MalusPsych : env.psych;
@@ -640,7 +647,7 @@ export async function runLine(form, args, env = {}) {
     // quiet (Build 2): a walk that did what the line said answers "ok" alone, so it sends nothing back (brief section 4);
     // only the rules' facts it changed (Advantage) come on the DM's next prompt. env.verbose (a PC test): the walk words.
     const { up: _up, land: _land, noTest: _noTest, ...how } = p.how;
-    const a = { action: "move", who: p.who, to: p.to, ...(p.by ? { way: p.by } : {}), ...how, open: true, key: p.key, shut: p.shut,
+    const a = { action: "move", who: called?.ids ?? p.who, to: p.to, ...(p.by ? { way: p.by } : {}), ...how, open: true, key: p.key, shut: p.shut,
       ...(p.how.notEngaged ? { engaged: false } : {}), ...(p.then ? { doing: p.then } : {}), line: true, by: "dm", ...(env.verbose ? {} : { quiet: true }) };
     const walk = async () => {
       const said = String((await m.execute({ args: a, ...a })) ?? "");
@@ -680,8 +687,10 @@ function placeWords(td) {
 // over an hour of game time ago says how old it is ("Set 2 days ago"), so the DM sets it for the hour.
 export function rosterOf(scene) {
   const pcs = pcTokens(scene), clock = clockNow();
-  const raw = [];
+  const raw = [], called = new Set();
   for (const td of npcTokens(scene)) {
+    const sm = summonOf(td);
+    if (sm) { if (!sm.remains) called.add(sm.id); continue; }   // what a spell called up: one line for them all (#176)
     if (td.flags?.world?.malusTeam && !td.flags.world.malusTeam.hand) continue;   // an animal in harness is part of its vehicle (#131)
     const st = stateOf(td) ?? {};
     let near = null;
@@ -695,6 +704,7 @@ export function rosterOf(scene) {
   const entries = R.foldRoster(raw.filter((e) => e.doing || e.next || e.routine || e.stopped)).map((e) => ({
     key: [e.ids.slice().sort().join(","), e.place, lc(e.doing), lc(e.next), e.hidden, e.watched, lc(e.routine), lc(e.stopped)].join("|"),
     line: R.rosterLine(e), by: e.by ?? "other", yards: e.nearest?.yards ?? null }));
+  for (const id of called) { const line = globalThis.MalusSummon?.rosterLine?.(id); if (line) entries.push({ key: `summon:${id}:${line}`, line, by: "other", yards: null }); }
   return { entries, stateless: stateless.map((e) => ({ key: e.id, name: e.name, place: e.place })) };
 }
 // The map the players are on (hand.js: the one most of them view, else the active one). Build 2: hand.js's playersScene
@@ -781,7 +791,7 @@ function onUpdateToken(td, changes, opts, userId) {
   // a step off a taken square (stack.js, #106) is nobody's doing: the roster's "by" stays as it was
   if ((("x" in changes || "y" in changes) && !opts?.malusStack) || "hidden" in changes) noteBy(td.id, by);
   if (tableGM()) rosterSoon();
-  if (!("x" in changes || "y" in changes) || !tableGM() || !isPCToken(td)) return;
+  if (!("x" in changes || "y" in changes) || !tableGM() || !(isPCToken(td) || isLent(td))) return;
   const c = fightOn(td.parent);
   if (!c) return;
   const prev = prevPos.get(td.id);
@@ -819,7 +829,7 @@ async function onMelee(info) {
 export function initNPC() {
   globalThis.MalusNPC = {
     BUILD, rules: R, stateOf, setState, noteMelee, engagedWith, chargedThisTurn, tally, addMoved, turnSheet, sheetsFor,
-    sheetFacts, actorFacts, allowanceOf, runLine, ran, markRan, rosterOf, rosterSoon, noteBy, isPCToken, npcTokens, foes,
+    sheetFacts, actorFacts, allowanceOf, allowanceFor, runLine, ran, markRan, rosterOf, rosterSoon, noteBy, isPCToken, npcTokens, foes,
     inReach, apart, reachGap, moveLeft, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone, fightOn, isDown, isOut, engagedRecord,
     // Build 2: routines, hirelings, people who left, the walks' notes
     writeState, clockNow, helperJournal, hirelingOf, employerToken, routineOf, rememberLeaving, cameBack, personLine, personKey,

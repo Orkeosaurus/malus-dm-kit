@@ -2,20 +2,22 @@
 // fight.js holds the map of the parts and passes on what other files import. The rules and the words: oops-engine.js.
 import { MOD, DUE_FLAG, dueOf, dueNow, keeps, dueRound, keepDue, keptWords, orderStep } from "./oops-engine.js";
 import { sayModifier } from "./fight-odds.js";
-import { fightOn, hasActed, isPCActor, isTableGM, lineOf, nameOf, rollerToken } from "./fight-table.js";
+import { fightOn, hasActed, isPCActor, isTableGM, lineOf, nameOf, rollerToken, turnAt } from "./fight-table.js";
+import { groupOf, isUp } from "./group-turn.js";   // a spell's creatures act on one turn (#176)
+import { isLent } from "./party.js";
 
 // Has it moved this Round? An NPC's Turn is tallied (npc.js), a PC's path is counted (move-limit.js)
 function hasMoved(td) {
-  try { return isPCActor(td.actor) ? Number(globalThis.MalusMoveLimit?.state?.(td)?.spent) > 0.05 : Number(globalThis.MalusNPC?.tally?.(td)?.moved) > 0.05; }
+  try { return isPCActor(td.actor) || isLent(td) ? Number(globalThis.MalusMoveLimit?.state?.(td)?.spent) > 0.05 : Number(globalThis.MalusNPC?.tally?.(td)?.moved) > 0.05; }
   catch { return false; }
 }
 // An Oops! of this kind has come up for the fighter on this token. acted: the roll that fumbled was their Action.
 // -> {round, words} when code keeps it, null when it is the DM's to play (or nobody on the tracker rolled it)
 export async function keepOops(td, id, { acted = false } = {}) {
   const c = fightOn(td?.parent), cb = lineOf(c, td?.id);
-  if (!cb || !keeps(id)) return null;
-  const round = c.round || 1, i = (c.turns ?? []).findIndex((t) => t.id === cb.id), turn = Number(c.turn) || 0;
-  const due = dueRound(id, { round, place: i < turn ? "past" : i === turn ? "now" : "later", acted: acted || hasActed(c, td.id), moved: hasMoved(td) });
+  if (!cb || !keeps(id) || (id === "last" && groupOf(cb))) return null;   // (one of a spell's group has no turn of its own to be put last)
+  const round = c.round || 1, i = turnAt(c, td.id), turn = Number(c.turn) || 0;
+  const due = dueRound(id, { round, place: isUp(c, td.id) ? "now" : i < turn ? "past" : "later", acted: acted || hasActed(c, td.id), moved: hasMoved(td) });
   try { await cb.setFlag(MOD, DUE_FLAG, keepDue(dueOf(cb), id, due)); }
   catch (e) { console.warn("Malus fight | what an Oops! costs", e); return null; }
   return { round: due, words: keptWords(id, due, cb.name ?? nameOf(td.actor)) };
@@ -45,7 +47,7 @@ export function oopsOdds(test) {
     const o = test?.preData?.options;
     if (!o || o.malusOops != null || test.context?.defending || test.actor?.isOpposing) return 0;
     const td = rollerToken(test), c = fightOn(td?.parent);
-    if (!c || c.combatant?.tokenId !== td.id || !dueNow(lineOf(c, td.id), c.round || 1)?.minus) return 0;
+    if (!c || !isUp(c, td.id) || !dueNow(lineOf(c, td.id), c.round || 1)?.minus) return 0;
     o.malusOops = -10;
     test.preData.testModifier = (Number(test.preData.testModifier) || 0) - 10;
     sayModifier(test, -10, "Oops! last Round (Core p. 160)");

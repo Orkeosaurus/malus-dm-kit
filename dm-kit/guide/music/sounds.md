@@ -4,6 +4,9 @@ When: the story needs a sound (a howl, a bell, a scream), a battle rages around 
   rains, water and timber aboard a boat. Each player hears them on their own screen. Never announce a sound, and
   never call one to match what you just described: the place, the hour (the game clock) and the weather (DM Tools
   `fx`) already decide it.
+- **On a map the Scene Maker made**, a campfire, a hearth, a forge, a well, a mill's wheel and a river sound from
+  where they stand: louder as a token comes near, muffled through a wall. Nothing for you to do. A fire's sound goes
+  with its light: put the light out and it stops, light it again and it is back.
 - **A named sound is part of the story, so only you play it**, in the reply that tells it, on a line of its own:
   `> Do: sound wolf howl`. The names: `wolf howl`, `scream`, `far horn`, `bell`, `thunderclap`, `raven`,
   `door slammed`, `crowd roar`, `rooster`, `cow`, `horse`, `growl`, `applause`. Everyone hears it once. Play one only when the thing really happens in the world:
