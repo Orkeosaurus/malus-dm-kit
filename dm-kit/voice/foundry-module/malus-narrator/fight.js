@@ -55,7 +55,7 @@ import { luckPass, luckTaken, luckFor } from "./fight-luck.js";
 import { guard, onOffer, choose, onChoice, seeHandler, fightOffers } from "./fight-offers.js";
 import { noteAdvantage, onCombatUpdate, primeFight, advantageLoss, effectActor, onCombatEnd, keepUp } from "./fight-rounds.js";
 import { linesPlaying, noteTestLine, pollDM } from "./fight-run.js";
-import { onResult, onFailedShot, letGo } from "./fight-settle.js";
+import { onResult, onFailedShot, letGo, letAllGo } from "./fight-settle.js";
 import { G, isTableGM, engineOn, engineRunning, sceneOf, modeOf, forced, tellDM, recs, holdsHit, gained, wantTouch, roundAndNext, hasActed, actedOver, takeActed, CHANNEL, F } from "./fight-table.js";
 import { TEST_RUNS, asked, ask, onTestAsk } from "./fight-test.js";
 import { busy, handOver } from "./table.js";   // the table's window: its start, and what it hands on (#135)
@@ -143,6 +143,7 @@ export function initFight() {
     luckFor, luckTaken, luckPass,                     // a nemesis's Fortune (#98 Build 2): nemesis.js and the PC step
     threatLine, partyFacts, foeNames,                 // a threatened killing blow on the turn sheet; the table for the MAGI (#113)
     letGo,                                            // the blows at one who spent Fate to live (#138, fate.js)
+    letAllGo,                                         // every blow still open, between two runs of a practice night (#204, practice.js)
     hurt,                                             // a crash, a fall off a cart (#131 Build 2, vehicle-wreck.js)
     say: tellDM, harm: spellHarm, touch: touchAttack, critical, forcedRoll: forced, roundAndNext,   // magic.js (#93) works through these
     // a player's touch spell (#93 Build 2a, magic-pc.js): their next Brawling roll at that target is the touch's test

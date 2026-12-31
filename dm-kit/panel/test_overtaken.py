@@ -254,5 +254,19 @@ class Fight(Table):
         self.dm.busy = False
 
 
+class BetweenRuns(Table):
+    def test_a_blow_of_a_run_that_is_over_is_not_told(self):            # practice nights, 2026-12-30 21:38:22 and 21:42:00 (#204)
+        was, B.PRACTICE = B.PRACTICE, type("N", (), {"state": "on", "setting_up": lambda s: True})()
+        mode, self.dm.mode = self.dm.mode, "tutorial"
+        try:
+            self.dm.say("[Fight, from the DM Helper.] Gundrik attacked Orc 1 (Dagger): 41 against 102 (+7 SL).", "roll")
+            self.assertEqual((self.queued(), self.dm.state["history"][:]), ([], []))
+            type(B.PRACTICE).setting_up = lambda s: False
+            self.roll(AGAIN, reroll=True)
+            self.assertEqual(self.queued(), [AGAIN])
+        finally:
+            B.PRACTICE, self.dm.mode = was, mode
+
+
 if __name__ == "__main__":
     unittest.main()

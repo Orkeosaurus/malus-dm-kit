@@ -509,7 +509,7 @@ from bridge_sandbox import (FACT_SKIP, FINDING_NUM, action_log_tail, next_findin
     _copy_tree_files, SANDBOX_KEEP_OUT, _tutorial_files_kept_out, sandbox_reset, tutorial_load, tutorial_lessons,
     _tutorial_save, tutorial_op, _tutorial_kept, tutorial_prompt_line, tutorial_desk_line, sandbox_check_op)  # noqa: E402
 from bridge_practice import (PRACTICE_LOG, PRACTICE_WINDOWS, practice_log, practice_call, practice_commit,
-    practice_running, practice_refuse, PRACTICE_REFUSED, PracticeTutorial, PracticeTastes, practice_fresh,
+    practice_running, practice_setting_up, practice_refuse, PRACTICE_REFUSED, PracticeTutorial, PracticeTastes, practice_fresh,
     practice_start, practice_op, PRACTICE_IDS, practice_save_logins, practice_ids, practice_page)  # noqa: E402
 from bridge_magi import (FAILED_SECONDS, _magi_turns, _magi_vote, _magi_voting, _magi_melchior, _magi_balthasar,
     _magi_emergencies, magi_look, magi_loop)  # noqa: E402

@@ -200,6 +200,7 @@ async function makeCopy(real, keepId = null) {
   delete d.flags.world.malusFood;           // food and water (#80): a copy starts fed, its days counted in the sandbox only
   delete d.flags.world.malusFoodRolled;
   delete d.flags.world.buildBin;            // a copy is never in the bin
+  if (d.system?.status?.advantage) d.system.status.advantage.value = 0;   // Advantage is a fight's: a copy starts with none
   return Actor.create(d, { keepId: true });
 }
 async function matchReal(copy) {

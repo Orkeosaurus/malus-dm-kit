@@ -7,7 +7,7 @@ import { markLanded, markTurn, lateTurn, turnOf } from "./late-spend.js";   // a
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
 import { sureHit } from "./vehicle-engine.js";   // a blow at a vehicle (#129)
 import { clearStaleOppose, strayHit } from "./fight-attack.js";
-import { strikeBlast, applyMisfire, misfireWait, scatterShot, blastAt } from "./fight-blast.js";
+import { strikeBlast, applyMisfire, misfireHolds, misfireWait, scatterShot, blastAt } from "./fight-blast.js";
 import { deathblow, dualStrike } from "./fight-chain.js";
 import { moveAdvantage, undoAdvantage, critical, oops, atZero, failed } from "./fight-harm.js";
 import { locationName, lc } from "./fight-lines.js";
@@ -17,7 +17,7 @@ import { offer } from "./fight-offers.js";
 import { condsNow } from "./fight-rounds.js";
 import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
-  playersScene, sleep, tellDM, fightOn, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, rollerToken, noteOwn, told, isVehicle, isOut, recs, RUN } from "./fight-table.js";
+  playersScene, sleep, tellDM, fightOn, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, rollerToken, noteOwn, told, isVehicle, isOut, recs, RUN, stopAt } from "./fight-table.js";
 import { airAtZero, airHit, blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { deathLine, resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
@@ -147,6 +147,23 @@ export async function letGo(td, { waiting = true } = {}) {
   for (const r of recs.values()) {
     if (r.applied || r.settling || (r.result ? r.settled === r.result : !waiting) || targetTokenId(r.id) !== td?.id) continue;
     if (td.actor?.flags?.oppose?.opposeMessageId === r.id) await td.actor.clearOpposed?.();
+    await dropBlow(r);
+    n++;
+  }
+  return n;
+}
+
+// The table is cleared for another fight (a practice night between two runs, #204): every blow of this mode that has not landed
+// is dropped, and what a reply still has to play stops here. Nobody is told. -> how many blows
+export async function letAllGo(mode = "tutorial") {
+  stopAt[mode] = Date.now() / 1000;
+  let n = 0;
+  for (const end of [...misfireHolds.values()]) { end("dropped"); n++; }
+  for (const r of [...recs.values()]) {
+    if (r.applied || r.settling || (r.result && r.settled === r.result)) continue;
+    const td = G().messages.get(r.id)?.system?.opposedHandler?.target ?? null;
+    if ((r.mode ?? (td ? modeOf(td.parent) : mode)) !== mode) continue;
+    try { await td?.actor?.clearOpposed?.(); } catch (e) { console.warn("Malus fight | a blow let go", e); }
     await dropBlow(r);
     n++;
   }

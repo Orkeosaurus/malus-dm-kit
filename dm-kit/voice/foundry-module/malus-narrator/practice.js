@@ -45,10 +45,16 @@ const buttons = () => buttonEls().map((b) => b.textContent.trim());
 // messages' own, never a roll preset's (those are buttonEls). The system's card buttons may be links: of those only an
 // attack card's Dual Wield counts, the second strike being its player's to take (#122)
 const DUAL = /dual.?wield/i;
+const ofDual = (b) => DUAL.test(`${b.textContent} ${b.dataset?.action ?? ""}`);
+// the second strike is its own player's: the other one pressed it too, and nothing came of it (#204)
+function mineCard(el) {
+  const m = game.messages?.get?.(el.dataset?.messageId), pc = currentPC();
+  return !m || (pc && m.speaker?.actor ? m.speaker.actor === pc.id : m.author?.id === game.user.id);
+}
 function cardEls() {
   const msgs = [...document.querySelectorAll("#chat .chat-message, .chat-log .chat-message")].slice(-10);
-  return msgs.flatMap((m) => [...m.querySelectorAll("button, a.chat-button, a[data-action]")])
-    .filter((b) => b.tagName !== "A" || DUAL.test(`${b.textContent} ${b.dataset?.action ?? ""}`))
+  return msgs.flatMap((m) => [...m.querySelectorAll("button, a.chat-button, a[data-action]")].filter((b) => !ofDual(b) || mineCard(m)))
+    .filter((b) => b.tagName !== "A" || ofDual(b))
     .filter((b) => !b.disabled && b.textContent.trim() && !b.closest(".mdm-chat-preset, .mdm-preset"));
 }
 const cards = () => [...new Set(cardEls().map((b) => b.textContent.trim()))];
@@ -539,7 +545,13 @@ function initWall() {
   }
 }
 
-let heard = [];
+// ---------- between two runs (#204) ----------
+// What the last run left open is let go in the window that runs the fights: a second strike, a blow at a goblin that the reset had
+// cleared away and a hit that waited for Fortune came in after the clean-up, and the next run's DM spent its first words on them.
+const clearHere = async () => { try { return (await globalThis.MalusFight?.letAllGo?.("tutorial")) ?? 0; } catch (e) { console.warn("Malus practice | clear", e); return 0; } };
+const runsFights = () => !!globalThis.MalusFight?.tableGM?.();
+
+let heard = [], cleared = null;
 export function initPractice() {
   if (game.user.isGM) initWall();
   const api = { build: E.BUILD };
@@ -556,6 +568,7 @@ export function initPractice() {
     initRecorder();
     game.socket.on(SOCKET, (m) => {
       if (m?.practiceVolumes && m.to === game.user.id) heard.push(m);
+      if (m?.practiceCleared != null && m.to === game.user.id) cleared = m.practiceCleared;
       if (m?.stackEvent) push("stack", m.stackEvent, null);      // the watcher's window is another one (stack.js, #106)
       if (m?.handsEvent) push("hands", m.handsEvent, null);      // a held turn, a player's own end, a refused move (#110)
     });
@@ -567,6 +580,14 @@ export function initPractice() {
       // the Gamemaster window's sound: "mute" | "unmute" | "ask"; its answers come back to this login
       sound: (what) => { heard = []; game.socket.emit(SOCKET, { practiceSound: what, from: game.user.id }); return true; },
       heard: () => heard.slice(),
+      // the last run's open blows let go; how many comes back a moment later (null until then)
+      clear: () => { cleared = null; if (runsFights()) clearHere().then((n) => { cleared = n; }); else game.socket.emit(SOCKET, { practiceClear: true, from: game.user.id }); return true; },
+      cleared: () => cleared,
+    });
+  } else if (game.user.isGM) {
+    game.socket.on(SOCKET, async (m) => {
+      if (!m?.practiceClear || game.users.get(m.from)?.name !== "Claude" || !runsFights()) return;
+      game.socket.emit(SOCKET, { practiceCleared: await clearHere(), to: m.from });
     });
   }
   if (tableGM()) {

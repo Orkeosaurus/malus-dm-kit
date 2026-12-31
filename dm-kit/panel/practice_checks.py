@@ -738,7 +738,8 @@ def check_own_roll(rec, sc=None):
         after = [e for e in dm_entries(tr) if t <= (e.get("t") or 0) <= min(nxt, t + OWN_ROLL_S)] or \
             [e for e in dm_entries(tr) if (e.get("t") or 0) >= t][:1]
         first = re.escape(_first(a.get("pc")))
-        again = re.compile(rf">\s*\**\s*Test\s+for\s+{first}\b", re.I)
+        # (the PC may stand second: "Test for Gundrik and Lambert", in a reply that ran beside the roll, #204)
+        again = re.compile(rf">\s*\**\s*Test\s+for\s+(?:[^:\n]*\b)?{first}\b[^:\n]*:", re.I)
         named = re.compile(rf"\b{first}\b", re.I)
 
         def set_aside(text):
