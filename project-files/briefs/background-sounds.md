@@ -12,7 +12,8 @@ Thread: "Add background sounds to the game" (design, Fable 5.2 at high effort).
 Builds: three, each coded in the cloud on its own branch and then its PC step (workflow rules 1, 5, 8 and 9).
 Place in the queue: each build's PC test goes at the end of the line (the coordinator's placing, 2026-12-30, on his
 "swarm it"; he can move it). Build 1 is CLOUD-DONE (2026-12-30) on `claude/project-thread-vz6yuz`.
-What Build 1 built, and where it differs from the design below, is under "Build 1 as built" at the end.
+What Build 1 built, and where it differs from the design below, is under "Build 1 as built" at the end. Build 3 is
+CLOUD-DONE (2026-12-31) on `claude/project-thread-pdm37g`: "Build 3 as built", the last section.
 
 ## Goal
 
@@ -311,3 +312,45 @@ folder (`modules/wfrp4e-sounds/sounds/`), so nothing of the pack is copied. Four
    asked of every window once, every file decodes; it also reads the keys of `CONFIG.Wall.doorSounds`).
 5. `node dm-kit/build-test/background-sounds/test-beds.mjs --doors` (backs the world up, then the old doors).
 6. The Sandbox check is green. `test-beds.mjs --switch on`.
+
+## Build 3 as built (2026-12-31, cloud; branch `claude/project-thread-pdm37g`, not on main; nothing proved on the PC)
+
+**Parts.** `malus-narrator/spots-engine.js` (pure: what of a place sounds, where, with which settings, when a fire is
+heard, what a bed leaves out) and `spots.js` (each window: whether one of ours is heard now); the table `spots` in
+`dm-kit/foundry/sound-beds.json`; `spotSounds` in `scene-maker.js`, called by `make`, `build`, `dress` and `rebuild`, and
+its action `spot-sounds`; `restoreSounds` in `sandbox.js`; `covered` in `beds-engine.js`; the spots on the "Sounds" board;
+`tools/make-wav.mjs` for the two files the fetch tool puts together; three lines in the guide part
+`dm-kit/guide/music/sounds.md`, none in the guide. `lights.js` and `scene-maker-themes.json` did not need a change.
+
+**How it works.**
+- A spot is one Foundry AmbientSound, flagged `world.sceneMaker.spot`. `walls` is off and the muffled effect is a low
+  pass: in Foundry 14 `walls: true` silences a sound behind a wall and never muffles it.
+- A fire gets a sound only where a light stands on it (a fire drawn cold has none). Each window reads the light itself, so
+  nothing is written to the world when a fire goes out: hidden, turned down to nothing or taken away, it is silent. A
+  torch laid down beside it does not count as its light.
+- "Background sounds" off, a test's mute and the DM's `sound off` silence the spots with the beds. An AmbientSound
+  that is not ours is never touched.
+- A window with a token to hear by leaves the map's river and fire out of its bed. A Gamemaster window with no token
+  chosen hears no spot at all (that is Foundry's rule), so there the bed keeps them, but not a fire that is out.
+- Files with the same path play as one sound at the nearest spot's loudness, so a river's ten spots are one river.
+- An old map gets its spots on its next `rebuild`: fires and wells from its kept marks and lights, the river from its
+  seed when the walls come out the same. A sandbox start kept before this build gets them at the next reset.
+
+**Readings of the design, told to Dustin.** The forge sounds as its fire alone: hammering would say that a smith is
+at work (decision 5). A well drips; its windlass does not turn by itself, for the same reason. The Scene Maker draws no
+waterfall, so the waterfall's sound went to the one place where water falls: a mill's wheel in the river.
+
+**Sound files, judged by the listening model.** The river is Build 1's (Water 0.58, Stream 0.56). The mill's wheel is
+heard as Stream, Water, Waterfall. The well's drops are heard as Plop and Drip. **The fire is weak:** a real fireplace
+recording that the model hears first as a vehicle, for its low rumble; with the rumble filtered out it says Fire
+first. None of the other free fire sounds tried was clearly heard as fire either. His ears decide. Hearth, campfire and forge share it.
+
+**The PC step, in this order** (sandbox, no player in, nothing is heard; about 30 minutes, on his yes, at its turn):
+1. Sync, merge the branch into `main` (`docs/agents/pc-step.md`), deploy, `node dm-kit/panel/claude-login.mjs`.
+2. `node dm-kit/build-test/background-sounds/test-beds.mjs --switch off`, then the Gamemaster window's reload.
+3. `node tools/fetch-sounds.mjs files` (asks him once; 29 MB down, 5 MB kept): every file there, sha256 right.
+4. `node dm-kit/build-test/background-sounds/test-spots.mjs` (a made camp, smithy, riverbank and inn hold their sounds;
+   `rebuild` puts them back; a token hears the hearth louder near it, muffled behind a wall, silent when it is out).
+5. `node dm-kit/build-test/background-sounds/test-spots.mjs --reset`, then `--cleanup`.
+6. `node dm-kit/build-test/background-sounds/test-beds.mjs` again (Build 1 still whole), the Sandbox check green,
+   `test-beds.mjs --switch on`.

@@ -1,7 +1,9 @@
 // Puts the sound files of dm-kit/foundry/sound-beds.json on Dustin's PC, in Foundry's Data\assets\malus-ambient
 // (background sounds #174, Build 1; brief project-files/briefs/background-sounds.md). Audio is never in the repo: the
 // data file names each file's download link and sha256 (and, for a file out of a pack, its name inside the zip), and
-// this fetches and checks them. The sha256 is always the sound file's own.
+// this fetches and checks them. The sha256 is always the sound file's own. A file with "make" is put together out of
+// the download by make-wav.mjs (Build 3: a recording made louder, single drops at uneven times); its download is
+// checked against make.from first.
 //
 //   node tools/fetch-sounds.mjs check    what is there now, each file's sha256 against the data, and (with ffmpeg on
 //                                        the PATH) its length and loudness with the level that would put it in the
@@ -18,6 +20,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
+import { makeWav } from "./make-wav.mjs";
 import { runAsMain } from "./run-as-main.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -58,6 +61,7 @@ export function levelsOf(data) {
   for (const l of Object.values(data.layers ?? {})) put(l.file, l.level);
   for (const s of Object.values(data.shots ?? {})) for (const f of s.files ?? []) put(f, s.level);
   for (const n of Object.values(data.named ?? {})) put(n.file, n.level);
+  for (const s of Object.values(data.spots ?? {})) put(s.file, s.level);
   return out;
 }
 // What is to do for each file. have(file) -> its sha256 on the PC, or null when it is not there.
@@ -67,9 +71,22 @@ export function rows(data, have) {
     if (e.wanted) return { file, state: sha ? "there, not picked in the data" : "not picked yet", ok: false, wanted: e.wanted };
     if (e.pack) return { file, state: sha ? "there (in the WFRP4e - Sounds pack)" : "MISSING: it comes with the pack (node tools/wfrp-sounds/install.mjs files)", ok: !!sha, pack: true };
     if (e.have) return { file, state: sha ? "there" : "MISSING (it was put there by hand)", ok: !!sha };
-    if (!sha) return { file, state: "to fetch", ok: false, fetch: true, url: e.url, member: e.member ?? null, sha256: e.sha256 };
+    if (!sha) return { file, state: "to fetch", ok: false, fetch: true, url: e.url, member: e.member ?? null, make: e.make ?? null, sha256: e.sha256 };
     return sha === e.sha256 ? { file, state: "there, sha256 right", ok: true } : { file, state: `there, but another file (sha256 ${sha.slice(0, 12)}, the data says ${String(e.sha256).slice(0, 12)})`, ok: false };
   });
+}
+// The sound file out of its download: the download itself, one file of a zip, or made of its parts. Throws why not.
+export function fileFrom(body, { member = null, make = null }) {
+  const out = (m) => {
+    if (!m) return body;
+    const buf = unzipOne(body, m);
+    if (!buf) throw new Error(`"${m}" is not in the pack`);
+    return buf;
+  };
+  if (!make) return out(member);
+  const got = sha256(body);
+  if (got !== make.from) throw new Error(`the download is another file (sha256 ${got}); nothing made of it`);
+  return makeWav(make, out);
 }
 // mean loudness and length by ffmpeg, or null when ffmpeg is not on the PATH
 export function measure(file) {
@@ -102,8 +119,8 @@ async function main() {
       for (const r of rows(data, have).filter((x) => x.fetch)) {
         const body = await download(r.url);
         if (typeof body === "string") { say(`${r.file}: download failed (${body})`); continue; }
-        let buf = body;
-        if (r.member) { try { buf = unzipOne(body, r.member); } catch (e) { buf = null; say(`${r.file}: ${e.message}`); } if (!buf) { say(`${r.file}: "${r.member}" is not in the pack`); continue; } }
+        let buf = null;
+        try { buf = fileFrom(body, r); } catch (e) { say(`${r.file}: ${e.message}`); continue; }
         const got = sha256(buf);
         if (got !== r.sha256) { say(`${r.file}: the download is another file (sha256 ${got}); not kept`); continue; }
         mkdirSync(path.dirname(at(r.file)), { recursive: true });

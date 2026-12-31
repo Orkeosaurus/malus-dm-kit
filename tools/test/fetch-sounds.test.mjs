@@ -58,3 +58,46 @@ test("one file out of a pack's zip: stored and deflated members, a name that is 
   assert.equal(F.unzipOne(zip, "pack/c.ogg"), null);
   assert.throws(() => F.unzipOne(Buffer.from("not a zip at all, just words"), "x"), /not a zip/);
 });
+
+// ---------- files made out of their download (Build 3) ----------
+const W = await import(pathToFileURL(path.join(ROOT, "tools/make-wav.mjs")).href);
+const { createHash } = await import("node:crypto");
+const sha = (b) => createHash("sha256").update(b).digest("hex");
+// a small PCM .wav of any depth, its samples given for each channel in turn
+function wav(values, { bits = 16, channels = 1, rate = 1000 } = {}) {
+  const n = bits / 8, body = Buffer.alloc(values.length * n), full = 2 ** (bits - 1);
+  values.forEach((v, i) => (n === 1 ? body.writeUInt8(v * full + 128, i) : body.writeIntLE(Math.round(v * full), i * n, n)));
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0); h.writeUInt32LE(36 + body.length, 4); h.write("WAVEfmt ", 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(channels, 22);
+  h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * n * channels, 28); h.writeUInt16LE(n * channels, 32); h.writeUInt16LE(bits, 34); h.write("data", 36); h.writeUInt32LE(body.length, 40);
+  return Buffer.concat([h, body]);
+}
+const near = (got, want) => { assert.equal(got.length, want.length); got.forEach((v, i) => assert.ok(Math.abs(v - want[i]) < 0.02, `${i}: ${v}, not ${want[i]}`)); };
+
+test("a .wav of any depth is read as one channel, and what is written reads back the same", () => {
+  for (const bits of [8, 16, 24, 32]) near([...W.readWav(wav([0.5, -0.5, 0.25, 0], { bits })).samples], [0.5, -0.5, 0.25, 0]);
+  near([...W.readWav(wav([0.5, 0.1, -0.5, -0.1], { channels: 2 })).samples], [0.3, -0.3]);
+  const back = W.readWav(W.writeWav({ rate: 1000, samples: [0.5, -0.25, 1.7, -3] }));
+  near([...back.samples], [0.5, -0.25, 1, -1]);                     // too loud is cut off at full, never wrapped round
+  assert.equal(back.rate, 1000);
+  assert.throws(() => W.readWav(Buffer.from("OggS and more of it, long enough")), /not a \.wav/);
+});
+
+test("a made file: louder, or several parts at their times; the same parts are the same bytes", () => {
+  const one = wav([0.1, 0.2]), drop = wav([0.5]);
+  near([...W.readWav(W.makeWav({ parts: [[null, 0, 3]] }, () => one)).samples], [0.3, 0.6]);
+  const make = { parts: [["a.wav", 0, 1], ["b.wav", 0.001, 0.5], ["b.wav", 0.004, 1]], seconds: 0.006 }, read = (m) => (m === "a.wav" ? one : drop);
+  near([...W.readWav(W.makeWav(make, read)).samples], [0.1, 0.45, 0, 0, 0.5, 0]);
+  assert.equal(sha(W.makeWav(make, read)), sha(W.makeWav(make, read)));
+  assert.throws(() => W.makeWav({ parts: [[null, 0, 1], ["b", 0, 1]] }, (m) => (m ? wav([0], { rate: 8000 }) : one)), /different sample rates/);
+});
+
+test("a file with make is fetched, made only of the download the data names, and its spots count for its level", () => {
+  const body = wav([0.1, 0.2]), make = { from: sha(body), parts: [[null, 0, 2]] };
+  const [r] = F.rows({ files: { "spots/x.wav": { url: "https://x/y.wav", sha256: "aa", make } } }, () => null);
+  assert.deepEqual([r.fetch, r.make], [true, make]);
+  near([...W.readWav(F.fileFrom(body, r)).samples], [0.2, 0.4]);
+  assert.throws(() => F.fileFrom(wav([0.3]), r), /another file/);
+  assert.equal(F.fileFrom(body, { member: null }), body);
+  assert.equal(F.levelsOf(DATA)["spots/fire.wav"], 1);
+});

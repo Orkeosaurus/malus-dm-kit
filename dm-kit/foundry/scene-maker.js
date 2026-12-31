@@ -74,6 +74,9 @@
 //             undo: true swaps back to the map as it was before the last rebuild; op: "list" says how each scene
 //             of the space would be rebuilt. open, make, build, journey and town keep a new map's start by
 //             themselves. See "rebuild" below.
+//   spot-sounds {place?}                                  gives a place the sounds of its fires, wells and water where they
+//             stand, if it has none yet (background sounds #174, Build 3): make, build, dress and rebuild do it by
+//             themselves; the sandbox reset asks for it
 //   squares   {dry?, undo?, scene?, also?, skip?}          every place map in the world onto squares in one pass, after a
 //             world backup (square grid build, 2026-11-30, spec #83): dry lists, undo puts the old grid and token places back
 //
@@ -1035,6 +1038,37 @@ async function showMap(scene, rec, a, made) {
     notes.length ? `Notes: ${notes.join("; ")}` : ""].filter(Boolean).join("\n");
 }
 
+// ---------- sounds at a spot on the map (background sounds #174, Build 3) ----------
+// A fire, a well, a mill's wheel and a river sound from where they stand, as Foundry's own AmbientSounds. What sounds,
+// how loud and how far is "spots" in sound-beds.json; where, and each sound's settings, is the Malus Narrator module's
+// spots-engine.js; whether a window hears one now (the switch, a fire that is out) is its spots.js. Travel and town maps
+// get none (his answer 7, 2026-12-30). A failure here never stops what called it.
+// the water of a place the engine made, in scene pixels
+const waterOf = (scene, made) => {
+  const d = dims(scene), k = made.k ?? 1, at = ([x, y]) => [x * k + d.sceneX, y * k + d.sceneY];
+  return { river: made.river?.pts.map(at) ?? null, wheels: (made.buildings ?? []).filter(b => b.wheel).map(b => at(b.wheel.c)) };
+};
+// what a whole place holds that could sound: the marks of a made place, our own tiles and lights, its water
+async function soundingPlace(scene, water) {
+  const f = mflag(scene), d = dims(scene), lib = await propLibrary(), bySrc = new Map(Object.entries(lib.pieces).map(([k, p]) => [p.src, k]));
+  if (f.make && f.river && !water) { const again = await madeAgain(scene); water = again ? waterOf(scene, again.made) : null; }
+  return { ...water, rect: [d.sceneX, d.sceneY, d.sceneX + d.sceneWidth, d.sceneY + d.sceneHeight], lights: scene.lights,
+    solid: f.make ? (f.rec?.marks?.solid ?? []).filter(s => s?.box).map(s => ({ name: s.name, box: [s.box[0] + d.sceneX, s.box[1] + d.sceneY] })) : [],
+    tiles: scene.tiles.map(t => { const g = t.flags?.world?.[FLAG]; return { prop: g?.prop ?? (g?.made ? bySrc.get(t.texture?.src) : null), x: t.x, y: t.y }; }) };
+}
+// place: only these pieces (dress); else the whole scene, each spot that has no sound yet. -> how many were made
+async function spotSounds(scene, { place = null, water = null } = {}) {
+  const SP = globalThis.MalusSpots?.engine;
+  if (!SP || isMapScene(scene)) return 0;
+  try {
+    const data = await (await fetch(`${BASE}/sound-beds.json?t=${Date.now()}`, { cache: "no-store" })).json(), size = dims(scene).size, f = mflag(scene);
+    const spots = SP.fresh(SP.spotsOf(place ?? await soundingPlace(scene, water), data, { size }), scene.sounds, size);
+    const flags = place ? { dressed: true } : f.make ? { made: true } : f.built ? { built: f.built.kind } : {};
+    if (spots.length) await scene.createEmbeddedDocuments("AmbientSound", spots.map(s => SP.soundFor(s, data, { size, perYard: yardsPer(scene), flags })));
+    return spots.length;
+  } catch (e) { console.warn("Scene Maker | spot sounds", e); return 0; }
+}
+
 // ---------- props and piece-built maps (Build 3) ----------
 // Props are Tiles from prop-library.json (Forgotten Adventures free pieces and JB2A fires already on
 // the PC), placed in map squares around a point; a lit prop gets a Foundry light, and a prop that
@@ -1174,6 +1208,7 @@ async function dressScene(scene, rec, lib, items, partySize, eng = null) {
   if (tiles.length) await scene.createEmbeddedDocuments("Tile", tiles);
   if (lights.length) await scene.createEmbeddedDocuments("AmbientLight", lights);
   if (walls.length) await scene.createEmbeddedDocuments("Wall", walls);
+  await spotSounds(scene, { place: { tiles: tiles.map(t => ({ prop: t.flags.world[FLAG].prop, x: t.x, y: t.y })), lights } });
   return { out, tiles: tiles.length, lights: lights.length, walls: walls.length };
 }
 
@@ -1360,6 +1395,7 @@ async function buildPlace(a) {
     try { eng = await placer(scene, null); } catch (e) { eng = null; }
     const r = await dressScene(scene, null, lib, [].concat(a.props), party().length, eng); extra = `\nProps: ${r.out.join("; ")}`;
   }
+  await spotSounds(scene);
   await keepQuiet(scene, "made by build");
   return `Built "${name}" (scene ${scene.id}, not shown): ${info.join("")}. ${tiles.length} pieces, ${walls.length} walls (${walls.filter(w => w.door).length} doors), ${lights.length} lights.` + extra +
     `\nLook at it with get-scene-image before play, then open {place: "${name}"} when the party gets there.`;
@@ -1463,16 +1499,20 @@ function madeMarks(D, made) {
   return { rooms: m.rooms.map(r => ({ ...r, at: r.at.map(v => Math.round(v * k)) })),
     solid: m.solid.map(x => ({ ...x, box: [Math.round(x.box[0] * k), Math.round(x.box[1] * k), Math.round(x.box[2] * k), Math.round(x.box[3] * k), x.box[4]] })), areas: [], spots: [] };
 }
+async function madeAgain(scene) {   // the place from its seed, as the engine draws it | null when its walls are not these
+  const f = mflag(scene), D = await dungeonEngine(), themes = await themesFile();
+  const made = D.make(themes, { place: f.place ?? scene.name, kind: f.make.kind, by: f.make.by, land: f.make.land, season: f.make.season, state: f.make.state,
+    purpose: f.make.purpose, now: f.make.now, seed: f.make.seed });
+  const mine = scene.walls.filter(w => w.flags?.world?.[FLAG]?.made).length;
+  return made.error || made.walls.length + made.doors.length !== mine ? null : { D, made };
+}
 async function marksForMade(scene) {
   const f = scene?.getFlag("world", FLAG);
   if (!f?.make || !f.rec || f.rec.marks || f.marksTried) return;
   try {
-    const D = await dungeonEngine(), themes = await themesFile();
-    const made = D.make(themes, { place: f.place ?? scene.name, kind: f.make.kind, by: f.make.by, land: f.make.land, season: f.make.season, state: f.make.state,
-      purpose: f.make.purpose, now: f.make.now, seed: f.make.seed });
-    const mine = scene.walls.filter(w => w.flags?.world?.[FLAG]?.made).length;
-    if (made.error || made.walls.length + made.doors.length !== mine) { await scene.update({ [`flags.world.${FLAG}.marksTried`]: Date.now() }); return; }
-    const m = madeMarks(D, made);
+    const again = await madeAgain(scene);
+    if (!again) { await scene.update({ [`flags.world.${FLAG}.marksTried`]: Date.now() }); return; }
+    const m = madeMarks(again.D, again.made);
     await scene.update({ [`flags.world.${FLAG}.rec.marks`]: { rooms: m.rooms, solid: [], areas: [], spots: [], furniture: false } });
   } catch (e) { console.warn("Scene Maker | marks for a made place", e); }
 }
@@ -1535,6 +1575,7 @@ async function makePlace(a) {
   const sky = (made.openings ?? []).map(op => { const [x, y] = off(op.x, op.y);
     return L(scene, { x: Math.round(x), y: Math.round(y), walls: true, config: { ...op.config }, flags: { world: { [FLAG]: { made: true, opening: op.room ?? "way in" } } } }); });
   const skyDocs = sky.length ? await scene.createEmbeddedDocuments("AmbientLight", sky) : [];
+  await spotSounds(scene, { water: waterOf(scene, made) });
   made.secs = (performance.now() - t0) / 1000;
   const skyIds = skyDocs.length ? `\nOpening lights: ${skyDocs.map((d, i) => `${made.openings[i].room ?? "way in"} ${d.id}`).join("; ")}.` : "";
   const text = D.describe(made, made.theme, req) + skyIds + `\nPicture ${pic.kb} KB${art.length ? ` (${art.length} pre-made art files)` : " (textures made by code)"}.`;
@@ -1742,6 +1783,7 @@ async function rebuildMap(a) {
   }
   const r = startWithNow(scene, start, a);
   const made = await remake(scene, r.data, "before rebuild");
+  await spotSounds(made);                      // a start kept before the map had its spot sounds (#174 Build 3)
   const hurt = made.tokens.filter(t => t.actorLink && t.actor && !isPlayerToken(t))
     .map(t => ({ t, w: t.actor.system?.status?.wounds })).filter(x => x.w && Number(x.w.value) < Number(x.w.max))
     .map(x => `${x.t.name} ${x.w.value}/${x.w.max}`);
@@ -2776,6 +2818,12 @@ switch (act) {
     }
     if (!Object.keys(globalThis.CONFIG?.Wall?.doorSounds ?? {}).length) return "door-sounds: this Foundry lists no door sounds (CONFIG.Wall.doorSounds)";
     return `door-sounds: ${n} door${n === 1 ? "" : "s"} ${a.dry ? "would get" : "got"} a sound on ${out.length} scene${out.length === 1 ? "" : "s"}${out.length ? `: ${out.join("; ")}` : ""}.`;
+  }
+
+  case "spot-sounds": {
+    const scene = sceneFor(a.place);
+    if (!scene) return "spot-sounds: no such scene";
+    return `spot-sounds: ${await spotSounds(scene)} made on "${scene.name}".`;
   }
 
   case "theme": {
