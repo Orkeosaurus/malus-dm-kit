@@ -257,8 +257,6 @@ export function noteActed(scene, tokenId) {
 }
 // A player character's own attack or spell, on their own turn: the DM is not to ask them for another (#173)
 export function noteOwn(scene, tokenId) { if (tokenId && isUp(fightOn(scene), tokenId)) noteActed(scene, tokenId); }
-// a free Action a spell gives (Vanhel's Call, #176): what they have done this Round no longer counts against them
-export function actAgain(scene, ids) { const c = fightOn(scene), was = acted.get(`${c?.id}:${c?.round || 1}`); for (const id of ids) was?.delete(id); }
 export const hasActed = (c, tokenId, round = c?.round || 1) => !!acted.get(`${c?.id}:${round}`)?.has(tokenId);
 // Is its Action made for the Round an Action now would be for? (#141)
 export const spentAction = (c, tokenId) => { const round = roundFor(c, tokenId); return !!round && hasActed(c, tokenId, round); };

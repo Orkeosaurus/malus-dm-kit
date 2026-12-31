@@ -37,7 +37,7 @@ test("control lost: it goes for the nearest creature, whoever that is, and is no
   await w.M.line("> Cast: Cult Magus, Conjuration of the Jack O' Cinders", "tutorial"); await calm();
   assert.match(last(), /control is lost\. It attacks the nearest creature, whoever that is, until the spell ends or it is destroyed: you play it\./);
   assert.equal(w.rec().hold, "feral");
-  assert.equal(w.up()[0].disposition, 0, "a hostile caster's own side is no friend of it");
+  assert.equal(w.up()[0].disposition, -1);
   assert.match(globalThis.MalusMagic.statusLine(w.scene), /out of control: at the nearest creature/);
 });
 

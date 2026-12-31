@@ -34,8 +34,8 @@ test("in a fight they rise at the end of the Round, join on one Initiative and a
   await calm(20);
   assert.equal(w.up().length, 2);
   assert.deepEqual(A.JOINED[0][0], ["Skeleton 1", "Skeleton 2"]);
-  assert.equal(w.rec().from, 3);
-  assert.match(told(), /End of Round 2, Raise Dead \(Cult Magus\): Two Skeletons are here now.*They are on the tracker at Initiative 35, all on one turn, and act this Round unless that Initiative has passed\./);
+  assert.deepEqual(w.rec().from, { fight: w.combat.id, round: 3 });
+  assert.match(told(), /End of Round 2, Raise Dead \(Cult Magus\): Two Skeletons are here now.*They are on the tracker at Initiative 35, all on one turn, and act this Round\./);
 });
 
 test("the caster killed before they rise: nobody comes", async () => {
@@ -167,7 +167,7 @@ test("control lost: it goes for its summoner first and is nobody's ally", async 
   A.TESTS.push(passed(2), passed(2));                      // even, and the same number to roll under: nobody won it
   const said = await line(w, "> Cast: Cult Magus, Manifest Lesser Daemon, bring Chaos Fury");
   assert.match(said, /control is lost\. It attacks Cult Magus first, then whoever is nearest/);
-  assert.equal(w.up()[0].disposition, 0);
+  assert.equal(w.up()[0].disposition, -1, "the party's foe, and by its flag everyone's (npc.js foes)");
   assert.equal(flag(w.up()[0]).hold, "feral");
   assert.match(await doit({ op: "done", who: "Chaos Fury" }), /^refused: Chaos Fury is under no one command \(it is out of control/);
 });
@@ -186,6 +186,20 @@ test("a player's daemon: one button for each they may call; it does nothing unti
   assert.match(words, /it obeys\. The next words Lambert's player says to it are its one command/);
   assert.equal(w.rec().hold, "order");
   assert.equal(flag(w.up()[0]).lent, false, "the DM plays it out");
+});
+
+test("a spell that ends takes its own owed Test off, no other spell's", async () => {
+  const w = await raising(), m = await card(w, w.learn(w.lambert, "Manifest Lesser Daemon", { lore: "daemonology" }));
+  A.TESTS.push(failed(-1));
+  await send(m, { pick: "Chaos Fury" });
+  const daemon = w.rec(), gone = [];
+  Object.assign(globalThis.MalusTests, { owed: (o) => (o?.asker === "summon" ? [{ id: "o1", asker: "summon", data: { kind: "control", id: daemon.id } }] : []), dropOwed: async (o) => { gone.push(o); return []; } });
+  const dead = await card(w, w.learn(w.lambert, "Raise Dead"), { SL: "+0" });
+  await send(dead, { point: { x: 42 * 50, y: 500 } });
+  await doit({ op: "end", who: "Lambert", spell: "Raise Dead" });
+  assert.deepEqual(gone, []);
+  await doit({ op: "end", who: "Lambert", spell: "Manifest" });
+  assert.deepEqual(gone, [{ id: "o1" }]);
 });
 
 test("King of the Wild waits for the DM's animal, then it is the player's; it goes when its Rounds are over", async () => {

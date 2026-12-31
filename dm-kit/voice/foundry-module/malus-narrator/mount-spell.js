@@ -5,7 +5,7 @@
 // - An NPC's: a token beside them, on the Scene Maker's sheet; the DM seats them with "> Do: mount <rider> on <steed>".
 // - Ride on it by the spell's own words (rideOf): another skill in Ride's place, or a modifier for a Talent held or not.
 // - Its end: whoever sits on it falls as from any mount (mount-fight.js thrown), then it goes; a player's sheet to the Build bin.
-// Campaign-neutral. On a mock: tools/test/summon-foundry.test.mjs.
+// Campaign-neutral. On a mock: tools/test/summon-steeds.test.mjs.
 import * as E from "./mount-engine.js";
 
 const MOD = "malus-narrator";

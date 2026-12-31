@@ -987,6 +987,12 @@ test("summon: a body stands up where it lay, by its own name, its own token no h
   assert.deepEqual(await summon({ op: "owned", names: ["Lesser Horror", "Blue Horror", "skeleton"] }), { names: ["Lesser Horror", "Skeleton"] });
 }));
 
+test("summon: two bodies on one square rise on two; a creature lent to a player is moved by no hand but theirs (#176)", () => summoning(async scene => {
+  const r = await summon({ creature: "Skeleton", points: ["a", "b"].map(key => ({ x: O + 500, y: O + 600, key, exact: true })), side: 1, lend: ["p1"], flags: { "malus-narrator": { summon: { id: "r1", lent: true } } } });
+  assert.equal(new Set(r.tokens.map(t => `${t.x},${t.y}`)).size, 2);
+  for (const by of [undefined, "dm"]) assert.match(await SM({ action: "move", place: scene.id, who: r.tokens[0].name, to: { near: r.tokens[1].id }, by }), /only that player moves it\. Not moved/);
+}));
+
 test("summon: the free squares alone, for some that come along to a new map; nothing is placed (#176)", () => summoning(async scene => {
   await tok(scene, "Innkeeper", 500, 600);
   const n = scene.tokens.length, r = await summon({ op: "spots", at: { x: O + 500, y: O + 600 }, n: 3 });

@@ -8,17 +8,15 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const E = await import(pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/summon-engine.js")).href);
+const { endsNow } = await import(pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/area-engine.js")).href);
 
 const C = { sl: 3, wpb: 4, ib: 3, fb: 5 };
 const n = (spell, c = C, bought = 0) => E.countOf(E.rowOf(spell), c, bought).all;
 
 test("the table: found by name, a book's other spelling and a curly quote too; a spell that calls nobody is not in it", () => {
   for (const s of ["Raise Dead", "Reanimate", "Vanhel’s Call", "Vanhel's Call", "Manifest Lesser Daemon", "Creeping Menace", "Shadowsteed", "Summon Mount", "King of the Wild", "Howl of the Wolf",
-    "Conjuration of the Bloody Hidesman", "Conjuration of the Jack O' Cinders", "Conjuration of the Incarnate Elemental of Death", "Materialise the Living Swamp", "Create Construct", "Invocate Daemon", "Create Familiar"]) assert.ok(E.isSummon(s), s);
+    "Conjuration of the Bloody Hidesman", "Conjuration of the Jack O' Cinders", "Conjuration of the Incarnate Elemental of Death", "Materialise the Living Swamp", "Create Construct", "Invocate Daemon", "Create Familiar"]) assert.ok(!!E.rowOf(s), s);
   for (const s of ["Dart", "Flock of Doom", "Awakening of the Wood", "constructor", "toString", ""]) assert.equal(E.rowOf(s), null, s);
-  assert.equal(E.wantsTarget("Raise Dead"), false);
-  assert.equal(E.wantsTarget("Creeping Menace"), true);
-  assert.equal(E.wantsTarget("Dart"), null, "not ours: the item decides");
 });
 
 test("how many: SL+1 Skeletons, WP Bonus + SL bodies, one extra batch at most", () => {
@@ -67,10 +65,10 @@ test("when it ends: Rounds on the tracker or the clock, hours, days, sunrise, ne
   assert.equal(E.endsOf(E.rowOf("Raise Dead"), C, { clock }).time, 6 * 3600);
   assert.equal(E.endsOf(E.rowOf("Create Construct"), C, { clock }), null);
   const e = E.endsOf(E.rowOf("Manifest Lesser Daemon"), C, { clock, combat });
-  assert.equal(E.endsLook(e, { combat: { id: "c1", round: 6 }, done: 5 }).over, false);
-  assert.equal(E.endsLook(e, { combat: { id: "c1", round: 7 }, done: 6 }).over, true);
-  assert.equal(E.endsLook({ time: 500, sunrise: true }, { worldTime: 499, combat }).over, false, "sunrise is never turned into Rounds");
-  assert.equal(E.endsLook({ time: 500, sunrise: true }, { worldTime: 500 }).over, true);
+  assert.equal(endsNow(e, { combat: { id: "c1", round: 6 }, done: 5 }).over, false);
+  assert.equal(endsNow(e, { combat: { id: "c1", round: 7 }, done: 6 }).over, true);
+  assert.equal(endsNow({ time: 500, sunrise: true }, { worldTime: 499, combat }).over, false, "sunrise is never turned into Rounds");
+  assert.equal(endsNow({ time: 500, sunrise: true }, { worldTime: 500 }).over, true);
   assert.equal(E.endWords({ time: 5, sunrise: true }), "until sunrise");
   assert.equal(E.endWords(null), "until destroyed");
   assert.equal(E.doubled({ time: 1000 + 200 }, 1000).time, 1400);

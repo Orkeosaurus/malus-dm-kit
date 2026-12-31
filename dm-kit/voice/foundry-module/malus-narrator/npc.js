@@ -125,7 +125,8 @@ export const apart = (a, b) => ({ reach: inReach(a, b), yards: R.squareYards(box
 // Foes by disposition: hostile against friendly and PCs. Neutral tokens are nobody's foe (section 5).
 const HOSTILE = -1, FRIENDLY = 1;
 const side = (td) => (isPCToken(td) ? FRIENDLY : num(td.disposition, 0));
-export const foes = (a, b) => { const x = side(a), y = side(b); return (x === HOSTILE && y === FRIENDLY) || (x === FRIENDLY && y === HOSTILE); };
+const loose = (td) => summonOf(td)?.hold === "feral";   // a spell's creature nobody controls: everyone's foe (#176)
+export const foes = (a, b) => { const x = side(a), y = side(b); if (loose(a) || loose(b)) return true; return (x === HOSTILE && y === FRIENDLY) || (x === FRIENDLY && y === HOSTILE); };
 
 // What the rules need off the live actor (never copied into the flag)
 export function actorFacts(actor) {

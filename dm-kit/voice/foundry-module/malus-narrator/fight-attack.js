@@ -333,9 +333,10 @@ export async function npcAttack(a, mode) {
   const blocked = shotBlocked(at, item);
   if (blocked) return tellDM(mode, refusedLine(what, shotRefusal(at.name, blocked)));
   if (second && unloaded(item)) return tellDM(mode, refusedLine(what, secondRefusal("loaded", at.name, { weapon: item.name })));
-  if (!free && !second) await takeTurn(scene, at.id);
+  const own = !free && !a.keeps;   // its own Action; keeps: one a spell gave it free, beside its own (summon-fight.js, #176)
+  if (own && !second) await takeTurn(scene, at.id);
   if (unloaded(item)) {   // no shot: its Action reloads it (never setupWeapon, which throws on an unloaded weapon)
-    if (!free) noteActed(scene, at.id);
+    if (own) noteActed(scene, at.id);
     const r = await reload(actor, item);
     await tellDM(mode, reloadLine({ who: at.name, weapon: item.name, ...r, ...roundAndNext(scene, at.id) }));
     return { reload: r };
@@ -366,7 +367,7 @@ export async function npcAttack(a, mode) {
   if (second) {   // spent once the system made its roll; as the card's Dual Wield button, the "dualwielder" effect (-10 to
     second.first.used = true;   // its defences until its next Turn)
     try { if (!actor.hasSystemEffect?.("dualwielder")) await actor.addSystemEffect?.("dualwielder"); } catch (e) { console.warn("Malus fight | Dual Wielder effect", e); }
-  } else if (!free) noteActed(scene, at.id);
+  } else if (own) noteActed(scene, at.id);
   forced(test);
   afterSetup(test, { group: grp?.info ?? null, ...words });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering, or how it meets a vehicle
   await test?.roll();

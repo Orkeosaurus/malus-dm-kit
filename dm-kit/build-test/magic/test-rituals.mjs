@@ -75,7 +75,7 @@ try {
   said = await line(`> Cast: ${FOE}, ${FIRE}`, { tests: [2, 98] });
   info(`2. ${said}`);
   rec = (await records())[0]; toks = rec ? await look(rec) : [];
-  check(/attacks the nearest creature/.test(said) && rec?.hold === "feral" && toks[0]?.side !== -1, "2. lost: nobody's friend, at the nearest creature", { said, side: toks[0]?.side });
+  check(/attacks the nearest creature/.test(said) && rec?.hold === "feral" && toks[0]?.side === -1, "2. lost: everyone's foe, at the nearest creature", { said, side: toks[0]?.side });
   await endAll();
 
   // ---------- 3. the Fenbeast's one day; 4. the Construct stays ----------

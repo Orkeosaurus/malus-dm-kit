@@ -1063,7 +1063,7 @@ def _summon(rest):
     """What a spell called up (issue #176; summon.js): "summon end Cult Magus, Raise Dead" (", dispelled"), "summon animal
     Otto, Wolf", "summon done|order <token>", "summon bodies 6 skeletons at the crypt", "summon rites|raise <name>",
     "summon longer <caster>", "summon send <caster> at <target>"."""
-    how = ('write it as "summon end <caster>[, <spell>]", "summon animal <caster>, <creature>", "summon done <creature>", "summon order <creature>, <the command>", '
+    how = ('write it as "summon end <caster>[, <spell>]", "summon animal <caster>, <creature>", "summon daemon <caster>, <daemon>", "summon done <creature>", "summon order <creature>, <the command>", '
            '"summon bodies <N> [skeletons] at <place>", "summon rites <name>", "summon raise <name>", "summon longer <caster>[, <spell>]" or "summon send <caster> at <target>"')
     text = re.sub(r"\s+", " ", re.sub(r"[*_`]", "", rest)).strip()
     op, _, body = text.partition(" ")

@@ -84,8 +84,14 @@ test("the first of them falls on their own turn: the rest get no second one", as
 });
 
 test("two spells' creatures are two turns, and those raised at a Round's end wait for the next Round", async () => {
-  const c = field([actor("Cult Magus"), ...bones(4)], { groups: [{ id: "a", names: ["Skeleton 1", "Skeleton 2"] }, { id: "b", names: ["Skeleton 3", "Skeleton 4"], from: 3 }] });
+  const c = field([actor("Cult Magus"), ...bones(4)], { groups: [{ id: "a", names: ["Skeleton 1", "Skeleton 2"] }, { id: "b", names: ["Skeleton 3", "Skeleton 4"], from: { fight: "x", round: 3 } }] });
+  S.records()[1].from.fight = c.id;
   assert.deepEqual(await steps(c, 5), ["2: Skeleton 1", "3: Cult Magus", "3: Skeleton 1", "3: Skeleton 3", "4: Cult Magus"]);
+});
+
+test("the Round they first act in is that fight's alone: in the next one they act from the start", async () => {
+  const c = field([actor("Cult Magus"), ...bones(2)], { round: 1, groups: [{ names: ["Skeleton 1", "Skeleton 2"], from: { fight: "the last one", round: 6 } }] });
+  assert.deepEqual(await steps(c, 2), ["1: Skeleton 1", "2: Cult Magus"]);
 });
 
 test("everybody who reckons whose turn is next goes past them too", () => {
@@ -185,7 +191,40 @@ test("a swarm's turn is code's: it strikes its target, and the tracker goes on",
   assert.match((await lines(2)).at(-1), /code strikes with Cult Magus's swarms on their own turn/);
 });
 
+test("a swarm first in the order does not strike once more in the Round after its last", async () => {
+  const swarm = actor("Rat Swarm", { ws: 40, damage: 5 }), karl = actor("Karl", { ws: 35, wounds: 30 });
+  const c = field([swarm, actor("Cult Magus"), karl], { at: { "Cult Magus": [5, 5], "Rat Swarm": [1, 0], Karl: [2, 0] }, foes: ["Cult Magus", "Rat Swarm"], dice: [12, 80],
+    groups: [{ key: "creeping menace", spell: "Creeping Menace", hold: "swarm", one: "swarm", many: "swarms", creatures: ["Giant Rat"], names: ["Rat Swarm"], target: "Karl" }] });
+  S.records()[0].ends = { combat: c.id, last: 2, seen: 2 };
+  c.turn = 2;
+  await c.nextTurn();
+  for (let i = 0; i < 60 && S.records().length; i++) await new Promise((r) => setTimeout(r, 25));
+  assert.equal(S.records().length, 0, "over, by its own turn at the latest");
+  assert.ok(!said().some((l) => /strikes at/.test(l)));
+});
+
+test("one out of control is everyone's foe, its summoner's side too", () => {
+  field([actor("Cult Magus"), actor("Chaos Fury"), actor("Karl")], { foes: ["Cult Magus", "Chaos Fury"], groups: [{ key: "manifest lesser daemon", hold: "feral", names: ["Chaos Fury"] }] });
+  const [m, d, k] = ["Cult Magus", "Chaos Fury", "Karl"].map((n) => W.tok(n));
+  assert.ok(N.foes(d, m) && N.foes(m, d) && N.foes(d, k));
+  Object.assign(d.flags["malus-narrator"].summon, { hold: "order" });
+  assert.ok(!N.foes(d, m));
+});
+
 // ---------------------------------------------------------------- Vanhel's Call
+test("Vanhel's Call before their turn: the free blow is one more, and leaves them their own", async () => {
+  const { all, o } = magus(), c = field(all, { ...o, dice: [12, 80, 12, 80, 12, 80, 12, 80] }), rec = S.records()[0], ct = W.tok("Cult Magus"), go = async () => { const n = said().length; await F.npcAttack(F.parseAttackLine("> Attack: the Skeletons of Cult Magus on Karl"), "tutorial"); return (await lines(n + 1)).at(-1); };
+  W.tok("Karl").actor.system.status.wounds.value = 60;
+  for (const n of [1, 2, 3]) W.tok(`Skeleton ${n}`).actor.itemTypes.trait = [{ name: "Undead", type: "trait", system: {} }];
+  await SF.stir({ scene: W.scene, ct, pc: false, choice: "action", count: { all: 1, capped: false }, range: 50 });
+  assert.equal(rec.free.ids.length, 1);
+  assert.match(await go(), /Cult Magus's Skeleton \d strikes at Karl: 1 blow/, "the one that was stirred, no other");
+  await c.nextTurn();
+  assert.equal(up(c), "2: Skeleton 1");
+  assert.match(await go(), /Skeletons strike at Karl: 2 blows/, "on their turn all in reach still have their Action");
+  assert.match(await go(), /did nothing: none of them is in reach/, "the two have made theirs, the third is far off");
+});
+
 test("Vanhel's Call: a free Action now, for those that had made theirs", async () => {
   const { all, o } = magus(), c = field(all, { ...o, dice: [12, 80, 12, 80, 12, 80, 12, 80] }), rec = S.records()[0], ct = W.tok("Cult Magus");
   W.tok("Karl").actor.system.status.wounds.value = 60;
@@ -194,7 +233,7 @@ test("Vanhel's Call: a free Action now, for those that had made theirs", async (
   await F.npcAttack(F.parseAttackLine("> Attack: the Skeletons of Cult Magus on Karl"), "tutorial");
   await lines(1);
   c.turn = 0;                                                    // (the Magus casts it, before the next Round)
-  const told = await SF.stir({ scene: W.scene, ct, actor: ct.actor, pc: false, choice: "action", count: { all: 2, capped: false }, range: 50 });
+  const told = await SF.stir({ scene: W.scene, ct, pc: false, choice: "action", count: { all: 2, capped: false }, range: 50 });
   assert.match(told, /^Two of up to 2 Undead get a free Action now/);
   assert.equal(rec.free.ids.length, 2);
   await F.npcAttack(F.parseAttackLine("> Attack: the Skeletons of Cult Magus on Karl"), "tutorial");
@@ -231,6 +270,32 @@ test("their player ends the group's turn: the next of all is up", async () => {
   assert.equal(up(c), "2: Skeleton 1");
   await Hands._test.onEndTurn({ combat: c.id, round: c.round, turn: c.turn, combatant: cb.id, from: "p1" });
   assert.equal(up(c), "2: Karl");
+});
+
+test("their player away: they hold their place, the DM is told, and the fight goes on; back in, it waits for them", async () => {
+  const { c } = lentField(), user = W.game.users.find((u) => u.id === "p1");
+  W.game.users.get = (id) => W.game.users.find((u) => u.id === id);
+  user.active = false;
+  assert.deepEqual(await steps(c, 2), ["2: Karl", "3: Lambert"]);
+  await c.nextTurn();
+  for (let i = 0; i < 60 && up(c) !== "3: Karl"; i++) await new Promise((r) => setTimeout(r, 25));
+  assert.equal(up(c), "3: Karl");
+  assert.match((await lines(1)).at(-1), /Two Skeletons of Lambert hold their place: their player is away\. Round 3\. Next: Karl's turn/);
+  user.active = true;
+  assert.deepEqual(await steps(c, 2), ["4: Lambert", "4: Skeleton 1"]);
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(up(c), "4: Skeleton 1");
+});
+
+test("nobody but an away player's creatures stands: the tracker does not run on by itself", async () => {
+  const { c } = lentField(), user = W.game.users.find((u) => u.id === "p1");
+  W.game.users.get = (id) => W.game.users.find((u) => u.id === id);
+  user.active = false;
+  await steps(c, 2);
+  for (const cb of c.combatants) if (/Lambert|Karl/.test(cb.name)) cb.defeated = true;
+  await c.nextTurn();
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(up(c), "3: Skeleton 1");
 });
 
 test("nobody left standing who can act: their turn is held for nobody", async () => {

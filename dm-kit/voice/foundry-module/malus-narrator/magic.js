@@ -27,7 +27,7 @@ import * as A from "./area.js";   // everyone inside a spell's area (#178)
 import * as Summon from "./summon.js";   // creatures a spell calls up (#176)
 import { rowOf as summonRow } from "./summon-engine.js";
 
-export const BUILD = "magic 2026-12-31 #176 B1 r1 (summoning) after #178 B1 r4 (areas) after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-31 #176 B2 r2 (summoning) after #178 B1 r4 (areas) after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;

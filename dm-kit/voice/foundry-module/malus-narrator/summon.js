@@ -24,7 +24,7 @@ import { onStart } from "./table.js";          // when this window becomes the t
 import { setTimeout } from "./clock.js";       // timers that keep time in a covered window (#52)
 import * as Fight from "./summon-fight.js";
 
-export const BUILD = "summoning 2026-12-31 #176 B2 r1";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "summoning 2026-12-31 #176 B2 r2";   // change it with every push: the PC test reloads a login that runs another
 const { MOD, G, F, lc, isTable, byId, centreOf, perYard } = O;
 const FLAG = E.FLAG, KEY = "summons", BRIDGE = "http://127.0.0.1:30777";
 const OWNER = 3;
@@ -210,13 +210,13 @@ async function start({ mode, scene, ct, actor, item, test, sl, targets, summon }
   const row = E.rowOf(item.name, summon.kind), usage = test?.result?.overcast?.usage ?? {}, pc = O.isPCActor(actor);
   const c = { ...factsOf({ test, item, actor }), sl: num(sl), targets: targets.length }, count = E.countOf(row, c, boughtOther(test));
   const bought = num(usage.duration?.count) > 0 ? num(usage.duration.current) || null : null;
-  if (row.stirs) return Fight.stir({ scene, ct, actor, pc, choice: summon.choice, count, mode, range: rangeOf(item, test) });
+  if (row.stirs) return Fight.stir({ scene, ct, pc, choice: summon.choice, count, range: rangeOf(item, test) });
   if (!ct?.actor) return `${actor.name} has no token on this map: place them by the spell's text.`;
   const fight = fightOf(scene), combat = combatOf(scene);
   const rec = { id: rid(), spell: item.name, key: E.keyOf(item.name), kind: summon.kind ?? null, mode, space: sceneSpace(scene), sceneId: scene.id, caster: ct.name, casterId: ct.id,
     actorId: ct.actorId ?? actor.id, linked: ct.actorLink !== false, pc, players: pc ? playersOf(actor).map((u) => u.id) : [], side: row.hold === "still" ? 0 : O.sideOf(ct),
     one: row.one, many: row.many ?? null, n: count.all, capped: count.capped, creatures: [], tokens: [], raised: 0, state: "here", hold: row.hold, first: row.control?.first ?? null, order: null,
-    undead: !!row.undead, leaves: row.leaves ?? null, falls: !!row.falls, stays: !!row.stays, dismiss: !!row.dismiss, creature: summon.creature ?? null, choice: null, c: { wpb: c.wpb, ib: c.ib, fb: c.fb }, bought,
+    undead: !!row.undead, leaves: row.leaves ?? null, falls: !!row.falls, dismiss: !!row.dismiss, creature: summon.creature ?? null,
     range: rangeOf(item, test), at: summon.point ?? centreOf(ct), where: summon.where ?? `around ${ct.name}`, targets: targets.map((t) => t.id),
     ends: E.endsOf(row, c, { clock: clock(), combat, bought }) };
   if (rec.ends?.combat) rec.ends.seen = num(combat?.round, 1);
@@ -236,7 +236,7 @@ async function start({ mode, scene, ct, actor, item, test, sl, targets, summon }
   records().push(rec);
   return bring(rec);
 }
-const anyIn = (rec) => rec.players.some((id) => G().users?.get?.(id)?.active);
+export const anyIn = (rec) => rec.players.some((id) => G().users?.get?.(id)?.active);
 const drop = (rec) => { const l = records(), i = l.indexOf(rec); if (i >= 0) l.splice(i, 1); };
 
 // They stand on the map now. -> the words of what came
@@ -247,7 +247,7 @@ async function bring(rec) {
   let made = [], short = 0;
   if (row.at === "bodies") {
     const got = await raise(rec, scene, ct);
-    made = got.made; short = got.short; said.push(...got.said);
+    made = got.made; said.push(...got.said);
     if (!made.length) { if (!rec.pcs?.length) drop(rec); await save(); return got.said.join(" ") || "No body lies in its range: nobody rises."; }
   } else {
     const points = row.at === "target" ? rec.targets.map((id) => byId(scene, id)).filter(Boolean).map((t) => ({ ...centreOf(t), key: t.id })) : null;
@@ -260,8 +260,8 @@ async function bring(rec) {
   rec.state = "here";
   if (row.prone) for (const t of made) { try { await t.actor.addCondition("prone"); } catch (e) { wait(e, "Prone"); } }
   const fight = fightOf(scene);
-  if (row.joins === "next" && fight) rec.from = num(fight.round, 1) + 1;     // they act from the next Round
-  if (rec.risen && fight) rec.from = num(fight.round, 1);
+  // they act from the next Round: raised at a Round's end that is the one the tracker is in by now
+  if (row.joins === "next" && fight) rec.from = { fight: fight.id, round: num(fight.round, 1) + (rec.risen ? 0 : 1) };
   const noun = E.nounOf(rec), one = row.at === "bodies" ? noun.one : row.at === "area" ? row.one : noun.one;
   const text = [E.cameText({ n: made.length, one, many: row.at === "bodies" ? noun.many : row.many ?? null, short, where: row.at === "target" ? `beside ${E.listNames(rec.targets.map((id) => byId(scene, id)?.name).filter(Boolean))}` : row.at === "bodies" ? "" : rec.where,
     prone: row.prone, until: E.endWords(rec.ends, nowOn(rec)), capped: rec.capped }), ...said];
@@ -308,8 +308,8 @@ async function settleControl(rec, mine) {
     const lent = won && row.hold === "full" && rec.players.length > 0;
     await setFlag(t, { hold: rec.hold, lent });
     if (lent) await setOwner(t, rec.players, OWNER);
-    // out of control it is nobody's friend: hostile to the party, and no ally of a hostile caster's side either
-    if (!won) { try { await t.update({ disposition: num(rec.side) < 0 ? 0 : -1 }); } catch (e) { wait(e, "its side"); } }
+    // out of control it is hostile to everyone, a hostile caster's side too (npc.js foes goes by its flag)
+    if (!won) { try { await t.update({ disposition: -1 }); } catch (e) { wait(e, "its side"); } }
   }
   await save();
   if (!won) return `${head}control is lost. ${E.looseText(row.control.first, rec.caster)}`;
@@ -347,13 +347,12 @@ const RISEN = /^(?:Zombie|Skeleton)\s+/i;
 async function raise(rec, scene, ct, { only = null } = {}) {
   const all = bodiesOn(scene, ct ?? { x: rec.at.x, y: rec.at.y, width: 0, height: 0, parent: scene }), room = rec.n - rec.raised, said = [];
   const got = E.bodiesFor(only ? all.filter((b) => b.id === only).map((b) => ({ ...b, allowed: true })) : all, room, rec.range), made = [];
-  let failed = 0;
   for (const [kind, creature] of [["flesh", "Zombie"], ["bones", "Skeleton"]]) {
     const some = got.take.filter((b) => b.kind === kind);
     if (!some.length) continue;
     const points = some.map((b) => ({ x: b.at.x, y: b.at.y, key: b.id, exact: !b.said, ...(b.name ? { name: `${creature} ${b.name.replace(RISEN, "")}` } : {}) }));
     const r = await place(rec, scene, { creature, points, ignore: some.filter((b) => !b.said).map((b) => b.id) });
-    if (r.error) { said.push(`The ${creature.toLowerCase()}s could not be placed: ${r.error}.`); failed += some.length; continue; }
+    if (r.error) { said.push(`The ${creature.toLowerCase()}s could not be placed: ${r.error}.`); continue; }
     made.push(...r.made);
     for (const b of some) if (!b.said) await layAway(byId(scene, b.id));
     const used = new Map();
@@ -366,7 +365,7 @@ async function raise(rec, scene, ct, { only = null } = {}) {
     if (rec.pcs.length) said.push(`${E.listNames(rec.pcs.map((p) => p.name))} lie${rec.pcs.length === 1 ? "s" : ""} dead in its range too, a player's character: not raised. Warn the table first; "> Do: summon raise ${rec.pcs[0].name}" does it (Morr's rites would stop it).`);
     if (got.left > rec.pcs.length) said.push(`It could raise ${rec.n}; there were ${got.take.length} bodies in range.`);
   }
-  return { made, short: 0, said, failed };
+  return { made, said };
 }
 // a body goes off the map the way the module's people do: kept, not deleted; on the tracker no more
 async function layAway(tok) {
@@ -434,7 +433,7 @@ export async function finish(rec, why, { quiet = false, now = false } = {}) {
       await setOwner(t, rec.players, 0);
     } catch (e) { wait(e, "a creature's end"); }
   }
-  try { await globalThis.MalusTests?.dropOwed?.({ asker: E.ASKER, actorId: rec.actorId }); } catch { /* none was owed */ }
+  try { const T = globalThis.MalusTests; for (const e of T?.owed?.({ asker: E.ASKER }) ?? []) if (e.data?.id === rec.id) await T.dropOwed({ id: e.id }); } catch (e) { wait(e, "a Test still owed for it"); }
   await save();
   const text = rec.steed ? `${rec.spell} (${rec.caster}) is over: ${why}. ${said.join(" ") || `${rec.creatures[0]} is gone.`}` : [E.endedText(rec, live.length, why), ...said].join(" ");
   if (!quiet) await tell(rec.mode, text, now || said.length > 0);
@@ -469,7 +468,7 @@ export async function sweep({ done = null, sceneId = null } = {}) {
     if (rec.steed && slain(rec.steed)) { await finish(rec, `${rec.creatures[0]} was slain`); continue; }
     if (rec.state === "rising" && !fightOf(scene)) { rec.risen = true; await tell(rec.mode, await bring(rec), true); continue; }   // the fight ended first
     const was = JSON.stringify(rec.ends), settled = sceneId === rec.sceneId ? done : null;
-    const e = E.endsLook(rec.ends, { ...now, done: settled ?? (now.combat ? num(now.combat.round) - 2 : null) });   // between Rounds the tracker is one ahead of what is settled
+    const e = A.endsNow(rec.ends, { ...now, done: settled ?? (now.combat ? num(now.combat.round) - 2 : null) });   // between Rounds the tracker is one ahead of what is settled
     if (e.over) { await finish(rec, rec.ends?.sunrise ? "the sun is up" : "it has run its time"); continue; }
     rec.ends = e.ends;
     if (rec.ends?.combat && now.combat?.id === rec.ends.combat) rec.ends.seen = num(now.combat.round, 1);
@@ -513,7 +512,7 @@ export async function arrive(tdIn) {
       if (!copy) break;
       Object.assign(x, { sceneId: scene.id, id: copy.id });
       await setOwner(t, rec.players, 0);
-      await t.update({ hidden: true, flags: { world: { malusState: { gone: true } }, [MOD]: { [FLAG]: { lent: false, moved: true } } } });
+      await t.update({ hidden: true, flags: { world: { malusState: { gone: true } }, [MOD]: { [FLAG]: { lent: false } } } });
       n++;
     }
     rec.casterId = td.id;
@@ -658,7 +657,7 @@ export async function onClick(q, user) {
     redraw();
     return {};
   }
-  return (await Fight.onClick(q, rec, user)) ?? { text: `"${q.do}" is no button of a summoning.` };
+  return (await Fight.onClick(q, rec)) ?? { text: `"${q.do}" is no button of a summoning.` };
 }
 
 // ---------------------------------------------------------------- start

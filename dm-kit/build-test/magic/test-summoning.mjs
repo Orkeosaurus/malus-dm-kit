@@ -158,7 +158,7 @@ try {
     info(`5. ${said}`);
     rec = (await records())[0];
     toks = rec ? await look(rec) : [];
-    check(new RegExp(`It attacks ${rx(FOE)} first`).test(said) && rec?.hold === "feral" && toks[0]?.side !== -1, "5. lost: it is nobody's friend and goes for its summoner first", { said, side: toks[0]?.side });
+    check(new RegExp(`It attacks ${rx(FOE)} first`).test(said) && rec?.hold === "feral" && toks[0]?.side === -1, "5. lost: it is everyone's foe and goes for its summoner first", { said, side: toks[0]?.side });
     const zero = await inPage(async ({ id }) => { const t = window.__ft.hub().tokens.get(id), a = t.actor, was = a.effects.map((e) => e.name), n = game.messages.size; await a.update({ "system.status.wounds.value": 0 }); await window.__ft.sleep(3000);
       return { traits: a.itemTypes.trait.filter((i) => /^(Unstable|Daemonic)/.test(i.name)).map((i) => i.name), before: was, after: a.effects.map((e) => e.name), wounds: a.system.status.wounds.value, cards: game.messages.contents.slice(n).map((m) => String(m.content).replace(/<[^>]+>/g, " ").slice(0, 120)), there: !!window.__ft.hub().tokens.get(id) }; }, { id: toks[0]?.id ?? "" }).catch((e) => e.message);
     info(`probe 4. what the system does by itself at 0 Wounds (Unstable, Daemonic): ${j(zero)}`);

@@ -20,7 +20,7 @@ import { bannerCount, touchesAdvantage } from "./advantage-engine.js";   // each
 import { leftWords } from "./stack-engine.js";   // a fight's start names two tokens still on one square (#106)
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, bookmark, busy, repliesPath, newReplies } from "./table.js";   // the window that acts as the table, and what it hands on (#135)
-import { isPC as isPartyPC, isLent, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame, claimUserOf, isPlayCopy } from "./party.js";
+import { isPC as isPartyPC, isLent, summonOf, pcOf, tutorialCopyOf, gmPCPlayerOnline, inGame, claimUserOf, isPlayCopy } from "./party.js";
 import { skips } from "./group-turn.js";   // a spell's creatures act on one turn (#176)
 import { isCounter, isFight, SCOPE } from "./rounds-engine.js";
 import { holdFor, isHeld, endMyTurn, playersAt } from "./hands.js";   // a PC's turn ends only on its player's word (#110)
@@ -353,20 +353,24 @@ export async function readyArms(actors) {
 const actorsOf = (made) => made.map((cb) => cb.actor ?? cb.token?.actor ?? null);
 
 // A spell's creatures come into the fight (summon-fight.js, #176): Initiative rolled once for them all (or taken from those of
-// theirs that stand on the tracker already), and whoever's turn it is keeps it. -> {made, psych: what their Fear and Terror started}
-export async function joinGroup(c, scene, tokens, { like = null } = {}) {
+// theirs that stand on the tracker already), and whoever's turn it is keeps it. first: they came as the last Round ended, so
+// one who goes before everybody goes now, if nobody has acted in this Round yet.
+// -> {made, passed: their Initiative has gone by this Round, psych: what their Fear and Terror started}
+export async function joinGroup(c, scene, tokens, { like = null, first = false } = {}) {
   const up = c.combatant?.id ?? null, have = new Set([...c.combatants].map((cb) => cb.tokenId));
+  const fresh = first && [...(c.turns ?? [])].slice(0, c.turn ?? 0).every((cb) => (cb.isDefeated ?? cb.defeated) || summonOf(cb)) && ![...(c.turns ?? [])].some((cb) => globalThis.MalusFight?.hasActed?.(c, cb.tokenId));
   const add = tokens.filter((t) => t?.actor && !have.has(t.id)).map((t) => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId, hidden: t.hidden }));
   const made = add.length ? await c.createEmbeddedDocuments("Combatant", add) : [];
-  if (!made.length) return { made, psych: "" };
+  if (!made.length) return { made, passed: false, psych: "" };
   await readyArms(actorsOf(made));
   let at = like;
   if (at == null) { await rollFor(c, [made[0].id]); at = c.combatants.get(made[0].id)?.initiative ?? null; }
   const rest = made.filter((cb) => (c.combatants.get(cb.id)?.initiative ?? null) !== at);
   if (at != null && rest.length) await c.updateEmbeddedDocuments("Combatant", rest.map((cb) => ({ _id: cb.id, initiative: at })), { turnEvents: false });
-  const i = up && c.combatant?.id !== up ? c.turns.findIndex((t) => t.id === up) : -1;
-  if (i >= 0) await c.update({ turn: i }, { turnEvents: false });
-  return { made, psych: await psychPart(c, scene, made) };
+  const ours = c.turns.findIndex((t) => made.some((cb) => cb.id === t.id)), was = up ? c.turns.findIndex((t) => t.id === up) : -1;
+  const i = fresh && ours >= 0 && ours < was ? ours : was;
+  if (i >= 0 && c.turn !== i) await c.update({ turn: i }, { turnEvents: false });
+  return { made, passed: ours >= 0 && ours < i, psych: await psychPart(c, scene, made) };
 }
 
 async function rollFor(c, ids) {

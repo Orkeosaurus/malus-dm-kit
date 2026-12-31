@@ -11,16 +11,17 @@ import { isFight } from "./rounds-engine.js";
 const tokenId = (cb) => cb?.tokenId ?? cb?.token?.id ?? null;
 const isOut = (cb) => !!(cb?.isDefeated ?? cb?.defeated);
 export function groupOf(cb) { const f = summonOf(cb); return f && !f.remains && f.hold !== "mount" ? f.id : null; }
-const fromOf = (id) => { try { return globalThis.MalusSummon?.recOf?.(id)?.from ?? null; } catch { return null; } };
+// the first Round they act in, of the fight they came into; in a later fight they act from the start
+const fromOf = (id, c) => { try { const f = globalThis.MalusSummon?.recOf?.(id)?.from; return f?.fight === c.id ? f.round : null; } catch { return null; } };
 
 const turned = new Map();              // group -> "<combat>:<round>" of its last turn, as this window saw it
-const roundKey = (c, round = c.round || 1) => `${c.id}:${round}`;
+export const roundKey = (c, round = c.round || 1) => `${c.id}:${round}`;
 export function noteGroup(c) { const g = groupOf(c?.combatant); if (g) turned.set(g, roundKey(c)); }
 
 // the ids of the tokens whose lines are nobody's turn in that Round
 function past(c, round) {
   noteGroup(c);
-  const lines = [...(c.turns ?? [])].map((cb) => { const g = groupOf(cb); return { id: tokenId(cb), group: g, from: g ? fromOf(g) : null, out: isOut(cb) }; });
+  const lines = [...(c.turns ?? [])].map((cb) => { const g = groupOf(cb); return { id: tokenId(cb), group: g, from: g ? fromOf(g, c) : null, out: isOut(cb) }; });
   if (!lines.some((l) => l.group)) return new Set();
   return passedOver(lines, { round, turned: (g) => turned.get(g) === roundKey(c, round) });
 }

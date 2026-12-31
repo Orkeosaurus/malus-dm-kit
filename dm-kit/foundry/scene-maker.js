@@ -18,7 +18,7 @@
 //             boat: "<a barge's or patrol boat's sheet, or its own name>" makes the map her deck, her marker at the tiller;
 //             a ship of the sea by her own sheet's name too, for a boarding (sailing #132 Build 3);
 //             current: "south" is the way a river runs there (river boats #131 Build 3, the module's boat.js)
-//   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?, on?, crew?, team?, facing?}]}
+//   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?, on?, crew?, team?, facing?, career?, spells?}]}
 //             foes or folk from the bestiaries, each token placed by the placement engine (placement.js, token placement
 //             2026-11-26): role (placement-roles.json: innkeeper behind the bar, horse in a stall or the pen, guard by the
 //             door...) or at (a spot, a room, an area, {near: "<token>"}, {door: "<door or way in>"}, "out of sight" with
@@ -33,7 +33,11 @@
 //             in harness in front; the first of the crew with Drive takes the reins, a litter's crew its handles; a coracle, a row boat or a skiff goes on the
 //             nearest water, the first of its crew with Row or Sail at her oars or tiller. A ship of the sea (ship-token.js) lies
 //             about her place at her true length, facing: "east" (north without it), and turns the way she is dragged. A cast
-//             Gyrocopter gets its Steam Gun, a Gyrobomber its Clattergun, when its sheet has no weapon (#118)
+//             Gyrocopter gets its Steam Gun, a Gyrobomber its Clattergun, when its sheet has no weapon (#118). A caster nobody
+//             has a sheet for ("Necromancer", "Daemonologist", "Witch", "Spellcaster (Fire)") is made on demand: career: 1 to 4
+//             adds that level of Core's Witch career, spells: [...] Arcane ones by name (summoning #176)
+//   summon    {op?: owned | sheet | spots, sceneId, creature, sheet?, n, at | points, side, lend, flags}   the module's own (summon.js,
+//             #176): places what a spell calls up; see "summon" below
 //   meet      {who, name?, picture?, card?, place?, known?, op?: sweep | untie, dry?, undo?}   the party now knows
 //             this token's person: their name and picture, on every map; known: false takes a mistake back
 //   disguise  {who, as, face?, picture?}                  a known person is a stranger again on that token
@@ -2493,7 +2497,7 @@ switch (act) {
       if (isPlayerToken(t) && !land?.npcDrives?.(t)) { lines.push(`${t.name}: players move their own tokens. Not moved.`); continue; }
       const pcOn = scene.tokens.find(o => o.id !== t.id && isPlayerToken(o) && mountedOn(scene, o)?.id === t.id);   // mounts #111
       if (pcOn) { lines.push(`${t.name} carries ${pcOn.name}: a PC's mount moves only with its player's hand (Rule Zero). Not moved.`); continue; }
-      if (a.by === "dm" && t.flags?.["malus-narrator"]?.summon?.lent) { lines.push(`${t.name} was called up by a player's spell: only that player moves it. Not moved.`); continue; }   // #176
+      if (a.by !== "routine" && t.flags?.["malus-narrator"]?.summon?.lent) { lines.push(`${t.name} was called up by a player's spell: only that player moves it. Not moved.`); continue; }   // #176 (its walk after its caster aside)
       if (NPC?.isGone?.(t)) { lines.push(`${t.name} has gone out: cast it to bring it back. Not moved.`); continue; }
       // a mounted NPC (mounts #111): the pair walks as its mount, by the mount's size (a horse does not squeeze through
       // a one-square door); the table's window carries the rider along (malus-narrator/mount.js)
@@ -2665,7 +2669,7 @@ switch (act) {
     if (Array.isArray(a.points)) {
       for (const p of a.points.slice(0, 60)) {
         // a body rises exactly where its own token lay (exact), unless somebody stands there; the rest on the nearest free square
-        const q = p.exact && !stoodOn(p) ? { x: p.x, y: p.y } : eng.nearestFree(p, 1, size, { maxSq: 12, ignore, taken: pts })[0];
+        const q = p.exact && !stoodOn(p) && !pts.some(o => Math.abs(o.x - p.x) < gs * size - 1 && Math.abs(o.y - p.y) < gs * size - 1) ? { x: p.x, y: p.y } : eng.nearestFree(p, 1, size, { maxSq: 12, ignore, taken: pts })[0];
         if (q) pts.push({ ...q, as: p.name ?? null, key: p.key ?? null });
       }
     } else pts = eng.nearestFree(a.at, n, size, { maxSq: 24, ignore });

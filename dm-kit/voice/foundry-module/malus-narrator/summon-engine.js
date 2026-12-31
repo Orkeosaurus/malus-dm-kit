@@ -3,10 +3,9 @@
 // which kinds the book allows, when it ends, who has won a control test, what a group's turn is on the tracker, and the words.
 // No Foundry in here: tools/test/summon-engine.test.mjs. The hands are summon.js (they come, they go) and summon-fight.js
 // (their turns). Campaign-neutral: no scene, actor or player name.
-import { endsFor, endsNow, leftWords, listNames, SLACK } from "./area-engine.js";
+import { endsFor, leftWords, listNames, SLACK } from "./area-engine.js";
 
-export { listNames, SLACK };
-export const MOD = "malus-narrator";
+export { listNames };
 export const FLAG = "summon";          // on a creature's token: {id (its record), key, hold, caster}: "summoned, not a PC"
 export const ASKER = "summon";         // the test engine's word for whose test it is
 export const TAG = "[Summoning, from the DM Helper. Counted, placed, rolled and ended by code: do not place, roll or end any of it again.]";
@@ -36,7 +35,7 @@ const cap = (s) => String(s ?? "").charAt(0).toUpperCase() + String(s ?? "").sli
 // sheet    what the sheet gains: traits [[name, bracket]], lacks [names], suffused (the Talent of the caster's Wind). dark:
 //          traits only out of sunlight
 // limits   which of the sheets a caster of that one Lore can make. note: what the answer adds of the book's, for the DM's hand
-// longer   where its days count double ("> Do: summon longer"). dismiss: its caster can let it go. stays: with its maker for good
+// longer   where its days count double ("> Do: summon longer"). dismiss: its caster can let it go.
 // ride     what the caster's Ride is on it: {talent, with, without} (a modifier) or {skill} (another skill in Ride's place)
 const WINDS = ["Aqshy", "Azyr", "Chamon", "Ghur", "Ghyran", "Hysh", "Shyish", "Ulgu"];
 const LESSER = ["Bloodletter of Khorne", "Daemonette of Slaanesh", "Pink Horror of Tzeentch", "Blue Horror of Tzeentch", "Chaos Fury"];
@@ -67,14 +66,14 @@ export const ROWS = {
   "conjuration of the jack o' cinders": { ...INCARNATE, one: "Incarnate Elemental of Fire", from: ["Incarnate Elemental of Fire"] },
   "conjuration of the incarnate elemental of death": { ...INCARNATE, one: "Incarnate Elemental of Death", from: ["Incarnate Elemental of Death"] },
   "materialize the living swamp": { one: "Fenbeast", from: ["Fenbeast"], at: "caster", n: () => 1, hold: "full", ends: { kind: "days", by: "wpb" }, longer: "Extreme Saturation", leaves: "remains", ritual: true, dismiss: true },
-  "create construct": { one: "Construct", from: ["Construct"], at: "caster", n: () => 1, hold: "full", ends: null, leaves: "remains", ritual: true, stays: true,
+  "create construct": { one: "Construct", from: ["Construct"], at: "caster", n: () => 1, hold: "full", ends: null, leaves: "remains", ritual: true,
     note: "It has the book's plain profile: the Creature Traits its maker paid for in the Casting Number are yours to put on its sheet. It has no wits: it does what it is told and only that.",
     // Minor Elementals are made by the same ritual at twice the Casting Number: Small, Magical, and here for days
-    kinds: { "minor elemental": { one: "Minor Elemental", names: "Minor Elemental", sheet: { traits: [["Magical", ""], ["Size", "Small"]], suffused: true }, ends: { kind: "days", by: "wpb" }, stays: false, leaves: null,
+    kinds: { "minor elemental": { one: "Minor Elemental", names: "Minor Elemental", sheet: { traits: [["Magical", ""], ["Size", "Small"]], suffused: true }, ends: { kind: "days", by: "wpb" }, leaves: null,
       note: "A Minor Elemental takes twice the Casting Number its Traits come to: if the ritual did not reach that, end it.",
       longer: "Heavy or Extreme Saturation", control: { characteristic: "wp", vs: "s", lost: "feral", first: "gm" } } } },
   "invocate daemon": { one: "daemon", from: LESSER, any: true, picks: "dm", at: "caster", n: () => 1, hold: "still", ends: { kind: "days", by: "ib" }, ritual: true, inside: "the Octagram" },
-  "create familiar": { one: "familiar", from: ["Power Familiar", "Spell Familiar", "Combat Familiar"], picks: "caster", at: "caster", n: () => 1, hold: "full", ends: null, ritual: true, stays: true,
+  "create familiar": { one: "familiar", from: ["Power Familiar", "Spell Familiar", "Combat Familiar"], picks: "caster", at: "caster", n: () => 1, hold: "full", ends: null, ritual: true,
     limits: { witchcraft: ["Power Familiar"], hedgecraft: ["Power Familiar"], necromancy: ["Combat Familiar", "Power Familiar"] },
     note: "Its form, its temper and what more its maker paid for are yours and theirs to say. It speaks its maker's own tongue, thinks for itself, and obeys." },
 };
@@ -86,9 +85,6 @@ export function rowOf(name, kind = null) {
   const k = kind && row?.kinds ? row.kinds[lc(kind)] : null;
   return k ? { ...row, ...k } : row;
 }
-export const isSummon = (name) => !!rowOf(name);
-// does a player's cast of it wait for somebody targeted? null: it is not in the table, magic-engine.js judges by the item
-export const wantsTarget = (name) => { const r = rowOf(name); return r ? r.at === "target" : null; };
 
 // ---------------------------------------------------------------- how many
 // c: {sl (what a dispel left of it), wpb, ib, fb, targets}; bought: how often the extra column was bought. One extra batch at
@@ -152,15 +148,11 @@ export function endsOf(row, c, { clock = { now: 0 }, combat = null, bought = nul
   if (e.kind === "rounds") return endsFor({ n, unit: "round" }, { combat, worldTime: num(clock.now) });
   return { time: num(clock.now) + n * (e.kind === "days" ? num(clock.day, DAY) : HOUR), [e.kind]: n };
 }
-// looked at again as a fight starts or stops and the clock moves -> {ends, over}. done: the Round just settled
-export const endsLook = (ends, now) => endsNow(ends, now);
 export function endWords(ends, now = {}) {
   if (!ends) return "until destroyed";
   if (ends.sunrise) return "until sunrise";
   return leftWords(ends, now);
 }
-export const forWords = (row, c, bought = null) => (!row.ends ? "until it is destroyed" : row.ends.kind === "sunrise" ? "until sunrise"
-  : `for ${plural(Math.max(1, num(bought) || num(c?.[row.ends.by])), { rounds: "Round", hours: "hour", days: "day" }[row.ends.kind])}`);
 // a saturated place lengthens it (Winds of Magic): twice what is left
 export const doubled = (ends, now) => (ends?.time ? { ...ends, time: num(now) + Math.max(0, ends.time - num(now)) * 2, doubled: true } : ends);
 
@@ -179,7 +171,7 @@ export const rolledWords = (r) => `${r?.roll ?? "?"} against ${r?.target ?? "?"}
 export function bodiesFor(bodies, n, range = null) {
   const can = (bodies ?? []).filter((b) => b.dead && b.kind && !b.rites && (range === null || num(b.yards) <= range + SLACK)).sort((a, b) => num(a.yards) - num(b.yards));
   const pcs = can.filter((b) => b.pc && !b.allowed), rest = can.filter((b) => !b.pc || b.allowed);
-  return { take: rest.slice(0, Math.max(0, n)), pcs: pcs.map((b) => b.name), left: Math.max(0, n - rest.length), more: Math.max(0, rest.length - n) };
+  return { take: rest.slice(0, Math.max(0, n)), pcs: pcs.map((b) => b.name), left: Math.max(0, n - rest.length) };
 }
 // what a body still has, by its sheet: flesh rises as a Zombie, bones as a Skeleton; a daemon, a swarm, a spirit or a thing never was one
 export function bodyKind({ name = "", species = "", traits = [] } = {}) {
@@ -285,8 +277,7 @@ export function blowsText({ whose, one = false, target, blows = [], notes = [], 
 
 // ---------------------------------------------------------------- the DM's lines
 // "> Do: summon ...", read by do_lines.py into {op, who, spell, creature, n, bones, at, order}
-export const OPS = ["done", "bodies", "rites", "raise", "end", "animal", "order", "longer", "send"];
-export const FORMS = ['"summon end <caster>[, <spell>]"', '"summon animal <caster>, <creature>"', '"summon done <token>"', '"summon order <token>, <the command>"', '"summon bodies <N> [skeletons] at <place>"',
+export const FORMS = ['"summon end <caster>[, <spell>]"', '"summon animal <caster>, <creature>"', '"summon daemon <caster>, <daemon>"', '"summon done <token>"', '"summon order <token>, <the command>"', '"summon bodies <N> [skeletons] at <place>"',
   '"summon rites <name>"', '"summon raise <name>"', '"summon longer <caster>[, <spell>]"', '"summon send <caster> at <target>"'];
 
 // ---------------------------------------------------------------- a caster's sheet on demand (the Scene Maker)

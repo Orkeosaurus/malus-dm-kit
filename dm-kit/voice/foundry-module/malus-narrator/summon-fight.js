@@ -7,15 +7,16 @@
 // - A swarm (Creeping Menace) is code's: it goes for its one target on its turn, and the tracker goes on. Its caster's Action
 //   and a Charm Animal Test send it at another.
 // - Vanhel's Call: a free Move or a free Action, now, for the Undead that stand there already.
-// Campaign-neutral. On a mock: tools/test/summon-foundry.test.mjs.
+// - A group whose player is away holds its place: the tracker goes on.
+// Campaign-neutral. On a mock: tools/test/summon-turns.test.mjs.
 import * as E from "./summon-engine.js";
 import * as A from "./area-engine.js";
 import * as O from "./area-ops.js";
-import { npcAttack, isOut, tellDM, takeTurn, noteActed, actAgain, spentAction, roundAndNext, withSheets, isDown, until, F, RUN } from "./fight.js";
-import { groupOf, isUp } from "./group-turn.js";
+import { npcAttack, isOut, tellDM, takeTurn, noteActed, spentAction, roundAndNext, withSheets, isDown, until, F, RUN } from "./fight.js";
+import { groupOf, isUp, roundKey } from "./group-turn.js";
 import { summonOf, isLent } from "./party.js";
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { records, recOf, save, inTurn, ask, liveOf, isLive } from "./summon.js";
+import { records, recOf, save, inTurn, ask, liveOf, isLive, anyIn, tell, finish } from "./summon.js";
 
 const { G, lc, isTable, byId, centreOf, perYard } = O;
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -27,8 +28,7 @@ const nounFor = (rec, n) => { const w = E.nounOf(rec); return E.groupWord(n, w.o
 const Cap = (s) => String(s ?? "").charAt(0).toUpperCase() + String(s ?? "").slice(1);
 const prone = (t) => { try { return !!t.actor?.hasCondition?.("prone"); } catch { return false; } };
 const inReach = (a, b) => { try { return !!NPC().apart?.(a, b)?.reach; } catch { return false; } };
-const roundKey = (c) => `${c.id}:${c.round || 1}`;
-export const T = { blowMs: BLOW_MS, swarmed: null, chain: Promise.resolve() };
+export const T = { blowMs: BLOW_MS, played: null, byCode: new Set(), chain: Promise.resolve() };
 
 // ---------------------------------------------------------------- they come in
 // made: their tokens -> the words
@@ -36,20 +36,23 @@ export async function join(rec, scene, combat, made) {
   const C = globalThis.MalusCombat;
   if (!C?.join) return `Add them to the fight: "> Combat: add ${made[0]?.name ?? rec.one}".`;
   const like = [...(combat.combatants ?? [])].find((cb) => groupOf(cb) === rec.id)?.initiative ?? null;
-  const r = await C.join(combat, scene, made, { like });
+  // raised as the last Round ended: whoever goes before everybody else goes first in this one
+  const r = await C.join(combat, scene, made, { like, first: !!rec.risen });
   await save();
   if (!r.made.length) return "";
-  const at = combat.combatants.get(r.made[0].id)?.initiative, one = made.length === 1;
-  return `${one ? "It is" : "They are"} on the tracker${at != null ? ` at Initiative ${Math.floor(num(at))}` : ""}, ${one ? "" : "all on one turn, "}${num(rec.from) > num(combat.round, 1) ? `from Round ${rec.from}` : `and act${one ? "s" : ""} this Round unless that Initiative has passed`}.${r.psych ?? ""}`;
+  const at = combat.combatants.get(r.made[0].id)?.initiative, one = made.length === 1, now = num(combat.round, 1);
+  const from = Math.max(num(rec.from?.round), r.passed ? now + 1 : now);
+  return `${one ? "It is" : "They are"} on the tracker${at != null ? ` at Initiative ${Math.floor(num(at))}` : ""}, ${one ? "" : "all on one turn, "}${from > now ? `from Round ${from}` : `and act${one ? "s" : ""} this Round`}.${r.psych ?? ""}`;
 }
 
 // ---------------------------------------------------------------- blows in one go
 const UNDONE = /could not be finished by code/;       // (it names nobody: while they strike, it is one of theirs)
 const NAMED = /^\s*\[[^\]]*\]\s*/, SHEETS = "\n[Turn sheets, from the DM Helper.";
 const plain = (text) => { const t = String(text ?? ""), k = t.indexOf(SHEETS); return (k < 0 ? t : t.slice(0, k)).replace(NAMED, "").replace(/\s*Round \d+\.(?:\s*Next: .+?'s turn\.)?/, "").trim(); };
-// each of these strikes at the target, one after the other, their results kept together -> {blows, notes}
-async function strikes({ attackers, target, mode, a = {}, free = false }) {
-  const ids = new Set(attackers.map((t) => t.id)), names = attackers.map((t) => t.name), blows = [], notes = [], scene = target.parent;
+// each of these strikes at the target, one after the other, their results kept together. free: the ids of those whose blow is
+// one more than their Action -> {blows, notes, struck: the ids of those that struck}
+async function strikes({ attackers, target, mode, a = {}, free = [] }) {
+  const ids = new Set(attackers.map((t) => t.id)), names = attackers.map((t) => t.name), blows = [], notes = [], struck = [];
   const g = { lines: [], takes: (_mode, text, blow) => (blow ? ids.has(blow.attacker?.tokenId) : UNDONE.test(text) || names.some((n) => String(text).includes(n))) };
   F.gather = g;
   try {
@@ -57,15 +60,16 @@ async function strikes({ attackers, target, mode, a = {}, free = false }) {
       if (isDown(target)) { notes.push(`${target.name} is down: ${E.plural(attackers.length - i, "of them", "of them")} had nobody left to strike.`); break; }
       if (isDown(t)) continue;
       const from = g.lines.length;
-      await npcAttack({ modifier: 0, notes: [], weapon: null, ...a, attacker: t.name, target: target.name, from: t, to: target, ...(free ? { extra: true } : {}) }, mode);
-      if (free) noteActed(scene, t.id);
+      T.byCode.add(t.id);
+      await npcAttack({ modifier: 0, notes: [], weapon: null, ...a, attacker: t.name, target: target.name, from: t, to: target, ...(free.includes(t.id) ? { extra: true, keeps: true } : {}) }, mode);
+      struck.push(t.id);
       if (!(await until(() => g.lines.length > from, T.blowMs, 50))) { notes.push(`${t.name}'s blow waits for a defence not rolled yet: its result comes by itself.`); continue; }
       const got = g.lines.slice(from), hit = got.find((x) => x.blow) ?? null;
       for (const x of got.filter((y) => y !== hit)) notes.push(plain(x.text));
       if (hit) { const b = hit.blow; blows.push({ name: t.name, hit: b.hit, part: b.part, lost: b.lost, before: b.before, after: b.after, why: b.why || null, text: plain(hit.text) }); }
     }
   } finally { if (F.gather === g) F.gather = null; }
-  return { blows, notes };
+  return { blows, notes, struck };
 }
 const tailOf = (f) => (f?.round ? `Round ${f.round}.${f.next ? ` Next: ${f.next}'s turn.` : ""}` : "");
 // blows of one group are one thing at a time in this window, beside the spells' own chain (a blow may wait minutes)
@@ -75,26 +79,28 @@ const inLine = (fn) => { const p = T.chain.then(fn); T.chain = p.catch((e) => wa
 const struckIn = (rec, c) => (rec.struck?.key === roundKey(c) ? rec.struck.ids : []);
 const freeIn = (rec, c) => (rec.free?.key === roundKey(c) ? rec.free.ids : []);
 const canStrike = (rec, c, t, up) => freeIn(rec, c).includes(t.id) || (up && !struckIn(rec, c).includes(t.id));
-async function struck(rec, c, ids) {
+// a blow each: the free one a spell gave them goes first, and leaves them their own
+async function spend(rec, c, ids) {
   const key = roundKey(c), free = freeIn(rec, c);
-  rec.struck = { key, ids: [...new Set([...struckIn(rec, c), ...ids])] };
+  rec.struck = { key, ids: [...new Set([...struckIn(rec, c), ...ids.filter((id) => !free.includes(id))])] };
   if (free.length) rec.free = { key, ids: free.filter((id) => !ids.includes(id)) };
   await save();
 }
 // a whole group at one foe. a: the DM's words for it (a modifier, a charge) -> {text} (why not) | {told}
 async function groupStrikes(rec, target, { a = {}, mode = rec.mode } = {}) {
-  const scene = target.parent, c = fightOn(scene), live = liveOf(rec).filter((t) => t.parent?.id === scene?.id), up = !!c && live.some((t) => isUp(c, t.id)) , who = E.nounOf(rec);
+  const scene = target.parent, c = fightOn(scene), live = liveOf(rec).filter((t) => t.parent?.id === scene?.id), up = !!c && live.some((t) => isUp(c, t.id)) , who = E.nounOf(rec), free = c ? freeIn(rec, c) : [];
   if (!live.length) return { text: `none of ${rec.caster}'s ${who.many} stands on this map` };
-  const lead = live[0], spent = (t) => (c ? spentAction(c, t.id) : false);
-  // a player's by the record (their own window reads it); an NPC's by the fight's, as any foe's Action
-  const able = live.filter((t) => (rec.players.length ? !c || canStrike(rec, c, t, up) : !spent(t) || (c && freeIn(rec, c).includes(t.id))) && NPC().allowanceOf?.(t.actor)?.action !== false);
+  const spent = (t) => (c ? spentAction(c, t.id) : false);
+  // a player's by the record (their own window reads it); an NPC's by the fight's, as any foe's Action. A free one now, on
+  // nobody's turn, is for those alone who have it
+  const own = (t) => (rec.players.length ? !c || canStrike(rec, c, t, up) : !spent(t) && (up || !free.length));
+  const able = live.filter((t) => (free.includes(t.id) || own(t)) && NPC().allowanceOf?.(t.actor)?.action !== false);
   if (!able.length) return { text: `${live.length === 1 ? "it has" : "all of them have"} made ${live.length === 1 ? "its" : "their"} attack this Round` };
   const near = able.filter((t) => inReach(t, target));
   if (!near.length) return { text: `none of them is in reach of ${target.name}: move them there first` };
-  const free = !!c && near.every((t) => freeIn(rec, c).includes(t.id));
-  if (c && !free) await takeTurn(scene, lead.id);
-  const { blows, notes } = await strikes({ attackers: near, target, mode, a, free });
-  if (c) await struck(rec, c, near.map((t) => t.id));
+  if (c && near.some((t) => !free.includes(t.id))) await takeTurn(scene, live[0].id);
+  const { blows, notes, struck } = await strikes({ attackers: near, target, mode, a, free });
+  if (c) await spend(rec, c, struck);
   const next = c ? roundAndNext(scene, [...c.turns].find((cb) => near.some((t) => t.id === cb.tokenId) && isUp(c, cb.tokenId))?.tokenId ?? near[0].id) : null;
   const w = near.length < able.length ? [`${E.plural(able.length - near.length, "more", "more")} of them not in reach.`] : [];
   const text = blows.length ? E.blowsText({ one: near.length === 1, whose: `${rec.caster}'s ${near.length === 1 ? near[0].name : who.many}`, target: target.name, blows, notes: [...notes, ...w], tail: tailOf(next) }) : [...notes, tailOf(next)].filter(Boolean).join(" ");
@@ -138,11 +144,13 @@ export async function setOn(rec, scene, made) {
 }
 async function swarmTurn(c, rec) {
   const key = `${roundKey(c)}:${rec.id}`;
-  if (T.swarmed === key) return;
-  T.swarmed = key;
+  if (T.played === key) return;
+  T.played = key;
   await until(() => !RUN.on, T.blowMs, 100);                               // the reply that brought the tracker here plays out first
   const mine = () => groupOf(c.combatant) === rec.id && records().includes(rec);
   if (!mine()) return;
+  // first in the order, the Round that ended was its last: the look at the Round's end comes a moment later than this
+  if (A.endsNow(rec.ends, { combat: c, worldTime: NPC().clockNow?.().now ?? 0, done: num(c.round, 1) - 1 }).over) { await inTurn(() => (records().includes(rec) ? finish(rec, "it has run its time") : null)); return; }
   const scene = c.scene, said = [], by = new Map();
   for (const t of liveOf(rec)) {
     const x = rec.tokens.find((y) => y.id === t.id), at = byId(scene, x?.target);
@@ -164,6 +172,19 @@ async function swarmTurn(c, rec) {
   if (mine()) await c.nextTurn();
   const f = roundAndNext(scene, null);
   await tellDM(rec.mode, withSheets(`${E.TAG} ${[...said, `Their turn is done.`, tailOf(f)].filter(Boolean).join(" ")}`, f));
+}
+// their player is away: they hold their place, and the fight does not wait for them. Not when all who stand are such groups
+const held = (cb) => { const rec = isLent(cb) ? recOf(summonOf(cb).id) : null; return rec?.hold === "full" && rec.players.length > 0 && !anyIn(rec) ? rec : null; };
+async function holdPlace(c, rec) {
+  const key = `${roundKey(c)}:${rec.id}`;
+  if (T.played === key) return;
+  T.played = key;
+  await until(() => !RUN.on, T.blowMs, 100);
+  if (held(c.combatant) !== rec || ![...(c.turns ?? [])].some((cb) => !(cb.isDefeated ?? cb.defeated) && !held(cb))) return;
+  const n = liveOf(rec).length;
+  await c.nextTurn();
+  const f = roundAndNext(c.scene, null), text = `${E.whoseWords(rec, n)} hold${n === 1 ? "s its" : " their"} place: their player is away. ${tailOf(f)}`;
+  if (f.nextPC) await tell(rec.mode, text); else await tellDM(rec.mode, withSheets(`${E.TAG} ${text}`, f));
 }
 // the caster's Action and a Challenging (+0) Charm Animal Test (Core p. 255) -> the words
 export async function send(rec, scene, target, { which = null } = {}) {
@@ -191,7 +212,7 @@ export async function turned(rec, d, result) {
 
 // ---------------------------------------------------------------- Vanhel's Call
 // n Undead of the caster's side in range, the nearest first, get one free Move or Action now -> the words
-export async function stir({ scene, ct, actor, pc, choice, count, range }) {
+export async function stir({ scene, ct, pc, choice, count, range }) {
   if (!ct) return "Its caster has no token on this map: give the free Move or Action by the spell's text.";
   const from = centreOf(ct), per = perYard(scene), side = O.sideOf(ct), c = fightOn(scene), what = choice === "move" ? "Move" : "Action";
   const all = [...(scene.tokens ?? [])].filter((t) => t.id !== ct.id && isLive(t) && O.sideOf(t) === side && O.kindOf(t.actor).undead && (!t.hidden || !pc))
@@ -202,7 +223,6 @@ export async function stir({ scene, ct, actor, pc, choice, count, range }) {
   if (!c) return `${out[0]} No fight is running, so it changes nothing by the numbers: tell it as it is.`;
   for (const t of lent) if (choice === "move") { try { await globalThis.MalusMoveLimit?.free?.(t, num(NPC().allowanceOf?.(t.actor)?.walk)); } catch (e) { warn(e, "a free Move"); } }
   if (choice === "action") {
-    actAgain(scene, all.map((t) => t.id));
     for (const rec of records()) { const ids = rec.tokens.map((x) => x.id).filter((id) => all.some((t) => t.id === id)); if (ids.length) rec.free = { key: roundKey(c), ids: [...new Set([...freeIn(rec, c), ...ids])] }; }
     await save();
   }
@@ -258,17 +278,24 @@ export async function onClick(q, rec) {
 }
 
 // ---------------------------------------------------------------- start
+// the turns code plays: a swarm's, and a group's whose player is away
+function onTurn(c) {
+  const f = summonOf(c.combatant), swarm = f?.hold === "swarm" ? recOf(f.id) : null, away = held(c.combatant);
+  if (swarm) inLine(() => swarmTurn(c, swarm)); else if (away) inLine(() => holdPlace(c, away));
+}
 export function initSummonFight(H = globalThis.Hooks) {
-  Object.assign(T, { swarmed: null, chain: Promise.resolve(), busy: null });
+  Object.assign(T, { played: null, byCode: new Set(), chain: Promise.resolve(), busy: null });
   if (!H?.on) return;
   H.on("updateCombat", (c, ch) => {
     if (!isTable() || !("turn" in (ch ?? {}) || "round" in (ch ?? {}))) return;
-    const f = summonOf(c.combatant), rec = f?.hold === "swarm" ? recOf(f.id) : null;
-    if (rec) inLine(() => swarmTurn(c, rec));
+    T.byCode.clear();
+    onTurn(c);
   });
-  // one of a player's that struck from its own sheet has made its attack too
+  H.on("userConnected", (_u, on) => { const c = isTable() && !on ? fightOn(G().scenes?.active) : null; if (c && held(c.combatant)) onTurn(c); });
+  // one of a player's that struck from its own sheet has made its attack too; one that code rolled is counted there
   H.on("malusFightSettled", (x) => {
+    if (T.byCode.delete(x?.attacker?.tokenId)) return;
     const scene = G().scenes?.get?.(x?.sceneId), t = byId(scene, x?.attacker?.tokenId), rec = isTable() && isLent(t) ? recOf(summonOf(t).id) : null, c = fightOn(scene);
-    if (rec && c && !struckIn(rec, c).includes(t.id)) struck(rec, c, [t.id]).catch((e) => warn(e, "a blow noted"));
+    if (rec && c) spend(rec, c, [t.id]).catch((e) => warn(e, "a blow noted"));
   });
 }
