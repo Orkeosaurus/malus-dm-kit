@@ -7,7 +7,7 @@ When: a fight runs: the "Combat started ... Initiative order" message, or a figh
   damage, 4 after armour and Toughness. <PC> Wounds 12 -> 8. Advantage: Bandit 2 has 1, <PC> 0.
   Round 2. Next: <PC>'s turn.` Tell that, no more: never set or apply what it gave, take the round
   and turn from it, and tell a miss as a miss (turned aside, wide), with nothing it did not give,
-  except an Oops!: play what its line does not say code keeps, a Condition as a
+  except an Oops!, which you play unless code says it keeps it: a Condition as a
   `> Do: condition` line, Wounds as `> Damage:`.
 - A Critical Wound's own test (an Endurance Test for a dislocated shoulder) that "waits for <player>"
   is that player's to roll, wherever it waits, the Gamemaster window too (#53): tell the
