@@ -6,8 +6,9 @@ import { tellPlayer } from "./options.js";                    // the spend remin
 import { spellHarm } from "./fight-harm.js";
 import { locationName, LOC_NAMES } from "./fight-lines.js";
 import { holdEnd } from "./fight-luck.js";
-import { fortuneOf, nameOf, isOut, isPCActor, playerName, MACHINE, G, blasted } from "./fight-table.js";
+import { fortuneOf, nameOf, isOut, isPCActor, playerName, MACHINE, G, blasted, fightOn } from "./fight-table.js";
 import { misfireHoldFor, misfireHoldLine, scatterHoldLine, fmtYd } from "./fight-words.js";
+import { inGame, isPC } from "./party.js";
 
 // -------- a misfire (the rule and the pure parts: fight-rules.js): the hit on the shooter, the weapon off the sheet, a PC's wait
 // A: the attack's test; who: the name the line uses; m: misfireOf(A); item: the weapon, read before anything takes it off
@@ -172,11 +173,16 @@ const ablazeFact = (n, want) => (n ? { ablaze: n } : { ablaze: 0, ablazeFailed: 
 // A Blast at a point (Core p. 297). test: the attack's (its SL and damage, the weapon); rating: its yards (0: none, e.g.
 // unused, the Blast an untrained thrower's weapon lost, Core p. 294); struck: {id, defended} the one the attack was at,
 // on a hit or a defended throw (none after a scatter); noSL: a hit only the bonus for a group made (+0 SL, Core p. 162);
+// a PC whose player is not in the game takes no part (procedures/whos-at-the-table.md), so no Blast finds them (#203), unless the DM
+// put them on the tracker by name
+function absent(td, scene) {
+  try { return isPC(td.actor) && !inGame(td.actor) && !(fightOn(scene)?.combatants ?? []).some((cb) => cb.tokenId === td.id); } catch { return false; }
+}
 // reached: the ids of the tokens it has reached, filled as it goes (strikeBlast); where: the line's words for the point.
 // -> blastText's record; never throws
 export async function blastAt(scene, point, { test = null, item = test?.item ?? null, rating = 0, unused = 0, scattered = false, struck = null, noSL = false, reached = new Set(), elevation = 0, where = "where it landed" } = {}) {
   const cardSL = Math.trunc(Number(test?.result?.SL ?? 0)) || 0, sl = scattered || noSL ? 0 : cardSL;
-  const out = { weapon: item?.name ?? "weapon", rating, unused, where, scattered, sl, incendiary: isIncendiary(item), damage: hasDamage(item), amount: 0, ablaze: 0, hit: [], sheltered: [], hidden: [] };
+  const out = { weapon: item?.name ?? "weapon", rating, unused, where, scattered, sl, incendiary: isIncendiary(item), damage: hasDamage(item), amount: 0, ablaze: 0, hit: [], sheltered: [], hidden: [], away: [] };
   try {
     out.ablaze = out.incendiary ? ablazeOf({ sl, scattered }) : 0;
     // the attack's own damage as the system worked it out for its roll (Damage + SL, Impact's units die); after a scatter
@@ -200,6 +206,7 @@ export async function blastAt(scene, point, { test = null, item = test?.item ?? 
       const td = x.id === struck?.id || reached.has(x.id) ? null : scene.tokens.get(x.id);
       if (!td?.actor) continue;
       if (td.hidden) { out.hidden.push(td.name); continue; }
+      if (absent(td, scene)) { out.away.push(td.name); continue; }
       reached.add(x.id);
       const v = { name: td.name, yards: x.yards, pc: isPCActor(td.actor) };
       const deck = await deckDodge(td, test, rating, out.amount);   // on an airship's deck each may dodge it first (#148 Build 2)

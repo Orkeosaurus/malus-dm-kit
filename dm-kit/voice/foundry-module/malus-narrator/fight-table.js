@@ -284,6 +284,28 @@ export async function takeTurn(scene, tokenId) {
   if (upNext(c) !== tokenId || !globalThis.MalusHands?.turnOver?.(c)) return;
   for (let i = 0; i < c.turns.length && c.combatant?.tokenId !== tokenId; i++) await stepOn(c);
 }
+// The DM's "> Attack:" for a foe whose turn is still to come: the tracker goes on to it when everybody before it is done with theirs (a
+// foe that struck, moved or can do nothing, a PC whose turn may be left), else nothing moves and it waits (#203: a blow played
+// on another foe's turn, and its own turn's blow refused later). One whose turn has gone by strikes late, as ever.
+// -> null, or whom it waits for: {name, pc}
+export async function beforeIt(scene, tokenId) {
+  const c = fightOn(scene), turns = c?.turns ?? [], n = turns.length, i = turns.findIndex((t) => t.tokenId === tokenId), at = Number(c?.turn) || 0;
+  if (!c?.combatant || !globalThis.MalusHands?.turnOver || i < 0 || i === at || (i < at && upNext(c) !== tokenId)) return null;
+  const done = (cb) => {
+    const td = cb.token ?? scene.tokens?.get?.(cb.tokenId) ?? null;
+    if (isDown(td) || ["unconscious", "surprised"].some((k) => cb.actor?.hasCondition?.(k))) return true;
+    if (isPCActor(cb.actor)) return cb === c.combatant && !!globalThis.MalusHands.turnOver(c);
+    if (hasActed(c, cb.tokenId)) return true;
+    try { return Number(globalThis.MalusNPC?.moveLeft?.(td)?.moved) > 0; } catch { return false; }
+  };
+  for (let s = 0; s < n; s++) {
+    const cb = turns[(at + s) % n];
+    if (cb.tokenId === tokenId) break;
+    if (!(s && (cb.isDefeated ?? cb.defeated)) && !done(cb)) return { name: cb.name, pc: isPCActor(cb.actor) };
+  }
+  for (let s = 0; s < n && c.combatant?.tokenId !== tokenId; s++) await stepOn(c);
+  return null;
+}
 export const withSheets = (line, f) => (f?.sheets?.length
   ? `${line}\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${f.sheets.join("\n")}` : line);
 // who rolls a PC's own test held in the Gamemaster window: their player (a PC played from there is still its player's)

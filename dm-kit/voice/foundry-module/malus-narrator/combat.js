@@ -284,6 +284,14 @@ function tokensFor(scene, name) {
   return all.filter((t) => norm(t.name).includes(n.replace(/s$/, "")));
 }
 
+// ... and everybody a name brings into a fight: "Goblin" is "Goblin" and "Goblin 2" too, for a second one of a kind gets the number;
+// the one left out was told as fighting (#203). A name with its number means that one alone.
+export function joining(scene, name) {
+  const found = tokensFor(scene, name), n = norm(name);
+  if (found.length !== 1 || norm(found[0].name) !== n || /\d$/.test(n) || isPC(found[0])) return found;
+  return [...found, ...scene.tokens.filter((t) => t.actor && !spare(t) && new RegExp(`^${n} \\d+$`).test(norm(t.name)))];
+}
+
 function combatOn(scene) {
   return game.combats.find((c) => c.scene?.id === scene.id && c.started) ?? game.combats.find((c) => c.scene?.id === scene.id);
 }
@@ -304,7 +312,7 @@ export async function addTokens(c, scene, names, all) {
   for (const t of scene.tokens) if (isPC(t) && !t.hidden && !isOut(t)) (absent(t) ? away.push(t) : want.set(t.id, t));
   if (all) for (const t of scene.tokens) if (t.actor && !t.hidden && !spare(t) && !absent(t) && !isOut(t)) want.set(t.id, t);
   for (const n of names) {
-    const found = tokensFor(scene, n);
+    const found = joining(scene, n);
     if (!found.length) missing.push(n);
     for (const t of found) isOut(t) ? out.add(t.name) : want.set(t.id, t);
   }

@@ -21,7 +21,8 @@
 //   cast      {place?, who: [{name, pack?, count?, role?, at?, of?, hidden?, side?, together?, label?, as?, card?, picture?, face?, known?, on?, crew?, team?, facing?}]}
 //             foes or folk from the bestiaries, each token placed by the placement engine (placement.js, token placement
 //             2026-11-26): role (placement-roles.json: innkeeper behind the bar, horse in a stall or the pen, guard by the
-//             door...) or at (a spot, a room, an area, {near: "<token>"}, {door: "<door or way in>"}, "out of sight" with
+//             door...) or at (a spot, a room, an area, {near: "<token>"}, {near: "<token>", yards: 8, side?: "east"} (that far off, in their sight,
+//             nothing between), {door: "<door or way in>"}, "out of sight" with
 //             of: "<room>", or [x, y] yards); at wins over role. Never on a wall, furniture, another token or off the map;
 //             the answer says where in words and when that is not what was asked. Neutral and friendly groups spread. A carded person (card: "<slug>", or a name or label that is a
 //             card's name or alias) is made in the look the party believes: the stranger's description (as;
@@ -2293,9 +2294,12 @@ switch (act) {
       const known = await lastKnown(made.map(t => scene.tokens.get(t.id) ?? t), look?.slug ?? w.card);
       // what it causes, worked out as a start works it out (Psychology, #91): "Causes Terror 3 (trait)"
       let causes = "";
+      // an ambush was told of goblins who stood behind the pen, out of everybody's sight (second practice night, #203)
+      const blind = pcEyes.length && !w.role && !/^(out of sight|unseen|hidden)$/i.test(String(w.at ?? "")) ? pts.filter(p => !seen(p)).length : 0;
+      const sight = !blind ? "" : ` OUT OF SIGHT: ${blind === pts.length ? "no" : `${blind} of them with no`} clear line from any player's character there (a wall or a shut door between).`;
       try { const f = made.length ? globalThis.MalusPsych?.causesOf?.(scene.tokens.get(made[0].id) ?? made[0]) : ""; if (f) causes = ` ${f}.`; } catch (e) {}
       out.push((eng ? `${made.length}× ${actor.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map((t, i) => `${t.name} [${t.id}] ${ptOf(t, i)?.words ?? ""}`).join("; ") +
-          (placedAt?.note ? ` (${placedAt.note})` : "") + walked
+          (placedAt?.note ? ` (${placedAt.note})` : "") + walked + sight
         : `${made.length}× ${actor.name} at ${pt.name}${w.hidden !== false ? ", hidden" : ""}: ` + made.map(t => `${t.name} [${t.id}]`).join(", ")) +
         (made.length < count ? ` (only room for ${made.length})` : "") +
         (look ? ` (${look.state}${look.slug ? `; card ${look.slug}` : ""}${look.noBridge ? "; bridge not running: from the arguments only" : ""}${look.bad?.length ? `; no picture "${look.bad.join('", "')}"` : ""})` : "") +

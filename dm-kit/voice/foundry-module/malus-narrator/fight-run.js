@@ -6,8 +6,8 @@ import { secondAction } from "./fight-chain.js";
 import { namedDamage } from "./fight-harm.js";
 import { firstName, normName, fightPart, attackTarget, tokenNamed, parseAttackLine, parseDamageLine } from "./fight-lines.js";
 import { testShotRefusal } from "./fight-odds.js";
-import { playersScene, want, tellDM, BRIDGE, isTableGM, engineOn, until, fightOn, lostAction, sleep, RUN, stopAt, halted, wake } from "./fight-table.js";
-import { refusedLine, offLine, secondActionLine, haltedLine, shortWalk, fellShort } from "./fight-words.js";
+import { playersScene, want, tellDM, BRIDGE, isTableGM, engineOn, until, fightOn, lostAction, sleep, RUN, stopAt, halted, wake, beforeIt, isPCActor } from "./fight-table.js";
+import { refusedLine, offLine, secondActionLine, beforeTurnLine, haltedLine, shortWalk, fellShort } from "./fight-words.js";
 import { bookmark } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 
 // "> Test for <PC>: Attack on <token>, ..., defend: <skill> | free | charge": remember the words for that attack
@@ -53,7 +53,15 @@ async function onceARound(a, line, mode) {
   const who = secondAction(a, playersScene());
   const scene = playersScene(), c = who ? fightOn(scene) : null, lost = !!c && lostAction(c, tokenNamed(scene.tokens.contents ?? [...scene.tokens], a.attacker)?.id);
   if (who) await tellDM(mode, secondActionLine(line.trim().replace(/\*+/g, ""), who, { lost }));
-  return !!who;
+  return !!who || await beforeItsTurn(a, line, mode);
+}
+// ... or its attack before its turn has come (#203)
+async function beforeItsTurn(a, line, mode) {
+  const scene = playersScene(), td = a.free || a.second || a.extra || a.ram || !scene ? null : tokenNamed(scene.tokens.contents ?? [...scene.tokens], a.attacker);
+  if (!td?.actor || isPCActor(td.actor)) return false;
+  const it = await beforeIt(scene, td.id);
+  if (it) await tellDM(mode, beforeTurnLine(line.trim().replace(/\*+/g, ""), td.name, it));
+  return !!it;
 }
 
 // how far the table has come in each mode's replies: the next table's window goes on from there (#135)

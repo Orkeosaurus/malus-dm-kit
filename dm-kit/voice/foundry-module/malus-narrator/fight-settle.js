@@ -4,6 +4,7 @@ import { ablazeOnly, fireFacts, blastRating, isThrown, unusedBlast } from "./bla
 import { routineWhy, condKey, blowData } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { markLanded, markTurn, lateTurn, turnOf } from "./late-spend.js";   // a Fortune spend after the hit landed (#105), or after the attack's turn (#169)
+import { doubleOf } from "./offers.js";       // a double on a Dodge (#203)
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
 import { sureHit } from "./vehicle-engine.js";   // a blow at a vehicle (#129)
 import { clearStaleOppose, strayHit } from "./fight-attack.js";
@@ -21,11 +22,14 @@ import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, scen
 import { airAtZero, airHit, blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { deathLine, resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
+// Any failed combat Test that is a double is a Fumble (Core p. 160), a Dodge too: the system marks only an attack's and a parry's (#203)
+const fumbled = (test) => !!test?.result?.fumble || doubleOf(test?.result) === "fumble";
+
 // the facts of an opposed result, before anything is applied
 function factsOf(ot) {
   const A = ot.attackerTest, D = ot.defenderTest, r = ot.result ?? {};
   const unopposed = !!D?.context?.unopposed;
-  const t = (x) => ({ roll: x?.result?.roll, target: x?.result?.target, sl: Number(x?.result?.SL ?? 0), crit: !!x?.result?.critical, fumble: !!x?.result?.fumble });
+  const t = (x) => ({ roll: x?.result?.roll, target: x?.result?.target, sl: Number(x?.result?.SL ?? 0), crit: !!x?.result?.critical, fumble: fumbled(x) });
   const defName = unopposed ? nameOf(D?.actor) : (D?.context?.speaker?.alias ?? nameOf(D?.actor));
   return {
     attacker: A?.context?.speaker?.alias ?? nameOf(A?.actor), defender: defName, weapon: A?.item?.name ?? "", ranged: isRanged(A?.item),
@@ -308,7 +312,7 @@ export async function settle(hid) {
       await atZero(atk, before, f.notes, scene);
     }
     if (A.result?.fumble) f.oops.push(await oops(atk, { td: rollerToken(A), acted: !r.free }));
-    if (f.def && D.result?.fumble) f.oops.push(await oops(opp, { td: rollerToken(D) }));
+    if (f.def && fumbled(D)) f.oops.push(await oops(opp, { td: rollerToken(D) }));
     for (const c of f.crits) if (c.death) f.notes.push(c.pc ? deathLine(c.on) : `${c.on}'s Critical Wound is Death: marked dead.`);
     for (const c of f.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
     if (!r.stray) {   // Surprise ends after the first attack on them, a free attack too (Core pp. 157, 169); a stray shot was not at them

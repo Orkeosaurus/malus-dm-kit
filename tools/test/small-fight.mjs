@@ -37,7 +37,7 @@ class SysTest {
     const double = roll % 11 === 0;
     this.result = { roll, target, SL: ok ? signed(Math.max(0, sl)) : sl, outcome: ok ? "success" : "failure", additionalDamage: 0, hitloc: this.item?.type === "skill" ? undefined : { result: "body" },
       ...(this.item?.type === "weapon" && !this.item.system.offhand?.value && this.actor.itemTypes.weapon.some((w) => w.system.offhand?.value) && this.actor.has("Dual Wielder", "talent") ? { canDualWield: true } : {}),
-      ...(double && ok && this.item?.type !== "skill" ? { critical: "Critical", critModifier: 0 } : {}), ...(double && !ok ? { fumble: "Fumble" } : {}) };
+      ...(double && ok && this.item?.type !== "skill" ? { critical: "Critical", critModifier: 0 } : {}), ...(double && !ok && this.item?.type !== "skill" ? { fumble: "Fumble" } : {}) };
     await W.rolled(this);
     return this;
   }

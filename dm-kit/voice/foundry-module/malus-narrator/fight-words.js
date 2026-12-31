@@ -135,6 +135,14 @@ export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`
 export const secondActionLine = (what, who, { lost = false } = {}) => refusedLine(what, `${lost ? `${who} lost this Round's Action to an Oops! (Core p. 160). Tell no blow. ` : `${who}'s Action this Round is made, and it has only the one. Tell no second blow. `}` +
   `Its turn ends with "> Combat: next". Only if a rule gives it one more attack this Round (a trait, Frenzy), write the line again with ", extra".`);
 
+// a sheet attack still at nobody when its turn ended (#203, fight-handback.js turnPassed). x: {pc, weapon, roll, fumble}
+export const nothingText = (x) => `Your ${x.weapon} roll${x.roll != null ? ` of ${x.roll}` : ""} had no target, and ${x.pc}'s turn is over: nothing came of it.`;
+export const nothingLine = (x) => `${x.pc}'s ${x.weapon} roll${x.roll != null ? ` of ${x.roll}` : ""} on their turn was at nobody, and the turn is over: nothing came of it, and their player was told. `
+  + `Tell no hit and no harm of it.${x.fumble ? " (The dice were a Fumble: code rolled no Oops! or misfire for it.)" : ""}`;
+// a foe's "> Attack:" before its turn (#203, fight-table.js beforeIt). it: {name, pc}, whose turn comes first
+export const beforeTurnLine = (what, who, it) => refusedLine(what, `${it.pc ? `${it.name}'s turn comes first, and only their player ends it: wait for them.`
+  : `${it.name}'s turn comes first, and it has not acted this Round: play it, or pass it with "> Combat: next".`} Tell no blow of ${who}'s yet. Only if a rule lets it strike out of its turn, write the line again with ", extra".`);
+
 // a player character's second attack stopped before its dice (#200): what their player reads, and what the DM does
 export const ownSecondText = (who, { lost = false } = {}) => `${lost ? `${who} lost this Round's Action to an Oops! (Core p. 160)` : `${who}'s Action this Round is made, and it has only the one`}, so no dice were rolled. `
   + "Move if you still can, or press End my turn. If a rule gives you this attack, say so in the chat: the DM can offer it.";
@@ -291,6 +299,7 @@ export function blastText(b) {
   if (!others.length) out.push(`Nobody else was within it.`);
   if (b.sheltered?.length) out.push(`Within it but behind a wall, not hit by code: ${andList(b.sheltered)}. The book does not say whether a wall stops a Blast: your call; if it reaches them, ${byHand(b)}.`);
   if (b.hidden?.length) out.push(`Hidden tokens within it, not hit by code: ${andList(b.hidden)}. If they are really there, ${byHand(b)}.`);
+  if (b.away?.length) out.push(`Within it, but not hit, for their player is not in the game and they take no part: ${andList(b.away)}. Tell no harm to them.`);
   return out.join(" ");
 }
 // The DM's digest while a PC's missed Blast weapon waits on their Fortune before it scatters (as misfireHoldLine)

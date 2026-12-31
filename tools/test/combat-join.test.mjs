@@ -114,6 +114,17 @@ test("an away PC already in the fight is not named as left out", async () => {
   assert.deepEqual(r.away, []);
 });
 
+test("a name takes its numbered ones with it, whatever the first of them is called; a number means that one alone (#203)", () => {
+  world();
+  const tok = (name, type = "npc") => ({ id: name, name, actor: { type, hasPlayerOwner: type === "character" } });
+  const scene = (...names) => ({ tokens: list(names.map((n) => tok(n))) });
+  const of = (sc, n) => C.joining(sc, n).map((t) => t.name);
+  assert.deepEqual(of(scene("Goblin", "Goblin 2", "Goblin Archer"), "Goblin"), ["Goblin", "Goblin 2"]);
+  assert.deepEqual(of(scene("Goblin 1", "Goblin 2"), "Goblin"), ["Goblin 1", "Goblin 2"]);
+  assert.deepEqual(of(scene("Goblin", "Goblin 2", "Goblin 21"), "Goblin 2"), ["Goblin 2"]);
+  assert.deepEqual(of(scene("Bandit Leader", "Bandit"), "Bandit"), ["Bandit"], "a leader is named by himself, as before");
+});
+
 test("with every player in, every PC on the scene joins as before", async () => {
   const { copies, bandit } = world({ gmIn: true, inGame: ["dustin", "sable", "riki"] });
   const r = await C.addTokens(combat(), scene([...copies, bandit]), ["Test Bandit"], false);

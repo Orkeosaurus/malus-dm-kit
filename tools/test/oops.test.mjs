@@ -100,6 +100,18 @@ test("-10 on the next Round's Action: on the attack of their own Turn, never on 
   assert.equal(await set(g, "Bandit"), 0);
 });
 
+test("a failed double on a Dodge is a Fumble too, though the system marks none (second practice night, #203)", async () => {
+  const { g, b } = yard([20, 88, 30]);
+  b.itemTypes.skill.push({ id: "s-Dodge", type: "skill", name: "Dodge", system: { total: { value: 60 }, advances: { value: 10 } } });
+  const s = await swing(g, "Bandit");
+  assert.match(s, /Dodge/);
+  assert.match(s, /Bandit fumbled\. Oops!, rolled 30:/);
+  W.dice.push(20, 77, 95);
+  b.itemTypes.skill.at(-1).system.total.value = 80;
+  await step(3);
+  assert.doesNotMatch(await swing(g, "Bandit"), /fumbled/, "a double that passes is none");
+});
+
 test("a lost Action: the foe's attack that Round is refused with the reason, and the sheet says so (#199)", async () => {
   const { g } = yard([44, 99, 75]);                 // the bandit fumbles its defence on Gundrik's Turn: its Action is still to come
   const s = await swing(g, "Bandit");
