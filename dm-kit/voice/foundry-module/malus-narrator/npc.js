@@ -32,7 +32,7 @@ import { FLAG as MOVE_FLAG, bonusOf as moveBonus } from "./move-limit-engine.js"
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
 
-export const BUILD = "npc-state 2026-12-30, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
+export const BUILD = "npc-state 2026-12-31, what keeps a foe out of reach and how far it can still go #197, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
@@ -121,6 +121,12 @@ export const inReach = (a, b) => upOf(a) === upOf(b) && R.inReach(box(a), box(b)
 // How far one token is from another as the table is told it: {reach, yards}. The yards run between the nearest squares of
 // the two, so what is said of a Large foe is no more than a token's walk to it (#138)
 export const apart = (a, b) => ({ reach: inReach(a, b), yards: R.squareYards(box(a), box(b), scaleOf(a.parent)) });
+// What keeps two tokens out of reach of each other (#197): null when they are in reach, else {yards, why: "far", "wall" (a
+// wall, gate or shut door stands between two who are side by side) or "air" (one flies, the other stands)}
+export function reachGap(a, b) {
+  if (inReach(a, b)) return null;
+  return { yards: R.squareYards(box(a), box(b), scaleOf(a.parent)), why: upOf(a) !== upOf(b) ? "air" : R.yardsToReach(box(a), box(b), scaleOf(a.parent)) <= 0.05 ? "wall" : "far" };
+}
 // Foes by disposition: hostile against friendly and PCs. Neutral tokens are nobody's foe (section 5).
 const HOSTILE = -1, FRIENDLY = 1;
 const side = (td) => (isPCToken(td) ? FRIENDLY : num(td.disposition, 0));
@@ -153,6 +159,10 @@ export function actorFacts(actor) {
   };
 }
 export const allowanceOf = (actor) => { const f = actorFacts(actor); return R.allowance(f); };
+// what is left of a Turn's allowance once `used` yards of it are walked
+const leftOf = (a, used) => ({ ...a, walk: Math.max(0, a.walk - used), run: Math.max(0, a.run - used), fly: Math.max(0, a.fly - used) });
+// how far this NPC can still go this Turn: {moved, walk, run, fly, move, action, ...} (npc-rules.js allowance)
+export const moveLeft = (td) => { const moved = num(tally(td).moved); return { ...leftOf(allowanceOf(td.actor), moved), moved }; };
 
 // ---------------------------------------------------------------- the clock, the helper's journal, hirelings (Build 2)
 // The world time, the seconds since midnight and the seconds in a day, from the calendar (Calendaria, else Foundry's own)
@@ -438,7 +448,7 @@ export function sheetFacts(td, { routeYards = null } = {}) {
   const a = R.allowance(f);
   const eng = engagedWith(td).filter((o) => foes(td, o));
   const used = num(tally(td).moved);
-  const left = { ...a, walk: Math.max(0, a.walk - used), run: Math.max(0, a.run - used), fly: Math.max(0, a.fly - used) };
+  const left = leftOf(a, used);
   const reach = pcTokens(td.parent).filter((p) => foes(td, p) && !isOut(p)).map((p) => {
     // one measure with Engaged: "in reach" on the sheet is inReach's answer (#133)
     const near = inReach(td, p), r = near ? 0 : routeYards?.(td, p);
@@ -802,7 +812,7 @@ export function initNPC() {
   globalThis.MalusNPC = {
     BUILD, rules: R, stateOf, setState, noteMelee, engagedWith, chargedThisTurn, tally, addMoved, turnSheet, sheetsFor,
     sheetFacts, actorFacts, allowanceOf, runLine, ran, markRan, rosterOf, rosterSoon, noteBy, isPCToken, npcTokens, foes,
-    inReach, apart, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone, fightOn, isDown, isOut, engagedRecord,
+    inReach, apart, reachGap, moveLeft, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone, fightOn, isDown, isOut, engagedRecord,
     // Build 2: routines, hirelings, people who left, the walks' notes
     writeState, clockNow, helperJournal, hirelingOf, employerToken, routineOf, rememberLeaving, cameBack, personLine, personKey,
     noteWalk, walks, pcTokens, distYards, playersSceneNow,

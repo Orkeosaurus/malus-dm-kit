@@ -20,6 +20,15 @@ export function shotBlocked(td, item, actor = td?.actor) {
   const names = engagedOn() && td ? engagedTokens(td).map((o) => o.name) : [];
   return names.length || has ? names : null;
 }
+// May this foe not strike that one from where it stands (#197)? -> null when it may, else {yards, why, left} (npc.js
+// reachGap, moveLeft). over: the DM's word that the blow goes over or through what stands between them
+export function outOfReach(at, tt, item, { over = false } = {}) {
+  if (isRanged(item)) return null;
+  try {
+    const N = globalThis.MalusNPC, gap = N?.reachGap?.(at, tt) ?? null;
+    return !gap || (over && gap.why !== "far") ? null : { ...gap, left: N.moveLeft(at) };
+  } catch (e) { console.warn("Malus fight | reach", e); return null; }
+}
 // the same for a PC's actor on the players' map (panel.js: no gold button, no roll)
 export const shotBlockedFor = (actor, item) => shotBlocked(tokenOf(actor), item, actor);
 // A shot at a foe the shooter is Engaged with (a Pistol's, Core p. 161): the target may oppose it with a Melee skill

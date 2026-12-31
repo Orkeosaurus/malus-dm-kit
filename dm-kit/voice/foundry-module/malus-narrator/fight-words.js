@@ -20,6 +20,16 @@ function fallText(fall) {
 // An Engaged character's shot with no Pistol (Core p. 161: "You cannot make ranged attacks whilst Engaged, unless you are
 // armed with a ranged weapon that has the Pistol Quality"): why the line did nothing, and what would work.
 export const shotRefusal = (who, names = []) => `${who} is Engaged with ${names.length ? names.join(", ") : "a foe"}: no ranged attack without a Pistol (Core p. 161). Disengage first, attack in melee, or "> Do: not engaged ${who}" if you rule otherwise.`;
+// A foe's melee attack at somebody it does not reach (#197): how far off they are, and how far it can still go this Turn.
+const yd = (n) => `${Math.round(Number(n) * 10) / 10} yard${Number(n) === 1 ? "" : "s"}`;
+export function reachRefusal(who, at, { yards, why, left = {} }) {
+  if (why === "wall") return `a wall, a gate or a shut door stands between ${who} and ${at}: no melee attack through it. If the blow can go over or through it, write the line again with ", over".`;
+  if (why === "air") return `one of ${who} and ${at} is in the air and the other is not: no melee attack. "> Move: <the flier> to <the other>, land" first, or write the line again with ", over" if the blow reaches all the same.`;
+  const far = Math.max(left.run ?? 0, left.fly ?? 0), gone = left.moved ? `has moved ${yd(left.moved)} this Turn and ` : "";
+  const can = far > 0 ? `can still go ${yd(far)}${left.walk ? ` (${yd(left.walk)} at a Walk)` : ""}: "> Move:" it up to them before its attack, or give it something else to do`
+    : "can go no further this Turn: it does not reach them now, so tell no blow";
+  return `${at} is ${yd(yards)} off, out of reach of a melee attack. ${who} ${gone}${can}.`;
+}
 
 // ---------------------------------------------------------------- a held hit (#103, brief held-hit-and-fortune-card.md)
 // While a hit waits on its player the DM is told so in its digest (never a turn), and a "> Damage:" line that would

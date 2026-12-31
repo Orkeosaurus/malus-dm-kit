@@ -8,7 +8,7 @@ import { blowAtFallen } from "./fight-finish.js";
 import { anotherAttack, handBack, waitsForFoe } from "./fight-handback.js";
 import { reload } from "./fight-harm.js";
 import { lc, tokenNamed, normName, strip } from "./fight-lines.js";
-import { groupShot, straying, strayCard, meleeOthers, pickOne, closeShot, shotBlocked, afterSetup } from "./fight-odds.js";
+import { groupShot, straying, strayCard, meleeOthers, pickOne, closeShot, shotBlocked, outOfReach, afterSetup } from "./fight-odds.js";
 import { turnBack } from "./fight-luck.js";
 import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
 import { dropBlow, unopposedWhy } from "./fight-settle.js";
@@ -16,7 +16,7 @@ import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, target
   takeWanted, forced, fightOn, tokenDoc, rollerToken, sleep, engagedTokens, localized, tellDM, setFlag, gained, roundAndNext, takeTurn, noteActed, config, isOut, isVehicle } from "./fight-table.js";
 import { lateTurn, turnOf } from "./late-spend.js";   // an attack whose turn has passed (#169)
 import { driveDefence, meetBlow, runDown } from "./fight-vehicle.js";
-import { runDownLine, outRefusal, outNoPart, outUnhurt, strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
+import { runDownLine, outRefusal, outNoPart, outUnhurt, strayText, shotRefusal, reachRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
 
 // the defences an actor has: Dodge, each melee weapon in hand, its first melee trait (as the system's own card offers), and
 // Drive for the driver of a moving cart, wagon or coach (#131)
@@ -327,6 +327,9 @@ export async function npcAttack(a, mode) {
   // Engaged: no ranged attack without a Pistol (Core p. 161, #85). Before any setup: the system's own refusal aborts it.
   const blocked = shotBlocked(at, item);
   if (blocked) return tellDM(mode, refusedLine(what, shotRefusal(at.name, blocked)));
+  // In melee: only at one in reach (#197). A free attack is at one who may be gone from its reach already (Core p. 165)
+  const off = a.free ? null : outOfReach(at, tt, item, a);
+  if (off) return tellDM(mode, refusedLine(what, reachRefusal(at.name, tt.name, off)));
   if (second && unloaded(item)) return tellDM(mode, refusedLine(what, secondRefusal("loaded", at.name, { weapon: item.name })));
   if (!free && !second) await takeTurn(scene, at.id);
   if (unloaded(item)) {   // no shot: its Action reloads it (never setupWeapon, which throws on an unloaded weapon)

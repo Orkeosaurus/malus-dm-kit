@@ -370,6 +370,19 @@ test("blastAt on a hit: the one struck is not hit twice, the rest take the attac
   assert.equal(noDmg.amount, 13, "no damage on the test: the weapon's Damage + SL");
 });
 
+test("a Blast is measured from where its tokens stand, not from where a covered window last drew them (#196)", async () => {
+  // the night of 12-30: the one struck had walked up beside two others, and the table's window still drew it eight squares off
+  const drawnAt = (t, col, row) => Object.assign(t, { _source: { x: t.x, y: t.y, width: 1, height: 1 }, x: col * 100, y: row * 100 });
+  const post = drawnAt(tok("post", 2, 1), 10, 9), near = tok("near", 3, 1), late = drawnAt(tok("late", 1, 1), 9, 8), far = tok("far", 10, 9);
+  const s = scene({ tokens: [post, near, late, far] });
+  table();
+  const A = { ...attack(bomb(), { sl: 2, damage: 15, loc: 50 }), context: { messageId: "stands", speaker: { alias: "Thrower" } }, result: { SL: 2, damage: 15, outcome: "success" } };
+  const b = await F.strikeBlast({ A, scene: s, struck: post, won: true });
+  assert.deepEqual(b.hit.map((v) => [v.name, v.yards]), [["late", 2], ["near", 2]]);
+  assert.deepEqual([near.calls.length, late.calls.length, far.calls.length], [1, 1, 0]);
+  assert.deepEqual(F.centreOf(post), { x: 250, y: 150 });
+});
+
 test("blastAt with an Incendiary: no damage of its own, 1+SL Ablaze on everyone it reaches, the one struck too; 1 after a scatter", async () => {
   const post = tok("post", 2, 1), stander = tok("stander", 3, 1), far = tok("far", 5, 1);
   const s = scene({ tokens: [post, stander, far] });

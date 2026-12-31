@@ -76,8 +76,11 @@ export function misfireRerolled(m) {
 // -------- a missed throw's scatter and a Blast (#120, #121; the rules in fight-words.js above scatterText, the geometry blast-engine.js)
 export const gridSize = (scene) => Number(scene?.grid?.size) || 100;   // px a square
 export const perYard = (scene) => gridSize(scene) / (Number(scene?.grid?.distance) || 2);   // px a yard
-export const centreOf = (td) => { const s = gridSize(td?.parent);
-  return { x: Number(td?.x ?? 0) + ((Number(td?.width) || 1) * s) / 2, y: Number(td?.y ?? 0) + ((Number(td?.height) || 1) * s) / 2 }; };
+// where a token stands, by its stored place: in the table's covered window td.x stays one move behind (#131), and a Blast
+// centred there caught nobody round the one it struck (#196)
+export const standsAt = (td) => { const at = (k) => Number(td?._source?.[k] ?? td?.[k]) || 0;
+  return { x: at("x"), y: at("y"), w: at("width") || 1, h: at("height") || 1 }; };
+export const centreOf = (td) => { const s = gridSize(td?.parent), p = standsAt(td); return { x: p.x + (p.w * s) / 2, y: p.y + (p.h * s) / 2 }; };
 // a wall that stops movement between two points, when this window has that scene drawn (as npc.js reads it): mode "any"
 // -> true or null, "closest" -> the point it meets, or null
 export function wallAt(scene, a, b, mode = "any") {
@@ -92,7 +95,7 @@ const isGoneTok = (t) => { try { return !!globalThis.MalusNPC?.isGone?.(t); } ca
 export function reachable(scene) {
   const size = gridSize(scene);
   return [...(scene?.tokens ?? [])].filter((t) => t?.actor && !t.actor.hasCondition?.("dead") && !isGoneTok(t) && !isOut(t))
-    .map((t) => ({ id: t.id, name: t.name, x: Number(t.x), y: Number(t.y), w: Number(t.width) || 1, h: Number(t.height) || 1, size,
+    .map((t) => ({ id: t.id, name: t.name, ...standsAt(t), size,
       elevation: Number(t._source?.elevation ?? t.elevation) || 0, hidden: !!t.hidden }));
 }
 const damageOf = (item) => Number(item?.system?.Damage ?? item?.Damage) || 0;

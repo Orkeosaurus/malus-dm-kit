@@ -27,7 +27,7 @@ const fourLegged = (actor) => actor?.system?.details?.hitLocationTable?.value ==
 // a vehicle has no body parts: a hit is on the vehicle (#129; its harness, wheels or seats are a called shot's, the DM's)
 export const locationName = (key, actor = null) => (actor?.type === "vehicle" ? "vehicle" : fourLegged(actor) ? QUAD_NAMES[key] : null) ?? LOC_NAMES[key] ?? String(key ?? "").replace(/([A-Z])/g, " $1").toLowerCase().trim();
 
-// "> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, free][, charge][, group][, second strike][, extra]"
+// "> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, free][, charge][, group][, second strike][, extra][, over]"
 // "group": the shooter does not care whom the shot hits (Shooting into a Group in place of Shooting into Melee, Core p. 162)
 // "second strike": Dual Wielder's strike with the secondary hand's weapon after a hit (Core p. 136, #122)
 // "extra": one more attack this Round that a rule gives it (a trait, Frenzy); code refuses any other second one (#141)
@@ -35,12 +35,14 @@ export const locationName = (key, actor = null) => (actor?.type === "vehicle" ? 
 const GROUP_WORD = /^(?:(?:shoots?\s+)?into\s+(?:the|a)\s+)?(?:group|melee\s+group|crowd)$/i;
 const SECOND_WORD = /^(?:(?:a|the|its|his|her|their)\s+)?(?:second\s+strike|dual[\s-]*wield(?:er|ing)?(?:\s+strike)?|off[\s-]*hand\s+strike)$/i;
 const EXTRA_WORD = /^(?:(?:an?|its|one)\s+)?(?:extra|more|additional)(?:\s+(?:attack|action))?$/i;
+// "over": the blow goes over or through what stands between them, a fence, bars, a window (#197)
+const OVER_WORD = /^(?:reach(?:es|ing)?\s+)?(?:over|through|across)(?:\s+(?:it|the\s+.+|an?\s+.+))?$/i;
 const RAM_WORD = /^(?:ram(?:s|ming)?|run(?:s|ning)?\s+(?:\w+\s+)?(?:down|over))(?:\s+(?:it|them))?$/i;
 export function parseAttackLine(line) {
   const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Attack\s*:\s*(.+?)\s+on\s+(.+)$/i);
   if (!m) return null;
   const [target, ...parts] = m[2].split(/\s*[,;]\s*(?![^()]*\))/);
-  const a = { attacker: m[1].trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, extra: false, moving: null, called: null, part: null, ram: false };
+  const a = { attacker: m[1].trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, extra: false, moving: null, called: null, part: null, ram: false, over: false };
   if (!a.attacker || !a.target) return null;
   for (let p of parts) {
     p = p.replace(/[−–]/g, "-").trim();
@@ -53,6 +55,7 @@ export function parseAttackLine(line) {
     if (veh) { const both = veh.part && a.part ? [a.part, veh.part].join(", ") : null; Object.assign(a, veh, both ? { part: both } : {}); a.modifier += veh.called ?? 0; continue; }   // "called shot at the wheels, from behind": both words kept
     if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(p)) a.free = true;
     else if (EXTRA_WORD.test(p)) a.extra = true;
+    else if (OVER_WORD.test(p)) a.over = true;
     else if (GROUP_WORD.test(p)) a.group = true;
     else if (SECOND_WORD.test(p)) a.second = true;
     else if (/^charg(?:e|es|ed|ing)$/i.test(p)) a.charge = true;
