@@ -6,11 +6,10 @@ metadata:
 ---
 
 Thread "Build one more strike by code" `cmsg_01KARzM13gEMfH6PzGapfBBVSAtj3KDqJJMX33jiU5v8yU`, on Opus 5.6 at medium, not Fable.
-Started 12-31 on Dustin's "start the things that havent been started", beside #178 Build 2. Brief
-`project-files/briefs/one-more-strike.md` ("As built").
+Brief `project-files/briefs/one-more-strike.md` ("As built", "What the PC showed").
 
-**CLOUD-DONE 12-31 on branch `claude/project-thread-9hf7gd` (b619c00b), NOT on main, never run in Foundry.** Line 17 of the PC line.
-Before its test: merge main in, settle `fight-*.js` with whoever is there by then (#178 B2, fight sounds #174 B2, cfm96h).
+**LIVE, PASSED on the PC 12-31 about 3:30 AM ET** (main 9d193c5d; 32e8f0ba, b619c00b, test fix 47775fa0; his yes on a card 2:07 AM).
+#179 and #195 (a player's second strike came on a foe's turn) closed.
 
 **What it does:** one weapon with a Rune of Fury strikes twice (Dual Wielder's second strike, the wielder picks whom). A melee hit
 by one with Furious Assault opens one extra attack a Round for 1 Advantage or the Move: an NPC's by the DM's line
@@ -26,15 +25,13 @@ told to hold the next one; an NPC's goes without the talent's +1 SL a level (cod
 - The system's roll dialog answers NOBODY when it is closed: `await setupWeapon(...)` hangs for ever. Pass `{resolveClose: true}` as the
   third argument of `setupWeapon`/`setupTrait`. A charge's +1 Advantage was never given back for this reason: mended in panel.js.
 - A Fortune reroll belongs to the Turn of the roll it replaces (`turnOf` in late-spend.js), not to where the tracker stands.
-- `tools/test/small-fight.mjs` now acts as the system does in both.
+- A miss set up in a PC test needs a defence that succeeds: 99 against a foe's 94 is still a hit by 1 SL.
+- With the engine quiet (every scripted fight) code never moves the tracker, so "it stayed" proves nothing: read the line's
+  `blow.routine` from `MalusFight.ask("state")`.
 - The two `test_meaning_bridge` tests can fail in the cloud when all suites run at once; alone they pass.
 
-**PC test:** `node dm-kit/build-test/fight-rules/test-one-more-strike.mjs` (about 15 minutes), then `test-fight-rules.mjs --only od`,
-`../fight-engine/test-table-rules.mjs`, `../spend-reminders/test-spend.mjs`, `../move-limit/test-move-limit.mjs`, the Sandbox check: about
-45 minutes in all, no player in. It opens the sandbox copy's player in a headless window. Close #179 when it passes, and #195 (the
-Turn waits for a player's second strike) if its check 1 shows it.
-**Not known until then:** whether the card's Dual Wield button shows with one runed weapon, and whether the rune's own line in the
-player's dialog adds a second -20.
-His own look: `project-files/playtest/sandbox-night.md`.
+**PC test:** `node dm-kit/build-test/fight-rules/test-one-more-strike.mjs [--only rune,furious,player]` (about 15 minutes, no player in).
+**Not seen:** the tracker waiting at a real table, a mounted fighter's Furious Assault.
+**OWED:** his own look, `project-files/playtest/sandbox-night.md`.
 
 Related: [[melee-sweep-search]], [[build-queue]], [[area-of-effect-build]], [[pc-step]]
