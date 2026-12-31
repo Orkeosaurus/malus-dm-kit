@@ -8,9 +8,8 @@ questions first".
 Thread: "Design summoning spells by code" (design, on Opus 5.6, not Fable: the thread was started on it).
 Builds: two, each coded in the cloud on its own branch and then its PC step (workflow rules 1, 5, 8 and 9).
 Place in the queue: at the END, both, in order (his answer 13).
-**Both builds are written and reviewed in the cloud (2026-12-31, thread "Build summoning spells by code", on Opus 5.6, not
-Fable), on the branch `claude/project-thread-hogntf`. Not on main: one PC step proves both (`test-summoning.mjs`, then
-`test-rituals.mjs`).**
+**BOTH BUILDS LIVE, PASSED on the PC 2026-12-31 (thread "Build summoning spells by code", on Opus 5.6, not Fable; his card
+"Yes, at its turn in the line"). "What the PC test showed" is at the end. His look is owed (sandbox-night.md).**
 
 ## Goal
 
@@ -272,6 +271,21 @@ player's cast, the code checker.
 8. The clock passed over a sunrise with the caster on another map: all of it ends, on every map.
 9. `cast {who: "Necromancer"}` at career 3: the sheet by the book, its spells on it, and `> Cast:` accepts them.
 10. The Sandbox check still passes, and the campaign's characters are unchanged.
+
+**What the PC test showed (12-31, seven runs, 3:50 to 5:00 AM ET).** `test-summoning.mjs` 61 checks, `test-rituals.mjs` 31, the ten
+older tests they touch 437, the Sandbox check all green. The four things to read in Foundry:
+
+1. The system fills Raise Dead's and Reanimate's own column ("Skeletons") by itself and spends nothing on it: the extra batch is
+   code's count from the spare SL. Casting (Dhar) with Winds of Magic on doubles the spare SL, as that book has it.
+2. A creature's sheet is lent and taken back without an error, six at once.
+3. A career level goes on an NPC without a window.
+4. At 0 Wounds the system marks a daemon Dead by itself and does no more.
+
+Faults it found, mended: the owned Giant Rat's sheet carries the Swarm Trait switched off, so the swarm came without it (its
+five times the Wounds with it); a Swarm now tests no Fear and frightens nobody by its Size (Core p. 342); undead fell one after
+the other when their caster did; and after one of a group struck, the line named another of the same group as next, where it
+says now that the turn is the group's still. One older fault came up beside them: a Fear overcome was not remembered for the
+encounter (`psych.js` kept it under a name with a dot in it, which Foundry splits), since #91; mended here.
 
 **His own look** goes on `project-files/playtest/sandbox-night.md`: a player's ten Skeletons in one fight, and whether
 a turn with them is quick enough.

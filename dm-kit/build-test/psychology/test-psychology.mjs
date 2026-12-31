@@ -287,7 +287,7 @@ try {
   const fearLine = lines.find((l) => /overcame the Fear of|is afraid of/.test(l));
   info(`3. the DM's line: ${fearLine ?? "none"}; the sheet: ${j(sh.fears)}`);
   check(sh.fears.length === 0 ? /overcame the Fear of/.test(fearLine ?? "") : /is afraid of .* SL\)/.test(fearLine ?? ""), "3. the line says what the sheet shows (overcome at once, or afraid with its SL)", { fearLine, sh });
-  if (sh.fears.length === 0) check((await ask("memory")).overcame?.[C.uuid]?.length === 1, "3. overcome: remembered for the encounter", await ask("memory"));
+  if (sh.fears.length === 0) check((await ask("memory")).overcame?.[C.uuid.replace(/\./g, "-")]?.length === 1, "3. overcome: remembered for the encounter", await ask("memory"));
 
   // ---------- 10. the -1 SL against the feared kind ----------
   await clean();

@@ -32,7 +32,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { untilOf, encounterOfMark } from "./resolve-mark.js";   // a Resolve spend's immunity (spend reminders #99 Build 2)
 
-export const BUILD = "psychology 2026-12-31, a Swarm neither tests nor frightens by its Size (#176), a PC out by Die Another Day tests nothing (#138), Resolve immunity, no vehicle tests or frightens (#129)";
+export const BUILD = "psychology 2026-12-31 b, an overcome Fear is remembered, a Swarm neither tests nor frightens by its Size (#176), a PC out by Die Another Day tests nothing (#138), Resolve immunity, no vehicle tests or frightens (#129)";
 const MOD = "malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 const HOLD = "malusFearHold";        // a token's world flag: the DM holds its Fear or Terror back
@@ -108,7 +108,7 @@ export function facts(td, { combat = null, memory = null } = {}) {
     // a Resolve spend's mark (#99 Build 2), read by its own encounter's rounds, so the words carry its last round
     // (a Swarm ignores the Psychology rules, Core p. 342, and the Size trait's, its errata)
     swarm, immune: im ? "Immunity to Psychology" : swarm ? "a Swarm" : resolveImmune(a, td?.parent) ? E.immuneNow({ immuneUntil: untilOf(a, "psych") }) : null,
-    fearless, afraid: fearsOf(a).map((f) => f.kind).filter(Boolean), overcame: mem?.overcame?.[a?.uuid] ?? [],
+    fearless, afraid: fearsOf(a).map((f) => f.kind).filter(Boolean), overcame: mem?.overcame?.[E.memKey(a?.uuid)] ?? [],
     inTracker: !!combat?.combatants?.some?.((cb) => cb.tokenId === td.id),
     x: num(td.x), y: num(td.y), w: num(td.width, 1) * size, h: num(td.height, 1) * size,
   };

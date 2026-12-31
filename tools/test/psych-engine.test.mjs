@@ -215,4 +215,6 @@ test("the encounter's memory: who overcame which kind, which Terrors showed", ()
   m = E.remember(m, { overcame: { who: "Miri", kind: "troll" } });
   m = E.remember(m, { overcame: { who: "Miri", kind: "troll" }, met: ["wight"] });
   assert.deepEqual(m, { overcame: { Miri: ["troll"] }, met: ["wight"], warned: [] });
+  // Foundry splits a flag's key at its dots: an actor's uuid goes in without them
+  assert.deepEqual(E.remember(null, { overcame: { who: "Actor.ab1", kind: "troll" } }).overcame, { "Actor-ab1": ["troll"] });
 });
