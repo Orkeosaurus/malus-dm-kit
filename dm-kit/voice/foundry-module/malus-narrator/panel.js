@@ -15,7 +15,7 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged, ownSecond, tellStopped } from "./fight.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
@@ -510,6 +510,7 @@ function presetLabel(t) {
   if (t.slBonus) s += `, ${t.slBonus > 0 ? "+" : ""}${t.slBonus} SL`;
   if (t.successBonus) s += `, ${t.successBonus > 0 ? "+" : ""}${t.successBonus} SL on a success`;
   if (t.free) s += ", a free attack (+20, +1 Advantage)";
+  if (t.extra) s += ", one more attack this Round";
   if (t.charge) s += ", charging (+1 Advantage)";
   if (t.group) s += ", into the group (no -20; whom it hits is rolled)";
   if (t.outnumber) s += t.outnumber.bonus ? `, outnumbering (+${t.outnumber.bonus})` : ", not outnumbered";
@@ -587,6 +588,12 @@ function patchSetup() {
           delete context.malusPreset;
         }
       } catch (e) { console.warn("Malus DM | preset failed", e); }
+      if (kind === "weapon") {   // a second attack this Round that no rule gives them: stopped before the dice (#200)
+        let no = null;
+        try { no = ownSecond(this, what, { offer: t, second: !!context?.dualWieldOffhand, touch: !!context?.malusTouch }); } catch (e) { console.warn("Malus DM | second attack", e); }
+        if (no) { ui.notifications.warn(no.player); tellStopped(no, canvas?.scene); return Promise.resolve(null); }
+        if (context?.malusTouch) { context = { ...context }; delete context.malusTouch; }
+      }
       // rain, fog and the sea's own lore on a test made on deck (sail.js, sailing #132)
       try { context = globalThis.MalusSail?.onDeck?.(this, kind, nameOf(what), context, { item: typeof what === "string" ? null : what, owed: ours, notes: `${t?.notes ?? ""} ${context?.appendTitle ?? ""}` }) ?? context; }
       catch (e) { console.warn("Malus DM | the weather on deck", e); }

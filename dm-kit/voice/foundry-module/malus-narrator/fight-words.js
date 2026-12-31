@@ -135,6 +135,12 @@ export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`
 export const secondActionLine = (what, who, { lost = false } = {}) => refusedLine(what, `${lost ? `${who} lost this Round's Action to an Oops! (Core p. 160). Tell no blow. ` : `${who}'s Action this Round is made, and it has only the one. Tell no second blow. `}` +
   `Its turn ends with "> Combat: next". Only if a rule gives it one more attack this Round (a trait, Frenzy), write the line again with ", extra".`);
 
+// a player character's second attack stopped before its dice (#200): what their player reads, and what the DM does
+export const ownSecondText = (who, { lost = false } = {}) => `${lost ? `${who} lost this Round's Action to an Oops! (Core p. 160)` : `${who}'s Action this Round is made, and it has only the one`}, so no dice were rolled. `
+  + "Move if you still can, or press End my turn. If a rule gives you this attack, say so in the chat: the DM can offer it.";
+export const ownSecondLine = (who, weapon, { lost = false } = {}) => `Code stopped a second attack of ${who}'s${weapon ? ` (${weapon})` : ""} before the dice: their Action this Round is ${lost ? "lost to an Oops! (Core p. 160)" : "made"}, `
+  + `and their player was told so. Tell no blow of it. Only if a rule gives them the attack, offer it: "> Test for ${who}: Attack on <token>, free" for a free attack, or ", extra" for one more (Frenzy).`;
+
 // a run left where it stood because the table asked to stop (the lines dropped follow: blows-engine.js stopNote)
 export const haltedLine = (turn) => `${TAG} The fight stands still${turn ? ` on ${turn}'s turn` : ""}, and the tracker keeps it so for next time.`;
 

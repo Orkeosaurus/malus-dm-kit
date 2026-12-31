@@ -36,6 +36,7 @@ class SysTest {
     if (ok && sl < 0) sl = 0;
     const double = roll % 11 === 0;
     this.result = { roll, target, SL: ok ? signed(Math.max(0, sl)) : sl, outcome: ok ? "success" : "failure", additionalDamage: 0, hitloc: this.item?.type === "skill" ? undefined : { result: "body" },
+      ...(this.item?.type === "weapon" && !this.item.system.offhand?.value && this.actor.itemTypes.weapon.some((w) => w.system.offhand?.value) && this.actor.has("Dual Wielder", "talent") ? { canDualWield: true } : {}),
       ...(double && ok && this.item?.type !== "skill" ? { critical: "Critical", critModifier: 0 } : {}), ...(double && !ok ? { fumble: "Fumble" } : {}) };
     await W.rolled(this);
     return this;
@@ -89,7 +90,7 @@ class Handler {
 }
 
 // ---- actors, tokens, the map
-export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, ws = 45, length = 25, skills = {}, damage = 7, weapon = "Sword", group = "basic", fortune = 0, owner = null, compendiumSource = null } = {}) {
+export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, ws = 45, length = 25, skills = {}, damage = 7, weapon = "Sword", group = "basic", fortune = 0, owner = null, compendiumSource = null, offhand = null, has = [] } = {}) {
   const a = {
     id: `a-${name}`, uuid: `Actor.${name}`, name, type, size, flags: {}, effects: [], conds: new Set(), itemTypes: { skill: [], weapon: [], trait: [], talent: [] },
     _stats: { compendiumSource }, isOwner: true, hasPlayerOwner: !!owner,
@@ -98,7 +99,8 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
     status: { wounds: { value: wounds, max: wounds }, ...(type === "vehicle" ? {} : { advantage: { value: 0 }, fortune: { value: fortune } }) }, details: { size: { value: size }, length: { value: length } } },
     get sizeNum() { return type === "vehicle" ? FASTER[length <= 10 ? "tiny" : length <= 20 ? "sml" : length <= 35 ? "avg" : "lrg"] : FASTER[size]; },
     get isOpposing() { return !!this.flags.oppose; },
-    getFlag: () => undefined, testUserPermission: (u) => u.id === owner, has: () => null, speakerData: (td) => ({ token: td.id, scene: "s1", alias: td.name }), convertHitLoc: (l) => l,
+    getFlag: () => undefined, testUserPermission: (u) => u.id === owner, has: (n, kind) => has.find((x) => x === n) ?? null,
+    async setFlag(m, k, v) { (this.flags[m] ??= {})[k] = structuredClone(v); }, async unsetFlag(m, k) { delete this.flags[m]?.[k]; }, speakerData: (td) => ({ token: td.id, scene: "s1", alias: td.name }), convertHitLoc: (l) => l,
     hasCondition(k) { return this.conds.has(k); },
     async addCondition(k) { this.conds.add(k); },
     async update(p) {
@@ -115,6 +117,7 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
     async setupWeapon(i, ctx) {
       const t = new SysTest(this, i, this.system.characteristics.ws.value, { ...ctx, speaker: { token: W.of(this).id, scene: "s1", alias: W.of(this).name },
         targets: (ctx.targets ?? []).map((x) => ({ token: x.id, scene: "s1" })), breakdown: { modifier: 0, modifiersBreakdown: "" } });
+      if (ctx.dualWieldOffhand) t.preData.options.dualWieldOffhand = true;
       t.preData.testModifier = Number(ctx.fields?.modifier) || 0;
       const victim = ctx.targets?.[0]?.actor;
       if (victim && FASTER[size] < victim.sizeNum) { t.preData.options.sizeModifier = 10; t.preData.testModifier += 10; }
@@ -136,7 +139,11 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
   for (const [n, v] of Object.entries(skills)) a.itemTypes.skill.push({ id: `s-${n}`, type: "skill", name: n, system: { total: { value: v }, advances: { value: 10 } } });
   if (type !== "vehicle") a.itemTypes.weapon.push({ id: "w1", uuid: `Item.${name}`, type: "weapon", name: weapon, Damage: damage, properties: { qualities: {}, flaws: {} },
     system: { isMelee: !RANGED.has(group), isRanged: RANGED.has(group), isEquipped: true, weaponGroup: { value: group }, Damage: damage, properties: { qualities: {}, flaws: {} } } });
-  a.items = [...a.itemTypes.weapon, ...a.itemTypes.skill];
+  // offhand: the weapon in the other hand, by name; has: the talents (and "Frenzy"), by name
+  if (offhand) a.itemTypes.weapon.push({ id: "w2", uuid: `Item.${name}.2`, type: "weapon", name: offhand, Damage: damage, properties: { qualities: {}, flaws: {} },
+    system: { isMelee: true, isRanged: false, isEquipped: true, offhand: { value: true }, weaponGroup: { value: "basic" }, Damage: damage, properties: { qualities: {}, flaws: {} } } });
+  for (const n of has) a.itemTypes.talent.push({ id: `t-${n}`, type: "talent", name: n, system: {} });
+  a.items = [...a.itemTypes.weapon, ...a.itemTypes.skill, ...a.itemTypes.talent];
   return a;
 }
 
@@ -209,7 +216,7 @@ export function world(actors, { pilot = null, aboard = {}, boarded = null, moved
   globalThis.fetch = async () => ({ json: async () => ({}) });
   globalThis.fromUuidSync = (u) => actors.find((a) => a.uuid === u) ?? null;
   globalThis.foundry = { utils: { deepClone: (x) => structuredClone(x) } };
-  globalThis.game = W.game = { user: users[0], users, messages, scenes: Object.assign(new Coll([["s1", scene]]), { active: scene }), combats: fight ? [combat] : [], actors: new Coll(actors.map((a) => [a.id, a])),
+  globalThis.game = W.game = { user: users[0], users, messages, scenes: Object.assign(new Coll([["s1", scene]]), { active: scene }), combats: Object.assign(fight ? [combat] : [], { get(id) { return this.find((c) => c.id === id); } }), actors: new Coll(actors.map((a) => [a.id, a])),
     settings: { get: (m, k) => (k === "fightEngine" ? true : undefined) }, socket: { on: () => {}, emit: (c, x) => { W.sent = x; } }, i18n: { localize: (k) => k, format: (k) => k },
     wfrp4e: { tables: { findTable: () => ({ formula: "1d100", name: "Oops! Table" }), rollTable: async (k, { lookup }) => ({ result: W.oopsText?.(lookup) ?? "" }) }, config: { actorSizeNums: FASTER }, rolls: { CharacteristicTest: StandIn } } };
   const who = pilot ? { token: W.tok(pilot.by), item: W.tok(pilot.by).actor.itemTypes.skill.find((s) => /sail/i.test(s.name)) ?? null, skill: "Sail (Skycraft)" } : null;

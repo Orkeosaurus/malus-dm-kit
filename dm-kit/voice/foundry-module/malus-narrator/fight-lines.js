@@ -135,6 +135,7 @@ export function fightPart(p) {
   if ((m = s.match(/^defend(?:s|ing)?(?:\s+with)?\s*[:=]?\s*["“]?([^"”]+?)["”]?$/i))) return { defend: m[1].trim() };
   if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(s)) return { free: true };
   if (/^charg(?:e|es|ed|ing)$/i.test(s)) return { charge: true };
+  if (EXTRA_WORD.test(s)) return { extra: true };   // one more attack this Round that a rule gives them (#200)
   if (GROUP_WORD.test(s)) return { group: true };
   const odds = outnumberWord(s);   // "outnumbering 2 to 1", "not outnumbered": the DM's ruling (#85 Build 2)
   if (odds) return { outnumber: odds };

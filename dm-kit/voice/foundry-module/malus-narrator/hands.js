@@ -99,17 +99,18 @@ export function turnOver(c, moved = 0) {
   // a turn this same "next N" reached is new: the turn before (an NPC's, its defence rolls) is never counted for it
   const start = starts.get(c.id);
   const since = moved ? start.at : E.sinceOf(start, now());
-  return E.turnVerdict({ pc: true, playerIn: inGame(a),
+  return E.turnVerdict({ pc: true, playerIn: inGame(a), second: strikeOpen(c),
     canAct: E.canAct({ statuses, defeated: !!(cb.isDefeated ?? cb.defeated) }),
     acts: actsSince(a, users, since - 2000) }).leave;
 }
+const strikeOpen = (c) => { try { return !!globalThis.MalusFight?.strikeToCome?.(c, c.combatant?.tokenId); } catch { return false; } };   // (#195)
 // The note combat.js returns instead of moving the tracker, or null when the turn may be left.
 export async function holdFor(c, cmd = "next", moved = 0) {
   if (turnOver(c, moved)) return null;
   const cb = c.combatant, active = playersAt(cb.actor).filter((u) => u.active);
   shown(c, active, cb.name);
   event({ what: "held", who: cb.name, cmd });
-  return E.heldNote({ cmd, pc: cb.name, players: active.map((u) => u.name), moved });
+  return E.heldNote({ cmd, pc: cb.name, players: active.map((u) => u.name), moved, second: strikeOpen(c) });
 }
 export const isHeld = (note) => /did nothing: it is still .+'s turn/.test(String(note ?? ""));
 

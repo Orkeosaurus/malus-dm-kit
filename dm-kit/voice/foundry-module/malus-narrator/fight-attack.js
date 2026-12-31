@@ -13,7 +13,7 @@ import { turnBack } from "./fight-luck.js";
 import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
 import { dropBlow, unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, catchUp, isPCActor, modeOf, ensureOppose, rec,
-  takeWanted, forced, fightOn, tokenDoc, rollerToken, sleep, engagedTokens, localized, tellDM, setFlag, gained, roundAndNext, takeTurn, noteActed, config, isOut, isVehicle } from "./fight-table.js";
+  takeWanted, forced, fightOn, tokenDoc, rollerToken, sleep, engagedTokens, localized, tellDM, setFlag, gained, roundAndNext, takeTurn, noteActed, noteOwn, config, isOut, isVehicle } from "./fight-table.js";
 import { lateTurn, turnOf } from "./late-spend.js";   // an attack whose turn has passed (#169)
 import { driveDefence, meetBlow, runDown } from "./fight-vehicle.js";
 import { runDownLine, outRefusal, outNoPart, outUnhurt, strayText, shotRefusal, reachRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
@@ -173,6 +173,7 @@ export async function onHandler(msg) {
     return turnBack(A, late, r.mode);
   }
   r.turn = turnOf(A, fightOn(rollerToken(A)?.parent));
+  if (!r.free && !r.stray && !r.touch && isPCActor(A.actor)) noteOwn(target.parent, rollerToken(A)?.id);   // before its result: no second one meanwhile (#200)
   if (isOut(by) || isOut(target)) {   // rolled from the sheet by, or at, one who is out of the encounter (#138): it is played on nobody
     if (actor.flags?.oppose?.opposeMessageId === id) await actor.clearOpposed?.();
     await dropBlow(r);

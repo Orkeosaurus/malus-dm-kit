@@ -1,10 +1,12 @@
 // Fights by code (fight.js), a part: A second blow in the same Turn: Deathblow (Core p. 160) and Dual Wielder's second strike (Core p. 136).
 // fight.js holds the map of the parts and passes on what other files import.
-import { secondRoll, secondOpen, secondNote, secondAfter, advantageBack } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
+import { secondRoll, secondOpen, secondNote, secondNotePC, secondAfter, advantageBack } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
 import { normName, tokenNamed } from "./fight-lines.js";
 import { deathblowWhy, deathblowStep } from "./fight-rules.js";
-import { wounds, isPCActor, fightOn, spentAction, sizeNum, hasTrait, WANT_MS, G, localized, MOD, advOf } from "./fight-table.js";
-import { deathblowNote } from "./fight-words.js";
+import { wounds, isPCActor, fightOn, spentAction, sizeNum, hasTrait, WANT_MS, G, localized, MOD, advOf, engineRunning, openHandler, tokenOf, playersScene,
+  isRanged, lostAction, markOwn, ownMark, modeOf, F } from "./fight-table.js";
+import { deathblowNote, ownSecondText, ownSecondLine, unloaded } from "./fight-words.js";
+import { press } from "./table.js";   // a player's window tells the table's (#135)
 
 // -------- Deathblow: each melee attack in a fight is a step of its attacker's Turn (deathblowStep), kept here on the table
 // GM by the fight's Round and Turn. -> the line's words, or ""
@@ -23,6 +25,7 @@ export function deathblow({ scene, atk, def, f, attackerTokenId, defenderTokenId
   const wsb = Number(atk.system?.characteristics?.ws?.bonus ?? 0);
   const step = deathblowStep(chains.get(key) ?? null, { wsb, defender: defenderTokenId ?? null, why });
   chains.set(key, step.chain);
+  if (isPCActor(atk)) markOwn(c, attackerTokenId, "deathblow", step.chain.started && !step.chain.ended && step.chain.left > 0 ? c.round || 1 : null);
   return deathblowNote({ attacker: f.attacker, defender: f.defender, pc: isPCActor(atk), wsb, step });
 }
 
@@ -35,6 +38,35 @@ export function secondAction(a, scene) {
   if (!td?.actor || isPCActor(td.actor) || !spentAction(c, td.id)) return null;
   const chain = chains.get(`${c.id}|${c.round}|${c.combatant?.id ?? c.turn}|${td.id}`), open = chain?.started && !chain.ended && chain.left > 0;
   return open && !chain.struck.includes(tokenNamed(toks, a.target)?.id) ? null : td.name;   // (a Deathblow never takes the same one twice)
+}
+
+// A player character's second attack in one Round is stopped before its dice (#200; Dustin, 2026-12-31: "Stop it before the dice"):
+// in the second practice night a shot misfired, and the unarmed attack rolled after it was fought in full. panel.js asks here, in
+// the window that rolls, before the system sets the attack up. Through goes what a rule gives: the DM's "free" or "extra" on the
+// line that offers it, Dual Wielder's second strike, a Deathblow still open, a touch that belongs to a spell, a defence. A
+// Fortune reroll never comes this way, nor does a click on an empty weapon, which is its reload. Whether a Frenzy is on, and
+// whether Furious Assault is paid for, code does not know: with either on the sheet a melee attack is let through.
+// The hidden Claude login plays nobody: its build tests roll a player's attacks one after another (F.stopHere: the test of this).
+// offer: the DM's line it answers. -> null, or {player, dm: the words for each, key: one a Round, tokenId}
+export function ownSecond(actor, item, { offer = null, second = false, touch = false } = {}) {
+  if (!engineRunning() || !isPCActor(actor) || offer?.free || offer?.extra || second || touch || unloaded(item)) return null;
+  if (G().user?.name === "Claude" && !F.stopHere) return null;
+  if (openHandler(actor.flags?.oppose?.opposeMessageId)) return null;   // it is their defence
+  const td = tokenOf(actor, globalThis.canvas?.scene ?? playersScene()), c = td ? fightOn(td.parent) : null;
+  if (!c || !spentAction(c, td.id)) return null;
+  const round = c.round || 1, lost = lostAction(c, td.id), melee = !isRanged(item);
+  if (!lost && ownMark(c, td.id, "deathblow") === round) return null;
+  const own = [...(actor.itemTypes?.talent ?? []), ...(actor.itemTypes?.trait ?? []), ...(actor.itemTypes?.psychology ?? [])];
+  if (!lost && melee && own.some((i) => /^(?:frenzy|furious assault)\b/i.test(String(i.name ?? "")))) return null;
+  return { player: ownSecondText(td.name, { lost }), dm: ownSecondLine(td.name, item?.name, { lost }), key: `${c.id}:${round}:${td.id}`, tokenId: td.id };
+}
+// ... and the DM is told, on its next prompt, by the table's window: once a Round, however often they press
+const stoppedSaid = new Set();
+export function tellStopped(no, scene = null) { press("malusStopped", { line: no.dm, key: no.key, mode: modeOf(scene) }, { what: "word of it" }); }
+export function onStopped({ line, key, mode }) {
+  if (stoppedSaid.has(key)) return;
+  stoppedSaid.add(key);
+  globalThis.DMHelperWatch?.say?.(line, mode);
 }
 
 // -------- Dual Wielder (Core p. 136, #122; pure parts in two-weapon-engine.js): a hit that opens a second strike is kept
@@ -56,6 +88,8 @@ export function thisTurn(d) {
   return !!c && turnKey(c) === d.turn;
 }
 export const dualLive = (d) => thisTurn(d) && !d.used;
+// Has the one whose turn it is a second strike still to come? Then the turn stays theirs (hands.js turnOver, #195)
+export const strikeToCome = (c, tokenId) => { const d = duals.get(tokenId); return !!d?.turn && d.turn === turnKey(c) && !d.used; };
 export const dualName = () => localized("NAME.DualWielder", "Dual Wielder");
 // the weapon in the secondary hand: the named one (null when it is not there), else the first, as the system's Dual Wield
 // button picks it
@@ -93,5 +127,6 @@ export async function dualStrike(r, { A, atk, f, scene }) {
   const d = { turn: turnOf(scene), at: Date.now(), roll: secondRoll({ roll: A.result?.roll, critRoll }), crit: critRoll != null, gained, used: false };
   duals.set(tokenId, d);
   if (gained) try { await atk.setFlag(MOD, DUAL_FLAG, { turn: d.turn, at: d.at, gained }); } catch (e) { console.warn("Malus fight | Dual Wielder flag", e); }
-  if (!isPCActor(atk)) f.notes.push(secondNote({ attacker: f.attacker, weapon: weapon2.name, roll: d.roll, crit: d.crit }));   // a PC's is their player's button
+  // (the note also keeps the blow from being a routine one, after which code would pass the turn on: a PC's strike came on a foe's turn, #195)
+  f.notes.push(isPCActor(atk) ? secondNotePC({ attacker: f.attacker, weapon: weapon2.name }) : secondNote({ attacker: f.attacker, weapon: weapon2.name, roll: d.roll, crit: d.crit }));
 }

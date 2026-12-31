@@ -254,13 +254,23 @@ export function noteActed(scene, tokenId) {
   for (const k of acted.keys()) if (!k.startsWith(`${c.id}:`)) acted.delete(k);
   const key = `${c.id}:${round}`;
   acted.set(key, (acted.get(key) ?? new Set()).add(tokenId));
+  markOwn(c, tokenId, "acted", round);
   try { globalThis.MalusHand?.soon?.(); } catch {}   // the tracker line on the DM's prompt says so (#141)
+}
+// A player character's stands on their line of the tracker too: their own window reads it there before it rolls a second attack
+// (fight-chain.js ownSecond, #200). key: "acted", or "deathblow" while one is still open to them; value: the Round
+const lineOf = (c, tokenId) => [...(c?.combatants ?? [])].find((cb) => cb.tokenId === tokenId) ?? null;
+export const ownMark = (c, tokenId, key) => lineOf(c, tokenId)?.flags?.[MOD]?.[key] ?? null;
+export function markOwn(c, tokenId, key, value) {
+  const cb = lineOf(c, tokenId);
+  if (!isPCActor(cb?.actor) || (ownMark(c, tokenId, key) ?? null) === value) return;
+  Promise.resolve(cb.setFlag?.(MOD, key, value)).catch((e) => console.warn("Malus fight | the tracker's mark", key, e));
 }
 // A player character's own attack or spell, on their own turn: the DM is not to ask them for another (#173)
 export function noteOwn(scene, tokenId) { if (tokenId && fightOn(scene)?.combatant?.tokenId === tokenId) noteActed(scene, tokenId); }
-export const hasActed = (c, tokenId, round = c?.round || 1) => !!acted.get(`${c?.id}:${round}`)?.has(tokenId) || lostAction(c, tokenId, round);
+export const hasActed = (c, tokenId, round = c?.round || 1) => !!acted.get(`${c?.id}:${round}`)?.has(tokenId) || ownMark(c, tokenId, "acted") === round || lostAction(c, tokenId, round);
 // ... or lost to an Oops! (Core p. 160, #199): kept on its line of the tracker (fight-oops.js)
-export const lostAction = (c, tokenId, round = c?.round || 1) => isDue(dueOf([...(c?.combatants ?? [])].find((cb) => cb.tokenId === tokenId)), "action", round);
+export const lostAction = (c, tokenId, round = c?.round || 1) => isDue(dueOf(lineOf(c, tokenId)), "action", round);
 // Is its Action made for the Round an Action now would be for? (#141)
 export const spentAction = (c, tokenId) => { const round = roundFor(c, tokenId); return !!round && hasActed(c, tokenId, round); };
 // ... and handed on with the table, when another window becomes it (#135)

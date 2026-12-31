@@ -54,6 +54,17 @@ test("a roll by its player or a turn-ending word lets it go", () => {
   assert.deepEqual(E.turnVerdict(pcTurn({ acts: [{ text: "Lambert waits" }, { text: "done" }] })), { leave: true, why: "word" });
 });
 
+test("the first strike's roll does not end a turn whose second strike is still to come; the player's word does (#195)", () => {
+  const v = (more) => E.turnVerdict({ pc: true, playerIn: true, canAct: true, ...more }).leave;
+  assert.equal(v({ acts: [{ roll: true }] }), true);
+  assert.equal(v({ second: true, acts: [{ roll: true }] }), false);
+  assert.equal(v({ second: true, acts: [{ roll: true }, { text: "done" }] }), true);
+  assert.equal(v({ second: true, playerIn: false, acts: [{ roll: true }] }), true, "nobody is waited for who is away");
+  const n = E.heldNote({ cmd: "next", pc: "Brakka", players: ["Ansel"], second: true });
+  assert.match(n, /did nothing: it is still Brakka's turn\. Their hit opened Dual Wielder's second strike \(Core p\. 136\)/);
+  assert.match(n, /Ansel has been shown the End my turn button/);
+});
+
 test("an NPC's turn, a PC who cannot act and a PC whose player is away are not waited for", () => {
   assert.deepEqual(E.turnVerdict({ pc: false, name: "Goblin 1" }), { leave: true, why: "not a pc" });
   assert.deepEqual(E.turnVerdict(pcTurn({ canAct: false })), { leave: true, why: "cannot act" });
@@ -222,6 +233,16 @@ test("hold: a roll by its player, or 'done', lets the next through", async () =>
   assert.equal(await H.holdFor(c, "next"), null);
   ({ c } = world()); H._test.starts.delete("fight"); H.noteTurn(c); H._test.starts.get("fight").at -= 60_000;
   say("bo", "Done.");
+  assert.equal(await H.holdFor(c, "next"), null);
+});
+
+test("hold: a rolled first strike with a second one to come still holds the DM's next (#195)", async () => {
+  const { c } = world();
+  H.noteTurn(c);
+  say("riki", "", { isRoll: true });
+  globalThis.MalusFight = { strikeToCome: (x, id) => x === c && id === c.combatant.tokenId };
+  assert.match(await H.holdFor(c, "next"), /second strike/);
+  globalThis.MalusFight = undefined;
   assert.equal(await H.holdFor(c, "next"), null);
 });
 

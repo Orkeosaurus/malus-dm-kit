@@ -11,7 +11,7 @@
 import * as E from "./practice-engine.js";
 import { setInterval, clearInterval, setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { currentPC } from "./panel.js";
-import { clearStaleOppose } from "./fight.js";
+import { clearStaleOppose, ownSecond } from "./fight.js";
 import { isCounter, isFight } from "./rounds-engine.js";
 
 const MOD = "malus-narrator";
@@ -282,7 +282,7 @@ async function rollWeapon(actor, { weapon, on }) {
   await clearStaleOppose(actor);
   if (weapon.system?.loading && !weapon.system.loaded?.value) return reloadWeapon(actor, weapon);
   const t = await actor.setupWeapon(weapon, { skipDialog: true });
-  if (!t) return `refused: no weapon "${weapon.name}"`;
+  if (!t) { const no = ownSecond(actor, weapon); return no ? `refused: ${no.player}` : `refused: no weapon "${weapon.name}"`; }   // stopped before its dice (#200)
   await t.roll();
   return `rolled an attack with ${weapon.name}${at ? ` at ${at}` : ""} from the sheet${missed}`;
 }

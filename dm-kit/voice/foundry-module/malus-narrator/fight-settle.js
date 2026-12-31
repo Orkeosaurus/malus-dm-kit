@@ -478,6 +478,7 @@ export async function onFailedShot(msg) {
       atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), crit: !!A.result?.critical, fumble: !!A.result?.fumble },
       failedShot: true, winner: "defender", crits: [], oops: [], notes: [], advantage: {} };
     if (o.malusGroup) f.notes.push(groupText(o.malusGroup));
+    try { await dualStrike({ adv: [] }, { A, atk: A.actor, f, scene: td.parent }); } catch (e) { console.warn("Malus fight | Dual Wielder", e); }   // Dual Wielder's second strike, missed with a pistol (#195)
     // a missed shot is an attempt to attack them too: a Surprised target's Surprise ends (Core p. 169, #123)
     const surpriseNote = await endSurprise(td.actor, td.name);
     if (surpriseNote) f.notes.push(surpriseNote);

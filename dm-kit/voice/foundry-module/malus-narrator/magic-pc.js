@@ -771,7 +771,7 @@ async function touchRoll(actor, cardId, t) {
     item = new globalThis.Item.implementation(globalThis.foundry.utils.deepClone(src), { parent: actor });
   }
   let test = null;
-  try { test = await actor.setupWeapon(item, { targets: [td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name }] }); }
+  try { test = await actor.setupWeapon(item, { malusTouch: true, targets: [td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name }] }); }
   catch { test = null; }
   if (!test) return toTable({ op: "untouch", id: cardId, touch: t.id });   // the dialog closed: no later attack is taken as the touch
   await test.roll?.();

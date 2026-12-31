@@ -71,6 +71,10 @@ export function secondNote({ attacker, weapon, roll = null, crit = false } = {})
     + `Opposed anew: "> Attack: ${attacker} on <token>, second strike", this Turn, or leave it. If it does, its defences are at -10 until `
     + "its next Turn, and this hit's Advantage counts only if both strikes hit.";
 }
+// ... and on a player character's: the strike is their player's button, and the turn is theirs until it is made or let go (#195)
+export const secondNotePC = ({ attacker, weapon } = {}) => `Dual Wielder (Core p. 136): ${attacker} may strike again with the ${weapon} at a foe in reach. `
+  + `That is their player's choice, by the Dual Wield button on the attack's card. It is still ${attacker}'s turn until they strike or say they are done: `
+  + "tell this hit, ask them, and play nobody else's turn before that.";
 // The words on the second strike's own line. tookBack: the Advantage the first strike gave, taken back for a miss
 export function secondAfter({ attacker, hit = false, tookBack = 0 } = {}) {
   const out = [`Dual Wielder's second strike (Core p. 136): ${attacker}'s defences are at -10 until the start of its next Turn.`];

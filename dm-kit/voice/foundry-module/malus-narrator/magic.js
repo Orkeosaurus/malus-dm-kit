@@ -26,7 +26,7 @@ import { cardTest } from "./card-test.js";
 import * as D from "./magic-dispel.js";
 import * as A from "./area.js";   // everyone inside a spell's area (#178)
 
-export const BUILD = "magic 2026-12-31 #178 B1 r4 (areas), a card that cannot be read #194, after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2026-12-31 #178 B1 r5 (areas; a touch names itself to the second-attack stop #200), a card that cannot be read #194, after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
