@@ -1,6 +1,6 @@
 # Brief: spell effects that differ by Wind and by spell
 
-Status: **READY.** Dustin answered all six questions on 2026-12-30 (4:34 AM ET, "recc" to every one). Every answer under
+Status: **LIVE, PASSED on the PC 2026-12-30** (main 86289bc0, fixes e78b6ebe and 3f9d824b). Dustin answered all six questions on 2026-12-30 (4:34 AM ET, "recc" to every one). Every answer under
 "Decisions" is his: do not re-ask.
 Spec issue: #180.
 Asked for by Dustin, 2026-12-30: "winds of magic having different spell effects for different spells", "the different spell
@@ -114,3 +114,8 @@ colour setting into the first with the result written over what it still reads, 
 "saturate, then brightness" keeps some colour. 40 looks had it, and the old white and grey circles. `filterFor` in effects.js puts
 brightness first; a node test works every look's sum out as PIXI does. Hue and saturate together would still go wrong: no look has
 both. Sequencer keeps one ColorMatrix a piece, so two filters are no way round it.
+
+**Third PC run (2026-12-30, 10:27 to 10:40 PM ET, main 3f9d824b): PASSED.** colour-probe 3 of 3 (red, green and blue the same in the
+filter on the sprite), test-magic 509 PASS, 0 FAIL (its console check too); twelve more shots, the white, grey and green looks among
+them, all as in the approved video (Shallya's light blue mark and Feather of Lead's gold rune are in it too).
+Film: `J:\warhammer fantasy roleplay\Malus effects video\2026-12-30_2233`.
