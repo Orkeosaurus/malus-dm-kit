@@ -169,6 +169,38 @@ test("sheet: no character is refused; a character's page is opened and read in s
   } finally { me.character = undefined; globalThis.setTimeout = st; }
 });
 
+test("an empty pistol: the reload test's own window is sent, and a click that brings none is refused in words, never hung", async () => {
+  const gun = { name: "Pistol", system: { equipped: { value: true }, attackType: "ranged", loading: true, loaded: { value: false } } };
+  const chat = [], windows = new Map();
+  let opens = true, fired = 0, asked = 0;
+  const hero = { id: "h", name: "Hero", type: "character", flags: {}, getFlag: () => undefined, itemTypes: { weapon: [gun] }, clearOpposed: async () => {},
+    setupWeapon: (w) => {                         // as the system does: an empty weapon opens its reload test and waits for that window
+      if (w.system.loaded.value) return { roll: async () => { fired++; } };
+      asked++;
+      if (opens) windows.set("w", { bypass() {}, rendered: true, actor: hero, element: { requestSubmit: () => { windows.delete("w"); chat.push({ author: me }); } } });
+      return new Promise(() => {});
+    } };
+  const was = { combats: game.combats, messages: game.messages, foundry: globalThis.foundry, placeables: canvas.tokens.placeables };
+  me.character = hero;
+  canvas.tokens.placeables = [];
+  game.messages = { contents: chat, get: () => null };
+  game.combats = [{ started: true, round: 2, turn: 0, flags: {}, getFlag: () => undefined, combatant: { actorId: "h", actor: hero, tokenId: "t-h" } }];
+  globalThis.foundry = { ...(was.foundry ?? {}), applications: { instances: windows } };
+  T.rollWait(1000);
+  try {
+    assert.match(await T.act({ roll: "attack with Pistol", unasked: true }), /^your Pistol is empty, so you rolled its reload test/);
+    opens = false;
+    assert.match(await T.act({ roll: "attack with Pistol", unasked: true }), /^refused: your Pistol is empty/);
+    gun.system.loaded.value = true;
+    assert.equal(await T.act({ roll: "attack with Pistol", unasked: true }), "rolled an attack with Pistol from the sheet");
+    assert.deepEqual([asked, fired, chat.length], [2, 1, 1]);
+  } finally {
+    T.rollWait(5000);
+    me.character = undefined;
+    game.combats = was.combats; game.messages = was.messages; globalThis.foundry = was.foundry; canvas.tokens.placeables = was.placeables;
+  }
+});
+
 test("#110 follow-up: an attack from the sheet on its own turn is the weapon's roll at the foe named; else the skill", async () => {
   const rolled = [], targeted = [];
   let cleared = 0;

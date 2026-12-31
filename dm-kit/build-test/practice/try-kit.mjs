@@ -38,8 +38,11 @@ const copies = () => inPage(() => {
 });
 // one test of that weapon or skill, its dice thrown and worked out, no card
 const throwDice = (id, on) => inPage(async (id, on) => {
-  const a = game.actors.get(id), w = a.itemTypes.weapon.find((i) => i.name.toLowerCase().includes(on.toLowerCase()) && i.system.equipped?.value);
-  const sk = a.itemTypes.skill.find((i) => i.name.toLowerCase().startsWith(on.toLowerCase()));
+  const a = game.actors.get(id), held = a.itemTypes.weapon.filter((i) => i.system.equipped?.value), lc = on.toLowerCase();
+  const w = held.find((i) => i.name.toLowerCase() === lc) ?? held.find((i) => i.name.toLowerCase().includes(lc));
+  // of a grouped skill ("Stealth") the one the kit trained, not the first by name (Stealth (Underground), 2026-12-30)
+  const adv = (i) => Number(i.system.advances?.value ?? 0);
+  const sk = a.itemTypes.skill.filter((i) => i.name.toLowerCase().startsWith(on.toLowerCase())).sort((x, y) => adv(y) - adv(x))[0];
   const t = w ? await a.setupWeapon(w, { skipDialog: true }) : await a.setupSkill(sk?.name ?? on, { skipDialog: true });
   if (!t) return { error: "the system made no test" };
   t.reset(); await t.rollDices(); await t.computeResult();
@@ -89,7 +92,7 @@ try {
       }
       const used = await inPage(diceUsedFn), want = dice.flatMap((d) => d.rolls);
       check(JSON.stringify(used.map((d) => d.roll)) === JSON.stringify(want), `${sid}: the record names the dice that were set (${want.join(", ") || "none"})`, used);
-      const [main, off] = ["main", "off"].map((hand) => kit?.weapons?.find((w) => w.hand === hand)?.name);
+      const [main, off] = ["main", "off"].map((hand) => { const w = kit?.weapons?.find((x) => x.hand === hand); return w?.as ?? w?.name; });
       if (off) {
         await inPage(diceFn, [[]]);
         const [a, b] = [await throwDice(c.id, main), await throwDice(c.id, off)];
