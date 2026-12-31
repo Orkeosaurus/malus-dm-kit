@@ -287,8 +287,9 @@ test("a card code lands: its circle first, the landing after it however soon it 
   Hooks.callAll("createChatMessage", card);
   const r = await E.onLands(landed({ cardId: "k1" }));
   const [first, second] = globalThis.MalusEffects.plays;
-  assert.deepEqual(first.plan.map((p) => p.part), ["circle"]);
+  assert.deepEqual(first.plan.map((p) => p.part), ["sound", "circle"], "the cast sounds once, with its circle (#174)");
   assert.equal(second, r);
+  assert.ok(!r.plan.some((p) => p.part === "sound"));
   assert.ok(Math.min(...r.plan.map((p) => p.delay)) > L.AFTER - 200, `the shot leaves the circle ${Math.min(...r.plan.map((p) => p.delay))} ms after it began`);
   delete globalThis.MalusMagic;
 });

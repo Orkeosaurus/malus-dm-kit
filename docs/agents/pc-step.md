@@ -62,6 +62,9 @@ is outside it and puts an approval prompt in front of Dustin.
    - Foundry test scripts come with the push, under `dm-kit/build-test/<build>/`, written by the
      cloud build to drive the hidden Claude login (`tools/claude-login.mjs`). The PC step runs
      them: `node dm-kit/build-test/<build>/<script>`.
+   - A PC test is silent. First `node dm-kit/build-test/background-sounds/test-beds.mjs --switch off` and
+     `node dm-kit/build-test/background-sounds/test-fight-sounds.mjs --switch off` (the places' sounds, the fights'), and both with
+     `--switch on` as the last commands, whatever the tests said. (`fight-lib.mjs` turns the fights' off by itself too.)
    - A test that puts its own scenes, actors or journals in the sandbox flags each with a world flag
      `<name>Test` (`movementTest`, `placementTest`) and bins them with its own `--cleanup`. While
      one is there, "Sandbox setup" `build` refuses, naming them (2026-11-28: a build used to delete

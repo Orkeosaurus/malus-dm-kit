@@ -115,8 +115,8 @@ export function note(f, wrong) {
   const said = [wrong.round !== null ? `round ${wrong.round}` : null, wrong.who ? `${wrong.who}'s turn` : null].filter(Boolean).join(" and ");
   const over = `If ${name}'s player has ended their turn, write "> Combat: next" and nothing else. If not, put it right in one line now: say whose turn it is and `;
   const fix = now.pc
-    ? now.acted ? `${name}'s Action this Round is made: offer no other, unless a line of code's has just given them a Deathblow or a second strike. ${over}ask ${name} only whether they still move or are done.` : `${over}ask ${name} what they do.`
-    : now.acted ? `${name}'s Action this Round is made: once any Deathblow is done, write "> Combat: next" and nothing else.` : `If ${name} has acted, write "> Combat: next"; if not, play its turn now.`;
+    ? now.acted ? `${name}'s Action this Round is made: offer no other, unless a line of code's has just given them a Deathblow, a second strike or a Furious Assault. ${over}ask ${name} only whether they still move or are done.` : `${over}ask ${name} what they do.`
+    : now.acted ? `${name}'s Action this Round is made: once any Deathblow or extra strike is done, write "> Combat: next" and nothing else.` : `If ${name} has acted, write "> Combat: next"; if not, play its turn now.`;
   return `[Fight, from the DM Helper.] The tracker is on round ${f.round}, ${name}'s turn (${now.pc ? "a player's" : "yours to play"}). ` +
     `Your reply told the table ${said}. The table goes by the tracker. ${fix}${wrong.who ? ` Tell nothing of ${wrong.who}'s turn before the tracker is on it.` : ""}`;
 }

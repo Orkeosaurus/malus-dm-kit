@@ -82,7 +82,7 @@ async function meet(w, foe) {
   if (!t || isOut(foe)) return;
   const ids = [foe.id, ...w.foes.filter((x) => x.id !== foe.id).map((x) => x.id)];
   await msg.setFlag(MOD, "whirl", { kind: "whirlwind", name: NAME, first: foe.id, ids });
-  areaBlow({ kind: "whirlwind", scene: w.td.parent, from: w.td.id, targets: ids, item: t.item?.name ?? NAME });
+  areaBlow({ kind: "whirlwind", scene: w.td.parent, from: w.td.id, targets: ids, item: t.item?.name ?? NAME, weapon: t.item });
   t.context.targets = [foe.actor.speakerData(foe)];
   await t.createOpposedMessage(foe);
 }
@@ -124,7 +124,7 @@ export async function npcWhirlwind({ a, at, tt, scene, mode, what }) {
   noteActed(scene, at.id);
   forced(test);
   afterSetup(test, { outnumber: a.outnumber ?? null });
-  areaBlow({ kind: "whirlwind", scene, from: at.id, targets: ids, item: item.name });
+  areaBlow({ kind: "whirlwind", scene, from: at.id, targets: ids, item: item.name, weapon: item });
   await test.roll();
   return test;
 }

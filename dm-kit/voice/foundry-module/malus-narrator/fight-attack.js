@@ -5,7 +5,9 @@ import { rangedSkill, untrainedRefusal } from "./ranged-skill.js";   // which sk
 import { weaponFacts, offhandBook, secondRefusal } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
 import { areaOf, breathItem, costOf, defencesTo, firstChoice, goesOut, howl, isSpewed, joinArea, markArea, planBreath, planSpew, planSpread, setAside, setupSpew, spreadWords, tooShort, traitAsked } from "./fight-area.js";   // Breath, Vomit, Howl and Spread (#178 Build 2)
 import { askedKind, traitKind, tongueRange } from "./fight-area-engine.js";
-import { duals, dualLive, dualName, offhandOf } from "./fight-chain.js";
+import { duals, dualLive, dualWields, offhandOf } from "./fight-chain.js";
+import { furiousWhy, furiousRefusal, payOf } from "./furious-engine.js";   // one more attack after a melee hit (#179)
+import { furiousContext, furiousOf, hasFurious, paidFor, purse } from "./fight-furious.js";
 import { blowAtFallen } from "./fight-finish.js";
 import { anotherAttack, handBack, waitsForFoe } from "./fight-handback.js";
 import { reload } from "./fight-harm.js";
@@ -16,7 +18,7 @@ import { attackBonus, defenceChoice } from "./fight-rules.js";
 import { npcWhirlwind } from "./fight-whirl.js";
 import { dropBlow, unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, catchUp, isPCActor, modeOf, ensureOppose, rec,
-  takeWanted, forced, fightOn, tokenDoc, rollerToken, sleep, engagedTokens, localized, tellDM, setFlag, gained, roundAndNext, takeTurn, noteActed, config, isOut, isVehicle } from "./fight-table.js";
+  takeWanted, forced, fightOn, tokenDoc, rollerToken, sleep, engagedTokens, localized, tellDM, setFlag, gained, roundAndNext, takeTurn, noteActed, config, isOut, isVehicle, setupAttack } from "./fight-table.js";
 import { lateTurn, turnOf } from "./late-spend.js";   // an attack whose turn has passed (#169)
 import { driveDefence, meetBlow, runDown } from "./fight-vehicle.js";
 import { runDownLine, outRefusal, outNoPart, outUnhurt, strayText, shotRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
@@ -293,12 +295,13 @@ export function sheetRoll(test) {
 export async function npcAttack(a, mode) {
   const scene = playersScene();
   const asked = askedKind(a.weapon);
-  const what = `> Attack: ${a.attacker}${a.target ? ` on ${a.target}` : ""}${a.second ? ", second strike" : asked ? `, ${a.weapon}` : ""}`;
+  const what = `> Attack: ${a.attacker}${a.target ? ` on ${a.target}` : ""}${a.second ? ", second strike" : asked ? `, ${a.weapon}` : ""}${a.furious ? `, furious assault${a.byMove ? ", by move" : ""}` : ""}`;
   if (!scene) return tellDM(mode, refusedLine(what, "there is no active scene."));
   const toks = scene.tokens.contents ?? [...scene.tokens];
   const at = tokenNamed(toks, a.attacker);
   let tt = tokenNamed(toks, a.target);
   if (!at?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.attacker}" on ${scene.name}.`));
+  if (a.furious && (asked === "howl" || asked === "whirlwind")) return tellDM(mode, refusedLine(what, furiousRefusal("ranged", at.name, { weapon: a.weapon })));   // each takes the whole Action
   if (asked === "howl" && traitAsked(a, at.actor)) return isPCActor(at.actor) ? tellDM(mode, refusedLine(what, `${at.name} is a PC: what they do is their player's.`)) : howl({ at, item: traitAsked(a, at.actor), scene, mode, what });
   if (!tt?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.target}" on ${scene.name}.`));
   if (isOut(tt)) return tellDM(mode, outRefusal(what, tt.name));
@@ -314,11 +317,12 @@ export async function npcAttack(a, mode) {
   let second = null;
   if (a.second) {
     const d = duals.get(at.id), hand = offhandOf(actor), named = a.weapon ? offhandOf(actor, a.weapon) : hand;
-    const why = !actor.has?.(dualName(), "talent") ? "talent" : !hand ? "offhand" : !dualLive(d) ? "first" : !named ? "named" : null;
+    const why = !dualWields(actor) ? "talent" : !hand ? "offhand" : !dualLive(d) ? "first" : !named ? "named" : null;
     if (why) return tellDM(mode, refusedLine(what, secondRefusal(why, at.name, { weapon: a.weapon ?? "", hand: hand?.name ?? "" })));
     second = { first: d, item: named };
   }
-  const { charge, free } = second ? { charge: false, free: false } : a;   // a charge or a free attack was the first strike's
+  if (a.second && a.furious) return tellDM(mode, refusedLine(what, furiousRefusal("two", at.name)));
+  const { charge, free } = second || a.furious ? { charge: false, free: false } : a;   // a charge or a free attack was the first strike's
   const items = [...(actor.itemTypes?.weapon ?? []), ...(actor.itemTypes?.trait ?? []).filter((t) => t.system?.rollable?.damage)];
   let item = second ? second.item
     : a.weapon ? (items.find((i) => normName(i.name) === normName(a.weapon)) ?? items.find((i) => normName(i.name).startsWith(normName(a.weapon))) ?? traitAsked(a, actor)) : null;
@@ -335,15 +339,22 @@ export async function npcAttack(a, mode) {
   // Engaged: no ranged attack without a Pistol (Core p. 161, #85). Before any setup: the system's own refusal aborts it.
   const blocked = shotBlocked(at, item);
   if (blocked) return tellDM(mode, refusedLine(what, shotRefusal(at.name, blocked)));
+  // Furious Assault (Core p. 138, #179): only after this NPC's melee hit this Turn, once a Round, and paid for
+  let pay = null;
+  if (a.furious) {
+    const d = furiousOf(at), f = { talent: hasFurious(actor), used: !!d?.used, struck: !!d, melee: !isRanged(item) && !["breath", "vomit"].includes(traitKind(item)), pays: purse(at), byMove: a.byMove }, why = furiousWhy(f);
+    if (why) return tellDM(mode, refusedLine(what, furiousRefusal(why, at.name, { weapon: item.name, pays: f.pays })));
+    pay = payOf(f);
+  }
   if (second && unloaded(item)) return tellDM(mode, refusedLine(what, secondRefusal("loaded", at.name, { weapon: item.name })));
   // Breath and Vomit, and a Bite, Tail or Tongue beside the Action, are paid for in Advantage (Core pp. 338, 342, 343; #178)
-  const paid = second ? null : costOf({ at, item, scene, free: a.free, extra: a.extra }), kind = second ? null : traitKind(item);
-  const short = tooShort(at, paid) ?? (paid && isTongue(item) ? tooFar(at, tt, item) : null);
+  const paid = second || pay ? null : costOf({ at, item, scene, free: a.free, extra: a.extra }), kind = second || pay ? null : traitKind(item);
+  const short = tooShort(at, paid) ?? ((paid || pay) && isTongue(item) ? tooFar(at, tt, item) : null);
   if (short) return tellDM(mode, refusedLine(what, short));
   const said = [a.weapon, ...a.notes].filter(Boolean).join(" "), line = `> Attack: ${at.name} on ${tt.name}, Breath`;
   const spew = kind === "breath" || kind === "vomit" ? planSpew({ item, at, tt, scene, said, line, spent: paid?.spend ?? 0 }) : null;
   if (spew?.why) return tellDM(mode, refusedLine(what, spew.why));
-  if (!free && !second) await takeTurn(scene, at.id);
+  if (!free && !second && !pay) await takeTurn(scene, at.id);
   if (unloaded(item)) {   // no shot: its Action reloads it (never setupWeapon, which throws on an unloaded weapon)
     if (!free) noteActed(scene, at.id);
     const r = await reload(actor, item);
@@ -368,14 +379,15 @@ export async function npcAttack(a, mode) {
   const ctx = { skipDialog: true, targets: [targetFor(tt)], ...(wide ? { malusArea: wide.mark } : {}), fields: { modifier: a.modifier + b.modifier + (grp?.info.bonus ?? 0), rollMode: "publicroll" },
     ...(grp ? { malusGroup: grp.info } : {}),   // panel.js's wrapper of setupWeapon reads it: no -20 for this shot
     ...(item.type === "weapon" ? { malusWords: words } : {}),   // and these: it works the odds out before the line below can
+    ...(pay ? furiousContext(pay) : {}),
     ...(second ? { appendTitle: ` (${localized("SHEET.Offhand", "Offhand")})`, dualWieldOffhand: true, ...(second.first.roll != null ? { offhandReverse: second.first.roll } : {}) } : {}) };
   // the system's own refusals (an arm that cannot be used, no ammunition, a status's dialog script) end the setup with
   // no test and only an error on that window's screen: the DM is told what it said, never left with silence
   const notes = [], N = globalThis.ui?.notifications, was = N?.error;
   if (was) N.error = function (m, ...rest) { try { notes.push(strip(String(m?.message ?? m))); } catch {} return was.call(this, m, ...rest); };
   let test;
-  // a trait's attack does not pass panel.js's wrapper of setupWeapon: Fear's -1 SL is put in here (psych.js, #91)
-  try { test = spew ? await setupSpew(actor, item, ctx) : item.type === "trait" ? await actor.setupTrait(item, globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx) : await actor.setupWeapon(item, ctx); }
+  const setup = () => (spew ? setupSpew(actor, item, ctx) : setupAttack(actor, item, ctx));
+  try { test = pay ? await paidFor(at, pay, setup) : await setup(); }
   finally { if (was) N.error = was; }
   if (!test) {
     if (paid) await actor.modifyAdvantage(paid.spend);   // never made: what it paid goes back
@@ -384,7 +396,7 @@ export async function npcAttack(a, mode) {
   if (second) {   // spent once the system made its roll; as the card's Dual Wield button, the "dualwielder" effect (-10 to
     second.first.used = true;   // its defences until its next Turn)
     try { if (!actor.hasSystemEffect?.("dualwielder")) await actor.addSystemEffect?.("dualwielder"); } catch (e) { console.warn("Malus fight | Dual Wielder effect", e); }
-  } else if (!free && !paid) noteActed(scene, at.id);   // (one it paid for is a Free Attack: its Action is still to come)
+  } else if (!free && !paid && !pay) noteActed(scene, at.id);   // (one it paid for takes no Action)
   markArea(test, wide?.mark);
   forced(test);
   afterSetup(test, { group: grp?.info ?? null, ...words });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering, or how it meets a vehicle

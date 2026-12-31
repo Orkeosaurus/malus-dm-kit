@@ -1,7 +1,8 @@
 // Puts the sound files of dm-kit/foundry/sound-beds.json on Dustin's PC, in Foundry's Data\assets\malus-ambient
 // (background sounds #174, Build 1; brief project-files/briefs/background-sounds.md). Audio is never in the repo: the
 // data file names each file's download link and sha256 (and, for a file out of a pack, its name inside the zip), and
-// this fetches and checks them. The sha256 is always the sound file's own.
+// this fetches and checks them. The sha256 is always the sound file's own. A fight's own files (Build 2) are listed the
+// same way in the narrator module's effects-sounds.js (FETCH).
 //
 //   node tools/fetch-sounds.mjs check    what is there now, each file's sha256 against the data, and (with ffmpeg on
 //                                        the PATH) its length and loudness with the level that would put it in the
@@ -18,6 +19,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
+import { FETCH } from "../dm-kit/voice/foundry-module/malus-narrator/effects-sounds.js";
 import { runAsMain } from "./run-as-main.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -84,6 +86,7 @@ async function main() {
   const pc = await import("./world-cli/pc.mjs");
   const stage = process.argv[2];
   const data = JSON.parse(readFileSync(path.join(HERE, "..", "dm-kit", "foundry", "sound-beds.json"), "utf8"));
+  data.files = { ...data.files, ...FETCH };
   const DIR = path.join(pc.DATA, "Data", ...String(data.base).split("/").filter(Boolean));
   const at = (f) => (data.files?.[f]?.pack ? path.join(pc.DATA, "Data", ...`${data.pack}${data.files[f].pack}`.split("/").filter(Boolean)) : path.join(DIR, ...f.split("/")));
   const have = (f) => (existsSync(at(f)) ? sha256(readFileSync(at(f))) : null);

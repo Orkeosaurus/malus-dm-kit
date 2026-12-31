@@ -16,10 +16,11 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { sleep, fail, info, check, finish, ev, inPage, reloadClaude } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, finish, ev, inPage, reloadClaude, hushFights } from "../fight-engine/fight-lib.mjs";
 
 const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const E = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/mount-engine.js")).href);
+await hushFights();   // a PC test is silent (#174)
 const BUILD = E.BUILD;
 const argv = process.argv.slice(2);
 const KEEP = argv.includes("--keep");

@@ -30,7 +30,7 @@ const engage = async (a, b) => { await W.combat.setFlag("world", "malusEngaged",
 
 const FIRE = { name: "Breath", damage: 12, char: "bs", flag: "fire" };
 function lair({ advantage = 2, dice = [20, 90], trait = FIRE, size = "avg", bandit = [7, 0], miri = [6, 1] } = {}) {
-  const dragon = actor("Red Dragon", { s: 40, t: 40, bs: 60, adv: advantage, size, traits: [{ name: "Weapon", damage: 9 }, trait, { name: "Bite", damage: 11 }] });
+  const dragon = actor("Red Dragon", { s: 40, t: 40, bs: 60, advantage, size, traits: [{ name: "Weapon", damage: 9 }, trait, { name: "Bite", damage: 11 }] });
   const lambert = pc("Lambert", "p1"), m = pc("Miri", "p2", { skills: { Dodge: 70 } }), b = actor("Bandit", { wounds: 30, skills: { Dodge: 40, "Melee (Basic)": 60 } }), far = actor("Farmer");
   map([dragon, lambert, m, b, far], { at: { "Red Dragon": [0, 0], Lambert: [6, 0], Miri: miri, Bandit: bandit, Farmer: [6, 9] }, foes: ["Red Dragon", "Bandit"], dice });
   return { dragon, lambert, miri: m, bandit: b, far };
@@ -140,7 +140,7 @@ test("a token taken off the map, or a player's death by Fate, does not hold the 
 });
 
 test("a Troll's Vomit: 3 Advantage, 2 yards round, its acid on what they wear", async () => {
-  const troll = actor("Troll", { t: 50, bs: 60, adv: 3, traits: [{ name: "Weapon", damage: 9 }, { name: "Vomit", damage: 9, char: "bs" }] });
+  const troll = actor("Troll", { t: 50, bs: 60, advantage: 3, traits: [{ name: "Weapon", damage: 9 }, { name: "Vomit", damage: 9, char: "bs" }] });
   const a = actor("Guard", { wounds: 30, skills: { Dodge: 20 } }), b = actor("Clerk", { wounds: 30, skills: { Dodge: 20 } }), c = actor("Priest"), worn = [];
   a.itemTypes.weapon[0].system.damageItem = async (n) => worn.push(["Sword", n]);
   map([troll, a, b, c], { at: { Troll: [0, 0], Guard: [2, 0], Clerk: [3, 0], Priest: [5, 0] }, foes: ["Troll"], dice: [20, 90, 90] });
@@ -154,7 +154,7 @@ test("a Troll's Vomit: 3 Advantage, 2 yards round, its acid on what they wear", 
 });
 
 test("a Banshee's Howl: no roll to hit, all its Advantage, the living within its Initiative in yards", async () => {
-  const owed = [], banshee = actor("Banshee", { i: 40, adv: 4, traits: [{ name: "Ghostly Howl" }, { name: "Undead" }] });
+  const owed = [], banshee = actor("Banshee", { i: 40, advantage: 4, traits: [{ name: "Ghostly Howl" }, { name: "Undead" }] });
   const lambert = pc("Lambert", "p1"), guard = actor("Guard"), bones = actor("Skeleton", { traits: [{ name: "Undead" }] });
   map([banshee, lambert, guard, bones], { at: { Banshee: [0, 0], Lambert: [2, 0], Guard: [4, 0], Skeleton: [3, 0] }, foes: ["Banshee", "Skeleton"], owed });
   W.rolls = [6, 3];
@@ -187,6 +187,7 @@ test("a blunderbuss at Short range takes in those near its target; at Point Blan
   assert.ok(lost(ann) > 0 && lost(bo) > 0);
   assert.equal(lost(cy), 0, "12 yards from her");
   assert.deepEqual(blows().map((b) => [b.kind, b.targets, "r" in b]), [["spread", ["t-Ann", "t-Bo"], false]]);
+  assert.equal(blows()[0].weapon.ranged, true, "the weapon's facts go with it, for its sound (#174)");
   [ann, bo, cy] = hunt({ at: { Outlaw: [0, 0], Ann: [1, 0], Bo: [2, 0], Cy: [9, 0] }, dice: [20, 90] });
   await attack("> Attack: Outlaw on Ann");
   await until(() => said().length);
@@ -205,7 +206,7 @@ test("a blunderbuss that misses is told once", async () => {
 });
 
 test("a Bear's Bite beside its Action costs 1 Advantage; without it, refused; no weapon named is its Weapon trait", async () => {
-  const bear = actor("Bear", { ws: 60, adv: 1, weapon: null, traits: [{ name: "Bite", damage: 9 }, { name: "Weapon", damage: 7 }] });
+  const bear = actor("Bear", { ws: 60, advantage: 1, weapon: null, traits: [{ name: "Bite", damage: 9 }, { name: "Weapon", damage: 7 }] });
   const guard = actor("Guard", { wounds: 40 });
   map([bear, guard], { at: { Bear: [0, 0], Guard: [1, 0] }, foes: ["Bear"], dice: [50, 20] });   // (the Guard wins it: nothing more to count)
   await strike("> Attack: Bear, Bite on Guard");
@@ -395,7 +396,7 @@ test("a Spread weapon's band goes into the roll in the words the system compares
 // the trait a spell is rolled as (breathItem): what the mock's setupTrait reads of it
 const asItem = () => { globalThis.Item = { implementation: class { constructor(d) { Object.assign(this, d, { char: d.system.rollable.rollCharacteristic, Damage: Number(d.system.specification.value), properties: { qualities: {}, flaws: {} } }); this.system.isMelee = true; this.system.properties = this.properties; } } }; };
 test("a spell that is a Breath attack: an NPC's is rolled at once, past armour, its acid too, and a boon wounds", async () => {
-  const magus = actor("Magus", { bs: 60, s: 40, adv: 0 }), a = actor("Ann", { wounds: 40, skills: { Dodge: 20 } }), b = actor("Bo", { wounds: 40, skills: { Dodge: 20 } });
+  const magus = actor("Magus", { bs: 60, s: 40, advantage: 0 }), a = actor("Ann", { wounds: 40, skills: { Dodge: 20 } }), b = actor("Bo", { wounds: 40, skills: { Dodge: 20 } });
   map([magus, a, b], { at: { Magus: [0, 0], Ann: [5, 0], Bo: [3, 0] }, foes: ["Magus"], dice: [20, 90, 90] });
   W.game.wfrp4e.config.DAMAGE_TYPE = { IGNORE_AP: "ap" };
   asItem();
@@ -420,12 +421,12 @@ const walled = (x) => { globalThis.canvas = { scene: W.scene }; const testCollis
 const noWalls = () => { delete globalThis.CONFIG; delete globalThis.canvas; };
 test("a wall: nobody vomits at someone they do not see, and whoever a Howl does not reach behind one is named to the DM", async () => {
   try {
-    const troll = actor("Troll", { t: 50, bs: 60, adv: 3, traits: [{ name: "Vomit", damage: 9, char: "bs" }] });
+    const troll = actor("Troll", { t: 50, bs: 60, advantage: 3, traits: [{ name: "Vomit", damage: 9, char: "bs" }] });
     map([troll, actor("Guard")], { at: { Troll: [0, 0], Guard: [2, 0] }, foes: ["Troll"], dice: [20, 90] });
     walled(150);
     assert.match(await strike("> Attack: Troll, Vomit on Guard"), /Troll does not see Guard from there/);
     assert.equal(adv(troll), 3);
-    const banshee = actor("Banshee", { i: 40, adv: 2, traits: [{ name: "Ghostly Howl" }] }), near = actor("Ann"), far = actor("Bo");
+    const banshee = actor("Banshee", { i: 40, advantage: 2, traits: [{ name: "Ghostly Howl" }] }), near = actor("Ann"), far = actor("Bo");
     map([banshee, near, far], { at: { Banshee: [0, 0], Ann: [1, 0], Bo: [4, 0] }, foes: ["Banshee"] });
     walled(300);
     await attack("> Attack: Banshee, Ghostly Howl");
@@ -461,4 +462,46 @@ test("a foe's Whirlwind the system makes no roll for costs no Fortune; a player'
   await wait(100);
   assert.equal(said().length, 3, "an answered one is not");
   assert.equal(F.whirlWaits(), false);
+});
+
+// ---------------------------------------------------------------- with one more strike (#179)
+const beside = (who, more, dice) => {
+  const beast = actor(who, { ws: 60, fortune: 1, ...more }), guard = actor("Guard", { wounds: 60 }), boy = actor("Boy", { wounds: 60 });
+  map([beast, guard, boy], { at: { [who]: [1, 1], Guard: [2, 1], Boy: [1, 2] }, foes: [who], dice });
+  W.game.combats.get = (id) => W.game.combats.find((c) => c.id === id);
+  return { beast, guard, boy };
+};
+const next = (line) => strike(line, { lines: said().length + 1 });
+
+test("a Bite that hits opens a Furious Assault; the extra attack may be a Bite at one price, never a Breath or a whirlwind", async () => {
+  const { beast } = beside("Gor", { talents: ["Furious Assault", "Whirlwind of Death"], advantage: 3, traits: [{ name: "Bite", damage: 9 }, FIRE] }, [20, 90, 20, 90]);
+  assert.match(await next("> Attack: Gor, Bite on Guard"), /Furious Assault \(Core p\. 138\): Gor may make one extra attack now/);
+  assert.equal(spent("Gor"), false, "its Action is still to come");
+  const had = adv(beast);
+  assert.match(await next("> Attack: Gor, Breath on Guard, furious assault"), /the Breath is no melee weapon/);
+  assert.match(await next("> Attack: Gor, whirlwind on Guard, furious assault"), /the whirlwind is no melee weapon/);
+  assert.equal(adv(beast), had, "a refused one costs nothing");
+  assert.equal(beast.system.status.fortune.value, 1);
+  assert.match(await next("> Attack: Gor, Bite on Guard, furious assault"), /Gor attacked Guard \(Bite, Furious Assault for 1 Advantage\)/);
+  assert.equal(adv(beast), had - 1 + 1, "1 paid, for the extra attack alone, and 1 for the blow it won");
+  assert.equal(spent("Gor"), false);
+});
+
+test("a Whirlwind of Death opens no second strike and no Furious Assault", async () => {
+  const { beast, guard, boy } = beside("Gor", { talents: ["Furious Assault", "Whirlwind of Death"], advantage: 1, runes: ["Rune of Fury"] }, [20, 90]);
+  globalThis.MalusNPC = { ...globalThis.MalusNPC, engagedWith: () => [W.tok("Guard"), W.tok("Boy")] };
+  const s = await next("> Attack: Gor, whirlwind on Guard");
+  assert.ok(lost(guard) > 0 && lost(boy) > 0, s);
+  assert.doesNotMatch(s, /Furious Assault|Dual Wielder/);
+  assert.equal(beast.system.status.fortune.value, 0);
+  const t = { result: { canDualWield: true }, options: { whirlwind: true }, actor: beast };
+  F.dualMark(t);
+  assert.equal(t.result.canDualWield, false, "nor the card's button for one");
+});
+
+test("a Bite between the two strikes of a Dual Wielder leaves the second one open", async () => {
+  beside("Gor", { runes: ["Rune of Fury"], advantage: 1, traits: [{ name: "Bite", damage: 9 }] }, [24, 90, 20, 90, 90]);
+  assert.match(await next("> Attack: Gor on Guard"), /Gor may strike again with the Sword/);
+  assert.match(await next("> Attack: Gor, Bite on Guard"), /Gor may strike again with the Sword/);
+  assert.match(await next("> Attack: Gor on Boy, second strike"), /Gor attacked Boy \(Sword\): 42 against/);
 });

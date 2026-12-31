@@ -5,6 +5,7 @@
 // Run the scripts from the clone's top folder (tools/claude-login.mjs is found from there).
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { state, post } from "../fresh-conversation/lib.mjs";
 
@@ -108,6 +109,20 @@ export async function reloadClaude() {
   return false;
 }
 
+// A PC test is silent (Dustin's rule): "Fight sounds" (#174) is switched off for the run, and back on when this script ends
+// (an exit handler can wait for nothing but another program). A switch that was off stays off. A script that is killed leaves
+// it off: `test-fight-sounds.mjs --switch on` is a PC step's last command. ready() does this; a test without ready() calls it.
+const SWITCH = path.join(HERE, "..", "background-sounds", "test-fight-sounds.mjs");
+let hushed = false;
+export async function hushFights() {
+  const was = await ev(`game.settings.settings.has("malus-narrator.fightSounds") && !game.users.some((u) => u.active && !u.isGM) ? game.settings.get("malus-narrator", "fightSounds") : null`, 15000).catch(() => null);
+  if (was !== true || hushed) return;
+  hushed = true;
+  process.on("exit", () => { if (spawnSync(process.execPath, [SWITCH, "--switch", "on"], { stdio: "inherit", timeout: 30000, windowsHide: true }).status !== 0) process.exitCode = 1; });
+  await ev(`game.settings.set("malus-narrator", "fightSounds", false).then(() => true)`, 15000);
+  info('"Fight sounds" is off for this run, and goes back on at its end');
+}
+
 // ---------- 0. the table: the Malus world, no player in, this login and the engine on this build ----------
 export async function ready() {
   let s = await ev(STATE);
@@ -120,6 +135,7 @@ export async function ready() {
   }
   check(s.build === F.BUILD, `0. this login runs fights by code ${F.BUILD}`, s.build);
   await inPage(install);
+  await hushFights();
   let st;
   try { st = await ev(`MalusFight.ask("state")`, 30000); } catch (e) { st = { error: e.message }; }
   if (!st?.build) { fail("0. the engine answers (a Gamemaster window open since before the push needs F5)", st); finish(); }

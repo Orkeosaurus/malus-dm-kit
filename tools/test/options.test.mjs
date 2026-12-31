@@ -32,6 +32,7 @@ const MOMENTS = {
     test: { roll: 88, target: 43, sl: -4, messageId: "a1", canReroll: true, canAddSL: true } },
   scatter: { kind: "scatter", pc: "Miri", weapon: "Bomb", rating: 5, seconds: 30,
     test: { roll: 71, target: 43, sl: -3, messageId: "a2", canReroll: true, canAddSL: true } },
+  furious: { kind: "furious", pc: "Miri", pays: ["advantage", "move"] },
 };
 
 test("levels: each moment at each level gives its note, or nothing", () => {
@@ -54,7 +55,8 @@ test("the old mute becomes Off; a level picked wins", () => {
 });
 
 test("a pool at zero gives no line; nothing held gives no note", () => {
-  for (const [k, m] of Object.entries(MOMENTS)) assert.equal(O.compose([m], NONE, "all"), null, k);
+  for (const [k, m] of Object.entries(MOMENTS)) if (k !== "furious") assert.equal(O.compose([m], NONE, "all"), null, k);
+  assert.ok(O.compose([MOMENTS.furious], NONE, "all"), "a Furious Assault is paid with no point");
   assert.equal(O.compose([MOMENTS.fail], { ...ALL, fortune: 0 }, "all"), null, "Resolve does nothing for a failed roll");
   assert.equal(O.compose([MOMENTS.condition], { ...ALL, resolve: 0 }, "all"), null, "Resolve 0: no Resolve line, no note");
   assert.ok(!keys(O.compose([MOMENTS.death], { ...ALL, fate: 0 })).includes("fate"));
@@ -156,7 +158,7 @@ test("never a Dark Deal, never advice, every full note ends on the player's choi
     assert.doesNotMatch(t, /dark deal/i);
     assert.doesNotMatch(t, /\byou should\b|\bbest\b|\brecommend/i);
     if (n.full) assert.equal(n.end, "Your choice. None of it is needed.");
-    for (const b of O.buttonsOf(n)) assert.ok(["reroll", "addsl", "resolve", "resolve-psych", "resolve-crit"].includes(b.action));
+    for (const b of O.buttonsOf(n)) assert.ok(["reroll", "addsl", "resolve", "resolve-psych", "resolve-crit", "furious"].includes(b.action));
   }
 });
 
@@ -174,6 +176,23 @@ test("three moments inside two seconds make one note", () => {
 
 test("the first fight's one line: Fortune's third use", () => {
   assert.equal(text(O.compose([MOMENTS.fight], ALL)).trim(), "Fortune 2: at the start of any round you may spend one to act when you choose. Tell the DM.");
+});
+
+test("a melee hit with Furious Assault (#179): one line, a button for each way to pay that is there", () => {
+  const n = O.compose([MOMENTS.furious], NONE);
+  assert.equal(n.head, "Miri hit in close combat: Furious Assault (Core p. 138) allows one extra attack now, once a Round.");
+  assert.deepEqual(n.lines.map((l) => l.text), ["Point at any foe in reach (hover over it and press T), then pick what it costs: 1 Advantage, or the Move (Miri then goes nowhere until their next Turn)."]);
+  assert.deepEqual(O.buttonsOf(n), [{ action: "furious", pay: "advantage", label: "Furious Assault: 1 Advantage" }, { action: "furious", pay: "move", label: "Furious Assault: the Move" }]);
+  const adv = O.compose([{ ...MOMENTS.furious, pays: ["advantage"] }], NONE);
+  assert.match(adv.lines[0].text, /press T\)\. It costs 1 Advantage\.$/);
+  assert.deepEqual(O.buttonsOf(adv).map((b) => b.pay), ["advantage"]);
+  const move = O.compose([{ ...MOMENTS.furious, pays: ["move"] }], NONE);
+  assert.match(move.lines[0].text, /press T\)\. It costs the Move: Miri then goes nowhere until their next Turn\.$/);
+  assert.equal(O.compose([{ ...MOMENTS.furious, pays: [] }], ALL), null, "nothing to pay with: no note");
+  const b = O.buttonsOf(n)[1];
+  assert.equal(O.stillPossible(b, { furious: ["advantage", "move"] }), true);
+  assert.equal(O.stillPossible(b, { furious: ["advantage"] }), false, "a step taken since");
+  assert.equal(O.stillPossible(b, {}), false, "made, or the Turn has passed");
 });
 
 test("a button is still possible only while the sheet and the roll allow it", () => {

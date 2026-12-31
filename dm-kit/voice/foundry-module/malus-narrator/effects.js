@@ -2,14 +2,15 @@
 // A fight on the map looks like a fight: every attack shows a swing or a shot, a blow that lands an impact, a blow that
 // takes Wounds a little blood, a Critical Wound more blood and a shake of the screen. A miss looks like a miss. Every
 // effect is a ready-made JB2A animation played by Sequencer; this file only picks which one and when (the table is
-// effects-data.js). No sound, no new art, no wait in the fight, and it costs the DM nothing.
+// effects-data.js). No new art, no wait in the fight, and it costs the DM nothing. Its sounds (#174 Build 2, 2026-12-31) are
+// effects-sounds.js's: pieces of the same plan, played here by every screen at the pictures' own moment.
 //
 // When: once per attack, when the fight engine (fight.js) has settled it for good (its "malusFightSettled" hook), on
 // the table GM's client where the engine runs. Nothing is shown at the roll, so a Fortune reroll never turns a hit on
 // screen into a miss. With the engine off nothing is settled, so nothing plays. A "> Damage:" line shows blood only.
 // Who sees it: walls and darkness hide an effect as they hide a token (never xray, screen space or above the
 // lighting); nothing is drawn at a hidden token, and nothing at all when the one attacked is hidden. Each player has
-// two switches of their own ("Show effects on my screen", "Shake my screen ..."): each window writes them to a flag on
+// switches of their own ("Show effects on my screen", "Shake my screen ...", "Play fight sounds ..."): each window writes them to a flag on
 // its own user, and the table GM's window reads them to say whom an effect is for. Since 2026-11-27 the table GM's
 // window sends each effect to every screen and each plays its own copy, in its own time (see showHere).
 //
@@ -35,10 +36,12 @@ import { AFTER, FADE, GODS, MISCASTS, areaSize, colourOf, dressed, godOf, onSelf
 import { LOOP_PRE, hasOwnArea, landingLook, loopFor, loopLore, planBlow, planLanding } from "./area-looks.js";   // an area at its true size (#178 Build 3)
 import { areasOn } from "./area-lasting.js";   // the rings on a map, as every window can read them
 import { centreOf, gridSize, itemFacts, normName, perYard, tokenNamed } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name; the map's measures
+import { FILES as SOUNDS, addBlowSound, addFightSounds, addMagicSounds, loadSound, startSound } from "./effects-sounds.js";   // what a fight and a spell sound like (#174)
+import { ownSeat } from "./party.js";
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
-export const BUILD = "effects 2026-12-31b, areas at their true width with a loop in each ring that stands, a sped-up piece lasts as long as it should (#178 B3), white and grey looks lose all their colour (#180), a flame a crash left ends at the load again, a look for each spell and god (#180), a rerolled cast keeps its targets (#93 B2a), a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "effects 2026-12-31d, a Spread gun's shot and a Whirlwind of Death heard once (#178 B2), fight and spell sounds (#174 Build 2), areas at their true width with a loop in each ring that stands, a sped-up piece lasts as long as it should (#178 B3), white and grey looks lose all their colour (#180), a flame a crash left ends at the load again, a look for each spell and god (#180), a rerolled cast keeps its targets (#93 B2a), a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
 
 // ====================================================================== pure parts
 // "Notched Hand-Axe" -> "notched hand axe"; marks off letters (Zweihänder -> zweihander)
@@ -131,11 +134,13 @@ function visible(plan, seen) {
 }
 
 // Who sees effects and who has the shake: every user but those whose own switches say no (their window writes them to
-// flags["malus-narrator"].effects = {off, noShake}; a user with no flag yet has both on).
+// flags["malus-narrator"].effects = {off, noShake, noSound}; a user with no flag yet has them all on). sounds: who hears them,
+// never one who sees no effects.
 export function audience(users) {
   const all = [...(users ?? [])].filter(Boolean);
   const pref = (u) => u?.flags?.[MOD]?.effects ?? {};
-  return { effects: all.filter((u) => !pref(u).off).map((u) => u.id), shake: all.filter((u) => !pref(u).off && !pref(u).noShake).map((u) => u.id) };
+  return { effects: all.filter((u) => !pref(u).off).map((u) => u.id), shake: all.filter((u) => !pref(u).off && !pref(u).noShake).map((u) => u.id),
+    sounds: all.filter((u) => !pref(u).off && !pref(u).noSound).map((u) => u.id) };
 }
 
 // A spot a token's width from a token, at a random angle (where a missed bomb lands)
@@ -169,12 +174,14 @@ export function drawnHeight(tokens = {}, pick = Math.max) {
 // left out), temporary (kept by this window alone, never in the world).
 // ms is how long it is seen. Sequencer 4.3.0 counts duration in the clip's own time and divides it by the rate (its
 // _calculateDuration), so it is given ms times the rate: without that a piece played twice as fast is gone in half its time.
+// A sound piece (effects-sounds.js) is given to hear(p) when the sequence comes to it, so it keeps the pictures' time; with
+// no hear it is left out. (A function section of Sequencer's own: its delay is hear's to keep.)
 // The colour settings as Sequencer must be given them: it applies them in the order they are written, and PIXI 7.4.3 gets the
 // second one wrong unless the first treats red, green and blue alike. So brightness goes first; hue and saturate together
 // would still go wrong (effects-video.test.mjs works every look's sum out as PIXI does).
 export const filterFor = ({ brightness, ...rest }) => (brightness === undefined ? rest : { brightness, ...rest });
 const FALL_FROM = 4;   // what comes down from above starts this many times its size
-export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = [], data = DATA, random = Math.random, grid = 100 } = {}) {
+export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = [], data = DATA, random = Math.random, grid = 100, hear = null } = {}) {
   const seq = new Sequence({ moduleName: MOD, softFail: true });
   const spots = {};
   const lift = drawnHeight(tokens), low = drawnHeight(tokens, Math.min);
@@ -203,6 +210,7 @@ export function build(plan, { Sequence, tokens = {}, users = [], shakeUsers = []
       if (shakeUsers.length) seq.canvasPan().shake(data.SHAKE[p.kind] ?? data.SHAKE.crit).forUsers(shakeUsers);
       continue;
     }
+    if (p.part === "sound") { if (hear) seq.thenDo(() => { hear(p); }); continue; }
     const e = seq.effect().file(p.file).forUsers(users);
     const high = heightFor(p);
     if (high !== null) e.elevation(high, { absolute: true });
@@ -264,6 +272,7 @@ export function spellFacts(item) {
   return { name: String(item.name), cn: Number(s.cn?.value) || 0, range: String(s.range?.value ?? ""), target: String(s.target?.value ?? ""),
     area: !!s.target?.aoe, missile: !!s.magicMissile?.value, resisted: [...(item.effects ?? [])].some((e) => !["", "none"].includes(String(avoid(e) ?? ""))) };
 }
+const isMiracle = (item) => String(item?.system?.type?.value ?? "") === "miracle";   // else a blessing
 export function magicFacts(m) {
   if (m?.type !== "test") return null;
   const d = m.system?.testData;
@@ -279,6 +288,7 @@ export function magicFacts(m) {
     spell: kind === "prayer" ? null : spellFacts(item), prayer: kind === "prayer" && item ? String(item.system?.god?.value ?? "") : null,
     cast: kind === "cast" && r.castOutcome === "success", miscast,
     prayed: kind === "prayer" && r.outcome === "success", wrath: kind === "prayer" && !!r.wrath,
+    miracle: kind === "prayer" && isMiracle(item),
     targets: [...(c._targets ?? c.targets ?? [])].filter((t) => t?.token).map((t) => ({ tokenId: t.token, sceneId: t.scene ?? null })),
   };
 }
@@ -468,16 +478,27 @@ export function registerEffectSettings() {
     hint: "Off: the effects still play, but your view never shakes.",
     scope: "client", config: true, type: Boolean, default: true, onChange: () => writeSwitches(),
   });
+  settings.register(MOD, "fightSounds", {
+    name: "Fight sounds",
+    hint: "The sound of every swing, shot, hit, parry, spell and prayer, with its effect on the map (the files of the WFRP4e - Sounds pack), on each player's own Environment slider. Off: silent for everyone; the pictures still play.",
+    scope: "world", config: true, type: Boolean, default: true,
+  });
+  settings.register(MOD, "fightSoundsMine", {
+    name: "Play fight sounds on my screen",
+    hint: "The sounds that come with the effects on the map, on this login. Off: you hear none (the others still do).",
+    scope: "client", config: true, type: Boolean, default: true, onChange: () => writeSwitches(),
+  });
 }
+export const soundsOn = () => setting("fightSounds", true) !== false;
 
-// This window's two switches, on its own user, where the table GM's window can read them (a client setting is this
+// This window's switches, on its own user, where the table GM's window can read them (a client setting is this
 // window's alone). Written only when they changed.
 export async function writeSwitches() {
   const u = G()?.user;
   if (!u) return false;
-  const want = { off: setting("effectsMine", true) === false, noShake: setting("effectsShake", true) === false };
+  const want = { off: setting("effectsMine", true) === false, noShake: setting("effectsShake", true) === false, noSound: setting("fightSoundsMine", true) === false };
   const has = u.flags?.[MOD]?.effects;
-  if (has && !!has.off === want.off && !!has.noShake === want.noShake) return false;
+  if (has && !!has.off === want.off && !!has.noShake === want.noShake && !!has.noSound === want.noSound) return false;
   try { await u.setFlag(MOD, "effects", want); return true; } catch (e) { console.warn("Malus effects | couldn't save my switches", e); return false; }
 }
 
@@ -493,7 +514,7 @@ const record = (r) => { S.plays = [...S.plays, r].slice(-40); if (r.plan?.length
 // (#52): every piece after the first came seconds or a minute late on every screen. Now each screen keeps its own time.
 // A window that is not seen plays nothing: its timers are held back too, and the pieces would all come at once when it
 // is looked at again. The Ablaze flames stay the engine's (one kept effect each, which Sequencer itself keeps).
-//   msg: { key, sceneId, plan, refs: {<role>: {token: id} | {x, y} | null}, users: [ids], shake: [ids], grid, seed }
+//   msg: { key, sceneId, plan, refs: {<role>: {token: id} | {x, y} | null}, users: [ids], shake: [ids], sounds: [ids], grid, seed }
 // The same seed on every screen puts a missed bomb's spot in the same place on all of them.
 export function seeded(seed) {
   let a = Number(seed) >>> 0 || 1;
@@ -528,13 +549,42 @@ export function showHere(msg, { Sequence = globalThis.Sequence } = {}) {
     tokens[role] = r?.token ? scene.tokens?.get?.(r.token)?.object ?? null : Number.isFinite(r?.x) && Number.isFinite(r?.y) ? { x: r.x, y: r.y } : null;
   }
   const shake = (msg.shake ?? []).includes(me) && setting("effectsShake", true) !== false ? [me] : [];
-  const seq = build(msg.plan, { Sequence, tokens, users: [me], shakeUsers: shake, random: seeded(msg.seed), grid: Number(msg.grid) || 100 });
-  const pieces = seq?.sections?.length ?? null;
+  const sounds = soundsHere(msg, tokens), plan = msg.plan.filter((p) => p.part !== "sound" || sounds.plays.includes(p));
+  const seq = build(plan, { Sequence, tokens, users: [me], shakeUsers: shake, random: seeded(msg.seed), grid: Number(msg.grid) || 100, hear: sounds.hear });
+  const pieces = seq?.sections ? seq.sections.length - sounds.plays.length : null;
   if (pieces === 0) return out({ skipped: "none of its tokens is on this screen's map" });
+  sounds.load();
   const going = seq.play();
   const r = out({ going, pieces });
+  entry.sounds = sounds.told;
   Promise.resolve(going).catch((e) => { entry.error = String(e?.message ?? e); });   // for the PC test, on this screen
   return r;
+}
+// The sounds of msg that this window plays: { plays: the plan's pieces, load() (each file, at once, so it is ready in its
+// moment), hear(p) (called as the sequence comes to it), told: [{sound, played?, skipped?}] for the PC test }. None when
+// this user or this window has them off, when the browser still holds sound back (a sound is never kept for later), or in
+// a Gamemaster window while its own player's window is in and hears them: they sound once, as the narrator's voice does
+// (chat-story.js). Magic for the GMs alone is no player's to hear, so the Gamemaster window then plays it.
+// The hidden Claude login is silent too. A token this screen cannot see (dark, a wall) makes no sound here, as it shows no picture.
+const playerWindowHears = (ids) => { try { return [...G().users].some((u) => u.active && ids.includes(u.id) && ownSeat(u)); } catch { return false; } };
+function soundsHere(msg, tokens) {
+  const all = (msg.plan ?? []).filter((p) => p.part === "sound" && Object.hasOwn(SOUNDS, p.sound)), u = G().user;
+  const why = !(msg.sounds ?? []).includes(u.id) ? "not for this user" : setting("fightSoundsMine", true) === false ? "this screen's own switch is off"
+    : G().audio?.locked ? "sound is locked in this window"
+    : u.name === "Claude" ? "the hidden login is silent" : u.isGM && playerWindowHears(msg.sounds) ? "this login's player window plays them" : "";
+  const seen = (ref) => {
+    const t = tokens[typeof ref === "string" ? ref : ref?.near];
+    return ref?.point ? true : !!t && t.isVisible !== false;
+  };
+  const plays = why ? [] : all.filter((p) => seen(p.at)), loaded = new Map();
+  const told = all.map((p) => ({ sound: p.sound, ...(why ? { skipped: why } : plays.includes(p) ? {} : { skipped: "its token is not seen here" }) }));
+  const hear = (p) => {
+    const row = told[all.indexOf(p)];
+    setTimeout(async () => {
+      try { await startSound(await loaded.get(p), p); row.played = true; } catch (e) { row.skipped = String(e?.message ?? e); }   // silence, never an error
+    }, p.delay ?? 0);
+  };
+  return { plays, told, hear, load: () => { for (const p of plays) { const s = loadSound(p.sound); s.catch(() => {}); loaded.set(p, s); } } };
 }
 // Whether a user may play an effect on their own screen: Sequencer's "permissions-effect-create" (a role number; a user
 // whose role is above it may; 0, its default, lets every player)
@@ -563,6 +613,10 @@ function show(msg) {
   return { ...here, pushed };
 }
 const newSeed = () => Math.floor(Math.random() * 4294967296);
+// the sounds are drawn from a run of their own, so a missed bomb's spot stays where every screen's seed puts it
+const soundSeed = (seed) => seeded((seed ^ 0x5f356495) >>> 0);
+// who hears them: nobody while the world's switch is off (a test's way to run silent: the plan still names every sound)
+const hearers = (who) => (soundsOn() ? who.sounds : []);
 
 // Send one settled attack's effects to every screen, each to play its own copy (show), and play this window's. Answers
 // what it did, for MalusEffects.plays: { at, key, plan, users, shakeUsers, startMs, here (this window's copy: "played"
@@ -578,14 +632,15 @@ export function play(info, { t0 = clock() } = {}) {
   const doc = (role) => (info?.[role]?.tokenId ? scene.tokens?.get?.(info[role].tokenId) ?? null : null);
   const a = doc("attacker"), d = doc("defender");
   const now = (role, t) => (info?.[role] ? { ...info[role], tokenId: t ? info[role].tokenId : null, hidden: !!info[role].hidden || !!t?.hidden } : null);
-  const plan = planFor({ ...info, attacker: now("attacker", a), defender: now("defender", d) });
+  const facts = { ...info, attacker: now("attacker", a), defender: now("defender", d) }, seed = newSeed();
+  const plan = addFightSounds(planFor(facts), facts, { hand: info.item ? pickAttack(info.item) : null, guard: info.guard ? pickAttack({ ...info.guard, ranged: false }) : null, random: soundSeed(seed) });
   if (!plan.length) return record({ ...base, plan, skipped: "nothing to show" });
   const who = audience(G().users);
   if (!who.effects.length) return record({ ...base, plan, skipped: "every user has effects off" });
   const r = record({ ...base, plan, users: who.effects.length, shakeUsers: who.shake.length });
   const broke = (e) => { r.error = String(e?.message ?? e); console.warn("Malus effects | play", e); };
   try {
-    const here = show({ key: base.key, sceneId: scene.id, plan, refs: { attacker: tokenRef(a), defender: tokenRef(d) }, users: who.effects, shake: who.shake, seed: newSeed() });
+    const here = show({ key: base.key, sceneId: scene.id, plan, refs: { attacker: tokenRef(a), defender: tokenRef(d) }, users: who.effects, shake: who.shake, sounds: hearers(who), seed });
     r.startMs = Math.round(clock() - t0);
     r.here = here.skipped ?? "played";
     if (here.pushed?.length) r.pushed = here.pushed.length;
@@ -606,7 +661,7 @@ export function casterOn(f, scene) {
   return mine.find((t) => !t.hidden) ?? mine[0] ?? null;
 }
 // What a card's magic plays on this scene, as the table has it now (who is hidden, whose Wind, whose god): { lore, targets:
-// [{t, d: its token}], plan }. What the card does not carry is read from the caster's own spell or prayer.
+// [{t, d: its token}], plan, facts (f as it is now) }. What the card does not carry is read from the caster's own spell or prayer.
 function magicPlan(f, scene, c) {
   const tdoc = (t) => ((!t.sceneId || t.sceneId === scene.id) ? scene.tokens?.get?.(t.tokenId) ?? null : null);
   const targets = (f.targets ?? []).map((t) => ({ t, d: tdoc(t) })), talents = c?.actor?.itemTypes?.talent ?? [];
@@ -615,9 +670,9 @@ function magicPlan(f, scene, c) {
   if (f.kind === "cast" && lore === null) lore = String(mine?.system?.lore?.value ?? "");   // no spell data on the card
   if (f.kind !== "prayer") lore = castLore(lore, talents);
   const now = { ...f, lore, spell: f.kind === "cast" ? f.spell ?? spellFacts(mine) : null,
-    god: f.kind === "prayer" ? godOf(f.prayer ?? mine?.system?.god?.value, talents) : null,
+    god: f.kind === "prayer" ? godOf(f.prayer ?? mine?.system?.god?.value, talents) : null, miracle: !!f.miracle || (f.kind === "prayer" && isMiracle(mine)),
     caster: { tokenId: c ? c.id : null, hidden: !!c?.hidden }, targets: targets.map(({ t, d }) => ({ tokenId: d ? t.tokenId : null, hidden: !!d?.hidden })) };
-  return { lore, god: now.god, spell: now.spell, targets, plan: planMagic(now) };
+  return { lore, god: now.god, spell: now.spell, targets, plan: planMagic(now), facts: now };
 }
 // Send one magic card's effects to every screen (as play() does for an attack), for everyone allowed to see the card.
 // Answers what it did, for MalusEffects.plays.
@@ -630,17 +685,18 @@ export function playMagic(m, f, { t0 = clock() } = {}) {
   const scene = globalThis.canvas?.scene;
   const c = casterOn(f, scene);
   if (!scene || (f.sceneId && scene.id !== f.sceneId) || (!f.sceneId && !c)) return record({ ...base, skipped: "this window shows another scene" });
-  const { lore, targets, plan } = magicPlan(f, scene, c);
+  const { lore, targets, plan: seen, facts } = magicPlan(f, scene, c), seed = newSeed();
+  const plan = addMagicSounds(seen, { ...facts, lore: f.kind === "prayer" ? null : loreKey(lore) }, DATA.TIMING, soundSeed(seed));
   if (!plan.length) return record({ ...base, lore: f.kind === "cast" ? loreKey(lore) : null, plan, skipped: "nothing to show" });
   const may = viewers(m, G().users);
-  const who = audience(G().users).effects.filter((id) => !may || may.includes(id));
+  const all = audience(G().users), mayRead = (ids) => ids.filter((id) => !may || may.includes(id)), who = mayRead(all.effects);
   if (!who.length) return record({ ...base, plan, skipped: "nobody who may see it shows effects" });
   const r = record({ ...base, lore: f.kind === "cast" ? loreKey(lore) : null, plan, users: who.length, secret: !!may });
   const broke = (e) => { r.error = String(e?.message ?? e); console.warn("Malus effects | magic", e); };
   try {
     const refs = { caster: tokenRef(c) };
     targets.forEach(({ d }, i) => { refs[`target:${i}`] = tokenRef(d); });
-    const here = show({ key: base.key, sceneId: scene.id, plan, refs, users: who, shake: [], seed: newSeed() });
+    const here = show({ key: base.key, sceneId: scene.id, plan, refs, users: who, shake: [], sounds: mayRead(hearers(all)), seed });
     r.startMs = Math.round(clock() - t0);
     r.here = here.skipped ?? "played";
     if (here.pushed?.length) r.pushed = here.pushed.length;
@@ -712,7 +768,7 @@ function playArea(kind, sceneId, planOf, { key = null, card = null, wait = 0, t0
   const r = record({ ...base, plan, users: who.length, secret: !!may });
   const broke = (e) => { r.error = String(e?.message ?? e); console.warn("Malus effects | area", e); };
   try {
-    const here = show({ key, sceneId, plan, refs, users: who, shake: mine(all.shake), grid: gridSize(scene), seed: newSeed() });
+    const here = show({ key, sceneId, plan, refs, users: who, shake: mine(all.shake), sounds: mine(hearers(all)), grid: gridSize(scene), seed: newSeed() });
     r.startMs = Math.round(clock() - t0);
     r.here = here.skipped ?? "played";
     if (here.pushed?.length) r.pushed = here.pushed.length;
@@ -749,12 +805,13 @@ export function onLands(info) {
   return card.line;
 }
 // A creature's or a gun's area ("malusAreaBlow": the fight's own code, #178 Build 2, sends it): { kind: "breath" | "vomit" | "howl" | "spread" | "whirlwind" |
-// "blood", sceneId, from (a token's id), to: {x, y} px, r (yards), type (a Breath's own word), targets: [ids], item (its name) }
+// "blood", sceneId, from (a token's id), to: {x, y} px, r (yards), type (a Breath's own word), targets: [ids], item (its name),
+// weapon (a weapon's facts, itemFacts: its shot or swing is heard, #174) }
 export function onBlow(info) {
   if (!isTableGM() || !info?.sceneId) return null;
   const targets = info.targets ?? [];
   return playArea("area blow", info.sceneId, (scene) => ({
-    plan: planBlow({ ...info, per: perYard(scene), from: standsAt(scene, info.from), targets: targets.map((id) => standsAt(scene, id)) }, DATA),
+    plan: addBlowSound(planBlow({ ...info, per: perYard(scene), from: standsAt(scene, info.from), targets: targets.map((id) => standsAt(scene, id)) }, DATA), info.weapon, { hand: info.weapon ? pickAttack(info.weapon) : null }),
     refs: { from: info.from ? { token: info.from } : null, ...Object.fromEntries(targets.map((id, i) => [`target:${i}`, { token: id }])) } }));
 }
 
@@ -1098,6 +1155,11 @@ async function onAsk(q) {
   G().socket.emit(CHANNEL, { effectsTestReply: { id: q.id, to: q.from, ...reply } });
 }
 
+// every sound file: is it on this PC, and does it decode (the PC test, in the hidden login; nothing is played)
+export async function decodeSounds() {
+  return Promise.all(Object.keys(SOUNDS).map((sound) => loadSound(sound).then((s) => ({ sound, ok: true, seconds: Math.round(Number(s.duration) * 10) / 10 }), (e) => ({ sound, ok: false, why: String(e?.message ?? e) }))));
+}
+
 // ---------------------------------------------------------------- wiring
 export function initEffects() {
   const H = globalThis.Hooks;
@@ -1147,7 +1209,7 @@ export function initEffects() {
   // it plays from the table GM's, which shows the players' scene)
   globalThis.MalusEffects = Object.assign(S, { play: (i) => play(i), names: () => databaseNames(), plan: planFor, pick: pickAttack,
     files: filesFor, audience: () => audience(G().users), ask, tableGM: isTableGM, on: effectsOn,
-    magic: planMagic, facts: magicFacts, effects: () => Object.keys(DATA.NAMED),
+    decodeSounds, soundsOn, magic: planMagic, facts: magicFacts, effects: () => Object.keys(DATA.NAMED),
     terror: terrorHere, sting: stingNow, planTerror,
     named: (args) => ask("named", args ?? {}).catch((e) => `FAILED: ${e?.message ?? e}`) });
   console.log("Malus effects | ready");

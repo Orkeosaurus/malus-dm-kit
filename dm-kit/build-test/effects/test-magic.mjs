@@ -57,6 +57,7 @@ const MOD_DIR = path.join(HERE, "..", "..", "voice", "foundry-module", "malus-na
 const E = await import(pathToFileURL(path.join(MOD_DIR, "effects.js")).href);
 const { DATA } = await import(pathToFileURL(path.join(MOD_DIR, "effects-data.js")).href);
 const { GODS, MISCASTS, godOf } = await import(pathToFileURL(path.join(MOD_DIR, "spell-looks.js")).href);
+const { addMagicSounds, srcOf } = await import(pathToFileURL(path.join(MOD_DIR, "effects-sounds.js")).href);
 const { findGamePage } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const KEEP = process.argv.includes("--keep");
 const SHOTS = !process.argv.includes("--no-shots");
@@ -164,7 +165,10 @@ if (armed.missing.length) info(`no Core spell found for: ${armed.missing.join(",
 for (const lore of NEEDED) check(!!armed.spells[lore], `set-up: Core has ${lore ? `a ${lore}` : "an Arcane (no lore)"} spell for the Bandit`, armed.missing);
 
 // ---------- what played ----------
-const partsOf = (p) => (p?.plan ?? []).map((x) => x.part);
+const shownOf = (plan) => (plan ?? []).filter((x) => x.part !== "sound"), partsOf = (p) => shownOf(p?.plan).map((x) => x.part);
+// the kinds of sound a card's plan carries, and what its own facts say it should (#174 Build 2; "Fight sounds" is off for the run)
+const kindsOf = (plan) => (plan ?? []).filter((x) => x.part === "sound").map((x) => x.kind);
+const soundsFor = (f) => kindsOf(addMagicSounds(E.planMagic(f), { ...f, lore: E.loreKey(f.lore ?? "") }, DATA.TIMING, () => 0));
 // the plays for one card (its message id), once they stop coming
 async function playsFor(key, ms = 10000) {
   const end = Date.now() + ms;
@@ -203,6 +207,8 @@ async function expectMagic(label, r, { parts = [], not = [], files = {}, skipped
   const got = partsOf(p);
   for (const h of parts) check(got.includes(h), `${label}: has the ${h}`, got);
   for (const n of not) check(!got.includes(n), `${label}: no ${n}`, got);
+  const sounds = p.plan.filter((x) => x.part === "sound");
+  check(sounds.length > 0 && JSON.stringify(kindsOf(p.plan)) === JSON.stringify(soundsFor(r.facts)) && sounds.every((x) => !!srcOf(x.sound)), `${label}: its sound is the ${soundsFor(r.facts).join(" and the ")}`, sounds);
   for (const [part, file] of Object.entries(files)) {
     const piece = p.plan.find((x) => x.part === part);
     check(piece?.file === file, `${label}: the ${part} is ${file}`, piece?.file);
@@ -215,7 +221,7 @@ async function expectMagic(label, r, { parts = [], not = [], files = {}, skipped
   for (const x of p.plan.filter((y) => y.file)) check(madeHere(seen, x.file), `${label}: the ${x.part} reached another screen (this hidden login)`, seen);
   const mine = await ev(`(globalThis.MalusEffects?.shown ?? []).filter((x) => x.key === ${JSON.stringify(p.key)})`, 5000).catch((e) => e.message);
   check(Array.isArray(mine) && mine.length === 1 && mine[0].played && !mine[0].error, `${label}: this hidden login played its own copy, once (each screen keeps its own time)`, mine);
-  info(`${label}: ${got.join(", ")} (${p.startMs} ms from the card to sending it, ${p.users} user(s)${p.secret ? ", for those who may read the card" : ""}; the engine's window: ${p.here ?? "?"}${p.pushed ? `, ${p.pushed} sent the old way` : ""})`);
+  info(`${label}: ${got.join(", ")}; sounds: ${sounds.map((x) => `${x.kind} ${x.sound}`).join(", ")} (${p.startMs} ms from the card to sending it, ${p.users} user(s)${p.secret ? ", for those who may read the card" : ""}; the engine's window: ${p.here ?? "?"}${p.pushed ? `, ${p.pushed} sent the old way` : ""})`);
   return p;
 }
 // one case of the test: a throw ends that case alone
@@ -294,7 +300,7 @@ async function picked() {
     const want = E.planMagic(r.facts);
     const p = await expectMagic(`8l. ${name}`, r, { parts: [...new Set(want.map((x) => x.part))] });
     if (!p) return;
-    check(JSON.stringify(p.plan) === JSON.stringify(want), `8l. ${name}: the engine's window planned the look worked out here`, { engine: p.plan, here: want });
+    check(JSON.stringify(shownOf(p.plan)) === JSON.stringify(want), `8l. ${name}: the engine's window planned the look worked out here`, { engine: p.plan, here: want });
     // what Sequencer keeps of each piece on this screen, beside what was asked: read, and said in the report
     info(`8l. ${name}, as Sequencer made it here: ${JSON.stringify(await inPage(() => (window.__fxm.made ?? []).map(({ e }) => { const d = e?.data ?? {}; return { file: String(d.file ?? "").split("/").pop(), delay: d.delay ?? null, rate: d.playbackRate ?? null, tint: d.tint ?? null, size: d.size ?? null, scaleIn: d.scaleIn ?? null, filters: d.filters ?? null, below: d.sortLayer ?? null, ms: d.duration ?? null }; })))}`);
   });

@@ -96,7 +96,7 @@ function whatCame(f) {
   return out.filter(Boolean);
 }
 export function resultLine(f) {
-  const out = [TAG, `${f.attacker} ${f.ranged ? "shot at" : "attacked"} ${f.defender}${f.weapon ? ` (${f.weapon})` : ""}: ${testText(f.atk)}.`, ...whatCame(f)];
+  const out = [TAG, `${f.attacker} ${f.ranged ? "shot at" : "attacked"} ${f.defender}${f.weapon || f.by ? ` (${[f.weapon, f.by].filter(Boolean).join(", ")})` : ""}: ${testText(f.atk)}.`, ...whatCame(f)];
   const a = advText(f.advantage);
   if (a) out.push(a);
   out.push(roundText(f));

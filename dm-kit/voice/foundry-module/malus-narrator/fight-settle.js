@@ -10,7 +10,8 @@ import { areaMoves, areaOf, goesOut, isSpewed, leftOut, onceForAll, hitBesides, 
 import { afterHit } from "./fight-after.js";     // what the odd weapon does besides (#178)
 import { clearStaleOppose, strayHit } from "./fight-attack.js";
 import { strikeBlast, applyMisfire, misfireWait, scatterShot, blastAt } from "./fight-blast.js";
-import { deathblow, dualStrike } from "./fight-chain.js";
+import { deathblow, dualStrike, movedOn } from "./fight-chain.js";
+import { furiousStep, furiousTest } from "./fight-furious.js";
 import { moveAdvantage, undoAdvantage, critical, oops, atZero, failed } from "./fight-harm.js";
 import { locationName, lc } from "./fight-lines.js";
 import { luckHold, poolsOf, lateBack, turnBack, holdSay, lateSkill, holdEnd } from "./fight-luck.js";
@@ -22,6 +23,7 @@ import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, scen
   playersScene, sleep, tellDM, fightOn, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, rollerToken, noteOwn, told, isVehicle, isOut, recs, RUN } from "./fight-table.js";
 import { airAtZero, airHit, blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { whirlwindHits, whirled } from "./fight-whirl.js";   // Whirlwind of Death (#178)
+import { landsOn } from "./effects-sounds.js";   // what a blow meets where it lands, for its sound (#174)
 import { deathLine, resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
 // the facts of an opposed result, before anything is applied
@@ -221,8 +223,10 @@ export async function settle(hid) {
       return;
     }
     let woundedDef = false, woundedAtk = false;
+    let struckOn = "";   // what the blow lands on, before a hit or a Critical Wound damages it (its sound, #174)
     if (f.winner === "attacker") {
       const loc = res.hitloc?.value ?? "body";
+      struckOn = landsOn(def, loc);
       if (!burns && (res.damage?.value === null || res.damage?.value === undefined)) {
         f.hit = { loc: locationName(loc, def), unknown: true };
       } else {
@@ -311,7 +315,10 @@ export async function settle(hid) {
     const moves = r.stray ? (woundedDef ? [{ who: "defender", op: "zero" }] : []) : advantageMoves({ opposed: !!f.def, winner: f.winner, wounded: woundedDef });
     await moveAdvantage(r, areaMoves(r, moves), atk, opp);
     if (woundedAtk && advOf(atk)) await moveAdvantage(r, [{ who: "attacker", op: "zero" }], atk, opp);
-    try { if ((!r.area || r.area.first) && !whirled(A)) await dualStrike(r, { A, atk, f, scene }); } catch (e) { console.warn("Malus fight | Dual Wielder", e); }   // #122
+    const own = r.turn ?? turnOf(A, fightOn(scene)), late = movedOn(scene, own);   // the Turn it was made in (#169)
+    // told once for all an attack takes in, and a Whirlwind of Death allows no other special attack with it (#178)
+    const more = (!r.area || r.area.first) && !whirled(A);
+    try { if (more) await dualStrike(r, { A, atk, f, scene, late }); } catch (e) { console.warn("Malus fight | Dual Wielder", e); }   // #122
     f.advantage = { [f.attacker]: advOf(atk), ...(isVehicle(opp) ? {} : { [vehicle ? nameOf(opp) : f.defender]: advOf(opp) }) };   // a vehicle has none
     if (vehicle) for (const x of [def, driverOf(vehicle)?.token.actor]) await clearStaleOppose(x);   // the system takes its flag off one of the two
     // one is Engaged with an opponent (Core p. 159), not with a thing. Noted before the turn sheets are made: they say who (#133)
@@ -322,19 +329,21 @@ export async function settle(hid) {
     if (melee && !whirled(A)) {   // a vehicle falls to no Deathblow, and a Whirlwind of Death allows no other special attack
       try {   // a Deathblow that cannot be read costs its note only, never the line of a hit already applied
         const dn = deathblow({ scene, atk, def, f, attackerTokenId: A.context?.speaker?.token, defenderTokenId: targetTokenId(hid) ?? D.context?.speaker?.token,
-          deadByCrit: f.crits.slice(0, nDef).some((c) => c.death) });
+          deadByCrit: f.crits.slice(0, nDef).some((c) => c.death), paid: !!furiousTest(A) });
         if (dn) f.notes.push(dn);
       } catch (e) { console.warn("Malus fight | Deathblow", e); }
     }
     f.notes.push(...await afterHit({ A, f, scene, def, won: f.winner === "attacker", struck, mode: r.mode }));   // a hammer's ring, a second blast (#178)
+    try { if (more) await furiousStep({ A, atk, f, scene, melee, own, late }); } catch (e) { console.warn("Malus fight | Furious Assault", e); }   // #179
     fightSettled(() => settledInfo({ handlerId: hid, area: !!(areaOf(A) ?? whirled(A)), sceneId: scene?.id ?? null, item: A.item, winner: f.winner,
       attacker: tokenFacts(scene, A.context?.speaker?.token), defender: tokenFacts(scene, targetTokenId(hid) ?? D.context?.speaker?.token),
       defence: f.def ? defenceKind(D) : "", wounds: Number.isFinite(f.hit?.before) && !isVehicle(def) ? f.hit.before - wounds(def) : 0,
-      crits: f.crits.map((c, i) => ({ ...c, side: i < nDef ? "defender" : "attacker" })), fumble: !!A.result?.fumble, down: wounds(def) <= 0 }));
+      crits: f.crits.map((c, i) => ({ ...c, side: i < nDef ? "defender" : "attacker" })), fumble: !!A.result?.fumble, down: wounds(def) <= 0,
+      struckOn, guard: f.def ? D.item : null }));
     f.held = !!r.held;
     r.settled = msg.id;      // the result this line is about: r.result may name a reroll by now
     if (!r.free && isPCActor(atk)) noteOwn(scene, rollerToken(A)?.id);
-    if (r.area && !r.applied && isPCActor(atk)) await markTurn(A, r.turn ?? turnOf(A, fightOn(scene)), poolsOf(atk));
+    if (r.area && !r.applied && isPCActor(atk)) await markTurn(A, own, poolsOf(atk));
     if (await toldTogether(r, f)) return;     // one line for all it took in (#178)
     const line = resultLine(f);
     r.line = line;
@@ -351,7 +360,7 @@ export async function settle(hid) {
           conds: conds0 !== condKey(condsNow(atk)) + "|" + condKey(condsNow(def)), notes: f.notes.length + (f.blast ? 1 : 0) + (f.hit?.ablazeOnly ? 1 : 0),
           atkIn: !!combatantOf(scene?.tokens?.get?.(aTok)), defIn: !!combatantOf(scene?.tokens?.get?.(dTok)) }) });
     } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
-    if (!r.applied && !r.stray && isPCActor(atk)) await markTurn(A, r.turn ?? turnOf(A, fightOn(scene)), poolsOf(atk));   // how long Fortune may still change this miss (#169)
+    if (!r.applied && !r.stray && isPCActor(atk)) await markTurn(A, own, poolsOf(atk));   // how long Fortune may still change this miss (#169)
     const ans = await tellDM(r.mode, withSheets(line, f), blow);
     if (blow) await afterBlow(r.mode, blow, ans, scene);
   } catch (e) {
@@ -402,7 +411,7 @@ export const itemFacts = (item) => ({ name: String(item?.name ?? ""), type: item
 // armour is none), wounds what the defender lost in all
 // area: the blow took in more than one (#178), and its own hook (malusAreaBlow, fight-area.js) has said where
 export function settledInfo({ handlerId = null, area = false, messageId = null, sceneId = null, attacker = null, defender = null, item = null,
-  winner = "defender", defence = "", wounds = 0, crits = [], fumble = false, down = false, landed = null } = {}) {
+  winner = "defender", defence = "", wounds = 0, crits = [], fumble = false, down = false, landed = null, struckOn = "", guard = null, misfire = false } = {}) {
   const tok = (t) => ({ tokenId: t?.tokenId ?? null, hidden: !!t?.hidden });
   return {
     handlerId, area: !!area, messageId, sceneId, attacker: tok(attacker), defender: tok(defender),
@@ -413,6 +422,8 @@ export function settledInfo({ handlerId = null, area = false, messageId = null, 
     fumble: !!fumble, down: !!down,
     // where a missed throw came down (#120), px on the scene: effects.js plays the throw (and a bomb's blast) there
     landed: landed && Number.isFinite(Number(landed.x)) && Number.isFinite(Number(landed.y)) ? { x: Math.round(Number(landed.x)), y: Math.round(Number(landed.y)) } : null,
+    // for its sound (effects-sounds.js, #174): what is worn where the blow landed (or "wood", a vehicle), what the defender held it off with, a misfire
+    struckOn: struckOn || "", guard: guard ? itemFacts(guard) : null, misfire: !!misfire,
   };
 }
 // the defender of a held hit is gone: its actor deleted, or its token no longer on the fight's scene
@@ -468,7 +479,7 @@ export async function onFailedShot(msg) {
       if ((rating || unused) && !scatter.error) blast = await blastAt(scene0, scatter.at, { test: A, item, rating, unused, scattered: true, where: "where it landed" });
     }
   }
-  goesOut(A, scene0);
+  goesOut(A, scene0, { misfired: !!mis });
   for (const sp of A.context?.targets ?? []) {
     const td = G().scenes.get(sp.scene)?.tokens?.get(sp.token);
     if (!td?.actor) continue;
@@ -494,7 +505,7 @@ export async function onFailedShot(msg) {
     if (!f.misfire) f.notes.push(...await afterHit({ A, f, scene: td.parent, failed: true, landed }));   // a Grudgebuster bursts twice, wherever it lands (#178)
     Object.assign(f, roundAndNext(td.parent, aTok));
     fightSettled(() => settledInfo({ messageId: aid, area: !!areaOf(A), sceneId: td.parent?.id ?? null, item, winner: "defender", fumble: !!A.result?.fumble,
-      attacker: tokenFacts(td.parent, aTok), defender: tokenFacts(td.parent, td.id), landed: f.scatter?.at ?? null,
+      attacker: tokenFacts(td.parent, aTok), defender: tokenFacts(td.parent, td.id), landed: f.scatter?.at ?? null, misfire: !!mis,
       crits: (f.misfire?.crits ?? []).map((c) => ({ ...c, side: "attacker" })) }));
     let blow = null;
     try {

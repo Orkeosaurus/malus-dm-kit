@@ -6,6 +6,7 @@ import * as O from "./area-ops.js";
 import { rowAt } from "./area-rules.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { gridSize, perYard, centreOf, reachable, wallAt } from "./fight-blast.js";
+import { itemFacts } from "./fight-settle.js";
 import { smokeStands } from "./fight-smoke.js";
 import { defencesAgainst } from "./fight-rules.js";
 import { G, RUN, advOf, combatantOf, config, engineRunning, fightOn, isPCActor, isTableGM, localized, modeOf, nameOf, roundAndNext, setFlag, spentAction, takeTurn,
@@ -228,20 +229,21 @@ export const setAside = (tokenId, aside) => asides.set(tokenId, aside);
 const HANDLER_MS = 10000;       // an attack opens a card for each one it takes in: one with none after this is not waited for
 
 // The attack goes out: once a blow, for whoever draws it (issue #178 Build 3). In the table's window.
-export function areaBlow({ kind, scene, from = null, to = null, r = null, type = null, targets = [], item = "" }) {
+export function areaBlow({ kind, scene, from = null, to = null, r = null, type = null, targets = [], item = "", weapon = null }) {
   try {
-    globalThis.Hooks?.callAll?.("malusAreaBlow", { kind, sceneId: scene?.id ?? null, from, ...(to ? { to } : {}), ...(r ? { r } : {}), type, targets: [...targets], item: String(item ?? "") });
+    globalThis.Hooks?.callAll?.("malusAreaBlow", { kind, sceneId: scene?.id ?? null, from, ...(to ? { to } : {}), ...(r ? { r } : {}), type, targets: [...targets], item: String(item ?? ""), ...(weapon ? { weapon: itemFacts(weapon) } : {}) });
   } catch (e) { console.warn("Malus fight | the area's hook", e); }
 }
 const keyOf = (test) => test?.context?.messageId ?? test?.message?.id ?? null;
-export function goesOut(test, scene) {
+// misfired: the gun's own shot is not heard, its misfire is (effects-sounds.js)
+export function goesOut(test, scene, { misfired = false } = {}) {
   const mark = areaOf(test), id = keyOf(test);
   if (!mark || !id || blown.has(id) || mark.kind === "whirlwind") return;
   blown.add(id);
   const first = scene?.tokens?.get?.(mark.first);
   if (blown.has(test.context?.previousMessage)) return;     // rolled again: it went out the first time
   smokeRises(test, scene).catch((e) => console.warn("Malus fight | smoke", e));
-  areaBlow({ kind: mark.kind, scene, from: test.context?.speaker?.token ?? null, to: first ? centreOf(first) : null, r: mark.kind === "spread" ? null : mark.r, type: mark.word ?? null, targets: mark.ids, item: mark.name });
+  areaBlow({ kind: mark.kind, scene, from: test.context?.speaker?.token ?? null, to: first ? centreOf(first) : null, r: mark.kind === "spread" ? null : mark.r, type: mark.word ?? null, targets: mark.ids, item: mark.name, weapon: mark.kind === "spread" && !misfired ? test.item : null });
 }
 const handlersOf = (id) => [...(G().messages ?? [])].filter((m) => { try { const t = m.type === "handler" ? m.system?.opposedHandler?.attackerTest : null; return !!t && [keyOf(t), t.context?.previousMessage].includes(id); } catch { return false; } });
 // A blow that is part of one (onHandler): its record says so, and the attack's own record is opened
