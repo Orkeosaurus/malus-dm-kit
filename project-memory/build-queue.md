@@ -23,7 +23,7 @@ plays a game on the PC; it resumes only on his word.
 (Not paused: Dustin 12-30 11:45 PM ET, "done playing"; the Areas B1 thread was told.)
 (Spell effects #180 PASSED and left the PC 12-30 about 10:40 PM ET; it told the Areas B1 thread. On main: effects.js, effects-data.js, spell-looks.js, which #178 B3 and #174 B2 change next.)
 4. Airship fights B2, branch 6gauve: `cmsg_01KARzM13gEMfH6PzGapfBBV44CFqAw9ZpnAcsJYFkA3ZH` ([[airship-journeys-build]]); told the PC is free 12-30 4:50 AM ET, when B1 passed
-(Line 5, one window as a player #168, PASSED and left the PC 12-31 about 2:50 AM ET; it told line 15 the PC is free. On main: table.js, panel.js, combat.js, practice.js, pick.js, soundscape.js, the bridge. "Background sounds" is ON again. Every PC test needs Foundry OPEN at the login page with nobody logged in: his Gamemaster window is Foundry itself and its server, never ask him to close it.)
+(Line 5, one window as a player #168, PASSED and left the PC 12-31 about 2:25 AM ET; it told line 15 the PC is free. On main: table.js, panel.js, combat.js, practice.js, pick.js, soundscape.js, the bridge. "Background sounds" is ON again. Every PC test needs Foundry OPEN at the login page with nobody logged in: his Gamemaster window is Foundry itself and its server, never ask him to close it.)
 (Line 7, the practice night's fight slips, PASSED and left the PC 12-30 7:58 AM ET; it told the Areas B1 thread the PC is free. All it merged is on main: a branch that touches fight-*.js, panel.js, sick*.js or the bridge meets it there.)
 (Line 8, the packed bags, PASSED and left the PC 12-30 8:04 AM ET; it told the Areas B1 thread the PC is free.)
 9. Small fixes, branch y6b8rt: `cmsg_01KARzM13gEMfH6PzGapfBBV2nchKcFGb69U8PwxieMJRQ` ([[small-fixes-outage-build]])

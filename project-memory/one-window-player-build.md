@@ -8,7 +8,7 @@ metadata:
 Thread "Build playing as a player in one window" (`cmsg_01KARzM13gEMfH6PzGapfBBVBNwAP2Xdy8jekSD3C1jCVu`), started by Dustin's
 "swarm it" (12-29 10:38 PM ET), PC test on his "go" (12-29 11:38 PM ET). Design and his eight answers: [[one-window-player-design]].
 
-**LIVE, PASSED on the PC 12-31 about 2:45 AM ET** (f372aa8; test scripts 7dde313, bc48a3d); #168 closed. Built on Opus 5.6, not
+**LIVE, PASSED on the PC 12-31 about 2:25 AM ET** (f372aa8; test scripts 7dde313, bc48a3d); #168 closed. Built on Opus 5.6, not
 Fable. What was built and what each test showed: `project-files/briefs/handoff-one-window-player.md`.
 
 **How he plays now:** in the Foundry app he logs in as "Dustin (Player)" and leaves Gamemaster logged out; the hidden Claude

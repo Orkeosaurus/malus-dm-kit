@@ -83,4 +83,4 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 
 **Spell effects by Wind and by spell #180 (12-30 "file as a future issue", "recc" to six; his card "Good, test it when its turn comes"):** PASSED 12-30 about 10:40 PM ET (86289bc0, fixes e78b6ebe, 3f9d824b); closed ([[spell-looks-design]]).
 
-**One window as a player #168 (outage item 10; "recc" to all eight 12-29: one build at the END; his "swarm it", "go"):** PASSED 12-31 about 2:45 AM ET (f372aa8, test scripts 7dde313, bc48a3d); closed ([[one-window-player-build]]).
+**One window as a player #168 (outage item 10; "recc" to all eight 12-29: one build at the END; his "swarm it", "go"):** PASSED 12-31 about 2:25 AM ET (f372aa8, test scripts 7dde313, bc48a3d); closed ([[one-window-player-build]]).
