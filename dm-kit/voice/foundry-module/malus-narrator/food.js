@@ -23,7 +23,7 @@ import { FLAG as MOUNT_FLAG } from "./mount-engine.js";
 import { activeSpace, modeOfSpace, helperJournalName, isSandboxActor } from "./space.js";
 import { playersOf, gmPC, gmUser, gmPCPlayerOnline, isTutorialCopy, claimUserOf } from "./party.js";
 
-export const BUILD = "food 2026-12-04";
+export const BUILD = "food 2026-12-31, a spell's steed eats nothing (#176)";
 const ROLLED = "malusFoodRolled";
 const MACHINE = { "malus-narrator": { machine: true } };   // a post no person typed (chat-kind.js)
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -76,9 +76,9 @@ export function people(space, ctx, sp = spaceState(space)) {
   for (const h of ctx.hirelings ?? []) add({ actor: h.actor, kind: "hireling", feeder: h.employer ?? h.actor, here: true });
   for (const a of ctx.pcs ?? []) {
     const m = mountOf(a);
-    if (m) add({ actor: m, kind: "animal", feeder: a, here: here(a) });
+    if (m && !bySpell(m)) add({ actor: m, kind: "animal", feeder: a, here: here(a) });
     // the animals it owns besides (mounts #111: a pack mule bought at the market), wherever they wait
-    for (const o of game.actors.filter((x) => x.getFlag?.("world", MOUNT_FLAG)?.owner === a.id && !x.getFlag("world", MOUNT_FLAG)?.dead && !x.getFlag?.("world", "buildBin")))
+    for (const o of game.actors.filter((x) => x.getFlag?.("world", MOUNT_FLAG)?.owner === a.id && !x.getFlag("world", MOUNT_FLAG)?.dead && !bySpell(x) && !x.getFlag?.("world", "buildBin")))
       add({ actor: o, kind: "animal", feeder: a, here: here(a) });
   }
   for (const x of sp.animals) {
@@ -88,6 +88,7 @@ export function people(space, ctx, sp = spaceState(space)) {
   }
   return out;
 }
+const bySpell = (m) => !!m?.getFlag?.("world", MOUNT_FLAG)?.spell;   // a steed a spell called up needs no food and no care (#176)
 function mountOf(a) {
   const m = a?.system?.status?.mount ?? a?.system?.mount ?? null;
   const id = m?.id ?? (typeof m === "string" ? m : null);

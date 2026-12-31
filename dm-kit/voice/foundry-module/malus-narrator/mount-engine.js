@@ -12,7 +12,7 @@
 // Build 2 (mounted fights, at the end of this file): a mount's training, when it throws its rider, a Broken mount
 // calmed or bolting, the one Advantage pool, a Shock Cavalry ride-through, the fight's buttons and lines
 
-export const BUILD = "mounts B2, a team in harness, boats #131 B3 2026-12-27 d";
+export const BUILD = "mounts B2, a spell's steeds #176 B1 2026-12-31 r1, after a team in harness, boats #131 B3 2026-12-27 d";
 export const FLAG = "malusMount";      // on an owned animal's actor: {owner, state, place, carer, item, space, neglect, made}
 export const STATES = ["ridden", "led", "left", "hitched"];   // hitched: in harness to a vehicle (vehicle-own.js)
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -180,7 +180,7 @@ export function stateOf(flag) {
   return { owner: f.owner ?? null, state: STATES.includes(f.state) ? f.state : "led", place: String(f.place ?? ""),
     carer: String(f.carer ?? "owner") || "owner", item: f.item ?? null, space: f.space === "sandbox" ? "sandbox" : "campaign",
     neglect: Math.max(0, Number(f.neglect) || 0), made: Number(f.made) || 0, ...(f.lastAt ? { lastAt: String(f.lastAt) } : {}),
-    ...(f.auto ? { auto: true } : {}), ...(f.dead ? { dead: true } : {}),
+    ...(f.auto ? { auto: true } : {}), ...(f.dead ? { dead: true } : {}), ...(f.spell ? { spell: String(f.spell) } : {}),   // a spell's (#176)
     ...(f.state === "hitched" ? { hitchedTo: f.hitchedTo ?? null, away: !!f.away } : {}) };
 }
 // What the player's panel shows for their PC: riding -> Dismount; each animal beside them -> Mount <name> (only one at a
@@ -197,7 +197,7 @@ export function buttons({ riding = null, animals = [], outdoors = true } = {}) {
       if (a.state === "left") out.push({ op: "lead", id: a.id, label: `Lead ${a.name}`, title: `${a.name} is ${a.place || "left behind"}: take it along again${outdoors ? " (it comes beside you here)" : " (it comes along on the next map outdoors)"}.` });
       else if (a.state === "led") out.push({ op: "leave", id: a.id, label: `Leave ${a.name}`, title: `Leave ${a.name} at a place you name (stabled, tied up, with someone).` });
     }
-    out.push({ op: "care", id: a.id, label: `Care: ${a.carerName ?? "owner"}`, title: `Who looks after ${a.name}: you, a hireling, the stable, or nobody.` });
+    if (!a.spell) out.push({ op: "care", id: a.id, label: `Care: ${a.carerName ?? "owner"}`, title: `Who looks after ${a.name}: you, a hireling, the stable, or nobody.` });
   }
   return out;
 }

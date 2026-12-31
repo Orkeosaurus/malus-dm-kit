@@ -32,7 +32,7 @@
 // GM's roll out of the player's sight the book allows (Core pp. 140, 145), only for noticing, and decides only what the DM tells.
 // Campaign-neutral: no scene, actor or plot name here. Pure parts: tests-engine.js (tools/test/tests-engine.test.mjs);
 // this file on a mock: tools/test/tests-foundry.test.mjs. PC step: dm-kit/build-test/tests-by-code/.
-import { inGame, playersOf, gmPC, isPC, isTutorialCopy, claimUserOf, isPlayCopy } from "./party.js";
+import { inGame, playersOf, gmPC, isPC, isTutorialCopy, claimUserOf, isPlayCopy, isLent } from "./party.js";
 import { isSandboxActor, modeOfSpace, sceneSpace } from "./space.js";
 import * as E from "./tests-engine.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
@@ -40,7 +40,7 @@ import { tableUser, tableGM as isTable, press, onPress } from "./table.js";   //
 import { namesEffect } from "./round-end-engine.js";
 import { take } from "./taken.js";                       // one mark per test window, shared with round-end.js and fight.js
 
-export const BUILD = "tests-by-code 2026-12-25 b2r9, an NPC mends a vehicle, patches a boat (#131), a rule may leave part of a result to the DM (#93), a PC's rule window owed (#94)";
+export const BUILD = "tests-by-code 2026-12-31 b2r10, a player's summoned creature is no PC (#176), an NPC mends a vehicle, patches a boat (#131), a rule may leave part of a result to the DM (#93), a PC's rule window owed (#94)";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";
@@ -708,7 +708,7 @@ function effectNames(a) {
   for (const i of a?.items ?? []) for (const e of i.effects ?? []) fx.push({ name: e.name });
   return fx;
 }
-const playerOwned = (a) => [...(G().users ?? [])].some((u) => !u.isGM && (a?.testUserPermission?.(u, "OWNER") ?? false));
+const playerOwned = (a) => !isLent(a) && [...(G().users ?? [])].some((u) => !u.isGM && (a?.testUserPermission?.(u, "OWNER") ?? false));
 function submitOpen(app) {
   try { if (app.fields) app.fields.rollMode = "publicroll"; if (app.userEntry) app.userEntry.rollMode = "publicroll"; } catch {}
   try {

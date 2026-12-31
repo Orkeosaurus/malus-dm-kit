@@ -150,10 +150,10 @@ test("a single target's Heavens damage arcs to who stands beside them", async ()
 
 test("a prayer's yards are around the one praying", async () => {
   const w = await field();
-  const pr = w.learn(w.anna, spell("Howl of the Wolf", { prayer: true, target: "AoE (3 yards)", range: "You", effects: [effect("Howl")] }));
+  const pr = w.learn(w.anna, spell("Song of the Hearth", { prayer: true, target: "AoE (3 yards)", range: "You", effects: [effect("Song")] }));
   const m = castCard(w.anna, pr, { damage: 0, outcome: "success", castOutcome: undefined }, { rollClass: "PrayerTest", token: "tA" });
   await PC.onCard(m);
-  assert.equal(buttons("uS")[0].label, "Howl of the Wolf: apply it (inside: Sister Anna and Lambert)");
+  assert.equal(buttons("uS")[0].label, "Song of the Hearth: apply it (inside: Sister Anna and Lambert)");
   await PC.onOp({ op: "apply", id: m.id, from: "uS" });
   assert.deepEqual(A.APPLIED.map((x) => x.on).sort(), ["Lambert Georgroch", "Sister Anna"]);
 });

@@ -50,6 +50,8 @@ const bandit = { name: "Bandit", type: "creature", hasPlayerOwner: false, items:
 
 const hooks = [];
 globalThis.Hooks = { once: (name, fn) => hooks.push([name, fn]) };
+await import(new URL("./party.js", FILE).href);   // who a character is; it brings the table's own hooks (table.js), not looked at here
+hooks.length = 0;
 const { commonTongue, nativeTongue, teachCommonTongue, startOnCommonTongue, isPlayerCharacter, plain } = await import(FILE);
 const langsOf = (g, actor) => g.polyglot.provider.getUserLanguages(actor).map((s) => [...s].sort());
 
@@ -172,5 +174,5 @@ test("when the languages are ready the box is set back to Polyglot's default, wh
 test("it leaves a marker the Foundry test reads", () => {
   teachCommonTongue(fakeGame());
   assert.equal(globalThis.MalusCommonTongue.lang, "reikspiel");
-  assert.equal(globalThis.MalusCommonTongue.version, 2);
+  assert.equal(globalThis.MalusCommonTongue.version, 3);
 });

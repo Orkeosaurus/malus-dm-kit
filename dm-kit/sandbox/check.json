@@ -189,6 +189,7 @@
     { "id": "sm-spot-sounds", "group": "Scene Maker", "name": "spot-sounds (the built room's hearth)", "macro": "Scene Maker", "args": { "action": "spot-sounds", "place": "{tag}: built room" }, "expect": "^spot-sounds: \\d+ made on \"{tag}: built room\", [1-9]\\d* there now" },
     { "id": "sm-rebuild-list", "group": "Scene Maker", "name": "rebuild list", "macro": "Scene Maker", "args": { "action": "rebuild", "op": "list" } },
     { "id": "sm-rebuild", "group": "Scene Maker", "name": "rebuild the ready map", "macro": "Scene Maker", "args": { "action": "rebuild", "scene": "{ready}" }, "seconds": 120 },
+    { "id": "sm-summon-owned", "group": "Scene Maker", "name": "summon owned: which of a spell's creatures have a sheet, nothing placed (#176; the placing is the PC step's: dm-kit/build-test/magic/test-summoning.mjs)", "macro": "Scene Maker", "args": { "action": "summon", "op": "owned", "names": ["Skeleton", "Zombie"] }, "expect": "\"names\":\\[\"Skeleton\",\"Zombie\"\\]" },
     { "id": "sm-places", "group": "Scene Maker", "name": "places made", "macro": "Scene Maker", "args": { "action": "places" }, "expect": "{ready}" },
 
     { "id": "dt-date", "group": "DM Tools", "name": "date", "macro": "DM Tools", "args": { "action": "date" }, "expect": " IC, " },

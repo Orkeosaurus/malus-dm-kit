@@ -4,6 +4,7 @@ import { ablazeOnly, fireFacts, blastRating, isThrown, unusedBlast } from "./bla
 import { routineWhy, condKey, blowData } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { markLanded, markTurn, lateTurn, turnOf } from "./late-spend.js";   // a Fortune spend after the hit landed (#105), or after the attack's turn (#169)
+import { isLent } from "./party.js";                              // a creature a spell called up, lent to its player (#176)
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
 import { sureHit } from "./vehicle-engine.js";   // a blow at a vehicle (#129)
 import { clearStaleOppose, strayHit } from "./fight-attack.js";
@@ -347,7 +348,7 @@ export async function settle(hid) {
           atkIn: !!combatantOf(scene?.tokens?.get?.(aTok)), defIn: !!combatantOf(scene?.tokens?.get?.(dTok)) }) });
     } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
     if (!r.applied && !r.stray && isPCActor(atk)) await markTurn(A, own, poolsOf(atk));   // how long Fortune may still change this miss (#169)
-    if (!r.free && isPCActor(atk)) noteOwn(scene, rollerToken(A)?.id);
+    if (!r.free && (isPCActor(atk) || isLent(rollerToken(A)))) noteOwn(scene, rollerToken(A)?.id);   // (one a player's spell called up too, #176)
     const ans = await tellDM(r.mode, withSheets(line, f), blow);
     if (blow) await afterBlow(r.mode, blow, ans, scene);
   } catch (e) {

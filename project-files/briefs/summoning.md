@@ -8,6 +8,9 @@ questions first".
 Thread: "Design summoning spells by code" (design, on Opus 5.6, not Fable: the thread was started on it).
 Builds: two, each coded in the cloud on its own branch and then its PC step (workflow rules 1, 5, 8 and 9).
 Place in the queue: at the END, both, in order (his answer 13).
+**Both builds are written and reviewed in the cloud (2026-12-31, thread "Build summoning spells by code", on Opus 5.6, not
+Fable), on the branch `claude/project-thread-hogntf`. Not on main: one PC step proves both (`test-summoning.mjs`, then
+`test-rituals.mjs`).**
 
 ## Goal
 
@@ -92,6 +95,15 @@ out. A swarm changes target on the player's Charm Animal Test. Everything else i
 **13. The queue ("recc").** At the end, after the builds already waiting for their PC tests.
 
 ## The design
+
+**Built differently (12-31).** Files as built: `summon-engine.js` (pure: the table for both builds, the counts, the ends, the
+words), `summon.js` (a cast brings them, the control tests, the end), `summon-fight.js` (a group's blows, a swarm's turn,
+Vanhel's Call), `group-turn.js` (one turn for a group), `mount-spell.js` (steeds). What the brief left open:
+- A player who leaves the game: their group holds its place on its turn, the DM is told, and the fight goes on.
+- Control lost: that creature is everyone's foe, also its summoner's side. It is never neutral.
+- Vanhel's free Action is one more blow, spent before the group's own.
+- Reanimate's dead get up at once: the book puts the wait to the end of the Round only on Raise Dead.
+- The rituals' own time, Ingredients and Sacrifice stay the DM's: code brings the creature once the cast has worked.
 
 Taken from the book or the existing code, told to him, not asked: raised undead start Prone and rise at the end of the
 Round (at once outside a fight); control tests are rolled in the open, a player's by the player.
