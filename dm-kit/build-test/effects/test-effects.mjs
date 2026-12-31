@@ -18,6 +18,9 @@
 //      no more than 100 ms longer on average with them on (fight-engine/play-fight.mjs, run on its own in the same PC
 //      step, checks the DM's requests per fight turn against its last pass)
 //   6. Effects on the map off: nothing plays; the fight engine off: nothing plays
+//   3h. last of all, a pistol's misfire (it hurts the Bandit and breaks the pistol)
+//   Each of these attacks also carries its sounds (#174 Build 2: effects-sounds.js), one of the kind the brief lists for it;
+//      "Fight sounds" is off for the run (fight-lib.mjs), so the plan names them and no window plays them
 //   7. on the hidden login's map, for a human-sized pair and for a Core "Ogre" cast as "Test Ogre" against the copy:
 //      every piece the engine planned (swing, impact, blood or the Critical's splash) puts pixels on the map (fx-lib.mjs
 //      counts each effect's own pixels), the swing reaches the one attacked and stays near the pair, a splash sits on
@@ -34,6 +37,7 @@ import { cdp, installMeasure, SHOT_CSS, SHOT_CSS_LIST, screenFor, watchConsole, 
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const E = await import(pathToFileURL(path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator", "effects.js")).href);
+const { srcOf } = await import(pathToFileURL(path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator", "effects-sounds.js")).href);
 const { findGamePage } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const KEEP = process.argv.includes("--keep");
 const SHOTS = !process.argv.includes("--no-shots");
@@ -128,8 +132,10 @@ async function playsFor(key, ms = 12000) {
   }
   return got;
 }
-const partsOf = (p) => (p?.plan ?? []).map((x) => x.part);
-async function expectPlay(label, list, { has = [], not = [], missed = null, skipped = null } = {}) {
+const partsOf = (p) => (p?.plan ?? []).filter((x) => x.part !== "sound").map((x) => x.part);
+const soundsOf = (p) => (p?.plan ?? []).filter((x) => x.part === "sound");
+// sounds: the kinds of its sounds in their order, each one kind or several that would do ("hit|soaked")
+async function expectPlay(label, list, { has = [], not = [], missed = null, skipped = null, sounds = null } = {}) {
   check(list.length === 1, `${label}: exactly one sequence for the attack`, list.map((p) => ({ parts: partsOf(p), skipped: p.skipped })));
   const p = list[0];
   if (!p) return;
@@ -143,10 +149,15 @@ async function expectPlay(label, list, { has = [], not = [], missed = null, skip
     const swing = p.plan.find((x) => x.part === "swing" || x.part === "shot" || x.part === "onTarget");
     check(!!swing && swing.missed === missed, `${label}: the ${swing?.part ?? "swing"} ${missed ? "misses" : "lands"}`, swing);
   }
+  if (sounds) {
+    const got = soundsOf(p);
+    check(got.length === sounds.length && got.every((s, i) => sounds[i].split("|").includes(s.kind) && !!srcOf(s.sound)),
+      `${label}: ${sounds.length ? `its sounds are the ${sounds.join(", then the ")}` : "it makes no sound"}`, got);
+  }
   // since 2026-11-27 each screen plays its own copy, in its own time (a covered Gamemaster window held every piece back)
   const mine = await ev(`(globalThis.MalusEffects?.shown ?? []).filter((x) => x.key === ${JSON.stringify(p.key)})`, 5000).catch((e) => e.message);
   check(Array.isArray(mine) && mine.length === 1 && mine[0].played && !mine[0].error, `${label}: this hidden login played its own copy, once`, mine);
-  info(`${label}: ${parts.join(", ")} (${p.startMs} ms from the engine's hook to sending it, ${p.users} user(s), shake for ${p.shakeUsers}; the engine's window: ${p.here ?? "?"}${p.pushed ? `, ${p.pushed} sent the old way` : ""})`);
+  info(`${label}: ${parts.join(", ")}; sounds: ${soundsOf(p).map((s) => `${s.kind} ${s.sound}`).join(", ") || "none"} (${p.startMs} ms from the engine's hook to sending it, ${p.users} user(s), shake for ${p.shakeUsers}; the engine's window: ${p.here ?? "?"}${p.pushed ? `, ${p.pushed} sent the old way` : ""})`);
 }
 
 // the copy's blow on the Bandit (the Bandit's defence set to `defRoll`, its choice of defence `defend`)
@@ -275,21 +286,21 @@ async function fight() {
     if (hit.error) return fail("3a. the copy's blow was rolled", hit);
     const lost = /Wounds (\d+) -> (\d+)/.exec(textOf(hit));
     check(hit.r.h?.winner === "attacker" && lost && Number(lost[2]) < Number(lost[1]), "3a. the set dice gave a hit that took Wounds", textOf(hit) || hit.r?.h);
-    await expectPlay("3a. a melee hit with Wounds", await playsFor(keyOf(hit)), { has: ["swing", "impact", "blood"], not: ["crit", "shake", "spark"], missed: false });
+    await expectPlay("3a. a melee hit with Wounds", await playsFor(keyOf(hit)), { has: ["swing", "impact", "blood"], not: ["crit", "shake", "spark"], missed: false, sounds: ["swing", "hit"] });
   });
   await step("3b", async () => {
     const miss = await pcAttack(missRoll(T.pcAttack), hitRoll(T.foeDodge), { defend: "Dodge" });
     if (miss.error) return fail("3b. the copy's miss was rolled", miss);
-    await expectPlay("3b. a dodged miss", await playsFor(keyOf(miss)), { has: ["swing"], not: ["impact", "blood", "spark"], missed: true });
+    await expectPlay("3b. a dodged miss", await playsFor(keyOf(miss)), { has: ["swing"], not: ["impact", "blood", "spark"], missed: true, sounds: ["swing", "dodge"] });
   });
   await step("3c", async () => {
     T = await targets();
     const parry = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}${melee(T)}`, plain(T.foeAttack - 3), { how: "button", roll: bigRoll(T.pcMelee) });
     if (parry.error) return fail("3c. the Bandit's blow was rolled", parry);
     check(parry.r?.h?.winner === "defender", "3c. the set dice gave a parry", textOf(parry) || parry.r?.h);
-    await expectPlay("3c. a parry", await playsFor(keyOf(parry)), { has: ["swing", "spark"], not: ["impact", "blood"], missed: true });
+    await expectPlay("3c. a parry", await playsFor(keyOf(parry)), { has: ["swing", "spark"], not: ["impact", "blood"], missed: true, sounds: ["swing", "parry|block"] });
   });
-  for (const [label, weapon, has] of [["3d. a bow hit", "Bow", ["shot", "impact"]], ["3f. a pistol shot", "Pistol", ["flash", "smoke", "shake", "shot", "impact"]]]) {
+  for (const [label, weapon, has, sound] of [["3d. a bow hit", "Bow", ["shot", "impact"], "shot"], ["3f. a pistol shot", "Pistol", ["flash", "smoke", "shake", "shot", "impact"], "gun"]]) {
     await step(label.slice(0, 2), async () => {
       T = await targets();
       if (T[weapon.toLowerCase()] === null) return fail(`${label}: the Bandit holds a ${weapon}`, armed);
@@ -300,7 +311,7 @@ async function fight() {
       catch (e) { s = { error: String(e?.message ?? e).split("\n")[0] }; }
       if (s.error) { fail(`${label}: the shot was fired`, s); await diagnose(label, weapon); return; }
       check(!s.failedShot && s.r?.h?.winner === "attacker", `${label}: the set dice gave a hit`, s.failedShot ? "the shot failed (a modifier the test did not know)" : (textOf(s) || s.r?.h));
-      await expectPlay(label, await playsFor(keyOf(s)), { has, not: ["spark"], missed: false });
+      await expectPlay(label, await playsFor(keyOf(s)), { has, not: ["spark"], missed: false, sounds: [sound, "hit|soaked"] });
     });
   }
   await step("3e", async () => {
@@ -311,7 +322,7 @@ async function fight() {
     const s = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}, Bow`, 96, { roll: missRoll(50) }, { shot: true });
     if (s.error) return fail("3e. the missed shot was fired", s);
     check(s.failedShot || s.r?.h?.winner === "defender", "3e. the set dice gave a miss", textOf(s) || s.r?.h || s);
-    await expectPlay(`3e. a bow miss (${s.failedShot ? "the shot failed" : "a shield or the dice"})`, await playsFor(keyOf(s)), { has: ["shot"], not: ["impact", "blood"], missed: true });
+    await expectPlay(`3e. a bow miss (${s.failedShot ? "the shot failed" : "a shield or the dice"})`, await playsFor(keyOf(s)), { has: ["shot"], not: ["impact", "blood"], missed: true, sounds: ["shot", "miss|block"] });
   });
   await step("3g", async () => {
     await unengage();   // a shot left unanswered would make the copy's blow its defence
@@ -319,7 +330,7 @@ async function fight() {
     const crit = await pcAttack(lowDouble(T.pcAttack), missRoll(T.foeBest), { defend: "Dodge" });
     if (crit.error) return fail("3g. the copy's Critical was rolled", crit);
     check(crit.a.critical && /Critical Wound/.test(textOf(crit)), "3g. the set dice gave a Critical Wound", textOf(crit) || crit.a);
-    await expectPlay("3g. a Critical Wound", await playsFor(keyOf(crit)), { has: ["swing", "impact", "crit", "shake"], not: ["blood"], missed: false });
+    await expectPlay("3g. a Critical Wound", await playsFor(keyOf(crit)), { has: ["swing", "impact", "crit", "shake"], not: ["blood"], missed: false, sounds: ["swing", "hit", "crit"] });
   });
   // ---------- 4. hidden ----------
   await step("4", async () => {
@@ -331,7 +342,7 @@ async function fight() {
       else {
         const list = await playsFor(keyOf(ha));
         check(ha.r?.h?.winner === "attacker", "4a. the set dice gave the hidden Bandit a hit", textOf(ha) || ha.r?.h);
-        await expectPlay("4a. a hidden attacker's blow", list, { has: ["impact"], not: ["swing", "shot"] });
+        await expectPlay("4a. a hidden attacker's blow", list, { has: ["impact"], not: ["swing", "shot"], sounds: [] });
         const b = list[0]?.plan?.find((x) => x.part === "blood");
         check(!b?.away, "4a. and its blood does not point back at it", b);
       }
@@ -392,6 +403,16 @@ async function fight() {
   });
   // ---------- 7. how it looks ----------
   if (SHOTS) await step("7", screenshots);
+  // ---------- 3h. a misfire, last: it hurts the Bandit and takes the pistol off its sheet ----------
+  await step("3h", async () => {
+    T = await targets();
+    if (T.pistol === null) return fail("3h. the Bandit holds a Pistol", armed);
+    await unengage();
+    const s = await foeAttack(`> Attack: ${FOE} on ${setup.pc.token}, Pistol`, 100, { roll: missRoll(50) }, { shot: true });
+    if (s.error || !s.failedShot) return fail("3h. the set dice gave a failed shot", s);
+    const list = await playsFor(keyOf(s));
+    await expectPlay("3h. a pistol's misfire", list, { sounds: ["misfire", "crit"].slice(0, soundsOf(list[0]).some((x) => x.kind === "crit") ? 2 : 1) });
+  });
   const seen = consoleWatch.stop();
   const ours = seen.filter((e) => OURS.test(e));   // errors and warnings (Sequencer warns of a file it cannot find)
   check(!ours.length, "3. no console error or warning from the effects on another screen (the hidden login) through the whole fight", [...new Set(ours)].slice(0, 10));

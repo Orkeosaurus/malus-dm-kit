@@ -311,3 +311,47 @@ folder (`modules/wfrp4e-sounds/sounds/`), so nothing of the pack is copied. Four
    asked of every window once, every file decodes; it also reads the keys of `CONFIG.Wall.doorSounds`).
 5. `node dm-kit/build-test/background-sounds/test-beds.mjs --doors` (backs the world up, then the old doors).
 6. The Sandbox check is green. `test-beds.mjs --switch on`.
+
+## Build 2 as built (2026-12-31, cloud; branch `claude/project-thread-6z3ig3`, not on main; nothing proved on the PC)
+
+**Parts.** `malus-narrator/effects-sounds.js` (new): the files with their measured loudness, the tables (weapon, armour,
+defence, lore, prayer, miscast) and two pure functions, `addFightSounds` and `addMagicSounds`, that put sound pieces
+into a plan `effects.js` has made. `effects.js` sends the plan with its sounds and each screen plays them.
+`fight-settle.js` hands the settled attack three more facts: what is worn where the blow landed (read before a hit
+damages it), what the defender held it off with, and a misfire. `effects-data.js` is untouched. A change of sound is a line
+in `effects-sounds.js`. `python3 tools/wfrp-sounds/measure.py <files>` prints a new file's numbers.
+
+**Where it differs from the design above.**
+- **Not Sequencer's own `.sound()`.** With no place on the map, Sequencer 4.3.0 always plays that one on the Interface
+  slider, whatever channel it is given, and it tries again every 100 ms while a browser holds sound back (a burst later).
+  So the sound is a step of the same sequence that our own code plays on the Environment channel, at the same moment as
+  the picture. A sound that cannot play is silence and never holds the picture up.
+- **One more world switch, "Fight sounds"** (`malus-narrator.fightSounds`, on by default): off, nobody hears any and the
+  pictures still play. The PC tests run on it: `fight-lib.mjs` `ready()` turns it off for every fight test and back on
+  when the script ends. A practice night already mutes every window it uses, the Environment slider too.
+- **A Gamemaster window is silent while its own player's window is in** (as the narrator's voice is), and so is the hidden
+  Claude login: nobody hears a blow twice.
+- **Loudness** was measured in the cloud, not in the PC step: the loudest fifth of a second of each file, and each kind of
+  sound set to one level (`WANT`), under the narrator.
+- **A hidden token's blow makes no sound at all**, also where its impact is still drawn on the one it hits.
+- **Damage with no attack** (`> Damage:`, a fall, a trap) has no sound: the design is about attacks.
+
+**The sounds, judged by the listening model.** 69 files of the pack and 4 CC0 ones. The pack has no gunshot, cannon,
+sling or net. Guns are three firework bangs the model hears as gunshots, the cannon a recording of one (all CC0,
+`FETCH`, about 280 KB); a sling is a whoosh; a net and a breath are silent. Pack files the model does not hear as their
+name are not used, and something it does hear so stands in: the sword, axe, dagger, fencing and heavy swings (its plain
+whooshes), Nurgle (a gurgling belly), daemonology (Shadow's groan, also for Death, Dark and Undivided), a minor and a
+major miscast (two sizes of explosion). Light, Metal, Life, petty and hedge magic have the plain cast sound. To listen for
+first: the bow shots (the model cannot tell what they are), beasts (a growl) and necromancy (quiet files, played at full
+level), the prayers (choirs).
+
+**The PC step, in this order** (sandbox, no player in, nothing is heard):
+1. Sync, merge the branch into `main` (`docs/agents/pc-step.md`), deploy, restart the hidden login, F5 the other windows.
+2. `node tools/fetch-sounds.mjs files` (it asks him once: not on the allow-list; four small new files, the rest are there).
+3. `node dm-kit/build-test/background-sounds/test-fight-sounds.mjs`: the pack as pinned, every file on the PC and decoding, a
+   player with the switch off out of the audience, one sound started in the muted hidden login at its level and channel.
+4. `node dm-kit/build-test/effects/test-effects.mjs`: a hit, a dodge, a parry, two shots, a miss, a Critical Wound, a hidden
+   attacker and a misfire, each with the kinds of sound it should carry.
+5. `node dm-kit/build-test/effects/test-magic.mjs`: spells, prayers, a Wrath and miscasts, the same way.
+6. `node dm-kit/build-test/fight-engine/test-fight.mjs`.
+7. The Sandbox check is green, and `test-fight-sounds.mjs --switch on` last.
