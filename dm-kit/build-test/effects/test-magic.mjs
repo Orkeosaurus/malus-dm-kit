@@ -9,7 +9,7 @@
 //                                                               own clean-up is asked for instead)
 //   node dm-kit/build-test/effects/test-magic.mjs --only prayers,left    those parts alone, after the same set-up: lores
 //                                                               (8a, 8b), looks (8l), miscasts, prayers, hidden, named,
-//                                                               ablaze (8g, 8h), pictures (8i), left (8j)
+//                                                               ablaze (8g, 8h), areas (8m), pictures (8i), left (8j)
 // Needs what test-effects.mjs needs (fight-lib.mjs does the set-up): Foundry up with the Malus world and the test
 // sandbox, Malus Narrator, Sequencer and JB2A on, the hidden Claude login (Edge, CDP 9333), the Scene Maker macro. No
 // DM turn is spent: a roll card is no player's line. In the sandbox only: one sandbox copy beside a Core "Human" cast
@@ -32,6 +32,10 @@
 //   8g. Ablaze on the Bandit: a flame while it burns, gone when hidden, back when seen, gone when the Condition goes;
 //       this login's own "Show effects on my screen" off takes the burning flame off its screen alone, and back
 //   8h. "Effects on the map" off: no cast plays, the named effect is refused, the flame goes; on again: it is back
+//   8m. areas at their true size (#178 Build 3): how long Sequencer really shows a piece that is played faster, or starts part-way
+//       in (effects.js build() counts on its rule); a creature's Breath, Vomit, Howl, Whirlwind, Corrosive Blood and a gun's
+//       Spread asked of the engine's window with no fight behind them: each plays on every screen, and is as wide on the map as
+//       planned. A spell that lands on its area and the loop in its ring are checked where they are cast: ../magic/test-areas.mjs
 //   8i. on the hidden login's map: the fire circle, the spell's look at the copy, Hysh's and Ulgu's circles, the flame and a named
 //       smoke put pixels there; the screenshots show whether Hysh reads white and Ulgu grey
 //   8j. a flame with no burning token under it (as a crash leaves one) is gone after the engine's window reloads, and
@@ -53,11 +57,12 @@ const MOD_DIR = path.join(HERE, "..", "..", "voice", "foundry-module", "malus-na
 const E = await import(pathToFileURL(path.join(MOD_DIR, "effects.js")).href);
 const { DATA } = await import(pathToFileURL(path.join(MOD_DIR, "effects-data.js")).href);
 const { GODS, MISCASTS, godOf } = await import(pathToFileURL(path.join(MOD_DIR, "spell-looks.js")).href);
+const { addMagicSounds, srcOf } = await import(pathToFileURL(path.join(MOD_DIR, "effects-sounds.js")).href);
 const { findGamePage } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const KEEP = process.argv.includes("--keep");
 const SHOTS = !process.argv.includes("--no-shots");
 const RELOAD = !process.argv.includes("--no-reload");
-const PARTS = { lores, looks: picked, miscasts, prayers, hidden, named: namedEffects, ablaze: ablazeChecks, pictures, left: () => step("8j", leftBehind) };
+const PARTS = { lores, looks: picked, miscasts, prayers, hidden, named: namedEffects, ablaze: ablazeChecks, areas: () => step("8m", areas), pictures, left: () => step("8j", leftBehind) };
 const only = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").split(",").filter(Boolean) : null;
 if (only && (!only.length || only.some((n) => !PARTS[n]))) { fail(`--only takes some of: ${Object.keys(PARTS).join(", ")}`, only); finish(); }
 const SETTING = `game.settings.set("malus-narrator", "fightEffects", `;
@@ -160,7 +165,10 @@ if (armed.missing.length) info(`no Core spell found for: ${armed.missing.join(",
 for (const lore of NEEDED) check(!!armed.spells[lore], `set-up: Core has ${lore ? `a ${lore}` : "an Arcane (no lore)"} spell for the Bandit`, armed.missing);
 
 // ---------- what played ----------
-const partsOf = (p) => (p?.plan ?? []).map((x) => x.part);
+const shownOf = (plan) => (plan ?? []).filter((x) => x.part !== "sound"), partsOf = (p) => shownOf(p?.plan).map((x) => x.part);
+// the kinds of sound a card's plan carries, and what its own facts say it should (#174 Build 2; "Fight sounds" is off for the run)
+const kindsOf = (plan) => (plan ?? []).filter((x) => x.part === "sound").map((x) => x.kind);
+const soundsFor = (f) => kindsOf(addMagicSounds(E.planMagic(f), { ...f, lore: E.loreKey(f.lore ?? "") }, DATA.TIMING, () => 0));
 // the plays for one card (its message id), once they stop coming
 async function playsFor(key, ms = 10000) {
   const end = Date.now() + ms;
@@ -199,6 +207,8 @@ async function expectMagic(label, r, { parts = [], not = [], files = {}, skipped
   const got = partsOf(p);
   for (const h of parts) check(got.includes(h), `${label}: has the ${h}`, got);
   for (const n of not) check(!got.includes(n), `${label}: no ${n}`, got);
+  const sounds = p.plan.filter((x) => x.part === "sound");
+  check(sounds.length > 0 && JSON.stringify(kindsOf(p.plan)) === JSON.stringify(soundsFor(r.facts)) && sounds.every((x) => !!srcOf(x.sound)), `${label}: its sound is the ${soundsFor(r.facts).join(" and the ")}`, sounds);
   for (const [part, file] of Object.entries(files)) {
     const piece = p.plan.find((x) => x.part === part);
     check(piece?.file === file, `${label}: the ${part} is ${file}`, piece?.file);
@@ -211,7 +221,7 @@ async function expectMagic(label, r, { parts = [], not = [], files = {}, skipped
   for (const x of p.plan.filter((y) => y.file)) check(madeHere(seen, x.file), `${label}: the ${x.part} reached another screen (this hidden login)`, seen);
   const mine = await ev(`(globalThis.MalusEffects?.shown ?? []).filter((x) => x.key === ${JSON.stringify(p.key)})`, 5000).catch((e) => e.message);
   check(Array.isArray(mine) && mine.length === 1 && mine[0].played && !mine[0].error, `${label}: this hidden login played its own copy, once (each screen keeps its own time)`, mine);
-  info(`${label}: ${got.join(", ")} (${p.startMs} ms from the card to sending it, ${p.users} user(s)${p.secret ? ", for those who may read the card" : ""}; the engine's window: ${p.here ?? "?"}${p.pushed ? `, ${p.pushed} sent the old way` : ""})`);
+  info(`${label}: ${got.join(", ")}; sounds: ${sounds.map((x) => `${x.kind} ${x.sound}`).join(", ")} (${p.startMs} ms from the card to sending it, ${p.users} user(s)${p.secret ? ", for those who may read the card" : ""}; the engine's window: ${p.here ?? "?"}${p.pushed ? `, ${p.pushed} sent the old way` : ""})`);
   return p;
 }
 // one case of the test: a throw ends that case alone
@@ -290,7 +300,7 @@ async function picked() {
     const want = E.planMagic(r.facts);
     const p = await expectMagic(`8l. ${name}`, r, { parts: [...new Set(want.map((x) => x.part))] });
     if (!p) return;
-    check(JSON.stringify(p.plan) === JSON.stringify(want), `8l. ${name}: the engine's window planned the look worked out here`, { engine: p.plan, here: want });
+    check(JSON.stringify(shownOf(p.plan)) === JSON.stringify(want), `8l. ${name}: the engine's window planned the look worked out here`, { engine: p.plan, here: want });
     // what Sequencer keeps of each piece on this screen, beside what was asked: read, and said in the report
     info(`8l. ${name}, as Sequencer made it here: ${JSON.stringify(await inPage(() => (window.__fxm.made ?? []).map(({ e }) => { const d = e?.data ?? {}; return { file: String(d.file ?? "").split("/").pop(), delay: d.delay ?? null, rate: d.playbackRate ?? null, tint: d.tint ?? null, size: d.size ?? null, scaleIn: d.scaleIn ?? null, filters: d.filters ?? null, below: d.sortLayer ?? null, ms: d.duration ?? null }; })))}`);
   });
@@ -495,6 +505,60 @@ async function ablazeChecks() {
     check(!(await ablaze(false)), "8g. the Condition is taken off", true);
     check(await burns(false), "8g. the Condition gone: the flame goes", await flames());
   });
+}
+
+// ---------- 8m: areas at their true size (#178 Build 3) ----------
+// How long this screen shows a piece, from when it is made until Sequencer ends it, ms
+const lasts = (o) => inPage(async ({ file, rate, ms, skip }) => {
+  const t = window.__ft.hub().tokens.contents[0], got = { made: null, over: null };
+  const mine = (e) => e?.data?.name === "malus-test-lasts";
+  const a = Hooks.on("createSequencerEffect", (e) => { if (mine(e)) got.made = performance.now(); }), b = Hooks.on("endedSequencerEffect", (e) => { if (mine(e)) got.over = performance.now(); });
+  try {
+    const e = new Sequence({ moduleName: "malus-narrator" }).effect().file(file).atLocation({ x: t.x, y: t.y }).size(200).name("malus-test-lasts").forUsers([game.user.id]).playbackRate(rate).duration(Math.round(ms * rate) + skip);
+    if (skip) e.startTime(skip);
+    e.play();
+    for (let i = 0; i < 100 && got.over === null; i++) await window.__ft.sleep(100);
+  } finally { Hooks.off("createSequencerEffect", a); Hooks.off("endedSequencerEffect", b); }
+  return got.over === null ? null : Math.round(got.over - got.made);
+}, o, 30000);
+// The width and height on the map (px) of each effect made here since watch(), at its largest, for ms
+const sizes = (ms) => inPage(async (ms) => {
+  const out = {}, end = performance.now() + ms;
+  while (performance.now() < end) {
+    for (const { e } of window.__fxm.made) {
+      if (!e || e.destroyed || !e.parent) continue;
+      const b = window.__fxm.rect(e.sprite ?? e), z = canvas.stage.scale.x, k = String(e.data?.file ?? "?");
+      if (b && b.w > (out[k]?.[0] ?? 0) * z) out[k] = [Math.round(b.w / z), Math.round(b.h / z)];
+    }
+    await window.__ft.sleep(80);
+  }
+  return out;
+}, ms, ms + 20000);
+async function areas() {
+  for (const [what, o] of [["as it is", { rate: 1, ms: 2000, skip: 0 }], ["twice as fast", { rate: 2, ms: 2000, skip: 0 }], ["twice as fast and from 1.5 s into the clip", { rate: 2, ms: 1500, skip: 1500 }]]) {
+    const n = await lasts({ file: "jb2a.darkness.black", ...o });
+    check(n !== null && Math.abs(n - o.ms) < 450, `8m. a piece played ${what} shows for the ${o.ms} ms it is given: ${n} ms`, "build() in effects.js gives Sequencer ms x rate + skip: if this fails, that line is wrong");
+  }
+  const spot = await inPage(({ b, c }) => { const h = window.__ft.hub(), g = h.grid.size, m = (id) => { const t = h.tokens.get(id); return { x: t.x + (t.width * g) / 2, y: t.y + (t.height * g) / 2 }; }, B = m(b), C = m(c); return { sceneId: h.id, to: { x: B.x + (C.x >= B.x ? 3 : -3) * g, y: B.y } }; }, { b: BT, c: CT });
+  const blow = (o) => ({ sceneId: spot.sceneId, from: BT, targets: [CT], item: "a test", ...o });
+  for (const [label, o] of [["Breath (Fire)", { kind: "breath", type: "Fire", to: spot.to, r: 3 }], ["Breath (Corrosion)", { kind: "breath", type: "Corrosion", to: spot.to, r: 3 }], ["Vomit", { kind: "vomit", to: spot.to, r: 2 }],
+    ["Ghostly Howl", { kind: "howl", r: 10 }], ["Whirlwind", { kind: "whirlwind" }], ["Corrosive Blood", { kind: "blood", r: 2 }], ["Spread", { kind: "spread" }]]) await step(`8m ${label}`, async () => {
+    await watch();
+    const look = sizes(3500), p = await fx("blow", blow(o)), got = await look;
+    check(!p?.skipped && !p?.error && p?.plan?.length > 0, `8m. ${label}: the engine's window played it`, p?.skipped ?? p?.error ?? p);
+    if (!p?.plan?.length) return;
+    const files = p.plan.filter((x) => x.file), seen = await reached(files.map((x) => x.file));
+    check(files.every((x) => madeHere(seen, x.file)), `8m. ${label}: all of it reached another screen (this hidden login)`, seen);
+    for (const x of files.filter((x) => x.px)) {
+      const [w, h] = Object.entries(got).find(([f]) => f === x.file || f.startsWith(`${x.file}.`))?.[1] ?? [0, 0];
+      const same = files.filter((y) => y.file === x.file).sort((a, b) => b.px[0] - a.px[0])[0];
+      check(Math.abs(w - same.px[0]) <= 0.04 * same.px[0] + 4 && Math.abs(h - same.px[1]) <= 0.04 * same.px[1] + 4, `8m. ${label}: ${x.file.split(".").slice(1, 4).join(".")} is ${same.px.join(" by ")} px on the map, as planned`, [w, h]);
+    }
+  });
+  await hide(BT, true);
+  const none = await fx("blow", blow({ kind: "howl", r: 10 }));
+  await hide(BT, false);
+  check(/nothing to show/.test(none?.skipped ?? ""), `8m. a hidden creature's Howl shows nothing`, none);
 }
 
 // ---------- 8i: what the hidden login's map shows ----------

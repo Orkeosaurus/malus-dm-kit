@@ -44,9 +44,9 @@ def line(state, now=None, stopping=False):
         return ""
     whose = "a player character: only their player ends it" if f["pc"] else "yours to play"
     if f.get("acted") and f["pc"]:
-        whose = "a player character, their Action this Round made, so offer no other but a Deathblow or a second strike code has told you of: only their player ends it"
+        whose = "a player character, their Action this Round made, so offer no other but a Deathblow, a second strike or a Furious Assault code has told you of: only their player ends it"
     if f.get("acted") and not f["pc"]:
-        whose = "yours, its Action this Round made: once any Deathblow is done, end its turn with \"> Combat: next\""
+        whose = "yours, its Action this Round made: once any Deathblow or extra strike is done, end its turn with \"> Combat: next\""
     if f.get("hidden"):
         whose += "; hidden: the table sees \"Someone unseen\", so never name it"
     then = f"; then {f['next']}{' (a player character)' if f['nextPC'] else ''}" if f.get("next") else ""

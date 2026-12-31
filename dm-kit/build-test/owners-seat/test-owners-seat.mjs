@@ -97,7 +97,7 @@ async function pageAgain() {
   await inPage(install);
 }
 // the bridge's switch lasts ten minutes
-const holdTheDM = () => post("/dm-stopped", { mode: MODE, fail: "offline" });
+function holdTheDM() { return post("/dm-stopped", { mode: MODE, fail: "offline" }); }
 
 async function parts() {
   fight = await setupFight({ tracker: false });

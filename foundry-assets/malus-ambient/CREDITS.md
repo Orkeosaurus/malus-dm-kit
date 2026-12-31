@@ -53,3 +53,16 @@ Fourteen more sounds (a rooster, a cow, a horse, a growl, applause, a church bel
 are not in this folder: the game plays them straight out of the WFRP4e - Sounds pack (`Data/modules/wfrp4e-sounds`,
 https://github.com/nPocToI4eJI/wfrp4e-sounds; its page says its sounds are from Freesound, CC0, and Pixabay). Which
 file is which is in `sound-beds.json` (`pack`).
+
+## Fight sounds (spec #174, Build 2), picked 2026-12-31
+
+What the WFRP4e - Sounds pack has nothing for: a gun and a cannon. CC0 from OpenGameArt.org, fetched and checked by the
+same tool; the list that counts is `FETCH` in the narrator module's `effects-sounds.js`. Judged the same way. Every other
+sound of a fight, a spell or a prayer is played straight out of the pack.
+
+| File | Source page | Author |
+|---|---|---|
+| fights/gun-1.ogg (from the pack: bang_06.ogg) | https://opengameart.org/content/25-cc0-bang-firework-sfx | rubberduck |
+| fights/gun-2.ogg (from the pack: bang_01.ogg) | https://opengameart.org/content/25-cc0-bang-firework-sfx | rubberduck |
+| fights/gun-3.ogg (from the pack: fw_06.ogg) | https://opengameart.org/content/25-cc0-bang-firework-sfx | rubberduck |
+| fights/cannon.ogg | https://opengameart.org/content/cannon-fire | Thimras |

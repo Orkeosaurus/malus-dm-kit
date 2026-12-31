@@ -1,15 +1,17 @@
 // Puts the sound files of dm-kit/foundry/sound-beds.json on Dustin's PC, in Foundry's Data\assets\malus-ambient
 // (background sounds #174, Build 1; brief project-files/briefs/background-sounds.md). Audio is never in the repo: the
 // data file names each file's download link and sha256 (and, for a file out of a pack, its name inside the zip), and
-// this fetches and checks them. The sha256 is always the sound file's own. A file with "make" is put together out of
-// the download by make-wav.mjs (Build 3: a recording made louder, single drops at uneven times); its download is
-// checked against make.from first.
+// this fetches and checks them. The sha256 is always the sound file's own. A fight's own files (Build 2) are listed the
+// same way in the narrator module's effects-sounds.js (FETCH). A file with "make" is put together out of the download by
+// make-wav.mjs (Build 3: a recording made louder, single drops at uneven times); its download is checked against make.from
+// first.
 //
 //   node tools/fetch-sounds.mjs check    what is there now, each file's sha256 against the data, and (with ffmpeg on
 //                                        the PATH) its length and loudness with the level that would put it in the
 //                                        band; changes nothing
 //   node tools/fetch-sounds.mjs files    downloads every file that is missing, checks its sha256 before it is put in
 //                                        place, never writes over a file that is there (one that differs is reported)
+//   ... check spots/    ... files spots/ the same for those files alone whose name starts so (one build's own)
 //
 // files refuses while a player is in the game. A file marked "have" was put there by hand on 2026-11-14 and is only
 // looked for; one marked "wanted" has not been picked yet and is listed as such. Report:
@@ -20,6 +22,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
+import { FETCH } from "../dm-kit/voice/foundry-module/malus-narrator/effects-sounds.js";
 import { makeWav } from "./make-wav.mjs";
 import { runAsMain } from "./run-as-main.mjs";
 
@@ -63,6 +66,12 @@ export function levelsOf(data) {
   for (const n of Object.values(data.named ?? {})) put(n.file, n.level);
   for (const s of Object.values(data.spots ?? {})) put(s.file, s.level);
   return out;
+}
+// only the files whose name starts with one of these words; all of them with no word. A word no file starts with is a slip.
+export function chosen(files, words = []) {
+  const none = words.filter((w) => !Object.keys(files).some((f) => f.startsWith(w)));
+  if (none.length) throw new Error(`no file's name starts with "${none.join('", "')}"`);
+  return words.length ? Object.fromEntries(Object.entries(files).filter(([f]) => words.some((w) => f.startsWith(w)))) : files;
 }
 // What is to do for each file. have(file) -> its sha256 on the PC, or null when it is not there.
 export function rows(data, have) {
@@ -108,6 +117,7 @@ async function main() {
   const say = (s) => console.log(s);
   try {
     if (!["check", "files"].includes(stage)) throw new Error("say check or files");
+    data.files = chosen({ ...data.files, ...FETCH }, process.argv.slice(3));
     if (stage === "files") {
       const g = pc.gameState();
       if (g !== "off") throw new Error(`game check says "${g}": nothing is fetched while a player is in (or when it cannot tell)`);

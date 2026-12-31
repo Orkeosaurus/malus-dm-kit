@@ -21,10 +21,11 @@ import os from "node:os";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { F, sleep, fail, info, check, finish, ev, inPage, reloadClaude, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
+import { F, sleep, fail, info, check, finish, ev, inPage, reloadClaude, giveRangedSkill, hushFights } from "../fight-engine/fight-lib.mjs";
 
 const { evaluate, FOUNDRY } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
 const SE = await import(pathToFileURL(path.resolve("dm-kit/voice/foundry-module/malus-narrator/sky-engine.js")).href);
+await hushFights();   // a PC test is silent (#174)
 const BUILD = SE.BUILD;
 const FIGHTS = F.BUILD;   // the blows at vehicles (#129)
 const argv = process.argv.slice(2);

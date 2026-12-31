@@ -11,7 +11,9 @@
 //   5 a failed Fear, Terror or other Psychology test (read from the test), 6 the PC would die (fight.js's Death result,
 //     the dead status), 7 the DM's "> Do: options <PC>[, deadly]" (do.js -> MalusOptions.mark), 8 the session's first
 //     fight (one line: Fortune's third use), 9 the PC's shot misfired and waits for their Fortune (fight.js, #119),
-//     10 the PC's throw of a Blast weapon missed and waits for their Fortune before it scatters (fight.js, #120)
+//     10 the PC's throw of a Blast weapon missed and waits for their Fortune before it scatters (fight.js, #120),
+//     11 the PC's melee hit opens a Furious Assault (fight-furious.js, #179): it costs no point but an Advantage or the
+//     Move; its button makes the extra attack, at their own target, by the system's own dialog
 // Moments for one PC inside 2 seconds make one note; a Condition that grows while its note is fresh changes that note.
 // The buttons (world switch "Spend buttons on the options note"): Fortune's Reroll and +1 SL call the system's own
 // right-click actions (test.useFortune); "Spend 1 Resolve: drop one <Condition>" takes the point and one level by the
@@ -67,8 +69,9 @@ const condName = (key) => { try { return game.i18n.localize(game.wfrp4e.config.c
 function sheetOf(a) {
   const conditions = {};
   for (const e of a?.effects ?? []) { const k = condKey(e); if (k) conditions[k] = (conditions[k] ?? 0) + condLevel(e); }
-  return { ...poolsOf(a), conditions, crits: M.critsOf(a).length };
+  return { ...poolsOf(a), conditions, crits: M.critsOf(a).length, furious: furiousPays(a) };
 }
+const furiousPays = (a) => { try { return fightMod?.furiousPays?.(a) ?? []; } catch { return []; } };   // what may pay for a Furious Assault now (#179)
 
 // ---------------------------------------------------------------- a failed test, as the note needs it
 // a test card whose actor is gone throws inside the system's getter (PC step 12-06: 910 such cards in the world)
@@ -110,6 +113,7 @@ function moment(actor, m) {
   if (m.kind === "condition" && Date.now() < (quietUntil.get(actor.uuid) ?? 0)) return;   // what the system adds after a spend
   if (m.kind === "hit") return writeKeyed(actor, `hit:${m.handlerId}`, [m], { until: m.until });
   if (m.kind === "misfire" || m.kind === "scatter") return writeKeyed(actor, `${m.kind}:${m.messageId}`, [m], { until: m.until });   // its button closes as it lands
+  if (m.kind === "furious") return writeKeyed(actor, `furious:${m.turn}`, [m]);   // still open after the next attack: the same note
   const p = pending.get(actor.uuid) ?? { moments: [] };
   p.moments.push(m);
   clearTimeout(p.timer);
@@ -190,17 +194,19 @@ function onRender(msg, el) {
     node.addEventListener("click", (ev) => { ev.preventDefault(); node.disabled = true; spend(msg, i).catch((e) => console.warn("Malus DM | spend", e)); });
   }
 }
-// A roll's spends close (and one kept as an attack after all opens them) with the tracker and with the marks on its card:
-// this login's fresh notes are drawn again, so their buttons say so
-const shutSeen = new Map();         // note id -> what its rolls' spends stood at when last drawn
+// A roll's spends close (and one kept as an attack after all opens them) with the tracker and with the marks on its card,
+// a Furious Assault's ways to pay with the Turn, the Advantage and the Move: this login's fresh notes are drawn again, so
+// their buttons say so
+const shutSeen = new Map();         // note id -> what its buttons stood at when last drawn
 function redrawShut() {
   for (const m of [...(game.messages ?? [])].slice(-100)) {
     const f = m.flags?.[MOD]?.optionsNote;
     if (f?.userId !== game.user.id) continue;
-    const rolls = (f.buttons ?? []).filter((b) => b.messageId);
-    if (!rolls.length) continue;
-    const now = rolls.map((b) => spendShut(game.messages.get(b.messageId)) ?? "").join();
-    if (now === (shutSeen.get(m.id) ?? rolls.map(() => "").join())) continue;
+    const bs = (f.buttons ?? []).filter((b) => b.messageId || b.action === "furious");
+    if (!bs.length) continue;
+    const pays = bs.some((b) => b.action === "furious") ? furiousPays(fromUuidSync(f.actorUuid)) : [];
+    const now = bs.map((b) => (b.messageId ? spendShut(game.messages.get(b.messageId)) ?? "" : pays.includes(b.pay) ? "" : "gone")).join();
+    if (now === (shutSeen.get(m.id) ?? bs.map(() => "").join())) continue;
     shutSeen.set(m.id, now);
     try { ui.chat?.updateMessage?.(m); } catch {}
   }
@@ -208,8 +214,14 @@ function redrawShut() {
 async function spend(msg, i) {
   const f = msg.flags?.[MOD]?.optionsNote, b = f?.buttons?.[i];
   if (!possible(f, i, b)) { ui.notifications?.info("That is no longer available."); try { ui.chat?.updateMessage?.(msg); } catch {} return; }
-  await msg.setFlag(MOD, "optionsNote", { ...f, spent: [...(f.spent ?? []), i] });   // a second click does nothing
   const actor = fromUuidSync(f.actorUuid);
+  if (b.action === "furious") {   // an attack, no spend: one that comes to nothing (no target, the dialog closed) stays theirs to make
+    const { why } = await fightMod.furiousAttack(actor, b.pay);
+    if (why) ui.notifications?.warn(why);
+    try { ui.chat?.updateMessage?.(msg); } catch {}
+    return;
+  }
+  await msg.setFlag(MOD, "optionsNote", { ...f, spent: [...(f.spent ?? []), i] });   // a second click does nothing
   if (b.action === "reroll" || b.action === "addsl") return testOf(b.messageId)?.useFortune(b.action === "reroll" ? "reroll" : "addSL");
   if (b.action === "resolve-psych" || b.action === "resolve-crit") return spendTimed(actor, b.action.replace(/^resolve-/, ""));
   if (b.action !== "resolve") return;
@@ -306,18 +318,18 @@ function onEffect(e, grew) {
 export function initOptions() {
   game.settings.register(MOD, "optionsNote", {
     name: "Options note under failed rolls",
-    hint: "Spend reminders: at a failed roll, a held hit, a Condition, a Critical Wound, a failed Fear and a death, whisper that PC's player what they could spend and what it would do (Fortune, Resolve, Resilience, Fate). Never a Dark Deal.",
+    hint: "Spend reminders: at a failed roll, a held hit, a Condition, a Critical Wound, a failed Fear and a death, whisper that PC's player what they could spend and what it would do (Fortune, Resolve, Resilience, Fate), and after a melee hit what a Furious Assault costs. Never a Dark Deal.",
     scope: "world", config: true, type: Boolean, default: true,
   });
   game.settings.register(MOD, "optionsButtons", {
     name: "Spend buttons on the options note",
-    hint: "Fortune's Reroll and +1 SL, and Spend 1 Resolve to drop a Condition, as buttons on the note (the player's own click). Off leaves the words.",
+    hint: "Fortune's Reroll and +1 SL, Spend 1 Resolve to drop a Condition, and Furious Assault's extra attack, as buttons on the note (the player's own click). Off leaves the words.",
     scope: "world", config: true, type: Boolean, default: true,
   });
   game.settings.register(MOD, "optionsNoteMute", { name: "Mute my options note", scope: "client", config: false, type: Boolean, default: false });
   game.settings.register(MOD, "optionsLevel", {
     name: "My reminders",
-    hint: "The private note on what your character could spend: under every failed roll and at the moments that matter, only at the moments that matter (a held hit, a Condition, a Critical Wound, a failed Fear, a death, a failure the DM marks), or off.",
+    hint: "The private note on what your character could spend: under every failed roll and at the moments that matter, only at the moments that matter (a held hit, a Condition, a Critical Wound, a failed Fear, a death, a failure the DM marks, a Furious Assault), or off.",
     scope: "client", config: true, type: String, choices: LEVELS, default: "",
   });
   import("./fight.js").then((m) => { fightMod = m; }).catch(() => {});
@@ -375,7 +387,8 @@ export function initOptions() {
     } catch (e) { console.warn("Malus DM | options note (fight)", e); }
   });
   const redraw = () => { try { redrawShut(); } catch (e) { console.warn("Malus DM | options buttons", e); } };
-  for (const h of ["updateCombat", "deleteCombat"]) Hooks.on(h, redraw);
+  for (const h of ["updateCombat", "deleteCombat", "moveToken"]) Hooks.on(h, redraw);
+  Hooks.on("updateActor", (a, ch) => { if (ch?.flags?.[MOD]?.[fightMod?.FURIOUS_FLAG] || ch?.system?.status?.advantage) redraw(); });
   Hooks.on("updateChatMessage", (m, ch) => {
     const f = ch?.flags?.[MOD];
     if (!f || !["turn", "landed", "nobody"].some((k) => k in f)) return;

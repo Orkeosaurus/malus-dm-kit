@@ -36,13 +36,13 @@
     "days": 33
    },
    {
+    "name": "Sommerzeit",
+    "days": 33
+   },
+   {
     "name": "Sonnstill",
     "days": 1,
     "fest": true
-   },
-   {
-    "name": "Sommerzeit",
-    "days": 33
    },
    {
     "name": "Vorgeheim",
@@ -75,13 +75,13 @@
     "days": 33
    },
    {
+    "name": "Ulriczeit",
+    "days": 33
+   },
+   {
     "name": "Mondstille",
     "days": 1,
     "fest": true
-   },
-   {
-    "name": "Ulriczeit",
-    "days": 33
    },
    {
     "name": "Vorhexen",
