@@ -73,9 +73,9 @@ const roundText = (f) => (f.round ? `Round ${f.round}.${f.next ? ` Next: ${f.nex
 // The one line the DM gets for an attack. f: {attacker, defender, weapon, ranged, atk, def, unopposed, failedShot,
 // winner, diff, hit: {loc, damage, wounds, before, after, ward, unknown, ablazeOnly (an Incendiary's, #121), none: why it does no harm (#131)}, crits, oops, notes, advantage, round, next}
 const oopsText = (o) => `${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} (not applied: play it; Wounds it costs are a "> Damage:" line).`;
-export function resultLine(f) {
-  const out = [TAG];
-  out.push(`${f.attacker} ${f.ranged ? "shot at" : "attacked"} ${f.defender}${f.weapon ? ` (${f.weapon})` : ""}: ${testText(f.atk)}.`);
+// what came of it for the one attacked: their defence, the hit, what it did to them -> its sentences
+function whatCame(f) {
+  const out = [];
   if (f.def) out.push(`${f.defender} defended with ${f.def.how}: ${testText(f.def)}.`);
   else if (f.unopposed) out.push(`${f.defender} did not defend (${f.unopposed}).`);
   if (f.failedShot) out.push("Miss: the shot failed.", scatterText(f.scatter));   // a missed throw scatters (#120)
@@ -93,12 +93,38 @@ export function resultLine(f) {
   if (f.misfire) out.push(misfireText(f.misfire));   // the shooter's own hit and the weapon gone (#119), then the Fumble's Oops!
   for (const o of f.oops ?? []) out.push(oopsText(o));
   out.push(...(f.notes ?? []));
+  return out.filter(Boolean);
+}
+export function resultLine(f) {
+  const out = [TAG, `${f.attacker} ${f.ranged ? "shot at" : "attacked"} ${f.defender}${f.weapon ? ` (${f.weapon})` : ""}: ${testText(f.atk)}.`, ...whatCame(f)];
   const a = advText(f.advantage);
   if (a) out.push(a);
   out.push(roundText(f));
   // a held hit that landed: its time for Fortune is over, so the DM never offers it (#105 B4)
   if (f.held && f.winner === "attacker" && !f.failedShot && f.hit && !f.hit.unknown) out.push(PASSED);
   return out.filter(Boolean).join(" ");
+}
+// An attack at more than one (fight-area.js, #178 Build 2): what came of it for one of them, and the one line for the lot.
+// g: {head: "Dragon breathed fire at Lambert (...)", count, atk, parts, besides, advantage, held, round, next}
+export const areaPart = (f) => whatCame(f).join(" ");
+export const areaLine = (g) => [TAG, `${g.head}: ${testText(g.atk)}, one roll against ${g.count === 1 ? "the one it takes in" : `each of the ${g.count} it takes in`}.`, ...g.parts, g.besides,
+  advText(g.advantage), roundText(g), g.held ? PASSED : ""].filter(Boolean).join(" ");
+// a Ghostly Howl: nobody rolls to hit or to avoid it. f: {who, name, spent, r, parts, besides, round, next}
+export const howlLine = (f) => [TAG, `${f.who} howled (${f.name}, for ${f.spent} Advantage): it reaches everyone living within ${f.r} yards${f.parts.length ? "" : ", and nobody is"}.`, ...f.parts, f.besides, roundText(f)].filter(Boolean).join(" ");
+
+// a player's Whirlwind of Death, rolled at nobody yet (fight-whirl.js). f: {who, roll, foes: [names] | none, seconds, round, next}
+export function whirlLine(f) {
+  const r = f.roll ?? {}, head = `${f.who} spins into a Whirlwind of Death: ${testText({ roll: r.roll, target: r.target, sl: Number(r.SL ?? 0), crit: false, fumble: !!r.fumble })}.`;
+  if (!f.foes?.length) return `${TAG} ${head} They are Engaged with nobody, so it strikes nobody. ${roundText(f)}`;
+  return `${TAG} ${head} It is one blow at everyone Engaged with them: ${andList(f.foes)}. Which of them opposes it is yours to pick: "> Do: whirlwind ${f.foes[0]}". Without your word the nearest does, in ${f.seconds} seconds. Tell no blow before code's line says how it went.${f.round ? ` Round ${f.round}.` : ""}`;
+}
+// Corrosive Blood (fight-after.js). f: {who, name, parts, round}
+export const bloodLine = (f) => `${TAG} ${f.who} was wounded, and its ${f.name} sprays everyone Engaged with it, 1d10 Damage each. ${f.parts.join(" ")}${f.round ? ` Round ${f.round}.` : ""}`;
+// a Grudgebuster's second blast: where it bounded to (scatterShot's record)
+export function bounceText(s) {
+  if (s.error) return `It should bound on and burst a second time (Blast 3), but code could not work out where (${s.error}): do it by its text.`;
+  if (s.feet) return `It bounds on (1d10 = ${s.d10}) and does not burst again.`;
+  return `It bounds on ${fmtYd(s.yards)} yards, ${s.words} (1d10 = ${s.d10}, 2d10 = ${s.rolled}), and bursts a second time.`;
 }
 
 // The line for a "> Damage:" line. f: {who, amount, loc, ignore, lost, before, after, ward, crits, notes, round, next}

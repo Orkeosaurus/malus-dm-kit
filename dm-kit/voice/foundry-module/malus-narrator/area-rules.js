@@ -40,7 +40,7 @@
 //   {die: "1d10", add: n | fn, ...as hit}   {cond, n}   {off: cond}   {heal: n | fn}   {corruption: n}   {sys: key}
 //   {test: {skill | characteristic, difficulty}, fail: [ops], pass: [ops]}   {push: yards | fn, way: "random",
 //     into: n} (thrown: the hit at a wall or at somebody in the way; none written: a wall hurts by the yards travelled)
-//   {mark: true}   {say: text | fn}   {zero: {on, say}} a 1d10 at 0 Wounds
+//   {sick: "Blood Rot"} (a disease of his books, sick.js)   {mark: true}   {say: text | fn}   {zero: {on, say}} a 1d10 at 0 Wounds
 //   each may carry if: a "who" word, wounded: true (only when the hit before it took a Wound).
 // c, the cast: {damage, dice, sl, wp, wpb, sb, ib, fb, other, bought, r, spell, caster}; t, the one hit: {sb, tb, undead,
 // daemonic, greenskin, ...}.
@@ -152,6 +152,17 @@ export const ROWS = {
   "meissner's instantaneous librarian": { none: true }, "portal's threshold": { none: true }, "let the four winds blow!": { none: true },
   "raise dead": { none: true }, "reanimate": { none: true }, "breath": { none: true }, "stream of corruption": { none: true },
 };
+
+// ---- what is no spell's (issue #178 Build 2: fight-area.js, fight-after.js): the same ops, looked up the same way
+export const OTHERS = {
+  "ghostly howl": { cast: [{ die: "1d10", ignore: "all" }, cond("deafened", 3), T(skill("Endurance"), "average", [cond("broken")])] },
+  "breath of smoke": { effect: false },
+  "blood rot": { cast: [T(skill("Endurance"), "challenging", [{ sick: "Blood Rot" }])] },
+  "bone smasher": { cast: [T(skill("Endurance"), "challenging", [cond("deafened"), { die: "1d10", ignore: "armour" }])] },
+  "animal carcass": { cast: [T(skill("Endurance"), "very easy", [{ sick: "Festering Wound" }])] },
+  "large bullet and powder": { cast: [T(skill("Endurance"), "challenging", [cond("deafened")])] },
+};
+export const rowAt = (key) => OTHERS[key] ?? ROWS[key] ?? {};
 
 // a spell's key: lower case, plain apostrophes, no "(Lore)" after it
 export const keyOf = (name) => String(name ?? "").toLowerCase().replace(/[‘’`´]/g, "'").replace(/\s*\([^)]*\)\s*$/, "").replace(/\s+/g, " ").trim();

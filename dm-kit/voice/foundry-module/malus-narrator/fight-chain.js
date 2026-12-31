@@ -1,6 +1,7 @@
 // Fights by code (fight.js), a part: A second blow in the same Turn: Deathblow (Core p. 160) and Dual Wielder's second strike (Core p. 136).
 // fight.js holds the map of the parts and passes on what other files import.
 import { secondRoll, secondOpen, secondNote, secondAfter, advantageBack } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
+import { paysItsWay } from "./fight-area.js";
 import { normName, tokenNamed } from "./fight-lines.js";
 import { deathblowWhy, deathblowStep } from "./fight-rules.js";
 import { wounds, isPCActor, fightOn, spentAction, sizeNum, hasTrait, WANT_MS, G, localized, MOD, advOf } from "./fight-table.js";
@@ -28,11 +29,12 @@ export function deathblow({ scene, atk, def, f, attackerTokenId, defenderTokenId
 
 // The DM's "> Attack:" for a foe whose Action this Round is made (#141: in a rehearsal both foes of a fight struck twice in one
 // Round, from lines played late and a tracker that had not moved on). -> the attacker's name when it is refused, else null. No
-// second Action: a free attack, Dual Wielder's second strike, a Deathblow still open, a blow a rule gives ("extra"), a vehicle's.
+// second Action: a free attack, Dual Wielder's second strike, a Deathblow still open, a blow a rule gives ("extra"), a vehicle's, one
+// paid for in Advantage (a Bite, a Tail Attack, a Breath: #178; fight-area.js refuses it when it cannot pay).
 export function secondAction(a, scene) {
   if (!a || a.free || a.second || a.extra || a.ram) return null;
   const c = fightOn(scene), toks = scene?.tokens?.contents ?? [...(scene?.tokens ?? [])], td = c ? tokenNamed(toks, a.attacker) : null;
-  if (!td?.actor || isPCActor(td.actor) || !spentAction(c, td.id)) return null;
+  if (!td?.actor || isPCActor(td.actor) || !spentAction(c, td.id) || paysItsWay(a, td.actor)) return null;
   const chain = chains.get(`${c.id}|${c.round}|${c.combatant?.id ?? c.turn}|${td.id}`), open = chain?.started && !chain.ended && chain.left > 0;
   return open && !chain.struck.includes(tokenNamed(toks, a.target)?.id) ? null : td.name;   // (a Deathblow never takes the same one twice)
 }

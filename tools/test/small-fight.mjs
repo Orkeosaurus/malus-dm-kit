@@ -2,7 +2,8 @@
 // own hooks (fight.js). The system's half is a stand-in written from WFRP4e 10.1.2 as read on the PC (2026-12-23): a
 // vehicle has no Characteristic but Toughness, so a Dodge throws; whoever is flagged rolls the defence, and the result is
 // then about them; applyDamage with an opposed test in melee goes by the Sea of Claws' Size table; a Critical link comes at
-// 0 Wounds. The PC step proves the real one. Used by vehicle-blow.test.mjs (#129) and turn-sheet.test.mjs (#133).
+// 0 Wounds. The PC step proves the real one. Used by vehicle-blow.test.mjs (#129), turn-sheet.test.mjs (#133) and
+// fight-area.test.mjs (#178: traits, a weapon's range bands and Spread, a roll at several).
 import assert from "node:assert/strict";
 
 globalThis.setInterval = () => ({ unref() {} });   // the engine's poll of the DM's replies is not wanted here
@@ -24,7 +25,8 @@ const signed = (n) => (n >= 0 ? `+${n}` : `${n}`);
 // ---- the system's tests
 class SysTest {
   constructor(actor, item, target, context = {}) {
-    this.actor = actor; this.item = item; this.preData = { options: {}, testModifier: 0 }; this.base = target; this.context = context; this.result = {};
+    this.actor = actor; this.item = item; this.preData = { options: { ...context }, testModifier: 0 };   // (the system keeps the setup's context on the test)
+    this.base = target; this.context = context; this.result = {};
   }
   get outcomeFailed() { return this.result.outcome === "failure"; }
   get failed() { return this.outcomeFailed; }
@@ -39,6 +41,12 @@ class SysTest {
       ...(double && ok && this.item?.type !== "skill" ? { critical: "Critical", critModifier: 0 } : {}), ...(double && !ok ? { fumble: "Fumble" } : {}) };
     await W.rolled(this);
     return this;
+  }
+  async createOpposedMessage(target) {      // the card the one it is at answers, as the system opens it (a TokenDocument)
+    const hid = `h${++seq}`;
+    const m = { id: hid, type: "handler", attack: this, target, system: { opposedData: { messageId: hid }, get opposedHandler() { return new Handler(m); } } };
+    await target.actor.update({ "flags.oppose": { opposeMessageId: hid } });
+    return W.post(m);
   }
 }
 class StandIn {     // game.wfrp4e.rolls.CharacteristicTest, for an undefended blow
@@ -89,20 +97,22 @@ class Handler {
 }
 
 // ---- actors, tokens, the map
-export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, ws = 45, length = 25, skills = {}, damage = 7, weapon = "Sword", group = "basic", fortune = 0, owner = null, compendiumSource = null } = {}) {
+export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, ws = 45, length = 25, skills = {}, damage = 7, weapon = "Sword", group = "basic", fortune = 0, owner = null, compendiumSource = null,
+  s = 30, i = 30, bs = 45, adv = 0, traits = [], talents = [], spread = 0, bands = null, ammo = null } = {}) {
   const a = {
     id: `a-${name}`, uuid: `Actor.${name}`, name, type, size, flags: {}, effects: [], conds: new Set(), itemTypes: { skill: [], weapon: [], trait: [], talent: [] },
     _stats: { compendiumSource }, isOwner: true, hasPlayerOwner: !!owner,
     system: { characteristics: type === "vehicle" ? { t: { value: t, bonus: Math.floor(t / 10) } }
-      : { t: { value: t, bonus: Math.floor(t / 10) }, ws: { value: ws }, ag: { value: 30 } },
-    status: { wounds: { value: wounds, max: wounds }, ...(type === "vehicle" ? {} : { advantage: { value: 0 }, fortune: { value: fortune } }) }, details: { size: { value: size }, length: { value: length } } },
+      : { t: { value: t, bonus: Math.floor(t / 10) }, ws: { value: ws }, ag: { value: 30 }, s: { value: s, bonus: Math.floor(s / 10) }, i: { value: i, bonus: Math.floor(i / 10) }, bs: { value: bs } },
+    status: { wounds: { value: wounds, max: wounds }, ...(type === "vehicle" ? {} : { advantage: { value: adv }, fortune: { value: fortune } }) }, details: { size: { value: size }, length: { value: length } } },
     get sizeNum() { return type === "vehicle" ? FASTER[length <= 10 ? "tiny" : length <= 20 ? "sml" : length <= 35 ? "avg" : "lrg"] : FASTER[size]; },
     get isOpposing() { return !!this.flags.oppose; },
     getFlag: () => undefined, testUserPermission: (u) => u.id === owner, has: () => null, speakerData: (td) => ({ token: td.id, scene: "s1", alias: td.name }), convertHitLoc: (l) => l,
     hasCondition(k) { return this.conds.has(k); },
-    async addCondition(k) { this.conds.add(k); },
+    async addCondition(k, n = 1) { this.conds.add(k); (this.put ??= []).push([k, n]); },
     async update(p) {
       if (p["flags.oppose"]) this.flags.oppose = p["flags.oppose"];
+      if ("system.status.fortune.value" in p) this.system.status.fortune.value = p["system.status.fortune.value"];
       if ("system.status.wounds.value" in p) this.system.status.wounds.value = p["system.status.wounds.value"];
     },
     async clearOpposed() { delete this.flags.oppose; },
@@ -110,18 +120,19 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
     async setAdvantage(n) { if (type !== "vehicle") this.system.status.advantage.value = n; },
     async setupSkill(s, ctx) {
       if (type === "vehicle") throw new Error("Cannot read properties of undefined (reading 'value')");   // the crash of #129
-      return new SysTest(this, s, s.system.total.value, { ...ctx, speaker: { token: W.of(this).id, scene: "s1", alias: W.of(this).name }, targets: [] });
+      return new SysTest(this, s, s.system?.total?.value ?? this.system.characteristics.ws.value, { ...ctx, speaker: { token: W.of(this).id, scene: "s1", alias: W.of(this).name }, targets: [] });
     },
+    async setupTrait(i, ctx) { return this.setupWeapon(i, ctx); },
     async setupWeapon(i, ctx) {
-      const t = new SysTest(this, i, this.system.characteristics.ws.value, { ...ctx, speaker: { token: W.of(this).id, scene: "s1", alias: W.of(this).name },
+      const t = new SysTest(this, i, this.system.characteristics[i.system.isRanged ? "bs" : i.char ?? "ws"].value, { ...ctx, speaker: { token: W.of(this).id, scene: "s1", alias: W.of(this).name },
         targets: (ctx.targets ?? []).map((x) => ({ token: x.id, scene: "s1" })), breakdown: { modifier: 0, modifiersBreakdown: "" } });
       t.preData.testModifier = Number(ctx.fields?.modifier) || 0;
       const victim = ctx.targets?.[0]?.actor;
       if (victim && FASTER[size] < victim.sizeNum) { t.preData.options.sizeModifier = 10; t.preData.testModifier += 10; }
       return t;
     },
-    async applyDamage(dmg, { opposedTest = null, sourceTest = null, weaponProperties = {}, loc = "body" } = {}) {
-      W.applied.push({ on: name, dmg, opposed: !!opposedTest, source: !!sourceTest, loc, weaponProperties });
+    async applyDamage(dmg, { opposedTest = null, sourceTest = null, sourceItem = null, damageType = null, weaponProperties = {}, loc = "body" } = {}) {
+      W.applied.push({ on: name, dmg, opposed: !!opposedTest, source: !!sourceTest, sourceItem, damageType, loc, weaponProperties });
       let tb = this.system.characteristics.t.bonus;
       if (type === "vehicle" && opposedTest?.attackerTest.item?.system.isMelee) {
         const d = FASTER[opposedTest.attackerTest.actor.size] - this.sizeNum;
@@ -136,7 +147,15 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
   for (const [n, v] of Object.entries(skills)) a.itemTypes.skill.push({ id: `s-${n}`, type: "skill", name: n, system: { total: { value: v }, advances: { value: 10 } } });
   if (type !== "vehicle") a.itemTypes.weapon.push({ id: "w1", uuid: `Item.${name}`, type: "weapon", name: weapon, Damage: damage, properties: { qualities: {}, flaws: {} },
     system: { isMelee: !RANGED.has(group), isRanged: RANGED.has(group), isEquipped: true, weaponGroup: { value: group }, Damage: damage, properties: { qualities: {}, flaws: {} } } });
-  a.items = [...a.itemTypes.weapon, ...a.itemTypes.skill];
+  if (weapon === null) a.itemTypes.weapon = [];
+  const gun = a.itemTypes.weapon[0];
+  if (gun && spread) { gun.properties = gun.system.properties = { qualities: { spread: { value: spread } }, flaws: {} }; gun.range = { bands }; }
+  if (gun && ammo) gun.system.ammo = ammo;
+  // a trait: {name, damage?, char?, flag? (a Breath's type on the sheet)}; with no damage it rolls nothing
+  for (const [n, x] of traits.entries()) a.itemTypes.trait.push({ id: `t${n}`, uuid: `Item.${name}.t${n}`, type: "trait", name: x.name, Damage: x.damage ?? 0, char: x.char ?? "ws", flags: { wfrp4e: x.flag ? { breath: x.flag } : {} }, properties: { qualities: {}, flaws: {} },
+    runScripts: () => ["the trait's own"], system: { rollable: { damage: x.damage !== undefined }, isMelee: true, isRanged: false, disabled: false, properties: { qualities: {}, flaws: {} } } });
+  for (const n of talents) a.itemTypes.talent.push({ id: `ta-${n}`, type: "talent", name: n, system: {} });
+  a.items = Object.assign([...a.itemTypes.weapon, ...a.itemTypes.trait, ...a.itemTypes.skill], { get(id) { return this.find((x) => x.id === id) ?? null; } });
   return a;
 }
 
@@ -148,7 +167,7 @@ const flagged = (o) => Object.assign(o, { getFlag(m, k) { return this.flags[m]?.
 // at: {who: [column, row]}, the squares they stand on (all on the first when not said); foes: who is hostile
 export function world(actors, { pilot = null, aboard = {}, boarded = null, moved = [], dice = [], at = {}, foes = [], user = { id: "gm", name: "Gamemaster", isGM: true }, fight = true } = {}) {
 
-  const hooks = {}, scene = { id: "s1", name: "The Yard", active: true, tokens: new Coll(), grid: { size: 100, distance: 2, type: 1 }, flags: {}, getFlag: () => undefined };
+  const hooks = {}, scene = { id: "s1", name: "The Yard", active: true, tokens: new Coll(), grid: { size: 100, distance: 2, type: 1, units: "yd" }, flags: {}, getFlag: () => undefined };
   for (const a of actors) {
     const id = `t-${a.name}`;
     const [col, row] = at[a.name] ?? [0, 0];
@@ -183,12 +202,7 @@ export function world(actors, { pilot = null, aboard = {}, boarded = null, moved
         await m.system.opposedHandler.computeOpposeResult();
         await t.actor.clearOpposed();
       } else if (t.item.system.isRanged && t.result.outcome === "failure") W.post({ id: `miss${++seq}`, type: "base", content: "OPPOSED.FailedRanged", flags: { "dice-so-nice": { linkedTo: id } } });   // a failed shot opens no Opposed Test
-      else for (const sp of t.context.targets) {
-        const target = scene.tokens.get(sp.token), hid = `h${++seq}`;
-        const m = { id: hid, type: "handler", attack: t, target, system: { opposedData: { messageId: hid }, get opposedHandler() { return new Handler(m); } } };
-        await target.actor.update({ "flags.oppose": { opposeMessageId: hid } });
-        W.post(m);
-      }
+      else for (const sp of t.context.targets) await t.createOpposedMessage(scene.tokens.get(sp.token));
     },
     game: null };
   const users = [user, ...(user.isGM ? [] : [{ id: "gm", name: "Gamemaster", isGM: true, active: true }])].map((u) => ({ active: true, isSelf: u.id === user.id, targets: new Set(), ...u }));

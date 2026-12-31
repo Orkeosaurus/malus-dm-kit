@@ -36,12 +36,18 @@ const GROUP_WORD = /^(?:(?:shoots?\s+)?into\s+(?:the|a)\s+)?(?:group|melee\s+gro
 const SECOND_WORD = /^(?:(?:a|the|its|his|her|their)\s+)?(?:second\s+strike|dual[\s-]*wield(?:er|ing)?(?:\s+strike)?|off[\s-]*hand\s+strike)$/i;
 const EXTRA_WORD = /^(?:(?:an?|its|one)\s+)?(?:extra|more|additional)(?:\s+(?:attack|action))?$/i;
 const RAM_WORD = /^(?:ram(?:s|ming)?|run(?:s|ning)?\s+(?:\w+\s+)?(?:down|over))(?:\s+(?:it|them))?$/i;
+// "> Attack: <NPC token>, Breath on <target token>[, fire]": the attack may stand before the "on" too, and a Ghostly Howl
+// has no target at all (#178 Build 2, fight-area.js)
+const PARTS = /\s*[,;]\s*(?![^()]*\))/;
 export function parseAttackLine(line) {
-  const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Attack\s*:\s*(.+?)\s+on\s+(.+)$/i);
-  if (!m) return null;
-  const [target, ...parts] = m[2].split(/\s*[,;]\s*(?![^()]*\))/);
-  const a = { attacker: m[1].trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, extra: false, moving: null, called: null, part: null, ram: false };
-  if (!a.attacker || !a.target) return null;
+  const text = String(line ?? "").trim().replace(/\*+/g, "");
+  const howl = text.match(/^>\s*Attack\s*:\s*((?:(?!\son\s)[^,;])+?)\s*(?:[,;]\s*|\s+(?=howls\b))((?:(?!\son\s).)*\bhowl(?:s|ing)?\b(?:(?!\son\s).)*)$/i);
+  const m = howl ? null : text.match(/^>\s*Attack\s*:\s*(.+?)\s+on\s+(.+)$/i);
+  if (!m && !howl) return null;
+  const [who, ...how] = (howl ? [howl[1], ...howl[2].split(PARTS)] : m[1].split(PARTS));
+  const [target, ...after] = howl ? [""] : m[2].split(PARTS), parts = [...how, ...after];
+  const a = { attacker: who.trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, extra: false, moving: null, called: null, part: null, ram: false };
+  if (!a.attacker || !(a.target || howl)) return null;
   for (let p of parts) {
     p = p.replace(/[−–]/g, "-").trim();
     if (!p) continue;

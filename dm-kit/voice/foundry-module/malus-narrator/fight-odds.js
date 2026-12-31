@@ -3,6 +3,7 @@
 import { outnumberText } from "./npc-rules.js";   // outnumbering by code (#85 Build 2)
 import { vehicleShot } from "./sky-engine.js";                  // a shot at a vehicle counts its Size by the books (#118)
 import { weaponFacts, offhandFix, heldModifier } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
+import { isSpewed, spreadWords } from "./fight-area.js";   // a Breath, a Spread weapon (#178)
 import { DUAL_FLAG, thisTurn, dualName } from "./fight-chain.js";
 import { firstName, attackTarget } from "./fight-lines.js";
 import { attackWeapon, groupBonus, MELEE_SHOT } from "./fight-rules.js";
@@ -250,12 +251,13 @@ export function afterSetup(test, { group = null, outnumber = null, vehicle = {} 
   offhandOdds(test);   // the off-hand -20 the system leaves off an attack (#122): in every window, the engine on or not
   heldOdds(test);      // a second strike's roll without the first strike's Advantage (#122)
   rangedLabel(test);   // a shot with no skill for it says Ballistic Skill on its card, as it is rolled (#118)
+  spreadWords(test);   // a Spread weapon's Damage by range (#178)
   vehicleOdds(test);   // a shot at a vehicle counts its Size by the books, not the system's (#118)
   blowOdds(test, vehicle);   // a blow at one: how the books resolve it, kept on the test (#129)
   try {
     const o = test?.preData?.options;
     if (!o || !engineRunning() || straying.has(test.item?.uuid)) return null;
-    if (!isRanged(test.item)) return meleeOdds(test, outnumber);
+    if (!isRanged(test.item)) return isSpewed(test) ? null : meleeOdds(test, outnumber);   // a Breath is no blow in melee (#178)
     flightOdds(test);
     shotOdds(test, vehicle);   // a shot at a part of a cart, or at someone aboard one (#131)
     if (group) {   // Shooting into a Group: no -20, the system's own (its "engaged" status) taken back too

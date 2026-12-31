@@ -7,7 +7,7 @@
 // the table state. Run: node --test tools/test/*.test.mjs. The real check is the PC step (dm-kit/build-test/magic/).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PC, MOD, world, spell, card, flagged, ActorDoc, makeTest, castCard, asPlayer, last, flagOn, setOwed, SAID, HARM, GIVEN, SETUPS, TABLES, USED, POSTS, HOLDS, WARNS, HOOKS, WANTS, NEXT, HANDLERS } from "./magic-table.mjs";
+import { PC, MOD, world, spell, card, flagged, ActorDoc, makeTest, castCard, asPlayer, asTable, last, flagOn, setOwed, SAID, HARM, GIVEN, SETUPS, TABLES, USED, POSTS, HOLDS, WARNS, HOOKS, WANTS, NEXT, HANDLERS } from "./magic-table.mjs";
 
 test("the dialog: armour, a grimoire, standing modifiers and Malignant Influence added at the roll; an NPC's line untouched", async () => {
   const w = await world();
@@ -452,4 +452,37 @@ test("PC run 2: held power lost on an owed Cool Test: the miscast's text is left
   assert.match(line, /Lambert's Cool for holding the power \(the roof\): 96 against 26, -7 SL, failed\. Lambert lost hold of the power .*6 SL of Aqshy gone\. Minor Miscast, rolled in the open/);
   assert.match(line, /Apply what it says with your lines\. Nobody typed this\.\]$/);
   assert.ok(!/Already done by code/.test(line), "the DM must not read the miscast as applied");
+});
+
+test("a Breath spell (#178): the DM says what sort, the player rolls the attack from a gold button, once", async () => {
+  const w = await world(), asked = [], rolled = [];
+  Object.assign(globalThis.MalusFight, { breathPlan: (at, tt, b) => { asked.push([at.name, tt?.name, b.type, b.damage]); return tt ? { mark: { ids: [tt.id] } } : { why: "gone" }; },
+    breathRoll: async (actor, b, mark) => (globalThis.shut ? null : { roll: async () => rolled.push([actor.name, b.type, mark.ids]) }) });
+  const breath = spell("Breath", { cn: 6, damage: "3", missile: true });
+  w.lambert.items.push(breath); w.lambert.itemTypes.spell.push(breath);
+  const m = castCard(w.lambert, breath, { damage: 6, overcast: { total: 0, available: 0, usage: {} } }, { targets: ["tG"] });
+  await PC.onCard(m);
+  assert.equal(flagOn(m).state, "breath");
+  assert.match(last(), /It is a Breath attack at Goblin \(Damage 6\).*"> Do: breath Lambert, fire"/);
+  assert.equal(HARM.length, 0);
+  asPlayer();
+  assert.deepEqual(PC.offers(), [], "nothing to press before the DM has said");
+  asTable();
+  assert.match(await globalThis.MalusMagic.breathType("Gundrik", "fire"), /^refused: no Breath of Gundrik's waits/);
+  assert.match(await globalThis.MalusMagic.breathType("Lambert", "fire"), /^ok: Lambert's Breath is fire/);
+  assert.deepEqual(PC.owedCasts(w.lambert), ["Breath"]);
+  const offers = () => { asPlayer(); const o = PC.offers(); asTable(); return o; };
+  assert.deepEqual(offers().map((x) => x.label), ["Breath: breathe fire at Goblin"]);
+  const [button] = offers();
+  globalThis.shut = true;
+  await button.run();
+  assert.equal(flagOn(m).state, "breath", "the dialog closed: it is still theirs to roll");
+  globalThis.shut = false;
+  await button.run();
+  assert.deepEqual(rolled, [["Lambert Georgroch", "fire", ["tG"]]]);
+  assert.deepEqual(asked.at(-1), ["Lambert", "Goblin", "fire", 6]);
+  assert.equal(flagOn(m).state, "applied");
+  await button.run();
+  assert.equal(rolled.length, 1);
+  assert.match(WARNS.at(-1), /Breath is rolled already/);
 });

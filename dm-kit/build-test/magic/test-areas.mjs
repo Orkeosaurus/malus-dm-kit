@@ -33,6 +33,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { FOE, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, freeBlock } from "../fight-engine/fight-lib.mjs";
 import { TARGET, j, rx, waitFor, dmState, doLine, ask, askF, askT, lineMark, linesSince, castsSince, sameBuild, pv,
   inPlayer, openPlayer, closePlayer, pressGold, casterOf, putTarget, keepOf, putBack } from "./pc-lib.mjs";
+import { standOn, clearHub, routinesBack, wholeAgain, startFight, endFight, castHumans, giveSpells, giveMagick } from "./area-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const AREAS = /export const BUILD = "([^"]+)"/.exec(fs.readFileSync(path.join(HERE, "..", "..", "voice", "foundry-module", "malus-narrator", "area.js"), "utf8"))?.[1] ?? null;
@@ -79,79 +80,13 @@ async function line(text, dice = [5]) {
   return said ?? "(no answer)";
 }
 let blk = null, wpWas = null, keepC = null, spotC = null, player = false, hub = null;
-// the fighters put on squares of the block: {name: [column, row]}; the others of ours go to its far corner's column
-// (again for whoever did not get there: their square was still another's, and the stacking watcher stepped one aside)
-const stand = (at, hide = [LURKER]) => inPage(async ({ at, blk, hide }) => {
-  const hub = window.__ft.hub();
-  let out = [];
-  for (let pass = 0; pass < 4; pass++) {
-    const off = () => Object.entries(at).filter(([name, [c, r]]) => { const t = hub.tokens.find((x) => x.name === name); return !t || Math.hypot(t._source.x - blk.x - c * blk.gs, t._source.y - blk.y - r * blk.gs) > 2; });
-    for (const [name, [c, r]] of pass ? off() : Object.entries(at)) {
-      const t = hub.tokens.find((x) => x.name === name);
-      if (!t) continue;
-      if (t.hidden !== hide.includes(name)) await t.update({ hidden: hide.includes(name) });
-      await window.__ft.place(t, blk.x + c * blk.gs, blk.y + r * blk.gs);
-    }
-    await window.__ft.sleep(1200);          // the watcher looks 400 ms after the last move
-    out = off().map(([name, [c, r]]) => `${name} is not at ${c}, ${r}`);
-    if (!out.length) break;
-  }
-  return out;
-}, { at, blk, hide });
-// The hub's own people out of the way: a hireling follows the copy into the block, and a vortex goes over whoever stands
-// there. Hidden and told to stay (a hireling follows without a routine of its own; "stay" holds them all); backToStart
-// shows them again (the hub's flags fightTestHid and fightTestWas), and the sandbox reset makes them anew.
-const clearHub = () => inPage(async ({ ours }) => {
-  const hub = window.__ft.hub(), kept = {}, all = hub.tokens.filter((t) => !ours.includes(t.name));
-  for (const t of all) {
-    const st = t.getFlag("world", "malusState") ?? {};
-    if (!globalThis.MalusNPC?.routineOf?.(t)) continue;
-    kept[t.id] = { routine: st.routine ?? null, stay: st.stay ?? null };
-    await t.setFlag("world", "malusState", { ...st, routine: null, stay: true });
-  }
-  await window.__ft.sleep(3000);           // a walk already under way comes to its end before the block is picked
-  const seen = all.filter((t) => !t.hidden);
-  await hub.setFlag("world", "fightTestHid", [...new Set([...(hub.getFlag("world", "fightTestHid") ?? []), ...seen.map((t) => t.id)])]);
-  await hub.setFlag("world", "fightTestWas", { ...Object.fromEntries(seen.map((t) => [t.id, { x: t._source.x, y: t._source.y }])), ...(hub.getFlag("world", "fightTestWas") ?? {}) });
-  if (seen.length) await hub.updateEmbeddedDocuments("Token", seen.map((t) => ({ _id: t.id, hidden: true })));
-  return { kept, names: seen.map((t) => t.name) };
-}, { ours: [PC, FOE, ...MINE] });
-const routinesBack = (kept) => inPage(async ({ kept }) => { const hub = window.__ft.hub(); for (const [id, was] of Object.entries(kept)) { const t = hub.tokens.get(id); if (t) await t.setFlag("world", "malusState", { ...(t.getFlag("world", "malusState") ?? {}), ...was }); } return true; }, { kept });
-// every one of ours whole again, no Condition or effect on them but what they came with
-const whole = () => inPage(async ({ names, W, pc }) => {
-  const hub = window.__ft.hub(), track = [];
-  for (const n of names) {
-    const a = hub.tokens.find((x) => x.name === n)?.actor;
-    if (!a) continue;
-    const fx = a.effects.filter((e) => !(window.__arKeep?.[n] ?? []).includes(e.id)).map((e) => e.id);
-    if (fx.length) await a.deleteEmbeddedDocuments("ActiveEffect", fx);
-    const crits = (a.itemTypes?.critical ?? []).map((i) => i.id);
-    if (crits.length && n !== pc) await a.deleteEmbeddedDocuments("Item", crits);
-    await a.update({ "system.status.wounds.value": n === pc ? a.system.status.wounds.max : W });
-    track.push(a.uuid);
-  }
-  await window.__ft.sleep(500);
-  window.__ft.track(track);
-  return track.length;
-}, { names: [PC, FOE, ...MINE], W: WOUNDS, pc: PC });
+const stand = (at, hide = [LURKER]) => standOn(blk, at, hide);
+const whole = () => wholeAgain({ names: [PC, FOE, ...MINE], W: WOUNDS, pcs: [PC] });
 // {name: {w: Wounds, n: changes of them since whole(), conds}}
 const look = () => inPage(({ names }) => Object.fromEntries(names.map((n) => { const a = window.__ft.hub().tokens.find((x) => x.name === n)?.actor;
   return [n, a ? { w: window.__ft.W(a), n: window.__ft.counts.get(a.uuid) ?? 0, conds: a.effects.filter((e) => e.isCondition).map((e) => e.conditionId), fx: a.effects.filter((e) => !e.isCondition && e.flags?.["malus-narrator"]?.area).map((e) => e.name) } : null]; })), { names: [PC, FOE, ...MINE] });
 const rings = () => inPage(() => window.__ft.hub().regions.filter((r) => r.flags?.["malus-narrator"]?.area).map((r) => ({ id: r.id, name: r.name, kind: r.shapes?.[0]?.type ?? null, colour: String(r.color?.css ?? r.color) })));
 const boxes = () => inPage(() => [...(foundry.applications.instances?.values?.() ?? [])].filter((a) => a instanceof foundry.applications.api.DialogV2).map((a) => a.title ?? a.id));
-const fight = (names) => inPage(async ({ names }) => {
-  const hub = window.__ft.hub();
-  for (const c of game.combats.filter((c) => c.getFlag("world", "fightTest"))) await c.delete();
-  const c = await Combat.create({ scene: hub.id, active: true, flags: { world: { fightTest: true } } });
-  const toks = names.map((n) => hub.tokens.find((t) => t.name === n));
-  const made = await c.createEmbeddedDocuments("Combatant", toks.map((t) => ({ tokenId: t.id, sceneId: hub.id, actorId: t.actorId })));
-  for (const [i, cb] of made.entries()) await c.setInitiative(cb.id, 40 - i * 5);
-  await c.startCombat();
-  await window.__ft.sleep(1500);
-  return { id: c.id, turns: c.turns.map((t) => t.name) };
-}, { names });
-// (and a round counter opened over what this test did: the set-up refuses to start where one already runs)
-const endFight = () => inPage(async () => { const mine = game.combats.filter((c) => c.getFlag("world", "fightTest") || (c.scene?.id === window.__ft.hub().id && c.getFlag("malus-narrator", "counter"))); for (const c of mine) await c.delete(); await window.__ft.sleep(1000); return mine.length; });
 // a Round ended; -> what the areas told the DM of it, once the round's own work is done
 async function nextRound() {
   const n0 = await areaMark();
@@ -179,50 +114,18 @@ try {
   keepC = await keepOf(C.id);
   spotC = await inPage(({ pc }) => { const t = window.__ft.hub().tokens.find((x) => x.name === pc); return { x: t.x, y: t.y }; }, { pc: PC });
   await ask("dropCasts", { actorId: C.id });
-  hub = await clearHub();
+  hub = await clearHub([PC, FOE, ...MINE]);
   if (hub.names.length) info(`hidden for the test: ${hub.names.join(", ")}`);
   blk = await freeBlock(COLS, ROWS);
   if (blk.error) throw new Error(blk.error);
   await putTarget();
-  const made = await inPage(async ({ names, foe, pc, W }) => {
-    const hub = window.__ft.hub(), missing = names.filter((n) => !hub.tokens.some((t) => t.name === n));
-    if (missing.length) await game.macros.getName("Scene Maker").execute({ args: { action: "cast", place: hub.name, who: missing.map((n) => ({ name: "Human", as: n, at: "centre", hidden: true, side: n === "Test Ally" ? "friendly" : "hostile" })) } });
-    for (let i = 0; i < 40 && names.some((n) => !hub.tokens.some((t) => t.name === n)); i++) await window.__ft.sleep(250);
-    window.__arKeep = {};
-    const out = {};
-    for (const n of [foe, ...names]) {
-      const t = hub.tokens.find((x) => x.name === n);
-      if (!t) { out.error = `no ${n} on the hub`; return out; }
-      await t.actor.update({ "system.settings.autoCalc.wounds": false, "system.status.wounds.max": W, "system.status.wounds.value": W });
-      window.__arKeep[n] = t.actor.effects.map((e) => e.id);
-      out[n] = { side: t.disposition, max: t.actor.system.status.wounds.max };
-    }
-    window.__arKeep[pc] = hub.tokens.find((x) => x.name === pc).actor.effects.map((e) => e.id);
-    return out;
-  }, { names: MINE, foe: FOE, pc: PC, W: WOUNDS }, 120000);
+  const made = await castHumans({ names: MINE, foe: FOE, pcs: [PC], friends: [ALLY], W: WOUNDS });
   if (made.error) throw new Error(made.error);
   check(made[ALLY].side === 1 && made[FRIEND].side === -1 && made[FOE].max === WOUNDS, "set-up: the sides and the Wounds of the four are as asked", made);
 
   // the caster's Willpower, and the spells from the packs with a Casting Number of 0
   const SPELLS = [["Blast"], ["Great Fires of U'Zhul", { system: { duration: { value: "2 Rounds" } } }], ["Firewall"], ["Soul Vortex"], ["Twin-tailed Comet"], ["Flock of Doom"], ["Magma Storm"], ["Dome"]];
-  const give = (id, uuid, list) => inPage(async ({ id, uuid, list }) => {
-    const a = id ? game.actors.get(id) : fromUuidSync(uuid), key = (s) => String(s).toLowerCase().replace(/[\u2018\u2019]/g, "'"), got = {};
-    const wp = a.system.characteristics.wp, was = a._source.system.characteristics.wp.modifier ?? 0;
-    await a.update({ "system.characteristics.wp.modifier": was + 60 - wp.value });
-    for (const p of game.packs.filter((p) => p.documentName === "Item" && ["wfrp4e-core", "wfrp4e-wom"].includes(p.metadata?.packageName))) {
-      for (const e of await p.getIndex({ fields: ["type"] })) {
-        const one = list.find(([n]) => key(n) === key(e.name));
-        if (!one || got[one[0]] || !["spell", "prayer"].includes(e.type)) continue;
-        const d = (await p.getDocument(e._id)).toObject(); delete d._id;
-        foundry.utils.mergeObject(d, { system: { ...(e.type === "spell" ? { cn: { value: 0 }, memorized: { value: true } } : {}) } });
-        foundry.utils.mergeObject(d, one[1] ?? {});
-        const [m] = await a.createEmbeddedDocuments("Item", [d]);
-        got[one[0]] = m.id;
-      }
-    }
-    return { got, wp: a.system.characteristics.wp.value, was, missing: list.map(([n]) => n).filter((n) => !got[n]) };
-  }, { id, uuid, list }, 180000);
-  const kit = await give(null, setup.foe.uuid, SPELLS);
+  const kit = await giveSpells(null, setup.foe.uuid, SPELLS);
   check(!kit.missing.length && kit.wp === 60, "set-up: the packs gave every spell and prayer the checks need, Willpower 60", kit);
 
   // ---------- 1. an NPC's Blast ----------
@@ -248,7 +151,7 @@ try {
   off = await stand({ [FOE]: [0, 2], [TARGET]: [4, 2], [ALLY]: [5, 2], [FRIEND]: [8, 0], [LURKER]: [8, 4], [PC]: [0, 0] });
   if (off.length) fail("2. set-up: everyone on their square", off);
   await whole();
-  await fight([FOE, TARGET, ALLY, FRIEND]);
+  await startFight([FOE, TARGET, ALLY, FRIEND]);
   const had = await boxes();
   said = await line(`> Cast: ${FOE}, Great Fires of U'Zhul on ${TARGET}`);
   l1 = await look();
@@ -336,7 +239,7 @@ try {
   off = await stand({ [FOE]: [0, 2], [TARGET]: [4, 2], [ALLY]: [8, 2], [FRIEND]: [8, 0], [LURKER]: [8, 4], [PC]: [0, 0] });
   if (off.length) fail("4. set-up: everyone on their square", off);
   await whole();
-  await fight([FOE, TARGET, ALLY]);
+  await startFight([FOE, TARGET, ALLY]);
   said = await line(`> Cast: ${FOE}, Flock of Doom on ${TARGET}`);
   l1 = await look();
   info(`4. ${said}`);
@@ -406,18 +309,9 @@ try {
   await endAll();
 
   // ---------- 6. a player's Blast ----------
-  const kitP = await give(C.id, null, [["Blast", { system: { range: { value: "10" } } }]]);
+  const kitP = await giveSpells(C.id, null, [["Blast", { system: { range: { value: "10" } } }]]);
   wpWas = kitP.was;
-  const magick = await inPage(async ({ id }) => {
-    const A = game.actors.get(id);
-    if (A.itemTypes.skill.some((s) => s.name === "Language (Magick)")) return "their own";
-    for (const p of game.packs.filter((p) => p.documentName === "Item" && p.metadata?.packageName === "wfrp4e-core")) for (const e of await p.getIndex({ fields: ["type"] })) {
-      if (e.type !== "skill" || !/^Language/.test(e.name)) continue;
-      const d = (await p.getDocument(e._id)).toObject(); delete d._id; d.name = "Language (Magick)"; foundry.utils.setProperty(d, "system.advances.value", 25);
-      await A.createEmbeddedDocuments("Item", [d], { skipSpecialisationChoice: true }); return "given";
-    }
-    return null;
-  }, { id: C.id });
+  const magick = await giveMagick(C.id);
   check(!!kitP.got.Blast && !!magick, "6. set-up: the copy has Blast and Language (Magick)", { kitP, magick });
   off = await stand({ [PC]: [0, 2], [TARGET]: [4, 2], [ALLY]: [4, 3], [LURKER]: [3, 1], [FRIEND]: [6, 2], [FOE]: [0, 4] });
   if (off.length) fail("6. set-up: everyone on their square", off);
@@ -469,7 +363,7 @@ try {
   // the end of a Round is told to every window: with no Gamemaster window in, this login is the table itself, so the word over
   // the socket is heard here, in the player's window (the first run, 12-31: the table's window never heard of it)
   await inPlayer(() => { window.__arEnds = []; Hooks.on("malusRoundEnd", (x) => window.__arEnds.push(x.round)); return true; });
-  await fight([FOE, TARGET]);
+  await startFight([FOE, TARGET]);
   r = await nextRound();
   const heard = await inPlayer(() => window.__arEnds);
   check(r.done && j(heard) === "[1]", "6. another window hears that the Round has ended, once", { r, heard });

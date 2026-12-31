@@ -328,3 +328,25 @@ test("a ring that cannot be taken off the map says so, and can be ended again", 
   assert.match(await w.M.area({ op: "end", who: "Cult Magus" }), /^ok: /);
   assert.equal(w.scene.regions.length, 0);
 });
+
+test("the smoke of a creature's Breath: a ring for its Toughness Bonus in Rounds, with walls that stop sight, both gone together", async () => {
+  const { smokeRises, smokeGone } = await import("../../dm-kit/voice/foundry-module/malus-narrator/fight.js");
+  const w = await fresh(), rings = w.scene.createEmbeddedDocuments, walls = w.scene.walls = Object.assign([], { get: (id) => walls.find((x) => x.id === id) });
+  w.scene.createEmbeddedDocuments = async (type, docs) => { if (type !== "Wall") return rings(type, docs); walls.push(...docs.map((d, i) => ({ id: `w${i}`, ...d }))); return walls; };
+  w.scene.deleteEmbeddedDocuments = async (type, ids) => { assert.equal(type, "Wall"); for (const id of ids) walls.splice(walls.findIndex((x) => x.id === id), 1); };
+  const by = w.tok("tC"), item = { name: "Breath (Smoke)" }, test_ = (type) => ({ item, context: { speaker: { token: "tC" } }, preData: { options: { malusArea: { kind: "breath", type, r: 4, first: "tG" } } } });
+  await smokeRises(test_("fire"), w.scene);
+  assert.equal(w.scene.regions.length, 0, "only smoke stays");
+  await smokeRises(test_("smoke"), w.scene);
+  const [ring] = w.scene.regions;
+  assert.deepEqual(ring.shapes.map((s) => [s.type, s.x, s.y, s.radius]), [["circle", 1000, 500, 200]]);
+  assert.ok(walls.length >= 12 && walls.every((x) => x.move === 0 && x.sound === 0 && x.light === 0 && x.sight === 20 && x.flags["malus-narrator"].smoke === ring.id));
+  const tb = by.actor.system.characteristics.t.bonus;
+  await round(w, 2 + tb - 2);
+  assert.equal(w.scene.regions.length, 1);
+  await round(w, 2 + tb);
+  assert.equal(w.scene.regions.length, 0);
+  assert.match(told(), /Breath \(Smoke\) \(Cult Magus\) is over/);
+  await smokeGone(ring);
+  assert.equal(walls.length, 0);
+});

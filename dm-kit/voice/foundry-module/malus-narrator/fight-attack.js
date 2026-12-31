@@ -3,6 +3,8 @@
 import { sheetCase, sheetFoe, sheetFact } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 import { rangedSkill, untrainedRefusal } from "./ranged-skill.js";   // which skill shoots a ranged weapon (#118)
 import { weaponFacts, offhandBook, secondRefusal } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
+import { areaOf, breathItem, costOf, defencesTo, firstChoice, goesOut, howl, isSpewed, joinArea, planBreath, planSpew, planSpread, setAside, spreadWords, tooShort, traitAsked } from "./fight-area.js";   // Breath, Vomit, Howl and Spread (#178 Build 2)
+import { askedKind, traitKind, tongueRange } from "./fight-area-engine.js";
 import { duals, dualLive, dualName, offhandOf } from "./fight-chain.js";
 import { blowAtFallen } from "./fight-finish.js";
 import { anotherAttack, handBack, waitsForFoe } from "./fight-handback.js";
@@ -10,7 +12,8 @@ import { reload } from "./fight-harm.js";
 import { lc, tokenNamed, normName, strip } from "./fight-lines.js";
 import { groupShot, straying, strayCard, meleeOthers, pickOne, closeShot, shotBlocked, afterSetup } from "./fight-odds.js";
 import { turnBack } from "./fight-luck.js";
-import { attackBonus, defencesAgainst, defenceChoice } from "./fight-rules.js";
+import { attackBonus, defenceChoice } from "./fight-rules.js";
+import { npcWhirlwind } from "./fight-whirl.js";
 import { dropBlow, unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, catchUp, isPCActor, modeOf, ensureOppose, rec,
   takeWanted, forced, fightOn, tokenDoc, rollerToken, sleep, engagedTokens, localized, tellDM, setFlag, gained, roundAndNext, takeTurn, noteActed, config, isOut, isVehicle } from "./fight-table.js";
@@ -132,6 +135,7 @@ export async function strayHit(A, td, f, surpriseNote = "") {
     if (!test?.preData) throw new Error("the system did not set the shot up");
     test.preData.roll = Number(A.result?.roll);
     test.preData.target = s.unmod;
+    spreadWords(test);   // a Spread weapon's stray shot: its Damage by range, and nobody more taken in (#178)
     strayCard(test, A, o.engagedModifier);
     // the Size in that target is the aimed-at one's, not the one's it hits: a hit only Size made is at +0 SL (Core p. 162)
     if (test.preData.options) test.preData.options.sizeModifier = Number(o.sizeModifier) || 0;
@@ -178,11 +182,13 @@ export async function onHandler(msg) {
     await dropBlow(r);
     return tellDM(r.mode, refusedLine(`${by?.name ?? nameOf(A.actor)}'s attack on ${target.name}`, isOut(by) ? outNoPart(by.name) : outUnhurt(target.name)));
   }
+  goesOut(A, target.parent);               // an attack at more than one: the pictures' hook, once a blow (#178)
+  joinArea(r, A, target.parent, target.id);
   const ranged = isRanged(A.item);
   if (isVehicle(actor) && !ranged) return meetBlow(id, r, A, target);   // a blow at a vehicle (#129)
   const cannot = r.free || !!r.stray || actor.hasCondition?.("unconscious") || actor.hasCondition?.("surprised");
   const close = closeShot(A.item, r.attackerTokenId, target);   // a Pistol at the foe it is Engaged with: a Melee skill may oppose it
-  if (cannot || !defencesAgainst(defenceOptions(actor), { ranged, close }).length) {
+  if (cannot || !defencesTo(A, defenceOptions(actor), { ranged, close }).length) {
     r.unopposed = unopposedWhy(actor, A.item, r.free, !!r.stray);
     await until(() => actor.flags?.oppose, 3000);
     await ensureOppose(actor, id);
@@ -190,7 +196,7 @@ export async function onHandler(msg) {
     return;
   }
   if (isPCActor(actor)) { r.waitingFor = actor.uuid; return; }   // Rule Zero: their player defends (Defend button or sheet)
-  const choice = defenceChoice(defenceOptions(actor), { ranged, close, override: w?.defend });
+  const choice = isSpewed(A) ? defencesTo(A, defenceOptions(actor))[0] : defenceChoice(defenceOptions(actor), { ranged, close, override: w?.defend });
   if (!choice) return;
   await until(() => actor.flags?.oppose, 3000);
   await rollDefence(actor, choice, id, { open: true });
@@ -286,12 +292,14 @@ export function sheetRoll(test) {
 // -------- the DM's lines
 export async function npcAttack(a, mode) {
   const scene = playersScene();
-  const what = `> Attack: ${a.attacker} on ${a.target}${a.second ? ", second strike" : ""}`;
+  const asked = askedKind(a.weapon);
+  const what = `> Attack: ${a.attacker}${a.target ? ` on ${a.target}` : ""}${a.second ? ", second strike" : asked ? `, ${a.weapon}` : ""}`;
   if (!scene) return tellDM(mode, refusedLine(what, "there is no active scene."));
   const toks = scene.tokens.contents ?? [...scene.tokens];
   const at = tokenNamed(toks, a.attacker);
   let tt = tokenNamed(toks, a.target);
   if (!at?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.attacker}" on ${scene.name}.`));
+  if (asked === "howl" && traitAsked(a, at.actor)) return isPCActor(at.actor) ? tellDM(mode, refusedLine(what, `${at.name} is a PC: what they do is their player's.`)) : howl({ at, item: traitAsked(a, at.actor), scene, mode, what });
   if (!tt?.actor) return tellDM(mode, refusedLine(what, `no single token "${a.target}" on ${scene.name}.`));
   if (isOut(tt)) return tellDM(mode, outRefusal(what, tt.name));
   if (a.ram) {   // the vehicle's own business, its Round and all (#131)
@@ -300,6 +308,7 @@ export async function npcAttack(a, mode) {
   }
   const actor = at.actor;
   if (isPCActor(actor)) return tellDM(mode, refusedLine(what, `${at.name} is a PC: their player rolls the attack ("> Test for <PC>: Attack on <token>").`));
+  if (asked === "whirlwind" && !a.second) return npcWhirlwind({ a, at, tt, scene, mode, what });
   await catchUp(scene);   // the range is measured between the tokens as this window draws them
   // Dual Wielder's second strike (Core p. 136, #122): only right after this NPC's hit that opened it, this Turn, once
   let second = null;
@@ -312,10 +321,9 @@ export async function npcAttack(a, mode) {
   const { charge, free } = second ? { charge: false, free: false } : a;   // a charge or a free attack was the first strike's
   const items = [...(actor.itemTypes?.weapon ?? []), ...(actor.itemTypes?.trait ?? []).filter((t) => t.system?.rollable?.damage)];
   let item = second ? second.item
-    : a.weapon ? (items.find((i) => normName(i.name) === normName(a.weapon)) ?? items.find((i) => normName(i.name).startsWith(normName(a.weapon)))) : null;
+    : a.weapon ? (items.find((i) => normName(i.name) === normName(a.weapon)) ?? items.find((i) => normName(i.name).startsWith(normName(a.weapon))) ?? traitAsked(a, actor)) : null;
   if (a.weapon && !item) return tellDM(mode, refusedLine(what, `${at.name} has no weapon or attack trait "${a.weapon}" (has: ${items.map((i) => i.name).join(", ") || "none"}).`));
-  item ??= items.find((i) => i.type === "weapon" && i.system?.isEquipped && i.system?.isMelee && !i.system?.offhand?.value)
-    ?? items.find((i) => i.type === "weapon" && i.system?.isEquipped) ?? items.find((i) => i.type === "trait") ?? items[0];
+  item ??= firstChoice(items);
   if (!item) return tellDM(mode, refusedLine(what, `${at.name} has no weapon or attack trait.`));
   // Ranged Weapon Groups (Core p. 297, #118): no Ranged Test without the weapon's own Specialisation. The system would
   // roll it on Ballistic Skill all the same: the DM is told, with what this NPC can attack with.
@@ -328,6 +336,13 @@ export async function npcAttack(a, mode) {
   const blocked = shotBlocked(at, item);
   if (blocked) return tellDM(mode, refusedLine(what, shotRefusal(at.name, blocked)));
   if (second && unloaded(item)) return tellDM(mode, refusedLine(what, secondRefusal("loaded", at.name, { weapon: item.name })));
+  // Breath and Vomit, and a Bite, Tail or Tongue beside the Action, are paid for in Advantage (Core pp. 338, 342, 343; #178)
+  const paid = second ? null : costOf({ at, item, scene, free: a.free, extra: a.extra }), kind = second ? null : traitKind(item);
+  const short = tooShort(at, paid) ?? (paid && isTongue(item) ? tooFar(at, tt, item) : null);
+  if (short) return tellDM(mode, refusedLine(what, short));
+  const said = [a.weapon, ...a.notes].filter(Boolean).join(" "), line = `> Attack: ${at.name} on ${tt.name}, Breath`;
+  const spew = kind === "breath" || kind === "vomit" ? planSpew({ item, at, tt, scene, said, line, spent: paid?.spend ?? 0 }) : null;
+  if (spew?.why) return tellDM(mode, refusedLine(what, spew.why));
   if (!free && !second) await takeTurn(scene, at.id);
   if (unloaded(item)) {   // no shot: its Action reloads it (never setupWeapon, which throws on an unloaded weapon)
     if (!free) noteActed(scene, at.id);
@@ -341,11 +356,16 @@ export async function npcAttack(a, mode) {
   // "group": the shooter does not care whom it hits (Shooting into a Group, Core p. 162): the one it is at is rolled now
   const grp = a.group && isRanged(item) ? await groupShot(tt, at.id) : null;
   if (grp) tt = grp.token;
-  const b = attackBonus({ charge, free, ranged: isRanged(item), surprised: !!tt.actor.hasCondition?.("surprised"), stunned: !!tt.actor.hasCondition?.("stunned") });
+  const b = spew ? { modifier: 0, ups: 0 } : attackBonus({ charge, free, ranged: isRanged(item), surprised: !!tt.actor.hasCondition?.("surprised"), stunned: !!tt.actor.hasCondition?.("stunned") });
+  const late = tooShort(at, paid);   // (a Round that ended as the turn was taken cost a point)
+  if (late) return tellDM(mode, refusedLine(what, late));
+  if (paid) await actor.modifyAdvantage(-paid.spend);
   if (b.ups) { await actor.modifyAdvantage(b.ups); gained.add(actor.uuid); }
-  want(at.name, tt.name, { free });
+  want(at.name, tt.name, { free: free && !spew });
+  const wide = spew ?? planSpread(item, at, tt);   // who else it takes in: a Breath's fire, a Spread weapon's shot (#178)
+  if (spew) setAside(at.id, spew.aside);
   const words = { outnumber: a.outnumber ?? null, vehicle: { moving: a.moving, called: a.called, part: a.part } };   // the DM's, for the odds
-  const ctx = { skipDialog: true, targets: [targetFor(tt)], fields: { modifier: a.modifier + b.modifier + (grp?.info.bonus ?? 0), rollMode: "publicroll" },
+  const ctx = { skipDialog: true, targets: (wide?.tokens ?? [tt]).map(targetFor), ...(wide ? { malusArea: wide.mark } : {}), fields: { modifier: a.modifier + b.modifier + (grp?.info.bonus ?? 0), rollMode: "publicroll" },
     ...(grp ? { malusGroup: grp.info } : {}),   // panel.js's wrapper of setupWeapon reads it: no -20 for this shot
     ...(item.type === "weapon" ? { malusWords: words } : {}),   // and these: it works the odds out before the line below can
     ...(second ? { appendTitle: ` (${localized("SHEET.Offhand", "Offhand")})`, dualWieldOffhand: true, ...(second.first.roll != null ? { offhandReverse: second.first.roll } : {}) } : {}) };
@@ -357,15 +377,58 @@ export async function npcAttack(a, mode) {
   // a trait's attack does not pass panel.js's wrapper of setupWeapon: Fear's -1 SL is put in here (psych.js, #91)
   try { test = item.type === "trait" ? await actor.setupTrait(item, globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx) : await actor.setupWeapon(item, ctx); }
   finally { if (was) N.error = was; }
-  if (!test) return tellDM(mode, refusedLine(what, `the system made no roll for ${at.name}'s ${item.name}${notes.length ? ` ("${notes.join('"; "')}")` : ""}.`));
+  if (!test) {
+    if (paid) await actor.modifyAdvantage(paid.spend);   // never made: what it paid goes back
+    return tellDM(mode, refusedLine(what, `the system made no roll for ${at.name}'s ${item.name}${notes.length ? ` ("${notes.join('"; "')}")` : ""}.`));
+  }
   if (second) {   // spent once the system made its roll; as the card's Dual Wield button, the "dualwielder" effect (-10 to
     second.first.used = true;   // its defences until its next Turn)
     try { if (!actor.hasSystemEffect?.("dualwielder")) await actor.addSystemEffect?.("dualwielder"); } catch (e) { console.warn("Malus fight | Dual Wielder effect", e); }
-  } else if (!free) noteActed(scene, at.id);
+  } else if (!free && !paid) noteActed(scene, at.id);   // (one it paid for is a Free Attack: its Action is still to come)
+  if (wide && !areaOf(test) && test.preData) (test.preData.options ??= {}).malusArea = wide.mark;
   forced(test);
   afterSetup(test, { group: grp?.info ?? null, ...words });   // Shooting into Melee's -20 or the group's marks; a blow's outnumbering, or how it meets a vehicle
   await test?.roll();
   return test;
+}
+// A spell that is a Breath attack, cast by an NPC (magic.js, #178): rolled like its own, with no Advantage paid. b:
+// breathOfSpell's (fight-area-engine.js). -> {test} | {error}
+export async function breathe(at, tt, b) {
+  const actor = at?.actor, plan = actor && tt?.actor ? planBreath(at, tt, b) : { why: "no caster or target token." };
+  if (plan.why) return { error: plan.why };
+  await clearStaleOppose(actor);
+  setAside(at.id, plan.aside);
+  want(at.name, tt.name, {});
+  const ctx = { skipDialog: true, targets: plan.tokens.map(targetFor), malusArea: plan.mark, fields: { rollMode: "publicroll" } };
+  const test = await actor.setupTrait(breathItem(actor, b), globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx);
+  if (!test) return { error: `the system made no roll for ${at.name}'s ${b.name}.` };
+  if (!areaOf(test) && test.preData) (test.preData.options ??= {}).malusArea = plan.mark;
+  forced(test);
+  afterSetup(test, {});
+  await test.roll();
+  return { test };
+}
+// a player's: the table says who is in it (their window must not know who is hidden there) -> {why} | {mark}
+export function breathPlan(at, tt, b) {
+  const plan = at?.actor && tt?.actor ? planBreath(at, tt, b) : { why: "Its caster or its target is not on that map any more." };
+  if (plan.why || b.look) return { why: plan.why ?? null };   // look: only whether it could be made
+  setAside(at.id, plan.aside);
+  want(at.name, tt.name, {});
+  return { mark: plan.mark };
+}
+// their window: the roll's own dialog, set up at everyone the table said -> the test, not rolled yet, or null
+export async function breathRoll(actor, b, mark, scene) {
+  const targets = mark.ids.map((id) => scene?.tokens?.get?.(id)).filter(Boolean).map(targetFor), ctx = { targets, malusArea: mark };
+  const test = await actor.setupTrait(breathItem(actor, b), globalThis.MalusPsych?.withFear?.(actor, ctx) ?? ctx);
+  if (test?.preData && !areaOf(test)) (test.preData.options ??= {}).malusArea = mark;
+  if (test) afterSetup(test, {});
+  return test ?? null;
+}
+// a Tongue's reach is in its name's brackets (Core p. 343)
+const isTongue = (item) => /^tongue\b/i.test(item?.name ?? "") && tongueRange(item.name) !== null;
+function tooFar(at, tt, item) {
+  const reach = tongueRange(item.name), yards = globalThis.MalusNPC?.apart ? globalThis.MalusNPC.apart(at, tt).yards : null;
+  return yards !== null && yards > reach + 0.5 ? `${tt.name} is ${Math.round(yards)} yards away, and its tongue reaches ${reach}.` : null;
 }
 
 // A touch spell on an unwilling target in a fight (Core p. 236): the caster's Opposed Melee (Brawling) Test, rolled by the
