@@ -140,7 +140,7 @@ export async function dmAttack({ a, at, tt, scene, mode }) {
 export async function setOn(rec, scene, made) {
   const c = fightOn(scene);
   for (const t of made) { const at = byId(scene, rec.tokens.find((x) => x.id === t.id)?.target); if (c && at) { try { await NPC().noteMelee?.(t, at, c.round, c); } catch (e) { warn(e, "Engaged at once"); } } }
-  return `${made.length === 1 ? "It is" : "Each is"} Engaged with its target at once${c ? "" : "; no fight is running, so start one and they strike on their turn"}. ${E.whoText({ hold: "swarm", caster: rec.caster, n: made.length })}`;
+  return `${made.length === 1 ? "It is" : "Each is"} Engaged with its target at once${c ? "" : "; no fight is running, so start one and they strike on their turn"}.`;
 }
 async function swarmTurn(c, rec) {
   const key = `${roundKey(c)}:${rec.id}`;

@@ -10,7 +10,7 @@
 //     friendly token) | -1 (hostile) | 0 (neutral), size (1 Tiny .. 7 Monstrous, 3 Average), fear, terror (the traits'
 //     ratings, 0 for none), hidden, held (the DM's "fear hold"), down (dead or out of it), pc, player (the PC's
 //     player's name), away (a PC nobody in the game plays), immune (null, or why: "Immunity to Psychology"),
-//     immuneUntil (a round number: spend reminders' Resolve mark, #99 Build 2), fearless: ["Fearless (Greenskins)"],
+//     immuneUntil (a round number: spend reminders' Resolve mark, #99 Build 2), fearless: ["Fearless (Greenskins)"], swarm,
 //     afraid: [kinds it has a Fear of now], overcame: [kinds whose Fear it beat this encounter], inTracker,
 //     x, y, w, h (its box on the map, for nearer or not) }
 
@@ -35,6 +35,8 @@ export function sizeCause(steps) {
   if (n < 1) return null;
   return { kind: n >= 2 ? "terror" : "fear", rating: n, why: "size" };
 }
+// how many steps src is larger; none to or from a Swarm, which the Size trait's rules pass by (Core p. 342 and its errata)
+const stepsOver = (src, victim) => (src?.swarm || victim?.swarm ? 0 : num(src?.size, 3) - num(victim?.size, 3));
 // The creature's own trait: Terror over Fear from the same creature.
 export function traitCause(src) {
   if (num(src?.terror) > 0) return { kind: "terror", rating: num(src.terror), why: "trait" };
@@ -54,7 +56,7 @@ export const unlike = (a, b) => (a?.side === HOSTILE && b?.side === FRIENDLY) ||
 // book's Size rule says aggressive; the DM starts it by a line if it turns on someone), and nobody tests for a friend.
 export function causeIn(src, victim) {
   if (!src || !victim || src.id === victim.id || !unlike(src, victim)) return null;
-  return best(traitCause(src), sizeCause(num(src.size, 3) - num(victim.size, 3)));
+  return best(traitCause(src), sizeCause(stepsOver(src, victim)));
 }
 
 // ---------------------------------------------------------------- who is skipped (the one place "immune now" is asked)
@@ -209,7 +211,7 @@ export function causesFact(src, party = []) {
   const t = traitCause(src);
   const bySize = new Map();                          // "terror|2" -> names
   for (const v of party) {
-    const c = sizeCause(num(src?.size, 3) - num(v.size, 3));
+    const c = sizeCause(stepsOver(src, v));
     if (!c || (t && best(t, c) === t)) continue;
     const key = `${c.kind}|${c.rating}`;
     bySize.set(key, [...(bySize.get(key) ?? []), v.name]);

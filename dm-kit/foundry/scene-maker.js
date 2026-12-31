@@ -568,16 +568,19 @@ async function ownedItem(type, name) {
   }
   return null;
 }
-// a trait put on a sheet's data: "Size", "Large" changes the one it has; off: on the sheet but switched off (the module turns
-// it on when the spell says so). -> "" | what could not be found
+// a trait put on a sheet's data: "Size", "Large" changes the one it has, and one it has switched off (the owned Giant Rat's
+// Swarm) is switched on; off: on the sheet but switched off (the module turns it on when the spell says so).
+// -> "" | what could not be found
 async function giveTrait(data, name, spec = "", off = false, type = "trait") {
   const had = data.items.find(i => i.type === type && lc(i.name) === lc(name));
   const d = had ?? await ownedItem(type, name);
   if (!d) return name;
   d.system ??= {};
   if (spec !== "") foundry.utils.setProperty(d, "system.specification.value", isNaN(spec) ? spec : Number(spec));
-  if (!had) { if (off) d.system.disabled = true; data.items.push(d); }
-  if (off && !had) d.flags = foundry.utils.mergeObject(d.flags ?? {}, { world: { [FLAG]: { dark: true } } });
+  const waits = off && (!had || !!had.system.disabled);                    // one it has already, by day too, stays on
+  if (waits) d.flags = foundry.utils.mergeObject(d.flags ?? {}, { world: { [FLAG]: { dark: true } } });
+  if (waits || d.system.disabled) d.system.disabled = waits;
+  if (!had) data.items.push(d);
   return "";
 }
 // A sheet as a spell changes it ("adding the Swarm Trait"): a copy of the owned one with the traits put on and taken off, one
@@ -585,7 +588,11 @@ async function giveTrait(data, name, spec = "", off = false, type = "trait") {
 async function changedSheet(base, want) {
   const key = [base.name, want.name, ...(want.talents ?? [])].join("|"), castFolder = await folder(CAST, "Actor");
   const had = game.actors.find(x => x.folder?.id === castFolder.id && x.flags?.world?.[FLAG]?.changed === key);
-  if (had) return { actor: had };
+  if (had) {                                                               // made by an older build, a trait of it may be off yet
+    const asleep = [...(had.items ?? [])].filter(i => i.type === "trait" && i.system?.disabled && (want.traits ?? []).some(([n]) => lc(n) === lc(i.name))).map(i => ({ _id: i.id ?? i._id, "system.disabled": false }));
+    if (asleep.length) await had.updateEmbeddedDocuments("Item", asleep);
+    return { actor: had };
+  }
   const data = base.toObject(), missing = [];
   delete data._id; delete data.folder; delete data.sort; delete data._stats;
   data.name = want.name;
@@ -2737,6 +2744,8 @@ switch (act) {
         ...(lend.length ? { delta: { ownership: { default: 0, ...Object.fromEntries(lend.map(id => [id, 3])) } } } : {}) },
       each: i => ({ name: names[i], ...(plain?.[i]?.img ? { texture: { src: plain[i].img } } : {}),
         flags: { ...(a.flags ?? {}), ...(plain?.[i]?.img ? { world: { malusPlain: { was: { img: actor.prototypeToken?.texture?.src ?? null }, at: Date.now() } } } : {}) } }) });
+    // a trait the spell put on may have raised their Wounds (a Swarm has five times as many): they come with all of them
+    await Promise.all(made.map(t => { const w = t.actor?.system?.status?.wounds; return w?.max > 0 && w.value !== w.max ? t.actor.update({ "system.status.wounds.value": w.max }) : null; }));
     const at = t => { const i = names.indexOf(t.name); return pts[i] ?? { x: t.x + t.width * gs / 2, y: t.y + t.height * gs / 2 }; };
     return JSON.stringify({ name: own, actorId: actor.id, missing: changed.missing ?? [], short: Math.max(0, (Array.isArray(a.points) ? a.points.length : n) - made.length),
       tokens: made.map(t => ({ id: t.id, name: t.name, x: Math.round(at(t).x), y: Math.round(at(t).y), key: at(t).key ?? null })) });

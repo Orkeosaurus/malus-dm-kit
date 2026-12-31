@@ -937,7 +937,7 @@ async function summoning(run) {
     talents: ["Arcane Magic (Witchcraft)", "Petty Magic"], skills: ["Channelling", "Cool"], characteristics: chars } });
   const pack = (collection, documentName, docs) => Object.assign({ collection, documentName, metadata: { label: collection, packageName: collection.split(".")[0] },
     getIndex: async () => docs, getDocument: async id => { const d = docs.find(x => x._id === id); return { ...d, uuid: `Compendium.${collection}.${id}`, toObject: () => structuredClone(d) }; } });
-  const sheets = [["Skeleton", []], ["Human", [T("Prejudice", "choose one")]], ["Giant Rat", [T("Size", "Small"), T("Skittish")]], ["Lesser Horror", []]]
+  const sheets = [["Skeleton", []], ["Human", [T("Prejudice", "choose one")]], ["Giant Rat", [T("Size", "Small"), T("Skittish")]], ["Lesser Horror", []], ["Sleepy Rat", [{ ...T("Swarm"), system: { specification: { value: "" }, disabled: true } }, T("Fear", "1")]]]
     .map(([name, items]) => ({ _id: `a${name}`, name, type: "creature", items, system: { characteristics: { int: { value: 30 }, wp: { value: 30 } } }, prototypeToken: { width: 1, name } }));
   const packs = [pack("wfrp4e-core.actors", "Actor", sheets),
     pack("wfrp4e-core.items", "Item", [T("Swarm"), T("Spellcaster", "Various"), T("Fear"), T("Size", "Average"), { ...T("Suffuse with Aqshy"), type: "talent" }, S("Raise Dead", "necromancy", 8), S("Reanimate", "necromancy", 6), S("A Long Rite", "necromancy", 20, true), S("Bolt", "", 4), S("Manifest Lesser Daemon", "daemonology", 7), C(1, { int: true, wp: true }), C(2, { int: true, wp: true })])];
@@ -1022,6 +1022,23 @@ test("summon: a sheet as the spell changes it is made once, the owned one stays 
   const other = await summon({ creature: "Giant Rat", sheet: { ...small, talents: ["Suffuse with Ulgu"] }, n: 1, at: { x: O + 750, y: O + 500 } });
   assert.deepEqual(other.missing, ["Suffuse with Ulgu"]);
   assert.equal(game.actors.filter(x => x.name === "Small One").length, 2);
+}));
+
+test("summon: a trait the owned sheet has switched off is on for the spell, on a sheet an older build made too; they come with all their Wounds (#176)", () => summoning(async (scene, w) => {
+  const sheet = { name: "Sleepy Rat Swarm", traits: [["Swarm", ""]], lacks: [], dark: [["Fear", "1"]] }, at = { x: O + 750, y: O + 500 };
+  await summon({ creature: "Sleepy Rat", sheet, n: 1, at });
+  const made = w.actor("Sleepy Rat Swarm"), trait = (n) => made.items.find(i => i.name === n);
+  assert.equal(trait("Swarm").system.disabled, false);
+  assert.ok(!trait("Fear").system.disabled, "one it has by day too stays on");
+  assert.equal(w.actor("Sleepy Rat").items[0].system.disabled, true, "the owned one stays as it is");
+  trait("Swarm").system.disabled = true;                                   // as the first build left it
+  made.updateEmbeddedDocuments = async (_t, ups) => { for (const u of ups) made.items.find(i => i._id === u._id).system.disabled = u["system.disabled"]; };
+  const put = scene.createEmbeddedDocuments, hurt = { system: { status: { wounds: { value: 5, max: 25 } } }, update: async d => { hurt.system.status.wounds.value = d["system.status.wounds.value"]; } };
+  scene.createEmbeddedDocuments = async (...a) => { const l = await put(...a); for (const t of l) t.actor = hurt; return l; };
+  const r = await summon({ creature: "Sleepy Rat", sheet, n: 1, at });
+  assert.equal(r.error, undefined);
+  assert.equal(trait("Swarm").system.disabled, false, "put right when it is used again");
+  assert.equal(hurt.system.status.wounds.value, 25);
 }));
 
 test("cast: a Necromancer nobody has a sheet for is made on demand, once, with that Lore's spells and what it can reach (#176)", () => summoning(async (scene, w) => {

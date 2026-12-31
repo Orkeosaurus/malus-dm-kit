@@ -267,8 +267,10 @@ export function answersTo(rec, what) {
 // one digest line for a group's blows. blows: [{name, hit, part, lost, before, after, text (its own line, tag and sheets off), why
 // (why it is not routine) | null}], tail: Round and next
 export function blowsText({ whose, one = false, target, blows = [], notes = [], tail = "" }) {
-  const hits = blows.filter((b) => b.hit), lost = hits.reduce((n, b) => n + num(b.lost), 0), odd = blows.filter((b) => b.why);
-  const w = hits.filter((b) => b.before != null && b.after != null), first = w[0], last = w.at(-1);
+  // what the target really lost: a blow for 9 on one with 4 left took 4
+  const known = (b) => b.before != null && b.after != null, took = (b) => (known(b) ? num(b.before) - num(b.after) : num(b.lost));
+  const hits = blows.filter((b) => b.hit), lost = hits.reduce((n, b) => n + took(b), 0), odd = blows.filter((b) => b.why);
+  const w = hits.filter(known), first = w[0], last = w.at(-1);
   const parts = [`${whose} ${one ? "strikes" : "strike"} at ${target}: ${plural(blows.length, "blow")}, ${hits.length ? `${plural(hits.length, "hit")} (${hits.map((b) => `${b.name}: ${b.part || "body"}, ${plural(num(b.lost), "Wound")}`).join("; ")})` : "no hit"}.`];
   if (hits.length) parts.push(`${cap(plural(lost, "Wound"))} lost in all${first && last ? `, ${target}'s Wounds ${first.before} -> ${last.after}` : ""}.`);
   for (const b of odd) if (b.text) parts.push(b.text);

@@ -24,7 +24,7 @@ import { onStart } from "./table.js";          // when this window becomes the t
 import { setTimeout } from "./clock.js";       // timers that keep time in a covered window (#52)
 import * as Fight from "./summon-fight.js";
 
-export const BUILD = "summoning 2026-12-31 #176 B2 r4";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "summoning 2026-12-31 #176 B2 r5";   // change it with every push: the PC test reloads a login that runs another
 const { MOD, G, F, lc, isTable, byId, centreOf, perYard } = O;
 const FLAG = E.FLAG, KEY = "summons", BRIDGE = "http://127.0.0.1:30777";
 const OWNER = 3;
@@ -258,7 +258,7 @@ async function bring(rec) {
     if (r.missing?.length) said.push(`No owned trait or Talent ${E.listNames(r.missing)}: play that part by the spell's text.`);
   }
   rec.state = "here";
-  if (row.prone) for (const t of made) { try { await t.actor.addCondition("prone"); } catch (e) { wait(e, "Prone"); } }
+  if (row.prone) await Promise.all(made.map(async (t) => { try { await t.actor.addCondition("prone"); } catch (e) { wait(e, "Prone"); } }));
   const fight = fightOf(scene);
   // they act from the next Round: raised at a Round's end that is the one the tracker is in by now
   if (row.joins === "next" && fight) rec.from = { fight: fight.id, round: num(fight.round, 1) + (rec.risen ? 0 : 1) };
@@ -419,7 +419,7 @@ export async function finish(rec, why, { quiet = false, now = false } = {}) {
   if (rec.hold === "mount") {
     try { const r = await globalThis.MalusMount?.spellSteedEnds?.({ actorId: rec.steed, tokens: here, why: rec.spell, look: (t) => look(t, "smoke") }); if (r) said.push(r); } catch (e) { wait(e, "a steed's end"); said.push(`its steed could not be sent off by code: take it off the map`); }
   }
-  for (const t of rec.hold === "mount" ? [] : here) {
+  const ends = async (t) => {
     try {
       if (row.leaves === "remains") {
         if (isLive(t)) { await t.actor.addCondition("prone"); await t.actor.addCondition("dead"); }
@@ -432,6 +432,10 @@ export async function finish(rec, why, { quiet = false, now = false } = {}) {
       }
       await setOwner(t, rec.players, 0);
     } catch (e) { wait(e, "a creature's end"); }
+  };
+  if (rec.hold !== "mount") {
+    if (row.leaves === "remains") await Promise.all(here.map(ends));       // all collapse at once
+    else for (const t of here) await ends(t);
   }
   try { const T = globalThis.MalusTests; for (const e of T?.owed?.({ asker: E.ASKER }) ?? []) if (e.data?.id === rec.id) await T.dropOwed({ id: e.id }); } catch (e) { wait(e, "a Test still owed for it"); }
   await save();

@@ -227,7 +227,8 @@ test("Creeping Menace: a swarm beside each target, Engaged at once, code's to pl
   A.NEXT.length = 0;
   const said = await line(w, "> Cast: Cult Magus, Creeping Menace on Lambert and Sister Anna, bring Giant Rat");
   assert.match(said, /Two swarms are here now, beside Lambert and Sister Anna/i);
-  assert.match(said, /Each is Engaged with its target at once.*Code attacks with them on their own turn/);
+  assert.match(said, /Code attacks with them on their own turn.*Each is Engaged with its target at once/);
+  assert.equal(said.match(/Code attacks with/g).length, 1, "said once");
   assert.deepEqual(w.rec().tokens.map((t) => t.target), ["tL", "tA"]);
   assert.equal(A.MADE.at(-1).sheet.name, "Giant Rat Swarm");
 });

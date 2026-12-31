@@ -152,6 +152,7 @@ test("the words: what came, whose, the state's line, the end, a group's blows in
   assert.equal(E.endedText({ ...rec, leaves: null, creatures: ["White Wolf"] }, 1, "it has run its time"), "Raise Dead (Cult Magus) is over: it has run its time. One White Wolf is gone.");
   const text = E.blowsText({ whose: "The Skeletons of Cult Magus", target: "Bandit", tail: "Round 2.", blows: [{ name: "Skeleton 1", hit: true, part: "body", lost: 3, before: 12, after: 9 },
     { name: "Skeleton 2", hit: false }, { name: "Skeleton 3", hit: true, part: "head", lost: 5, before: 9, after: 4, why: "a Critical", text: "Critical Wound, head." }] });
+  assert.match(E.blowsText({ whose: "The Skeletons", target: "Bandit", blows: [{ name: "A", hit: true, lost: 8, before: 12, after: 4 }, { name: "B", hit: true, lost: 10, before: 4, after: 0 }] }), /12 Wounds lost in all, Bandit's Wounds 12 -> 0/, "never more than they had");
   assert.equal(text, "The Skeletons of Cult Magus strike at Bandit: 3 blows, 2 hits (Skeleton 1: body, 3 Wounds; Skeleton 3: head, 5 Wounds). 8 Wounds lost in all, Bandit's Wounds 12 -> 4. Critical Wound, head. Round 2.");
   assert.equal(E.buttonLabel({ spell: "Raise Dead", row: E.rowOf("Raise Dead"), count: 4 }), "Raise Dead: click where they rise (4)");
   assert.equal(E.buttonLabel({ spell: "Creeping Menace", row: E.rowOf("Creeping Menace"), kind: "Giant Rat", targets: ["Bandit"] }), "Creeping Menace: Giant Rats on Bandit");

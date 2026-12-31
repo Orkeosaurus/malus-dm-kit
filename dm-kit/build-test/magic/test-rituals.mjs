@@ -21,7 +21,7 @@ if (process.argv.includes("--cleanup")) { info(j(await binFields())); finish(); 
 
 const { prevScene } = await ready();
 const before = await campaign();
-await sameBuild();
+await sameBuild({ MalusSummon: BUILD });
 const st0 = await summons().catch((e) => ({ error: e.message }));
 check(st0?.build === BUILD, `0. the table's window runs ${BUILD}`, st0?.build ?? st0);
 if (st0?.build !== BUILD) finish();

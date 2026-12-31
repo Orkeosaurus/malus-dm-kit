@@ -30,7 +30,7 @@ if (process.argv.includes("--cleanup")) { info(j(await binFields())); finish(); 
 // ---------- 0. the table and the build ----------
 const { prevScene } = await ready();
 const before = await campaign();
-await sameBuild();
+await sameBuild({ MalusSummon: BUILD });
 const st0 = await summons().catch((e) => ({ error: e.message }));
 check(st0?.build === BUILD, `0. the table's window runs ${BUILD}`, st0?.build ?? st0);
 check((await ev("globalThis.MalusSummon?.build ?? null")) === BUILD, "0. this login runs the same summoning");
@@ -69,7 +69,10 @@ try {
   for (const s of ["Raise Dead", "Reanimate", "Manifest Lesser Daemon", "Creeping Menace"]) kit[s] = await giveItem(setup.foe.uuid, s, "spell", { system: { cn: { value: 0 }, memorized: { value: true } } });
   for (const [n, as] of [["Channelling", "Channelling (Dhar)"], ["Charm Animal", null]]) kit[as ?? n] = await giveItem(setup.foe.uuid, n, "skill", { system: { advances: { value: 20 } } }, as);
   check(Object.values(kit).slice(0, 4).every(Boolean) && foe.bonus === 6, "set-up: the packs gave the four spells, Willpower 60", { kit, foe });
-  await inPage(async ({ n }) => { await window.__ft.hub().tokens.find((t) => t.name === n).update({ disposition: 1 }); return true; }, { n: TARGET });
+  // the one they strike at stands more than a few blows (a Toughness of 80), on the copy's side
+  await inPage(async ({ n }) => { const t = window.__ft.hub().tokens.find((t) => t.name === n), c = t.actor.system.characteristics.t; await t.update({ disposition: 1 });
+    await t.actor.update({ "system.characteristics.t.modifier": (t.actor._source.system.characteristics.t.modifier ?? 0) + 80 - c.value }); return true; }, { n: TARGET });
+  await whole([TARGET]);
 
   let off, t0, said, got, rec, r, labels, cast = null, toks = [], mine = {};
   // the copy learns the player's spells
@@ -113,7 +116,7 @@ try {
     const four = toks.slice(0, 4).map((t) => t.name);
     off = await stand(blk, Object.fromEntries(four.map((n, i) => [n, [[4, 2], [6, 2], [5, 1], [5, 3]][i]])));
     if (off.length) info(`1. not on their square: ${off.join("; ")}`);
-    await steps(four[0]);
+    await steps(toks.map((t) => t.name));
     t0 = Date.now();
     await ev(`(() => { MalusFight.ask("attack", ${j({ line: `> Attack: the Skeletons of ${FOE} on ${TARGET}`, mode: "tutorial" })}).catch(() => {}); return true; })()`);
     said = await waitFor(async () => (await fightLines(t0)).find((l) => /strikes? at/.test(l)) ?? null, 90000);
@@ -123,8 +126,7 @@ try {
     t0 = Date.now();
     await cond(FOE, "unconscious");
     await waitFor(async () => !(await records()).length, 20000);
-    await sleep(1500);
-    toks = await look(rec);
+    toks = (await waitFor(async () => { const l = await look(rec); return l.every((t) => t.dead && t.prone && t.out) ? l : null; }, 15000)) ?? await look(rec);
     check(!(await records()).length && toks.length === want && toks.every((t) => t.dead && t.prone && !t.hidden && t.flag?.remains), "1. their caster falls: all collapse at once and stay as remains", { left: await records(), toks: toks.map((t) => [t.name, t.dead, t.hidden]) });
     check(toks.every((t) => t.out === true), "1. and they are out of the fight on the tracker", toks.map((t) => t.out));
     info(`1. ${(await toldSince(t0)).join(" | ")}`);
@@ -209,6 +211,7 @@ try {
       rec = (await records())[0];
       toks = rec ? await look(rec) : [];
       check(toks.length === 1 && toks[0].traits.some((n) => /^Swarm/.test(n)) && /Engaged with its target at once/.test(said), `6. one swarm (${toks[0]?.name}) is on its target at once, with the Swarm trait`, { said, toks, wpb: low.bonus });
+      check(toks[0]?.w >= 15 && (said.match(/Code attacks with/g) ?? []).length === 1, "6. with a Swarm's five times the Wounds, and whose it is said once", { w: toks[0]?.w, said });
       const eng = await inPage(({ n }) => MalusNPC.engagedWith(window.__ft.hub().tokens.find((t) => t.name === n)).map((t) => t.name), { n: TARGET });
       check(eng.includes(toks[0]?.name), "6. and Engaged with it", eng);
       t0 = Date.now();
@@ -268,7 +271,7 @@ try {
     const strips = await inPlayer(() => [...document.querySelectorAll('[id^="malus-"] *')].filter((e) => !e.children.length && /strip|fortune|food/i.test(e.className?.baseVal ?? e.className ?? "") && /Skeleton/.test(e.textContent)).map((e) => e.textContent.trim()).slice(0, 5));
     check(!strips.length, "3. no strip, food or Fortune line names one of them", strips);
     // their turn: standing up, the walls of a Run, the refusals
-    await steps(toks[0]?.name);
+    await steps(toks.map((t) => t.name));
     labels = await inPlayer(() => MalusMagic.offers().map((o) => o.label));
     info(`2. on their turn: ${j(labels)}`);
     check(labels.some((x) => /stand up/.test(x)) && labels.some((x) => /target a foe/.test(x)), "2. on their turn their player has a button to stand them up and one to attack with all", labels);
@@ -282,7 +285,7 @@ try {
     check(refusals.every((s) => /player's to move and strike with/.test(s)), "2. the DM's > Move: and > Attack: of one of them are refused", refusals);
     await pressGold(": done");
     await sleep(1500);
-    await steps(PC); await overRound(); await steps(toks[0]?.name);      // a turn of theirs with a Move unspent
+    await steps(PC); await overRound(); await steps(toks.map((t) => t.name));      // a turn of theirs with a Move unspent
     // probe: tell which are still up; one is dragged a square, then past its Run
     const drag = (id, yards) => inPlayer(async ({ id, yards }) => { const t = canvas.scene.tokens.get(id), from = { x: t.x, y: t.y }; await t.move([{ x: t.x + yards * 50, y: t.y }], { method: "dragging", constrainOptions: { ignoreWalls: true } }).catch(() => {}); await new Promise((r) => setTimeout(r, 1500)); return Math.round((t._source.x - from.x) / 50); }, { id, yards });
     await warns();
@@ -309,8 +312,7 @@ try {
     check(new RegExp(`Skeletons? .*strikes? at ${rx(TARGET)}: ${near.length - 1} blow`).test(said ?? "") || new RegExp(`Skeletons strike at ${rx(TARGET)}: ${near.length - 1} blows`).test(said ?? ""), "2. the button makes the others in reach strike, all in one line", { said, near });
     await inPage(({ id }) => game.actors.get(id).addCondition("unconscious").then(() => true), { id: C.id });
     await waitFor(async () => !(await records()).length, 20000);
-    await sleep(2000);
-    toks = await look(rec);
+    toks = (await waitFor(async () => { const l = await look(rec); return l.every((t) => t.dead && !t.owners.length) ? l : null; }, 15000)) ?? await look(rec);
     check(!(await records()).length && toks.every((t) => t.dead && !t.owners.length), "2. the copy falls: all of them collapse, and none is the player's any more (probe 2)", { left: await records(), toks: toks.map((t) => [t.name, t.dead, t.owners]) });
     await endFight();
     await inPage(async ({ ids }) => { const hub = window.__ft.hub(); await hub.deleteEmbeddedDocuments("Token", ids.filter((id) => hub.tokens.get(id))); return true; }, { ids: toks.map((t) => t.id) });

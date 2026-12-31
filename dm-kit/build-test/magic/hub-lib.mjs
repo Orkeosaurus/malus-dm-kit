@@ -68,12 +68,13 @@ export async function overRound() {
   await sleep(3500);                       // what follows on the Round's end takes its turn after it, in the table's window
   return r;
 }
-// one step at a time until the Round changes (or until a name is up) -> whose turns they were
+// one step at a time until the Round changes (or until a name, or any of these names, is up: which of a group holds its one
+// turn is the tracker's to say) -> whose turns they were
 export const steps = (until = null) => inPage(async ({ until }) => {
   const c = game.combats.find((c) => c.getFlag("world", "fightTest")), round = c.round, out = [c.combatant?.name];
-  for (let i = 0; i < 30 && c.combatant?.name !== until; i++) { await c.nextTurn(); await window.__ft.sleep(400); if (c.round !== round) break; out.push(c.combatant?.name); }
+  for (let i = 0; i < 30 && !until.includes(c.combatant?.name); i++) { await c.nextTurn(); await window.__ft.sleep(400); if (c.round !== round) break; out.push(c.combatant?.name); }
   return out;
-}, { until });
+}, { until: [].concat(until ?? []) });
 export const boxes = () => inPage(() => [...(foundry.applications.instances?.values?.() ?? [])].filter((a) => a instanceof foundry.applications.api.DialogV2 || typeof a?.bypass === "function").map((a) => a.title ?? a.id));
 // an item of the owned packs by name, put on an actor (uuid) as it is but for "more" -> its id | null
 export const giveItem = (uuid, name, type, more = {}, as = null) => inPage(async ({ uuid, name, type, more, as }) => {
