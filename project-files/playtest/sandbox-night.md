@@ -220,6 +220,9 @@ night" is ticked.
   too quiet, or loop badly. The far horn has no sound yet, and the "battle" sound is drum music.
   In the inn, sit a few minutes: talk, laughter, a burp or a hiccup should come now and then, under the music. Say
   if the talk is words you can follow, or if any of it is too much.
+- **Sounds from a spot on the map** (#174, Build 3): after its PC test, on the made camp, inn or riverbank. Walk your
+  token up to the fire, then behind a wall: louder as you come near, duller through the wall. Put the light out and it
+  should stop. Say whether the fire sounds like a fire: the listening model only half hears it as one.
 
 - **Journeys by air** (#148, Build 1): at any sandbox night, ask the DM for a flight in an airship with you at the
   controls. You should be asked fins or steam and how high, roll your own take-off, see the wind's dice and the coal
@@ -237,11 +240,11 @@ night" is ticked.
   no further, and a ring that stays should have a faint loop you can still see the tokens through. Say if a loop is too strong,
   too weak or tiring to look at for a whole fight, and whether your screen slows down with two or three rings at once.
 
-- **One more strike** (#179): after its PC test, at any sandbox night. Ask for Furious Assault on your fighter and pick a
+- **One more strike** (#179, on your PC since 12-31): at any sandbox night. Ask for Furious Assault on your fighter and pick a
   fight with two foes. After a hit in close combat a private note should come with two buttons, 1 Advantage or your Move.
   Target a foe, press one, roll: that is your extra attack, once a Round. Say if the note comes at the right moment, or
   too late to be of use. Then ask for a Rune of Fury on your axe: after a hit, the card's Dual Wield button should strike
-  a second foe you target with the same axe.
+  a second foe you target with the same axe, and the turn should wait for you until you press it or say you are done.
 
 ## Not yours
 

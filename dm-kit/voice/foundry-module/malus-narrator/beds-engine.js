@@ -7,12 +7,13 @@
 //            hour       0 to 23 by the world clock
 //            weather    the scene's weather word (flag world.weather), or null
 //            travel     what the party travels in now, a key of data.travel, or null
+//            covered    layers left to the map's own spots (spots-engine.js, Build 3; a fire that is out too): not played here
 //            override   the DM's word, kept on the scene: {bed?, travel?, off?, battle?}
 //   command(words, data)   what a "> Do: sound ..." line means; overrideAfter(was, command) the override it leaves
 //   shotsDue(names, data, {slot, seed})   the small harmless sounds of one 20 second slot of the real clock: the same in
 //                          every window, since each reckons them from the slot's number and the scene's id alone
 //   check(data)            what is wrong with the data file ([] when whole); words(plan) the plan in a line
-export const BUILD = "beds #174 B1 2026-12-30";
+export const BUILD = "beds #174 B3b 2026-12-31";
 export const SLOT = 20;                       // seconds of real time in one slot of the small sounds
 
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -36,7 +37,7 @@ export const srcOf = (f, data = {}) => (data.files?.[f]?.pack ? `${data.pack ?? 
 
 export function plan(facts = {}, data = {}) {
   const o = facts.override ?? {};
-  const none = { bed: null, travel: null, weather: null, part: null, by: null, off: false, people: false, layers: [], shots: [] };
+  const none = { bed: null, travel: null, weather: null, part: null, by: null, off: false, people: false, layers: [], shots: [], covered: [] };
   if (o.off) return { ...none, off: true, by: "the DM" };
   const bedName = o.bed && data.beds?.[o.bed] ? o.bed : !o.bed && facts.bed && data.beds?.[facts.bed] ? facts.bed : null;
   const bed = bedName ? data.beds[bedName] : null;
@@ -50,11 +51,12 @@ export function plan(facts = {}, data = {}) {
   const known = !!(bed || people || travel);
   const w = known && !underground ? weatherOf(bed?.weather ?? facts.weather, data) : null;
   const part = bed?.hour ?? partOfDay(facts.hour, data.hours);
-  const got = new Map();
+  const got = new Map(), covered = new Set();
   const add = (entries, factor = 1) => {
     for (const e of entries ?? []) {
       const { name, factor: f } = pair(e), layer = data.layers?.[name];
       if (!layer) continue;
+      if (facts.covered?.includes(name)) { covered.add(name); continue; }
       const level = r4(Number(layer.level) * f * factor);
       if (level > 0 && level > (got.get(name)?.level ?? 0)) got.set(name, { layer: name, file: srcOf(layer.file, data), level });
       else if (level > 0 && !got.has(name)) got.set(name, { layer: name, file: srcOf(layer.file, data), level });
@@ -73,7 +75,7 @@ export function plan(facts = {}, data = {}) {
     return !!s && all.indexOf(n) === i && !(s.parts && (indoor || !s.parts.includes(part))) && !(s.dry && w);
   });
   return { bed: bedName, travel: travelName, weather: w?.name ?? null, part: bed && !indoor && !travel?.alone ? part : null,
-    by: o.bed || o.travel || o.battle ? "the DM" : null, off: false, people, layers: [...got.values()], shots };
+    by: o.bed || o.travel || o.battle ? "the DM" : null, off: false, people, layers: [...got.values()], shots, covered: [...covered] };
 }
 
 const TIDY = (s) => lc(s).replace(/[.!]+$/, "").replace(/^(?:the|a|an)\s+/, "").replace(/\s+/g, " ");
@@ -130,6 +132,7 @@ export function check(data = {}) {
     if (!/^[a-z0-9-]+\/[a-z0-9-]+\.(ogg|wav|mp3)$/.test(f)) bad.push(`files: "${f}" is not a plain path`);
     if (e.pack && !(data.pack && /^[a-z]+\/(?:funny\/)?[A-Za-z0-9_]+\.ogg$/.test(e.pack))) bad.push(`files: "${f}" names no plain file of the pack`);
     if (!e.have && !e.wanted && !e.pack && !(e.url && /^[0-9a-f]{64}$/.test(e.sha256 ?? ""))) bad.push(`files: "${f}" has no url and sha256`);
+    if (e.make && !(/^[0-9a-f]{64}$/.test(e.make.from ?? "") && e.make.parts?.length && /\.wav$/.test(f))) bad.push(`files: "${f}" is made of nothing that can be checked`);
     if (!e.wanted && !(e.page && e.author && e.licence)) bad.push(`files: "${f}" needs page, author and licence`);
   }
   for (const [n, l] of Object.entries(layers)) { file(l.file, `layer ${n}`); if (!(l.level > 0 && l.level <= 1)) bad.push(`layer ${n}: level ${l.level}`); }
@@ -166,7 +169,8 @@ export function words(p) {
   if (!p) return "none";
   if (p.off) return "off (the DM's word)";
   if (!p.layers.length && !p.bed && !p.travel) return "none";
+  const map = p.covered?.length ? `; left to the map: ${p.covered.join(", ")}` : "";
   const head = [p.bed ? `${p.bed}${p.part ? ` ${PART[p.part] ?? p.part}` : ""}` : p.people ? "the place's own track," : "",
     p.weather ? `in ${p.weather}${p.travel ? "," : ""}` : "", p.travel ? `by ${p.travel}` : ""].filter(Boolean).join(" ").replace(/,$/, "");
-  return `${head}${p.by ? " (the DM's word)" : ""}: ${p.layers.map((l) => l.layer).join(", ") || "nothing"}`;
+  return `${head}${p.by ? " (the DM's word)" : ""}: ${p.layers.map((l) => l.layer).join(", ") || "nothing"}${map}`;
 }

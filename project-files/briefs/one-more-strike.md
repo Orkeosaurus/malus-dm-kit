@@ -1,7 +1,7 @@
 # Brief: one more strike by code (Rune of Fury, Furious Assault)
 
-Status: **CLOUD-DONE 2026-12-31** on branch `claude/project-thread-9hf7gd` ("As built" at the end), not on main, not yet
-run in Foundry. One small build, two parts that do not depend on each other. Coded in the cloud on its own branch, then its
+Status: **LIVE, PASSED on the PC 2026-12-31 about 3:30 AM ET** (main 9d193c5d; "As built" and what the PC showed at the end).
+One small build, two parts that do not depend on each other. Coded in the cloud on its own branch, then its
 PC step (workflow rules 1, 5, 8 and 9).
 Spec issue: #179.
 Asked for by Dustin, 2026-12-30, after the search "what about like a greatsword sweep?" (4:26 to 4:27 AM ET). Thread: "Find
@@ -120,9 +120,9 @@ note comes at the right moment.
 **Where it is.** `furious-engine.js` (the rules and words, pure) and `fight-furious.js` (its Foundry side) are new. The rune
 is in `two-weapon-engine.js` and `fight-chain.js`. The player's note is `options.js` and `options-engine.js`, the spent Move
 `move-limit*.js` and `npc.js`. It was started before #178 Build 2 was on main (Dustin, 2026-12-31: "start the things that
-havent been started"): whoever goes to main second settles `fight-*.js`.
+havent been started") and went to main first, so that build settles `fight-*.js`.
 
-**Read from the system's and the module's code, not yet seen in Foundry:**
+**Read from the system's and the module's code, then seen in Foundry:**
 
 - The rune's script puts the Dual Wield mark on every roll with the weapon, the second strike's too, and gives no penalty. The
   card's button then looks for a weapon in the other hand, finds none and would roll nothing. So code takes the mark off a
@@ -161,3 +161,18 @@ the hit's own line gives the DM every word it needs. The guide's `> Attack:` lin
 opens the sandbox copy's player in a headless window), then for check 6 `test-fight-rules.mjs --only od`,
 `../fight-engine/test-table-rules.mjs`, `../spend-reminders/test-spend.mjs`, `../move-limit/test-move-limit.mjs` and the
 Sandbox check. No bridge restart is needed for the fights; `tracker.py`'s changed words go live with the next one.
+
+**What the PC showed (2026-12-31, all in the sandbox).** `test-one-more-strike.mjs`: 53 checks passed in the first run; three of a
+hit made by Fortune failed on the test's own dice (99 against a foe's 94 was a hit), mended in the script, and `--only player` then
+passed whole (30 lines, no fail). `test-fight-rules.mjs --only od`, `test-table-rules.mjs`, `test-spend.mjs`, `test-move-limit.mjs` and the
+Sandbox check passed.
+
+- The card's Dual Wield button shows for a player with one runed weapon (one-handed) and rolls that weapon. An NPC's two-handed one
+  gets the same mark on its card.
+- The off-hand penalty is on the second strike once (42 becomes 22). The rune's three scripts give the talent while the weapon is in
+  hand, the mark on the roll, and +1 SL; none gives a penalty.
+- The path of one who has not moved is empty, a player's and an NPC's.
+- #195: the hit is no routine blow and the line says the Turn is not over. The engine was quiet in the test, so the tracker standing
+  still at a real table is for the sandbox night.
+
+Not seen: a mounted fighter's Furious Assault.
