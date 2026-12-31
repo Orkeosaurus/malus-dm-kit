@@ -54,6 +54,13 @@ try {
   check(!!bk?.path, "0. the world is backed up before the test changes anything", bk);
 } catch (e) { fail("0. world backup", e.message); finish(); }
 
+// a run that was cut off (Foundry closed under it, 12-31) left its fighters and the hub's people hidden: put back first
+const left0 = await inPage(({ names }) => { const hub = window.__ft.hub(); return hub ? { ours: hub.tokens.filter((t) => names.includes(t.name)).length, hid: (hub.getFlag("world", "fightTestHid") ?? []).length } : null; }, { names: [FOE, ...MINE] });
+if (left0?.ours || left0?.hid) {
+  info(`an earlier run was cut off (${left0.ours} of its fighters on the hub, ${left0.hid} token(s) still hidden for it): the sandbox is put back first`);
+  await backToStart(null);
+}
+
 const setup = await setupFight({ tracker: false });
 if (setup.error) { fail("set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
 const C = setup.pc, PC = setup.pc.token;
@@ -92,20 +99,24 @@ const stand = (at, hide = [LURKER]) => inPage(async ({ at, blk, hide }) => {
   return out;
 }, { at, blk, hide });
 // The hub's own people out of the way: a hireling follows the copy into the block, and a vortex goes over whoever stands
-// there. Hidden, their routine set aside; backToStart shows them again (the hub's flags fightTestHid and fightTestWas).
+// there. Hidden and told to stay (a hireling follows without a routine of its own; "stay" holds them all); backToStart
+// shows them again (the hub's flags fightTestHid and fightTestWas), and the sandbox reset makes them anew.
 const clearHub = () => inPage(async ({ ours }) => {
   const hub = window.__ft.hub(), kept = {}, all = hub.tokens.filter((t) => !ours.includes(t.name));
   for (const t of all) {
-    const st = t.getFlag("world", "malusState");
-    if (st?.routine) { kept[t.id] = st.routine; await t.setFlag("world", "malusState", { ...st, routine: null }); }
+    const st = t.getFlag("world", "malusState") ?? {};
+    if (!globalThis.MalusNPC?.routineOf?.(t)) continue;
+    kept[t.id] = { routine: st.routine ?? null, stay: st.stay ?? null };
+    await t.setFlag("world", "malusState", { ...st, routine: null, stay: true });
   }
+  await window.__ft.sleep(3000);           // a walk already under way comes to its end before the block is picked
   const seen = all.filter((t) => !t.hidden);
   await hub.setFlag("world", "fightTestHid", [...new Set([...(hub.getFlag("world", "fightTestHid") ?? []), ...seen.map((t) => t.id)])]);
   await hub.setFlag("world", "fightTestWas", { ...Object.fromEntries(seen.map((t) => [t.id, { x: t._source.x, y: t._source.y }])), ...(hub.getFlag("world", "fightTestWas") ?? {}) });
   if (seen.length) await hub.updateEmbeddedDocuments("Token", seen.map((t) => ({ _id: t.id, hidden: true })));
   return { kept, names: seen.map((t) => t.name) };
 }, { ours: [PC, FOE, ...MINE] });
-const routinesBack = (kept) => inPage(async ({ kept }) => { const hub = window.__ft.hub(); for (const [id, routine] of Object.entries(kept)) { const t = hub.tokens.get(id); if (t) await t.setFlag("world", "malusState", { ...(t.getFlag("world", "malusState") ?? {}), routine }); } return true; }, { kept });
+const routinesBack = (kept) => inPage(async ({ kept }) => { const hub = window.__ft.hub(); for (const [id, was] of Object.entries(kept)) { const t = hub.tokens.get(id); if (t) await t.setFlag("world", "malusState", { ...(t.getFlag("world", "malusState") ?? {}), ...was }); } return true; }, { kept });
 // every one of ours whole again, no Condition or effect on them but what they came with
 const whole = () => inPage(async ({ names, W, pc }) => {
   const hub = window.__ft.hub(), track = [];
