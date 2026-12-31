@@ -101,6 +101,9 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
 - [ ] **Fortune on a miss, and an attack at nobody** (#169, #170). When you miss, reroll with Fortune within 15 seconds:
       it is fought again. Then roll an attack from your sheet with no target, and click a goblin with T after it. Look for:
       the same roll becomes the attack on that goblin, with no second roll.
+- [ ] **One attack a turn, and an Oops!** (#200, #198, #199). After your attack, roll a second one from your sheet in the same
+      turn. Look for: it stops before the dice, with one line that says why. If anybody fumbles, look for: the Oops! reads as on
+      Core p. 160, and "act last next Round" or "lose your next Action" is kept when the next Round comes.
 - [ ] **Resolve on a wound** (#99). If you take a Critical Wound, look for a private note with a
       Resolve button that lasts the round.
 - [ ] **Leaping and falling.** Climb to the archer's rock and jump down. Look for: an Athletics test
