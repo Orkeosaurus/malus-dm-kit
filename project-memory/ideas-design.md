@@ -26,7 +26,7 @@ together, mail, scars, whispers, bad maps, all at the END of the queue.
 **#205 (filed 12-31, not placed):** our calendar has Sonnstill and Mondstille 33 days too early against 2e p. 174 and the Dwarf module; whether
 Calendaria has it too must be read on the PC (`world {op: "today"}` prints both). Goes before or with the holy days build.
 **#185 (language leak): CLOUD-DONE 12-31** on branch `claude/project-thread-f0tvip` (78a9b306), NOT on main; only `bubbles.js` and its tests.
-PC test, on his yes (not asked yet), a few minutes, no player in: `node dm-kit/build-test/bubbles/test-bubbles.mjs`.
+PC test: HIS YES IS IN (card, 12-30 11:55 PM ET, "Yes, when it's free"; line 15 of the PC line), about 20 minutes with #186, no player in: `node dm-kit/build-test/bubbles/test-bubbles.mjs`.
 **#186 ("Test Failed" notice): fixed since the #173 build is live**; quiet for three failed pistol shots on the 12-30 practice night. Still to see:
 an NPC's failed shot and one full `test-fight-rules.mjs`; do it with #185's PC test, then close both.
 
