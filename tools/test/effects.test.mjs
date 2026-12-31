@@ -926,6 +926,22 @@ test("keptFlames and syncAblaze: a flame Sequencer keeps but has not put back ye
     "once Sequencer says it has put back what it kept, the canvas is the truth: a flame kept but not back is lit");
 });
 
+test("a load: a flame a crash left ends once this window is the table, which it is only when all its parts are in (#135)", async () => {
+  await sleep(700); await E.syncAblaze();   // what the test before this one set going
+  const f = fakeMagic({ tokens: { S9: tokDoc(TOKENS.defender) } });   // not Ablaze
+  Sequencer.EffectManager.running = [E.flameName("S9")];
+  const table = globalThis.MalusTable;
+  table.loading();   // Foundry's init: the page has only begun
+  E.initEffects();
+  globalThis.Hooks.callAll("canvasReady");
+  globalThis.Hooks.callAll("sequencerEffectManagerReady");
+  await sleep(700);
+  assert.deepEqual(f.ended, [], "still loading: the window that was the table keeps the flames");
+  await table.scriptsIn();
+  await sleep(700);
+  assert.deepEqual(f.ended, [E.flameName("S9")], "in: it is the table, and cleans up");
+});
+
 test("syncAblaze: when a user's own switch changes, every flame starts again for those who show effects now", async () => {
   const f = fakeMagic({ tokens: { S6: tokDoc(TOKENS.attacker, { actor: BURNING }) } });
   await withSequencer(async () => {

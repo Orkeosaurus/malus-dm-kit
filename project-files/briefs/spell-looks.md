@@ -100,3 +100,10 @@ rendered over the real map and looked at.
 3. Screenshots of a turned colour (gold chains, crimson strands, white light) against the video's.
 4. No console error; the frame rate of an area spell on the biggest sandbox map, and of the look with the most pieces (Storm of
    Shemtek at six people: 19 at once): `film.mjs --map biggest --only crowd,spell-fire-magma-storm`.
+
+**First PC run (2026-12-30, 9:53 to 10:05 PM ET, main 86289bc0):** the probe passed (229 names, every new call taken), test-magic
+505 PASS and 4 FAIL, 18 of 18 comparison shots, 177 pictures a second with 19 pieces at once on The Old Toll Inn. The four:
+- 8d, twice: the test's own mistake. It asked the card alone for the prayer's god; the game reads the prayer itself too, and
+  showed An Invitation in Ranald's gold glint. The test now asks as `magicPlan` does.
+- 8j, twice: **an older fault, since #135 (2026-12-26).** The load's clean-up of a flame a crash left ran while the window was still
+  loading, when it is not yet the table, and was dropped; nothing ran it again. It now waits for `onStart`. A node test plays the load.

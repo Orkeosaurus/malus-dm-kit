@@ -31,7 +31,7 @@ import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as t
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
-export const BUILD = "effects 2026-12-30, a look for each spell and god (#180), a rerolled cast keeps its targets (#93 B2a), a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "effects 2026-12-30b, a flame a crash left ends at the load again, a look for each spell and god (#180), a rerolled cast keeps its targets (#93 B2a), a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
 
 // ====================================================================== pure parts
 // "Notched Hand-Axe" -> "notched hand axe"; marks off letters (Zweihänder -> zweihander)
@@ -962,7 +962,7 @@ export function initEffects() {
   H.on("sequencerEffectManagerReady", () => { keptUntil = 0; ablazeSoon(500); });     // and says when it has
   for (const ev of ["createSequencerEffect", "updateSequencerEffect"]) H.on(ev, (e) => { try { hideNotMine(e); } catch {} });   // a GM's own switch, on the flames
   keptUntil = Date.now() + 15000;
-  ablazeSoon(2500);                              // so none is left burning after a crash or a reload
+  onStart(() => ablazeSoon(500));                // so none is left burning after a crash or a reload: once this window is the table (#135)
   onStart(() => { if (isTableGM() && effectsOn() && G().modules?.get?.("autoanimations")?.active)
     console.warn("Malus effects | Automated Animations is on as well as Effects on the map: an attack can show twice. Switch one off."); });
   // for the PC step's test: what played, and the parts; named() is the DM Tools macro's "effect" (any GM's window:

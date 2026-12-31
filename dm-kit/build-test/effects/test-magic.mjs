@@ -7,6 +7,9 @@
 //   node dm-kit/build-test/effects/test-magic.mjs --no-shots    without the pixel counts and screenshots (8i)
 //   node dm-kit/build-test/effects/test-magic.mjs --no-reload   8j without reloading the engine's window (the load's
 //                                                               own clean-up is asked for instead)
+//   node dm-kit/build-test/effects/test-magic.mjs --only prayers,left    those parts alone, after the same set-up: lores
+//                                                               (8a, 8b), looks (8l), miscasts, prayers, hidden, named,
+//                                                               ablaze (8g, 8h), pictures (8i), left (8j)
 // Needs what test-effects.mjs needs (fight-lib.mjs does the set-up): Foundry up with the Malus world and the test
 // sandbox, Malus Narrator, Sequencer and JB2A on, the hidden Claude login (Edge, CDP 9333), the Scene Maker macro. No
 // DM turn is spent: a roll card is no player's line. In the sandbox only: one sandbox copy beside a Core "Human" cast
@@ -54,6 +57,9 @@ const { findGamePage } = await import(pathToFileURL(path.resolve("tools/claude-l
 const KEEP = process.argv.includes("--keep");
 const SHOTS = !process.argv.includes("--no-shots");
 const RELOAD = !process.argv.includes("--no-reload");
+const PARTS = { lores, looks: picked, miscasts, prayers, hidden, named: namedEffects, ablaze: ablazeChecks, pictures, left: () => step("8j", leftBehind) };
+const only = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").split(",").filter(Boolean) : null;
+if (only && (!only.length || only.some((n) => !PARTS[n]))) { fail(`--only takes some of: ${Object.keys(PARTS).join(", ")}`, only); finish(); }
 const SETTING = `game.settings.set("malus-narrator", "fightEffects", `;
 
 const { prevScene } = await ready();
@@ -142,7 +148,7 @@ const armed = await inPage(async ({ foe, wanted }) => {
     ?? easiest(all.filter((x) => x.type === "spell" && String(x.system?.lore?.value ?? "") === "petty"));
   if (ce) { const m = await make(ce); out.channel = { id: m.id, name: m.name }; }
   const pe = easiest(all.filter((x) => x.type === "prayer"));
-  if (pe) { const m = await make(pe); out.prayer = { id: m.id, name: m.name }; }
+  if (pe) { const m = await make(pe); out.prayer = { id: m.id, name: m.name, god: m.system?.god?.value ?? null, talents: (B.itemTypes?.talent ?? []).map((t) => ({ name: t.name })) }; }
   const te = all.find((x) => x.type === "talent" && /^arcane magic\b/i.test(x.name));
   out.talent = te ? { pack: te.pack, id: te._id, name: te.name } : null;
   out.lores = Object.keys(game.wfrp4e?.config?.magicLores ?? {});
@@ -332,8 +338,9 @@ async function prayers() {
     await watch();
     const r = await cast({ item: pr.id, kind: "prayer", roll: 5 });
     if (r.outcome !== "success" || r.wrath) return fail(`8d. the set dice gave ${pr.name} heard, with no Wrath`, r);
-    const named = godOf(r.facts?.prayer), god = GODS[named];
-    info(`8d. the god of ${pr.name}, as the effects read it: ${named || "none (the plain gold light)"}`);
+    // as magicPlan does: the card's own word, else the prayer's in the Bandit's hands; then the Bless or Invoke talents
+    const named = godOf(r.facts?.prayer ?? pr.god, pr.talents), god = GODS[named];
+    info(`8d. the god of ${pr.name}, as the effects read it: ${named || "none (the plain gold light)"} (the card says ${JSON.stringify(r.facts?.prayer ?? null)}, the prayer ${JSON.stringify(pr.god)})`);
     await expectMagic(`8d. ${pr.name} heard`, r, { parts: ["light", "hit"], not: ["wrath"], files: { light: god ? god.light[0].file : DATA.PRAYER.light, hit: god ? god.hit[0].file : DATA.PRAYER.hit } });
   });
   await step("8d wrath", async () => {
@@ -508,7 +515,8 @@ async function drawn(label, ids, fire, files) {
   try {
     const count = inPage((o) => window.__fxm.sample(o), { ms: 3000, every: 110, deep: true, ids, wait: 20000 }, 60000);
     r = await fire();
-    await sleep(900);
+    const last = Math.max(0, ...(r?.facts ? E.planMagic(r.facts) : []).map((x) => Number(x.delay) || 0));   // when a look's last piece starts
+    await sleep(Math.max(900, last + 500));
     try {
       const shot = await cdp(page, "Page.captureScreenshot", { format: "png" });
       const file = path.join(os.tmpdir(), `malus-magic-${label}.png`);
@@ -563,7 +571,7 @@ async function leftBehind() {
     back = await main(["--why", "the effects test checks that no flame is left burning after a reload"]);
   }
   if (back !== 0) return fail("8j. the engine's window came back after its reload", back);
-  const gone = await until(async () => { try { return !(await flames()).includes(orphan); } catch { return false; } }, 20000);
+  const gone = await until(async () => { try { return !(await flames()).includes(orphan); } catch { return false; } }, 45000);   // the window is the table 25 to 30 s after its page begins (#135)
   check(gone, "8j. after the reload no flame is left on a token that is not Ablaze", await flames().catch((e) => e.message));
   await sleep(4000);   // the load's syncs, and Sequencer putting its kept effects back
   check((await flames()).filter((n) => n === FLAME).length === 1, "8j. the burning Bandit has one flame after the reload, not two", await flames());
@@ -576,15 +584,7 @@ try {
   await fx("reset");
   await inPage(installMeasure);
   consoleWatch = watchConsole((await findGamePage()).page);
-  await lores();
-  await picked();
-  await miscasts();
-  await prayers();
-  await hidden();
-  await namedEffects();
-  await ablazeChecks();
-  if (SHOTS) await pictures();
-  await step("8j", leftBehind);
+  for (const [name, part] of Object.entries(PARTS)) if (only ? only.includes(name) : name !== "pictures" || SHOTS) await part();
 } catch (e) { fail("the magic test ran to its end", e?.message ?? String(e)); }
 finally {
   await ev(`${SETTING}true)`, 15000).catch(() => info("WARNING: set Effects on the map back on by hand (Malus Narrator settings)"));
