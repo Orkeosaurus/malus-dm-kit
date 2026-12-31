@@ -11,7 +11,9 @@ const E = await import(at("dm-kit/voice/foundry-module/malus-narrator/effects.js
 const D = await import(at("dm-kit/voice/foundry-module/malus-narrator/effects-data.js"));
 const V = await import(at("dm-kit/build-test/effects-video/shots.mjs"));
 const L = await import(at("dm-kit/voice/foundry-module/malus-narrator/spell-looks.js"));
-const list = V.shots(E, D, L);
+const K = await import(at("dm-kit/voice/foundry-module/malus-narrator/area-looks.js"));
+const areas = V.areaShots(E, D, L, K, await import(at("dm-kit/voice/foundry-module/malus-narrator/area-engine.js")), await import(at("dm-kit/voice/foundry-module/malus-narrator/area-lasting.js")));
+const list = [...V.shots(E, D, L), ...areas];
 
 test("every animation in the game's table is in the video", () => {
   const shown = new Set(V.filesOf(list));
@@ -27,6 +29,12 @@ test("every weapon and trait shot plays the animation it is named for, and both 
   assert.deepEqual(Object.keys(D.NAMED).filter((n) => !list.some((s) => s.id === `named-${n}`)), []);
   const shakes = new Set(list.flatMap((s) => s.plan.filter((p) => p.part === "shake").map((p) => p.kind)));
   assert.deepEqual([...shakes].sort(), Object.keys(D.SHAKE).sort());
+});
+test("the areas: every Wind lands and stands, every spell with a loop of its own, every kind of a creature's area", () => {
+  for (const l of Object.keys(D.LORES)) assert.ok(areas.some((s) => s.id === `area-ring-${L.plain(l).replaceAll(" ", "-")}`), l);
+  assert.deepEqual(Object.keys(K.SPELL_LOOPS).filter((n) => !areas.some((s) => s.title === n)), []);
+  assert.deepEqual(Object.keys(K.AREAS).filter((n) => !areas.some((s) => s.title === n || n.startsWith("Mistral"))), []);
+  for (const s of areas) for (const p of V.placed(s.plan, { x: 5000, y: 5000 }, 2)) if (p.at?.point) assert.ok(p.at.point.x > 0 && p.at.point.y > 0 && (!p.px || p.px[0] > 100), s.id);
 });
 test("the crowd, for the frame rate, is the look with the most pieces at six people, and not in the video", () => {
   const c = V.crowd(E, D);

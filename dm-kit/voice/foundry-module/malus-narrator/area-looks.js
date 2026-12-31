@@ -41,13 +41,16 @@ const MOST_LOOP = 60;             // yards: a ring wider than this has no loop, 
 // The areas of the spells and prayers whose look has none, by name: `after` counts as in spell-looks.js. Such a spell shows
 // nothing of its own at its caster (Push: the wave IS the spell).
 const ring = (o = {}) => p("template_circle.out_pulse.02.burst.bluewhite", { below: true, ...o });
-const GOLD = { hue: -165 };
+const GOLD = { hue: 180 };
+const fallen = [p("celestial_bodies.asteroid.single.iron.red.01", { scale: 1, ms: 1100, fall: 1100 }), p("fireball.explosion.orange", { after: 1850, scale: 4, rate: 1.8 }), p("impact.ground_crack.orange.01", { after: 1900, scale: 4, ms: 2300, below: true })];
 export const AREAS = {
-  "Push": [p("thunderwave.center.blue", { wind: 200, scale: 1 }), p("soundwave.01.blue", { wind: 220, after: 1300, scale: 1 })],
+  // two whose own look does not hold at an area's width: the comet's fire stopped short of the ring, the shield was a flat disc
+  "Comet of Casandora": fallen,
+  "Arrow Shield": [ring({ filter: { saturate: -1, brightness: 1.1 } }), p("aura_themed.01.orbit.loop.metal.01.grey", { scale: 1.4, ms: 3000 })],
+  "Push": [p("thunderwave.center.blue", { wind: 200, scale: 1 }), p("soundwave.01.blue", { wind: 220, after: 1000, scale: 1, rate: 1.6 })],
   "Mistral From the Stratosphere": [p("impact.frost.white.01", { after: 1700, scale: 1, ms: 2600 }), ring({ after: 1700, scale: 1 })],
   // prayers
-  "Twin-tailed Comet": [p("celestial_bodies.asteroid.single.iron.red.01", { scale: 1, ms: 1100, fall: 1100 }), p("celestial_bodies.asteroid.single.iron.red.01", { scale: 0.8, after: 1000, ms: 1000, fall: 1000 }),
-    p("fireball.explosion.orange", { after: 1850, scale: 3.6, rate: 1.8 }), p("impact.ground_crack.orange.01", { after: 1900, scale: 4, ms: 2300, below: true })],
+  "Twin-tailed Comet": [...fallen, p("celestial_bodies.asteroid.single.iron.red.01", { scale: 0.8, after: 1000, ms: 1000, fall: 1000 })],
   "Soulfire": [p("wall_of_fire.Ring.yellow", { filter: { brightness: 1.3 }, scale: 1, ms: 2400, below: true }), p("sacred_flame.target.yellow", { after: 1000, scale: 1, rate: 1.7 })],
   "Blazing Sun": [p("divine_smite.caster.standard.blueyellow", { hue: 12, scale: 1 }), ring({ ...GOLD, after: 1000 })],
   "Destroy Undead": [p("markers.smoke.ring.loop.bluepurple", { filter: { saturate: -0.6, brightness: 0.9 }, scale: 1, ms: 2700, below: true })],
@@ -81,10 +84,12 @@ export function landingLook(lore, spell, { prayer = false, god = "" } = {}) {
   return { shots: shots.map(from0), areas: areas.map(from0), marks: marks.map(from0) };
 }
 
+// A clip that is all but black: at an area's width it would be a hole in the map, so the ground shows through it
+const THROUGH = [["jb2a.call_lightning", 0.6], ["jb2a.darkness", 0.8]];
 // The pieces of an area at its true size: the one that shows widest is as wide as the area. r: px
 export function sized(areas, r) {
   const wide = Math.max(...areas.map((x) => (x.scale ?? 1) * (fillOf(x.file) ?? 1)));
-  return areas.map((x) => { const w = round((2 * r * (x.scale ?? 1)) / wide); return { x, px: [w, w] }; });
+  return areas.map((x) => { const w = round((2 * r * (x.scale ?? 1)) / wide); const see = THROUGH.find(([f]) => x.file.startsWith(f)); return { x, px: [w, w], ...(see ? { opacity: see[1] } : {}) }; });
 }
 const radius = (shape, per) => Math.min(shape.r, MOST_YARDS) * per;
 const turnOf = (a, b) => round((Math.atan2(b.y - a.y, b.x - a.x) / rad) * 10) / 10;
@@ -141,7 +146,7 @@ export function planLanding(e, data) {
     return out;
   }
   if (seen(e.caster) && !(Number.isFinite(e.caster.x) && far(e.caster, end) <= per)) for (const x of look.shots) out.push({ part: "shot", from: "caster", to: { point: end }, ...say(x) });
-  if (shape.kind === "circle") for (const { x, px } of sized(look.areas, radius(shape, per))) out.push({ part: "area", at: { point: end }, ...say(x), px });
+  if (shape.kind === "circle") for (const { x, ...size } of sized(look.areas, radius(shape, per))) out.push({ part: "area", at: { point: end }, ...say(x), ...size });
   mark(look.marks);
   return out;
 }
@@ -175,16 +180,19 @@ export const LOOPS = {
   "little waaagh": loop("particles.swirl.greenyellow.01.01", 0.8, { hue: 20 }),
   "great maw": loop("energy_wall.01.circle.900x900.01.loop.orange", 0.8, { hue: -25 }),
   marsh: loop("ambient_fog.001.loop.large.white", 0.4, { tint: "#8fc7ac" }),
-  dark: loop("darkness.green", 0.35),
+  dark: loop("darkness.green", 0.55),
   prayer: loop("spirit_guardians.blueyellow.ring", 0.7),
+  smoke: loop("fog_cloud.01.white", 0.6, fogGrey),   // no Wind: what a Breath of smoke leaves (#178 Build 2)
 };
+// The key of LOOPS a ring's record asks for; loreKey: effects.js
+export const loopLore = (lore, loreKey) => (["prayer", "smoke"].includes(lore) ? lore : loreKey(lore));
 export const SPELL_LOOPS = {
   "Forest of Thorns": loop("entangle.02.loop.02.green", 0.65, { filter: { brightness: 1.6 } }),
   "Flock of Doom": loop("bats.loop.01.red", 0.6, black),
   "A Bite of Midges": loop("particles.swirl.greenyellow.01.01", 0.7, black),
   "Mystic Mist": loop("fog_cloud.01.white", 0.4, fogGrey),
   "Mystifying Miasma": loop("fog_cloud.01.white", 0.4, fogGrey),
-  "Night Shroud": loop("darkness.black", 0.5),
+  "Night Shroud": loop("darkness.black", 0.6),
   "Pit of Tarnus": loop("darkness.black", 0.75),
   "Mistral From the Stratosphere": loop("aura_themed.01.orbit.loop.cold.01.blue", 0.8),
   "Dome": loop("energy_wall.01.circle.900x900.01.loop.orange", 0.7, { wind: 30 }),
@@ -222,14 +230,14 @@ export function loopFor(id, rec, { per = 50, lore = "dark", filters = {} } = {})
 // box: where the clip's picture lies in its frame [left, right, top, bottom], as shares; it flies from the left. skip: the
 // clip's own empty start, ms of the clip; ms: how long it shows. end: a splash on the spot itself, at its true width.
 const splash = (o) => p("liquid.splash.blue", { after: 700, rate: 1.2, ...o });
-const poisonCone = (o = {}) => ({ x: p("breath_weapons.poison.cone.green", { skip: 1200, ms: 3000, rate: 2, ...o }), box: [0.05, 0.969, 0.106, 0.887] });
+const poisonCone = (o = {}) => ({ x: p("breath_weapons.poison.cone.green", { skip: 3000, ms: 2300, rate: 2, ...o }), box: [0.05, 0.969, 0.106, 0.887] });
 export const BREATHS = {
   fire: { x: p("breath_weapons02.burst.cone.fire.orange.01", { ms: 2900, rate: 2.2 }), box: [0.05, 0.931, 0.1, 0.944] },
   cold: { x: p("cone_of_cold.blue", { ms: 2600, rate: 1.6 }), box: [0.056, 0.956, 0.15, 0.838] },
   poison: poisonCone(),
   smoke: poisonCone({ filter: { saturate: -1, brightness: 0.8 } }),
   corrosion: { x: p("breath_weapons.acid.line.green", { skip: 2200, ms: 2300, rate: 2 }), box: [0.006, 0.981, 0.077, 0.962], line: true, end: splash({ hue: -115 }) },
-  electricity: { x: p("breath_weapons.lightning.line.blue", { skip: 1000, ms: 2500, rate: 2 }), box: [0, 0.988, 0.038, 0.962], line: true, end: p("static_electricity.03.blue", { after: 600, rate: 1.3 }) },
+  electricity: { x: p("breath_weapons.lightning.line.blue", { skip: 2800, ms: 1700, rate: 2 }), box: [0, 0.988, 0.038, 0.962], line: true, end: p("static_electricity.03.blue", { after: 250, rate: 1.3 }) },
   warp: { x: p("breath_weapons02.burst.cone.fire.orange.01", { hue: 85, ms: 2900, rate: 2.2 }), box: [0.05, 0.931, 0.1, 0.944] },   // no free picture: the fire, green
 };
 const TYPES = [["warp", /\bwarp/], ["fire", /\b(fire|flam|burn|magma|lava)/], ["cold", /\b(cold|ice|icy|frost|snow)/], ["corrosion", /\b(corro|acid)/], ["electricity", /\b(electr|lightning|shock)/],
@@ -238,7 +246,7 @@ export const breathOf = (type) => TYPES.find(([, w]) => w.test(plain(type)))?.[0
 export const VOMIT = { x: p("water_splash.cone.01.blue", { hue: -115, ms: 2700, rate: 1.6 }), box: [0.05, 0.969, 0.013, 1], end: splash({ hue: -115 }) };
 export const HOWL = [p("soundwave.02.blue", { filter: { saturate: -1, brightness: 1.3 }, after: 0 }), p("soundwave.02.blue", { filter: { saturate: -1, brightness: 1.3 }, after: 450, scale: 0.8 })];
 export const BLOOD = [splash({ hue: -115, after: 0 })];
-export const SWEEP = { x: p("melee_generic.whirlwind.01.orange.0", { rate: 1.4 }), frame: [800, 600], middle: [290, 300], r: 260 };   // its circle is not in the middle of its frame
+export const SWEEP = { x: p("melee_generic.whirlwind.01.orange.0", { skip: 500, rate: 1.4, filter: { saturate: -1, brightness: 1.4 } }), frame: [800, 600], middle: [290, 300], r: 260 };   // its circle is not in the middle of its frame
 const HOWL_MOST = 40;   // yards
 const STRAYS = [-14, 9, 17];   // degrees off the middle of a spray: shot that hits nobody
 
@@ -255,17 +263,19 @@ export function planBlow(e, data) {
   const f = e?.from, seen = (w) => !!w?.tokenId && !w.hidden, per = e?.per ?? 50;
   if (!seen(f)) return [];
   const out = [], here = { x: round(f.x), y: round(f.y) }, say = (x) => dressed(x, null, data.FILTERS, { first: 0 });
-  const circle = (list, at, r) => { for (const { x, px } of sized(list, r * per)) out.push({ part: "area", at: { point: at }, ...say(x), px }); };
+  const circle = (list, at, r) => { for (const { x, ...size } of sized(list, r * per)) out.push({ part: "area", at: { point: at }, ...say(x), ...size }); };
   if ((e.kind === "breath" || e.kind === "vomit") && e.to) {
     const b = e.kind === "vomit" ? VOMIT : BREATHS[breathOf(e.type)], r = Math.max(Number(e.r) || 0, 1), to = { x: round(e.to.x), y: round(e.to.y) };
     if (b.end) circle([{ ...b.end, below: true }], to, r);
     out.push({ part: "breath", ...say(b.x), ...(b.x.skip ? { skip: b.x.skip } : {}), ...breathAt(b, f, to, r * per) });
   } else if (e.kind === "howl") circle(HOWL, here, Math.min(Number(e.r) || 10, HOWL_MOST));
-  else if (e.kind === "blood") circle(BLOOD, here, Number(e.r) || 2);
+  else if (e.kind === "blood") circle(BLOOD, here, (f.w ?? 100) / 2 / per + (Number(e.r) || 2));   // from its skin, not its middle
   else if (e.kind === "whirlwind") {
     const reach = Math.max((f.w ?? 100) / 2 + 2 * per, ...(e.targets ?? []).filter(seen).map((t) => far(f, t))), k = reach / SWEEP.r;
     const [fw, fh] = SWEEP.frame, [mx, my] = SWEEP.middle;
-    out.push({ part: "sweep", ...say(SWEEP.x), at: { point: { x: round(f.x + (fw / 2 - mx) * k), y: round(f.y + (fh / 2 - my) * k) } }, px: [round(fw * k), round(fh * k)] });
+    // the clip goes three quarters round: a second from the other side closes the circle
+    for (const [turn, way, delay] of [[0, 1, 0], [180, -1, 250]])
+      out.push({ part: "sweep", ...say(SWEEP.x), skip: SWEEP.x.skip, delay, turn, at: { point: { x: round(f.x + way * (fw / 2 - mx) * k), y: round(f.y + way * (fh / 2 - my) * k) } }, px: [round(fw * k), round(fh * k)] });
   } else if (e.kind === "spread") {
     const hit = (e.targets ?? []).map((t, i) => [t, i]).filter(([t]) => seen(t)), P = data.PIECES;
     if (!hit.length) return [];

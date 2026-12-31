@@ -42,6 +42,7 @@ test("the names in the tables are spells and prayers the books have, and every W
   const books = new Set([...LIST.spells, ...LIST.prayers, ...AREAS].map((s) => L.plain(s.name).replace(/^the /, "")));
   for (const n of [...Object.keys(K.AREAS), ...Object.keys(K.SPELL_LOOPS)]) assert.ok(books.has(L.plain(n).replace(/^the /, "")), n);
   assert.deepEqual(Object.keys(D.LORES).filter((l) => !K.LOOPS[l]), []);
+  assert.deepEqual(["prayer", "smoke", "fire", "Big Waaagh!", "nobody's", null].map((l) => K.loopLore(l, E.loreKey)), ["prayer", "smoke", "fire", "big waaagh", "dark", D.DATA.ARCANE_DEFAULT]);
 });
 
 // ---------------------------------------------------------------- it lands
@@ -175,10 +176,11 @@ test("a Vomit, a Howl's ring, Corrosive Blood and a Whirlwind each take in what 
   const howl = blow({ kind: "howl", r: 10, to: undefined });
   assert.ok(howl.every((p) => p.at.point.x === 500 && p.at.point.y === 500) && near(widest(howl), 1000, 2));
   assert.ok(near(widest(blow({ kind: "howl", r: 500 })), 4000, 4), "no further than 40 yards");
-  assert.ok(near(widest(blow({ kind: "blood", r: 2 })), 200, 2));
-  const [sweep] = blow({ kind: "whirlwind", targets: [who("a", 600, 500), who("b", 500, 650)] }), k = sweep.px[0] / 800;
+  assert.ok(near(widest(blow({ kind: "blood", r: 2 })), 300, 2), "2 yards from its skin");
+  const [sweep, second] = blow({ kind: "whirlwind", targets: [who("a", 600, 500), who("b", 500, 650)] }), k = sweep.px[0] / 800;
   assert.ok(near(k * K.SWEEP.r, 150), "as far as the furthest of them");
   assert.ok(near(sweep.at.point.x + (290 - 400) * k, 500, 1.5), "its circle is round the one who turns");
+  assert.ok(second.turn === 180 && near((sweep.at.point.x + second.at.point.x) / 2, 500, 1.5) && near((sweep.at.point.y + second.at.point.y) / 2, 500, 1.5), "a second closes it from the other side");
 });
 test("a Spread is one shot of the gun: a flash, a shake, a bullet to each one seen, a few that hit nobody", () => {
   const plan = blow({ kind: "spread", targets: [who("a", 900, 500), who("b", 900, 600), who("h", 900, 400, { hidden: true })] }), count = (part) => plan.filter((p) => p.part === part).length;
@@ -187,6 +189,11 @@ test("a Spread is one shot of the gun: a flash, a shake, a bullet to each one se
   assert.deepEqual(shots.filter((p) => typeof p.to === "string").map((p) => p.to), ["target:0", "target:1"]);
   assert.equal(shots.filter((p) => p.to.point).length, 3);
   assert.deepEqual(blow({ kind: "spread", targets: [] }), []);
+});
+test("the ground shows through a clip that is all but black; no other burst is thinned", () => {
+  const area = (lore) => K.planLanding({ what: "area", lore, spell: { name: "Any", cn: 4, area: true }, shape: { kind: "circle", at: { x: 0, y: 0 }, r: 5 }, per: 50, caster: who("C", 0, 900), targets: [] }, D.DATA).filter((p) => p.part === "area");
+  assert.ok(area("heavens")[0].opacity < 0.8 && area("dark")[0].opacity < 0.9);
+  assert.ok(area("fire").every((p) => p.opacity === undefined));
 });
 test("a hidden creature's area shows nothing; a kind nobody knows shows nothing", () => {
   for (const kind of ["breath", "vomit", "howl", "spread", "whirlwind", "blood"]) assert.deepEqual(blow({ kind, from: who("D", 0, 0, { hidden: true }), targets: [who("a")] }), [], kind);

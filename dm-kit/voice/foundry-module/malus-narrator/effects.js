@@ -27,7 +27,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { tableGM, onStart } from "./table.js";   // which window acts as the table (#135)
 import { DATA, databaseNames } from "./effects-data.js";
 import { AFTER, FADE, GODS, MISCASTS, areaSize, colourOf, dressed, godOf, onSelf, plain, spellLook } from "./spell-looks.js";   // what each spell and prayer looks like (#180)
-import { LOOP_PRE, hasOwnArea, landingLook, loopFor, planBlow, planLanding } from "./area-looks.js";   // an area at its true size (#178 Build 3)
+import { LOOP_PRE, hasOwnArea, landingLook, loopFor, loopLore, planBlow, planLanding } from "./area-looks.js";   // an area at its true size (#178 Build 3)
 import { areasOn } from "./area-lasting.js";   // the rings on a map, as every window can read them
 import { itemFacts, tokenNamed, normName } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name
 
@@ -764,7 +764,7 @@ export function syncLoops() {
   const want = new Map(), out = { start: [], end: [] };
   if (effectsOn() && setting("effectsMine", true) !== false && canPlay(me, createLevel()))
     for (const { region, rec } of areasOn(scene)) {
-      const p = loopFor(region.id, rec, { per: yardOf(scene), lore: rec.lore === "prayer" ? "prayer" : loreKey(rec.lore), filters: DATA.FILTERS });
+      const p = loopFor(region.id, rec, { per: yardOf(scene), lore: loopLore(rec.lore, loreKey), filters: DATA.FILTERS });
       if (p) want.set(p.name, p);
     }
   const live = loopsOn(scene);

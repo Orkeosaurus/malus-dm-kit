@@ -226,6 +226,9 @@ night" is ticked.
   click lands it, right click goes back to the button. Say if the circle is hard to place or the names are in the way.
   Then ask for a fight with an enemy wizard who casts Great Fires of U'Zhul: the ring should stay where everyone sees
   it, burn whoever is in it at the end of each Round, and go by itself.
+- **Pictures the size of the area** (#178, Build 3): on the same night, after its PC test. The burst should reach the ring and
+  no further, and a ring that stays should have a faint loop you can still see the tokens through. Say if a loop is too strong,
+  too weak or tiring to look at for a whole fight, and whether your screen slows down with two or three rings at once.
 
 ## Not yours
 
