@@ -26,7 +26,7 @@ the three oldest open checks (#40, #52, #59) and decide the fight desk.
       about what a *player* sees. If you need a Gamemaster's hand, log out and in as Gamemaster in the
       same window, then back. Never close the app itself: it is also the server.
 - [ ] Sound on in that window, and click once on the page. For music that was already running when you
-      log in, tick Settings > Foundry Tube > **Auto play on Startup** there once; without it you hear
+      log in, tick Configure Settings > Foundry Tube > **Auto play on Startup** once; without it you hear
       the next track, not the one that is on.
 - [ ] **The one window itself** (#168): Ready?, Tone, Practice night and Start tutorial are in your
       panel. You hear the DM and the music. Start one ready check. Log into Gamemaster and back once.

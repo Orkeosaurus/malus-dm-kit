@@ -2,7 +2,7 @@
 - SHORTHAND (Dustin 11-20): "recc" = recommended.
 - NO CAMPAIGN YET (Dustin 12-04): no campaign has started and there is NO campaign name; "The Runner's Warrant" was wrong, never use it.
 - GUNDRIK (Dustin 11-24): uses Grudges instead of Ambitions; will "probably reroll" the dwarf.
-- ONE WINDOW AS A PLAYER #168: his "recc" to all eight 12-29 (don't re-ask); brief one-window-player.md READY, one build at the END; its first PC step is a music probe (one-window-player-design.md).
+- ONE WINDOW AS A PLAYER #168: LIVE, PASSED 12-31, closed; he logs in as "Dustin (Player)" in the Foundry app, the hidden login runs the table; his look owed. NEVER ask him to close his Gamemaster window: it is Foundry's server, ask for a log-out (one-window-player-build.md).
 - WORKFLOW (Dustin 11-17, his rules are in the project instructions): design on Fable high; builds on Fable medium since 12-12 until he says otherwise; Fable capped = Opus at the same effort (12-14); tickets = GitHub issues, briefs = files (workflow-rules-and-skills.md).
 - STATUS CHECK-INS (Dustin 12-12, rule 10): a thread waiting on a long PC/device step checks in ~every 30 min and updates its status line.
 - NEVER resolve a thread yourself; ask him (thread-resolve-rule.md).
