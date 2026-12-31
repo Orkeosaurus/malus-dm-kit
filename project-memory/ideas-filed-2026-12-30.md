@@ -1,6 +1,6 @@
 ---
 name: ideas-filed-2026-12-30
-description: Ideas Dustin picked 12-30 (#181 to #184), language barrier exists, what he did not pick
+description: Ideas Dustin picked 12-30 (#181-#184, #187-#191), language barrier exists, what he did not pick
 metadata:
   type: project
 ---
@@ -15,6 +15,18 @@ Each issue has what exists now, the book pages and the open questions.
 - **#183 Slow mail** ("3"): letters take in-game days, can be lost, late or opened.
 - **#184 A home that fills up** (sent with his Allow): ON HOLD until the modules that deal with buying property are in place;
   which modules those are is not settled.
+- **#187 Corruption whispers** ("1", second list): as Corruption climbs, that player alone gets private messages from something.
+  Dark Whispers by the DM's hand exist already; a voice that starts by itself does not. It must be a voice outside the character
+  (Rule Zero), and #164 (a leaked whisper) should be fixed first.
+- **#188 Bad maps** ("2"): players see what the party's map says, not what is true. It changes his #20 choice that the table
+  shows the true travel map with tokens dragged on it, so ask him how the two fit.
+- **#189 Battlefields that remember** ("3"): a map already keeps its dead and its doors; marks from a fight and ageing are new.
+  No book search was done for it. Close to #184.
+- **#190 Ageing for ruins and dungeons** (passed on by the coordinator): `make` takes an age (decades, centuries, millennia), Dwarf
+  stonework slower. Today only in use / abandoned, the same for every maker. Shares its steps of age with #189.
+- **#191 Holy days** ("holy days yes", "maybe npcs could be weighted to mention the holiday as well"): festivals change a town, NPCs
+  mention one that is near. Details unverified; the dated list is checked elsewhere. The calendar has the six festival days, but
+  no line tells the DM one has come.
 
 **Language barrier ("1, checked against the books"): NOT filed, it is already in the game** since 2026-11-20 (Polyglot,
 `common-tongue.js`, DM Tools `say`; [[module-search-v14]]). A player picks the tongue in the chat's language box; only
@@ -24,6 +36,6 @@ its own bubble, or to the line at the bottom of the screen, when the speaker's m
 viewed, so someone who does not know the tongue may read it there. Told to Dustin 12-30.
 
 **Offered in the same chat, not picked and not declined (don't offer again as new):** chapter cards, book of the dead,
-weapons that earn names, last words, session awards, fight replays.
+weapons that earn names, last words, session awards, fight replays, tavern games, a rival party.
 
 Related: [[ideas-offered-2026-11-21]], [[build-queue]]

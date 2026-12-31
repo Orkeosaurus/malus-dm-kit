@@ -265,6 +265,17 @@ test("grudge: the Book of Grudges gets the actors by name, in the line's own spa
   assert.match(await run(w, "grudge", { op: "tonight" }), /^failed: the Book of Grudges is not loaded/);
 });
 
+test("sound (#174): beds.js takes the DM's words as they are; not loaded fails", async () => {
+  const w = world();
+  const asked = [];
+  w.env.beds = { line: (what) => { asked.push(what); return what === "kazoo" ? 'failed: no sound "kazoo"' : "ok"; } };
+  assert.equal(await run(w, "sound", { what: "wolf howl" }), "ok");
+  assert.match(await run(w, "sound", { what: "kazoo" }), /^failed: no sound/);
+  assert.deepEqual(asked, ["wolf howl", "kazoo"]);
+  w.env.beds = null;
+  assert.match(await run(w, "sound", { what: "wood" }), /^failed: background sounds are not loaded/);
+});
+
 test("influence (#93): magic.js sets or clears Malignant Influence on the players' map; not loaded fails", async () => {
   const w = world();
   const asked = [];

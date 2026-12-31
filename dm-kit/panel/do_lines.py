@@ -269,7 +269,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, grudge, advantage, fate, yards, luck, influence, casting, praying, interrupt, vent, dispel, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, grudge, advantage, fate, yards, luck, influence, sound, casting, praying, interrupt, vent, dispel, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -809,8 +809,12 @@ FATE_HOW = {"another day": "another day", "die another day": "another day", "mis
 
 
 def _fate(rest):
-    """A Fate point spent to live (issue #138): "fate <PC>, another day | missed[, spent]", "fate <PC>, undo"."""
+    """A Fate point spent to live (issue #138): "fate <PC>, another day | missed[, spent]", "fate <PC>, undo". An undo written
+    after the line it takes back ("fate <PC>, another day, undo") is that undo: fate.js finds what there is to take back."""
     parts = [re.sub(r"[*_`\"“”?]", "", p).strip().rstrip(".") for p in rest.split(",")]
+    if len(parts) in (3, 4) and parts[-1].lower() == "undo" and FATE_HOW.get(parts[1].lower()) in ("another day", "missed") \
+            and (len(parts) == 3 or parts[2].lower() == "spent"):
+        parts = [parts[0], "undo"]
     spent = len(parts) == 3 and parts[2].lower() == "spent"
     how = FATE_HOW.get(parts[1].lower()) if len(parts) == 2 or spent else None
     name = clean_name(parts[0])
@@ -937,6 +941,20 @@ def _influence(rest):
     return _err(INFLUENCE_FORM)
 
 
+SOUND_FORM = ('write it as "sound <bed>", "sound <named sound>", "sound battle", "sound battle off", "sound off" or '
+              '"sound resume" (guide/music/sounds.md lists the beds and the named sounds)')
+
+
+def _sound(rest):
+    """Background sounds (#174): "sound wood" switches the bed until the next scene, "sound wolf howl" plays a named
+    sound once for everyone, "sound battle" and "sound battle off" the din of a wider battle, "sound off" silence,
+    "sound resume" gives the bed back to the game. The table's window knows the names (beds.js)."""
+    what = " ".join(rest.strip().rstrip(".").split())
+    if not what or len(what) > 40 or any(c in what for c in ',{}"'):
+        return _err(SOUND_FORM)
+    return {"form": "sound", "args": {"what": what.lower()}}
+
+
 STANDING_FORM = ('write it as "casting <who or here>, <-10 | -1 SL [Lore] | none | off>[, N rounds | minutes | hours | days]'
                  '[, <reason>]" ("praying" for Pray Tests)')
 STANDING_UNITS = {"round": "rounds", "rounds": "rounds", "minute": "minutes", "minutes": "minutes", "min": "minutes",
@@ -1020,7 +1038,7 @@ def _dispel(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "grudge": _grudge, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "fate": _fate, "yards": _yards, "influence": _influence, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "grudge": _grudge, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "fate": _fate, "yards": _yards, "influence": _influence, "sound": _sound, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
          "casting": _standing("casting"), "praying": _standing("praying"), "interrupt": _interrupt, "vent": _vent, "dispel": _dispel}
 
 

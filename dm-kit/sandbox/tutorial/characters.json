@@ -1,5 +1,5 @@
 {
- "about": "The guided tutorial's six ready-made characters (brief project-files/briefs/tutorial-adventure.md, section 3; spec #101), each built by the Core Rulebook's own steps (pp. 24-44): characteristics 2d10 + the species' base (rolled here, then rearranged among the ten for +25 XP, p. 33 step 2), 5 Advances among the career level's three Characteristics (p. 35), species skills (3 at +5, 3 at +3) and talents with random ones rolled on the Random Talent table (p. 36), 40 Advances among the career's eight skills, none over 10, and one career talent (p. 36), Fate and Resilience from the species' base and Extra Points (p. 34), class and career trappings and starting money by Status (p. 37). The +25 XP is spent on career skills (p. 48). Every die is recorded. The 'Sandbox setup' macro's tutorial op 'masters' makes the six master sheets from this file (items by exact name from wfrp4e-core.items: 'from'; 'name' when it is renamed; null 'from' is a plain trapping); tools/test/tutorial.test.mjs adds each one up against the book. Generic: no player, PC or campaign name; the names are ours.",
+ "about": "The guided tutorial's six ready-made characters (brief project-files/briefs/tutorial-adventure.md, section 3; spec #101), each built by the Core Rulebook's own steps (pp. 24-44): characteristics 2d10 + the species' base (rolled here, then rearranged among the ten for +25 XP, p. 33 step 2), 5 Advances among the career level's three Characteristics (p. 35), species skills (3 at +5, 3 at +3) and talents with random ones rolled on the Random Talent table (p. 36), 40 Advances among the career's eight skills, none over 10, and one career talent (p. 36), Fate and Resilience from the species' base and Extra Points (p. 34), class and career trappings and starting money by Status (p. 37). The +25 XP is spent on career skills (p. 48). Every die is recorded. The 'Sandbox setup' macro's tutorial op 'masters' makes the six master sheets from this file (items by exact name from wfrp4e-core.items: 'from'; 'name' when it is renamed; null 'from' is a plain trapping; 'worn' is worn and 'in' is in that bag, so the load by pp. 293 and 301 is under the limit); tools/test/tutorial.test.mjs adds each one up against the book. Generic: no player, PC or campaign name; the names are ours.",
  "set": "No talent that gives spells or prayers; three of the six without Night Vision; one with Haggle; one with a ranged weapon and its ammunition; a melee weapon each; nobody with a lantern (brief, section 3).",
  "characters": [
   {
@@ -197,7 +197,8 @@
     {
      "name": "Clothing",
      "from": "Clothing",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Hand Weapon",
@@ -218,12 +219,14 @@
      "name": "Boiled Leather Breastplate",
      "from": "Boiled Leather Breastplate",
      "qty": 1,
-     "why": "the book's 'Leather Breastplate': the Core armour list's Boiled Leather Breastplate"
+     "why": "the book's 'Leather Breastplate': the Core armour list's Boiled Leather Breastplate",
+     "worn": true
     },
     {
      "name": "Uniform",
      "from": "Uniform",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Silver Shilling",
@@ -437,12 +440,14 @@
     {
      "name": "Cloak",
      "from": "Cloak",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Clothing",
      "from": "Clothing",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Dagger",
@@ -457,27 +462,32 @@
     {
      "name": "Backpack",
      "from": "Backpack",
-     "qty": 2
+     "qty": 2,
+     "worn": true
     },
     {
      "name": "Tinderbox",
      "from": "Tinderbox",
-     "qty": 1
+     "qty": 1,
+     "in": "Backpack"
     },
     {
      "name": "Blanket",
      "from": "Blanket",
-     "qty": 1
+     "qty": 1,
+     "in": "Backpack"
     },
     {
      "name": "Rations, 1 day",
      "from": "Rations, 1 day",
-     "qty": 1
+     "qty": 1,
+     "in": "Backpack"
     },
     {
      "name": "Bedroll",
      "from": "Bedroll",
-     "qty": 1
+     "qty": 1,
+     "in": "Backpack"
     },
     {
      "name": "Pedlar's goods",
@@ -488,12 +498,14 @@
       4,
       2
      ],
-     "why": "Goods worth 2d10 Brass (Core, Vagabond): a pack of pins, ribbons, needles and tin trinkets; no compendium entry, made as a plain trapping"
+     "why": "Goods worth 2d10 Brass (Core, Vagabond): a pack of pins, ribbons, needles and tin trinkets; no compendium entry, made as a plain trapping",
+     "in": "Backpack"
     },
     {
      "name": "Tent",
      "from": "Tent",
-     "qty": 1
+     "qty": 1,
+     "in": "Backpack"
     },
     {
      "name": "Brass Penny",
@@ -705,7 +717,8 @@
     {
      "name": "Clothing",
      "from": "Clothing",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Dagger",
@@ -720,17 +733,20 @@
     {
      "name": "Sling Bag",
      "from": "Sling Bag",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Writing Kit",
      "from": "Writing Kit",
-     "qty": 1
+     "qty": 1,
+     "in": "Sling Bag"
     },
     {
      "name": "Parchment/sheet",
      "from": "Parchment/sheet",
-     "qty": 6
+     "qty": 6,
+     "in": "Sling Bag"
     },
     {
      "name": "Bandage",
@@ -948,7 +964,8 @@
     {
      "name": "Clothing",
      "from": "Clothing",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Dagger",
@@ -963,32 +980,38 @@
     {
      "name": "Sling Bag",
      "from": "Sling Bag",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Candle",
      "from": "Candle",
-     "qty": 2
+     "qty": 2,
+     "in": "Sling Bag"
     },
     {
      "name": "Match",
      "from": "Match",
-     "qty": 7
+     "qty": 7,
+     "in": "Sling Bag"
     },
     {
      "name": "Hood",
      "from": "Hood",
-     "qty": 1
+     "qty": 1,
+     "in": "Sling Bag"
     },
     {
      "name": "Crowbar",
      "from": "Crowbar",
-     "qty": 1
+     "qty": 1,
+     "in": "Sling Bag"
     },
     {
      "name": "Leather Jerkin",
      "from": "Leather Jerkin",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Sack",
@@ -1193,12 +1216,14 @@
     {
      "name": "Cloak",
      "from": "Cloak",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Clothing",
      "from": "Clothing",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Dagger",
@@ -1213,12 +1238,14 @@
     {
      "name": "Sling Bag",
      "from": "Sling Bag",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Rations, 1 day",
      "from": "Rations, 1 day",
-     "qty": 1
+     "qty": 1,
+     "in": "Sling Bag"
     },
     {
      "name": "Charcoal stick",
@@ -1437,12 +1464,14 @@
     {
      "name": "Cloak",
      "from": "Cloak",
-     "qty": 2
+     "qty": 2,
+     "worn": true
     },
     {
      "name": "Clothing",
      "from": "Clothing",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Dagger",
@@ -1457,12 +1486,14 @@
     {
      "name": "Sling Bag",
      "from": "Sling Bag",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Rations, 1 day",
      "from": "Rations, 1 day",
-     "qty": 1
+     "qty": 1,
+     "in": "Sling Bag"
     },
     {
      "name": "Animal Trap",
@@ -1487,7 +1518,8 @@
     {
      "name": "Boots",
      "from": "Boots",
-     "qty": 1
+     "qty": 1,
+     "worn": true
     },
     {
      "name": "Brass Penny",

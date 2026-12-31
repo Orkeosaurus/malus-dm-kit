@@ -216,7 +216,21 @@ test("a PC who leaves the reach of a foe they are Engaged with gets the Disengag
   const lines = N.pcMoved(td, 8, fromBox, { now: { combat: "c1", round: 2, turn: 1 }, combat: c });
   assert.equal(lines.length, 1);
   assert.match(lines[0], /moved out of Bandit 1's reach while Engaged with it \(Advantage: Ada Brandt 0, Bandit 1 0\)/);
-  assert.match(lines[0], /Disengage, a Flee and Bandit 1's free attack/);
+  assert.match(lines[0], /With no more Advantage than it has, leaving takes their Action \(an Opposed Dodge or Melee Test\), or is a Flee, and it attacks first \("> Attack: Bandit 1 on Ada Brandt, free"\)/);
+});
+
+test("a PC with more Advantage who leaves a foe's reach: the line to write for the Disengage; a larger one owes none (#173)", async () => {
+  const left = async (set, combat) => {
+    const { sc } = world();
+    const c = fight(sc, { round: 2 }), td = T(sc, "tp");
+    set(td.actor.system);
+    await N.noteMelee(td, T(sc, "t1"), 2, c);
+    return N.pcMoved(td, 8, { x: 400, y: 0, w: 100, h: 100 }, { now: { combat, round: 2, turn: 1 }, combat: c });
+  };
+  const [line, ...more] = await left((s) => { s.status = { ...s.status, advantage: { value: 1 } }; }, "c-adv");
+  assert.deepEqual(more, []);
+  assert.match(line, /Advantage: Ada Brandt 1, Bandit 1 0\)\. That is a Disengage and costs their Advantage \(Core p\. 165\): write "> Do: advantage Ada Brandt, 0", unless their Action went on/);
+  assert.deepEqual(await left((s) => { s.details = { ...s.details, size: { value: "enor" } }; }, "c-size"), []);
 });
 
 test("the turn sheets cover the hostile NPC turns up to the next PC", () => {

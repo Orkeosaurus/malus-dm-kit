@@ -385,7 +385,7 @@ Known limits:
 - To prove on the PC (the test prints them): the Coal item's type (`trapping`) and that the system weighs it; the
   sheet's `details.motivePower`; `status.encumbrance`.
 
-## Build 2 as built (cloud, 2026-12-28; not yet proved on the PC)
+## Build 2 as built (PC step PASSED 2026-12-30, tested at 0fee78b; LIVE on main)
 Thread "Build airship fights in the air", branch `claude/project-thread-6gauve` (main with Build 1's branch merged in), NOT
 on main. Cloud checks pass (node tests, panel tests, lint). The PC step, after Build 1's: `test-fight-rules.mjs`,
 `test-wrecks.mjs` and `test-skycraft.mjs` as they stood, then `node dm-kit/build-test/mounts/test-air-fight.mjs`, then the
@@ -430,3 +430,13 @@ Known limits: the fight engine's own files (`fight-vehicle.js`, `fight-settle.js
 are proved only by the PC step; whether Foundry keeps a movement history for a token moved outside a fight is printed as
 INFO there. A fire does not spread to people on deck. Fires burn on after a fight until someone puts them out or the DM
 ends them.
+
+What the PC step showed (2026-12-30, four passes; `test-air-fight.mjs` 57 of 57, `test-air-journey.mjs` 54 of 54,
+`test-skycraft.mjs` 77 of 77, `test-wrecks.mjs` 66 of 66, the fight rules' Blast part 41 of 41, the Sandbox check green):
+- A token moved by code keeps no movement history, so the map does not give her heading then: with no word from the DM a
+  hit counts as from the side. The DM's `, from the front|side|rear` is the sure way.
+- Fixed on the way: the DM's book-keeping words (`coal`, `fire`, `crit`, `rounds`) ask no pilot's skill (a flight still
+  does); on a map a craft answers to her sheet's name as well as her token's; `travel` with a skycraft's word and no such
+  skycraft says so instead of answering as a road journey; the Blast line says "no test to avoid it but an airship's
+  deck's Dodge" when the deck's Dodge applies.
+- Not shown on the PC: a crew member (an NPC) failing the deck's Dodge (the passed one and both PCs' were shown).

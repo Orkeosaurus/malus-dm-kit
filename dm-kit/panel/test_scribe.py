@@ -592,6 +592,40 @@ class SceneSummaries(ScribeCase):
         self.sc.note_pass("campaign")
         self.assertEqual(self.sc.bullets_after("campaign", "2026-11-20", last + 600), ["- After midnight."])
 
+    def test_a_pass_that_ends_past_midnight_says_so_in_its_heading(self):
+        self.t = time.mktime((2026, 11, 20, 23, 50, 0, 0, 0, -1))
+        self.add("player", text="late")
+        self.sc.note_pass("campaign")
+        self.add("player", minutes=20, text="after midnight")
+        self.sc.note_pass("campaign")
+        with open(self.sc.notes_path("campaign", "2026-11-20"), encoding="utf-8") as f:
+            n = f.read()
+        self.assertIn("### 23:51 to 23:51\n", n)                      # (the rig's add() moves the clock a minute on)
+        self.assertIn("### 00:11 to 00:11 +1d\n", n)
+
+    def test_notes_begun_again_after_midnight_are_not_read_a_day_early(self):
+        # #167's mirror: the night's notes file was moved away (a reset) and its next pass came after midnight
+        self.t = time.mktime((2026, 11, 20, 23, 50, 0, 0, 0, -1))
+        self.add("player", text="late")
+        self.sc.note_pass("campaign")
+        self.summary("Late scene.")
+        last = self.summaries[("campaign", "2026-11-20")][-1]["t"]
+        os.remove(self.sc.notes_path("campaign", "2026-11-20"))
+        self.add("player", minutes=20, text="after midnight")
+        self.answers = ["- After midnight."]
+        self.sc.note_pass("campaign")
+        self.assertEqual(self.sc.bullets_after("campaign", "2026-11-20", last + 600), ["- After midnight."])
+
+    def test_headings_from_before_the_day_mark_read_as_they_did(self):
+        path = self.sc.notes_path("campaign", "2026-11-20")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("# Scribe's notes\n\n### 23:40 to 23:50\n- Early.\n\n### 23:55 to 00:10\n- Over midnight.\n\n"
+                    "### 00:30 to 00:40\n- Late.\n")
+        base = time.mktime((2026, 11, 20, 0, 0, 0, 0, 0, -1))
+        self.assertEqual(self.sc.bullets_after("campaign", "2026-11-20", base + 86400 + 5 * 60), ["- Over midnight.", "- Late."])
+        self.assertEqual(self.sc.bullets_after("campaign", "2026-11-20", base + 86400 + 35 * 60), ["- Late."])
+
     def test_a_failing_reader_leaves_the_scribe_as_it_was(self):
         def boom(mode, date):
             raise OSError("disk")

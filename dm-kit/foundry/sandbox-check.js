@@ -64,6 +64,9 @@ function fill(v, vals, missing = new Set()) {
 const short = (s, n = 300) => { const t = String(s ?? "").replace(/\s*\n\s*/g, " / ").trim(); return t.length > n ? t.slice(0, n - 3) + "..." : t; };
 // a tool's answer that says it did not work, whatever the line looks for: a WARNING line, a refusal, a stop, GM only
 const DEFAULT_BAD = /^(WARNING\b|Refused\b|STOPPED\b|GM only$)/m;
+// a Do line's results are a fault when none came back, or one says failed or refused and the line does not mean to be
+// refused here (refusal: true in check.json: Advantage with no fight on, #86; a spend note with nobody playing the copy, #99)
+const doFault = (res, line) => !res?.length || (!line?.refusal && res.some(x => /^(failed|refused)\b/i.test(String(x.result ?? ""))));
 // {state: "ok" | "fail", detail}: green when the answer is not bad and matches the line's expect
 function judge(answer, line, vals = {}, macroName = line?.macro) {
   const text = String(answer ?? "");
@@ -267,8 +270,8 @@ case "run": {
         if (!r.ok) { fail(`the bridge did not run the line: ${r.error}${r.data?.why ? ` (${r.data.why})` : ""}`); continue; }
         const res = r.data?.results ?? [];
         text = res.map(x => `${x.text}: ${x.result}`).join("\n");
-        // refusal: true (check.json): the line is meant to be refused here (Advantage with no fight on, #86); expect says how
-        if (!res.length || (!line.refusal && res.some(x => /^(failed|refused)\b/i.test(String(x.result ?? ""))))) { fail(short(text || "no result came back"), "Do lines run in the table's Gamemaster window (do.js): is it open on the hub?"); continue; }
+        // refusal: true (check.json): the line is meant to be refused here; expect says how
+        if (doFault(res, line)) { fail(short(text || "no result came back"), "Do lines run in the table's Gamemaster window (do.js): is it open on the hub?"); continue; }
       }
       // what the call made is the check's to take out at the end, whatever its answer said
       const sv = saves(text, line.save);

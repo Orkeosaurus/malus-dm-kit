@@ -25,7 +25,7 @@ import { isFight } from "./rounds-engine.js";
 import { parseCoin, coinText } from "./shop-engine.js";
 import { playersOf, gmPC, gmUser, isTutorialCopy, claimUserOf, isPC } from "./party.js";
 
-export const BUILD = "sick 2026-12-23 sea";
+export const BUILD = "sick 2026-12-30, a blow How Did That Miss? undid is off the fight's record #171; sea";
 const BRIDGE = "http://127.0.0.1:30777";
 const CHANNEL = "module.malus-narrator";
 const MACHINE = { "malus-narrator": { machine: true } };   // a post no person typed (chat-kind.js)
@@ -738,15 +738,17 @@ export function dueText(actor) {
 //     rolled; a recurring NPC's to the DM alone); a fail adds the illness. The DM gets one line.
 //   - "> Do: disease <who>, <disease>[, test ... | days +N | cured]" (do.js): diseaseLine().
 // ====================================================================================================================
-const FIGHT = "malusSickFight";      // on the fight: {crits: [token id], infected: [{d, by}], diseased: [{d, by, what}]}
+const FIGHT = "malusSickFight";      // on the fight: {crits: [token id], infected: [{d, by}], diseased: [{d, by, what}], log} (sick-engine.js critOn, hitOn)
 const ASK_INF = "sick-infection", ASK_CATCH = "sick-catch";
-const recOf = (c) => { const r = c?.getFlag?.("world", FIGHT) ?? c?.flags?.world?.[FIGHT] ?? {}; return { crits: [...(r.crits ?? [])], infected: [...(r.infected ?? [])], diseased: [...(r.diseased ?? [])] }; };
+const flagOf = (c) => c?.getFlag?.("world", FIGHT) ?? c?.flags?.world?.[FIGHT] ?? {};
+const recOf = (c) => { const r = flagOf(c); return { crits: [...(r.crits ?? [])], infected: [...(r.infected ?? [])], diseased: [...(r.diseased ?? [])] }; };
+const logged = (c) => ({ ...recOf(c), log: (flagOf(c).log ?? []).map((x) => ({ ...x })) });
 const fights = () => [...(game.combats ?? [])].filter((c) => isFight(c));
 const traitOf = (a, word) => [...(a?.items ?? [])].find((i) => E.isTraitNamed(i, word)) ?? null;
 let recording = Promise.resolve();
 function record(c, change) {
   recording = recording.then(async () => {
-    const r = recOf(c);
+    const r = logged(c);
     if (change(r) !== false) await c.setFlag("world", FIGHT, r);
   }).catch((e) => console.warn("Malus DM | sick: the fight's record", e));
   return recording;
@@ -762,27 +764,37 @@ function onCritical(item) {
     for (const c of fights()) {
       const cb = [...(c.combatants ?? [])].find((x) => x.actor && (x.actor === a || (x.actor.uuid && x.actor.uuid === a.uuid)));
       const id = cb?.tokenId ?? cb?.token?.id;
-      if (id) record(c, (r) => { if (r.crits.includes(id)) return false; r.crits.push(id); });
+      if (id) record(c, (r) => E.critOn(r, id, item.id ?? null));
     }
   } catch (e) { console.warn("Malus DM | sick: a Critical Wound", e); }
 }
 function onSettled(info) {
   try {
-    if (!tableGM() || !(Number(info?.wounds) > 0)) return;
+    const critsOn = (side) => (info?.crits ?? []).filter((x) => x.on === side).length;
+    const hurt = Number(info?.wounds) > 0, crits = critsOn("defender"), back = critsOn("attacker");
+    if (!tableGM() || !(hurt || crits || back)) return;
     const scene = game.scenes?.get?.(info.sceneId);
     const ta = scene?.tokens?.get?.(info.attacker?.tokenId), td = scene?.tokens?.get?.(info.defender?.tokenId);
-    if (!ta?.actor || !td) return;
-    const inf = traitOf(ta.actor, "Infected"), dis = traitOf(ta.actor, "Disease");
-    if (!inf && !dis) return;
-    const c = fights().find((x) => (x.scene?.id ?? x.sceneId) === scene.id);
+    const c = scene && fights().find((x) => (x.scene?.id ?? x.sceneId) === scene.id);
     if (!c) return;
-    record(c, (r) => {
-      let changed = false;
-      if (inf && !r.infected.some((x) => x.d === td.id && x.by === ta.name)) { r.infected.push({ d: td.id, by: ta.name }); changed = true; }
-      if (dis && !r.diseased.some((x) => x.d === td.id && x.by === ta.name)) { r.diseased.push({ d: td.id, by: ta.name, what: E.diseaseOfTrait(dis.name, dis.system?.specification?.value) }); changed = true; }
-      return changed;
-    });
+    if (ta && back) record(c, (r) => E.hitOn(r, { d: ta.id, crits: back }));   // a defender's Critical, on the one who struck
+    if (!td || !(hurt || crits)) return;
+    const inf = ta?.actor ? traitOf(ta.actor, "Infected") : null, dis = ta?.actor ? traitOf(ta.actor, "Disease") : null;
+    record(c, (r) => E.hitOn(r, { d: td.id, crits, by: ta?.name ?? "", inf: hurt && !!inf, what: hurt && dis ? E.diseaseOfTrait(dis.name, dis.system?.specification?.value) : null }));
   } catch (e) { console.warn("Malus DM | sick: a blow", e); }
+}
+// fate.js: the last blow at this token never landed (How Did That Miss?, #171). items: the ids of the Critical Wounds that
+// went off its sheet with it. -> what came off the fight's record, for its undo, or null
+export async function missed(td, items = []) {
+  const c = fights().find((x) => [...(x.combatants ?? [])].some((cb) => (cb.tokenId ?? cb.token?.id) === td?.id));
+  if (!c) return null;
+  let off = [];
+  await record(c, (r) => { off = E.blowOff(r, td.id, items); return off.length > 0; });
+  return off.length ? { combat: c.id, off } : null;
+}
+export async function missedBack(was) {
+  const c = fights().find((x) => x.id === was?.combat);
+  if (c) await record(c, (r) => E.blowBack(r, was.off));
 }
 // the system's whispers at a fight's end (system/combat.js): nobody presses their links, and ours replace them
 function dropWhisper(doc) {
@@ -1020,7 +1032,7 @@ export async function billPaid(paid = {}) {
 // ---------- wiring ----------
 export function initSick() {
   if (globalThis.MalusSick) return;
-  globalThis.MalusSick = { build: BUILD, plan, days, dueText, healLine, healOffer, healRolled, npcHeal, people, spaceState, diseaseLine, fightEnd, fightRecord: recOf, healer, billPaid, carrying, carryLine, counted, seaSick, engine: E, log: LOG,
+  globalThis.MalusSick = { build: BUILD, plan, days, dueText, healLine, healOffer, healRolled, npcHeal, people, spaceState, diseaseLine, fightEnd, fightRecord: recOf, missed, missedBack, healer, billPaid, carrying, carryLine, counted, seaSick, engine: E, log: LOG,
     // the PC step (dm-kit/build-test/disease-and-healing): sandbox copies counted as at the table, a stand-in for the
     // bridge's list, forced d10s, nothing to the DM
     test: { here: async (ids) => { const sp = spaceState("sandbox"); sp.testHere = (ids ?? []).map(String); await saveSpace("sandbox", sp); return sp.testHere; },

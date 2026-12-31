@@ -103,6 +103,23 @@ test("a button on a card in the chat (Pay) is pressed by answer; a disabled one 
   cardMsgs = [];
 });
 
+test("an attack card's Dual Wield, a link on the system's card, is a button too, and the roll window it opens is sent (#122)", async () => {
+  T.cardWait(600);
+  let sent = 0;
+  const win = { bypass() {}, rendered: true, actor: null, form: { requestSubmit: () => { sent++; } } };
+  const link = (label, action) => ({ ...button(label), tagName: "A", dataset: { action }, closest: () => null });
+  globalThis.foundry = { applications: { instances: new Map() } };
+  const dual = { ...link("Dual Wield", "dualWield"), click: () => { clicked.push("Dual Wield"); foundry.applications.instances.set("w", win); } };
+  cardMsgs = [{ querySelectorAll: () => [link("Apply Bleeding 2", "conditionScript"), dual] }];
+  clicked.length = 0;
+  assert.equal(await T.act({ answer: "dual wield" }), "pressed Dual Wield, and sent the roll window it opened");
+  assert.equal(sent, 1);
+  assert.match(await T.act({ answer: "Apply Bleeding 2" }), /^refused/, "the system's other card links are not offered");
+  assert.equal(await T.act({ press: "Dual Wield" }), "pressed Dual Wield", "a window that stood open before is another roll's");
+  assert.deepEqual([clicked, sent], [["Dual Wield", "Dual Wield"], 1]);
+  delete globalThis.foundry; cardMsgs = []; T.cardWait(1500);
+});
+
 test("a roll button that rolls nothing is not called rolled, and the system's roll window left open is sent (#136)", async () => {
   T.rollWait(600);
   rolls = false; clicked.length = 0;
@@ -150,6 +167,38 @@ test("sheet: no character is refused; a character's page is opened and read in s
     assert.match(r, /Conditions: prone\. Weapons: Hand Weapon\. Best skills: Dodge 41\./);
     assert.equal(opened, 1);
   } finally { me.character = undefined; globalThis.setTimeout = st; }
+});
+
+test("an empty pistol: the reload test's own window is sent, and a click that brings none is refused in words, never hung", async () => {
+  const gun = { name: "Pistol", system: { equipped: { value: true }, attackType: "ranged", loading: true, loaded: { value: false } } };
+  const chat = [], windows = new Map();
+  let opens = true, fired = 0, asked = 0;
+  const hero = { id: "h", name: "Hero", type: "character", flags: {}, getFlag: () => undefined, itemTypes: { weapon: [gun] }, clearOpposed: async () => {},
+    setupWeapon: (w) => {                         // as the system does: an empty weapon opens its reload test and waits for that window
+      if (w.system.loaded.value) return { roll: async () => { fired++; } };
+      asked++;
+      if (opens) windows.set("w", { bypass() {}, rendered: true, actor: hero, element: { requestSubmit: () => { windows.delete("w"); chat.push({ author: me }); } } });
+      return new Promise(() => {});
+    } };
+  const was = { combats: game.combats, messages: game.messages, foundry: globalThis.foundry, placeables: canvas.tokens.placeables };
+  me.character = hero;
+  canvas.tokens.placeables = [];
+  game.messages = { contents: chat, get: () => null };
+  game.combats = [{ started: true, round: 2, turn: 0, flags: {}, getFlag: () => undefined, combatant: { actorId: "h", actor: hero, tokenId: "t-h" } }];
+  globalThis.foundry = { ...(was.foundry ?? {}), applications: { instances: windows } };
+  T.rollWait(1000);
+  try {
+    assert.match(await T.act({ roll: "attack with Pistol", unasked: true }), /^your Pistol is empty, so you rolled its reload test/);
+    opens = false;
+    assert.match(await T.act({ roll: "attack with Pistol", unasked: true }), /^refused: your Pistol is empty/);
+    gun.system.loaded.value = true;
+    assert.equal(await T.act({ roll: "attack with Pistol", unasked: true }), "rolled an attack with Pistol from the sheet");
+    assert.deepEqual([asked, fired, chat.length], [2, 1, 1]);
+  } finally {
+    T.rollWait(5000);
+    me.character = undefined;
+    game.combats = was.combats; game.messages = was.messages; globalThis.foundry = was.foundry; canvas.tokens.placeables = was.placeables;
+  }
 });
 
 test("#110 follow-up: an attack from the sheet on its own turn is the weapon's roll at the foe named; else the skill", async () => {

@@ -18,6 +18,9 @@ that Dustin reads how those nights played.
   fault needs it, and never quotes one in a thread, brief, issue or project memory.
 - A limit (a line or a veil) is never kept here: it is sent by private whisper and recorded with no name.
 - The file's last line is the data code reads back; don't edit it by hand.
+- **The notes and the spotlight sheets stay on the host's PC** (session zero says so to the players): `.gitignore` and
+  `tools/check-commit.sh` keep them out of the repo, where only this README and `_template.md` live. A copy before a
+  build touches the folder: `node dm-kit/build-test/player-notes/keep-notes.mjs aside` (`back` puts missing ones back).
 
 Shape: `_template.md`. Settings: `panel/tastes-config.json` (the kinds of play, the quiz's wait, how many lines a
 night before a player is read, how many nights a "Seems" line lasts unseen). Log: `panel/logs/tastes.log` (never a

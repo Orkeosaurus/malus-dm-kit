@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -147,4 +147,20 @@ test("the command names file and line and exits 1 on a slip, 0 on a clean file, 
   const rHere = spawnSync(process.execPath, [CLI, "lint.mjs", "../game-on.mjs"], { cwd: path.join(ROOT, "tools/lint"), encoding: "utf8" });
   assert.equal(rHere.status, 0, rHere.stdout + rHere.stderr);
   assert.match(rHere.stdout, /2 scripts clean/);
+});
+
+// On the PC dm-kit/ and rules-clerk/ are links, and Node follows a link to the real folder: a relative import that
+// climbs out of one finds the clone here and nothing there (the bag test, 2026-12-30). Such a script loads the file
+// from the folder it is run in: import(pathToFileURL(path.resolve("tools/...")).href).
+test("no script in a linked folder imports by a path that climbs out of it", () => {
+  const out = [];
+  for (const file of tracked().map((f) => path.relative(ROOT, path.resolve(ROOT, f)).split(path.sep).join("/"))) {
+    const top = ["dm-kit", "rules-clerk"].find((d) => file.startsWith(`${d}/`));
+    if (!top) continue;
+    for (const [, spec] of readFileSync(path.join(ROOT, file), "utf8").matchAll(/^\s*(?:import|export)\b[^;\n]*?["'](\.\.?\/[^"']+)["']/gm)) {
+      const to = path.posix.join(path.posix.dirname(file), spec);
+      if (!to.startsWith(`${top}/`)) out.push(`${file}: ${spec}`);
+    }
+  }
+  assert.deepEqual(out, []);
 });

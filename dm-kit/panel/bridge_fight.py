@@ -107,7 +107,7 @@ class FightPart:
                 + (got.get("error") or "the guide no longer has " + "; ".join(got["missing"])))
             return None
         base = B.NPCS if self.mode == "campaign" else B.NPCS_SANDBOX
-        cards = N.Recall(base.folder, B.log) if base is not None else None
+        cards = N.Recall(base.folder, B.log, rel=B.NPC_REL[self.mode]) if base is not None else None
         desk = FD.Desk(self.mode, p["brief"], p["at"], cards)
         desk.pages = PG.Bringer(B.DM_DIR, B.log, only=FD.load_config(B.FIGHT_CONFIG)["look_ups"])
         with self.lock:

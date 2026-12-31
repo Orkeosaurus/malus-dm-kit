@@ -254,6 +254,56 @@ class Quiet(Base):
         self.assertEqual(self.sheet.due(TABLE, T0 + 40 * MIN), [])
         self.assertEqual(self.night()["players"]["Ana"]["lines"], 10)
 
+    def test_still_quiet_a_window_later_gets_the_line_again(self):
+        # review item 18 (2026-12-22): the line was told once a night, so a player quiet all evening got one line
+        self.set_cfg(remind_minutes=500)
+        self.begin()
+        self.talk("Ana", 10, T0 + 20 * MIN)
+        self.talk("Ben", 9, T0 + 20 * MIN)
+        self.talk("Cal", 1, T0 + 20 * MIN)
+        self.assertEqual(len(self.sheet.due(TABLE, T0 + 31 * MIN)), 1)
+        self.talk("Ana", 10, T0 + 50 * MIN)
+        self.talk("Ben", 9, T0 + 50 * MIN)
+        self.assertEqual(self.sheet.due(TABLE, T0 + 60 * MIN), [])          # 29 minutes since it was told
+        got = self.sheet.due(TABLE, T0 + 61 * MIN)
+        self.assertEqual(len(got), 1)
+        self.assertIn("Cal (plays Dov) (any kind) has had little of the table", got[0])
+        self.assertEqual(self.sheet.due(TABLE, T0 + 62 * MIN), [])
+        self.talk("Ana", 10, T0 + 85 * MIN)
+        self.talk("Ben", 9, T0 + 85 * MIN)
+        self.assertEqual(len(self.sheet.due(TABLE, T0 + 91 * MIN)), 1)      # and a third time, a window after the second
+
+    def test_no_second_line_once_they_talk_again_or_have_had_theirs(self):
+        self.set_cfg(remind_minutes=500)
+        self.begin()
+        self.talk("Ana", 10, T0 + 20 * MIN)
+        self.talk("Ben", 9, T0 + 20 * MIN)
+        self.assertEqual(len(self.sheet.due(TABLE, T0 + 31 * MIN)), 1)      # Cal
+        self.talk("Ana", 6, T0 + 50 * MIN)
+        self.talk("Ben", 6, T0 + 50 * MIN)
+        self.talk("Cal", 6, T0 + 50 * MIN)
+        self.assertEqual(self.sheet.due(TABLE, T0 + 62 * MIN), [])          # a fair share now
+        self.talk("Ana", 10, T0 + 85 * MIN)
+        self.talk("Ben", 9, T0 + 85 * MIN)
+        self.sheet.mark("Cal", "", TABLE, T0 + 86 * MIN)
+        self.assertEqual(self.sheet.due(TABLE, T0 + 95 * MIN), [])          # quiet again, but has had theirs (decision 10)
+
+    def test_a_sheet_from_before_the_repeat_and_the_moved_clock(self):
+        self.set_cfg(remind_minutes=500)
+        self.begin()
+        self.talk("Ana", 10, T0 + 20 * MIN)
+        self.talk("Ben", 9, T0 + 20 * MIN)
+        self.assertEqual(len(self.sheet.due(TABLE, T0 + 31 * MIN)), 1)
+        self.sheet.shift(30)                                                # the PC test's switch moves the telling too
+        self.talk("Ana", 10, T0 + 31 * MIN)
+        self.talk("Ben", 9, T0 + 31 * MIN)
+        self.assertEqual(len(self.sheet.due(TABLE, T0 + 32 * MIN)), 1)
+        s = self.sheet.load()                                               # a night in hand written by the old code
+        del s["night"]["players"]["Cal"]["quiet_at"]
+        self.sheet.save(s)
+        self.assertEqual(len(self.sheet.due(TABLE, T0 + 33 * MIN)), 1)      # told, no time kept: told again, then spaced
+        self.assertEqual(self.sheet.due(TABLE, T0 + 34 * MIN), [])
+
     def test_not_in_the_first_half_hour_and_not_on_a_dead_table(self):
         self.set_cfg(remind_minutes=500)                # the plain reminder out of the way: only the quiet line is read
         self.begin()

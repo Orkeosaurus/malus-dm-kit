@@ -56,6 +56,8 @@ The DM's guide (`dm-kit/CLAUDE.md`) has a cap of 128,000 bytes (`test_pages.py`;
 8 KB). A build adds at most one line to the guide and never trims other text to fit: how-to goes in a part under
 `dm-kit/guide/`, listed in `dm-kit/guide/parts.json`. When one line will not fit, the next section on "Next to move"
 in `project-files/briefs/guide-room.md` moves first.
+A sound file is judged before it is picked (Dustin, 2026-12-30: Claude cannot hear): `python3 tools/judge-sounds.py <files>`
+runs a listening model over it in the cloud; a file it does not hear as what its name says is replaced or told to him.
 PowerShell scripts and anything that touches Foundry are proved only in the PC step.
 
 What is still made on the PC:

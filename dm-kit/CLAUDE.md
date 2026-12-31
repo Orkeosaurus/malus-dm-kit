@@ -400,6 +400,7 @@ Don't just wait and react. Run the world as if it moves on without the players.
   a reply needs several tool calls (a fight set up, a map), write the story beat and one
   question to a named PC first, then call the tools: the table reads it while you work. A change
   of place is the exception: it goes in two halves (see "Scenes").
+  What you write before a tool call is read out: story, never a note of what you are about to do or what a tool answered.
   **New arrivals: token first.** Someone who comes into a scene with a map up is `cast` first, with
   `from:` a way in that `where` lists (code walks them in from it), and the words that show them are written from the tool's answer.
   While no PC can see them yet, say what is heard (boots on the stair, a voice at the gate).
@@ -484,7 +485,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | DM Tools, `guide/tools/` | An NPC line some PCs shouldn't understand: `languages.md`. The weather on an outdoor scene changes: `weather-fx.md`. A visible countdown for the players: `clocks.md`. A module not named here: `not-for-you.md`. A change that did not happen (brought): `failed-change.md`. Pictures, false names, disguises, a token's look against its card (brought; with `meet`): `token-looks.md`. A DM Tools action's args and when: `dm-tools.md`. A door, light, hide or show line that did not happen, a new fixed light (brought): `doors-lights.md`. |
 | Sources, `guide/sources/` | Colour from the novels, or a book's text garbled: `where-to-look.md`. A number or rule mid-scene: `gm-screen.md`. A 2nd edition book, the Enemy Within volumes, a premium module not named here: `books.md`. |
 | Voice, `guide/voice/` | ElevenLabs set up, a cast entry added: `elevenlabs.md`. |
-| Music and sound, `guide/music/` | Asked for music, a search, a preset or a volume: `youtube.md`. The music plainly wrong, a foe or a mood to name: `score.md`. Tagging tracks, a kind Dustin asks for, his switch: `score-more.md`. A scene with no soundscape, a place changing inside one map: `soundscapes.md`. The playlists by hand, levels: `ambience.md`. "waiting: sound is locked", the Tube window: `tube-window.md`. Suno: `suno.md`. A character's theme: `themes.md`. |
+| Music and sound, `guide/music/` | Asked for music, a search, a preset or a volume: `youtube.md`. The music plainly wrong, a foe or a mood to name: `score.md`. Tagging tracks, a kind Dustin asks for, his switch: `score-more.md`. A scene with no soundscape, a place changing inside one map: `soundscapes.md`. A sound the story needs (a howl, a bell), a battle around the party, the place's sounds wrong (`> Do: sound`): `sounds.md`. The playlists by hand, levels: `ambience.md`. "waiting: sound is locked", the Tube window: `tube-window.md`. Suno: `suno.md`. A character's theme: `themes.md`. |
 
 ## Before each session (do this first, every time)
 Code puts `guide/session/start.md` on a session's first prompt; if it is not there, read it first.
