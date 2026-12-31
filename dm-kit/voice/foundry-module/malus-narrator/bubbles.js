@@ -11,6 +11,8 @@
 //   - when that PC has no token on this window's scene, a small "<PC>: <line>" fades in at the bottom of the screen.
 // Each viewer's own "Enable Chat Bubbles" setting (Configure Settings > Core) still decides; whispers, rolls,
 // out-of-character lines and NPC lines get nothing extra (NPC bubbles are only cut to length).
+// A line spoken in a language this window's player does not know (Polyglot scrambles it in the chat) shows only that
+// something was said, in the bubble and at the bottom of the screen alike (#185).
 // Test: tools/test/bubbles.test.mjs; in Foundry dm-kit/build-test/bubbles/test-bubbles.mjs.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { isPC } from "./party.js";
@@ -38,6 +40,33 @@ export function bubbleKind(m) {
   if (m.style === STYLE.EMOTE) return "emote";
   if (m.style === STYLE.IC) return "say";
   return null;
+}
+
+// ---------- a line in another language (#185) ----------
+// What a window shows outside the chat for a line its player does not understand. It names no language: whether the
+// chat names one is Polyglot's own setting.
+export const UNKNOWN = "(says something in a language you don't know)";
+const langOf = (msg) => { try { return msg?.getFlag?.("polyglot", "language") ?? msg?.flags?.polyglot?.language ?? ""; } catch { return ""; } };
+
+// Does this window's user understand the message's language? Polyglot's own answer, the one its chat goes by. No
+// language on it, a Gamemaster, or no Polyglot: yes, the chat shows it plain too. An answer that fails: no.
+export function understood(msg, g = globalThis.game) {
+  const lang = langOf(msg);
+  const pg = g?.polyglot;
+  if (!lang || !pg || g.user?.isGM) return true;
+  try {
+    if (typeof pg.isLanguageknownOrUnderstood === "function") return !!pg.isLanguageknownOrUnderstood(lang);
+    return !!pg.knownLanguages?.has?.(lang);
+  } catch (e) { console.warn("Malus DM | could not ask Polyglot about a language", e); return false; }
+}
+
+// The message a bubble over this token is drawn from: Foundry hands the bubble only the text, so the last few messages
+// are searched for the same words by the same speaker.
+function messageOf(token, message) {
+  const t = plain(message);
+  const last = (game.messages?.contents ?? []).slice(-10).reverse();
+  return last.find((m) => (m.speaker?.token ? m.speaker.token === token?.id : !!m.speaker?.actor && m.speaker.actor === token?.actor?.id)
+    && plain(m.content) === t) ?? null;
 }
 
 // ---------- in Foundry ----------
@@ -80,6 +109,7 @@ export function handle(msg) {
     let on = true;
     try { on = game.settings.get("core", "chatBubbles") !== false; } catch {}
     if (!on) return "off";
+    const text = understood(msg) ? msg.content : UNKNOWN;
     const here = canvas?.scene?.id;
     if (sp.token && sp.scene === here && canvas.tokens?.get(sp.token)) return "core";     // Foundry draws this one
     const tok = actor.getActiveTokens?.(true)?.find?.((t) => t.scene?.id === here || t.document?.parent?.id === here)
@@ -87,21 +117,24 @@ export function handle(msg) {
     if (tok && canvas.hud?.bubbles) {
       let pan = false;
       try { pan = !!game.settings.get("core", "chatBubblesPan"); } catch {}
-      canvas.hud.bubbles.say(tok, msg.content, { cssClasses: kind === "emote" ? ["emote"] : [], pan });
+      canvas.hud.bubbles.say(tok, text, { cssClasses: kind === "emote" ? ["emote"] : [], pan });
       return "bubble";
     }
-    showLine(sp.alias || actor.name.split(/\s+/)[0], msg.content, kind);
+    showLine(sp.alias || actor.name.split(/\s+/)[0], text, kind);
     return "line";
   } catch (e) { console.warn("Malus DM | bubble failed", e); return "error"; }
 }
 
-// every bubble, Foundry's own included, shows a short line: the chat keeps the whole of it
-function cutBubbles() {
+// every bubble, Foundry's own included, shows a short line, and never one in a language this window's player does not
+// know: the chat keeps the whole of it
+export function cutBubbles() {
   const C = foundry?.canvas?.animation?.ChatBubbles ?? globalThis.ChatBubbles;
   const proto = C?.prototype;
   if (!proto?.say || proto._malusCut) return !!proto?._malusCut;
   const orig = proto.say;
   proto.say = function (token, message, options) {
+    const from = messageOf(token, message);
+    if (from && !understood(from)) return orig.call(this, token, UNKNOWN, options);
     const t = plain(message);
     return orig.call(this, token, t.length > MAX ? cutBubble(t) : message, options);
   };
@@ -112,6 +145,6 @@ function cutBubbles() {
 export function initBubbles() {
   const cut = cutBubbles();
   Hooks.on("createChatMessage", (msg) => { handle(msg); });
-  globalThis.MalusBubbles = { build: "bubbles 2026-11-20", cut, handle, showLine };
+  globalThis.MalusBubbles = { build: "bubbles 2026-12-31", cut, handle, showLine };
   console.log(`Malus DM | bubbles ready${cut ? "" : " (Foundry's ChatBubbles not found: bubbles are not cut to length)"}`);
 }
