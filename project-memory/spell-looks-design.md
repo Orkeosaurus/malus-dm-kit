@@ -9,8 +9,10 @@ metadata:
 effects are a bit samey"; "and then when youre done create a video trailer for them for my approval". Issue #180.
 Thread `cmsg_01KARzM13gEMfH6PzGapfBBVNibo2KbiToym7Syrg88Dbz` (on Opus 5.6).
 
-**State 12-30: CLOUD-DONE on branch claude/project-thread-9ad250, NOT on main, code reviewed. WAITS ON HIS WORD on the video.** Then its
-PC test, on his yes, after #178 Build 3 (the coordinator's place: same effects.js and effects-data.js; #174 Build 2 too). Merge it as ONE
+**State 12-30: CLOUD-DONE on branch claude/project-thread-9ad250, NOT on main, code reviewed. HE APPROVED THE LOOKS AND ITS ONE PC TEST**
+(card 12-30 9:22 PM ET, "Good, test it when its turn comes"; don't re-ask either): silent, no player in, told him it comes after the
+three area builds #178 (the coordinator's place: same effects.js and effects-data.js; #174 Build 2 too). But #178 Build 3 reads this
+build's table, so it needs this on main first, or starts from this branch: put to the coordinator 12-30. Merge it as ONE
 squashed commit: early commits of the branch held the books' Casting Numbers in `tools/test/spell-list.json`, taken out since.
 Brief `project-files/briefs/spell-looks.md` (its PC check list too).
 
