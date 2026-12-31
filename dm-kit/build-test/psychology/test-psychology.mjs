@@ -206,9 +206,9 @@ const rollDialog = () => inPlayer(async ({ id }) => {
   catch (e) { try { app.element?.querySelector?.("button[type=submit], button[data-action=submit]")?.click(); } catch {} return `button (submit threw: ${String(e?.message ?? e).slice(0, 80)})`; }
 }, C);
 const goldButtons = () => inPlayer(() => [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")]
-  .filter((b) => !b.closest("[hidden]")).map((b) => b.textContent.trim()).filter((t) => /^Roll /.test(t)));
+  .filter((b) => !b.closest("[hidden]")).map((b) => b.textContent.trim()).filter((t) => /^Roll /.test(t) && !window.__left?.includes(t)));
 const pressGold = () => inPlayer(async ({ id }) => {
-  const b = [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")].find((x) => !x.closest("[hidden]") && /^Roll /.test(x.textContent.trim()));
+  const b = [...document.querySelectorAll(".mdm-preset button, .mdm-chat-preset button")].find((x) => !x.closest("[hidden]") && /^Roll /.test(x.textContent.trim()) && !window.__left?.includes(x.textContent.trim()));
   if (b) { b.click(); return "clicked"; }
   const e = MalusTests.owedFor(game.actors.get(id))[0];
   if (!e) return "nothing owed here";
@@ -250,6 +250,9 @@ try {
   if (!C.player) throw new Error("the sandbox copy has no player login");
   await openPlayer(C.player);
   info(`${C.player} is in the game from a headless Edge`);
+  const left = await goldButtons();                                         // what the sandbox DM asked for in an earlier test is not this one's
+  await inPlayer((left) => { window.__left = left; return true; }, left);
+  if (left.length) info(`buttons left from before: ${j(left)}`);
   check((await pv("globalThis.MalusPsych?.build ?? null")) === BUILD, `0. the player's window runs ${BUILD}`);
   const dm0 = await dmState();
 

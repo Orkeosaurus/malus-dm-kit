@@ -165,7 +165,7 @@ async function checks() {
   t = await tracker();
   check(/^ok/.test(r) && c.fate === 1 && c.dead === 0 && c.deaths === 0, "3. one Fate point, the dead mark and the Death wound are off the sheet", { r, c });
   check(c.out && !t.on, "3. the PC is off the tracker and out of this encounter", { c, t });
-  lines = await run(ATTACK);
+  lines = await run(`${ATTACK}, extra`);                                     // its Action is made by now: without "extra" that alone refuses it (#141)
   check(lines.some((l) => /did nothing/.test(l) && /out of this encounter by Die Another Day/.test(l)), "3. an attack at them is refused, with why", lines);
   const hurt = await inPage((id) => game.actors.get(id).system.status.wounds.value, ids.pc);
   lines = await run(`> Damage: ${PC}, 9`);
