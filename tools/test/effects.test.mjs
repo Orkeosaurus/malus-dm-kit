@@ -731,7 +731,7 @@ test("build: a circle under the tokens for its time, with its filter; a persiste
   const { seq } = made(E.planMagic(facts({ lore: "shadow", targets: [{ tokenId: "T1" }] })), { tokens: T2 });
   const [circle, hit] = seq.sections;
   assert.equal(calls(circle, "belowTokens").length, 1, "under the tokens");
-  assert.deepEqual(calls(circle, "duration"), [[D.TIMING.circleMs]]);
+  assert.deepEqual(calls(circle, "duration"), [[D.TIMING.circleMs * D.TIMING.circleRate]], "seen for circleMs: Sequencer counts in the clip's own time");
   assert.deepEqual(calls(circle, "fadeOut"), [[D.TIMING.circleFade]]);
   assert.deepEqual(calls(circle, "filter"), [["ColorMatrix", D.FILTERS.grey]]);
   assert.deepEqual(calls(circle, "scaleToObject"), [[D.PIECES.circle.scale]]);

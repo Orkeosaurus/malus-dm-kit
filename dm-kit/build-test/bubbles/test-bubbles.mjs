@@ -6,8 +6,9 @@
 // It logs "Dustin (Player)" in from a brand-new headless Edge profile and, in his real page, hands made-up chat
 // messages (never posted) to the module's own handler, then reads what his screen shows: a bubble over his PC's
 // token (cut to about 150 characters), the emote style, a line at the bottom of the screen for a PC with no token
-// on his scene, nothing for an out-of-character line or a whisper, and nothing with his "Enable Chat Bubbles" off
-// (a setting of that throwaway browser profile only). It changes nothing in the world and posts nothing in the chat.
+// on his scene, nothing for an out-of-character line or a whisper, a line in a language his PC does not know never in
+// plain words (#185), and nothing with his "Enable Chat Bubbles" off (a setting of that throwaway browser profile
+// only). It changes nothing in the world and posts nothing in the chat.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
 import os from "node:os";
@@ -19,7 +20,7 @@ const { findGamePage, evaluate, FOUNDRY } = await import(pathToFileURL(path.reso
   .catch(() => { console.log("FAIL run this from the clone's top folder (tools/claude-login.mjs not found)"); process.exit(1); });
 
 const PLAYER = "Dustin (Player)";
-const BUILD = "bubbles 2026-11-20";
+const BUILD = "bubbles 2026-12-31";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const PLAYER_PORT = 9340;
 const SETTLE_MS = 8000;
@@ -124,7 +125,9 @@ async function freshPlayer() {
       const sandbox = !!canvas.scene?.getFlag?.("world", "tutorial");
       const mine = (sandbox ? game.actors.find((a) => a.getFlag("world", "tutorialCopy") && a.isOwner && a.type === "character") : null) ?? game.user.character;
       const pcs = game.actors.filter((a) => a.type === "character" && !!a.getFlag("world", "tutorialCopy") === sandbox && a.hasPlayerOwner);
-      const away = pcs.find((a) => a.id !== mine?.id && !canvas.tokens.placeables.some((t) => t.actor?.id === a.id));
+      // else a PC of the other game (campaign or sandbox): its line is only looked at here, never posted
+      const gone = (a) => a.id !== mine?.id && !canvas.tokens.placeables.some((t) => t.actor?.id === a.id);
+      const away = pcs.find(gone) ?? game.actors.find((a) => a.type === "character" && a.hasPlayerOwner && gone(a));
       return { scene: canvas.scene?.name, sandbox, mine: mine ? { id: mine.id, name: mine.name, onScene: canvas.tokens.placeables.some((t) => t.actor?.id === mine.id) } : null,
         away: away ? { id: away.id, name: away.name } : null, bubblesOn: game.settings.get("core", "chatBubbles") };
     })()`, 10000);
@@ -164,6 +167,44 @@ async function freshPlayer() {
     check(e.did === "none" && !e.shown && e.bubbles <= 0 && e.lines <= 0, "2. an out-of-character line shows nothing", e);
     const f = await run(fake(who.mine.id, 2, "<p>psst</p>", { whisper: ["gm"] }), "psst");
     check(f.did === "none" && !f.shown && f.bubbles <= 0 && f.lines <= 0, "2. a whisper shows nothing", f);
+    // a line in another language (#185): one Polyglot says he does not know, and one he does
+    const tongues = await evaluate(page, `(() => { const pg = game.polyglot; if (!pg) return null;
+      const all = Object.keys(pg.provider?.languages ?? {}), known = [...(pg.knownLanguages ?? [])];
+      const knows = (l) => { try { return !!pg.isLanguageknownOrUnderstood(l); } catch (e) { return String(e); } };
+      return { method: typeof pg.isLanguageknownOrUnderstood, known, foreign: all.find((l) => knows(l) === false) ?? null, own: known.find((l) => knows(l) === true) ?? null }; })()`, 10000);
+    info(`2. Polyglot in his window: ${JSON.stringify(tongues)}`);
+    check(!!tongues?.foreign && !!tongues?.own && tongues.method === "function", "2. Polyglot answers which languages he knows", tongues);
+    if (tongues?.foreign && tongues?.own) {
+      const flag = (language) => ({ flags: { polyglot: { language } } });
+      for (const [who2, did] of [[who.mine.onScene ? who.mine : null, "bubble"], [who.away, "line"]]) {
+        if (!who2) continue;
+        const h = await run(fake(who2.id, 2, "<p>The gold is under the third barrel.</p>", flag(tongues.foreign)), "third barrel");
+        check(h.did === did && !h.shown && /language you don't know/.test((did === "line" ? h.line : h.text) ?? ""), `2. a ${did} in ${tongues.foreign}, which he does not know, does not say it`, h);
+        const k = await run(fake(who2.id, 2, "<p>The ale is on the second shelf.</p>", flag(tongues.own)), "second shelf");
+        check(k.did === did && k.shown, `2. a ${did} in ${tongues.own}, which he knows, shows the words`, k);
+      }
+      // the bubble Foundry draws by itself for a message that names its token, long enough to be cut: the message is put
+      // in this throwaway window's own list only (never sent), and the bubble asked for with its text, as Foundry does
+      if (who.mine.onScene) {
+        const c = await evaluate(page, `(async () => {
+          const tok = canvas.tokens.placeables.find((t) => t.actor?.id === ${JSON.stringify(who.mine.id)});
+          const content = "<p>The gold is under the third barrel. " + "And there is more to say of it. ".repeat(8) + "</p>";
+          const id = "malusBubbleTest0";
+          const m = new CONFIG.ChatMessage.documentClass({ _id: id, style: 2, content, author: game.user.id, speaker: { actor: tok.actor.id, token: tok.id, scene: canvas.scene.id, alias: tok.name },
+            flags: { polyglot: { language: ${JSON.stringify(tongues.foreign)} } } });
+          game.messages.set(id, m);
+          try {
+            canvas.hud.bubbles.say(tok, m.content, { cssClasses: [] });
+            await new Promise((r) => setTimeout(r, 1500));
+            return { bubbles: [...document.querySelectorAll(".chat-bubble")].map((b) => b.innerText) };
+          } finally { game.messages.delete(id); }
+        })()`, 20000).catch((e) => ({ error: String(e?.message ?? e), bubbles: [] }));
+        // Polyglot (2.10.4) has a bubble class of its own, which scrambles the words before our code gets them: scrambled
+        // letters, as the chat shows, are right too (PC step 2026-12-31). Only the words themselves are a fault.
+        check(!c.error && c.bubbles.length > 0 && !c.bubbles.some((t) => /barrel|more to say/i.test(t)), "2. Foundry's own bubble for a long line in a language he does not know does not say it", c);
+        info(`2. that bubble shows ${c.bubbles.some((t) => /language you don't know/.test(t)) ? "our notice" : "Polyglot's scrambled letters"}`);
+      }
+    }
     await evaluate(page, `game.settings.set("core", "chatBubbles", false)`, 10000);
     const g = await run(fake(who.mine.id, 2, "<p>I sheathe my axe.</p>"), "I sheathe my axe");
     check(g.did === "off" && !g.shown && g.bubbles <= 0 && g.lines <= 0, "2. with his Enable Chat Bubbles off he sees nothing", g);

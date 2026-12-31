@@ -440,6 +440,13 @@ export function colourOf(piece, lore, filters = {}) {
   const turn = hue === undefined ? 0 : ((((Math.round(hue) + 180) % 360) + 360) % 360) - 180;
   return turn || f ? { ...(turn ? { hue: turn } : {}), ...f } : undefined;
 }
+// A piece as a plan carries it (effects.js build() reads it): its colour in the Wind, its times. first: when one that says nothing
+// starts; late: all of it this much later. Its size is the plan's own business.
+export function dressed(x, lore, filters = {}, { first = AFTER, late = 0 } = {}) {
+  const filter = colourOf(x, lore, filters);
+  return { file: x.file, delay: Math.max(0, (x.after ?? first) + late), ...(x.ms ? { ms: x.ms, fadeOut: FADE } : {}), ...(x.rate ? { rate: x.rate } : {}), ...(x.below ? { below: true } : {}),
+    ...(filter ? { filter } : {}), ...(x.tint ? { tint: x.tint } : {}), ...(x.fall ? { fall: x.fall } : {}), ...(x.wide ? { wide: true } : {}) };
+}
 // Every animation named here (effects-data.js databaseNames adds them to its own)
 export function lookFiles() {
   const lists = [...Object.values(SETS).flatMap((s) => Object.values(s)), ...Object.values(SPELLS), ...Object.values(GODS).flatMap((g) => [g.light, g.hit]), Object.values(MISCASTS)];

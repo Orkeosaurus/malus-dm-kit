@@ -336,8 +336,9 @@ in `effects-sounds.js`. `python3 tools/wfrp-sounds/measure.py <files>` prints a 
   are the loudest, for under a second. Whether the voice stays clear over them is for his ears.
 - **A plain miss with a blade is its swing alone**, and a bullet that misses is the shot alone. An arrow, a bolt, a stone or
   a thrown knife that misses thumps down behind.
-- **No sound yet for a breath, a spit or a web** (they have no picture of their own either), nor for a net. The pack has a
-  breath (`trait_breath_1`, heard as frying): for #178's area pictures. A catapult has the sling's whoosh.
+- **No sound yet for a breath, a howl or another area** (#178 Build 3 gave them their pictures, `onBlow` and `onLands` in
+  effects.js), a spit, a web or a net. The pack has a breath (`trait_breath_1`, heard as frying). A spell that lands on an area
+  sounds once, with its circle; the landing after it is silent. A catapult has the sling's whoosh.
 - **A hidden token's blow makes no sound at all**, also where its impact is still drawn on the one it hits.
 - **Damage with no attack** (`> Damage:`, a fall, a trap) has no sound: the design is about attacks.
 

@@ -38,8 +38,7 @@ breaks; load tools with `path.resolve("tools/...")` from the clone's top.
 attack on a foe targeted later the same turn.
 
 **Still open:**
-- #186 (the system's "Test Failed: Automatically lose opposed tests" notice woke the DM): this build's `chat-kind.js` counts it as a
-  machine post (cloud test in `hand.test.mjs`); NOT seen in Foundry. The next PC run with a missed shot shows it.
+- (#186, the "Test Failed" notice that woke the DM: closed 12-31, eight notices on the 12-30 nights, none started a DM turn.)
 - A practice night with no working note in its transcript (the second night, place 13 of the PC line, will show it).
 - His own look: `project-files/playtest/sandbox-night.md`, stop 2.
 
