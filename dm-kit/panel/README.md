@@ -19,7 +19,9 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   A login with no character in play keeps the chat as table talk.
 - **The strip:** played through chat, the panel is a strip with the busy line, Begin, New
   session, Hush, Replay, Map and ("Playing as", in the sandbox) the picker; the Gamemaster login
-  adds Alerts, Scribe, Ready?, Hush for everyone and who has sound. The DM's gold Roll buttons
+  adds Alerts, Scribe, Hush for everyone and who has sound. The game's owner has Ready?, Tone and, in the sandbox,
+  Practice night and Start tutorial: at a Gamemaster window, or at their player login while none is open (the owner's
+  seat, #168), with one line there on how the machine does. The DM's gold Roll buttons
   and the fight's Defend and Hit buttons sit on its newest chat message, for the player they name.
   Any test rolled from a sheet is sent to the DM automatically.
 - **The old panel:** the Malus Narrator setting "Play through: the old panel" brings back the

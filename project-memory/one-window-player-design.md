@@ -7,7 +7,7 @@ metadata:
 
 Thread "Design playing as a player in one window" (design, Fable high, cloud only), outage item 10 ([[outage-work-plan]]).
 Dustin's idea of 2026-11-20, filed then as "play as a player without two Foundry instances". Brief
-`project-files/briefs/one-window-player.md`: **READY 12-29**, spec #168 (ready-for-agent). Nothing built.
+`project-files/briefs/one-window-player.md`: **READY 12-29**, spec #168 (ready-for-agent). Built in the cloud 12-30: [[one-window-player-build]].
 
 **DECIDED: "recc" to all eight (typed in the thread, 2026-12-29 10:36 PM ET; asked 12-28 3:15 AM ET). Don't re-ask:**
 1. He logs in only as "Dustin (Player)"; the hidden Claude login runs the table. (Not a "player's eyes" filter in the

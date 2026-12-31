@@ -234,14 +234,14 @@ test("users: who plays which PC, and the table's own logins (GM logins, the play
   const ysolde = { id: "aY", name: "Ysolde", system: { details: { species: { value: "High Elf" } } },
     items: [career("Student", false), career("Witch Hunter", true), { type: "trapping", name: "Rope" }, career("Spy", false)] };
   const pcs = { g: gmPCActor, uD: gmPCActor, uK: ysolde };
-  const list = hand.userList(users, (u) => pcs[u.id] ?? null, [users[1]]);
+  const list = hand.userList(users, (u) => pcs[u.id] ?? null, (u) => u === users[1]);
   const none = { species: null, career: null };
   assert.deepEqual(list, [{ id: "g", name: "Gamemaster", pc: "Brakka Stonefist", owner: true, active: true, gm: true, ...none },
     { id: "uD", name: "Dana", pc: "Brakka Stonefist", owner: true, active: false, gm: false, ...none },
     { id: "uK", name: "Kim", pc: "Ysolde", owner: false, active: true, gm: false, species: "High Elf", career: "Witch Hunter" }]);
   // in the sandbox the sheet is the copy's (or the character a guided tutorial's player picked)
   const copy = { name: "Otto", system: { details: { species: { value: "Dwarf" } } }, items: [career("Carter", false)] };
-  const [, , kim] = hand.userList(users, (u) => pcs[u.id] ?? null, [], (u) => (u.id === "uK" ? copy : null));
+  const [, , kim] = hand.userList(users, (u) => pcs[u.id] ?? null, () => false, (u) => (u.id === "uK" ? copy : null));
   assert.deepEqual([kim.pc, kim.species, kim.career], ["Ysolde", "Dwarf", "Carter"]);
 });
 

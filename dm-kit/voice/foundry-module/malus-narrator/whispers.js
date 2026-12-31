@@ -16,6 +16,7 @@ const FLAG = "malusWhisper";
 import { setTimeout, setInterval } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { resolve as resolveParty, pcNameOf } from "./party.js";
+import { gmReaders } from "./gm-lines.js";   // who reads a line for the Gamemaster (#168)
 import { hearWhisper } from "./chat-story.js";
 import { whisperBody, typedFlags } from "./made-by.js";   // how a message was made (#103): a card code made is no player's whisper
 // which DM conversation a whisper to the DM goes to: the sandbox's while the writer looks at a sandbox
@@ -157,7 +158,7 @@ export async function whisperToDM(text, pc) {
     } catch { ui.notifications.warn("The DM isn't running. Use the Start Malus shortcut."); }
     return;
   }
-  await ChatMessage.create({ content: `<p>${esc(text)}</p>`, whisper: game.users.filter((u) => u.isGM).map((u) => u.id),
+  await ChatMessage.create({ content: `<p>${esc(text)}</p>`, whisper: gmReaders("whispers", game.users),
     speaker: ChatMessage.getSpeaker({ actor: game.user.character }), flags: typedFlags() });
   ui.notifications.info("Whispered to the DM.");
 }

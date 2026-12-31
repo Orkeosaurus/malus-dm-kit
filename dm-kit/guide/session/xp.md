@@ -1,7 +1,7 @@
 When: proposing the night's XP at a session's close, or a `[No XP was proposed ...]` line asks for it. With `ambitions`.
 # The night's XP, for Dustin's OK (issue #97)
-In the campaign every `> Do: xp` line, and a Fate or Resilience rise written `+N`, waits on Dustin's card in his
-Gamemaster window; nothing reaches a sheet until he approves. The sandbox puts XP on at once, unless a prompt says it is held.
+In the campaign every `> Do: xp` line, and a Fate or Resilience rise written `+N`, waits on Dustin's card, at
+the login he plays from; nothing reaches a sheet until he approves. The sandbox puts XP on at once, unless a prompt says it is held.
 **Look back first.** Read tonight's `panel\scribe\notes\<date>.md` (the records step uses the same read) and Grep the
 action log for a detail that decides an award. Call `ambitions {}` (DM Helper) for each PC's Ambitions, a Dwarf's open
 Grudges and who is here. With an adventure loaded, take its own listed awards (`outline.md`, the last scene).
