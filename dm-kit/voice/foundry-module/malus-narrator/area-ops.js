@@ -9,6 +9,7 @@ import * as R from "./area-rules.js";
 import { harmWords } from "./magic-engine.js";
 import { gridSize, perYard, centreOf, wallAt, reachable } from "./fight.js";
 import { backOff, keepInside } from "./blast-engine.js";
+import { condsOf, raised } from "./round-end-engine.js";
 
 export const MOD = "malus-narrator";
 export const ASKER = "area-test";                    // the test engine's handler name for a PC's owed Test in an area
@@ -92,6 +93,13 @@ export function quiet(item, skip = [], past = []) {
 const condName = (k) => { const n = G()?.wfrp4e?.config?.conditions?.[k]; return typeof n === "string" ? G().i18n?.localize?.(n) ?? n : Cap(k); };
 const hasCond = (a, k) => { try { return !!a?.hasCondition?.(k); } catch { return false; } };
 export { condName, hasCond };
+// what a hit's own script put on them besides its Wounds (Great Fires: 2 Ablaze and Prone on its target), as far as the
+// hit's own words do not say it already
+const condsNow = (a) => condsOf([...(a?.effects ?? [])].filter((e) => e?.isCondition).map((e) => ({ id: e.conditionId, numbered: e.isNumberedCondition, value: e.conditionValue })));
+function cameOn(a, had, said) {
+  const now = condsNow(a), text = lc(said.join(" "));
+  return raised(had, now).filter((k) => !text.includes(lc(condName(k)))).map((k) => { const n = num(now[k]) - num(had[k]); return `${condName(k)}${now[k] !== true && n > 1 ? ` x${n}` : ""}`; });
+}
 
 // ---------------------------------------------------------------- one creature pushed
 // somebody in its way, seen by all -> {name, yards: how far it gets} | null
@@ -137,9 +145,11 @@ export async function runOps(ops, path, tok, x, last = null) {
         const add = R.amountOf(op.hit ?? op.add ?? 0, x.c, t);
         const amount = Math.max(0, op.die ? (await dice(op.die, `${x.c.spell}: Damage`, tok.name)) + add : add);
         const loc = op.loc === "roll" ? await someLoc(tok, x) : op.loc === "headbody" ? (await dice("1d2", `${x.c.spell}: 1 the head, 2 the body`, tok.name)) === 1 ? "head" : "body" : locOn(a, x.loc);
+        const had = condsNow(a);
         last = await F().harm(tok, amount, { test: x.test ?? null, item: quiet(x.item, op.skip), loc, ignore: op.ignore ?? null, scene: tok.parent });
         if (num(last?.lost) > 0) x.harmed?.add(tok.id);
-        out.push(...harmWords(tok.name, last));
+        const words = harmWords(tok.name, last);
+        out.push(...words, ...cameOn(a, had, words));
       } else if (op.cond) {
         const n = Math.max(1, Math.round(R.amountOf(op.n ?? 1, x.c, t)));
         await a.addCondition(op.cond, n);

@@ -31,7 +31,7 @@
 // The rules themselves are the system's: code presses and answers, it does not redo them. The two it adds are Poisoned's
 // Endurance Test (the system never asks for it) and opening a relayed Stunned or Fear test in the PC's own window.
 // The round counter outside a fight (Build 2, rounds.js) is an encounter like any other to this file: its rounds end here
-// the same way, the DM's line says "on the round counter", and the hook "malusRoundEnd" tells rounds.js each pass is done.
+// the same way, the DM's line says "on the round counter", and the hook "malusRoundEnd" tells rounds.js, and the areas in the table's window, each pass is done.
 // A Resolve spend's mark (spend reminders #99 Build 2, resolve-mark.js) ends here too, in the active GM's window: one that
 // ignores Critical Wound penalties at the pass's start (the start of the next round), one that makes a PC immune to
 // Psychology at its finish (with the next round's end, after the system's own round-end scripts ran); the line says so.
@@ -49,7 +49,7 @@ import { endDue, markedFor } from "./resolve-mark.js";
 // the Resolve marks of this use that encounter c's round end takes off (#99 Build 2); a failure is said, never thrown
 const endMarks = (c, round, use) => endDue(markedFor(c), round, use, c).catch((e) => { console.warn("Malus round end | Resolve marks", e); return []; });
 
-export const BUILD = "round-end 2026-12-20, round counter, Resolve marks, outnumbered, Swarm and Unstable (#85 B2), Surprised ends with the Round (#123)";
+export const BUILD = "round-end 2026-12-31 (the end told to every window, #178 B1), round counter, Resolve marks, outnumbered, Swarm and Unstable (#85 B2), Surprised ends with the Round (#123)";
 const CHANNEL = "module.malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 // the times the pass keeps (the node tests shorten them): quiet, ask, press from the engine; cap: a pass ends by then
@@ -560,6 +560,11 @@ function report(m) {
   if (isActiveGM()) onReport(m);
   else emit({ ...m, report: true });
 }
+// The hook malusRoundEnd, in this window. The pass runs in the active GM's window only (often the hidden Claude login);
+// the others hear of its end over the socket and call the hook themselves.
+function passEnded(told) {
+  try { globalThis.Hooks?.callAll?.("malusRoundEnd", told); } catch (e) { console.warn("Malus round end | hook", e); }
+}
 async function finish(p) {
   if (p.done) return;
   p.done = true;
@@ -595,8 +600,9 @@ async function finish(p) {
   // the round counter (rounds.js) waits on this to move its next round, and to close once nothing ticks
   const fellList = people.map((x) => ({ name: x.name, how: E.fell(x) })).filter((x) => x.how);
   const openList = people.filter((x) => (x.open ?? []).length).map((x) => x.name);
-  try { globalThis.Hooks?.callAll?.("malusRoundEnd", { combatId: p.combat.id, round: p.round, fell: fellList, open: openList, line }); }
-  catch (e) { console.warn("Malus round end | hook", e); }
+  const told = { combatId: p.combat.id, round: p.round, fell: fellList, open: openList, line };
+  passEnded(told);
+  emit({ kind: "passEnd", told });   // the areas (#178) are the table's window's, and that is not always this one
   if (line) await tell(p, line, E.urgent(people));
 }
 async function late(p, cb, m) {
@@ -686,6 +692,7 @@ function onSocket(msg) {
     if (m.kind === "ping") { emit({ kind: "pong", id: m.id, to: m.from, user: g.user.name, build: BUILD, activeGM: isActiveGM() }); return; }
     if (m.kind === "pong") { if (m.to === g.user.id) pongs.get(m.id)?.push({ user: m.user, build: m.build, activeGM: m.activeGM }); return; }
     if (m.kind === "reply") { if (m.to === g.user.id) asks.get(m.id)?.(m); return; }
+    if (m.kind === "passEnd") { passEnded(m.told); return; }
     if (m.report) { if (isActiveGM()) onReport(m); return; }
     if (m.kind === "press") onPressAsk(m).catch((e) => console.warn("Malus round end | press", e));
     else if (m.kind === "test") onTestAsk(m).catch((e) => console.warn("Malus round end | ask", e));
