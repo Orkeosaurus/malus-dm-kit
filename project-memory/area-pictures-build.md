@@ -9,8 +9,8 @@ Spec #178, brief `project-files/briefs/area-of-effect.md` (its "Built" notes und
 `cmsg_01KARzM13gEMfH6PzGapfBBV7W4YBT4M7pC68ir7bHvunW`, on Opus 5.6.
 
 **State: CLOUD-DONE 12-31 on branch claude/project-thread-jlegg2 (a2a1a52), NOT on main, not tested in Foundry.** 3347 node tests
-pass. His look is a video: `/mnt/project-files/area-of-effect/areas-true-size.mp4` (77 looks, 1:55). His verdict and his yes for the
-PC test: ASKED on a card 12-31; this line says so when they are in.
+pass. His look is a video: `/mnt/project-files/area-of-effect/areas-true-size.mp4` (77 looks, 1:55). HIS LOOK IS DONE and HIS YES FOR
+THE PC TEST IS IN (card, 12-31 2:14 AM ET, "Yes, test when its turn comes"; don't re-ask).
 
 **How it works:** new `malus-narrator/area-looks.js` (data and pure functions) takes the look from `spell-looks.js` and sizes it: how
 much of its frame each clip fills is measured (`FILL`, by `project-files/spell-looks/measure.py`), so ring and picture end at the
