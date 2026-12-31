@@ -167,7 +167,7 @@ command and writes down what the transcript leaves out (refused acts, waits, whi
 
 **What stood still, from those records:** a fired pistol is empty, and the system answers a click on it with its reload test's own
 window, which nobody saw: 30 shots, each a hand hung for 30 seconds. `practice.js` now sends that window (the reload is the Action).
-The second go's `try-kit.mjs` stopped on a check of its own at 9:27 PM ET on 12-30 (it looked for the pistol in the other hand by the wrong
+The second go's `try-kit.mjs` stopped on a check of its own at about 9:25 PM ET on 12-30 (it looked for the pistol in the other hand by the wrong
 name); mended the same evening, no fight was started.
 
 **PC step, second go** (its place in the line: 13, `project-memory/build-queue.md`; needs his Gamemaster window, nobody else in, no music):
