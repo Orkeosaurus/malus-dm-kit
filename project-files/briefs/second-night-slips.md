@@ -109,7 +109,7 @@ long a held hit waits, who tells what in a fight.
 3. `node dm-kit/build-test/second-night/test-second-night.mjs`: all of it passes. One part again: `--only <part>`.
 4. What is shared still holds: `node dm-kit/build-test/fight-rules/test-fight-rules.mjs --only to`,
    `node dm-kit/build-test/fight-slips/test-fight-slips.mjs`, `node dm-kit/build-test/die-another-day/test-die-another-day.mjs`,
-   `node dm-kit/build-test/blows/test-blows.mjs`.
+   `node dm-kit/build-test/blows/test-blows.mjs`, `node dm-kit/build-test/fight-rules/test-one-more-strike.mjs` (15 minutes; #179, which this build meets).
 5. `python -m unittest discover -s dm-kit/panel -p "test_*.py"`.
 
 The practice nights' transcript of 2026-12-30 that `test_working_notes.py` reads is in the repo with it (no book text).
