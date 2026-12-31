@@ -224,7 +224,7 @@ night" is ticked.
   you can, and see that the line names the part struck, that a fire burns each Round, and that fighting it with a
   canister or cloth works. A Bomb on the deck should give you a Dodge in your own window.
 
-- **Spells with an area** (#178, Build 1): after its PC test, at any sandbox night with magic. Ask for the Blast spell
+- **Spells with an area** (#178, Build 1, on your PC since 12-31): at any sandbox night with magic. Ask for the Blast spell
   and cast it: a circle should follow your mouse with the names of those you can see inside, red past its range; one
   click lands it, right click goes back to the button. Say if the circle is hard to place or the names are in the way.
   Then ask for a fight with an enemy wizard who casts Great Fires of U'Zhul: the ring should stay where everyone sees

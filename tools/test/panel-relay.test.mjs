@@ -16,11 +16,11 @@ const HISTORY = [
   { role: "note", text: "The DM sent Miri a private note.", secret: true, t: 3 },
 ];
 let handler = null;
-const sent = [], calls = [];
+const sent = [], to = [], calls = [];       // to: whose sockets alone each message goes to, or null for all
 globalThis.game = {
   user: USERS.get("uGM"),
   users: { get: (id) => USERS.get(id), find: (f) => [...USERS.values()].find(f), filter: (f) => [...USERS.values()].filter(f) },
-  socket: { on: (ch, fn) => { handler = fn; }, emit: (ch, msg) => sent.push(msg) },
+  socket: { on: (ch, fn) => { handler = fn; }, emit: (ch, msg, opts) => { sent.push(msg); to.push(opts?.recipients ?? null); } },
 };
 globalThis.fetch = async (url, opts) => {
   calls.push({ url, body: opts?.body ? JSON.parse(opts.body) : undefined });
@@ -49,6 +49,26 @@ test("the sender's relayed /state keeps their own message", async () => {
   const r = await ask("uSable", "/state?since=0&mode=campaign");
   assert.equal(r.result.history[1].text, "Is the innkeeper lying?");
   assert.equal(r.result.history[2].role, "hidden");
+});
+
+test("the owner's seat's own /state goes to that login alone: it has the machine's lines in it (#168)", async () => {
+  const { ownersAre } = await import(pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/party.js")).href);
+  to.length = 0;
+  await ask("uRiki", "/state?since=0&mode=campaign");
+  assert.deepEqual(to, [null], "a player's, as it always went");
+  ownersAre(["uRiki"]);
+  try {
+    to.length = 0;
+    const r = await ask("uRiki", "/state?since=0&mode=campaign");
+    assert.deepEqual(to, [["uRiki"]]);
+    assert.ok(!JSON.stringify(r).includes("innkeeper"), "another player's private words are not in it either");
+  } finally { ownersAre([]); }
+});
+
+test("no player's window says how far the table has read", async () => {
+  calls.length = 0;
+  assert.equal(await ask("uRiki", "/state?mode=campaign&table=combat"), undefined);
+  assert.equal(calls.length, 0);
 });
 
 test("a relayed /say carries the socket's sender as user_id", async () => {
