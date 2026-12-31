@@ -23,12 +23,13 @@ import * as Beds from "./beds.js";   // background sounds (#174): a mood with a 
 const LAYER = 1;                 // Foundry Tube tab index 1 = layer 2
 const VOLUME = 30;
 const CONFIRM_MS = 10000;
+const PAUSE_MS = 3000;           // YouTube still says "playing" for a moment after it is told to pause
 const JOURNAL = "DM Helper";
 const CHANNEL = "module.malus-narrator";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 
-const S = { override: null, stopped: false, failure: null, lastOk: null, sceneId: null, variant: null, night: null };
+const S = { override: null, stopped: false, failure: null, lastOk: null, sceneId: null, variant: null, night: null, pausedAt: 0 };
 
 function tube() {
   return game.modules.get("foundry-tube")?.active ? window.tubeApp ?? null : null;
@@ -68,6 +69,7 @@ async function clearLayer(app, tab = LAYER) {
 function stopLayer() {
   const app = tube();
   if (!app) return;
+  S.pausedAt = Date.now();
   try { app.pauseVideo(LAYER); app.emitSocket("pause", { tabId: LAYER }); } catch {}
 }
 
@@ -200,7 +202,7 @@ async function play(track, scene) {
   try {
     await ready(app);
     const cur = layerNow(app);
-    if (cur?.id === track.id && cur.playing) {
+    if (cur?.id === track.id && cur.playing && Date.now() - S.pausedAt > PAUSE_MS) {   // not one a stop is just reaching
       await stopAmbience(scene);
       S.lastOk = { t: Date.now(), track };
       return `already playing ${describe(track)}`;
@@ -287,6 +289,15 @@ function waitForUnlock() {
   };
   Promise.resolve(game.audio?.unlock).then(go, () => {});
   for (const ev of ["pointerdown", "keydown"]) document.addEventListener(ev, go, { once: true, capture: true });
+}
+
+// Nobody clicks in the hidden login's window, and with no Gamemaster window open it is the one that runs the music (#168).
+// Its Edge lets a video start without a click (login-edge.mjs); what is left is Foundry's own wait for a first click or
+// key, so it gets a key no one has bound. -> did it have to
+export function wakeSound() {
+  if (game.user?.name !== "Claude" || !game.audio?.locked) return false;
+  document.dispatchEvent(new KeyboardEvent("keydown", { key: "F24", code: "F24", bubbles: true }));
+  return true;
 }
 
 let chain = Promise.resolve();
@@ -762,6 +773,7 @@ export function initSoundscape() {
     const n = isNight(hourNow());
     if (n !== S.night) { S.night = n; reapply(); }
   });
+  wakeSound();
   onStart(() => {
     if (!tableGM()) return;
     setTimeout(() => serial(() => apply()), 4000);              // after a reload: the active scene's track

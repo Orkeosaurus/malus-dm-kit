@@ -95,6 +95,9 @@ Git 2.55 for Windows (Git Credential Manager), Node 22 or later, Python 3.10, Fo
 | Set ElevenLabs Key | `J:\warhammer fantasy roleplay\Malus DM\voice\set-elevenlabs-key.cmd` | | `J:\warhammer fantasy roleplay\Malus DM\voice` |
 
 The icons are the Foundry exe (Start, Check), Chrome (Play) and the default (the two `.cmd` ones).
+Start Malus is all an evening needs: Dustin logs in as "Dustin (Player)" in the Foundry window it opens, the owner's
+seat, and the hidden Claude login runs the table. Gamemaster, in that same window, is for setting up. Play Malus
+(Player) is the spare: a player's window in Chrome beside the Foundry one.
 
 7. World CLI (for world change files, `docs/agents/world-change.md`), pinned to 1.4.0 in
    `tools/world-cli/pin.json`, nobody playing. Each command asks once; the order and what each

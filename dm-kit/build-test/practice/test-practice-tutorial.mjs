@@ -84,7 +84,7 @@ function tableFn() {
 const before = { table: await inPage(tableFn), t: Date.now() / 1000 };
 console.log(`players in: ${before.table.players.join(", ") || "none"}, Gamemaster window: ${before.table.gm.join(", ") || "none"}`);
 if (before.table.players.length) { console.log("FAIL run this with nobody in the game"); process.exit(1); }
-check(before.table.gm.length > 0, "0. the Gamemaster window is in (it carries the stand-ins' lines to the DM)", before.table.gm);
+info(`0. the stand-ins' lines go to the DM through ${before.table.gm.join(", ") || "the hidden Claude login: no Gamemaster window is in (#168)"}`);
 check(before.table.plays === 0, "0. no tutorial runs in the world (a night refuses to start over one)", before.table.plays);
 const st0 = await bridge({ op: "status" });
 check(st0?.ok && st0.state === "idle" && !st0.windows, "0. the bridge answers /practice and no night is on", st0);

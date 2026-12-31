@@ -54,6 +54,13 @@ try {
   check(!!bk?.path, "0. the world is backed up before the test changes anything", bk);
 } catch (e) { fail("0. world backup", e.message); finish(); }
 
+// a run that was cut off (Foundry closed under it, 12-31) left its fighters and the hub's people hidden: put back first
+const left0 = await inPage(({ names }) => { const hub = window.__ft.hub(); return hub ? { ours: hub.tokens.filter((t) => names.includes(t.name)).length, hid: (hub.getFlag("world", "fightTestHid") ?? []).length } : null; }, { names: [FOE, ...MINE] });
+if (left0?.ours || left0?.hid) {
+  info(`an earlier run was cut off (${left0.ours} of its fighters on the hub, ${left0.hid} token(s) still hidden for it): the sandbox is put back first`);
+  await backToStart(null);
+}
+
 const setup = await setupFight({ tracker: false });
 if (setup.error) { fail("set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
 const C = setup.pc, PC = setup.pc.token;
@@ -71,19 +78,45 @@ async function line(text, dice = [5]) {
   await sleep(700);                       // what the table wrote reaches this window
   return said ?? "(no answer)";
 }
-let blk = null, wpWas = null, keepC = null, spotC = null, player = false;
+let blk = null, wpWas = null, keepC = null, spotC = null, player = false, hub = null;
 // the fighters put on squares of the block: {name: [column, row]}; the others of ours go to its far corner's column
-const stand = (at) => inPage(async ({ at, blk, hide }) => {
-  const hub = window.__ft.hub(), out = [];
-  for (const [name, [c, r]] of Object.entries(at)) {
-    const t = hub.tokens.find((x) => x.name === name);
-    if (!t) { out.push(`${name} is not on the hub`); continue; }
-    if (t.hidden !== hide.includes(name)) await t.update({ hidden: hide.includes(name) });
-    if (!(await window.__ft.place(t, blk.x + c * blk.gs, blk.y + r * blk.gs))) out.push(`${name} did not reach ${c}, ${r}`);
+// (again for whoever did not get there: their square was still another's, and the stacking watcher stepped one aside)
+const stand = (at, hide = [LURKER]) => inPage(async ({ at, blk, hide }) => {
+  const hub = window.__ft.hub();
+  let out = [];
+  for (let pass = 0; pass < 4; pass++) {
+    const off = () => Object.entries(at).filter(([name, [c, r]]) => { const t = hub.tokens.find((x) => x.name === name); return !t || Math.hypot(t._source.x - blk.x - c * blk.gs, t._source.y - blk.y - r * blk.gs) > 2; });
+    for (const [name, [c, r]] of pass ? off() : Object.entries(at)) {
+      const t = hub.tokens.find((x) => x.name === name);
+      if (!t) continue;
+      if (t.hidden !== hide.includes(name)) await t.update({ hidden: hide.includes(name) });
+      await window.__ft.place(t, blk.x + c * blk.gs, blk.y + r * blk.gs);
+    }
+    await window.__ft.sleep(1200);          // the watcher looks 400 ms after the last move
+    out = off().map(([name, [c, r]]) => `${name} is not at ${c}, ${r}`);
+    if (!out.length) break;
   }
-  await window.__ft.sleep(600);
   return out;
-}, { at, blk, hide: [LURKER] });
+}, { at, blk, hide });
+// The hub's own people out of the way: a hireling follows the copy into the block, and a vortex goes over whoever stands
+// there. Hidden and told to stay (a hireling follows without a routine of its own; "stay" holds them all); backToStart
+// shows them again (the hub's flags fightTestHid and fightTestWas), and the sandbox reset makes them anew.
+const clearHub = () => inPage(async ({ ours }) => {
+  const hub = window.__ft.hub(), kept = {}, all = hub.tokens.filter((t) => !ours.includes(t.name));
+  for (const t of all) {
+    const st = t.getFlag("world", "malusState") ?? {};
+    if (!globalThis.MalusNPC?.routineOf?.(t)) continue;
+    kept[t.id] = { routine: st.routine ?? null, stay: st.stay ?? null };
+    await t.setFlag("world", "malusState", { ...st, routine: null, stay: true });
+  }
+  await window.__ft.sleep(3000);           // a walk already under way comes to its end before the block is picked
+  const seen = all.filter((t) => !t.hidden);
+  await hub.setFlag("world", "fightTestHid", [...new Set([...(hub.getFlag("world", "fightTestHid") ?? []), ...seen.map((t) => t.id)])]);
+  await hub.setFlag("world", "fightTestWas", { ...Object.fromEntries(seen.map((t) => [t.id, { x: t._source.x, y: t._source.y }])), ...(hub.getFlag("world", "fightTestWas") ?? {}) });
+  if (seen.length) await hub.updateEmbeddedDocuments("Token", seen.map((t) => ({ _id: t.id, hidden: true })));
+  return { kept, names: seen.map((t) => t.name) };
+}, { ours: [PC, FOE, ...MINE] });
+const routinesBack = (kept) => inPage(async ({ kept }) => { const hub = window.__ft.hub(); for (const [id, was] of Object.entries(kept)) { const t = hub.tokens.get(id); if (t) await t.setFlag("world", "malusState", { ...(t.getFlag("world", "malusState") ?? {}), ...was }); } return true; }, { kept });
 // every one of ours whole again, no Condition or effect on them but what they came with
 const whole = () => inPage(async ({ names, W, pc }) => {
   const hub = window.__ft.hub(), track = [];
@@ -129,8 +162,10 @@ async function nextRound() {
     for (let i = 0; i < 160 && !done; i++) { done = MalusRoundEnd.passes().some((p) => p.combatId === c.id && p.round === ended && p.done); if (!done) await window.__ft.sleep(500); }
     return { ended, done };
   }, null, 120000);
-  await sleep(3500);                      // the areas take their turn after the round's own work
-  return { ...r, lines: await areaSince(n0) };
+  let lines = [], was = -1;               // the areas take their turn after the round's own work, in the table's window
+  await sleep(2500);
+  for (let i = 0; i < 8 && was !== lines.length; i++) { was = lines.length; await sleep(2500); lines = await areaSince(n0); }
+  return { ...r, lines };
 }
 const lostBy = (said, name) => { const m = said.match(new RegExp(`${rx(name)}: [^.]*?(\\d+) damage[^:]*: Wounds (\\d+) -> (\\d+)`)); return m ? { amount: +m[1], from: +m[2], to: +m[3] } : null; };
 const endAll = async () => { for (const a of await standing()) { const said = await ask("area", { op: "end", who: a.caster, spell: a.c?.spell ?? null }); if (!/^ok/.test(String(said))) info(`an area not ended: ${said}`); } };
@@ -144,6 +179,8 @@ try {
   keepC = await keepOf(C.id);
   spotC = await inPage(({ pc }) => { const t = window.__ft.hub().tokens.find((x) => x.name === pc); return { x: t.x, y: t.y }; }, { pc: PC });
   await ask("dropCasts", { actorId: C.id });
+  hub = await clearHub();
+  if (hub.names.length) info(`hidden for the test: ${hub.names.join(", ")}`);
   blk = await freeBlock(COLS, ROWS);
   if (blk.error) throw new Error(blk.error);
   await putTarget();
@@ -212,11 +249,13 @@ try {
   if (off.length) fail("2. set-up: everyone on their square", off);
   await whole();
   await fight([FOE, TARGET, ALLY, FRIEND]);
+  const had = await boxes();
   said = await line(`> Cast: ${FOE}, Great Fires of U'Zhul on ${TARGET}`);
   l1 = await look();
   info(`2. ${said}`);
   const dT = lostBy(said, TARGET), dA = lostBy(said, ALLY);
   check(l1[TARGET].n === 1 && l1[ALLY].n === 1, "2. its target and the one beside them lose Wounds once each", { target: l1[TARGET], ally: l1[ALLY] });
+  check(new RegExp(`${rx(TARGET)}: [^.]*Ablaze x2; Prone`).test(said) && l1[TARGET].conds.includes("prone"), "2. what the spell's own script puts on its target is told: Ablaze twice and Prone", { said, now: l1[TARGET] });
   check(!!dT && !!dA && dA.amount === dT.amount - 5, "2. those around its target take 5 less than its target", { dT, dA });
   let on = await rings();
   check(on.length === 1 && /Great Fires/.test(on[0]?.name ?? "") && /stands on the map as a ring/.test(said), "2. one ring stands on the map, and the answer says so", { on, said });
@@ -318,7 +357,7 @@ try {
   await sleep(1000);
   check(/^ok/.test(ended) && !(await rings()).length && !(await look())[ALLY].conds.includes("blinded"), "4. the DM's line ends it, and its Blinded goes", ended);
   await whole();
-  await stand({ [TARGET]: [2, 2] });
+  await stand({ [TARGET]: [2, 2], [PC]: [0, 0] }, [LURKER, PC]);   // the copy hidden: a PC at 0 Wounds gives the DM a turn
   said = await line(`> Cast: ${FOE}, Magma Storm on ${TARGET}`);
   info(`4. ${said}`);
   const v0 = (await standing())[0] ?? null;
@@ -348,9 +387,11 @@ try {
     const hub = window.__ft.hub(), t = (n) => hub.tokens.find((x) => x.name === n), out = {};
     const arm = async (n, w) => { const a = t(n).actor; for (const p of game.packs.filter((p) => p.documentName === "Item" && p.metadata?.packageName === "wfrp4e-core")) for (const e of await p.getIndex({ fields: ["type"] })) {
       if (e.type !== "weapon" || e.name !== w) continue; const d = (await p.getDocument(e._id)).toObject(); delete d._id; const [m] = await a.createEmbeddedDocuments("Item", [d]); return m; } return null; };
-    const strike = async (from, item) => { const A = t(from), before = window.__ft.W(t(foe).actor);
+    const strike = async (from, item) => { const A = t(from), before = window.__ft.W(t(foe).actor), sum = (s) => Number(/Damage Applied\D*(\d+)/.exec(s)?.[1] ?? 0);
       const said = await Promise.race([t(foe).actor.applyDamage(12, { sourceItem: item, sourceTest: { actor: A.actor, item, context: { speaker: { token: A.id } }, damageEffects: [] }, damageType: game.wfrp4e.config.DAMAGE_TYPE.IGNORE_ALL }), new Promise((r) => setTimeout(() => r("NO ANSWER IN 8 s: a box is waiting"), 8000))]);
-      return { ward: /Ward/i.test(String(said)), said: String(said).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120), lost: before - window.__ft.W(t(foe).actor) }; };
+      const text = String(said).replace(/data-tooltip="[^"]*"/g, " ").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+      for (let i = 0; i < 20 && sum(text) > 0 && window.__ft.W(t(foe).actor) === before; i++) await window.__ft.sleep(150);   // a token's own actor hears of it a moment later
+      return { ward: /Ward/i.test(text), said: text.slice(0, 120), lost: before - window.__ft.W(t(foe).actor) }; };
     const bowOut = await arm(ally, "Bow"), sword = await arm(ally, "Hand Weapon"), bowIn = await arm(friend, "Bow");
     if (!bowOut || !sword || !bowIn) return { error: "the Core pack has no Bow or Hand Weapon" };
     out.arrow = await strike(ally, bowOut); out.within = await strike(friend, bowIn); out.sword = await strike(ally, sword);
@@ -360,7 +401,7 @@ try {
   check(shots.arrow?.ward === true && !/NO ANSWER/.test(shots.arrow.said), "5. an arrow from outside meets the Ward", shots);
   check(shots.within?.ward === false && shots.within.lost === 12, "5. an arrow from inside does not", shots);
   check(shots.sword?.ward === false && shots.sword.lost === 12, "5. nor does a sword", shots);
-  const open = await boxes();
+  const open = (await boxes()).filter((t) => !had.includes(t) && !/\bMCP\b/.test(t));   // the Foundry MCP module's own notice of an update
   check(!open.length, "5. no box opened in this window", open);
   await endAll();
 
@@ -425,6 +466,15 @@ try {
   const spied = await inPlayer(({ who, t0 }) => game.messages.contents.filter((x) => x.timestamp >= t0 && x.visible && `${x.content} ${x.flavor}`.includes(who)).length, { who: LURKER, t0 });
   check(spied === 0, "6. nothing the player can read names the hidden one", spied);
 
+  // the end of a Round is told to every window: with no Gamemaster window in, this login is the table itself, so the word over
+  // the socket is heard here, in the player's window (the first run, 12-31: the table's window never heard of it)
+  await inPlayer(() => { window.__arEnds = []; Hooks.on("malusRoundEnd", (x) => window.__arEnds.push(x.round)); return true; });
+  await fight([FOE, TARGET]);
+  r = await nextRound();
+  const heard = await inPlayer(() => window.__arEnds);
+  check(r.done && j(heard) === "[1]", "6. another window hears that the Round has ended, once", { r, heard });
+  await endFight();
+
   const dm1 = await dmState();
   check(!dm1.busy && dm1.count === dm0.count, "7. none of this gave the sandbox DM a turn", { dm0, dm1 });
 } catch (e) {
@@ -440,7 +490,8 @@ try {
   await inPage(async ({ id }) => (await MalusTests.dropOwed({ actor: game.actors.get(id) })).length, C).catch(() => 0);
   if (wpWas !== null) await inPage(async ({ id, was }) => { await game.actors.get(id).update({ "system.characteristics.wp.modifier": was }); return true; }, { id: C.id, was: wpWas }).catch((e) => fail("the copy's Willpower put back", String(e?.message ?? e)));
   if (keepC) info(`the copy put back: ${j(await putBack(keepC))}`);
-  if (spotC) await inPage(({ pc, at }) => window.__ft.place(window.__ft.hub().tokens.find((x) => x.name === pc), at.x, at.y), { pc: PC, at: spotC }).catch(() => {});
+  if (spotC) await inPage(async ({ pc, at }) => { const t = window.__ft.hub().tokens.find((x) => x.name === pc); if (t.hidden) await t.update({ hidden: false }); return window.__ft.place(t, at.x, at.y); }, { pc: PC, at: spotC }).catch(() => {});
+  if (hub) await routinesBack(hub.kept).catch((e) => fail("the hub's people have their routines back", String(e?.message ?? e)));
   const gone = await inPage(async ({ names }) => {
     const hub = window.__ft.hub(), ids = hub.tokens.filter((t) => names.includes(t.name)).map((t) => t.id);
     if (ids.length) await hub.deleteEmbeddedDocuments("Token", ids);

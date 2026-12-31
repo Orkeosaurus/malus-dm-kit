@@ -197,8 +197,8 @@ test("namesEffect: a round end's window names an effect on the actor; one opened
 const RE = await import(MOD("round-end.js"));
 const TK = await import(MOD("taken.js"));
 Object.assign(RE.T, { quiet: 80, ask: 150, press: 400, settle: 5, late: 5 });
-const hooks = new Map();
-globalThis.Hooks = { on: (n, f) => { if (!hooks.has(n)) hooks.set(n, []); hooks.get(n).push(f); return 1; }, off() {}, callAll() {} };
+const hooks = new Map(), called = [];
+globalThis.Hooks = { on: (n, f) => { if (!hooks.has(n)) hooks.set(n, []); hooks.get(n).push(f); return 1; }, off() {}, callAll: (n, ...a) => { called.push([n, ...a]); } };
 const fire = (n, ...a) => (hooks.get(n) ?? []).map((f) => f(...a));
 globalThis.MouseEvent ??= class { constructor(type) { this.type = type; } };
 const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
@@ -444,6 +444,21 @@ test("a player's round-end window still open when the next round ends is closed 
   assert.deepEqual(d.resolved, [undefined]);
   assert.ok(await until(() => w.sent.some((x) => x.report && x.kind === "notRolled" && /next round ended/.test(x.why))), "said, with why");
   assert.equal(w.sent.filter((x) => x.report && x.kind === "notRolled").length, 1, "not said again as the player's close");
+});
+
+test("the pass's end reaches every window: the hook here, and the word to the others, who call it there (#178)", async () => {
+  const bandit = actor("b11", "Bandit"), c = encounter("c11", [["cb11", bandit]], 2);
+  const w = setWorld({ me: "claude", users: [CLAUDE(), GM()], actors: [bandit], combat: c }), ends = () => called.filter(([n, x]) => n === "malusRoundEnd" && x.combatId === "c11");
+  init();
+  nextRound(c);
+  assert.ok(await until(() => ends().length === 1), "the window that ran the pass");
+  const word = w.sent.find((m) => m.kind === "passEnd");
+  assert.deepEqual([word.told.combatId, word.told.round], ["c11", 2]);
+  const t = setWorld({ me: "gm", users: [CLAUDE(), GM()], actors: [bandit], combat: c });   // the table's window: not the active GM
+  t.socket(word);
+  assert.equal(ends().length, 2);
+  assert.deepEqual(ends()[1], ends()[0]);
+  assert.ok(!t.sent.some((m) => m.kind === "passEnd"), "and it goes no further");
 });
 
 test("the system's Fear reminder is dropped before it is made; other messages are not", () => {
