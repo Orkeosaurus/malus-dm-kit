@@ -1,5 +1,5 @@
-// Sounds (Malus, 2026-12-30; background sounds #174, Build 1). Dustin's sound board: every layer, small sound and
-// named sound of dm-kit/foundry/sound-beds.json with its level, played in THIS window only, one at a time, so he can
+// Sounds (Malus, 2026-12-30; background sounds #174, Build 1). Dustin's sound board: every layer, map spot, small
+// sound and named sound of dm-kit/foundry/sound-beds.json with its level, played in THIS window only, one at a time, so he can
 // hear all of it in five minutes and say which file is wrong. It changes nothing in the world and plays whatever the
 // "Background sounds" switch says. Everything goes through beds.js in the malus-narrator module (MalusBeds.board).
 // Source: foundry-macros/sounds.js. tools\deploy.ps1 puts it into Foundry; never pasted by hand.
@@ -13,6 +13,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const opt = (kind, name, e, file) => `<option value="${esc(kind)}|${esc(name)}">${esc(name)}: ${esc(file)}, level ${esc(e.level)}</option>`;
 const groups = [
   ["Layers (loops)", Object.entries(data.layers ?? {}).map(([n, e]) => opt("layer", n, e, e.file))],
+  ["At a spot on the map (loops)", Object.entries(data.spots ?? {}).map(([n, e]) => opt("spot", n, e, e.file))],
   ["Small sounds the game plays", Object.entries(data.shots ?? {}).map(([n, e]) => opt("shot", n, e, e.files?.[0]))],
   ["Named sounds, only on the DM's word", Object.entries(data.named ?? {}).map(([n, e]) => opt("named", n, e, e.file))],
 ];
