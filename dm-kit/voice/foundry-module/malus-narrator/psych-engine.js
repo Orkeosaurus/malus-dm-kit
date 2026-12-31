@@ -239,10 +239,12 @@ export function drama(starts, met = []) {
 
 // ---------------------------------------------------------------- the encounter's memory
 // {overcame: {<victim key>: [kinds]}, met: [kinds whose Terror showed], warned: [`${kind}|${fear or terror}|${rating}`]}
+// a victim's key: an actor's uuid without its dots, which Foundry takes for a path when it keeps the flag
+export const memKey = (who) => String(who ?? "").replace(/\./g, "-");
 export const emptyMemory = () => ({ overcame: {}, met: [], warned: [] });
 export function remember(mem, { overcame = null, met = null, warned = null } = {}) {
   const m = { overcame: { ...(mem?.overcame ?? {}) }, met: [...(mem?.met ?? [])], warned: [...(mem?.warned ?? [])] };
-  if (overcame) m.overcame[overcame.who] = [...new Set([...(m.overcame[overcame.who] ?? []), overcame.kind])];
+  if (overcame) { const k = memKey(overcame.who); m.overcame[k] = [...new Set([...(m.overcame[k] ?? []), overcame.kind])]; }
   if (met) m.met = [...new Set([...m.met, ...met])];
   if (warned) m.warned = [...new Set([...m.warned, ...warned])];
   return m;
