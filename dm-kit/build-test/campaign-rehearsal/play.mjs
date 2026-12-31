@@ -167,7 +167,8 @@ async function seats() {
   const scenes = game.scenes.filter(story), at = game.scenes.active;
   const scene = story(at) ? at : scenes.find((s) => s.tokens.some((t) => pcs.has(t.actorId))) ?? scenes.find((s) => s.navigation) ?? scenes[0];
   return { world: game.world.id, title: game.world.title, cast, scene: scene?.id ?? null, sandbox: !story(at),
-    in: users.filter((u) => u.active).map((u) => u.name), gm: game.users.find((u) => u.isGM && u.name !== "Claude")?.name ?? null };
+    in: users.filter((u) => u.active).map((u) => u.name), gm: game.users.find((u) => u.isGM && u.name !== "Claude")?.name ?? null,
+    gmId: game.users.find((u) => u.isGM && u.name !== "Claude")?.id ?? null };
 }
 async function begin(id) {
   const s = game.scenes.get(id);
@@ -242,8 +243,8 @@ function listing(dir) {
 }
 const differ = (a, b) => [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k));
 // Approve waits for every row to reach its sheet, longer than lib.mjs's post allows.
-const approve = async (rev, user) => (await fetch(`${BRIDGE}/awards`, { method: "POST", headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ mode: MODE, op: "approve", rev, rows: [], user, gm: true }), signal: AbortSignal.timeout(90000) })).json();
+const approve = async (rev, user, user_id) => (await fetch(`${BRIDGE}/awards`, { method: "POST", headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ mode: MODE, op: "approve", rev, rows: [], user, user_id }), signal: AbortSignal.timeout(90000) })).json();
 
 // Opens the table and plays. lookOnly: only sees that everything a night needs is there (no line goes to the DM).
 // -> the facts for grade.mjs, with `text`, the transcript, which holds the story.
@@ -279,7 +280,7 @@ export async function play({ say, lookOnly = false, stopAsked = () => false }) {
       look: (h) => h.w.run(look, null, 10000), act: (h, a) => h.w.run((x) => globalThis.__rehearsal.act(x), a, 40000), quiz: (h, fill) => h.w.run(form, fill, 20000).catch((e) => `failed: ${e.message}`),
       turn: (h, news) => mind.ask("turn", { login: h.login, ...news }), did: (h, action, result) => mind.ask("did", { login: h.login, action, result }).catch(() => null), goals: (goals) => mind.ask("goals", { goals }),
       readyCheck: () => post("/ready", { op: "start", mode: MODE, reason: "the session starts", by: s.gm }),
-      awards: () => get(`/awards?mode=${MODE}`), approve: (v) => approve(v.rev, s.gm),
+      awards: () => get(`/awards?mode=${MODE}`), approve: (v) => approve(v.rev, s.gm, s.gmId),
       files: () => written(KIT, before), stopAsked,
     };
     if (lookOnly) {

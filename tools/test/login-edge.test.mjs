@@ -145,6 +145,9 @@ test("Windows command line: a path with spaces is quoted, plain flags are not, q
   assert.match(line, /^"C:\\E dge\\msedge\.exe" --user-data-dir=C:\\Users\\daldr\\AppData\\Local\\MalusClaudeLogin --remote-debugging-port=9333 /);
   assert.match(line, / --headless=new /);
   assert.ok(line.endsWith(" http://localhost:30000/join"));
+  // it runs the music when no Gamemaster window is in, with nobody to click in it, and is never heard itself (#168)
+  assert.match(line, / --autoplay-policy=no-user-gesture-required /);
+  assert.match(line, / --mute-audio /);
 });
 
 test("the process list keeps only msedge ids whose command line names the profile", () => {

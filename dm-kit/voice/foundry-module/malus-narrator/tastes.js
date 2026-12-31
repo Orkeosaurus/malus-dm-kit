@@ -1,6 +1,6 @@
 // Malus Narrator: what each player enjoys (issue #77, brief project-files/briefs/player-tastes.md; Dustin's answers:
 // all recommended, 2026-11-26).
-// The quiz: the DM writes "> Table: quiz" (or Dustin's GM login types /quiz) and every login that plays a PC and has
+// The quiz: the DM writes "> Table: quiz" (or the game's owner types /quiz, from the GM login or the owner's seat, #168) and every login that plays a PC and has
 // no quiz line yet gets "What do you enjoy?" as a popup of its own: each kind of play marked "love it", "fine" or
 // "less please", one free line, Save or Not now. "> Table: tastes check" (or /quiz check) asks "Is this still
 // right?" at the end of an adventure. /tastes (or the panel's "My tastes" button) opens a player's own note at any
@@ -9,10 +9,11 @@
 // note only, by the user id the relay puts there from the socket's sender (panel.js), and the relay's answer goes
 // to that user's sockets alone. /state carries only who is asked and who has answered.
 // Test: tools/test/tastes.test.mjs; in Foundry dm-kit/build-test/tastes/test-tastes.mjs.
-import { api } from "./panel.js";
+import { api, direct, mode } from "./panel.js";
+import { ownerAct, ownerDo } from "./owner.js";   // from the owner's seat it goes to the table's window (#168)
 import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { expectedPeople } from "./ready.js";
-import { pcOf, gmPC, gmPCPlayerOnline } from "./party.js";
+import { pcOf, gmPC, gmPCPlayerOnline, ownerHere } from "./party.js";
 
 const CHIME = "sounds/notify.wav";
 const TASTES_RX = /^\/tastes\b\s*/i;
@@ -177,16 +178,18 @@ function onState(t) {
 }
 
 export async function startQuiz(kind = "quiz") {
-  if (!game.user.isGM || game.user.name === "Claude") return ui.notifications.info("Only the GM starts the quiz.");
-  try {
-    const r = await api("/tastes", { op: "start", kind, by: game.user.name });
-    if (r?.ok === false) ui.notifications.info(r.error || "The quiz did not start.");
-  } catch { warn(); }
+  if (!ownerHere(game.user)) return ui.notifications.info("Only the game's owner starts the quiz.");
+  const r = await ownerDo("quiz", { kind, mode: mode() }, { what: "the quiz" });
+  if (!r?.ok && !r?.told) ui.notifications.info(r?.error || "The quiz did not start.");
+}
+export function registerTastesOwner() {
+  ownerAct("quiz", (m, user) => direct("/tastes", { op: "start", kind: m.kind === "check" ? "check" : "quiz", by: user.name, mode: m.mode === "tutorial" ? "tutorial" : "campaign" }));
 }
 
 export const openMine = () => openForm("mine");
 
 export function initTastes() {
+  registerTastesOwner();
   Hooks.on("malusState", (st) => { try { onState(st?.tastes ?? null); } catch (e) { console.warn("Malus DM | tastes failed", e); } });
   Hooks.on("chatMessage", (log, message) => {
     const m = String(message ?? "").trim();

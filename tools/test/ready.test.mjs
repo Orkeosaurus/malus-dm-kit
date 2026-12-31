@@ -45,8 +45,11 @@ test("a player who is expected gets the buttons and sees everyone", () => {
   assert.deepEqual(v.rows, [{ name: "Sable", state: "ready" }, { name: "Dustin (Player)", state: "waiting" }]);
 });
 
-test("the GM login that plays no PC can start anyway but not answer", () => {
-  const v = viewFor(READY, { id: "uGM", name: "Gamemaster", isGM: true, plays: false });
+test("the game's owner can start anyway: a GM login that plays no PC, which does not answer, or their own seat, which does", () => {
+  const seat = viewFor(READY, { id: "uDustin", name: "Dustin (Player)", isGM: false, owner: true, plays: true });
+  assert.equal(seat.canStart, true);
+  assert.equal(seat.canAnswer, true);
+  const v = viewFor(READY, { id: "uGM", name: "Gamemaster", isGM: true, owner: true, plays: false });
   assert.equal(v.canAnswer, false);
   assert.equal(v.canStart, true);
 });
