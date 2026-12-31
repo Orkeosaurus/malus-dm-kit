@@ -8,7 +8,8 @@ import { tellPlayer } from "./options.js";                    // the spend remin
 import { sureHit } from "./vehicle-engine.js";   // a blow at a vehicle (#129)
 import { clearStaleOppose, strayHit } from "./fight-attack.js";
 import { strikeBlast, applyMisfire, misfireWait, scatterShot, blastAt } from "./fight-blast.js";
-import { deathblow, dualStrike } from "./fight-chain.js";
+import { deathblow, dualStrike, movedOn } from "./fight-chain.js";
+import { furiousStep, furiousTest } from "./fight-furious.js";
 import { moveAdvantage, undoAdvantage, critical, oops, atZero, failed } from "./fight-harm.js";
 import { locationName, lc } from "./fight-lines.js";
 import { luckHold, poolsOf, lateBack, turnBack, holdSay, lateSkill, holdEnd } from "./fight-luck.js";
@@ -306,7 +307,8 @@ export async function settle(hid) {
     const moves = r.stray ? (woundedDef ? [{ who: "defender", op: "zero" }] : []) : advantageMoves({ opposed: !!f.def, winner: f.winner, wounded: woundedDef });
     await moveAdvantage(r, moves, atk, opp);
     if (woundedAtk && advOf(atk)) await moveAdvantage(r, [{ who: "attacker", op: "zero" }], atk, opp);
-    try { await dualStrike(r, { A, atk, f, scene }); } catch (e) { console.warn("Malus fight | Dual Wielder", e); }   // #122
+    const own = r.turn ?? turnOf(A, fightOn(scene)), late = movedOn(scene, own);   // the Turn it was made in (#169)
+    try { await dualStrike(r, { A, atk, f, scene, late }); } catch (e) { console.warn("Malus fight | Dual Wielder", e); }   // #122
     f.advantage = { [f.attacker]: advOf(atk), ...(isVehicle(opp) ? {} : { [vehicle ? nameOf(opp) : f.defender]: advOf(opp) }) };   // a vehicle has none
     if (vehicle) for (const x of [def, driverOf(vehicle)?.token.actor]) await clearStaleOppose(x);   // the system takes its flag off one of the two
     // one is Engaged with an opponent (Core p. 159), not with a thing. Noted before the turn sheets are made: they say who (#133)
@@ -317,10 +319,11 @@ export async function settle(hid) {
     if (melee) {   // a vehicle falls to no Deathblow
       try {   // a Deathblow that cannot be read costs its note only, never the line of a hit already applied
         const dn = deathblow({ scene, atk, def, f, attackerTokenId: A.context?.speaker?.token, defenderTokenId: targetTokenId(hid) ?? D.context?.speaker?.token,
-          deadByCrit: f.crits.slice(0, nDef).some((c) => c.death) });
+          deadByCrit: f.crits.slice(0, nDef).some((c) => c.death), paid: !!furiousTest(A) });
         if (dn) f.notes.push(dn);
       } catch (e) { console.warn("Malus fight | Deathblow", e); }
     }
+    try { await furiousStep({ A, atk, f, scene, melee, own, late }); } catch (e) { console.warn("Malus fight | Furious Assault", e); }   // #179
     fightSettled(() => settledInfo({ handlerId: hid, sceneId: scene?.id ?? null, item: A.item, winner: f.winner,
       attacker: tokenFacts(scene, A.context?.speaker?.token), defender: tokenFacts(scene, targetTokenId(hid) ?? D.context?.speaker?.token),
       defence: f.def ? defenceKind(D) : "", wounds: Number.isFinite(f.hit?.before) && !isVehicle(def) ? f.hit.before - wounds(def) : 0,
@@ -343,7 +346,7 @@ export async function settle(hid) {
           conds: conds0 !== condKey(condsNow(atk)) + "|" + condKey(condsNow(def)), notes: f.notes.length + (f.blast ? 1 : 0) + (f.hit?.ablazeOnly ? 1 : 0),
           atkIn: !!combatantOf(scene?.tokens?.get?.(aTok)), defIn: !!combatantOf(scene?.tokens?.get?.(dTok)) }) });
     } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
-    if (!r.applied && !r.stray && isPCActor(atk)) await markTurn(A, r.turn ?? turnOf(A, fightOn(scene)), poolsOf(atk));   // how long Fortune may still change this miss (#169)
+    if (!r.applied && !r.stray && isPCActor(atk)) await markTurn(A, own, poolsOf(atk));   // how long Fortune may still change this miss (#169)
     if (!r.free && isPCActor(atk)) noteOwn(scene, rollerToken(A)?.id);
     const ans = await tellDM(r.mode, withSheets(line, f), blow);
     if (blow) await afterBlow(r.mode, blow, ans, scene);

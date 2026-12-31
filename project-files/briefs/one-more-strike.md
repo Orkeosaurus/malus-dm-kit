@@ -1,7 +1,8 @@
 # Brief: one more strike by code (Rune of Fury, Furious Assault)
 
-Status: **READY.** One small build, two parts that do not depend on each other. Coded in the cloud on its own branch, then
-its PC step (workflow rules 1, 5, 8 and 9).
+Status: **CLOUD-DONE 2026-12-31** on branch `claude/project-thread-9hf7gd` ("As built" at the end), not on main, not yet
+run in Foundry. One small build, two parts that do not depend on each other. Coded in the cloud on its own branch, then its
+PC step (workflow rules 1, 5, 8 and 9).
 Spec issue: #179.
 Asked for by Dustin, 2026-12-30, after the search "what about like a greatsword sweep?" (4:26 to 4:27 AM ET). Thread: "Find
 a sweep rule for big weapons" (on Opus 5.6, not Fable).
@@ -113,3 +114,50 @@ player always chooses whether, how it is paid and at whom (Rule Zero); for an NP
 
 **His own look** goes on `project-files/playtest/sandbox-night.md`: a fighter with Furious Assault in one fight, and whether the
 note comes at the right moment.
+
+## As built (2026-12-31, on Opus 5.6, not Fable)
+
+**Where it is.** `furious-engine.js` (the rules and words, pure) and `fight-furious.js` (its Foundry side) are new. The rune
+is in `two-weapon-engine.js` and `fight-chain.js`. The player's note is `options.js` and `options-engine.js`, the spent Move
+`move-limit*.js` and `npc.js`. It was started before #178 Build 2 was on main (Dustin, 2026-12-31: "start the things that
+havent been started"): whoever goes to main second settles `fight-*.js`.
+
+**Read from the system's and the module's code, not yet seen in Foundry:**
+
+- The rune's script puts the Dual Wield mark on every roll with the weapon, the second strike's too, and gives no penalty. The
+  card's button then looks for a weapon in the other hand, finds none and would roll nothing. So code takes the mark off a
+  second strike, hands the button the runed weapon (`panel.js`) and puts the -20 on.
+- An NPC whose runed weapon came already in its hand has no Dual Wielder on its sheet: the rune is enough.
+
+**Readings Claude took, each easy to change:**
+
+- A Furious Assault opens no second strike of its own (Dual Wielder is "for your Action"). A second strike or a Deathblow that
+  was open stays open, and the line says so.
+- It is an attack in close combat: with a ranged weapon it is refused.
+- A Broken or held-fast fighter has no Move to give; a Prone one has.
+- "Once a Round" is kept by the fighter's own Turn, which comes once a Round. A hit off their Turn opens nothing.
+- The Advantage is paid before the roll is set up, so it does not count in it, and comes back if the player closes the dialog.
+- A hit that Fortune makes of a miss after the tracker moved on still opens the extra attack, and a runed weapon's second
+  strike: the DM is told to hold the next fighter for it. It is open while the tracker stands where it does then.
+- A player who says it in words instead of pressing the button: `> Test for <PC>: Attack on <token>, furious assault[, by
+  move]` pays and marks it the same way. The hit's line gives the DM that line.
+- One who is dead, Unconscious or (an NPC) down by the defender's Critical is offered nothing.
+- A runed weapon in the off hand with a plain one in the other: the plain one's hit opens its strike, talent on the sheet or not.
+- The talent's levels are its line in the system's roll dialog, which a player ticks. Code's own rolls skip that dialog, so an
+  NPC's extra attack goes without the +1 SL a level, as with every other talent's line there today.
+- Getting on or off a mount needs no mark: the rider's token is moved, and those yards are on its path.
+
+**Also here:** a player's hit that opens a second strike now tells the DM that the Turn is not over and holds the tracker there.
+That is issue #195; close it with this build if the PC step shows it.
+
+**Mended on the way:** the system's roll dialog tells nobody that it was closed, unless it is asked to. So the Advantage a charge
+or a free attack gives a player was never taken back when they closed the dialog. `panel.js` now asks, for those rolls and for
+the extra attack.
+
+**Not done as designed:** `guide/fights/attacks.md` is unchanged. What code brings at a fight's start is at its 8 KB limit, and
+the hit's own line gives the DM every word it needs. The guide's `> Attack:` line names `furious assault`.
+
+**The PC step:** `node dm-kit/build-test/fight-rules/test-one-more-strike.mjs` (checks 1 to 5 and the probe, about 15 minutes, it
+opens the sandbox copy's player in a headless window), then for check 6 `test-fight-rules.mjs --only od`,
+`../fight-engine/test-table-rules.mjs`, `../spend-reminders/test-spend.mjs`, `../move-limit/test-move-limit.mjs` and the
+Sandbox check. No bridge restart is needed for the fights; `tracker.py`'s changed words go live with the next one.

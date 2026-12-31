@@ -1,6 +1,8 @@
-// Fights by code (fight.js), a part: A second blow in the same Turn: Deathblow (Core p. 160) and Dual Wielder's second strike (Core p. 136).
+// Fights by code (fight.js), a part: A second blow in the same Turn: Deathblow (Core p. 160) and Dual Wielder's second strike (Core p. 136),
+// with one weapon that bears a Rune of Fury too (#179). Furious Assault's extra attack: fight-furious.js.
 // fight.js holds the map of the parts and passes on what other files import.
-import { secondRoll, secondOpen, secondNote, secondAfter, advantageBack } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
+import { secondRoll, secondOpen, secondNote, secondAfter, advantageBack, furyRune } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
+import { furiousTest } from "./fight-furious.js";
 import { normName, tokenNamed } from "./fight-lines.js";
 import { deathblowWhy, deathblowStep } from "./fight-rules.js";
 import { wounds, isPCActor, fightOn, spentAction, sizeNum, hasTrait, WANT_MS, G, localized, MOD, advOf } from "./fight-table.js";
@@ -9,7 +11,7 @@ import { deathblowNote } from "./fight-words.js";
 // -------- Deathblow: each melee attack in a fight is a step of its attacker's Turn (deathblowStep), kept here on the table
 // GM by the fight's Round and Turn. -> the line's words, or ""
 const chains = new Map();     // "<combat>|<round>|<combatant whose Turn>|<attacker token>" -> deathblowStep's record
-export function deathblow({ scene, atk, def, f, attackerTokenId, defenderTokenId, deadByCrit = false }) {
+export function deathblow({ scene, atk, def, f, attackerTokenId, defenderTokenId, deadByCrit = false, paid = false }) {
   const c = fightOn(scene);
   if (!c || !atk || !attackerTokenId) return "";
   const turn = `${c.id}|${c.round}|${c.combatant?.id ?? c.turn}|`;   // by combatant: an add or remove on the tracker shifts the index
@@ -21,16 +23,18 @@ export function deathblow({ scene, atk, def, f, attackerTokenId, defenderTokenId
   const why = deathblowWhy({ melee: true, hit, before: f.hit?.before, max: Number(def?.system?.status?.wounds?.max ?? 0), after: wounds(def), dead,
     swarm: hasTrait(atk, /^swarm\b/i), larger: Number.isFinite(sa) && Number.isFinite(sd) && sa > sd });
   const wsb = Number(atk.system?.characteristics?.ws?.bonus ?? 0);
-  const step = deathblowStep(chains.get(key) ?? null, { wsb, defender: defenderTokenId ?? null, why });
+  const step = deathblowStep(chains.get(key) ?? null, { wsb, defender: defenderTokenId ?? null, why, paid });
   chains.set(key, step.chain);
+  if (paid && !why && step.chain.started && !step.chain.ended && step.left > 0) return `${f.attacker}'s Deathblow is still open: ${step.left} of ${wsb} left this Turn.`;
   return deathblowNote({ attacker: f.attacker, defender: f.defender, pc: isPCActor(atk), wsb, step });
 }
 
 // The DM's "> Attack:" for a foe whose Action this Round is made (#141: in a rehearsal both foes of a fight struck twice in one
 // Round, from lines played late and a tracker that had not moved on). -> the attacker's name when it is refused, else null. No
-// second Action: a free attack, Dual Wielder's second strike, a Deathblow still open, a blow a rule gives ("extra"), a vehicle's.
+// second Action: a free attack, Dual Wielder's second strike, a Furious Assault, a Deathblow still open, a blow a rule gives
+// ("extra"), a vehicle's.
 export function secondAction(a, scene) {
-  if (!a || a.free || a.second || a.extra || a.ram) return null;
+  if (!a || a.free || a.second || a.furious || a.extra || a.ram) return null;
   const c = fightOn(scene), toks = scene?.tokens?.contents ?? [...(scene?.tokens ?? [])], td = c ? tokenNamed(toks, a.attacker) : null;
   if (!td?.actor || isPCActor(td.actor) || !spentAction(c, td.id)) return null;
   const chain = chains.get(`${c.id}|${c.round}|${c.combatant?.id ?? c.turn}|${td.id}`), open = chain?.started && !chain.ended && chain.left > 0;
@@ -43,9 +47,12 @@ export function secondAction(a, scene) {
 // as its card's Dual Wield button does for a PC's player). Either way the second strike's result settles here too. The
 // Advantage the first strike gave goes on the attacker's actor too (flag DUAL_FLAG), so that the second strike's roll
 // leaves it out in whichever window it is set up (a PC's is in its player's).
-export const duals = new Map();      // attacker token id -> {turn, at, roll, crit, gained, used}
+export const duals = new Map();      // attacker token id -> {turn, at, roll, crit, gained, used, weapon, rune}
 export const DUAL_FLAG = "dualWielder";
-const turnKey = (c) => `${c.id}|${c.round}|${c.combatant?.id ?? c.turn}`;
+export const turnKey = (c) => `${c.id}|${c.round}|${c.combatant?.id ?? c.turn}`;
+export const turnKeyOf = (own) => turnKey({ id: own.combat, round: own.round, combatant: { id: own.who } });   // own: late-spend.js turnOf
+// has the tracker moved on since the Turn an attack was made in? (a hit that Fortune made of a miss told before)
+export function movedOn(scene, own) { const c = fightOn(scene); return !!c && !!own && own.combat === c.id && turnKeyOf(own) !== turnKey(c); }
 const turnOf = (scene) => { const c = fightOn(scene); return c ? turnKey(c) : null; };
 // a first strike's record (here, or the flag on its actor) stands for the Turn of the fight it was made in (the fight's
 // id leads the key, so any window can check it), or outside a fight WANT_MS
@@ -57,16 +64,33 @@ export function thisTurn(d) {
 }
 export const dualLive = (d) => thisTurn(d) && !d.used;
 export const dualName = () => localized("NAME.DualWielder", "Dual Wielder");
+// the weapon in hand that bears a Rune of Fury (#179): it counts as two, one in each hand
+export const runedOf = (actor) => (actor?.itemTypes?.weapon ?? []).filter((w) => w.system?.isEquipped && furyRune(w));
+// Has it Dual Wielder? The rune gives it, on the sheet or not (a weapon that came already equipped put no talent there)
+export const dualWields = (actor) => !!actor?.has?.(dualName(), "talent") || runedOf(actor).length > 0;
 // the weapon in the secondary hand: the named one (null when it is not there), else the first, as the system's Dual Wield
-// button picks it
+// button picks it. A runed weapon is in that hand too, after any that is there by itself
 export function offhandOf(actor, name = null) {
-  const ws = (actor?.itemTypes?.weapon ?? []).filter((w) => w.system?.offhand?.value && w.system?.isEquipped);
+  const held = (actor?.itemTypes?.weapon ?? []).filter((w) => w.system?.offhand?.value && w.system?.isEquipped);
+  const ws = [...held, ...runedOf(actor).filter((w) => !held.includes(w))];
   if (!name) return ws[0] ?? null;
   return ws.find((w) => normName(w.name) === normName(name)) ?? ws.find((w) => normName(w.name).startsWith(normName(name))) ?? null;
 }
-// After an attack's Advantage moved (settle): keep a hit that opens a second strike, and put its words on an NPC's line;
-// on a second strike, take back the first strike's Advantage when it missed, and say its -10 to defences.
-export async function dualStrike(r, { A, atk, f, scene }) {
+// The mark that draws the card's Dual Wield button (every window, as the roll is made). The rune's script puts it on every
+// roll with its weapon: not on a second strike, which opens no third, nor with no weapon for the other hand (#179). A
+// Furious Assault is not the Action Dual Wielder speaks of ("for your Action"): it opens none, and the one open stays open.
+export function dualMark(test) {
+  const r = test?.result, o = test?.options ?? test?.preData?.options ?? {}, runed = runedOf(test?.actor);
+  if (!r) return;
+  if (o.dualWieldOffhand || furiousTest(test)) { if (r.canDualWield) r.canDualWield = false; return; }
+  if (r.canDualWield) r.canDualWield = runed.length > 0 || (test.actor?.itemTypes?.weapon ?? []).some((w) => w.system?.offhand?.value);
+  // the runed weapon itself is in the off hand and this strike is the other hand's: the talent it gives may not be on the sheet
+  else if (runed.some((w) => w.system?.offhand?.value) && test.item?.type === "weapon" && !test.item.system?.offhand?.value && !test.actor.noOffhand && !test.context?.edited) r.canDualWield = true;
+}
+// After an attack's Advantage moved (settle): keep a hit that opens a second strike, and put its words on the hit's line, an
+// NPC's or a PC's; on a second strike, take back the first strike's Advantage when it missed, and say its -10 to defences.
+// late: movedOn. The record's Turn is the tracker's as the hit is told, so a late hit's stands until the tracker's next step.
+export async function dualStrike(r, { A, atk, f, scene, late = false }) {
   const tokenId = A.context?.speaker?.token ?? null;
   if (!tokenId || !atk) return;
   const hit = f.winner === "attacker" && !f.failedShot && !!f.hit;
@@ -81,6 +105,8 @@ export async function dualStrike(r, { A, atk, f, scene }) {
     f.notes.push(secondAfter({ attacker: f.attacker, hit, tookBack: back }));
     return;
   }
+  const note = (d) => f.notes.push(secondNote({ attacker: f.attacker, weapon: d.weapon, roll: d.roll, crit: d.crit, rune: d.rune, pc: isPCActor(atk), late }));
+  if (furiousTest(A)) { if (dualLive(duals.get(tokenId))) note(duals.get(tokenId)); return; }   // an extra attack between the two (#179)
   duals.delete(tokenId);
   if (!secondOpen({ canDualWield: !!A.result?.canDualWield, hit, free: !!r.free, stray: !!r.stray })) return;
   const weapon2 = offhandOf(atk);
@@ -90,8 +116,9 @@ export async function dualStrike(r, { A, atk, f, scene }) {
   const c0 = A.result?.critical && !f.hit?.unknown ? f.crits[0] : null;
   const critRoll = c0 && !c0.deflected && !c0.error ? (c0.roll ?? null) : null;
   const gained = r.adv.filter((x) => x.uuid === atk.uuid).reduce((n, x) => n + Math.max(0, x.after - x.before), 0);
-  const d = { turn: turnOf(scene), at: Date.now(), roll: secondRoll({ roll: A.result?.roll, critRoll }), crit: critRoll != null, gained, used: false };
+  const d = { turn: turnOf(scene), at: Date.now(), roll: secondRoll({ roll: A.result?.roll, critRoll }), crit: critRoll != null, gained, used: false,
+    weapon: weapon2.name, rune: !weapon2.system?.offhand?.value };
   duals.set(tokenId, d);
   if (gained) try { await atk.setFlag(MOD, DUAL_FLAG, { turn: d.turn, at: d.at, gained }); } catch (e) { console.warn("Malus fight | Dual Wielder flag", e); }
-  if (!isPCActor(atk)) f.notes.push(secondNote({ attacker: f.attacker, weapon: weapon2.name, roll: d.roll, crit: d.crit }));   // a PC's is their player's button
+  note(d);   // a PC's is their player's button: the DM hears that their Turn waits for it, and code does not move on (#195)
 }

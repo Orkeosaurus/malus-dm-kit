@@ -53,6 +53,29 @@ test("offhandFix: what code adds after the system: only the attack with a Defens
   assert.equal(T.offhandFix({ ...gauche, parryDefensive: false, defending: true }), 0);
 });
 
+test("a second strike takes the off-hand penalty with one runed weapon too, once (#179)", () => {
+  const axe = { offhand: false, twoHanded: true, second: true };
+  assert.equal(T.offhandBook(axe), -20, "two-handed, and in no off hand");
+  assert.equal(T.offhandBook({ ...axe, ambi: 1 }), -10);
+  assert.equal(T.offhandBook({ ...axe, ambi: 2 }), 0);
+  assert.equal(T.offhandFix(axe), -20, "the system gives none");
+  assert.equal(T.offhandFix({ ...axe, twoHanded: false }), -20);
+  assert.equal(T.offhandFix({ ...dagger, second: true }), 0, "a weapon in the off hand: the system's own -20 stands");
+  assert.equal(T.offhandFix({ ...gauche, second: true }), -20);
+  assert.equal(T.offhandFix({ ...axe, second: false }), 0, "its first strike: none");
+});
+
+test("furyRune: a Rune of Fury on the weapon, by its name or its script (#179)", () => {
+  const w = (...effects) => ({ effects });
+  assert.equal(T.furyRune(w({ name: "Rune of Striking" }, { name: "Rune of Fury" })), true);
+  assert.equal(T.furyRune(w({ name: "Wutrune", system: { scriptData: [{ script: "[Script.BY4feKp244bQOWlB]" }] } })), true, "a translated module");
+  assert.equal(T.furyRune(w({ name: "Rune of Fury", disabled: true })), false);
+  assert.equal(T.furyRune(w({ name: "Rune of Furious Speed" })), false);
+  assert.equal(T.furyRune({ effects: new Map([["a", { name: "Rune of Fury" }]]).values() }), true, "any list of effects");
+  assert.equal(T.furyRune(w()), false);
+  assert.equal(T.furyRune(null), false);
+});
+
 test("weaponFacts: an item and its wielder as the system reads them", () => {
   const item = (over = {}) => ({ system: { offhand: { value: true }, twohanded: { value: false }, weaponGroup: { value: "parry" },
     properties: { qualities: { defensive: { name: "defensive" } } }, ...over } });
@@ -96,6 +119,17 @@ test("secondNote: the line tells the DM an NPC may strike again, with what, the 
   assert.match(n, /both strikes hit/);
   assert.match(T.secondNote({ attacker: "Orc", weapon: "Axe", roll: 56, crit: true }), /Critical table's roll, 56/);
   assert.match(T.secondNote({ attacker: "Orc", weapon: "Axe", roll: null }), /a new roll/);
+});
+
+test("secondNote: a PC's is their player's choice, by their card's button, and their Turn waits for it (#179, #195)", () => {
+  const n = T.secondNote({ attacker: "Test Fencer", weapon: "Dagger", roll: 43, pc: true });
+  assert.match(n, /^Dual Wielder \(Core p\. 136\): Test Fencer's player may strike again with the Dagger at a foe in reach that they pick, by the Dual Wield button/);
+  assert.match(n, /their choice\. Test Fencer's Turn is not over/);
+  assert.doesNotMatch(n, /> Attack:/, "never a line of the DM's");
+  const late = T.secondNote({ attacker: "Test Fencer", weapon: "Dagger", roll: 43, pc: true, late: true });
+  assert.match(late, /The tracker has moved on since the roll that Fortune changed: before the next one acts, wait for that strike/);
+  assert.doesNotMatch(late, /is not over/);
+  assert.match(T.secondNote({ attacker: "Orc", weapon: "Great Axe", roll: 43, rune: true }), /^Dual Wielder \(Core p\. 136; a Rune of Fury makes the one weapon count as two\): Orc may strike again with the Great Axe/);
 });
 
 test("secondAfter: the second strike's line, and the first strike's Advantage when it missed", () => {

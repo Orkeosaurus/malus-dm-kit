@@ -7,14 +7,16 @@
 // counted for the PC (resolve-mark.js keeps the spend on the sheet and ends it). Test: tools/test/options.test.mjs.
 import { listWords } from "./psych-engine.js";
 import { fireWords } from "./blast-engine.js";   // an Incendiary's hit (#121)
+import { PAID } from "./furious-engine.js";      // what a Furious Assault costs (#179)
 
 export const LEVELS = { all: "All reminders", matters: "Only when it matters", off: "Off" };
 export const MERGE_MS = 2000;          // moments for one PC inside two seconds make one note
 export const END = "Your choice. None of it is needed.";
-// the nine moments: "fail" (an ordinary failed test, a short note), "hit" (a hit held), "condition", "crit",
+// the moments: "fail" (an ordinary failed test, a short note), "hit" (a hit held), "condition", "crit",
 // "psych" (a failed Fear, Terror or other Psychology test), "death", "marked" (the DM's > Do: options), "fight"
 // (the session's first fight: Fortune's third use, one line), "misfire" (a PC's shot misfired and waits, #119),
-// "scatter" (a PC's throw of a Blast weapon missed and waits before it scatters and goes off, #120)
+// "scatter" (a PC's throw of a Blast weapon missed and waits before it scatters and goes off, #120), "furious" (a melee
+// hit by a PC with Furious Assault: one extra attack, paid with an Advantage or the Move and with no point at all, #179)
 const SHORT_ONLY = new Set(["fail", "fight"]);
 
 // the level a login has: its own pick, else Off for one that had muted the old note, else All
@@ -195,6 +197,13 @@ export function momentNote(m, pools) {
     if (fortune > 0 && t?.canReroll && t.messageId) lines.push({ key: "fortune", text: `Fortune ${fortune}: reroll the throw (you pass on ${two(passOn(t.target))} or less); the new roll stands in its place.`,
       buttons: [{ action: "reroll", messageId: t.messageId, label: "Reroll the throw" }] });
     if (resilience > 0) lines.push(RESILIENCE(resilience));
+  } else if (kind === "furious") {   // fight-furious.js (#179): what it costs, no point; the attack is the player's own roll
+    const pays = m.pays ?? [], still = `${who} then goes nowhere until their next Turn`;
+    head = `${who} hit in close combat: Furious Assault (Core p. 138) allows one extra attack now, once a Round.`;
+    const cost = pays.length > 1 ? `, then pick what it costs: ${PAID.advantage}, or ${PAID.move} (${still}).`
+      : `. It costs ${pays[0] === "move" ? `${PAID.move}: ${still}` : PAID.advantage}.`;
+    if (pays.length) lines.push({ key: "furious", text: `Point at any foe in reach (hover over it and press T)${cost}`,
+      buttons: pays.map((pay) => ({ action: "furious", pay, label: `Furious Assault: ${PAID[pay]}` })) });
   } else if (kind === "marked") {
     const t = m.test;
     head = t ? `The DM marks this failure as costly: ${t.what ? `${t.what}, ` : ""}${t.roll} against ${t.target}.` : "The DM marks this moment as costly.";
@@ -230,12 +239,13 @@ export const buttonsOf = (note) => (note?.lines ?? []).flatMap((l) => l.buttons 
 
 // Is a button still possible? sheet: {fortune, resolve, conditions: {key: level}, and for the timed uses timed (rounds
 // are counted where the PC stands), marks: {psych, crit} (running), immune (Immunity to Psychology), crits (how many
-// Critical Wounds the PC has)}; test (for Fortune): {failed, fortuneUsed: {reroll, SL}} as the system has it,
+// Critical Wounds the PC has), furious (what may pay for a Furious Assault now, #179)}; test (for Fortune): {failed, fortuneUsed: {reroll, SL}} as the system has it,
 // or null when the roll is gone
 export function stillPossible(b, sheet, test) {
   if (!b) return false;
   if (b.action === "reroll") return !!test && pool(sheet, "fortune") > 0 && !!test.failed && !test.fortuneUsed?.reroll;
   if (b.action === "addsl") return !!test && pool(sheet, "fortune") > 0 && !test.fortuneUsed?.SL;
+  if (b.action === "furious") return (sheet?.furious ?? []).includes(b.pay);
   if (b.action === "resolve") return pool(sheet, "resolve") > 0 && Number(sheet?.conditions?.[b.condition] ?? 0) > 0;
   // Build 2: a timed use while a point is held, rounds are counted where the PC stands, and the same use is not running
   if (b.action === "resolve-psych") return pool(sheet, "resolve") > 0 && sheet?.timed !== false && !sheet?.marks?.psych && !sheet?.immune;

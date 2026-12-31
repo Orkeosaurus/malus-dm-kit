@@ -237,6 +237,12 @@ night" is ticked.
   no further, and a ring that stays should have a faint loop you can still see the tokens through. Say if a loop is too strong,
   too weak or tiring to look at for a whole fight, and whether your screen slows down with two or three rings at once.
 
+- **One more strike** (#179): after its PC test, at any sandbox night. Ask for Furious Assault on your fighter and pick a
+  fight with two foes. After a hit in close combat a private note should come with two buttons, 1 Advantage or your Move.
+  Target a foe, press one, roll: that is your extra attack, once a Round. Say if the note comes at the right moment, or
+  too late to be of use. Then ask for a Rune of Fury on your axe: after a hit, the card's Dual Wield button should strike
+  a second foe you target with the same axe.
+
 ## Not yours
 
 These are owed, but by practice nights with the stand-ins, not by you: the stand-ins' hands (#138),
