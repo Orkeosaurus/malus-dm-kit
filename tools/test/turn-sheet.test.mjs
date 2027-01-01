@@ -45,6 +45,20 @@ test("the result that carries a blow names who the foe is Engaged with, and so d
   assert.match(sheet(), /Engaged with: Gundrik\./, "the Round after still counts (Core p. 159)");
 });
 
+test("Stinking Drunk, everything wobbling (#182): a foe's sheet and the PC's own Turn say a Move or an Action, not both", () => {
+  const { g, b } = meet([3, 0]), flag = { fails: 3, stink: { owed: false, die: 5, key: "wobble" } };
+  const drunk = (x, f) => { const was = x.getFlag; x.getFlag = (s, k) => (k === "malusDrunk" ? f : was?.call(x, s, k)); };
+  drunk(b, flag);
+  assert.match(sheet(), /Stinking Drunk: a Move or an Action this Turn, not both \(p\. 121\)\./);
+  assert.deepEqual(N.sheetsFor(W.combat, { from: 0 }), [], "a sober PC's Turn has no line");
+  drunk(g, flag);
+  const own = N.sheetsFor(W.combat, { from: 0 });
+  assert.equal(own.length, 1); assert.match(own[0], /^Gundrik is Stinking Drunk: a Move or an Action on their Turn, not both/);
+  assert.match(N.sheetsFor(W.combat, { from: 1 }).at(-1), /^Gundrik is Stinking Drunk/, "with the foes' sheets, as their Turn is next");
+  drunk(b, { ...flag, stink: { owed: false, die: 1, key: "courage" } });
+  assert.doesNotMatch(sheet(), /Stinking Drunk/);
+});
+
 test("a record that is never answered does not keep the result from the DM", async () => {
   const { g } = meet([3, 0]);
   W.combat.setFlag = () => new Promise(() => {});

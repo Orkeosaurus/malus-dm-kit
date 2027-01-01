@@ -302,6 +302,18 @@ class TestParseShort(unittest.TestCase):
                     "disease Miri, Ratte Fever, gone"):
             self.assertIn("error", self.p(bad), bad)
 
+    def test_drink(self):
+        """Drunk mode (#182): who (names with "and"), the drink, how strong; "sober" takes it back; never everyone."""
+        self.assertEqual(self.p("drink Gundrik, ale"), {"form": "drink", "args": {"who": ["Gundrik"], "what": "ale", "strength": None}})
+        self.assertEqual(self.p("drink **Gundrik**, Miri and Lambert, dwarf spirits, Strong")["args"],
+                         {"who": ["Gundrik", "Miri", "Lambert"], "what": "dwarf spirits", "strength": "strong"})
+        self.assertEqual(self.p("drink Gundrik, ale, Hard (-20)")["args"]["strength"], "hard")
+        self.assertEqual(self.p("drink Gundrik, strong ale")["args"], {"who": ["Gundrik"], "what": "strong ale", "strength": None})
+        self.assertEqual(self.p("drink Gundrik and Miri, sober.")["args"], {"who": ["Gundrik", "Miri"], "op": "sober"})
+        for bad in ("drink", "drink Gundrik", "drink Gundrik, ", "drink , ale", "drink Gundrik, strong"):
+            self.assertIn('write it as "drink', self.p(bad)["error"], bad)
+        self.assertIn("name each PC", self.p("drink everyone, ale")["error"])
+
     def test_grudge(self):
         """A Dwarf's Book of Grudges: a culprit met (a difficulty last, if any), the night's end, a dead Dwarf's legacy."""
         meet = {"op": "meet", "actor": "Gundrik", "culprit": "Otto Kleist", "difficulty": "challenging"}

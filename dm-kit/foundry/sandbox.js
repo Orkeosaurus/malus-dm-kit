@@ -199,6 +199,8 @@ async function makeCopy(real, keepId = null) {
   delete d.flags.world.malusLight;          // the real PC's carried light burns on the campaign's clock: a copy starts with none
   delete d.flags.world.malusFood;           // food and water (#80): a copy starts fed, its days counted in the sandbox only
   delete d.flags.world.malusFoodRolled;
+  delete d.flags.world.malusDrunk;          // a copy starts sober (#182): its hours are the sandbox's
+  d.effects = (d.effects ?? []).filter(e => !(e.statuses ?? []).some(s => /^(consumealcohol|stinkingdrunk)\d$/.test(s)));
   delete d.flags.world.buildBin;            // a copy is never in the bin
   return Actor.create(d, { keepId: true });
 }
@@ -564,6 +566,7 @@ async function restoreActor(x) {
   const st = x.getFlag("world", "sandboxStartSheet");
   if (!st) return false;
   try {
+    if (x.flags?.world?.malusDrunk !== undefined) await x.unsetFlag("world", "malusDrunk");   // drunk (#182): before its effects go, or drunk.js holds a hangover's Fatigued
     const ch = foundry.utils.diffObject(x.toObject().system, st.system);
     // skipCorruption: a count put back is no exposure: no test for mutation, no player told (Corruption #92)
     if (!foundry.utils.isEmpty(ch)) await withTimeout(x.update({ system: ch }, { skipCorruption: true, ...PUT_BACK }), `updating ${x.name}'s sheet`);
