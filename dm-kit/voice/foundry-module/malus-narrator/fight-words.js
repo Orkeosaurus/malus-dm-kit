@@ -61,7 +61,7 @@ export function failLine({ error, applied = false, card = null, blastSaid = "" }
   return `${TAG} An attack could not be finished by code (${error}). ${said ? `${said} ` : ""}${next}`;
 }
 
-const testText = (t) => `${t.roll} against ${t.target} (${signed(t.sl)} SL${t.crit ? ", a Critical" : ""}${t.fumble ? ", a Fumble" : ""})`;
+const testText = (t) => `${t.roll} against ${t.target} (${signed(t.sl)} SL${t.crit ? ", a Critical" : ""}${t.fumble ? ", a Fumble" : ""}${t.held ? `; ${t.held}` : ""})`;
 function critText(c) {
   if (c.vehicle) return c.text;   // a vehicle takes no Critical Wound: what the books have instead (#129)
   if (c.deflected) return `${c.on}'s ${c.deflected} took 1 damage instead of a Critical Wound to the ${c.loc} (Critical Deflection, Core p. 299).`;
@@ -126,7 +126,7 @@ export const howlLine = (f) => [TAG, `${f.who} howled (${f.name}, for ${f.spent}
 
 // a player's Whirlwind of Death, rolled at nobody yet (fight-whirl.js). f: {who, roll, foes: [names] | none, seconds, round, next}
 export function whirlLine(f) {
-  const r = f.roll ?? {}, head = `${f.who} spins into a Whirlwind of Death: ${testText({ roll: r.roll, target: r.target, sl: Number(r.SL ?? 0), crit: false, fumble: !!r.fumble })}.`;
+  const r = f.roll ?? {}, head = `${f.who} spins into a Whirlwind of Death: ${testText({ roll: r.roll, target: r.target, sl: Number(r.SL ?? 0), crit: false, fumble: !!r.fumble, held: f.held })}.`;
   if (!f.foes?.length) return `${TAG} ${head} They are Engaged with nobody, so it strikes nobody. ${roundText(f)}`;
   return `${TAG} ${head} It is one blow at everyone Engaged with them: ${andList(f.foes)}. Which of them opposes it is yours to pick: "> Do: whirlwind ${f.foes[0]}". Without your word the nearest does, in ${f.seconds} seconds. Tell no blow before code's line says how it went.${f.round ? ` Round ${f.round}.` : ""}`;
 }

@@ -201,3 +201,24 @@ fights played to their turn limits, then a second `misfire` until the night's ow
 | Surprise (#123, #124) | both ways round | +20, +1 Advantage and its end are right; told once on a roll since rerolled: #201 |
 
 Filed, not fixed: #194 to #204, all placed at the end of the queue (his card, 12-30 10:01 PM ET). No defence was refused, and no stand-in waited two minutes, in the evening's four fights.
+
+## The third night (Dustin's card 2027-01-01 4:37 AM ET, "Yes, at the end of the PC line")
+
+To prove what only a played fight shows, all of it live since 2027-01-01 (`second-night-slips.md`): #196 (a Blast whose target falls still catches
+the others), #201 (the DM does not speak before a roll or the fight's start has reached it), #202 (no note to itself reaches the table), #204
+(fights run to their end and leave nothing open for the next run), and an Oops! kept into the next Round (#199). Thread "Fix what the second
+practice night broke". Nobody is needed at the PC and no Gamemaster window is in (#168): Foundry open at the login page. About 70 minutes,
+a guess from the first night. No music.
+
+**PC step**, at the end of the PC line:
+
+1. pc-step.md 1 to 3; both sound switches off; `node dm-kit/build-test/resume-rule/restart-bridge.mjs`.
+2. `node dm-kit/build-test/practice/try-kit.mjs scatter,misfire,off-hand,surprise,ambushed`: all PASS, or it goes back to the cloud.
+3. In the background: `node dm-kit/build-test/guide-room/fight-night.mjs --scenario scatter,misfire,off-hand,surprise,ambushed --cap 150 --seed 33`, followed with
+   `node dm-kit/build-test/practice/night-records.mjs --wait`, again and again until it says "over".
+4. `node dm-kit/build-test/practice/night-records.mjs <the new night>`, then
+   `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`, which brings the records to the cloud.
+
+**It worked when** each of the five fights ends by itself or at its own "ends", no run begins with something open from the one before, and the
+transcript, read in the cloud, shows no reply told against a roll that was on its way and no working note. #196 is closed only if a
+Blast's own target fell in it. What breaks is filed.

@@ -260,7 +260,9 @@ test("thrown riders: who falls outright and who owes a Ride test (My Province fo
   assert.equal(E.seatCase({ who: "rider", status: "entangled" }), null, "an Entangled rider is the DM's (the anchored item's test)");
   assert.deepEqual(E.seatResult({ ok: true }), { fall: false, dragged: false });
   assert.deepEqual(E.seatResult({ ok: false, outcome: "Failure" }), { fall: true, dragged: false });
-  assert.deepEqual(E.seatResult({ ok: false, outcome: "Astounding Failure" }), { fall: true, dragged: true });
+  assert.deepEqual(E.seatResult({ ok: false, outcome: "failure", sl: -6, roll: 97 }), { fall: true, dragged: true }, "the system's outcome is only success or failure");
+  assert.deepEqual(E.seatResult({ ok: false, outcome: "failure", sl: -5, roll: 86 }), { fall: true, dragged: false });
+  assert.deepEqual(E.seatResult({ ok: false, outcome: "failure", sl: -1, roll: 55 }), { fall: true, dragged: true }, "a Fumble");
   assert.equal(E.fallYards("lrg"), 3);
 });
 

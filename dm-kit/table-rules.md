@@ -16,6 +16,8 @@ automatically.
   (or a 99 or 100) is a Fumble, an Astounding Failure whatever its SL. Foundry's roll card says so.
   In a fight an attack's double still works as Core pp. 159-160 say (a Critical Wound or the Oops!
   table). The SL still decides an Opposed Test and counts toward an Extended Test.
+- Advantage and the limit on modifiers (table rule, Dustin, 2026-12-29; Core pp. 162, 164): penalties
+  together stop at -30 and bonuses at +60, and each Advantage still adds its +10 past that.
 - ON (Dustin, 2026-11-27): Deathblow (Core p. 160). A character who kills a melee opponent in a
   single blow may move into the space it held and attack another opponent, if one is there; they
   may keep doing this as many times as their Weapon Skill Bonus, and never attack the same
@@ -113,8 +115,10 @@ automatically.
   its player gets on, off, leads it and leaves it, from their panel. Getting on or off a mount uses
   your Move (a table rule; no book gives a time). A mount goes on maps outdoors only: indoors or
   underground it waits outside. Its care is by the book (Up in Arms: Animal Care; a neglected day, the
-  animal's Endurance test). No owned book prices stabling, so an inn's price is the DM's, kept the
-  same once named. Riding pace, pushed hours and the Riding Mishap table: Enemy in Shadows.
+  animal's Endurance test). Up in Arms prints two mount tests differently in its two copies; the
+  Foundry copy is followed (Dustin, 2026-12-29, #160): Endurance for a neglected day and Perception to
+  notice a fallen rider, not the PDF's Toughness and Initiative (pp. 105, 108). No owned book prices
+  stabling, so an inn's price is the DM's, kept the same once named. Riding pace, pushed hours and the Riding Mishap table: Enemy in Shadows.
 - Skycraft (Dustin, 2026-12-15, #111): by the Dwarfs book. Only a character with Sail (Skycraft)
   flies one; take-off and landing are Average (+20) Sail (Skycraft) tests; only a Dwarf may buy one.
   People aboard move with the craft. Height is on the token; the air and the ground never fight in

@@ -218,3 +218,11 @@ test("the encounter's memory: who overcame which kind, which Terrors showed", ()
   // Foundry splits a flag's key at its dots: an actor's uuid goes in without them
   assert.deepEqual(E.remember(null, { overcame: { who: "Actor.ab1", kind: "troll" } }).overcame, { "Actor-ab1": ["troll"] });
 });
+
+test("a nerve tested by a blow or a shot: 1 Broken, and more by the SL only for one who fled (Core pp. 165, 297)", () => {
+  assert.equal(E.brokenFromNerve("fled", { ok: false, sl: -3 }), 4, "1, and 1 more for each SL below 0");
+  assert.equal(E.brokenFromNerve("fled", { ok: false, sl: 0 }), 1);
+  assert.equal(E.brokenFromNerve("powder", { ok: false, sl: -3 }), 1);
+  assert.equal(E.brokenFromNerve("powder", { ok: true, sl: 0 }), 0);
+  assert.deepEqual([E.NERVES.fled.difficulty, E.NERVES.powder.difficulty], ["challenging", "average"]);
+});

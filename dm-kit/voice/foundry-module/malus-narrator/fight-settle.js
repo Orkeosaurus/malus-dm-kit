@@ -16,6 +16,7 @@ import { deathblow, dualStrike, movedOn } from "./fight-chain.js";
 import { furiousStep, furiousTest } from "./fight-furious.js";
 import { moveAdvantage, undoAdvantage, critical, oops, atZero, failed } from "./fight-harm.js";
 import { locationName, lc } from "./fight-lines.js";
+import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off a roll (#156)
 import { luckHold, poolsOf, lateBack, turnBack, holdSay, lateSkill, holdEnd } from "./fight-luck.js";
 import { meleeOthers } from "./fight-odds.js";
 import { offer } from "./fight-offers.js";
@@ -23,6 +24,7 @@ import { condsNow } from "./fight-rounds.js";
 import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
   playersScene, sleep, tellDM, fightOn, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, rollerToken, noteOwn, told, isVehicle, isOut, recs, RUN, stopAt } from "./fight-table.js";
+import { nerveNotes } from "./fight-nerve.js";
 import { airAtZero, airHit, blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { whirlwindHits, whirled, whirlsLetGo } from "./fight-whirl.js";   // Whirlwind of Death (#178)
 import { landsOn } from "./effects-sounds.js";   // what a blow meets where it lands, for its sound (#174)
@@ -35,7 +37,7 @@ const fumbled = (test) => !!test?.result?.fumble || doubleOf(test?.result) === "
 function factsOf(ot) {
   const A = ot.attackerTest, D = ot.defenderTest, r = ot.result ?? {};
   const unopposed = !!D?.context?.unopposed;
-  const t = (x) => ({ roll: x?.result?.roll, target: x?.result?.target, sl: Number(x?.result?.SL ?? 0), crit: !!x?.result?.critical, fumble: fumbled(x) });
+  const t = (x) => ({ roll: x?.result?.roll, target: x?.result?.target, sl: Number(x?.result?.SL ?? 0), crit: !!x?.result?.critical, fumble: fumbled(x), held: limitWords(x) });
   const defName = unopposed ? nameOf(D?.actor) : (D?.context?.speaker?.alias ?? nameOf(D?.actor));
   return {
     attacker: A?.context?.speaker?.alias ?? nameOf(A?.actor), defender: defName, weapon: A?.item?.name ?? "", ranged: isRanged(A?.item),
@@ -43,12 +45,13 @@ function factsOf(ot) {
     winner: r.winner, diff: Number(r.differenceSL ?? 0), crits: [], oops: [], notes: [], advantage: {},
   };
 }
-export function unopposedWhy(actor, item, free, stray = false) {
+// free: a free attack; near: a shot that a Melee skill could have opposed (Point Blank, or Engaged with the shooter)
+export function unopposedWhy(actor, item, { free = false, stray = null, near = false } = {}) {
   if (stray) return "a stray shot: it was not aimed at them";
   if (free) return "a free attack";
   if (actor?.hasCondition?.("unconscious")) return "Unconscious";
   if (actor?.hasCondition?.("surprised")) return "Surprised";
-  if (isRanged(item)) return "no defence against a shot without a shield";
+  if (isRanged(item) && !near) return "no defence against a shot without a shield";
   return "no defence";
 }
 
@@ -97,13 +100,13 @@ export async function onResult(msg) {
     // a kept greenskin leader who lost a defence and holds Fortune (nemesis traits #98 Build 2): the hit waits for the DM
     if (await luckHold(r, hid, ot)) return;
     // (a vehicle's driver has their Fortune to think of, no Wounds of their own)
-    const ms = holdFor({ pcDefender: isPCActor(def), fortune: fortuneOf(def), crit: !vehicle && !!ot.attackerTest?.result?.critical,
+    const crit = !vehicle && !!ot.attackerTest?.result?.critical && !whirled(ot.attackerTest);   // (a Whirlwind of Death's double is no Critical, #178)
+    const ms = holdFor({ pcDefender: isPCActor(def), fortune: fortuneOf(def), crit,
       damage: burns || vehicle ? 0 : res.damage.value, tb: tbOf(def), wounds: wounds(def) });
     if (ms && !r.take) {
       // a reroll inside "Give me a moment" keeps the longer wait
       r.until = r.extended && r.until > Date.now() + ms ? r.until : Date.now() + ms;
       const loc = res.hitloc?.value;
-      const crit = !vehicle && !!ot.attackerTest?.result?.critical;
       const canDeflect = crit && (def.physicalNonDamagedArmourAtLocation?.(loc)?.length ?? 0) > 0;
       // the facts the player's options note needs (options.js): the defence roll and the attack's SL and target
       const A = ot.attackerTest, dMsg = D && !D.context?.unopposed ? (D.message?.id ?? D.context?.messageId ?? null) : null;
@@ -214,9 +217,9 @@ export async function settle(hid) {
       if (f.def) f.def.how = `${f.defender}'s ${f.def.how}`;
       f.defender = vehicle.name;
     }
-    if (!f.def) f.unopposed = r.unopposed ?? (way ? "its driver did not oppose the blow" : unopposedWhy(def, A.item, r.free, !!r.stray));
+    if (!f.def) f.unopposed = r.unopposed ?? (way ? "its driver did not oppose the blow" : unopposedWhy(def, A.item, r));
     if (r.stray) f.notes.push(strayText(r.stray));
-    if (r.stray?.surpriseNote) f.notes.push(r.stray.surpriseNote);
+    if (r.stray?.aimedNote) f.notes.push(r.stray.aimedNote);
     const grp = f.ranged ? A.preData?.options?.malusGroup ?? null : null;   // Shooting into a Group (afterSetup)
     if (grp) f.notes.push(groupText(grp));
     // an unopposed attack hits only on a success (Core p. 159); the system lets a failed roll at 0 SL through
@@ -259,8 +262,12 @@ export async function settle(hid) {
         if (gh?.less) f.notes.push(`Only the group bonus made it hit, so it is a hit at +0 SL${burns ? "" : `: ${gh.less} less damage than the card's`} (Core p. 162).`);
         const dmg = gh ? gh.damage : res.damage?.value;
         if (res.sizeNote) f.notes.push(res.sizeNote);   // a larger attacker on a vehicle: more than the card's damage (#129)
-        let html = dull ? dull : burns ? `The ${A.item?.name ?? "Incendiary"} does no damage of its own (Core p. 295, Damage: Special): only its Ablaze, given by the DM Helper.` : null;
         const whirl = whirled(A);       // Whirlwind of Death: no Critical but at 0 Wounds (#178)
+        // Critical Deflection (Core p. 299): the armour there loses its AP before the damage is counted, "and given your APs
+        // are now 1 point lower, you probably suffer an extra Wound" (#158)
+        const arm = !isVehicle(def) && A.result?.critical && !whirl && r.deflect ? def.physicalNonDamagedArmourAtLocation?.(loc)?.[0] ?? null : null;
+        if (arm) await arm.system.damageItem(1, [loc]);
+        let html = dull ? dull : burns ? `The ${A.item?.name ?? "Incendiary"} does no damage of its own (Core p. 295, Damage: Special): only its Ablaze, given by the DM Helper.` : null;
         if (!burns && !dull) {
           applying.add(hid);
           try { html = vehicle ? await harmVehicle(def, dmg, { ot: sum, book: way.book }) : await def.applyDamage(dmg, { opposedTest: ot, ...spewHarm(A) }); } finally { applying.delete(hid); }
@@ -296,11 +303,7 @@ export async function settle(hid) {
           if (lit) f.notes.push(lit);
           ap.crit = null;
         } else if ((A.result?.critical && !whirl) || (woundsBesides(A) && wounds(def) < before)) {
-          const arm = r.deflect ? def.physicalNonDamagedArmourAtLocation?.(loc)?.[0] : null;
-          if (arm) {
-            await arm.system.damageItem(1, [loc]);
-            f.crits.push({ on: nameOf(def), loc: locationName(loc, def), deflected: arm.name });
-          } else f.crits.push(await critical(def, loc, Number(A.result?.critModifier ?? 0)));
+          f.crits.push(arm ? { on: nameOf(def), loc: locationName(loc, def), deflected: arm.name } : await critical(def, loc, Number(A.result?.critModifier ?? 0)));
         }
         if (ap.crit) f.crits.push(await critical(def, locOfTable(ap.crit.table) ?? loc, ap.crit.modifier));
         f.hit.after = await afterCrits(def, f.crits.slice(n0), f.hit.after);
@@ -333,6 +336,7 @@ export async function settle(hid) {
       const n = await endSurprise(def, f.defender);
       if (n) f.notes.push(n);
     }
+    f.notes.push(...await nerveNotes(A, struck, { fled: !!r.free && !f.ranged && !!f.hit, aimed: !r.stray, wounded: woundedDef }));
     // a stray shot was aimed at someone else: the shooter gains nothing by it; the one it hit loses all Advantage when it
     // wounds them (Core p. 164), as anyone who loses Wounds does
     const moves = r.stray ? (woundedDef ? [{ who: "defender", op: "zero" }] : []) : advantageMoves({ opposed: !!f.def, winner: f.winner, wounded: woundedDef });
@@ -510,17 +514,21 @@ export async function onFailedShot(msg) {
     await clearStaleOppose(td.actor);
     if (areaOf(A) && sp.token !== areaOf(A).first) continue;   // a scatter of shot that missed is told once, of the one it was aimed at (#178)
     const f = { attacker: who, defender: td.name, weapon: item?.name, ranged: true,
-      atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), crit: !!A.result?.critical, fumble: !!A.result?.fumble },
+      atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), crit: !!A.result?.critical, fumble: !!A.result?.fumble, held: limitWords(A) },
       failedShot: true, winner: "defender", crits: [], oops: [], notes: [], advantage: {} };
     if (o.malusGroup) f.notes.push(groupText(o.malusGroup));
     try { await dualStrike({ adv: [] }, { A, atk: A.actor, f, scene: td.parent }); } catch (e) { console.warn("Malus fight | Dual Wielder", e); }   // Dual Wielder's second strike, missed with a pistol (#195)
     // a missed shot is an attempt to attack them too: a Surprised target's Surprise ends (Core p. 169, #123)
-    const surpriseNote = await endSurprise(td.actor, td.name);
-    if (surpriseNote) f.notes.push(surpriseNote);
+    // their nerve too, though it missed (Core p. 297); Spread targets every one it takes in (Up in Arms p. 89, #178)
+    const aimedAt = [];
+    for (const t of [td, ...(areaOf(A)?.ids ?? []).filter((id) => id !== td.id).map((id) => td.parent?.tokens?.get?.(id)).filter((x) => x?.actor)]) {
+      aimedAt.push(...[await endSurprise(t.actor, t.name), ...await nerveNotes(A, t)].filter(Boolean));
+    }
+    f.notes.push(...aimedAt);
     // Shooting into Melee: a miss that only the -20 made is a hit on one of the target's Engaged opponents; that hit's own
     // line says it all (an Oops! cannot come with it: a roll that passes without the -20 is no Fumble)
     if (strays && isPCActor(A.actor)) await markTurn(A, turn, poolsOf(A.actor));   // its line comes with the stray hit's card: the shot's own is marked here
-    if (strays && await strayHit(A, td, f, surpriseNote)) continue;
+    if (strays && await strayHit(A, td, f, aimedAt.join(" "))) continue;
     const caught = strays || misfire || scatter ? "" : await coverCaught(A, td);   // their cover aboard a wagon takes it (#131)
     if (caught) f.notes.push(caught);
     if (A.result?.fumble) f.oops.push(await oops(A.actor, { td: me, acted: true }));

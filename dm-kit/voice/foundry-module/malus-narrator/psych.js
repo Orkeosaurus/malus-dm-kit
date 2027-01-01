@@ -32,7 +32,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { untilOf, encounterOfMark } from "./resolve-mark.js";   // a Resolve spend's immunity (spend reminders #99 Build 2)
 
-export const BUILD = "psychology 2026-12-31 b, an overcome Fear is remembered, a Swarm neither tests nor frightens by its Size (#176), a PC out by Die Another Day tests nothing (#138), Resolve immunity, no vehicle tests or frightens (#129)";
+export const BUILD = "psychology 2026-12-31 c, a nerve tested after a blow (one hit while fleeing #153, a blackpowder weapon's target #154), an overcome Fear is remembered, a Swarm neither tests nor frightens by its Size (#176), a PC out by Die Another Day tests nothing (#138), Resolve immunity, no vehicle tests or frightens (#129)";
 const MOD = "malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 const HOLD = "malusFearHold";        // a token's world flag: the DM holds its Fear or Terror back
@@ -260,6 +260,30 @@ async function onTerrorRolled({ entry, actor, result }) {
   const after = await afterTerror(actor, { ...d, scope: d.scope ?? entry.scope ?? null }, result);
   const who = String(entry.name ?? actor?.name ?? "").split(/\s*\(/)[0];
   return `${result.ok ? `${who} held against the Terror: no Broken.` : ""} ${after.text}${result.ok ? "" : ` Ask ${playerOf(actor) ?? "their player"} what we see of ${who} (Rule Zero).`}`.trim();
+}
+
+// ---------------------------------------------------------------- a nerve tested by a blow or a shot (#153, #154)
+// td: whose nerve; kind: psych-engine.js NERVES; by: the attacker's name; wounded: the shot wounded them (Unshakable: only
+// then, Core p. 147). fight-nerve.js asks, in the table GM's window. -> the note for the DM's line, "" when they
+// held, null when there is nothing for them to test
+export async function nerve(td, kind, { by = "someone", wounded = false, scope = null, round = null } = {}) {
+  const actor = td?.actor, n = E.NERVES[kind], T = tests();
+  if (!actor || actor.type === "vehicle" || !n) return null;
+  if (traitOf(actor, "construct")) return null;     // it has no Willpower, and never tests it (Core p. 339)
+  if (kind === "powder" && !wounded && [...(actor.items ?? [])].some((i) => i.type === "talent" && /^unshakable\b/i.test(i.name))) return null;
+  const why = n.why(by), what = `${n.test} (${why}, Core p. ${n.page}`;
+  // the Round in its reason: a shot in each Round is a test of its own, not the one still owed
+  const r = await (T?.giveTest?.(actor, { skill: "Cool", difficulty: n.difficulty, why: `${why}${round ? `, Round ${round}` : ""}`, asker: "nerve",
+    data: { kind }, ...(scope ? { scope } : {}) })) ?? { state: "refused", why: "the test engine is not loaded" };
+  if (r.state === "owed") return `${td.name} owes ${n.a} ${what}; a fail is Broken): it is in their player's window.`;
+  if (r.state !== "rolled") return `${td.name}'s ${what}) was not given: ${r.state === "away" ? "no player of theirs is in the game" : r.why}.`;
+  if (r.result.ok) return "";
+  return `${td.name}'s nerve breaks: ${n.test}, ${r.result.roll} against ${r.result.target}, ${r.result.sl} SL (${why}, Core p. ${n.page}). ${await addBroken(actor, E.brokenFromNerve(kind, r.result), td)}`;
+}
+async function onNerveRolled({ entry, actor, result }) {
+  const who = String(entry.name ?? actor?.name ?? "").split(/\s*\(/)[0].split(" ")[0], broken = E.brokenFromNerve(entry.data?.kind, result);
+  if (!broken) return `${who} held their nerve: no Broken.`;
+  return `${await addBroken(actor, broken, actor?.token ?? null)} Ask ${playerOf(actor) ?? "their player"} what we see of ${who} (Rule Zero).`;
 }
 
 // ---------------------------------------------------------------- Fear's side rules: the handlers
@@ -569,6 +593,7 @@ export function initPsych() {
   T?.onResult?.("fear", onFearRolled);
   T?.onResult?.("terror", onTerrorRolled);
   T?.onResult?.("fear-near", onNearRolled);
+  T?.onResult?.("nerve", onNerveRolled);
   T?.onResult?.("fear-close", onCloseRolled);
   H.on("preCreateChatMessage", dropWhisper);
   G().socket.on(`module.${MOD}`, (msg) => {
@@ -576,7 +601,7 @@ export function initPsych() {
     if (msg?.psychReply?.to === G().user.id) asked.get(msg.psychReply.id)?.(msg.psychReply);
   });
   globalThis.MalusPsych = Object.assign(P, { ask, line, fightStart, causesOf, causesOn, psychTraits, slFix, withFear, beforeMove, moved, facts, sceneFacts,
-    fearsOf, startFear, startTerror, runStarts, memoryOf, isTable, owedOf, dropOwedOf, playedByDM, engine: E });
+    fearsOf, startFear, startTerror, nerve, runStarts, memoryOf, isTable, owedOf, dropOwedOf, playedByDM, engine: E });
   if (!G().user?.isGM) return;
   H.on("updateToken", onUpdateToken);
   H.on("createToken", (td) => places.set(td.id, boxOf(td)));

@@ -146,6 +146,14 @@ export function brokenFromTerror(rating, { ok, sl } = {}) {
   if (ok) return 0;
   return Math.max(1, Math.floor(num(rating, 1))) + Math.max(0, -Math.trunc(num(sl)));
 }
+// A nerve tested by a blow or a shot, no Psychology of the book's but the same Cool and the same Broken (#153, #154):
+//   fled    one who flees and is hit by the free attack: 1 Broken, and 1 more for each SL below 0 (Core p. 165)
+//   powder  one a Blackpowder weapon is aimed at, hit or miss: 1 Broken (Core p. 297)
+export const NERVES = {
+  fled: { difficulty: "challenging", a: "a", test: "Challenging (+0) Cool Test", page: 165, why: (by) => `hit by ${by} while fleeing` },
+  powder: { difficulty: "average", a: "an", test: "Average (+20) Cool Test", page: 297, why: (by) => `shot at by ${by} with blackpowder` },
+};
+export const brokenFromNerve = (kind, result) => (kind === "fled" ? brokenFromTerror(1, result) : result?.ok ? 0 : 1);
 // Fear's side rules ask "did it end nearer?": the gap between two boxes' centres before and after a move.
 const centre = (b) => ({ x: num(b?.x) + num(b?.w) / 2, y: num(b?.y) + num(b?.h) / 2 });
 export const dist = (a, b) => { const p = centre(a), q = centre(b); return Math.hypot(p.x - q.x, p.y - q.y); };

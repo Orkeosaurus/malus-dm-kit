@@ -21,6 +21,7 @@ test("parseAttackLine: attacker, target, weapon, modifier with its reason, free 
   assert.equal(a.target, "Miri");
   assert.equal(a.weapon, "Crossbow");
   assert.equal(a.modifier, 10);
+  assert.equal(a.minus, -10, "its penalties apart, for the book's limit");
   assert.deepEqual(a.notes, ["long range", "aimed"]);
   assert.equal(a.charge, true);
   assert.equal(F.parseAttackLine("> Attack: Wolf on the Hooded man, with its Bite, free").weapon, "Bite");
@@ -1063,6 +1064,8 @@ test("closeShot and defencesAgainst: a shot at the foe the shooter is Engaged wi
   assert.deepEqual(F.defencesAgainst(opts).map((o) => o.id), ["dodge", "w1", "tr"], "a blow: anything");
   assert.equal(F.defenceChoice(opts, { ranged: true, close: true }).id, "w1", "the better Melee target, though Dodge is higher");
   assert.equal(F.defenceChoice([opts[0]], { ranged: true, close: true }), null, "nothing in hand: undefended");
+  assert.deepEqual(F.defencesAgainst([...opts, { id: "dr", kind: "drive" }], { ranged: true, pointBlank: true }).map((o) => o.id), ["dodge", "w1", "tr"], "at Point Blank any Melee skill, and Dodge too (Core p. 160)");
+  assert.equal(F.defenceChoice(opts, { ranged: true, pointBlank: true }).id, "dodge");
   delete globalThis.MalusNPC;
 });
 

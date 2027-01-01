@@ -12,7 +12,7 @@ import { blowAtFallen } from "./fight-finish.js";
 import { anotherAttack, handBack, waitsForFoe } from "./fight-handback.js";
 import { reload } from "./fight-harm.js";
 import { lc, tokenNamed, normName, strip } from "./fight-lines.js";
-import { groupShot, straying, strayCard, meleeOthers, pickOne, closeShot, shotBlocked, outOfReach, afterSetup } from "./fight-odds.js";
+import { groupShot, straying, strayCard, meleeOthers, pickOne, howAt, shotBlocked, outOfReach, afterSetup } from "./fight-odds.js";
 import { turnBack } from "./fight-luck.js";
 import { attackBonus, defenceChoice } from "./fight-rules.js";
 import { npcWhirlwind } from "./fight-whirl.js";
@@ -115,10 +115,10 @@ async function borrowShot(item) {
 }
 // A failed shot the -20 alone made fail hits one of the target's Engaged opponents: a second attack card from the same
 // shooter, at the same roll against the target without the -20, on that one, unopposed. -> true when it was rolled.
-// surpriseNote: the aimed-at target's Surprise ended with this shot (#123), said in the stray hit's line
-export async function strayHit(A, td, f, surpriseNote = "") {
+// aimedNote: what the shot did to the one it was aimed at (their Surprise ended, #123; their nerve, #154), said in the stray hit's line
+export async function strayHit(A, td, f, aimedNote = "") {
   const o = A.preData?.options ?? {};
-  const s = { at: td.name, roll: A.result?.roll, target: A.result?.target, unmod: Number(A.result?.target) - Number(o.engagedModifier || 0), surpriseNote };
+  const s = { at: td.name, roll: A.result?.roll, target: A.result?.target, unmod: Number(A.result?.target) - Number(o.engagedModifier || 0), aimedNote };
   const others = meleeOthers(td, A.context?.speaker?.token ?? null);
   if (!others.length) { f.notes.push(`${strayText(s).replace(/, so it hit .*$/, "")}, and nobody else is Engaged with ${td.name} now: it flies wide.`); return false; }
   const actor = A.actor, item = A.item;
@@ -190,16 +190,17 @@ export async function onHandler(msg) {
   const ranged = isRanged(A.item);
   if (isVehicle(actor) && !ranged) return meetBlow(id, r, A, target);   // a blow at a vehicle (#129)
   const cannot = r.free || !!r.stray || actor.hasCondition?.("unconscious") || actor.hasCondition?.("surprised");
-  const close = closeShot(A.item, r.attackerTokenId, target);   // a Pistol at the foe it is Engaged with: a Melee skill may oppose it
-  if (cannot || !defencesTo(A, defenceOptions(actor), { ranged, close }).length) {
-    r.unopposed = unopposedWhy(actor, A.item, r.free, !!r.stray);
+  const how = howAt(A, r.attackerTokenId, target);   // Point Blank, or a Pistol at the foe it is Engaged with: more may oppose the shot
+  r.near = how.close || how.pointBlank;
+  if (cannot || !defencesTo(A, defenceOptions(actor), how).length) {
+    r.unopposed = unopposedWhy(actor, A.item, r);
     await until(() => actor.flags?.oppose, 3000);
     await ensureOppose(actor, id);
     await G().messages.get(id).system.opposedHandler.resolveUnopposed();
     return;
   }
   if (isPCActor(actor)) { r.waitingFor = actor.uuid; return; }   // Rule Zero: their player defends (Defend button or sheet)
-  const choice = isSpewed(A) ? defencesTo(A, defenceOptions(actor))[0] : defenceChoice(defenceOptions(actor), { ranged, close, override: w?.defend });
+  const choice = isSpewed(A) ? defencesTo(A, defenceOptions(actor))[0] : defenceChoice(defenceOptions(actor), { ...how, override: w?.defend });
   if (!choice) return;
   await until(() => actor.flags?.oppose, 3000);
   await rollDefence(actor, choice, id, { open: true });
@@ -390,6 +391,7 @@ export async function npcAttack(a, mode) {
   const words = { outnumber: a.outnumber ?? null, vehicle: { moving: a.moving, called: a.called, part: a.part } };   // the DM's, for the odds
   const beside = !!(paid || pay || a.keeps);   // not its own Action: an Oops! that touches that one leaves this alone (fight-oops.js)
   const ctx = { skipDialog: true, targets: [targetFor(tt)], ...(wide ? { malusArea: wide.mark } : {}), fields: { modifier: a.modifier + b.modifier + (grp?.info.bonus ?? 0), rollMode: "publicroll" },
+    ...(a.minus ? { malusMinus: a.minus } : {}),   // the line's penalties in that number (limits.js)
     ...(grp ? { malusGroup: grp.info } : {}),   // panel.js's wrapper of setupWeapon reads it: no -20 for this shot
     ...(item.type === "weapon" ? { malusWords: words } : {}),   // and these: it works the odds out before the line below can
     ...(pay ? furiousContext(pay) : {}), ...(beside ? { malusBeside: true } : {}),

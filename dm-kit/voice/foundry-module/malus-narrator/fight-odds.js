@@ -6,6 +6,8 @@ import { weaponFacts, offhandFix, heldModifier } from "./two-weapon-engine.js"; 
 import { aimAtAll, isSpewed, spreadWords } from "./fight-area.js";   // a Breath, a Spread weapon (#178)
 import { DUAL_FLAG, thisTurn, dualName } from "./fight-chain.js";
 import { firstName, attackTarget } from "./fight-lines.js";
+import { bandAt } from "./ranges-engine.js";
+import { HELD_ADVANTAGE, LOW_LINE } from "./limits-engine.js";   // taken back, it is no penalty for the -30 limit (#156)
 import { attackWeapon, groupBonus, MELEE_SHOT } from "./fight-rules.js";
 import { blowOdds, shotOdds } from "./fight-vehicle.js";
 import { isRanged, hasPistol, engagedOn, engagedTokens, tokenOf, isPCActor, playersScene, isDown, MACHINE, localized, MOD, advOf, config, G, tokenDoc,
@@ -38,6 +40,23 @@ export function closeShot(item, shooterTokenId, td) {
   if (!isRanged(item) || !shooterTokenId || !td || !engagedOn()) return false;
   return engagedTokens(td).some((o) => o.id === shooterTokenId);
 }
+// Was it shot at Point Blank (Range / 10, Core p. 297)? The system's dialog says which band a weapon's shot at its target
+// was in. Where it found none (a Ranged trait, whose yards are in its name; a shot rolled from the sheet at nobody), the
+// yards between the two are read (#155).
+export function pointBlank(test, shooterTokenId, td) {
+  const item = test?.item, band = test?.preData?.options?.rangeBand;
+  if (!isRanged(item)) return false;
+  if (band) return band === "pb";
+  const by = td?.parent?.tokens?.get?.(shooterTokenId);
+  if (!by) return false;
+  try {
+    const yards = globalThis.MalusNPC?.apart?.(by, td)?.yards;
+    if (item.type === "trait") return yards <= Number(String(item.name ?? "").match(/^ranged\b.*\((\d+)\)/i)?.[1]) / 10;
+    return bandAt(item.system?.range?.bands, yards) === "pb";
+  } catch (e) { console.warn("Malus fight | Point Blank", e); return false; }
+}
+// how an attack came at this token, for what may oppose it (fight-rules.js defencesAgainst)
+export const howAt = (test, attackerTokenId, td) => ({ ranged: isRanged(test?.item), close: closeShot(test?.item, attackerTokenId, td), pointBlank: pointBlank(test, attackerTokenId, td) });
 // "> Test for <PC>: Attack on <token>" for a PC who may not shoot: the line to the DM, or null. Nothing is offered in
 // the player's window (panel.js reads shotBlockedFor there).
 export function testShotRefusal(line) {
@@ -95,6 +114,10 @@ export function strayCard(test, first, engaged) {
   if (!b || !was) return;
   for (const k of ["modifier", "modifiersBreakdown", "difficulty", "characteristic"]) if (k in was) b[k] = was[k];
   unsayEngaged(test, engaged);
+  const held = first?.preData?.options?.malusLimits;   // the -30 limit's own line is for the shot with the -20 in it (#156)
+  if (!held?.low || held.low === held.lowAstray) return;
+  unsayLine(test, LOW_LINE, held.lowAstray);
+  if (held.lowAstray) sayModifier(test, held.lowAstray, LOW_LINE);
 }
 // A line of the system's taken off the card's list of modifiers ("<label> (N Modifier)"), its N off the card's figure
 export function unsayLine(test, label, m) {
@@ -149,7 +172,7 @@ export function heldOdds(test) {
     o.malusHeld = n;
     if (!n) return 0;
     test.preData.testModifier = (Number(test.preData.testModifier) || 0) + n;
-    sayModifier(test, n, `${dualName()}: the first strike's Advantage, only if both hit (Core p. 136)`);
+    sayModifier(test, n, `${dualName()}: ${HELD_ADVANTAGE}`);
     return n;
   } catch (e) { console.warn("Malus fight | Dual Wielder's held Advantage", e); return 0; }
 }

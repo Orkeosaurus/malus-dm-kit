@@ -8,6 +8,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { absent, gridSize, perYard, centreOf, standsAt, reachable, wallAt } from "./fight-blast.js";
 import { itemFacts } from "./fight-settle.js";
 import { smokeStands } from "./fight-smoke.js";
+import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off the roll (#156)
 import { defencesAgainst } from "./fight-rules.js";
 import { G, RUN, advOf, combatantOf, config, engineRunning, fightOn, isPCActor, isTableGM, localized, modeOf, nameOf, roundAndNext, setFlag, spentAction, takeTurn,
   targetFor, tellDM, tokenOf, withSheets, MOD } from "./fight-table.js";
@@ -274,7 +275,7 @@ function openArea(id, test, scene, mode) {
   }, HANDLER_MS);
   return g;
 }
-const rollOf = (t) => ({ roll: t?.result?.roll, target: t?.result?.target, sl: num(t?.result?.SL), crit: !!t?.result?.critical, fumble: !!t?.result?.fumble });
+const rollOf = (t) => ({ roll: t?.result?.roll, target: t?.result?.target, sl: num(t?.result?.SL), crit: !!t?.result?.critical, fumble: !!t?.result?.fumble, held: limitWords(t) });
 const groupOf = (r) => (r?.area ? groups.get(r.area.id) ?? null : null);
 // is this blow the one to do what an attack at several does only once (its Fumble, a second strike)?
 export function onceForAll(r, what) {

@@ -237,7 +237,7 @@ const closeDialogs = () => inPlayer(async ({ id }) => { let n = 0;
 // roll the copy's owed test in the player's window with a forced die: its open window, else the gold button's own call
 const rollOwed = (asker, roll) => inPlayer(async ({ id, asker, roll }) => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  MalusTests.forced.push({ roll });
+  MalusTests.forced.splice(0, MalusTests.forced.length, { roll });   // this die and no other: one left over would be thrown first
   const find = () => [...(foundry.applications.instances?.values?.() ?? [])].find((a) => typeof a?.bypass === "function" && a.actor?.id === id);
   let app = find();
   if (!app) { const e = MalusTests.owedFor(game.actors.get(id)).find((x) => x.asker === asker); if (!e) return "nothing owed here"; MalusTests.openOwed(e.id); for (let i = 0; i < 20 && !(app = find()); i++) await sleep(250); }
@@ -337,8 +337,9 @@ const bp = (id) => inPage((id) => window.__sk.bp(id), id);
 const startFight = () => inPage(({ cid, foe }) => window.__sk.fight(cid, foe), { cid: C.id, foe: setup.foe.token });
 const recOf = (id) => inPage((id) => window.__sk.rec(id), id);
 const endFight = (id) => inPage((id) => window.__sk.end(id), id, 60000);
-const lastLines = (n0) => ev(`MalusSick.log.lines.slice(${n0}).map((x) => x.text)`);
-const nLines = () => ev("MalusSick.log.lines.length");
+// (by their time: the log keeps its last 40 lines, so a count stands still once it is full, PC run of 2027-01-01)
+const lastLines = (since) => ev(`MalusSick.log.lines.filter((x) => x.at >= ${since}).map((x) => x.text)`);
+const lineMark = () => ev("Date.now()");
 const sickItem = async (id, re) => (await things(id)).find((i) => new RegExp(re, "i").test(i.name)) ?? null;
 const FIRST = first(C.name), FIRST2 = first(C2.name);
 for (const x of [C, C2, C3, HI].filter(Boolean)) await wipe(x.id);
@@ -360,7 +361,7 @@ try {
     if (crit2.error) fail("2. a Critical Wound from the compendia", crit2);
     const rec = await waitFor(async () => { const r = await recOf(f.id); return r.crits.includes(f.ct) ? r : null; }, 10000);
     check(!!rec, `2. the fight's record has the copy's Critical Wound (${crit2.name})`, await recOf(f.id));
-    const n0 = await nLines();
+    const n0 = await lineMark();
     const aliases = await endFight(f.id);
     check(!aliases.length, "2. the fight's end left no End Combat whisper of the system's", aliases);
     info(`2. End Combat whispers dropped by this login so far: ${await ev("MalusSick.log.dropped ?? 0")} (0 when the system posts none here, or posts them in the table's own window)`);
@@ -451,7 +452,7 @@ try {
     if (stale) info(`12. dropped ${stale} owed test(s) an earlier run left on the copy`);
     await closeDialogs();
     const tb = await ask("state");
-    check(/b2r5/.test(tb.build ?? ""), "12. the table's window runs the test engine with the PC rule window (b2r5)", tb.build);
+    check(Number(/b2r(\d+)/.exec(tb.build ?? "")?.[1]) >= 5, "12. the table's window runs the test engine with the PC rule window (b2r5 or later)", tb.build);
     // the poison stands in as an effect on the copy (a drunk poison's own way); its test is asked as a module's script asks it
     const once = async (sep, difficulty, roll) => {
       const got = await inPage(async ({ id, FX, sep, difficulty }) => {
@@ -538,7 +539,7 @@ try {
           const el = els[0];
           if (el) { (el.closest("[data-index], li, .dialog-modifier, label") ?? el).click(); await sleep(600); }
           out.after = { selected: app.selectedScripts ?? null, modifier: app.fields?.modifier ?? null };
-          MalusTests.forced.push({ roll: 50 });
+          // (no set die: a roll from the sheet is the player's own, tests.js sets none there, and the target is what counts)
           try { await app.constructor.submit.call(app, null); } catch (e) { out.submit = String(e?.message ?? e).slice(0, 100); }
           let t = await Promise.race([p, sleep(8000).then(() => null)]);
           if (t && t.result?.roll === undefined && typeof t.roll === "function") await t.roll();
@@ -644,7 +645,7 @@ try {
     check(!!k1 && (await look(C.id)).wounds === 1, "10. the copy's player has the pay card, and nothing is rolled", { k1, wounds: (await look(C.id)).wounds });
     if (k1) {
       seen.push(k1.id);
-      const n0 = await nLines();
+      const n0 = await lineMark();
       await ask("force", [10]);                        // the visit is rolled in the table's window, where the Paid card is read
       info(`10. Pay: ${await press(k1.id)}`);
       const w = await waitFor(async () => { const l = await look(C.id); return l.wounds > 1 ? l.wounds : null; }, 25000);

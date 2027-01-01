@@ -313,6 +313,16 @@ test("a Run's Drive Test failed: a Walk, each animal's Endurance, no further thi
   assert.equal(harm(v), "damaged");
 });
 
+test("a Fumble on the Run's Drive Test is an Astounding Failure whatever its SL: the table too, and the line says why", async () => {
+  const { f, v, d, p } = await coachOut("Post Road");
+  combat(f, [d, p]);
+  await drive(v, dustin, 15);
+  dice.push({ ok: true, sl: 1 }, { ok: true, sl: 1 });
+  V.test.mishaps([{ roll: 60, text: "Damaged" }]);
+  const line = await handlers.vehicle_drive({ entry: given.at(-1), actor: gundrik, result: { ok: false, sl: -1, roll: 55, target: 45 } });
+  assert.match(line, /failed the Drive Test for a Run \(-1 SL, a Fumble on 55: an Astounding Failure\).*Vehicle Mishap \(rolled 60\): Damaged/);
+});
+
 test("Board beside a moving vehicle: a leap, 20 harder from standing still", async () => {
   const { f, v, d } = await coachOut("Pass", { passenger: null });
   const l = token(f, lambert, 2000, 1200);
@@ -536,7 +546,7 @@ test("the PC step's words to the table's window: dice and mishap rows in place o
   const now = V.test.table({ dice: [4], mishaps: [{ roll: 20, text: "Out of Control" }] });
   assert.deepEqual([now.build, now.dice, now.mishaps], [V.build, 1, 1]);
   assert.deepEqual([V.test.table().dice, V.test.table().mishaps], [1, 1], "asked nothing, it changes nothing");
-  assert.match(await wreck.runFailed(v, d, -6), /Vehicle Mishap \(rolled 20\): Out of Control\..* 4 Rounds/);
+  assert.match(await wreck.runFailed(v, d, { ok: false, sl: -6 }), /Vehicle Mishap \(rolled 20\): Out of Control\..* 4 Rounds/);
   assert.equal(V.test.table().log.at(-1).what, "runaway");
   assert.deepEqual([V.test.table({ dice: [], mishaps: [] }).dice, V.test.table().mishaps], [0, 0]);
 });

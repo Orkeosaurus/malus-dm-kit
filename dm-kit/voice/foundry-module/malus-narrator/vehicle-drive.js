@@ -14,9 +14,10 @@
 import { first, overlap } from "./aboard-engine.js";
 import { besideSpots, stopsFeet, wallBetween } from "./mount-engine.js";
 import * as Boats from "./boat-engine.js";
+import { astounding } from "./tests-engine.js";
 import { workOn as airWork } from "./air-fight-engine.js";   // aboard a burning airship: the canister, the cloth, the rigging, evasive (#148 Build 2)
 
-export const BUILD = "vehicles #131 B3 2026-12-30 n";
+export const BUILD = "vehicles #131 B3 2026-12-30 o";
 export const FLAG = "malusVehicle";  // TOKEN: {driver, lent, face, and in a fight loose, walks, rammed, tried: vehicle-wreck.js}; an owned one's ACTOR: stateOf() below
 export const TEAM = "malusTeam";     // a hitched animal's or a bearer's TOKEN: {vehicle: its token's id, slot, own: {width, height}, hand}
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
@@ -337,7 +338,10 @@ export const shareOf = ({ own = 0, load = 0, count = 0 } = {}) => (num(count) > 
 // ---------------------------------------------------------------- the road (EiS, "Vehicle Speeds")
 export const runModifier = (mile) => (num(mile) > 1 ? -10 * (Math.floor(num(mile)) - 1) : 0);
 // an animal's Challenging (+0) Endurance test after its driver failed a Run
-export const runEndurance = ({ passed, sl = 0 } = {}) => (passed ? { fatigued: 0, wounds: false } : { fatigued: num(sl) <= -4 ? 2 : 1, wounds: num(sl) <= -6 });
+export function runEndurance({ passed, sl = 0, roll = null } = {}) {
+  const worst = astounding({ ok: passed, sl, roll });
+  return passed ? { fatigued: 0, wounds: false } : { fatigued: worst || num(sl) <= -4 ? 2 : 1, wounds: worst };
+}
 // a Vehicle Mishap row by its heading; fast: it was going faster than a walk (Broken is a Crash then).
 // harm: what stays on the vehicle's sheet until it is mended
 const MISHAPS = [[/out of control/i, { key: "control", name: "Out of Control" }], [/\bdamaged\b/i, { key: "damaged", name: "Damaged", harm: "damaged" }],
@@ -481,7 +485,7 @@ export const S = {
   took: (who, what, v, words) => `${who} took ${what} off ${v} (${words}).`,
   drove: (who, v, pace, yards) => `${who} drove ${v} ${r1(yards)} yards, a ${pace[0].toUpperCase()}${pace.slice(1)}: their ${spends(pace)} for the Round (table rule).`,
   driveTestWhy: (v, why) => `driving ${v} (${why})`,
-  driveFailed: (who, v, sl) => `${who} failed the Drive Test (${sl} SL), driving ${v} with no training: what goes wrong is yours (a wheel in a rut, the team balks, the wrong turn).`,
+  driveFailed: (who, v, how) => `${who} failed the Drive Test (${how}), driving ${v} with no training: what goes wrong is yours (a wheel in a rut, the team balks, the wrong turn).`,
   untrained: (names) => ` ${list(names)} ${names.length === 1 ? "has" : "have"} no Trained (Drive): you may make the team harder to handle (Core gives no number).`,
   mended: (who, v, back, left, max) => `${who} mended ${v} for an hour: ${back} Wound${back === 1 ? "" : "s"} back, ${left} of ${max}. Pass the hour ("pass", 1 hour).`,
   mendedWhole: (who, v, harm) => `${who} mended ${v}: it is ${harm} no longer. Pass the hour ("pass", 1 hour).`,
