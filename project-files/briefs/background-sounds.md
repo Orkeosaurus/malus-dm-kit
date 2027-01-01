@@ -11,9 +11,9 @@ battle, etc", "i mean to the game itself".
 Thread: "Add background sounds to the game" (design, Fable 5.2 at high effort).
 Builds: three, each coded in the cloud on its own branch and then its PC step (workflow rules 1, 5, 8 and 9).
 Place in the queue: each build's PC test goes at the end of the line (the coordinator's placing, 2026-12-30, on his
-"swarm it"; he can move it). Build 1 is CLOUD-DONE (2026-12-30) on `claude/project-thread-vz6yuz`.
+"swarm it"; he can move it). Build 1 is LIVE, PASSED (2026-12-30).
 What Build 1 built, and where it differs from the design below, is under "Build 1 as built" at the end. Build 3 is
-CLOUD-DONE (2026-12-31) on `claude/project-thread-pdm37g`: "Build 3 as built", the last section.
+LIVE, its PC test PASSED (2027-01-01): "Build 3 as built", the last section.
 
 ## Goal
 
@@ -373,7 +373,14 @@ sounds it scores low on everything), necromancy (0.13 for speech, then a rattle;
 6. `node dm-kit/build-test/fight-engine/test-fight.mjs`.
 7. The Sandbox check is green. Last, `test-fight-sounds.mjs --switch on` and `test-beds.mjs --switch on`.
 
-## Build 3 as built (2026-12-31, cloud; branch `claude/project-thread-pdm37g`, not on main; nothing proved on the PC)
+## Build 3 as built (2026-12-31; LIVE, its PC test PASSED 2027-01-01 on main 2e166d7)
+
+**Proved in Foundry, silently:** a made camp, smithy, riverbank and inn hold their sounds; `rebuild` gives them back, to a
+map from before this build too; two sandbox resets; the three files decode; a token hears the hearth at 0.61 from 3 yards
+and 0.13 from 8.5 yards, and at 0.43, muffled, from 5 yards behind a wall; put out, or with "Background sounds" off, it is
+silent; a bed leaves its own fire out; Build 1's test and the Sandbox check are green. No game file changed after the first
+run: what failed on the way was the three missing files, and two faults of the test itself (a token moved by a plain
+`update({x, y})` stops at the first wall). **Not proved:** how it sounds and how loud, in the game. That is his ears.
 
 **Parts.** `malus-narrator/spots-engine.js` (pure: what of a place sounds, where, with which settings, when a fire is
 heard, what a bed leaves out) and `spots.js` (each window: whether one of ours is heard now); the table `spots` in
