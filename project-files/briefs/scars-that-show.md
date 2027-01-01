@@ -54,7 +54,9 @@ How a later thread uses it: `docs/agents/scar-pictures.md`. The PC tool is `dm-k
 - **`sick.js` is not changed.** `scars.js` reads the items on the sheet when one comes, goes or changes, so the system's own Critical, the DM
   and an undo are all seen the same way.
 - **A foot is not in the list** (an eye, ear, nose, arm, hand or leg), so a lost foot owes nothing.
-- **The side** comes off the sheet. An eye or ear lost to a blow on the head has none there: the prompt then says to ask the player.
+- **The side** comes off the sheet: as the injury lands, the system asks "Left Eye or Right Eye?" in the window that puts the wound on, the
+  player's own when they are in (read off WFRP4e 10.1.2 on the PC, 2027-01-01). Closed unanswered it says no side, and the prompt then says to
+  ask the player.
 - **Inhuman Beauty**: the lost part is still gone in the picture, and the prompt asks for smooth skin with no scar.
 - **The two buttons** are for a mutation of the body. One of the mind has nothing to show. Only the character's own player sees them, and
   until they press, no scar is owed. A mutation that came without the card has them under its player's private warning.
