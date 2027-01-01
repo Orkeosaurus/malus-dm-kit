@@ -1599,8 +1599,7 @@ async function currentLand(themes) {
 // art on the PC first, else a texture made by code; every texture is loaded before painting
 async function loadTextures(D, themes, theme, made) {
   const cache = (globalThis.SceneMakerDungeon.texCache ??= {});
-  const names = theme.outdoor && D.textureNames ? D.textureNames(theme)
-    : [theme.rock, theme.floor, theme.floor2, theme.rim?.texture, theme.pillar?.texture].filter(Boolean);
+  const names = D.textureNames(theme);
   if (made && D.artNames) names.push(...D.artNames(made));   // the pre-made pieces this place draws (Forgotten Adventures art)
   // fetch every file not yet cached at once, so the first make of a look does not wait on each in turn
   const files = [...new Set(names.flatMap(n => D.textureSource(themes, n)).filter(s => s.file && cache[s.file] === undefined).map(s => s.file))];
