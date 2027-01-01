@@ -206,7 +206,7 @@ async function matchReal(copy) {
   const real = realOf(copy);
   if (!real) return `${copy.name}: its real PC is gone; left as it is`;
   const id = copy.id;
-  const S = globalThis.MalusScars, wore = S?.stateOf?.(copy) ?? null;   // pictures of a scar the copy got here (#181): its tokens stay, so they wear them still
+  const S = globalThis.MalusScars, wore = S?.wears?.(copy);   // its tokens stay, in the old copy's picture: a scar of its own, or the real one's since (#181)
   await copy.delete();
   const made = await makeCopy(real, id);
   const left = wore ? await S.redress(made, wore) : "";

@@ -56,11 +56,15 @@ How a later thread uses it: `docs/agents/scar-pictures.md`. The PC tool is `dm-k
 - **A foot is not in the list** (an eye, ear, nose, arm, hand or leg), so a lost foot owes nothing.
 - **The side** comes off the sheet. An eye or ear lost to a blow on the head has none there: the prompt then says to ask the player.
 - **Inhuman Beauty**: the lost part is still gone in the picture, and the prompt asks for smooth skin with no scar.
-- **The two buttons** are for a mutation of the body. One of the mind has nothing to show. Only the character's own player sees them, so
-  nobody learns there is something hidden. Until they press, no scar is owed.
+- **The two buttons** are for a mutation of the body. One of the mind has nothing to show. Only the character's own player sees them, and
+  until they press, no scar is owed. A mutation that came without the card has them under its player's private warning.
+- **"Nobody is told but the DM"** holds in the story. The card and its roll are open chat since #82, so the other players have read what was
+  rolled; the DM is told that their characters have not.
 - **There was no Conditions strip**, so the line is a small one of its own under the food line, on that player's screen only, and goes once
   the picture is there.
 - **A wound undone** puts on the kept picture that fits the scars still there: the one before it, or the first. A picture taken off with
   `undo` is never put back by itself.
-- **A player character with nothing to show** is refused by `wear`: nothing would ever take that picture off again.
-- A mutation the DM gives without the card has no buttons, so it stays off the picture.
+- **A player character with nothing to show** is refused by `wear`: nothing would ever take that picture off again, and a mutation just
+  hidden would be shown.
+- **The pictures reach the PC by his own download there**, as the ship pictures did: a thread has no way to carry them over.
+- **The sandbox's reset** also gives a copy's tokens the real character's new pictures, and a map the Scene Maker makes again has no old face.

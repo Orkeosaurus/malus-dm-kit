@@ -77,7 +77,7 @@ function sayDM(line, mode, urgent = false) {
   return null;
 }
 // also Corruption's private line (corruption.js, #92): the same players, the same way
-export async function whisperPlayers(actor, text, alias = "Mutations") {
+export async function whisperPlayers(actor, text, alias = "Mutations", more = {}) {
   const to = [...playersOf(actor).map((u) => u.id)];
   const base = isTutorialCopy(actor) ? game.actors.get(actor.getFlag("world", "tutorialOf")) : actor;
   if (base && base.id === gmPC()?.id && !playersOf(base).some((p) => p.active) && gmUser()) to.push(gmUser().id);
@@ -85,7 +85,7 @@ export async function whisperPlayers(actor, text, alias = "Mutations") {
   if (claim) to.push(claim);
   const ids = [...new Set(to)];
   if (!ids.length) return false;
-  try { await ChatMessage.create({ content: `<p>${esc(text)}</p>`, speaker: { alias }, whisper: ids, flags: MACHINE }); return true; }
+  try { await ChatMessage.create({ content: `<p>${esc(text)}</p>`, speaker: { alias }, whisper: ids, flags: { [MOD]: { ...MACHINE[MOD], ...more } } }); return true; }
   catch (e) { console.warn("Malus fallen | whisper", e); return false; }
 }
 const say = async (content, alias) => { try { await ChatMessage.create({ content, speaker: { alias }, flags: MACHINE }); } catch (e) { console.warn("Malus fallen | chat", e); } };
@@ -252,18 +252,21 @@ export async function press(actor, act) {
   } finally { S.busy.delete(actor.id); }
 }
 
-// "It shows" / "I hide it" (#181): the player's own word on the mutation of the body this card put on, and changed as often
-// as they like, on an old card too. It is kept on the mutation's item; scars.js reads it there.
-const shownBy = (actor, card) => actor?.items?.find((i) => i.getFlag?.("world", "mutationCard") === card && i.getFlag("world", "mutation") === E.BODY) ?? null;
-export async function show(actor, card, on) {
+// "It shows" / "I hide it" (#181): the player's own word on a mutation of the body, changed as often as they like, on an old
+// card too. It is kept on the mutation's item; scars.js reads it there. key: the card that put it on, or, for one that came
+// without a card, its item (the buttons then stand under the player's private warning).
+const ofBody = (i) => (i.getFlag?.("world", "mutation") ?? (i.type === "mutation" ? i.system?.mutationType?.value : null)) === E.BODY;
+const mutationBy = (actor, key) => actor?.items?.find((i) => ofBody(i) && (i.id === key || i.getFlag("world", "mutationCard") === key)) ?? null;
+export async function show(actor, key, on) {
   if (!mayPress(actor)) return `refused: only ${E.firstName(actor?.name) || "the character"}'s own player says whether it shows`;
-  const item = shownBy(actor, card);
+  const item = mutationBy(actor, key);
   if (!item) return "failed: that mutation is not on the sheet any more";
   await item.update({ [`flags.world.${SHOWS}`]: !!on });
   return `ok: ${item.name} ${on ? "shows" : "is hidden"}`;
 }
-function drawShows(msg, el, root, actor, card, s) {
-  const item = mayPress(actor) && !(s?.id === card && s.fell) ? shownBy(actor, card) : null;
+function drawShows(msg, el, root, actor, key) {
+  const item = mayPress(actor) ? mutationBy(actor, key) : null;
+  root.querySelector(".mm-shows")?.parentElement.remove();
   if (!item) return;
   const box = document.createElement("div");
   box.className = "malus-mutation";
@@ -271,7 +274,7 @@ function drawShows(msg, el, root, actor, card, s) {
   for (const b of box.querySelectorAll("button[data-malus-shows]")) b.addEventListener("click", async (ev) => {
     ev.preventDefault();
     b.disabled = true;
-    const r = await show(actor, card, b.dataset.malusShows === "yes").catch((e) => `failed: ${e?.message ?? e}`);
+    const r = await show(actor, key, b.dataset.malusShows === "yes").catch((e) => `failed: ${e?.message ?? e}`);
     if (!/^ok/.test(r)) { ui.notifications?.warn(r.replace(/^\w+: /, "")); b.disabled = false; } else draw(msg, el);
   });
   root.append(box);
@@ -279,13 +282,13 @@ function drawShows(msg, el, root, actor, card, s) {
 
 // ---------------------------------------------------------------- the card: drawing it, on every window
 function draw(msg, el) {
-  const f = msg?.flags?.[MOD]?.mutationCard;
-  if (!f) return;
+  const f = msg?.flags?.[MOD]?.mutationCard, bare = msg?.flags?.[MOD]?.mutationShows;
+  if (!f && !bare) return;
   const root = el?.querySelector?.(".message-content") ?? el;
   if (!root) return;
-  const actor = game.actors.get(f.actor), s = cardOf(actor);
-  drawCard(f, root, actor, s);
-  drawShows(msg, el, root, actor, f.card, s);
+  const actor = game.actors.get((f ?? bare).actor);
+  if (f) drawCard(f, root, actor, cardOf(actor));
+  drawShows(msg, el, root, actor, f ? f.card : bare.item);
 }
 function drawCard(f, root, actor, s) {
   if (!actor || !s || s.id !== f.card) { root.innerHTML = `<div class="malus-mutation"><p><i>This mutation card is closed.</i></p></div>`; return; }
@@ -305,7 +308,7 @@ function drawCard(f, root, actor, s) {
 }
 function redraw(actor) {
   const list = game.messages?.contents ?? [];
-  for (const m of list.slice(-60)) if (m.flags?.[MOD]?.mutationCard?.actor === actor.id) { try { ui.chat?.updateMessage?.(m); } catch {} }
+  for (const m of list.slice(-60)) if ((m.flags?.[MOD]?.mutationCard ?? m.flags?.[MOD]?.mutationShows)?.actor === actor.id) { try { ui.chat?.updateMessage?.(m); } catch {} }
 }
 
 // ---------------------------------------------------------------- what the table GM's window does when a card moves
@@ -331,7 +334,8 @@ function onMutation(item) {
   setTimeout(async () => {
     try {
       const c = E.countsOf(actor);
-      await whisperPlayers(actor, E.warnLine(actor.name, c, { you: true }));
+      const bare = !item.getFlag?.("world", "mutationCard") && ofBody(item);   // no card to ask "does it show?" on (#181)
+      await whisperPlayers(actor, E.warnLine(actor.name, c, { you: true }), "Mutations", bare ? { mutationShows: { actor: actor.id, item: item.id } } : {});
       // a mutation the card put on is told to the DM with the card's own line; any other is told here
       if (!item.getFlag?.("world", "mutationCard")) sayDM(`[Mutation, from the DM Helper.] ${actor.name} gained ${item.name} (not by the card). ${E.warnLine(actor.name, c)}`, modeOf(actor));
     } catch (e) { console.warn("Malus fallen | warning", e); }

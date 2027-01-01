@@ -71,13 +71,15 @@ check("0. the sandbox reset to its stocked start before the checks", first.ok, f
 // ---------- 1 the copy, standing on two maps ----------
 const who = await inPage(async () => {
   const T = window.__scars, fixed = game.scenes.filter((s) => s.getFlag("world", "sandboxFixed"));
-  const copy = T.copies().find((c) => T.tokens(c.id).length) ?? T.copies()[0], on = new Set(T.tokens(copy.id).map((t) => t.scene));
+  if (!T.copies().some((c) => !globalThis.MalusScars.stateOf(c))) return null;       // every real character has a scar of their own by now
+  const clean = T.copies().filter((c) => !globalThis.MalusScars.stateOf(c)), copy = clean.find((c) => T.tokens(c.id).length) ?? clean[0], on = new Set(T.tokens(copy.id).map((t) => t.scene));
   for (const s of fixed.filter((s) => !on.has(s.name)).slice(0, Math.max(0, 2 - on.size))) {
     const r = s.dimensions.sceneRect, d = (await copy.getTokenDocument({ x: r.x + r.width / 2, y: r.y + r.height / 2, hidden: true, flags: { world: { scarsTest: true } } })).toObject();
     await s.createEmbeddedDocuments("Token", [d]);
   }
   return { id: copy.id, name: copy.name, species: copy.system.details.species.value, real: game.actors.get(copy.getFlag("world", "tutorialOf"))?.name, before: T.look(copy.id) };
 }, null, 60000);
+if (!who) { fail("1. there is a copy with no scar of its real character's"); finish("scars test"); }
 check("1. a copy stands on two sandbox maps or more, and has no scar yet", new Set(who.before.tokens.map((t) => t.scene)).size >= 2 && !who.before.state, j(who));
 
 // ---------- 2 a Critical Wound takes an eye ----------
@@ -129,8 +131,9 @@ const mut = await inPage(async ({ id, real }) => {
   const o = (await pack.getDocument(row._id)).toObject(); delete o._id;
   for (const e of o.effects ?? []) if (Array.isArray(e.system?.scriptData)) e.system.scriptData = e.system.scriptData.filter((s) => !["immediate", "onCreate", "addItems"].includes(s.trigger));
   o.flags = { ...(o.flags ?? {}), world: { mutation: "physical", mutationCard: "scars-test" } };
+  await copy.setFlag("world", "mutationCard", { id: "scars-test", stage: "taken", quiet: true });      // so its real player is whispered nothing
   await copy.createEmbeddedDocuments("Item", [o], { skipSpecialisationChoice: true });
-  await T.wait(2500);                                  // its own warning to the player comes first
+  await T.wait(2500);
   const said = game.messages.size, shown = () => T.look(id).state.scars.some((s) => s.what === "shows");
   const shut = await F.show(copy, "scars-test", false);
   F.testSwitch = true;

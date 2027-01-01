@@ -35,8 +35,9 @@ export function stateOf(actor) {
   return Array.isArray(f?.scars) && Array.isArray(f?.looks) ? clone(f) : null;
 }
 const mutationOf = (i) => flag(i, "mutation") ?? (i.type === "mutation" ? i.system?.mutationType?.value ?? null : null);
+const cameAt = new Map();                // a wound's id -> when this window saw it come: Foundry need not date what lies on a sheet
 const scarsOn = (actor) => E.scarsOf([...actor.items].map((i) => ({ id: i.id, name: i.name, type: i.type, key: i.system?.location?.key, where: i.system?.location?.value,
-  made: Number(i._stats?.createdTime) || null, mutation: mutationOf(i), shows: flag(i, E.SHOWS) })));
+  made: cameAt.get(i.id) ?? (Number(i._stats?.createdTime) || null), mutation: mutationOf(i), shows: flag(i, E.SHOWS) })));
 const protoPicture = (actor) => actor.prototypeToken?.texture?.src ?? actor.img ?? null;
 const tokensOf = (actor) => [...game.scenes].flatMap((s) => [...s.tokens].filter((t) => t.actorId === actor.id));
 // what is worn before the first change: the sheet's two pictures, and a player character's tokens that have one of their own
@@ -44,16 +45,17 @@ function wornNow(actor) {
   const token = protoPicture(actor);
   return { img: actor.img ?? null, token, tokens: !isPC(actor) ? [] : tokensOf(actor).map((t) => ({ id: t.id, img: t.texture?.src })).filter((x) => x.img && x.img !== token) };
 }
-// whose record code keeps: a player character's, and anyone's who was given a picture by hand
-const kept = (actor) => !!actor && !isFallen(actor) && !flag(actor, "buildBin") && (isPC(actor) || !!stateOf(actor));
+// whose record code keeps: a player character's, and anyone's who was given a picture by hand. A sheet that was deleted and
+// made again under its id (the sandbox's reset) is not the one a wound was waiting on
+const kept = (actor) => !!actor && game.actors.get(actor.id) === actor && !isFallen(actor) && !flag(actor, "buildBin") && (isPC(actor) || !!stateOf(actor));
 
 // ---------- writing it ----------
 // Everything that writes one character waits for the one before it: a wound and an undo in the same second never cross.
-const lines = new Map();
+const queues = new Map();
 function inLine(actor, job) {
-  const run = (lines.get(actor.id) ?? Promise.resolve()).then(job);
-  const done = run.catch(() => {}).finally(() => { if (lines.get(actor.id) === done) lines.delete(actor.id); });
-  lines.set(actor.id, done);
+  const run = (queues.get(actor.id) ?? Promise.resolve()).then(job);
+  const done = run.catch(() => {}).finally(() => { if (queues.get(actor.id) === done) queues.delete(actor.id); });
+  queues.set(actor.id, done);
   return run;
 }
 // The tokens of a character wear these pictures. known: every token picture of theirs so far. A player character's tokens
@@ -109,7 +111,7 @@ function later(actor) {
 function find(who) {
   if (who && typeof who === "object") return who;
   const exact = game.actors.get(who) ?? [...game.actors].find((a) => lc(a.name) === lc(who) && !flag(a, "buildBin"));
-  if (exact) return exact;
+  if (exact || lc(who).includes(" ")) return exact ?? null;            // a whole name that is nobody's is never somebody else's
   const near = [...game.actors].filter((a) => firstWord(a.name) === firstWord(who) && !isTutorialCopy(a) && !isFallen(a) && !flag(a, "buildBin") && (a.type === "character" || stateOf(a)));
   return near.length === 1 ? near[0] : null;
 }
@@ -135,15 +137,19 @@ function factsOf(actor) {
     beauty: items.some((i) => lc(i.name) === "inhuman beauty"), img: actor.img, token: protoPicture(actor),
     looks: Object.fromEntries(items.filter(mutationOf).map((i) => [i.id, firstSentence(wordsOf(i.system?.description?.value))])) };
 }
-// The text for the new pictures. side: which one was lost, when the sheet does not say (kept from then on); aid: an eye
-// patch, a false eye, a hook, in a few words. Only a side writes anything.
-export async function prompt(who, { side = null, aid = "" } = {}) {
+// The text for the new pictures. side: which one was lost, when the sheet does not say (kept from then on), and part when
+// more than one waits for it; aid: an eye patch, a false eye, a hook, in a few words. Only a side writes anything.
+export async function prompt(who, { side = null, part = null, aid = "" } = {}) {
   const actor = find(who), no = refusal(actor, who, { writes: !!side });
   if (no) return no;
   if (side && !["left", "right"].includes(side)) return `failed: side is left or right, not "${side}"`;
   return inLine(actor, async () => {
     let st = E.settle(stateOf(actor), scarsOn(actor), { t: Date.now() });
-    if (side && st) { st = E.setSide(st, side); await put(actor, st); }
+    if (side && st) {
+      st = E.setSide(st, side, part);
+      if (!st) return `failed: more than one part of ${actor.name}'s waits for a side: say which part this one is`;
+      await put(actor, st);
+    }
     return E.promptText(factsOf(actor), st, { aid });
   });
 }
@@ -184,12 +190,22 @@ export function list() {
   }).join("\n");
 }
 // The sandbox's reset (sandbox.js matchReal) makes a copy again from its real sheet under the same id, and its tokens stay:
-// what they wore for the old copy's scars comes off them. was: stateOf(the old copy), read before it was deleted.
+// they still wear the old copy's picture, and the real character may wear another since. was: wears(the old copy), read
+// before it was deleted.
+export const wears = (actor) => ({ st: stateOf(actor), token: protoPicture(actor) });
 export async function redress(actor, was) {
-  if (!was?.looks?.length) return "";
-  const st = stateOf(actor), own = new Map((was.looks[0].tokens ?? []).map((x) => [x.id, x.img]));
-  const out = await dressTokens(actor, (id) => E.tokenPicture(st, id) ?? own.get(id) ?? protoPicture(actor), E.pictures(was), false);
+  const st = stateOf(actor), own = new Map((was.st?.looks?.[0]?.tokens ?? []).map((x) => [x.id, x.img]));
+  const picture = (id) => (st?.worn ? E.tokenPicture(st, id) : own.get(id)) ?? protoPicture(actor);
+  const out = await dressTokens(actor, picture, new Set([...E.pictures(was.st), was.token]), false);
   return out.bad.length ? `WARNING: ${actor.name}'s tokens not all in their own picture again: ${out.bad.join("; ")}` : "";
+}
+
+// A player character's token put on a map from an older record (the Scene Maker makes a whole map again, with the party
+// where it started): in a picture of theirs that is not the one worn now, it gets the one worn now.
+async function dressNew(token) {
+  const actor = game.actors.get(token.actorId), st = actor && isPC(actor) ? stateOf(actor) : null, src = token.texture?.src;
+  if (!st?.looks.length || !E.pictures(st).has(src) || E.tokenPicture(st, token.id) === src) return;
+  await token.update({ "texture.src": E.tokenPicture(st, token.id) }, { animate: false });
 }
 
 // ---------- the player's line ----------
@@ -217,20 +233,23 @@ const redraw = () => { drawing ??= setTimeout(draw, 300); };
 const bears = (item) => item?.parent?.documentName === "Actor" && (item.type === "injury" || !!mutationOf(item));
 export function initScars() {
   if (globalThis.MalusScars) return;
-  globalThis.MalusScars = { build: BUILD, list, prompt, wear, undo, sync, stateOf, redress, strip: myStrip,
+  globalThis.MalusScars = { build: BUILD, list, prompt, wear, undo, sync, stateOf, wears, redress, strip: myStrip,
     settleMs: 800 };                     // a Critical's own script puts its injury on a moment after the wound
   const css = globalThis.document?.createElement?.("style");
   if (css) { css.textContent = CSS; globalThis.document.head.appendChild(css); }
-  const look = (item) => { try { if (bears(item) && tableGM() && kept(item.parent)) later(item.parent); } catch (e) { warn("an item", e); } };
-  Hooks.on("createItem", look);
-  Hooks.on("deleteItem", look);
+  const itemChanged = (item) => { try { if (bears(item) && tableGM() && kept(item.parent)) later(item.parent); } catch (e) { warn("an item", e); } };
+  Hooks.on("createItem", (item) => { if (item?.type === "critical" || item?.type === "injury") cameAt.set(item.id, Date.now()); itemChanged(item); });
+  Hooks.on("deleteItem", (item) => { itemChanged(item); cameAt.delete(item?.id); });
   Hooks.on("updateItem", (item, changes) => {
-    look(item);
+    itemChanged(item);
     try {
       const on = changes?.flags?.world?.[E.SHOWS];
       if (typeof on === "boolean" && bears(item) && tableGM() && isPC(item.parent)) globalThis.DMHelperWatch?.say?.(E.dmShows(item.parent.name, item.name, on), modeOfSpace(spaceOf(item.parent)));
     } catch (e) { warn("a mutation shown", e); }
   });
+  const arrived = (tokens) => { if (tableGM()) for (const t of tokens) dressNew(t).catch((e) => warn("a new token", e)); };
+  Hooks.on("createToken", (token) => arrived([token]));
+  Hooks.on("createScene", (scene) => arrived(scene.tokens ?? []));
   Hooks.on("updateActor", (actor, changes) => { if (changes?.flags?.world && E.FLAG in changes.flags.world) redraw(); });
   for (const h of ["canvasReady", "updateScene", "createActor", "deleteActor", "updateUser", "userConnected"]) Hooks.on(h, redraw);
   onStart(() => { if (tableGM()) for (const a of game.actors) if (kept(a)) later(a); });

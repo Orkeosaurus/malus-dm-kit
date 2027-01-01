@@ -126,6 +126,20 @@ test("the side said by hand stays while the sheet does not name one", () => {
   st = E.setSide(st, "right");
   assert.equal(st.scars[0].side, "right");
   assert.equal(settle(st, [injury("i1", "Amputated Eye", "head", "Head")]).scars[0].side, "right");
+  // said wrong, it is put right, also after the sheet was read again
+  assert.equal(E.setSide(settle(st, [injury("i1", "Amputated Eye", "head", "Head")]), "left").scars[0].side, "left");
+  // a side the sheet names is never changed by hand
+  assert.equal(E.setSide(settle(null, [eye]), "right").scars[0].side, "left");
+});
+
+test("a side is said for one part: an eye and an ear are asked apart, two eyes are one of each", () => {
+  const both = settle(null, [injury("i1", "Amputated Eye", "head", "Head"), injury("i2", "Amputated Ear", "head", "Head")]);
+  assert.equal(E.setSide(both, "left"), null);
+  const one = E.setSide(both, "left", "eye");
+  assert.deepEqual(one.scars.map((s) => s.side), ["left", null]);
+  assert.deepEqual(E.setSide(one, "right").scars.map((s) => s.side), ["left", "right"], "only the ear still waits");
+  const eyes = settle(null, [injury("i1", "Amputated Eye", "head", "Head"), injury("i2", "Amputated Eye", "head", "Head")]);
+  assert.deepEqual(E.setSide(eyes, "right").scars.map((s) => s.side), ["right", "left"]);
 });
 
 // ---------------------------------------------------------------- the prompt
@@ -201,5 +215,5 @@ test("the DM's line on a mutation shown or hidden", () => {
   assert.match(on, /^\[Mutation, from the DM Helper\.\] Testa Probe's player lets Fur show/);
   assert.match(on, /portrait and token/);
   assert.match(off, /hides Fur/);
-  assert.match(off, /never .* other players/i);
+  assert.match(off, /the other characters too\. Never bring it up/);
 });

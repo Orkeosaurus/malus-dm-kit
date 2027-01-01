@@ -151,9 +151,9 @@ export function cardHtml(state, { name = "", resilience = 0 } = {}) {
 export function showsHtml(mutation, on) {
   const m = esc(mutation), btn = (yes, label, title) => `<button type="button" data-malus-shows="${yes ? "yes" : "no"}"${on === yes ? " disabled" : ""} title="${esc(title)}">${label}</button>`;
   const now = on === true ? `<b>${m} shows.</b> Anyone who looks can see it, and your picture changes once a new one is drawn.`
-    : on === false ? `<b>You hide ${m}.</b> Nobody is told but the DM.`
+    : on === false ? `<b>You hide ${m}.</b> In the story nobody knows of it, and the DM is told so.`
     : `<b>Does ${m} show?</b> Until you say, your picture stays as it is.`;
-  return `<div class="mm-shows"><p>${now}</p><p>${btn(true, "It shows", "People can see it: your portrait and token are to change")} ${btn(false, "I hide it", "Nobody is told but the DM, and your picture stays")}</p>` +
+  return `<div class="mm-shows"><p>${now}</p><p>${btn(true, "It shows", "People can see it: your portrait and token are to change")} ${btn(false, "I hide it", "Nobody in the story knows of it, and your picture stays")}</p>` +
     `<p><i>Only you see this. You can change it here at any time.</i></p></div>`;
 }
 

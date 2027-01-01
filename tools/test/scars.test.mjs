@@ -46,7 +46,7 @@ function actor(o) {
   a.items = new Coll();
   for (const d of o.items ?? []) a.items.push(item(a, d));
   a.testUserPermission = (u) => a.owner === u.id;
-  a.add = async (d) => { const i = item(a, { _stats: { createdTime: Date.now() }, ...d }); a.items.push(i); fire("createItem", i); await tick(); return i; };
+  a.add = async (d) => { const i = item(a, d); a.items.push(i); fire("createItem", i); await tick(); return i; };
   a.toObject = () => clone({ name: a.name, type: a.type, img: a.img, prototypeToken: a.prototypeToken, system: a.system, flags: a.flags, owner: a.owner, items: a.items.map((i) => ({ name: i.name, type: i.type, system: i.system, flags: i.flags })) });
   a.delete = async () => { game.actors.splice(game.actors.indexOf(a), 1); };
   game.actors.push(a);
@@ -173,6 +173,7 @@ test("refused, with nothing changed: a picture that is not there, one picture, a
   assert.match(await w.X.wear("Ada", "new.webp", "gone.webp"), /^failed: there is no picture at gone\.webp\. Nothing was changed/);
   assert.match(await w.X.wear("Ada", "new.webp"), /^failed: two pictures are needed/);
   assert.match(await w.X.wear("Zed", "new.webp", "new-token.webp"), /^failed: nobody is called "Zed"/);
+  assert.match(await w.X.wear("Ada Nobody", "new.webp", "new-token.webp"), /^failed: nobody is called "Ada Nobody"/, "a whole name is never somebody else's");
   as("uA");
   assert.match(await w.X.wear("Ada", "new.webp", "new-token.webp"), /^refused: only a Gamemaster login/);
   assert.match(await w.X.undo("Ada"), /^refused/);
@@ -259,6 +260,29 @@ test("only its own player says it, only of the body, and only while it is on the
   assert.deepEqual(drawn(w.ada).kids, []);
 });
 
+test("a mutation that came without a card is asked about under its player's own warning", async () => {
+  const w = await world();
+  await w.ada.add({ name: "Horns", type: "mutation", system: { mutationType: { value: "physical" } } });
+  await tick(700);
+  const m = CHAT.find((c) => c.flags?.["malus-narrator"]?.mutationShows);
+  assert.deepEqual(m.whisper, ["uA"]);
+  const draws = () => { const el = document.createElement("div"); fire("renderChatMessageHTML", m, el); return shows(el); };
+  as("uB"); assert.deepEqual(draws(), []);
+  as("uA"); await draws()[0].click();
+  as("uG"); await tick();
+  assert.match(w.X.list(), /OWED: Horns/);
+});
+
+test("a token put back from an older record of the map gets the picture worn now; another actor's is left alone", async () => {
+  const w = await world();
+  await w.ada.add(EYE);
+  await w.X.wear("Ada", "new.webp", "new-token.webp");
+  const again = scene("Yard again", [[w.ada, "aA-token.webp"], [w.ada, "a-disguise.webp"], [w.bo]]);
+  fire("createScene", again);
+  await tick();
+  assert.deepEqual(worn(again), ["new-token.webp", "a-disguise.webp", "aB-token.webp"]);
+});
+
 // ---------------------------------------------------------------- the sandbox's reset
 const SRC = readFileSync(path.join(ROOT, "dm-kit/foundry/sandbox.js"), "utf8");
 function matchReal() {
@@ -299,4 +323,22 @@ test("a copy of a scarred character keeps the real one's scar at the reset, and 
   assert.equal(game.actors.get("aC").img, "new.webp");
   assert.equal(hub.tokens[0].texture.src, "new-token.webp");
   assert.equal(w.ada.img, "new.webp");
+});
+
+test("the real character drawn anew since the copy was made: the reset gives the copy's tokens the new picture too", async () => {
+  const w = await world(), { copy, hub, lane } = await copyOf(w, w.ada);
+  await w.ada.add(EYE);
+  await w.X.wear("Ada", "new.webp", "new-token.webp");
+  await matchReal()(copy);
+  assert.deepEqual([hub, lane].map(worn), [["new-token.webp", "own.webp", "aB-token.webp"], ["new-token.webp"]]);
+});
+
+test("a wound in the moment before the reset does not land on the copy made after it", async () => {
+  const w = await world(), { copy } = await copyOf(w, w.ada);
+  globalThis.MalusScars.settleMs = 40;
+  await copy.add(EYE);                                 // still waiting to settle
+  await matchReal()(copy);
+  await tick(80);
+  assert.equal(w.X.stateOf(game.actors.get("aC")), null);
+  assert.equal(w.X.stateOf(copy), null);
 });

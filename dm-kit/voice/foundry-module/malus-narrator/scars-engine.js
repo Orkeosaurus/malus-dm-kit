@@ -5,7 +5,8 @@
 // player has said is out in the open. It is read off the sheet's own items, never decided here.
 // A LOOK is one pair of pictures (portrait and token) with the scars it shows. Look 0 is the character as they were
 // before the first change, with the picture of any token that had one of its own.
-// What stands on the character (flag world.malusScars): {v, scars: [{id, what, part, side, name, cause, at}],
+// What stands on the character (flag world.malusScars): {v, scars: [{id, what, part, side, name, cause, at, told (the side
+// was said by hand)}],
 // looks: [{img, token, tokens, scars: [ids], at, off}], worn: which look}. Only arrays and plain values, so one update
 // writes it whole. A scar no worn look shows is OWED: nothing on the token changes until its picture is there.
 // No art and no book text here. Campaign-neutral.
@@ -46,7 +47,8 @@ export function scarsOf(items = []) {
   return out;
 }
 const needsSide = (s) => s.what === "lost" && s.part !== "nose" && !s.side;
-export const scarWords = (s) => (s.what === "shows" ? s.name : `${s.side ? `${s.side} ` : ""}${s.part}${needsSide(s) ? " (which one is not on the sheet)" : ""}`);
+const sidedPart = (s) => `${s.side ? `${s.side} ` : ""}${s.part ?? s.name}`;          // "left eye", "nose", "Fur"
+export const scarWords = (s) => `${sidedPart(s)}${needsSide(s) ? " (which one is not on the sheet)" : ""}`;
 
 // ---------- what stands on the character ----------
 export const look = (st) => st?.looks?.[st.worn] ?? null;
@@ -70,7 +72,7 @@ export function settle(st, present, { t = 0 } = {}) {
       const n = free.findIndex((s) => same(s, p));
       if (n >= 0) { [was] = free.splice(n, 1); renamed.set(was.id, p.id); }
     }
-    return { ...p, side: p.side ?? was?.side ?? null, cause: was?.cause || p.cause, at: was?.at ?? t };
+    return { ...p, side: p.side ?? was?.side ?? null, cause: was?.cause || p.cause, at: was?.at ?? t, ...(was?.told && !p.side ? { told: true } : {}) };
   });
   const looks = (st?.looks ?? []).map((l) => ({ ...l, scars: l.scars.map((id) => renamed.get(id) ?? id) }));
   return { v: V, scars, looks, worn: looks.length ? fitting(looks, ids) : 0 };
@@ -96,8 +98,15 @@ export function takeOff(st) {
   const looks = st.looks.map((l, n) => (n === st.worn ? { ...l, off: true } : l));
   return { ...st, looks, worn: fitting(looks, new Set(st.scars.map((s) => s.id))) };
 }
-// which side a part was lost on, said by hand when the sheet does not say
-export const setSide = (st, side) => ({ ...st, scars: st.scars.map((s) => (needsSide(s) ? { ...s, side } : s)) });
+// Which side a part was lost on, said by hand when the sheet does not say; said again, it is put right. Two of one part
+// are one of each. null: more than one part waits for a side, and part does not say which is meant.
+export function setSide(st, side, part = null) {
+  const can = st.scars.filter((s) => (needsSide(s) || s.told) && (!part || s.part === part)), unsaid = can.filter(needsSide);
+  const mine = unsaid.length ? unsaid : can;
+  if (new Set(mine.map((s) => s.part)).size > 1) return null;
+  const sides = side === "left" ? ["left", "right"] : ["right", "left"];
+  return { ...st, scars: st.scars.map((s) => (mine.includes(s) ? { ...s, side: sides[mine.indexOf(s) % 2], told: true } : s)) };
+}
 export const tokenPicture = (st, tokenId) => look(st)?.tokens?.find((x) => x.id === tokenId)?.img ?? look(st)?.token ?? null;
 // every token picture this record knows
 export const pictures = (st) => new Set((st?.looks ?? []).flatMap((l) => [l.token, ...(l.tokens ?? []).map((x) => x.img)]).filter(Boolean));
@@ -106,14 +115,13 @@ export const pictures = (st) => new Set((st?.looks ?? []).flatMap((l) => [l.toke
 export function stripText(st) {
   const o = owed(st), lost = o.filter((s) => s.what === "lost"), shows = o.filter((s) => s.what === "shows");
   if (!o.length) return null;
-  const say = (s) => `${s.side ? `${s.side} ` : ""}${s.part ?? s.name}`;
-  return [lost.length ? `Lost: ${lost.map(say).join(", ")}.` : "", shows.length ? `Shows: ${shows.map(say).join(", ")}.` : "", "Your picture changes once the new one is drawn."].filter(Boolean).join(" ");
+  return [lost.length ? `Lost: ${lost.map(sidedPart).join(", ")}.` : "", shows.length ? `Shows: ${shows.map(sidedPart).join(", ")}.` : "", "Your picture changes once the new one is drawn."].filter(Boolean).join(" ");
 }
 export function dmShows(name, mutation, on) {
   const tag = "[Mutation, from the DM Helper.]";
   return on
     ? `${tag} ${name}'s player lets ${mutation} show: anyone who looks can see it. The portrait and token are the old ones until new ones are drawn: describe what people see, not the picture.`
-    : `${tag} ${name}'s player hides ${mutation}: nobody in the story knows of it until they find out, and you never tell the other players.`;
+    : `${tag} ${name}'s player hides ${mutation}: nobody in the story knows of it until they find out, the other characters too. Never bring it up in front of them.`;
 }
 
 // Left and right are the character's own, and a picture model takes them as the viewer's: both are said.
@@ -126,7 +134,6 @@ const GONE = {
   arm: (s, b) => `the arm on the ${s} is gone, ${b ? "the end healed smooth, with no scar" : "a healed stump"}, the empty sleeve pinned up. That side holds nothing: what it held is put away at the belt or back, or left out`,
   leg: (s, b) => `the leg on the ${s} is gone${b ? ", healed smooth, with no scar" : ", the trouser leg tied off"}, and they stand on the other one, leaning on a plain stick. If the picture ends above the knee, change nothing in it`,
 };
-const sidedPart = (s) => `${s.side ? `${s.side} ` : ""}${s.part ?? s.name}`;
 function changeWords(s, facts) {
   if (s.what === "shows") return `a mutation shows, "${s.name}"${facts.looks?.[s.id] ? ` (${facts.looks[s.id]})` : ""}. It is part of the body, grown from it, not a costume`;
   return `the ${sidedPart(s)} is lost: ${GONE[s.part](where(s.side), !!facts.beauty)}`;

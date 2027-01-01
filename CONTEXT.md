@@ -330,6 +330,11 @@ button, the DM is told who owes it, and it never times out: code never rolls it 
 _Avoid_: pending test (that is a test the DM's reply asked for), forced roll, owed fight (a
 sandbox test card line)
 
+**Scar that shows**:
+A lost eye, ear, nose, arm, hand or leg, or a mutation of the body its player has said is out in the open (#181). The
+character owes a picture for it until Dustin has drawn one; till then nothing on the token changes.
+_Avoid_: injury (that is the item on the sheet), look (that is an NPC token's)
+
 **Owed cast**:
 A spell a player has cast that still waits for what only they can choose: an overcast, a Critical
 Casting's boon, a target, the roll of a spell that is a Breath attack (once the DM has said which

@@ -16,6 +16,7 @@ const T = await import(pathToFileURL(path.join(ROOT, "dm-kit/build-test/scars/sc
 test("the words: one thing at a time, and everything it needs", () => {
   assert.deepEqual(T.parse(["--list"]), { op: "list" });
   assert.deepEqual(T.parse(["--prompt", "Ada", "--side", "left", "--aid", "an eye patch"]), { op: "prompt", who: "Ada", side: "left", aid: "an eye patch" });
+  assert.deepEqual(T.parse(["--prompt", "Ada", "--side", "left", "--part", "ear"]), { op: "prompt", who: "Ada", side: "left", part: "ear" });
   assert.deepEqual(T.parse(["--wear", "Ada", "--portrait", "a.png", "--token", "b.png"]), { op: "wear", who: "Ada", portrait: "a.png", token: "b.png" });
   for (const bad of [[], ["--wear", "Ada"], ["--wear", "Ada", "--portrait", "a.png"], ["--prompt"], ["--prompt", "--side"], ["--list", "--undo", "Ada"], ["--prompt", "Ada", "--side", "up"], ["list"], ["--delete", "Ada"]])
     assert.ok(T.parse(bad).error, bad.join(" "));
