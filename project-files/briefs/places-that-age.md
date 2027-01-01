@@ -86,10 +86,12 @@ answer only when their picture did load.
 **Who lives in an old hold** (Dustin, 2027-01-01, after he saw the pictures: Skaven or Goblins could live there too; "it depends on the location in the world",
 "a table code rolls"). For an aged Dwarf place below ground where the DM gives no `now`, code rolls a d100 on the list for its range and draws that
 people's signs; still no tokens. The table is `"holds"` in the themes file: eleven lists (three for the Worlds Edge, then the Grey, Black and Middle Mountains, the
-Vaults, the Badlands, the Border Princes, Norsca, and the rest of the Old World) and ten lost holds the books name, which beat the list.
-- **The books have no such table.** WHO is theirs, named in each list's `from`; HOW OFTEN is ours, his to change. "Nobody" is 20 to 45 in 100: in the Dwarf Player's
+Vaults, the Badlands, the Border Princes, Norsca, and the rest of the Old World) and twelve lost holds the books name, which beat the list.
+- **The books have no such table.** WHO is theirs, named in each list's `from`; HOW OFTEN is ours, his to change. Goblins outnumber Orcs but where
+  a book says otherwise (Tribes & Tribulations). "Nobody" is 20 to 45 in 100: in the Dwarf Player's
   Guide's table of tunnel conditions about a third to two fifths of the abandoned ones are held by somebody, but nearly every lost hold it names is.
-- **Where it stands**: a lost hold named in `where` or in the place's name; else `where: "<range or place>"`, a place by the travel maps; else where the party is.
+- **Where it stands**: a lost hold named in `where`, or by its full name in the place's own name ("two days south of Karak Ungor" is not in it, and gets
+  the list of the range round it); else `where: "<range or place>"`, a place by the travel maps; else where the party is.
   The ranges are circles on the world sheet, read off the towns and holds it knows, so a border between two is rough.
 - The roll comes from the place's seed, and what was rolled is kept with it (`now`, or "nobody"), so a remake never rolls again. The DM's `now` always wins.
 - Trolls and the other monsters the books put in lost holds have no signs of their own yet, so they are not on the table.

@@ -210,7 +210,7 @@ test("who lives there: every list adds up to 100 and names only makers that have
   for (const [name, row] of [...Object.entries(H.ranges), ...Object.entries(H.lost), ["elsewhere", H.elsewhere]]) {
     assert.equal(sum(Object.values(row.who)), 100, name);
     for (const who of Object.keys(row.who)) assert.ok(who === "nobody" || (T.makers[who] && T.squat.looks[who]), `${name}: ${who}`);
-    assert.ok(row.says || row.from, `${name}: no book named`);
+    assert.ok(row.from || (row.says && H.ranges[row.in]), `${name}: no book, or no range`);
   }
 });
 
@@ -227,7 +227,7 @@ test("who lives there: the range is read from words, from a point on the world s
   assert.equal(where({ where: "World's Edge Mountains" }), "the Worlds Edge Mountains");
   assert.equal(where({ where: "the southern World’s Edge Mountains" }), "the southern Worlds Edge Mountains");
   const at = { "Karak Ungor": "the northern Worlds Edge Mountains", "Karak Kadrin": "the northern Worlds Edge Mountains", "Karak Varn": "the Worlds Edge Mountains", "Karaz-a-Karak": "the Worlds Edge Mountains",
-    "Karak Azul": "the southern Worlds Edge Mountains", "Karak Norn": "the Grey Mountains", Ubersreik: "the Grey Mountains", "Black Fire Pass": "the Black Mountains", "Barak Varr": "the Border Princes", Altdorf: "the rest of the Old World" };
+    "Karak Azul": "the southern Worlds Edge Mountains", "Karak Norn": "the Grey Mountains", Ubersreik: "the Grey Mountains", Helmgart: "the Grey Mountains", "Kraka Drak": "Norsca", "Black Fire Pass": "the Black Mountains", "Barak Varr": "the Border Princes", Altdorf: "the rest of the Old World" };
   const P = require("../../dm-kit/foundry/timeline.json").places;
   for (const [name, range] of Object.entries(at)) {
     assert.equal(where({ where: "a place on the map", sheet: { where: P[name].at, party: null } }), range, name);
@@ -236,13 +236,20 @@ test("who lives there: the range is read from words, from a point on the world s
   assert.equal(where({ where: "the Grey Mountains", sheet: { where: null, party: P["Karak Azul"].at } }), "the Grey Mountains", "the DM's word comes first");
   assert.equal(where({}), "the rest of the Old World");
   const lost = { place: "An old hold", kind: "dungeon", by: "dwarf", age: 3000, where: "Nowhere in particular" }, m = make(lost);
-  assert.match(say(m, lost), /no "Nowhere in particular" among the ranges or on the travel maps/);
+  assert.match(say(m, lost), /no "Nowhere in particular" among the ranges, or as one place on the travel maps, so who lives here was rolled for the rest of the Old World$/m);
+  assert.equal(where({ where: "the vaults under Altdorf", sheet: { where: null, party: P.Altdorf.at } }), "the rest of the Old World", "not every vault is the Vaults");
 });
 
 test("who lives there: a lost hold the books name has the people the books give it", () => {
   for (const [name, row] of Object.entries(H.lost)) {
     for (const req of [{ where: name }, { place: `${name}, the gate` }]) { const [t] = holds(1, req); assert.equal(t.name, name); assert.ok(row.who[t.who], `${name}: ${t.who}`); }
   }
+  const from = (req) => holds(1, req)[0].name;
+  assert.equal(from({ place: "Karak Ungor's gate" }), "Karak Ungor");
+  assert.equal(from({ place: "The north gate of Karak Azgal" }), "Karak Azgal");
+  assert.equal(from({ where: "two days south of Karak Ungor" }), "the northern Worlds Edge Mountains", "near it is not in it");
+  assert.equal(from({ place: "The watchtower near Karak Varn", where: "the Badlands" }), "the Badlands");
+  assert.equal(from({ place: "The Black Crag mine", where: "the Grey Mountains" }), "the Grey Mountains", "only a hold's own name counts in a place's name");
   const req = { place: "Under the Red Eye", kind: "dungeon", by: "dwarf", age: "millennia", where: "Red Eye Mountain" }, m = make(req);
   assert.equal(m.theme.squat.by, "goblin");
   assert.match(say(m, req), /Who lives here now: Karak Ungor \(the books: Night Goblins/);

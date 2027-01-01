@@ -83,7 +83,7 @@ function themeOf(themes, req, ages) {
   let land = lc(req.land) || lc(themes.defaultLand) || "reikland";
   if (!lands[land]) { notes.push(`no land "${req.land}", used ${themes.defaultLand || "reikland"}`); land = lc(themes.defaultLand) || "reikland"; }
   // squatters: someone else lives here now. Only their traces are drawn (bedding, fires, loot,
-  // barricades), never tokens: who is here is the DM's to establish and cast.
+  // barricades), never tokens: whom to cast is the DM's. Who it is: `now`, or for an old Dwarf place a roll (tenantsOf).
   const told = lc(req.now), nobody = ["nobody", "none", "empty"].includes(told);
   let now = nobody ? null : told || null;
   if (now && !makers[now]) { notes.push(`no look for "${req.now}" (now), makers: ${Object.keys(makers).join(", ")}`); now = null; }
@@ -139,15 +139,23 @@ function ageOf(themes, req, ages, by, notes, refuse) {
   return { rung, wood, stone, looks, w: T.wood?.[wood - 1] ?? {}, s: T.stone?.[stone - 1] ?? {}, stoneDoors: (T.stoneDoors ?? []).includes(by), look: T.look ?? {} };
 }
 // ---------- who lives in an old hold now ----------
-// The DM's `now` says it. With none, a table is rolled for an old place of a maker the themes file's "holds" lists: a hold
-// the books name (in `where` or in the place's own name), else the range `where` names or stands in, else the one the party
-// is in, else the rest of the Old World. req.sheet: { where, party }, points on the world sheet that scene-maker.js
-// took from the travel maps. The roll has dice of its own from the place's seed: the same place, the same people.
-const plain = s => lc(s).normalize("NFKD").replace(/[\u0300-\u036f'’]/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/^the /, "");
-// the longest name in `list` that the text holds, as [name, row] | null: "the southern Worlds Edge Mountains" is not the middle
-function namedIn(list, text) {
-  const t = ` ${plain(text)} `; let best = null, len = 0;
-  for (const [name, row] of Object.entries(list ?? {})) for (const n of [name, ...(row.names ?? [])].map(plain)) if (n.length > len && t.includes(` ${n} `)) { best = [name, row]; len = n.length; }
+// The DM's `now` says it. With none, a table is rolled for an old place of a maker the themes file's "holds" lists: for a
+// lost hold the books name, when `where` or the place's own name says it is there; else for the range `where` names or the
+// travel maps put it in (out of every range: the rest of the Old World); with no `where` they know, for the range the party
+// is in. req.sheet: { where, party }, points on the world sheet that scene-maker.js took from the travel maps. The roll has
+// dice of its own from the place's seed: the same place, the same people.
+const plain = s => lc(s).normalize("NFKD").replace(/[\u0300-\u036f'’]/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/^(?:(?:in|inside|under|beneath|the) )+/, "");
+const NEAR = /\b(near|by|close|miles?|days?|hours?|(north|south|east|west) of|above|outside|beyond|between|towards?|from|past)\b/;
+// the longest name in `list` that the text holds (an s after it too: "Karak Ungor's gate") -> [name, row, is it only near it] | null
+function namedIn(list, text, aliases = true) {
+  const t = plain(text); let best = null, len = 0;
+  for (const [name, row] of Object.entries(list ?? {})) {
+    if (row.alone?.includes(t)) return [name, row, false];
+    for (const n of [...(row.alone ? [] : [name]), ...(aliases ? row.names ?? [] : [])].map(plain)) {
+      const at = n.length > len ? ` ${t} `.search(new RegExp(` ${n}s? `)) : -1;
+      if (at >= 0) { best = [name, row, NEAR.test(t.slice(0, at))]; len = n.length; }
+    }
+  }
   return best;
 }
 // the range a point on the world sheet lies in, the one it is deepest in where two meet | null
@@ -159,11 +167,11 @@ function rangeAt(ranges, at) {
 // -> { who: a maker or "nobody", name, says: what the books say of a hold they name, d: the d100, bands: [[who, from, to]] } | null
 function tenantsOf(themes, req, by, seed, notes) {
   const H = themes.holds; if (!H?.makers?.includes(by)) return null;
-  const { where: there, party } = req.sheet ?? {}, asked = typeof req.where === "string" ? req.where : "";
-  const lost = namedIn(H.lost, asked) ?? namedIn(H.lost, req.place), rest = [H.elsewhere.name, H.elsewhere];
-  const known = namedIn(H.ranges, asked) ?? (there ? rangeAt(H.ranges, there) ?? rest : null);
-  if (req.where && !lost && !known) notes.push(`no "${asked || JSON.stringify(req.where)}" among the ranges or on the travel maps, so who lives here was rolled by where the party is`);
-  const [name, row] = lost ?? known ?? (party ? rangeAt(H.ranges, party) : null) ?? rest;
+  const { where: spot, party } = req.sheet ?? {}, asked = typeof req.where === "string" ? req.where : "", rest = [H.elsewhere.name, H.elsewhere];
+  const byWhere = namedIn(H.lost, asked), lost = byWhere ?? namedIn(H.lost, req.place, false), round = l => l?.[2] ? [l[1].in, H.ranges[l[1].in]] : null;   // near a lost hold is not in it
+  const told = round(byWhere) ?? namedIn(H.ranges, asked) ?? (spot ? rangeAt(H.ranges, spot) ?? rest : null) ?? round(lost), here = party ? rangeAt(H.ranges, party) : null;
+  const [name, row] = (lost && !lost[2] ? lost : null) ?? told ?? here ?? rest;
+  if (req.where && !lost && !told) notes.push(`no "${asked || JSON.stringify(req.where)}" among the ranges, or as one place on the travel maps, so who lives here was rolled for ${name}${here ? ", where the party is" : ""}`);
   const d = rng(hash(`who lives here|${seed}`)).int(1, 100), bands = []; let top = 0;
   for (const [who, n] of Object.entries(row.who)) { bands.push([who, top + 1, top + n]); top += n; }
   return { who: bands.find(([, , to]) => d <= to)[0], name, says: row.says ?? null, d, bands };
@@ -2040,7 +2048,7 @@ function ageRuin(ruins, shells, theme, r) {
 }
 function makeOutdoor(themes, req, K, kind, ages) {
   const theme = outdoorTheme(themes, req, K, kind, ages);
-  const seed = req.seed != null ? (Number(req.seed) >>> 0) : hash(`${lc(req.place)}|${kind}|${theme.by}`);
+  const seed = seedOf(req, kind, theme.by);
   const r = rng(seed), nz = noise2(seed ^ 0x6b);
   const sizeWord = lc(req.size) || "medium";
   const SZ = theme.sizes?.[kind] ?? OUT_SIZE[kind] ?? OUT_SIZE.clearing;   // a maker may need more room for its kind of place
