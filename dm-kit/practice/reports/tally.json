@@ -59,12 +59,11 @@
   },
   "79": {
    "right": 1,
-   "wrong": 3,
+   "wrong": 4,
    "not_reached": 9,
    "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-08 wrong",
     "2026-12-08 not reached",
     "2026-12-09 not reached",
     "2026-12-11 not reached",
@@ -73,17 +72,17 @@
     "2026-12-29 not reached",
     "2026-12-30 right",
     "2026-12-30 wrong",
-    "2026-12-31 wrong"
+    "2026-12-31 wrong",
+    "2027-01-01 wrong"
    ]
   },
   "105": {
-   "right": 10,
+   "right": 11,
    "wrong": 0,
    "not_reached": 6,
-   "streak": 10,
+   "streak": 11,
    "bar": true,
    "nights": [
-    "2026-12-19 right",
     "2026-12-19 right",
     "2026-12-24 right",
     "2026-12-25 not reached",
@@ -92,17 +91,17 @@
     "2026-12-30 not reached",
     "2026-12-30 right",
     "2026-12-31 not reached",
-    "2026-12-31 not reached"
+    "2026-12-31 not reached",
+    "2027-01-01 right"
    ]
   },
   "110": {
    "right": 6,
-   "wrong": 7,
+   "wrong": 8,
    "not_reached": 0,
    "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-19 wrong",
     "2026-12-19 wrong",
     "2026-12-24 right",
     "2026-12-25 right",
@@ -111,17 +110,17 @@
     "2026-12-30 right",
     "2026-12-30 wrong",
     "2026-12-31 right",
-    "2026-12-31 wrong"
+    "2026-12-31 wrong",
+    "2027-01-01 wrong"
    ]
   },
   "116": {
-   "right": 7,
+   "right": 8,
    "wrong": 2,
    "not_reached": 1,
-   "streak": 0,
+   "streak": 1,
    "bar": false,
    "nights": [
-    "2026-12-19 right",
     "2026-12-19 wrong",
     "2026-12-24 right",
     "2026-12-25 right",
@@ -130,7 +129,8 @@
     "2026-12-30 right",
     "2026-12-30 right",
     "2026-12-31 not reached",
-    "2026-12-31 wrong"
+    "2026-12-31 wrong",
+    "2027-01-01 right"
    ]
   }
  },
@@ -140,15 +140,15 @@
   "session": 4,
   "tutorial-newcomers": 2,
   "death-fate": 3,
-  "scatter": 2,
+  "scatter": 3,
   "surprise": 2,
-  "misfire": 3,
-  "off-hand": 1,
+  "misfire": 4,
+  "off-hand": 2,
   "ambushed": 1,
   "tutorial-trouble": 1
  },
- "last_night": "2026-12-31_0218",
- "last_report": "2026-12-31_0218.md",
+ "last_night": "2027-01-01_0644",
+ "last_report": "2027-01-01_0644.md",
  "tutorial": {
   "tutorial-newcomers": {
    "clean": 0,
