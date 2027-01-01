@@ -26,7 +26,7 @@ import * as Road from "./vehicle-road.js";
 import { traitsOf } from "./mount-fight.js";
 import { isFight } from "./rounds-engine.js";
 import { drove, droveOf, fightOf, historyLegs, legsOf, yards as giveYards } from "./move-limit.js";
-import { opposedOutcome } from "./tests-engine.js";
+import { astounding, failWords, opposedOutcome } from "./tests-engine.js";
 
 export const OPS = new Set(["vjump", "vhand", "vram", "vaim"]);
 const L = W.L;
@@ -333,13 +333,14 @@ export async function steady(v0, { moving = null } = {}) {
 const steadySays = async (v, d, result, gait) => (result?.ok ? L.steadied(named(d), v.name) : joined(L.notSteadied(named(d), result?.sl), await mishap(rigOn(live(v)), gait)));
 // has this token's next Turn begun since that Round?
 const turnSince = (c, td, round) => c.round > round && (c.round > round + 1 || lineOf(c, td.id) <= (Number(c.turn) || 0));
-// a Run's Drive Test failed: the team drops to a Walk, each animal tests its Endurance; at -6 SL the table too.
+// a Run's Drive Test failed: the team drops to a Walk, each animal tests its Endurance; on an
+// Astounding Failure the table too.
 // gait, round: how it went as the Test was called for, and when: a Turn that began since is not charged for the last one's
-export async function runFailed(v, d, sl, { gait = null, round = null } = {}) {
-  const on = fightOf(d), c = on && !(round && turnSince(on, d, round)) ? on : null, most = Land.runOf(v), lines = [L.runLost(named(d), v.name, sl, !!c)];
+export async function runFailed(v, d, result, { gait = null, round = null } = {}) {
+  const on = fightOf(d), c = on && !(round && turnSince(on, d, round)) ? on : null, most = Land.runOf(v), lines = [L.runLost(named(d), v.name, failWords(result), !!c)];
   if (c) { await drove(d, c, { yards: Math.max(most, droveOf(d, c).yards), share: 1, test: V.OWES.run }); }
   for (const t of Land.teamOf(v)) lines.push(await Road.winded(t.actor));
-  if (Number(sl) <= -6) return joined(lines, await mishap(rigOn(live(v)), gait ?? { pace: "run" }));
+  if (astounding(result)) return joined(lines, await mishap(rigOn(live(v)), gait ?? { pace: "run" }));
   if (c) await Aboard.keep(live(v), { walks: `${c.id}:${c.round}` });
   return joined(lines);
 }

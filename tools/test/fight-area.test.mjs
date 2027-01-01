@@ -204,6 +204,23 @@ test("a blunderbuss that misses is told once", async () => {
   assert.equal(said().length, 1, said().join("\n"));
   assert.match(said()[0], /Ann/);
 });
+test("a blunderbuss aims at everyone its shot takes in: each of them tests their nerve, hit or missed (#154)", async () => {
+  for (const dice of [[20, 90, 90], [90]]) {
+    const asked = [];
+    hunt({ at: { Outlaw: [0, 0], Ann: [3, 0], Bo: [4, 0], Cy: [9, 0] }, dice });
+    const gun = W.tok("Outlaw").actor.itemTypes.weapon[0];
+    gun.properties.qualities.blackpowder = {};
+    globalThis.MalusPsych = { nerve: async (td, kind) => { asked.push([td.name, kind]); return `(${td.name} tests its nerve)`; } };
+    await attack("> Attack: Outlaw on Ann");
+    await until(() => said().length);
+    await wait(300);
+    delete globalThis.MalusPsych;
+    assert.deepEqual(asked.sort(), [["Ann", "powder"], ["Bo", "powder"]]);
+    assert.equal(said().length, 1, said().join("\n"));
+    assert.match(said()[0], /Ann tests its nerve/);
+    assert.match(said()[0], /Bo tests its nerve/);
+  }
+});
 
 test("a Bear's Bite beside its Action costs 1 Advantage; without it, refused; no weapon named is its Weapon trait", async () => {
   const bear = actor("Bear", { ws: 60, advantage: 1, weapon: null, traits: [{ name: "Bite", damage: 9 }, { name: "Weapon", damage: 7 }] });
@@ -309,6 +326,23 @@ test("a player's Whirlwind at one foe needs no pick; at nobody it strikes nobody
   await whirl(b.g, 21);
   assert.ok(await until(() => said().length));
   assert.match(said()[0], /Engaged with nobody, so it strikes nobody/);
+});
+
+test("a foe's Whirlwind is no Critical for the player who takes it: no Deflect button, and the armour keeps its AP", async () => {
+  const boss = actor("Slayer King", { ws: 60, fortune: 1, talents: ["Whirlwind of Death"] }), g = pc("Gundrik", undefined, { fortune: 1 }), suit = { name: "Mail Shirt", ap: 2 };
+  suit.system = { damageItem: async (n) => { suit.ap -= n; } };
+  g.physicalNonDamagedArmourAtLocation = () => [suit];
+  map([boss, g], { at: { "Slayer King": [2, 2], Gundrik: [1, 2] }, foes: ["Slayer King"], dice: [33, 95] });   // 33: a double
+  globalThis.MalusNPC = { ...globalThis.MalusNPC, engagedWith: () => [W.tok("Gundrik")] };
+  await attack("> Attack: Slayer King, whirlwind on Gundrik");
+  assert.ok(await until(() => F.fightOffers().length));
+  await F.fightOffers().find((o) => /^Defend/.test(o.label)).run();
+  assert.ok(await until(() => F.fightOffers().some((o) => /take it now/.test(o.label))));
+  assert.deepEqual(F.fightOffers().filter((o) => /Deflect|a Critical/.test(o.label)), []);
+  await F.fightOffers().find((o) => /take it now/.test(o.label)).run();
+  assert.ok(await until(() => said().length));
+  assert.equal(suit.ap, 2);
+  assert.ok(lost(g) > 0);
 });
 
 test("a foe's Whirlwind of Death: the one named opposes it, a Fortune point and its Action are gone", async () => {

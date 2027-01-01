@@ -6,11 +6,12 @@ export const REROLL_MS = 15000;    // a PC who holds Fortune may reroll a lost d
 export const DEAR_MS = 30000;      // a Critical Wound or 0 Wounds is coming: a little longer (CLAUDE.md "Fortune, Resolve...")
 export const MOMENT_MS = 120000;   // "Give me a moment" on a held hit: 2 minutes from the click, once (#99, Dustin's answer 4)
 
-// The defences that count against an attack: any against a blow; against a shot only a shield of 2 or more, unless the
-// shooter is Engaged with its target (close, #85): "the target may Oppose your attack with any Melee Skill" (Core
-// p. 161), so a melee weapon in hand or a melee trait counts too, never Dodge, nor a driver's Drive (#131).
-export const defencesAgainst = (opts, { ranged = false, close = false } = {}) => (opts ?? []).filter((o) => !ranged
-  || (o.kind === "weapon" && Number(o.shield) >= 2) || (close && !["dodge", "drive"].includes(o.kind)));
+// The defences that count against an attack: any against a blow; against a shot only a shield of 2 or more, unless it is
+// made at Point Blank (#155: any Melee skill, and Dodge too, Core p. 160) or the shooter is Engaged with its target (close,
+// #85): "the target may Oppose your attack with any Melee Skill" (Core p. 161), so a melee weapon in hand or a melee trait
+// counts too, not Dodge. Never a driver's Drive (#131).
+export const defencesAgainst = (opts, { ranged = false, close = false, pointBlank = false } = {}) => (opts ?? []).filter((o) => !ranged
+  || (o.kind === "weapon" && Number(o.shield) >= 2) || (o.kind !== "drive" && (pointBlank || (close && o.kind !== "dodge"))));
 // The weapon a PC's "Attack on <token>" rolls, as the panel's button resolves it: the named weapon, else the first one
 // equipped, a Hand Weapon, the first weapon.
 const ATTACK_WORDS = ["attack", "melee attack", "ranged attack"];
@@ -21,10 +22,11 @@ export function attackWeapon(actor, name) {
 }
 
 // The defence an NPC makes: the best target of Dodge and the melee weapons (or melee trait) in hand, as the
-// rules let a defender choose (Core p. 159); a shield of 2 or more is the only defence against a shot
-// (Shield quality, Core p. 298). `override` is the DM's "defend:" word. opts: [{id, kind, name, skill, target, shield}]
-export function defenceChoice(opts, { ranged = false, close = false, override = "" } = {}) {
-  const list = defencesAgainst(opts, { ranged, close });
+// rules let a defender choose (Core p. 159); a shield of 2 or more is the only defence against a shot from farther off
+// (Shield quality, Core p. 298). `override` is the DM's "defend:" word. opts: [{id, kind, name, skill, target, shield}];
+// how: defencesAgainst's
+export function defenceChoice(opts, { override = "", ...how } = {}) {
+  const list = defencesAgainst(opts, how);
   if (!list.length) return null;
   if (override) {
     const o = normName(override);

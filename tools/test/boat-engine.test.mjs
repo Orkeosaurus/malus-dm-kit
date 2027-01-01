@@ -105,6 +105,7 @@ test("a day with nobody who can sail", () => {
   assert.equal(E.dayShare({ ok: true, sl: 0 }), 1);
   assert.equal(E.dayShare({ ok: false, sl: -5 }), 0.75);
   assert.equal(E.dayShare({ ok: false, sl: -6 }), 0.5);
+  assert.equal(E.dayShare({ ok: false, sl: -1, roll: 44 }), 0.5, "a Fumble is an Astounding Failure (table rule 11-28)");
 });
 
 test("a Boat Handling Test: the skill, the wind, the load, how she handles, Lore, the other rowers", () => {

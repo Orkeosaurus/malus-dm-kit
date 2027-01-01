@@ -28,6 +28,7 @@ import * as E from "./magic-engine.js";
 import * as A from "./area-engine.js";
 import { openTable, sayModifier, noteOwn, tokenNamed } from "./fight.js";
 import { breathSpell, typeNamed, TYPE_NAMES } from "./fight-area-engine.js";   // the spells that are a Breath attack (#178)
+import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off a roll (#156)
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { cardTest } from "./card-test.js";
@@ -197,27 +198,30 @@ function sayNotes(test, notes, tens = 0) {
     b.modifiersBreakdown = `${had}${had && !/(?:<br\s*\/?>|\n)\s*$/.test(had) ? br : ""}${notes.map((n) => `${esc(n)} (added by the rules)`).join(br)}${br}`;
   } catch (e) { console.warn("Malus magic | the card's list of modifiers", e); }
 }
+function addTens(pd, tens) {
+  if (!tens) return;
+  pd.testModifier = (Number(pd.testModifier) || 0) + tens;
+  if (Number(pd.target)) pd.target = Number(pd.target) + tens;
+}
+// the Advantage a cast gains as it is made (sameLore), in its own roll: a line of its own, on top of the book's limit (limits.js)
+export function addAdvantage(test, tens) {
+  if (!test?.preData || !tens) return;
+  addTens(test.preData, tens);
+  sayModifier(test, tens, "Advantage");
+}
 // after the dialog, before the roll: what code adds, set again whatever the player did with the fields. The system has
 // worked a cast's or a prayer's target number out by then, its modifiers in it (preData.target, 10.1.2): the tens go on
 // that too. A channel has no number of its own yet and adds testModifier when it is rolled.
 export function addFill(test, f) {
   const pd = test?.preData;
   if (!pd || !f) return null;
-  let tens = 0;
-  const notes = [...f.notes];
-  if (f.tens) {
-    const diff = Number(config().difficultyModifiers?.[pd.difficulty] ?? 0) || 0;
-    tens = E.withinLimits({ base: (Number(pd.testModifier) || 0) + diff, add: f.tens });
-    if (tens) {
-      pd.testModifier = (Number(pd.testModifier) || 0) + tens;
-      if (Number(pd.target)) pd.target = Number(pd.target) + tens;
-    }
-    if (tens !== f.tens) notes.push(`the standing modifiers' ${signed(f.tens)} cut to ${signed(tens)}: every modifier together stays within -30 to +60 (Core p. 153)`);
-  }
+  const tens = Number(f.tens) || 0, notes = [...f.notes];   // limits.js holds everything together to -30 and +60 at the roll (#156)
+  addTens(pd, tens);
   if (f.sl) pd.slBonus = (Number(pd.slBonus) || 0) + f.sl;
   if (f.influence) pd.malignantInfluence = true;
   if (f.noUntil) for (const k of Object.keys(pd)) if (/until/i.test(k) && pd[k]) pd[k] = false;
   pd.options = pd.options ?? {};
+  if (f.minus) pd.options.malusMinus = (Number(pd.options.malusMinus) || 0) + f.minus;   // the penalties in the tens
   pd.options.malusFill = { notes, sl: f.sl, tens, influence: !!f.influence };
   sayNotes(test, notes, tens);
   return pd.options.malusFill;
@@ -235,13 +239,13 @@ async function fillAndSetup(actor, orig, kind, item, context, options) {
   // a second spell of one Lore at the same target this Round: +1 Advantage as they cast (its +10 in this roll; the
   // Advantage itself is given once the dialog is submitted, so a closed one leaves nothing to take back)
   const scene = sceneOfActor(actor), more = kind === "cast" ? api.sameLore?.(scene, myTargets().map((t) => scene?.tokens?.get?.(t.id)).filter(Boolean), actor, item) : null;
-  if (more) { f.tens += more.tens; f.notes.push(more.note); }
+  if (more) f.notes.push(more.note);
   const ctx = f.influence ? { ...context, fields: { ...(context.fields ?? {}), malignantInfluence: true } } : context;
   const mine = { actorId: actor.id, notes: f.notes, influence: f.influence, noUntil: f.noUntil, at: Date.now() };
   P.pending = mine;
   let test;
   try { test = await orig.call(actor, item, ctx, options); } finally { if (P.pending === mine) P.pending = null; }
-  if (test) addFill(test, f);
+  if (test) { addFill(test, f); addAdvantage(test, more?.tens); }
   if (test && more) { try { await actor.modifyAdvantage(1); } catch (e) { console.warn("Malus magic | Advantage for the same Lore", e); } }
   if (test?.preData && die != null) test.preData.roll = die;
   return test;
@@ -485,7 +489,7 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
   const tabs = E.tablesToRoll(base.wrath ? { ...res, wrath: null } : res);
   const fill = test.preData?.options?.malusFill ?? null;
   const passed = res.outcome === "success";
-  const f = { pc: true, kind, caster, spell, mods: [...(fill?.notes ?? [])],
+  const f = { pc: true, kind, caster, spell, mods: [...(fill?.notes ?? []), limitWords(test)],
     notes: [prev ? "A reroll: it stands in place of the first roll." : "", first && base.wrath && res.wrath ? E.wrathDoneText : "", before?.state === "told" ? E.changedText({ was: before.sl, now: base.sl }) : ""].filter(Boolean),
     test: { roll: res.roll, target: res.target, sl: base.sl }, cn: Number(item?.system?.cn?.value ?? 0),
     outcome: kind === "channel" ? "channelled" : kind === "pray" ? (ok ? "granted" : "refused") : ok ? "cast" : "failed", nulled: owed?.f?.nulled ?? (before ? [] : tabs.nulled), tables: owed?.f?.tables ?? [], targets: [] };

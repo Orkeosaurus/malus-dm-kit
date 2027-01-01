@@ -3,7 +3,7 @@ When: a cart, wagon or coach is in a fight: it runs away, crashes, is run at som
 Code rolls, moves and applies all of this in the open and tells you in its lines. Never add dice, Damage or a
 Condition to them; tell what it looks like.
 - **The tracker:** no line for a vehicle or its team: it moves on its driver's turn. A cut-loose war horse gets one.
-- **A failed Run:** the team drops to a Walk, each animal tests Endurance; at -6 SL the Vehicle Mishap table.
+- **A failed Run:** the team drops to a Walk, each animal tests Endurance; at -6 SL or on a Fumble the Vehicle Mishap table.
 - **Out of Control** (a mishap, a cut harness, a driver down, a Broken animal in the team): each Round on the old
   driver's turn it runs straight on with everyone aboard, over the small, up to what is solid. How many Rounds it has is
   yours alone. Players aboard have **Jump off** and **Get it in hand** (their Action); an NPC jumps by `> Do: dismount`. Another idea: their words,

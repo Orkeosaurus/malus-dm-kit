@@ -724,10 +724,11 @@ export function onDeck(actor, kind, name, context = {}, { item = null, owed = fa
   const skill = gun ? (shot ? `Ranged (${item?.system?.weaponGroup?.value ?? "any"})` : "Melee") : String(name ?? "");
   const yards = gun ? yardsTo(actor) : owed && v.sight?.step === "look" ? v.sight.yards : Infinity;
   const work = !owed && kind === "skill" && /^(?:sail|row)\b/i.test(skill) && !/skycraft/i.test(skill) ? E.oceanBonus(loreOf(actor)) : 0;   // our own tests carry it already
-  const modifier = E.rainOn(skill, v.weather.rain) + work, sl = E.fogOn(skill, v.weather.sight, { yards, sight: !/\b(?:hear|listen|by ear)/i.test(notes) });
+  const rain = E.rainOn(skill, v.weather.rain), modifier = rain + work, sl = E.fogOn(skill, v.weather.sight, { yards, sight: !/\b(?:hear|listen|by ear)/i.test(notes) });
   if (!modifier && !sl) return context;
   const f = context.fields ?? {};
-  return { ...context, fields: { ...f, modifier: (Number(f.modifier) || 0) + modifier, ...(sl ? { slBonus: (Number(f.slBonus) || 0) + sl } : {}) } };
+  return { ...context, ...(rain < 0 ? { malusMinus: (Number(context.malusMinus) || 0) + rain } : {}),   // its penalties, for the book's limit (limits.js)
+    fields: { ...f, modifier: (Number(f.modifier) || 0) + modifier, ...(sl ? { slBonus: (Number(f.slBonus) || 0) + sl } : {}) } };
 }
 
 // ---------------------------------------------------------------- the players' panel: "At sea", and Push it

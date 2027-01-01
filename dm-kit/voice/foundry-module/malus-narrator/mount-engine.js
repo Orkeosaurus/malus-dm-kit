@@ -12,7 +12,9 @@
 // Build 2 (mounted fights, at the end of this file): a mount's training, when it throws its rider, a Broken mount
 // calmed or bolting, the one Advantage pool, a Shock Cavalry ride-through, the fight's buttons and lines
 
-export const BUILD = "mounts B2, a spell's steeds #176 B1 2026-12-31 r1, after a team in harness, boats #131 B3 2026-12-27 d";
+import { astounding } from "./tests-engine.js";
+
+export const BUILD = "mounts B2, a Fumble is Astounding #159 2026-12-31, after a spell's steeds #176 B1 r1, after a team in harness, boats #131 B3 2026-12-27 d";
 export const FLAG = "malusMount";      // on an owned animal's actor: {owner, state, place, carer, item, space, neglect, made}
 export const STATES = ["ridden", "led", "left", "hitched"];   // hitched: in harness to a vehicle (vehicle-own.js)
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -235,7 +237,9 @@ export const L = {
 // ---------------------------------------------------------------- a day's care (Up in Arms, "Mounted Combat")
 // One Animal Care advance covers a mount's basic needs. When the going is onerous (the DM's care {hard}: a long campaign,
 // poor grazing), the carer makes one Animal Care test that day, average or challenging. Each day care is neglected the
-// mount makes a Challenging (+0) Endurance Test: Fatigued on the first failure, worse problems after.
+// mount makes a Challenging (+0) Endurance Test: Fatigued on the first failure, worse problems after. (The Foundry copy of
+// Up in Arms: Endurance here, Perception to notice a fallen rider. Its PDF prints Toughness and Initiative; Dustin keeps the
+// Foundry copy, 2026-12-29, #160.)
 //   state: the animal's; carer: "owner" | "stable" | "nobody" | a hireling's name; has: the carer has Animal Care;
 //   hard: null | "average" | "challenging"; place: where a left one is ("stabled at ..." is the stable's care);
 //   auto: left by code outside while its PC is on a map indoors (its owner is close by: as led)
@@ -362,7 +366,7 @@ export function seatCase({ who, status, skittish: shy = false } = {}) {
 }
 export const SEAT_STATUSES = ["prone", "unconscious", "dead", "surprised", "stunned", "entangled"];
 // the Ride test's result: a failure is the fall; an Astounding Failure also starts Enemy in Shadows' Being Dragged
-export const seatResult = (result) => ({ fall: !result?.ok, dragged: !result?.ok && /astounding/i.test(String(result?.outcome ?? "")) });
+export const seatResult = (result) => ({ fall: !result?.ok, dragged: astounding(result) });
 
 // ---------------------------------------------------------------- a Broken mount (Up in Arms)
 // The rider's Challenging (+0) Ride test to calm it, and the mount's own Cool: a pass takes 1 Broken off, and 1 more for

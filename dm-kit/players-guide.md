@@ -184,15 +184,16 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
 - **When you are attacked**, "Defend with ..." buttons appear on the DM's newest message: pick one, or
   roll your defence from your sheet. "Don't defend" takes the attack without a roll. Defending never
   uses your Action. How you defend is always your choice.
-- **A shot at you** usually gets no defence roll. The book lets you oppose one only with a shield, or
-  at point blank range (Core p. 160); today the table offers Defend buttons against a shot only when
-  you carry a shield.
+- **A shot at you** usually gets no defence roll. You can oppose one only with a large enough shield,
+  or when it is shot from point blank range, a tenth of the weapon's range: then any melee defence
+  counts, and Dodge too (Core p. 160). When you may, the Defend buttons appear. A blackpowder weapon
+  aimed at you, hit or miss, opens an Average (+20) Cool test: fail and you are Broken (Core p. 297).
 - **When a hit lands** you get "Hit, <place>: take it now", which lands by itself after a few seconds.
   Your note says what you could spend first (reroll your defence, +1 SL on it, and what that would
   do). "Give me a moment" makes that hit wait 2 minutes instead, once. On a
   Critical Wound to a place your armour covers you may also get "Deflect it": the armour there loses
-  1 Armour Point and you take no Critical Wound from that hit, though you still lose the Wounds
-  (Critical Deflection, Core p. 299).
+  1 Armour Point and you take no Critical Wound from that hit. You still lose the Wounds, usually one
+  more, because the armour is already a point weaker (Critical Deflection, Core p. 299).
 - **Code does the sums**: Wounds, Critical Wounds, Advantage, falling Prone at 0 Wounds. Never change
   your sheet for a hit.
 - **At the end of each round** Bleeding, Poisoned and Ablaze are applied by code. When your character
@@ -437,8 +438,9 @@ like?"). "Pass" is always fine.
 | Hard | -20 |
 | Very Hard | -30 |
 
-Situational modifiers (darkness, cover, range) stack with it, but the total never goes past -30 or
-+60.
+Situational modifiers (darkness, cover, range) stack with it, but penalties together stop at -30 and
+bonuses at +60 (Core p. 162). Your Advantage goes on top of that. The roll does this for you, and its
+card says when it did.
 
 ### What the SL means outside a fight (the Outcomes Table, Core p. 152)
 
@@ -571,8 +573,8 @@ DM hand it out: a number you type on your sheet, your token or a roll window is 
   yards away (within your Run) and you gain +1 Advantage.
 - **Disengage:** with more Advantage than your foes, drop to 0 Advantage and walk away freely.
   Otherwise use your Action for an Opposed Dodge or Melee test to get clear.
-- **Flee:** turn and run. Each foe gets +1 Advantage and a free attack at +20; if it hits, a Cool test
-  or you gain Broken.
+- **Flee:** turn and run. Each foe gets +1 Advantage and a free attack at +20; if it hits, a
+  Challenging (+0) Cool test opens for you: a fail is 1 Broken, and 1 more for each SL below 0.
 - **Sprint:** use your Action for an Average (+20) Athletics test: Run + SL extra yards.
 - **Outnumbering:** two on one gives the two +20 to hit, three on one +40, and the outnumbered lose
   1 Advantage a round.
@@ -585,7 +587,8 @@ DM hand it out: a number you type on your sheet, your token or a roll window is 
   SL. If you lose more Wounds than your Toughness Bonus, you are also Prone.
 
 ### Conditions (Core pp. 167-169)
-Gaining any Condition loses you all your Advantage. A Resolve point removes one.
+Gaining any Condition loses you all your Advantage. A Resolve point removes one. The same Condition
+twice stacks; different ones do not: only the highest penalty counts, and the roll works it out.
 
 | Condition | In short |
 | --- | --- |
