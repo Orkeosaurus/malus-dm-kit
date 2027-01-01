@@ -229,6 +229,21 @@ const forceFight = (rolls) => ev(`MalusFight.ask("force", ${J(rolls)})`, 15000);
 // held hit on the copy came down checks later): hit = the attacker rolls 02 and the defender 97, a miss the other way round
 const attackBy = async (line, hit) => { await forceFight(hit ? [{ roll: 2 }, { roll: 97 }] : [{ roll: 97 }, { roll: 3 }]);
   return ev(`MalusFight.ask("attack", ${J({ line, mode: MODE })})`, 60000).catch((e) => ({ error: e.message })); };
+// a fighter (on foot, or the mount under a rider) set beside another token, on free squares: a melee attack out of reach is
+// refused (#197) -> {was: where it stood, at} | {error}
+const beside = (who, by) => inPage(async ({ who, by }) => {
+  const mt = window.__mf, s = mt.scene(), S = s.dimensions.size, R = s.dimensions.sceneRect, find = (x) => s.tokens.get(x) ?? mt.tok(x), m = find(who), t = find(by);
+  if (!m || !t) return { error: "no such token" };
+  const box = (k) => ({ x: k._source.x, y: k._source.y, w: k._source.width * S, h: k._source.height * S }), b = box(t), { w, h, x, y } = box(m);
+  const rides = (k) => k.flags?.wfrp4e?.mount === m.id, others = s.tokens.filter((k) => k.id !== m.id && !k.hidden && !rides(k)).map(box);
+  const free = (p) => p.x >= R.x && p.y >= R.y && p.x + w <= R.x + R.width && p.y + h <= R.y + R.height && !others.some((o) => p.x < o.x + o.w && o.x < p.x + w && p.y < o.y + o.h && o.y < p.y + h);
+  const at = [{ x: b.x + b.w, y: b.y }, { x: b.x - w, y: b.y }, { x: b.x, y: b.y + b.h }, { x: b.x, y: b.y - h }].find(free);
+  if (!at) return { error: "no free square beside it" };
+  await m.update(at, { animate: false });
+  await mt.sleep(1500);
+  return { was: { x, y }, at };
+}, { who, by });
+const putBack = (who, at) => inPage(async ({ who, at }) => { await window.__mf.tok(who).update(at, { animate: false }); await window.__mf.sleep(1500); return true; }, { who, at });
 // the test's fighters made whole again between checks (a random fall or a Fear test must not decide a later check): full
 // Wounds, and Prone, Stunned, Unconscious, dead, Broken and Fatigued off; skip: token names left as they are
 const steady = (skip = []) => inPage(async (skip) => {
@@ -462,11 +477,14 @@ try {
   info(`7. the goblin's attack on the mounted copy, as the card counted it: ${m7b}`);
   check(/mount/i.test(m7b ?? ""), "7. the card counts the goblin's own bigger mount against a smaller target (+20)", m7b);
   if (lp) {
+    const by7 = await beside(lp.mount, gp.mount);
+    info(`7. the Human's horse beside the goblin's wolf: ${J(by7)}`);
     const a7c = await attackBy(`> Attack: ${lp.rider} on ${gp.rider}`, false);
     await sleep(2500);
     const m7c = a7c?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return JSON.stringify({ pre: t?.preData ?? t?.data?.preData ?? null, tip: t?.result?.breakdown ?? t?.data?.result?.breakdown ?? null }).slice(0, 1500); }, a7c.messageId) : null;
     info(`7. the mounted Human's attack on the goblin, as the card counted it: ${m7c}`);
-    check(/mount/i.test(m7c ?? ""), "7. the card counts the attacker's mount (+20 on a smaller target)", m7c);
+    check(/mount/i.test(m7c ?? ""), "7. the card counts the attacker's mount (+20 on a smaller target)", m7c ?? a7c);
+    if (by7.was) await putBack(lp.mount, by7.was);   // out of the way of the checks to come
   }
   // the test's wounds are healed so the next checks are about their own cause
   await inPage(async (ids) => { for (const id of ids) { const a = window.__mf.scene().tokens.find((t) => t.name === id || t.id === id)?.actor; if (a) await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); } return true; }, [C.token, HORSE, gp.mount, gp.rider, lp?.rider ?? ""]);
@@ -522,6 +540,7 @@ try {
   info(`9. made whole after the fall (the dead wolf left dead): ${(await steady([gp.mount])).join("; ") || "nothing to mend"}`);
   // ---------- 9b. the goblin, now on foot, strikes at the mounted copy: -10 to hit a rider on a bigger mount ----------
   await inPage(async (name) => { const a = window.__mf.tok(name)?.actor; await a.update({ "system.status.wounds.value": a.system.status.wounds.max }); for (const c of ["prone", "stunned", "unconscious"]) if (a.hasCondition(c)) await a.removeCondition(c, a.hasCondition(c)?.conditionValue ?? 1); return true; }, gp.rider);
+  info(`9b. the goblin beside the copy's horse: ${J(await beside(gp.rider, (await tokOf(animalId)).id))}`);
   const a9b = await attackBy(`> Attack: ${gp.rider} on ${C.tokenName}`, false);
   await sleep(2500);
   const m9b = a9b?.messageId ? await inPage((id) => { const t = game.messages.get(id)?.system?.test; return JSON.stringify({ pre: t?.preData ?? t?.data?.preData ?? null, tip: t?.result?.breakdown ?? t?.data?.result?.breakdown ?? null }).slice(0, 1500); }, a9b.messageId) : J(a9b).slice(0, 300);
