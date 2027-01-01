@@ -97,7 +97,7 @@ test("in a window nobody sees: the craft its pilot flew on counts as moving, and
   const setup = goblin.setupWeapon, seen = [];
   goblin.setupWeapon = function (...a) { seen.push(g.x); return setup.apply(this, a); };
   W.dice.push(32, 20);
-  await F.npcAttack(F.parseAttackLine("> Attack: Goblin on Gyrocopter"), "tutorial");
+  await strike("> Attack: Goblin on Gyrocopter", { lines: 2 });   // to its end: its line must not come in the next test's world
   assert.deepEqual(seen, [800], "the system measures a shot's range between the tokens as they are drawn");
 });
 

@@ -332,7 +332,8 @@ sandbox test card line)
 
 **Owed cast**:
 A spell a player has cast that still waits for what only they can choose: an overcast, a Critical
-Casting's boon, a target. It shows as a gold button and never times out; the table state says it
+Casting's boon, a target, the roll of a spell that is a Breath attack (once the DM has said which
+sort it is). It shows as a gold button and never times out; the table state says it
 is cast and not yet applied (2026-12-23, magic #93 Build 2a).
 _Avoid_: pending spell, held power (that is channelled SL not yet cast)
 

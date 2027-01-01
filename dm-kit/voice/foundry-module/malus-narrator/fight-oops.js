@@ -1,6 +1,7 @@
 // Fights by code (fight.js), a part: What an Oops! costs in a Round to come (#199): kept on the tracker, the order put right at a Round's start, its -10 on an attack.
 // fight.js holds the map of the parts and passes on what other files import. The rules and the words: oops-engine.js.
 import { MOD, DUE_FLAG, dueOf, dueNow, keeps, dueRound, keepDue, keptWords, orderStep } from "./oops-engine.js";
+import { besideAction } from "./fight-area.js";
 import { sayModifier } from "./fight-odds.js";
 import { fightOn, hasActed, isPCActor, isTableGM, lineOf, nameOf, rollerToken, turnAt } from "./fight-table.js";
 import { groupOf, isUp } from "./group-turn.js";   // a spell's creatures act on one turn (#176)
@@ -45,7 +46,7 @@ async function putOrder(c) {
 export function oopsOdds(test) {
   try {
     const o = test?.preData?.options;
-    if (!o || o.malusOops != null || test.context?.defending || test.actor?.isOpposing) return 0;
+    if (!o || o.malusOops != null || besideAction(test) || test.context?.defending || test.actor?.isOpposing) return 0;
     const td = rollerToken(test), c = fightOn(td?.parent);
     if (!c || !isUp(c, td.id) || !dueNow(lineOf(c, td.id), c.round || 1)?.minus) return 0;
     o.malusOops = -10;

@@ -111,7 +111,8 @@ async function scatterDice(A) {
 // Where a missed throw lands (Core p. 163): its dice rolled in the open, on a card with the system's own diagram.
 // A: the attack's test; td: its target's token; aTok: the thrower's token id. -> scatterText's record with at: {x, y}
 // (px, where the dice put it: never snapped to a square, so the cap holds); never throws
-export async function scatterShot(A, td, aTok, { scene }) {
+// bounce: a weapon that bounds on from there after it went off (a Grudgebuster, fight-after.js), no missed throw
+export async function scatterShot(A, td, aTok, { scene, bounce = false }) {
   const who = A?.context?.speaker?.alias ?? nameOf(A?.actor);
   const out = { weapon: A?.item?.name ?? "weapon", target: td?.name ?? "the target", near: [] };
   try {
@@ -133,7 +134,7 @@ export async function scatterShot(A, td, aTok, { scene }) {
     try { diagram = G().wfrp4e?.tables?.scatterResult?.({ roll: s.d10, dist: s.feet ? null : fmtYd(s.yards) }) ?? ""; } catch {}
     const dice = s.feet ? `1d10 = ${s.d10}: ${s.words}` : `1d10 = ${s.d10}: ${s.words}; 2d10 = ${s.rolled} yards${s.capped ? `, no more than half the distance to the target: ${fmtYd(s.yards)}` : ""}`;
     try {
-      await globalThis.ChatMessage.create({ content: `<p><b>Scatter</b> (Core p. 163): ${who}'s ${out.weapon} missed ${out.target}. ${dice}${out.wall ? "; a wall stopped it short" : ""}.</p>${diagram}`,
+      await globalThis.ChatMessage.create({ content: `<p><b>Scatter</b> (Core p. 163): ${who}'s ${out.weapon} ${bounce ? `bounds on from ${out.target}` : `missed ${out.target}`}. ${dice}${out.wall ? "; a wall stopped it short" : ""}.</p>${diagram}`,
         speaker: { alias: who }, flags: MACHINE, ...(roll ? { rolls: [roll] } : {}) });
     } catch (e) { console.warn("Malus fight | scatter card", e); }
   } catch (e) { console.warn("Malus fight | scatter", e); out.error = String(e?.message ?? e); }
@@ -170,9 +171,9 @@ async function giveAblaze(actor, n) {
   catch (e) { console.warn("Malus fight | Ablaze", e); return 0; }
 }
 const ablazeFact = (n, want) => (n ? { ablaze: n } : { ablaze: 0, ablazeFailed: want });
-// A PC whose player is not in the game takes no part (procedures/whos-at-the-table.md), so no Blast finds them (#203), unless the DM
+// A PC whose player is not in the game takes no part (procedures/whos-at-the-table.md), so no Blast finds them (#203), nor a Breath, a Vomit or a shot that spreads aimed at another, unless the DM
 // put them on the tracker by name
-function absent(td, scene) {
+export function absent(td, scene = td?.parent) {
   try { return isPC(td.actor) && !inGame(td.actor) && !(fightOn(scene)?.combatants ?? []).some((cb) => cb.tokenId === td.id); } catch { return false; }
 }
 // A Blast at a point (Core p. 297). test: the attack's (its SL and damage, the weapon); rating: its yards (0: none, e.g.

@@ -85,6 +85,11 @@ fights run to their end.
   A creature lent to a player is waited for like a player's character; a swarm's turn is code's, and the DM is told to wait for it, not to
   play it. An Oops! that costs one of a group its Action or Move costs that one alone; "acts last" is left to the DM there, since it has
   no turn of its own to put last.
+- **With creatures and guns (#178 Build 2), merged in 01-01.** A Breath and a Vomit go as far as their own rule says and a Tongue as far as the
+  yards behind its name, so #197 leaves those to them; a Bite and a Tail need their target in reach. What is paid for beside the Action (a Breath, a
+  Bite, a Furious Assault) does not take the -10 of an Oops!: that is the next Action's. A player's Whirlwind of Death counts as their
+  Action from its roll, and the turn stays theirs until the DM has picked who opposes it. A character whose player is away is left out of a Breath, a
+  Vomit and a spreading shot too (#203 9), and the DM is told. A practice night lets go of an open pick and an open line as well (#204).
 - **#203 3.** The roll's Fumble is named to the DM, and no Oops! or misfire is rolled for it.
 - **#203 9.** Only a thrown or shot Blast. An area spell asks nobody who is away (#178).
 
@@ -115,7 +120,8 @@ long a held hit waits, who tells what in a fight.
 4. What is shared still holds: `node dm-kit/build-test/fight-rules/test-fight-rules.mjs --only to`,
    `node dm-kit/build-test/fight-slips/test-fight-slips.mjs`, `node dm-kit/build-test/die-another-day/test-die-another-day.mjs`,
    `node dm-kit/build-test/blows/test-blows.mjs`, `node dm-kit/build-test/fight-rules/test-one-more-strike.mjs` (15 minutes; #179, which this build meets),
-   `node dm-kit/build-test/magic/test-summoning.mjs --only 1,6,2` (#176's fights: an NPC's group, a swarm, a player's own creatures).
+   `node dm-kit/build-test/magic/test-summoning.mjs --only 1,6,2` (#176's fights: an NPC's group, a swarm, a player's own creatures),
+   `node dm-kit/build-test/fight-rules/test-area-attacks.mjs` (#178 Build 2).
 5. `python -m unittest discover -s dm-kit/panel -p "test_*.py"`.
 
 The practice nights' transcript of 2026-12-30 that `test_working_notes.py` reads is in the repo with it (no book text).

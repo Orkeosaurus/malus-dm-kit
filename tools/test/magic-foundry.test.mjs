@@ -221,3 +221,21 @@ test("targets after a comma may be joined by 'and'; a name there that is no toke
   await w.M.line("> Cast: Cult Magus, Dart on Miri, Bandit and Nobody");
   assert.match(last(), /no single token "Nobody" on Yard/);
 });
+
+test("an NPC's Breath spell (#178): its sort on the line or asked before a die falls, then an attack of its own", async () => {
+  const w = await world(), made = [], breath = spell("Breath", { cn: 6, damage: "3", missile: true });
+  w.magus.items.push(breath); w.magus.itemTypes.spell.push(breath);
+  Object.assign(globalThis.MalusFight, { breathPlan: (at, tt) => ({ why: tt.name === "Miri" ? null : `${tt.name} is 90 yards away.` }), breathe: async (at, tt, b) => { made.push([at.name, tt.name, b.type, b.damage]); return { test: {} }; } });
+  await w.M.line("> Cast: Cult Magus, Breath on Miri");
+  assert.match(last(), /did nothing: Cult Magus's Breath has no type on it: you say which suits their magic\. Write the line again with one: "> Cast: Cult Magus, Breath on Miri, fire"/);
+  await w.M.line("> Cast: Cult Magus, Breath");
+  assert.match(last(), /it is a Breath attack at one target/);
+  await w.M.line("> Cast: Cult Magus, Breath on Bandit, fire");
+  assert.match(last(), /Bandit is 90 yards away/);
+  assert.equal(SETUPS.length, 0, "nothing was cast");
+  NEXT.push({ roll: 23, target: 55, SL: "+7", castOutcome: "success", damage: 6 });
+  await w.M.line("> Cast: Cult Magus, Breath on Miri, fire");
+  assert.match(last(), /It is a Breath attack at Miri \(fire, Damage 6\), rolled now/);
+  assert.deepEqual(made, [["Cult Magus", "Miri", "fire", 6]]);
+  assert.equal(HARM.length, 0, "the spell itself does no harm of its own");
+});

@@ -43,12 +43,20 @@ const EXTRA_WORD = /^(?:(?:an?|its|one)\s+)?(?:extra|more|additional)(?:\s+(?:at
 // "over": the blow goes over or through what stands between them, a fence, bars, a window (#197)
 const OVER_WORD = /^(?:reach(?:es|ing)?\s+)?(?:over|through|across)(?:\s+(?:it|the\s+.+|an?\s+.+))?$/i;
 const RAM_WORD = /^(?:ram(?:s|ming)?|run(?:s|ning)?\s+(?:\w+\s+)?(?:down|over))(?:\s+(?:it|them))?$/i;
+// "> Attack: <NPC token>, Breath on <target token>[, fire]": the attack may stand before the "on" too, and a Ghostly Howl
+// has no target at all (#178 Build 2, fight-area.js). Only such an attack ends the name there: "Hans, the Butcher" is one
+const FRONT_WORD = /^(?:(?:an?|its|the|his|her|their)\s+)?(?:bites?|tail|tongue|breath|breath(?:es|ing)|vomit(?:s|ing)?|whirlwind)\b/i;
+const PARTS = /\s*[,;]\s*(?![^()]*\))/;
 export function parseAttackLine(line) {
-  const m = String(line ?? "").trim().replace(/\*+/g, "").match(/^>\s*Attack\s*:\s*(.+?)\s+on\s+(.+)$/i);
-  if (!m) return null;
-  const [target, ...parts] = m[2].split(/\s*[,;]\s*(?![^()]*\))/);
-  const a = { attacker: m[1].trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, furious: false, byMove: false, extra: false, moving: null, called: null, part: null, ram: false, over: false };
-  if (!a.attacker || !a.target) return null;
+  const text = String(line ?? "").trim().replace(/\*+/g, "");
+  const howl = text.match(/^>\s*Attack\s*:\s*((?:(?!\son\s)[^,;])+?)\s*(?:[,;]\s*|\s+(?=howls\b))((?:(?!\son\s).)*\bhowl(?:s|ing)?\b(?:(?!\son\s).)*)$/i);
+  const m = howl ? null : text.match(/^>\s*Attack\s*:\s*(.+?)\s+on\s+(.+)$/i);
+  if (!m && !howl) return null;
+  const front = howl ? [] : m[1].split(PARTS), at = front.findIndex((p, i) => i > 0 && FRONT_WORD.test(p));
+  const who = howl ? howl[1] : at > 0 ? front.slice(0, at).join(", ") : m[1], how = howl ? howl[2].split(PARTS) : at > 0 ? front.slice(at) : [];
+  const [target, ...after] = howl ? [""] : m[2].split(PARTS), parts = [...how, ...after];
+  const a = { attacker: who.trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, furious: false, byMove: false, extra: false, moving: null, called: null, part: null, ram: false, over: false };
+  if (!a.attacker || !(a.target || howl)) return null;
   for (let p of parts) {
     p = p.replace(/[−–]/g, "-").trim();
     if (!p) continue;

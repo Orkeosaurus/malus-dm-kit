@@ -3,12 +3,14 @@
 // Furious Assault's extra attack: fight-furious.js.
 // fight.js holds the map of the parts and passes on what other files import.
 import { secondRoll, secondOpen, secondNote, secondAfter, advantageBack, furyRune } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
+import { paysItsWay } from "./fight-area.js";
 import { furiousPays, furiousTest } from "./fight-furious.js";
 import { normName, tokenNamed } from "./fight-lines.js";
 import { deathblowWhy, deathblowStep } from "./fight-rules.js";
 import { wounds, isPCActor, fightOn, spentAction, sizeNum, hasTrait, WANT_MS, G, localized, MOD, advOf, engineRunning, openHandler, tokenOf, playersScene,
   isRanged, lineOf, lostAction, markOwn, ownMark, modeOf, F } from "./fight-table.js";
 import { deathblowNote, ownSecondText, ownSecondLine, unloaded } from "./fight-words.js";
+import { whirlOpen } from "./fight-whirl.js";
 import { press } from "./table.js";   // a player's window tells the table's (#135)
 
 // -------- Deathblow: each melee attack in a fight is a step of its attacker's Turn (deathblowStep), kept here on the table
@@ -36,11 +38,12 @@ export function deathblow({ scene, atk, def, f, attackerTokenId, defenderTokenId
 // The DM's "> Attack:" for a foe whose Action this Round is made (#141: in a rehearsal both foes of a fight struck twice in one
 // Round, from lines played late and a tracker that had not moved on). -> the attacker's name when it is refused, else null. No
 // second Action: a free attack, Dual Wielder's second strike, a Furious Assault, a Deathblow still open, a blow a rule gives
-// ("extra"), a vehicle's.
+// ("extra"), a vehicle's, one paid for in Advantage (a Bite, a Tail Attack, a Breath: #178; fight-area.js refuses it when it
+// cannot pay).
 export function secondAction(a, scene) {
   if (!a || a.free || a.second || a.furious || a.extra || a.ram) return null;
   const c = fightOn(scene), toks = scene?.tokens?.contents ?? [...(scene?.tokens ?? [])], td = c ? tokenNamed(toks, a.attacker) : null;
-  if (!td?.actor || isPCActor(td.actor) || !spentAction(c, td.id)) return null;
+  if (!td?.actor || isPCActor(td.actor) || !spentAction(c, td.id) || paysItsWay(a, td.actor)) return null;
   const chain = chains.get(`${c.id}|${c.round}|${c.combatant?.id ?? c.turn}|${td.id}`), open = chain?.started && !chain.ended && chain.left > 0;
   return open && !chain.struck.includes(tokenNamed(toks, a.target)?.id) ? null : td.name;   // (a Deathblow never takes the same one twice)
 }
@@ -98,10 +101,11 @@ export function thisTurn(d) {
 }
 export const dualLive = (d) => thisTurn(d) && !d.used;
 // Has the one whose turn it is a blow still to come that their hit opened? Then the turn stays theirs (hands.js turnOver, #195)
-// -> "second" (Dual Wielder's), "furious" (#179) or null
+// -> "second" (Dual Wielder's), "furious" (#179), "whirl" (a Whirlwind of Death that waits for the DM's pick, #178) or null
 export function strikeToCome(c, tokenId) {
   const d = duals.get(tokenId), cb = lineOf(c, tokenId);
   if (d?.turn && d.turn === turnKey(c) && !d.used) return "second";
+  if (whirlOpen(tokenId)) return "whirl";
   return cb?.actor && furiousPays(cb.actor, cb.token).length ? "furious" : null;
 }
 export const dualName = () => localized("NAME.DualWielder", "Dual Wielder");
@@ -120,10 +124,11 @@ export function offhandOf(actor, name = null) {
 // The mark that draws the card's Dual Wield button (every window, as the roll is made). The rune's script puts it on every
 // roll with its weapon: not on a second strike, which opens no third, nor with no weapon for the other hand (#179). A
 // Furious Assault is not the Action Dual Wielder speaks of ("for your Action"): it opens none, and the one open stays open.
+// Nor on a Whirlwind of Death, which allows no other special attack (#178).
 export function dualMark(test) {
   const r = test?.result, o = test?.options ?? test?.preData?.options ?? {}, runed = runedOf(test?.actor);
   if (!r) return;
-  if (o.dualWieldOffhand || furiousTest(test)) { if (r.canDualWield) r.canDualWield = false; return; }
+  if (o.dualWieldOffhand || o.whirlwind || furiousTest(test)) { if (r.canDualWield) r.canDualWield = false; return; }
   if (r.canDualWield) r.canDualWield = runed.length > 0 || (test.actor?.itemTypes?.weapon ?? []).some((w) => w.system?.offhand?.value);
   // the runed weapon itself is in the off hand and this strike is the other hand's: the talent it gives may not be on the sheet
   else if (runed.some((w) => w.system?.offhand?.value) && test.item?.type === "weapon" && !test.item.system?.offhand?.value && !test.actor.noOffhand && !test.context?.edited) r.canDualWield = true;
@@ -147,7 +152,8 @@ export async function dualStrike(r, { A, atk, f, scene, late = false }) {
     return;
   }
   const note = (d) => f.notes.push(secondNote({ attacker: f.attacker, weapon: d.weapon, roll: d.roll, crit: d.crit, rune: d.rune, pc: isPCActor(atk), late }));
-  if (furiousTest(A)) { if (dualLive(duals.get(tokenId))) note(duals.get(tokenId)); return; }   // an extra attack between the two (#179)
+  // an attack between the two: the extra one (#179), or a trait's, a Bite paid for beside the Action (#178)
+  if (furiousTest(A) || A.item?.type === "trait") { if (dualLive(duals.get(tokenId))) note(duals.get(tokenId)); return; }
   duals.delete(tokenId);
   if (!secondOpen({ canDualWield: !!A.result?.canDualWield, hit, free: !!r.free, stray: !!r.stray })) return;
   const weapon2 = offhandOf(atk);

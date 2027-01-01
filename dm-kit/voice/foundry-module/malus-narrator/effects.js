@@ -36,12 +36,12 @@ import { AFTER, FADE, GODS, MISCASTS, areaSize, colourOf, dressed, godOf, onSelf
 import { LOOP_PRE, hasOwnArea, landingLook, loopFor, loopLore, planBlow, planLanding } from "./area-looks.js";   // an area at its true size (#178 Build 3)
 import { areasOn } from "./area-lasting.js";   // the rings on a map, as every window can read them
 import { centreOf, gridSize, itemFacts, normName, perYard, tokenNamed } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name; the map's measures
-import { FILES as SOUNDS, addFightSounds, addMagicSounds, loadSound, startSound } from "./effects-sounds.js";   // what a fight and a spell sound like (#174)
+import { FILES as SOUNDS, addBlowSound, addFightSounds, addMagicSounds, loadSound, startSound } from "./effects-sounds.js";   // what a fight and a spell sound like (#174)
 import { ownSeat } from "./party.js";
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
-export const BUILD = "effects 2026-12-31c, fight and spell sounds (#174 Build 2), areas at their true width with a loop in each ring that stands, a sped-up piece lasts as long as it should (#178 B3), white and grey looks lose all their colour (#180), a flame a crash left ends at the load again, a look for each spell and god (#180), a rerolled cast keeps its targets (#93 B2a), a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "effects 2026-12-31d, a Spread gun's shot and a Whirlwind of Death heard once (#178 B2), fight and spell sounds (#174 Build 2), areas at their true width with a loop in each ring that stands, a sped-up piece lasts as long as it should (#178 B3), white and grey looks lose all their colour (#180), a flame a crash left ends at the load again, a look for each spell and god (#180), a rerolled cast keeps its targets (#93 B2a), a scattered throw lands where code put it (#120), magic, each screen plays its own copy";   // the probe prints it: a window not reloaded since the push shows the old one
 
 // ====================================================================== pure parts
 // "Notched Hand-Axe" -> "notched hand axe"; marks off letters (Zweihänder -> zweihander)
@@ -768,7 +768,7 @@ function playArea(kind, sceneId, planOf, { key = null, card = null, wait = 0, t0
   const r = record({ ...base, plan, users: who.length, secret: !!may });
   const broke = (e) => { r.error = String(e?.message ?? e); console.warn("Malus effects | area", e); };
   try {
-    const here = show({ key, sceneId, plan, refs, users: who, shake: mine(all.shake), grid: gridSize(scene), seed: newSeed() });
+    const here = show({ key, sceneId, plan, refs, users: who, shake: mine(all.shake), sounds: mine(hearers(all)), grid: gridSize(scene), seed: newSeed() });
     r.startMs = Math.round(clock() - t0);
     r.here = here.skipped ?? "played";
     if (here.pushed?.length) r.pushed = here.pushed.length;
@@ -805,12 +805,13 @@ export function onLands(info) {
   return card.line;
 }
 // A creature's or a gun's area ("malusAreaBlow": the fight's own code, #178 Build 2, sends it): { kind: "breath" | "vomit" | "howl" | "spread" | "whirlwind" |
-// "blood", sceneId, from (a token's id), to: {x, y} px, r (yards), type (a Breath's own word), targets: [ids], item (its name) }
+// "blood", sceneId, from (a token's id), to: {x, y} px, r (yards), type (a Breath's own word), targets: [ids], item (its name),
+// weapon (a weapon's facts, itemFacts: its shot or swing is heard, #174) }
 export function onBlow(info) {
   if (!isTableGM() || !info?.sceneId) return null;
   const targets = info.targets ?? [];
   return playArea("area blow", info.sceneId, (scene) => ({
-    plan: planBlow({ ...info, per: perYard(scene), from: standsAt(scene, info.from), targets: targets.map((id) => standsAt(scene, id)) }, DATA),
+    plan: addBlowSound(planBlow({ ...info, per: perYard(scene), from: standsAt(scene, info.from), targets: targets.map((id) => standsAt(scene, id)) }, DATA), info.weapon, { hand: info.weapon ? pickAttack(info.weapon) : null }),
     refs: { from: info.from ? { token: info.from } : null, ...Object.fromEntries(targets.map((id, i) => [`target:${i}`, { token: id }])) } }));
 }
 

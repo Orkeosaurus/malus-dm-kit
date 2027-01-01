@@ -223,13 +223,13 @@ const piece = (kind, sound, at, ms = 0) => ({ part: "sound", kind, sound, at, ..
 // Nothing for a net, a lasso or a breath, which have no picture of their own either: silence, as the brief has it.
 // The swing's sound stands first, timed to the picture; how it ends stands after the picture that carries a wait, so it
 // comes as the impact does, whatever the length of the swing.
+// One of an attack at several (info.area, #178) gets how it ended alone: the shot or the swing sounds once (addBlowSound).
 export function addFightSounds(plan, info, { hand = null, guard = null, random = Math.random } = {}) {
   const seen = (r) => !!info?.[r]?.tokenId && !info[r].hidden;
-  if (!plan?.length || !info?.item || hand?.none || !seen("attacker") || !seen("defender")) return plan ?? [];
+  if ((!plan?.length && !info?.area) || !info?.item || hand?.none || !seen("attacker") || !seen("defender")) return plan ?? [];
   const pick = pickBy(random), a = ANIM_SOUNDS[hand?.anim] ?? {}, hit = info.winner === "attacker", first = [], after = [];
   const crit = (on) => (info.crits ?? []).some((c) => c?.on === on);
-  const whip = WHIP.test(plain(info.item.name));
-  const kind = a.gun ? "gun" : a.shot ? "shot" : "swing", list = whip ? WHIP_SOUNDS : a[kind];
+  const { kind, list } = leaves(info.item, a);
   if (info.misfire) first.push(hand?.explode ? piece("blast", pick(BLAST), "attacker") : piece("misfire", pick(MISFIRE), "attacker"));
   else if (list) { const s = pick(list); first.push(piece(kind, s, "attacker", a.when - FILES[s].at)); }
   if (hand?.explode && !info.misfire) after.push(piece("blast", pick(BLAST), plan.find((p) => p.part === "explosion")?.at ?? "defender"));
@@ -241,7 +241,15 @@ export function addFightSounds(plan, info, { hand = null, guard = null, random =
   else if (a.miss && !info.misfire) after.push(piece("miss", pick(MISS), "defender"));
   for (const r of ["defender", "attacker"]) if (crit(r) && (r === "attacker" || hit)) after.push(piece("crit", pick(CRIT), r, CRIT_AFTER));
   const i = plan.findIndex((p) => p.wait);
-  return i < 0 ? [...after, ...plan] : [...first, ...plan.slice(0, i + 1), ...after, ...plan.slice(i + 1)];
+  return i < 0 ? [...(info.area && info.misfire ? first : []), ...after, ...plan] : [...first, ...plan.slice(0, i + 1), ...after, ...plan.slice(i + 1)];
+}
+
+// what an attack sounds like as it leaves the hand
+const leaves = (item, a) => { const kind = a.gun ? "gun" : a.shot ? "shot" : "swing"; return { kind, list: WHIP.test(plain(item.name)) ? WHIP_SOUNDS : a[kind] }; };
+// A weapon's blow at several (effects.js onBlow: a Spread gun's shot, a Whirlwind of Death), its shot or swing once, as it goes out
+export function addBlowSound(plan, weapon, { hand = null, random = Math.random } = {}) {
+  const { kind, list } = weapon && !hand?.none ? leaves(weapon, ANIM_SOUNDS[hand?.anim] ?? {}) : {};
+  return plan?.length && list ? [piece(kind, pickBy(random)(list), "from"), ...plan] : plan ?? [];
 }
 
 // A spell's or prayer's plan (effects.js planMagic) with its sounds. f: magicFacts as the table has it now, with lore the

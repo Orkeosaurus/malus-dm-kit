@@ -254,6 +254,8 @@ test("hold: a rolled first strike with a second one to come still holds the DM's
   assert.match(await H.holdFor(c, "next"), /second strike/);
   globalThis.MalusFight = { strikeToCome: () => "furious" };   // (#179)
   assert.match(await H.holdFor(c, "next"), /opened a Furious Assault \(Core p\. 138\).*the button on the note in their own window/);
+  globalThis.MalusFight = { strikeToCome: () => "whirl" };   // (#178)
+  assert.match(await H.holdFor(c, "next"), /did nothing: it is still .+'s turn\. Their Whirlwind of Death is rolled and has not landed: pick who opposes it with "> Do: whirlwind <foe>" first\.$/);
   globalThis.MalusFight = undefined;
   assert.equal(await H.holdFor(c, "next"), null);
 });

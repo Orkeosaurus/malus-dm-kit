@@ -658,6 +658,28 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(sorted(P.events_in(["[Magic, from the DM Helper: a player's cast. x] It is cast. The area: 8 yards across."])), ["area", "pc_cast"])
         self.assertEqual(P.events_in(["The area: a wide, open square."]), [])
 
+    def test_attacks_at_several_as_the_fight_engine_writes_them(self):
+        """#178 Build 2: a Breath, a Howl, a Whirlwind, Corrosive Blood, one that cannot be paid for: guide/fights/areas.md."""
+        folder = ("voice", "foundry-module", "malus-narrator")
+        words, engine = source(*folder, "fight-words.js"), source(*folder, "fight-area-engine.js")
+        for part in (", one roll against ${", "the one it takes in", "each of the ${g.count} it takes in", "): it reaches everyone living within ${f.r} yards",
+                     " spins into a Whirlwind of Death: ", " sprays everyone Engaged with it, 1d10 Damage each."):
+            self.assertIn(part, words, "fight-words.js changed: update pages.TRIGGERS")
+        self.assertIn("} Advantage and ${what} takes ${kindCost(", engine, "fight-area-engine.js changed: update pages.TRIGGERS")
+        self.assertIn("'s Breath has no type on its sheet.", engine)
+        for name in ("magic.js", "magic-pc.js"):
+            self.assertIn("It is a Breath attack", source(*folder, name))
+        for line in ("Dragon breathed fire at Lambert (Breath, for 2 Advantage): 20 against 60 (+4 SL), one roll against each of the 3 it takes in. Miri ...",
+                     "Banshee howled (Ghostly Howl, for 4 Advantage): it reaches everyone living within 40 yards. Lambert: ...",
+                     "Gundrik spins into a Whirlwind of Death: 21 against 60 (+4 SL).",
+                     "Beast was wounded, and its Corrosive Blood sprays everyone Engaged with it, 1d10 Damage each. Lambert: ...",
+                     '"> Attack: Bear on Guard" did nothing: Bear has 0 Advantage and its Bite takes 1. It makes ...',
+                     '"> Attack: Banshee, Ghostly Howl" did nothing: Banshee has 1 Advantage and its Ghostly Howl takes all it has, 2 at the least.',
+                     "Dragon's Breath has no type on its sheet. Write the line again with one"):
+            self.assertEqual(P.events_in([line]), ["area_attack"], line)
+        self.assertEqual(sorted(P.events_in(["[Magic, from the DM Helper: a player's cast. x] Lambert cast Breath. It is a Breath attack at Orc (Damage 6)"])), ["area_attack", "pc_cast"])
+        self.assertEqual(P.events_in(["Bandit attacked Miri (Sword): 34 against 45 (+1 SL). Advantage: Bandit has 1, Miri 0."]), [])
+
     def test_code_blocks_on_top_raise_their_moments(self):
         import do_lines as DL
         import roll_desk as RD

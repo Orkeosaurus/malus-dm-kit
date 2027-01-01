@@ -16,7 +16,7 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged, offhandOf, furiousWord, paidFor, ownSecond, tellStopped } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged, spreadContext, isWhirl, engineRunning, offhandOf, furiousWord, paidFor, ownSecond, tellStopped } from "./fight.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
@@ -647,7 +647,11 @@ function patchSetup() {
       // flag left by a finished attack is cleared first, or the system would take this roll as a defence
       // every weapon roll at a target, from a sheet too: Shooting into Melee's -20 (fight.js afterSetup, Core p. 162)
       // an attacker afraid of its target's kind: -1 SL where the system does not take it itself (psych.js, #91)
-      const fear = (c) => (kind === "weapon" ? globalThis.MalusPsych?.withFear?.(this, c) ?? c : c);
+      const feared = (c) => (kind === "weapon" ? globalThis.MalusPsych?.withFear?.(this, c) ?? c : c);
+      // A player's Whirlwind of Death is rolled at nobody: the DM picks which of those Engaged opposes it (fight-whirl.js); a Spread
+      // weapon's shot goes at everyone its shot takes in (fight-area.js, #178)
+      if (kind === "weapon" && context?.whirlwind && !context.malusArea && isPC(this) && engineRunning()) context = { ...context, skipTargets: true, targets: [] };
+      const fear = (c) => (kind === "weapon" ? spreadContext(this, what, feared(c)) : c);
       const group = context?.malusGroup ?? null;
       // an NPC's attack line (fight-attack.js npcAttack) hands over the DM's words on it: these odds are worked out first
       const words = kind === "weapon" ? context?.malusWords ?? null : null;
@@ -1369,6 +1373,7 @@ export function initPanel() {
         pending = markRolled(pending, describe(test)).filter((t) => t.everyone || !t.on || (t.names ?? []).some((n) => !(t.done ?? []).includes(firstName(n))));
         drawPending();
       };
+      if (isWhirl(test) && engineRunning()) return engineHas();   // the table's window tells the DM (fight-whirl.js)
       if (engineTakes(test)) { anotherAttack(test); return engineHas(); }
       // a player's cast or channel (#93 Build 2a): the table's window tells the DM the whole of it in one turn
       if (globalThis.MalusMagic?.takes?.(test)) return engineHas();

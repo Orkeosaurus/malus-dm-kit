@@ -19,6 +19,7 @@
 // PC step: dm-kit/build-test/magic/. Campaign-neutral: no scene, actor, spell or god named here.
 import * as E from "./magic-engine.js";
 import { tokenNamed, openTable, locationName, isOut, outWhy, takeTurn, noteActed } from "./fight.js";
+import { askType, breathOfSpell, breathSpell } from "./fight-area-engine.js";   // the spells that are a Breath attack (#178)
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { RUN_WAIT_MS } from "./blows-engine.js";
 import * as PC from "./magic-pc.js";
@@ -28,7 +29,7 @@ import * as A from "./area.js";   // everyone inside a spell's area (#178)
 import * as Summon from "./summon.js";   // creatures a spell calls up (#176)
 import { rowOf as summonRow } from "./summon-engine.js";
 
-export const BUILD = "magic 2026-12-31 #176 B2 r3 (summoning) after #178 B1 r5 (areas; a touch names itself to the second-attack stop #200), a card that cannot be read #194, after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2027-01-01 #178 B2 (Breath and Stream of Corruption are attacks) after #176 B2 r3 (summoning) after #178 B1 r5 (areas; a touch names itself to the second-attack stop #200), a card that cannot be read #194, after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -320,6 +321,14 @@ export async function line(text, mode = "campaign") {
     area = a.area; notes.push(...a.notes);
     targets.splice(0, targets.length, ...a.tokens);   // who stands in it now: they may dispel it
   }
+  const breath = p.kind === "cast" ? breathSpell(item) : null;   // a Breath attack comes of it (#178): known before the die falls
+  if (breath) {
+    if (targets.length !== 1) return refuse(mode, what, `it is a Breath attack at one target, and whoever stands near them or on the way is in it: "> Cast: ${ct.name}, ${item.name} on <target>".`);
+    const b = breathOfSpell({ spell: breath, name: item.name, said: [...notes, ...p.notes].join(" ") });
+    if (!b.type) return refuse(mode, what, askType(ct.name, `> Cast: ${ct.name}, ${item.name} on ${targets[0].name}`).replace("its sheet", "it: you say which suits their magic"));
+    const why = F().breathPlan?.(ct, targets[0], { ...b, look: true })?.why;
+    if (why) return refuse(mode, what, why);
+  }
   return cast({ p, what, mode, scene, ct, actor, item, targets, notes, area, summon });
 }
 
@@ -451,6 +460,7 @@ async function landOn({ mode, scene, ct, actor, item, targets, area = null, summ
   const u = await use(test, targets);
   if (u.error) f.notes.push(`(The system's magic card was not made: ${u.error}.)`);
   f.scripted = scripted(item); f.damaging = damaging(item);
+  if (breathSpell(item)) return breathes({ mode, ct, item, tt: targets[0], f, test, boon });
   if (summon) {
     await Summon.land({ mode, scene, ct, actor, item, test, f, sl: PC.rolledSl(test), targets, summon });
     return say(mode, E.answerLine(f));
@@ -493,6 +503,18 @@ async function landOn({ mode, scene, ct, actor, item, targets, area = null, summ
   }
   await A.arcsFrom({ scene, ct, item, test, harmed, f });   // a damaging Heavens spell (Core p. 248)
   return say(mode, E.answerLine(f));
+}
+// the attack a cast is: what the cast has to say first, then the attack's own line from the fight engine
+export const breathOf = (item, test, { said = "", boon = null } = {}) => ({ ...breathOfSpell({ spell: breathSpell(item), name: item.name, said, damage: Number(test.result?.damage) || Number(item.system?.Damage) || 0,
+  spare: Number(test.result?.overcast?.available ?? 0) }), wound: boon === "wound" });
+async function breathes({ mode, ct, item, tt, f, test, boon }) {
+  const b = breathOf(item, test, { said: f.notes.join(" "), boon });
+  if (!F().running?.() || !F().breathe) { f.area = `It is a Breath attack at ${tt.name} (${b.type}, Damage ${b.damage}), and fights by code are off: roll it by the book.`; return say(mode, E.answerLine(f)); }
+  f.area = `It is a Breath attack at ${tt.name} (${b.type}, Damage ${b.damage}), rolled now: who is in it and what it does comes in a line of its own. Tell no harm before it.`;
+  const said = await say(mode, E.answerLine(f));
+  const r = await F().breathe(ct, tt, b);
+  if (r?.error) await say(mode, E.refusedLine(`${ct.name}'s ${item.name}`, `the Breath attack was not made: ${r.error}`));
+  return said;
 }
 // in a fight, the round and whose turn is next, as an attack's answer gives them
 function roundOf(ct) {
@@ -556,13 +578,13 @@ export function initMagic() {
   try {
     A.initAreas({ effectsOf, areaOf, targetOf, rangeOf, dataOf, putData, land, loresOf, spellLoresOf, windsOf, fightOf: PC.fightOf, toTable: PC.toTable, warn: PC.warn });   // #178
     Summon.initSummoning({ toTable: PC.toTable });   // #176
-    PC.initPCMagic({ use, land, say, later, areas: A, summons: Summon, roundOf, armourOf, loresOf, spellLoresOf, windsOf, influenceOf, targetOf, rangeOf, areaOf, effectsOf,
+    PC.initPCMagic({ use, land, breathOf, say, later, areas: A, summons: Summon, roundOf, armourOf, loresOf, spellLoresOf, windsOf, influenceOf, targetOf, rangeOf, areaOf, effectsOf,
       scripted, damaging, inFight, strip,
       sameLore, castOn: (scene, targets, actor, item) => D.castOn(scene, targets, castLores(actor, item)),   // Build 2b (magic-dispel.js)
       dispels: D.dispels, weighAgain: D.weighAgain, neededFor: D.neededFor, magickTotal: (a) => D.magickOf(a)?.total ?? 0, onLet: D.onLet });
     D.initDispel({ forcedDie, stepCost, goOn });
   } catch (e) { console.error("Malus magic | a player's caster (Build 2)", e); }
   globalThis.MalusMagic = Object.assign(M, { line, touched, influence, statusLine, ask, onResist,
-    areas: A.handle, area: A.doArea, offers: () => [...PC.offers(), ...D.offers(), ...A.offers(), ...Summon.offers()], takes: (test) => PC.takes(test) || D.takes(test), dispelSwitch: D.dispelSwitch, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf, sinChanged: PC.sinChanged, dropCasts: PC.dropCasts, owedCasts: PC.owedCasts });
+    areas: A.handle, area: A.doArea, offers: () => [...PC.offers(), ...D.offers(), ...A.offers(), ...Summon.offers()], takes: (test) => PC.takes(test) || D.takes(test), dispelSwitch: D.dispelSwitch, standing: PC.standing, interrupt: PC.interrupt, vent: PC.vent, heldOf: PC.heldOf, sinChanged: PC.sinChanged, breathType: PC.breathType, dropCasts: PC.dropCasts, owedCasts: PC.owedCasts });
   console.log("Malus magic | ready");
 }

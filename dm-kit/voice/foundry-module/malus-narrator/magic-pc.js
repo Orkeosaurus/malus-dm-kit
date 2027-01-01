@@ -26,7 +26,8 @@
 // magic.js loads it (initPCMagic) and hands it its own helpers. PC step: dm-kit/build-test/magic/test-pc-casting.mjs, test-pc-praying.mjs.
 import * as E from "./magic-engine.js";
 import * as A from "./area-engine.js";
-import { openTable, sayModifier, noteOwn } from "./fight.js";
+import { openTable, sayModifier, noteOwn, tokenNamed } from "./fight.js";
+import { breathSpell, typeNamed, TYPE_NAMES } from "./fight-area-engine.js";   // the spells that are a Breath attack (#178)
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { cardTest } from "./card-test.js";
@@ -320,7 +321,7 @@ export async function redraw(test, msg = test?.message) {
 }
 const flagOf = (m) => m?.getFlag?.(MOD, FLAG) ?? m?.flags?.[MOD]?.[FLAG] ?? null;
 // the cards code still has work on, however far back in the chat (an owed cast never times out): [[message, its flag]]
-const OPEN = ["waiting", "applying", "owed", "touch", "leap"];   // leap: where a Chain Attack goes next (#178)
+const OPEN = ["waiting", "applying", "owed", "touch", "leap", "breath"];   // leap: where a Chain Attack goes next; breath: the attack a cast is, theirs to roll (#178)
 function openCards() {
   const out = [];
   for (const m of G().messages?.contents ?? [...(G().messages ?? [])]) {
@@ -378,7 +379,7 @@ export async function resumeCards() {
   if (!isTable()) return 0;
   let n = 0;
   for (const [msg, p] of openCards()) {
-    if (P.recs.has(msg.id) || ["owed", "leap"].includes(p.state)) continue;
+    if (P.recs.has(msg.id) || ["owed", "leap", "breath"].includes(p.state)) continue;
     P.recs.set(msg.id, { state: "resumed" });
     n++;
     if (p.state === "waiting") {
@@ -455,7 +456,7 @@ export async function onCardChanged(msg) {
     if (["told", "owed"].includes(p.state)) return await playerCast(msg, test, test.context?.previousMessage ?? null, { before: { ...p, sl: was } });
     const c = p.state === "touch" ? P.touchCtx.get(msg.id) : null;
     if (c) { c.test = test; c.f.test = { ...c.f.test, sl }; return; }   // the touch is still to be rolled: it lands with the card as it is now
-    if (["applying", "applied", "leap"].includes(p.state)) await say(p.mode, E.lateChangeText({ kind: p.kind, caster: p.caster, spell: p.spell, was, now: sl }));
+    if (["applying", "applied", "leap", "breath"].includes(p.state)) await say(p.mode, E.lateChangeText({ kind: p.kind, caster: p.caster, spell: p.spell, was, now: sl }));
   } catch (e) { console.error("Malus magic | a player's cast changed", e); }   // still waiting: its end reads the card again
 }
 // resumed: its reroll's wait is behind it. before: this same card's flag from before its SL changed: its miscast is
@@ -475,7 +476,7 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
     const end = P.waits.get(prev);
     const pm = G().messages?.get?.(prev), old = flagOf(pm);
     if (end) end("rerolled");
-    else if (old && ["applying", "applied", "touch", "leap"].includes(old.state)) {
+    else if (old && ["applying", "applied", "touch", "leap", "breath"].includes(old.state)) {
       await setState(msg, { ...base, state: "told", closed: true });
       return say(mode, `${E.pcTag(kind)} ${caster}'s ${spell} was rerolled after code had applied it: the first roll stands and nothing more is applied.`);
     } else if (old?.state === "owed" && pm) await setState(pm, { ...old, state: "rerolled" });
@@ -608,6 +609,7 @@ async function applyCast(msg, test, p, targets, scene, tok, area = null, summon 
   const u = await api.use(test, targets);
   if (u?.error) f.notes.push(`(The system's magic card was not made: ${u.error}.)`);
   f.scripted = !!api.scripted?.(item); f.damaging = !!api.damaging?.(item);
+  if (breathSpell(item) && api.breathOf) return breathDue(msg, p, f, api.breathOf(item, test, { boon: p.boon }), targets[0] ?? null);
   if (summon) {
     await api.summons.land({ mode: p.mode, scene, ct: tok, actor: test.actor, item, test, f, sl: rolledSl(test), targets, summon });
     await setState(msg, { ...p, state: "applied", waits: [], cardId: u?.msg?.id ?? null });
@@ -643,6 +645,37 @@ async function applyCast(msg, test, p, targets, scene, tok, area = null, summon 
   P.touchCtx.set(msg.id, { test, item, mode: p.mode, msg: u?.msg, boon: p.boon, f });
   await setState(msg, { ...p, state: touches.length ? "touch" : "applied", waits: [], touches });
   return { applied: true, said: await say(p.mode, E.answerLine(f)) };
+}
+// A Breath attack comes of the cast (#178): the roll is the player's, from a gold button; what sort of Breath it is, the DM's
+// to say ("> Do: breath <PC>, fire") unless the spell says it. The button waits for that word
+async function breathDue(msg, p, f, b, tt) {
+  const at = tt ? ` at ${tt.name}` : "";
+  const ask = b.type ? "" : ` Which sort suits their magic is yours to say: "> Do: breath ${p.caster}, fire" (${TYPE_NAMES.join(", ")}).`;
+  f.area = !F().running?.() ? `It is a Breath attack${at} (Damage ${b.damage}), and fights by code are off: ${p.caster}'s player rolls it by the book.`
+    : `It is a Breath attack${at} (${b.type ? `${b.type}, ` : ""}Damage ${b.damage}), Ballistic Skill against each one's Dodge.${ask} Their player rolls it from a gold button${b.type ? "" : " once you have"}; what it does comes in a line of its own.`;
+  await setState(msg, { ...p, state: F().running?.() ? "breath" : "applied", waits: [], breath: { ...b, tokenId: tt?.id ?? null, name: tt?.name ?? null } });
+  return { applied: true, said: await say(p.mode, E.answerLine(f)) };
+}
+// "> Do: breath <PC>, <type>" (do.js) -> the DM's answer
+export async function breathType(who, what) {
+  const type = typeNamed(what), mine = openCards().filter(([, p]) => p.state === "breath" && tokenNamed([{ name: p.caster }], who));
+  if (!mine.length) return `refused: no Breath of ${who}'s waits to be rolled (a creature's or an NPC's type goes on its own line)`;
+  if (!type) return `failed: "${what}" is no sort of Breath: ${TYPE_NAMES.join(", ")}`;
+  const [m, p] = mine.at(-1);
+  if (p.breath.spell !== "breath") return `refused: ${p.spell} is what its text says`;
+  await setState(m, { ...p, breath: { ...p.breath, type } });
+  return `ok: ${p.caster}'s ${p.spell} is ${type}; their player rolls it from a gold button now`;
+}
+// the player's window: their Breath attack, at the one they target now, else the one they cast it at
+async function breathRoll(actor, cardId, p) {
+  const mine = myTargets(), to = mine.length === 1 ? mine[0].id : p.breath.tokenId;
+  if (!to) return warn(`${p.spell}: target who it is at first (hover over the token and press T), then press the button again.`);
+  const r = await toTable({ op: "breath", id: cardId, to });
+  if (!r?.mark) return warn(r?.text ?? `${p.spell} could not be set up: tell the DM.`);
+  const test = await F().breathRoll?.(actor, p.breath, r.mark, G().scenes?.get?.(p.sceneId) ?? G().scenes?.active);
+  if (!test) return null;                    // the dialog closed: the button stays
+  const gone = await toTable({ op: "breathed", id: cardId });
+  return gone?.text ? warn(gone.text) : test.roll();
 }
 // the same cast going on after the DM had its turn (a touch won, a leap): only what is new
 const goingOn = (f) => ({ ...f, mods: [], tables: [], nulled: [], dispels: [], overcast: "", critical: false, notes: [], area: null, summon: null, targets: [] });
@@ -717,6 +750,10 @@ export function offers() {
       for (const n of (p.leap?.can ?? []).filter((n) => api.areas?.seesToken?.(scene, n.id))) out.push({ label: `${p.spell}: it leaps to ${n.name}`, title: "The last one is at 0 Wounds, so it leaps on: who to is your pick.", run: () => ask({ op: "leap", id: m.id, to: n.id }) });
       out.push({ label: `${p.spell}: it leaps no further`, title: "Let it end here.", run: () => ask({ op: "leap", id: m.id, to: null }) });
     }
+    if (p.state === "breath" && p.breath?.type) {
+      out.push({ label: `${p.spell}: breathe ${p.breath.type}${p.breath.name ? ` at ${p.breath.name}` : ""}`, title: "Your Ballistic Skill once, against the Dodge of everyone in it: whoever stands near your target, and on the way there. Target somebody else first to breathe at them instead.",
+        run: () => breathRoll(actor, m.id, p) });
+    }
     for (const t of p.touches ?? []) {
       out.push({ label: `${p.spell}: touch ${t.name} (Brawling)`, title: `A touch in a fight: your Opposed Melee (Brawling) Test at ${t.name} first (Core p. 236). The spell lands only if you win.`,
         run: () => touchRoll(actor, m.id, t) });
@@ -756,14 +793,14 @@ function summonOffers(m, p, actor) {
     } }));
 }
 // a character's casts still to be applied: the spells' names
-export const owedCasts = (actor) => openCards().filter(([, p]) => p.actorId === actor?.id && ["owed", "touch", "leap"].includes(p.state)).map(([, p]) => p.spell);
+export const owedCasts = (actor) => openCards().filter(([, p]) => p.actorId === actor?.id && ["owed", "touch", "leap", "breath"].includes(p.state)).map(([, p]) => p.spell);
 // "> Do: owed drop <PC>, <spell>" (do.js): a cast that will not be applied any more (its target gone, the scene over)
 // comes off their buttons and the table state. No spell: all of them (the PC step's clean-up). -> the spells' names,
 // with the miscast already rolled for one that the DM has not been told of
 export async function dropCasts(actor, spell = null) {
   const out = [], want = lc(spell);
   for (const [m, p] of openCards()) {
-    if (p.actorId !== actor?.id || !["owed", "touch", "leap"].includes(p.state) || (want && !lc(p.spell).includes(want))) continue;
+    if (p.actorId !== actor?.id || !["owed", "touch", "leap", "breath"].includes(p.state) || (want && !lc(p.spell).includes(want))) continue;
     for (const t of p.touches ?? []) F().wantTouch?.(p.caster, t.name, null);
     await setState(m, { ...p, state: "dropped", waits: [], touches: [] });
     const tables = p.state === "owed" ? p.f?.tables ?? [] : [];
@@ -830,6 +867,12 @@ export async function onOp(q) {
       const t = (p.touches ?? []).find((x) => x.id === q.touch);
       if (t) F().wantTouch?.(p.caster, t.name, null);
       return {};
+    }
+    if (q.op === "breath" || q.op === "breathed") {
+      if (p.state !== "breath") return { text: `${p.spell} is rolled already.` };
+      if (q.op === "breathed") { await setState(msg, { ...p, state: "applied" }); return {}; }
+      const scene = G().scenes?.get?.(p.sceneId) ?? G().scenes?.active, plan = F().breathPlan?.(scene?.tokens?.get?.(p.tokenId), scene?.tokens?.get?.(q.to), p.breath);
+      return plan?.mark ? { mark: plan.mark } : { text: `${p.spell}: ${plan?.why ?? "fights by code are not loaded in the table's window: tell the DM."}` };
     }
     if (q.op === "leap") return p.state === "leap" ? await leapTo(msg, p, q.to) : { text: `${p.spell} is done already.` };
     if (p.state !== "owed") return { text: `${p.spell} is not waiting on you now.` };
@@ -967,6 +1010,7 @@ export function statusParts(scene = G().scenes?.active) {
     if (p.state === "waiting") out.push(`${p.caster}'s ${p.spell}: ${E.listWords((p.labels ?? []).map(E.aOrThe))} waits on their reroll`);
     if (p.state === "owed") out.push(`${p.caster}'s ${p.spell} is ${p.kind === "pray" ? "granted" : "cast"}, not yet applied (waits for ${E.listWords((p.waits ?? []).map((w) => ({ boon: "the boon", overcast: p.kind === "pray" ? "its extras" : "their overcast", target: "a target", point: p.summon ? (p.summon.need === "point" ? "their click on the map" : "their pick") : p.area?.need === "none" ? "their button" : "their click on the map" }[w] ?? w)))})`);
     if (p.state === "leap") out.push(`${p.caster}'s ${p.spell}: where it leaps next is their player's pick`);
+    if (p.state === "breath") out.push(`${p.caster}'s ${p.spell}: the Breath attack waits ${p.breath?.type ? "on their player's roll" : `for what sort it is ("> Do: breath ${p.caster}, fire")`}`);
     if (p.state === "touch") out.push(`${p.caster}'s ${p.spell}: the touch on ${E.listWords((p.touches ?? []).map((x) => x.name))} waits on their Brawling roll`);
   }
   return out;

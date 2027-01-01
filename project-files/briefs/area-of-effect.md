@@ -196,6 +196,41 @@ against (Life's healing: only friends), as the book leaves it to the caster.
 - **Also here, as rows:** the Grudgebuster Bomb's second blasts, Animal Carcass (Blast 3 and the Test out to 20 yards), Bone
   Smasher (10 yards at a kill), Large Bullet and Powder (2 yards around the one firing).
 
+**Built differently (12-31, thread "Build area of effect Build 2").** Files as built: `fight-area-engine.js` (pure: which
+trait it is, what it costs, who it takes in), `fight-area.js` (the mark on the roll, Breath, Vomit, Howl, Spread, the one line
+for the lot), `fight-whirl.js`, `fight-after.js` (Corrosive Blood, Bone Smasher, Grudgebuster, carcass, loud shot),
+`fight-smoke.js`. Where the code parts from the text above:
+
+- **One roll is one test** with every creature in it as its target, so the system opens a card for each and a Fortune reroll
+  stays one. It is set up at the one it is aimed at alone, and the others join it before it is rolled: the system adds up
+  what lies on every target (Prone +20, Blinded +10 each), and that would ease the one roll against them all. A Breath or
+  a Vomit is not set up as a blow in melee, though every sheet stores it as one. The attacker's Advantage moves by the one it was aimed at alone; a Fumble and a miss are told once.
+- **Whirlwind's wait** is two minutes, then the nearest opposes it. A table window loaded anew in that time asks again. An
+  NPC's takes the one the line names; one whose sheet has no Fortune at all pays with its Action alone.
+- **Corrosive Blood** sprays once a blow, twice when a second blow lands while the first is told. Blood that wounds another
+  such creature sets off no more, or two of them side by side would never stop.
+- **A Grudgebuster's own script** rolls a scatter for its bounce, another than code's. Its card is kept out in a fight.
+- **Smoke** is Build 1's ring with 16 walls around it that stop sight and nothing else. They carry the ring's id and go with
+  it, or when a table's window next opens.
+- **A type's effects** (Ablaze, Stunned, Poisoned, past armour, the gear) are done by code and the trait's own script is held
+  back, since one of them opens a question box. A type the table does not know (warpfire, Brimstone Fire) keeps its script.
+- **The two breath spells** are rolled as an attack with a trait made for that one roll and kept on no sheet. Its Damage is
+  the cast's own; Stream of Corruption's adds 2 for each 2 SL to spare. Which sort an NPC's Breath is goes on its `> Cast:`
+  line; for a player's the DM says it (`> Do: breath <PC>, fire`), then their gold button rolls it. The Lore's own touch is
+  not given with it.
+- **Spread's Damage by range** never came in WFRP4e 10.1.2: it compares the band's key with its name. Code puts the name in
+  before the roll. Drop it when the system does it itself, or it counts twice (the PC test sees that).
+- **Bone Smasher:** a foe at 0 Wounds counts as killed, as this table takes it out of the fight. A PC only when dead.
+- **A carcass that misses** is left to the DM: where it comes down is a guess, and the line says what those near it test.
+- **On a map with no yards** only the one named is hit, and the DM names the rest.
+- **Not stopped:** a parry rolled from the sheet against a Breath. The button and the NPCs only Dodge.
+- `Hooks.callAll("malusAreaBlow", {kind, sceneId, from, to, r, type, targets, item})` comes once a blow, for Build 3's
+  pictures (a blood's `r` counts from the creature's skin; a ring of smoke has `lore: "smoke"` on its record); `malusFightSettled` says `area: true` for each one struck.
+- **Beside one more strike (#179) and the fight sounds (#174):** a Bite, Tail or Tongue that hits opens a Furious Assault, and
+  leaves a second strike that is open as it was. The extra attack is a blow in close combat, so never a Breath, a Howl or a
+  Whirlwind of Death; it costs its own price alone. A Whirlwind opens no second strike and no Furious Assault (its rule allows
+  no other special attack). A Spread gun's shot and a Whirlwind are heard once, each one hit has its own sound.
+
 ### Build 3: pictures the size of the area
 
 - A burst at the true width for each Lore when an area spell lands, and a loop inside the ring for the lasting ones, faint
@@ -241,7 +276,8 @@ spell's own look from `spell-looks.js`, sized: how much of its frame each clip f
 ## What it touches
 
 - **New:** `area-engine.js`, `area.js` (and the files named under "Built differently"), `guide/magic/areas.md` with its event, `tools/test/area-engine.test.mjs`,
-  `dm-kit/build-test/magic/test-areas.mjs`; Build 2 `guide/fights/areas.md` and `dm-kit/build-test/fight-rules` parts.
+  `dm-kit/build-test/magic/test-areas.mjs`; Build 2 `guide/fights/areas.md` with its event, the `fight-*.js` files named under
+  its "Built differently", `dm-kit/build-test/fight-rules/test-area-attacks.mjs`.
 - **Build 1 changes:** `magic.js`, `magic-pc.js`, `magic-engine.js`, `blast-engine.js`, `fight-blast.js` (the shared finder),
   `tests.js`, `round-end.js` (what falls due), `do.js` and its options list, `panel.js` (the button), `guide/magic/npc-casting.md`
   ("placed from the system's magic card" goes).
