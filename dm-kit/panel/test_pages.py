@@ -284,6 +284,19 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in(["Combat: none.\nBook of Grudges (yours alone): Gundrik bears 1: against Otto, \"x\"."]), ["grudge"])
         self.assertEqual(P.events_in(["He opens his Book of Grudges (yours alone): and writes."]), [])
 
+    def test_mail_lines_as_code_writes_them(self):
+        """Slow mail (#183): mail.js's line when a letter comes, handouts.py's for a player's Send, do_lines' fact."""
+        js = source("voice", "foundry-module", "malus-narrator", "mail.js")
+        self.assertIn("const head = `Mail (the DM's alone): ${r.id}", js, "mail.js changed: update pages.TRIGGERS")
+        import handouts as HO
+        state = {"papers": {"letter-miri-1": {"holder": "Miri"}}}
+        h = {"title": "Letter to Otto", "letter": {"by": "Miri", "to": "Otto", "at": "Altdorf"}}
+        asked = HO.ask_send(state, "letter-miri-1", "Miri", {"letter-miri-1": h}, "Sable")[1][0]
+        for line in ('- Mail (the DM\'s alone): m1 "Letter to Otto" from Miri reaches Otto in Altdorf on 3 Nachexen.', asked,
+                     '- Your line "> Do: DM Helper mail {"op": "send"}": Sent: m1 "Letter to Otto".'):
+            self.assertEqual(P.events_in([line]), ["mail"], line)
+        self.assertEqual(P.events_in(["Mail came this morning, says the innkeeper."]), [])
+
     def test_drinking_lines_as_drunk_writes_them(self):
         """Drunk mode (#182): drunk.js's line to the DM, and do_lines' fact for "> Do: drink"."""
         js = source("voice", "foundry-module", "malus-narrator", "drunk.js")

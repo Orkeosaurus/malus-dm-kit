@@ -54,6 +54,10 @@ paper, a file with an error, a name that is no PC) changes nothing, and the DM's
   button says it can't. The DM is told on its next prompt and takes no turn for it.
 - **`/papers`** in the chat: on that player's screen only, "In your hands" and "Read before", each a link
   that opens the paper. It posts nothing. The DM Helper's `status` has a line `Papers: Miri holds 2: ...`.
+- **Letters (slow mail, #183).** `/letter` or "Write a letter" in that window makes `letter-<pc>-<n>.json` in the PC's
+  hands; its `letter` field (`{by, to, at, penned?}`) is written by the bridge. Its "Send" button tells the DM once. How a
+  paper travels, comes late, opened or never: `guide/papers/mail.md`. `papers.json` keeps `asked` (Send was pressed) and
+  `broken` (opened on the way: the paper shows a broken seal).
 
 ```json
 { "title": "A letter sealed with black wax", "language": "Khazalid",

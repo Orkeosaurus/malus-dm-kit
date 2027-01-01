@@ -223,6 +223,74 @@ def handout_read(data):
     return 200, {"ok": True, "facts": facts}
 
 
+def handout_letter(data):
+    """POST /handout-letter (slow mail #183), from the table's GM window for a player's PC:
+    {op: "write", mode, pc, player, to, at, text, penned?, language?}: their letter becomes a paper in that PC's hands;
+    {op: "send", id, pc, player}: their Send button, told to the DM once; nothing travels until the DM's mail line.
+    The DM hears of both on its next prompt and takes no turn for it. (status, body)"""
+    pc, player = str(data.get("pc") or ""), str(data.get("player") or "") or None
+    if not HO.first(pc):
+        return 200, {"ok": False, "why": "that login plays no character"}
+    try:
+        if data.get("op") == "write":
+            mode, hid = ("tutorial" if data.get("mode") == "tutorial" else "campaign"), None
+            folder, files = (B.SANDBOX_HANDOUT_DIR if mode == "tutorial" else B.HANDOUT_DIR), {}
+        elif data.get("op") == "send":
+            mode, hid, folder, files = B._paper_files(data.get("id"))
+        else:
+            return 400, {"ok": False, "why": "op is write or send"}
+    except Exception as e:
+        return 200, {"ok": False, "why": f"the papers could not be read ({e})"}
+    with HO.LOCK:
+        state = HO.load(folder)
+        if hid is None:
+            h, why = HO.letter_file(pc, data.get("to"), data.get("at"), data.get("text"), data.get("penned"), data.get("language"))
+            if why:
+                return 200, {"ok": False, "why": why}
+            os.makedirs(folder, exist_ok=True)
+            hid = HO.letter_id(pc, list(state["papers"]) + [os.path.splitext(f)[0] for f in os.listdir(folder)])
+            facts = HO.add_letter(state, hid, h, pc, player, where=B.PAPER_WHERE.get(mode))
+            HO.save(folder, state)                    # before the file: a paper with no holder yet would look prepared
+            with open(os.path.join(folder, hid + ".json"), "w", encoding="utf-8") as f:
+                json.dump(h, f, indent=1, ensure_ascii=False)
+                f.write("\n")
+        else:
+            ok, facts = HO.ask_send(state, hid, pc, files, player)
+            if not ok:
+                return 200, {"ok": False, "why": facts}
+            HO.save(folder, state)
+    B.log(f"handouts ({mode}): {pc} {'wrote' if data.get('op') == 'write' else 'asks to send'} {hid}")
+    d = B.dm_for(mode)
+    with d.lock:
+        d.do_facts.extend(facts)
+    return 200, {"ok": True, "id": (B.SANDBOX_PREFIX if mode == "tutorial" else "") + hid, "facts": facts}
+
+
+def handout_mail(data):
+    """POST /handout-mail {op, mode, id} (slow mail #183), from the DM Helper's mail: id is the table's own (no "sandbox-").
+    look: the paper's title, words and holder; sent {to, at}: it leaves the party's hands; opened: its seal is broken
+    when it comes. The DM is not told here: the DM Helper answers it. (status, body)"""
+    mode = "tutorial" if data.get("mode") == "tutorial" else "campaign"
+    hid, op = str(data.get("id") or ""), data.get("op")
+    try:
+        mode, hid, folder, files = B._paper_files((B.SANDBOX_PREFIX if mode == "tutorial" else "") + hid)
+    except Exception as e:
+        return 200, {"ok": False, "why": f"the papers could not be read ({e})"}
+    with HO.LOCK:
+        state = HO.load(folder)
+        out = HO.mail_look(state, hid, files)
+        if not out["ok"] or op == "look":
+            return 200, out
+        if op == "sent":
+            HO.mail_sent(state, hid, data.get("to"), data.get("at"), files, where=B.PAPER_WHERE.get(mode))
+        elif op == "opened":
+            out["broken"] = HO.mail_opened(state, hid, files)
+        else:
+            return 400, {"ok": False, "why": "op is look, sent or opened"}
+        HO.save(folder, state)
+    return 200, out
+
+
 VOICE_RENDERS = {}   # clip name -> when its render started (POST /handout-voice)
 VOICE_WAIT = 120     # seconds a render may take before the button says it failed
 VOICE_LOCK = threading.Lock()

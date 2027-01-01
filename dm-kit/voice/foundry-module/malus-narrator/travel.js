@@ -546,6 +546,18 @@ export async function statusLine(space = "campaign") {
   return `Travel maps: ${parts.join("; ")}${unset.length ? `; not set: ${unset.join(", ")}` : ""}.`;
 }
 
+// Where a PC is, for the post (mail.js, #183): {w, name: the place they are at or null, words}, or null when it is not set.
+// who: a PC's name, or "party" (the most of them together).
+export async function whereIs(space, who) {
+  const ch = await loadChain(), st = readState(space);
+  const pc = lc(who) === "party" ? null : pcNamed(space, who);
+  const w = pc ? st.pcs?.[pc.id]?.w ?? null : lc(who) === "party" ? (await resolvePoint(space, "party")).w ?? null : null;
+  if (!w) return null;
+  await ensureNames(st, ch);
+  const near = G.placeWords(w, namesOf(st), { mpp: ch.mpp, reach: ch.mpp ? REACH_MILES / ch.mpp : 50, miles: milesOf(ch, ch.mpp) });
+  return { w, name: near.at?.name ?? null, words: near.words };
+}
+
 export async function where(space = "campaign") {
   const ch = await loadChain(), st = readState(space), pcs = party(space);
   if (await ensureNames(st, ch)) await serial(async () => { const now = readState(space); now.names = st.names; now.namesKey = st.namesKey; await writeState(space, now); });
@@ -1034,7 +1046,7 @@ async function onSocket(msg) {
 
 export function initTravel() {
   globalThis.MalusTravel = {
-    loadChain, party, readState, statusLine, where, show, describeScene, set, halt, bring, pin, arrive, resolvePoint,
+    loadChain, party, readState, statusLine, where, whereIs, show, describeScene, set, halt, bring, pin, arrive, resolvePoint,
     route, trail, townSet, describeTown, townScenes, mapScenes, isTown, placesJournal,
     sync, syncAll, sceneForMap, travelScenes, adopt, onDrag, sceneToWorld, worldToScene, isTravel, spaceOf,
     test(minutes = 10) { testUntil = Date.now() + minutes * 60000; return `travel test switch on for ${minutes} min`; },

@@ -536,7 +536,7 @@ class TestParseMacro(unittest.TestCase):
                      'Scene Maker meet {"op": "sweep"}', 'Scene Maker light {"op": "list"}', 'DM Tools clock {"op": "remove", "name": "x"}',
                      'DM Tools clock {"op": "list"}', 'YouTube Music play {"url": "x"}', 'YouTube Music score {"want": "skaven"}',
                      'YouTube Music score {"hold": true}', 'DM Helper soundscape {"op": "clear"}', 'DM Helper travel {"days": 3}',
-                     'DM Helper wages {"op": "clear"}', 'DM Helper offstage {"op": "remove", "id": "o1"}'):
+                     'DM Helper wages {"op": "clear"}', 'DM Helper mail {"op": "list"}', 'DM Helper mail {"op": "clear"}', 'DM Helper offstage {"op": "remove", "id": "o1"}'):
             r = self.p(body)
             self.assertTrue(r.get("refused"), (body, r))
 

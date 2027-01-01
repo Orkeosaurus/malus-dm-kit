@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const { toTell, whereLine, coverText, receiveText, first, languageKey, canRead, unreadText, writing, noteName, noteFolded,
-  canPass, passTargets, giveAsk, papersOf, statusLine } = await import(
+  canPass, passTargets, giveAsk, papersOf, statusLine, canSend, seenText, writesIn } = await import(
   pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/papers-view.js")).href);
 
 const PARTY = ["Miri Starling", "Gundrik Gimlisnev", "Lambert Georgroch"];
@@ -163,4 +163,29 @@ test("Read it to me only for a reader of a text paper", () => {
   assert.equal(B3.canHear({ ...ok, hasText: false }), false, "a picture");
   assert.equal(B3.canHear({ ...ok, all: true }), false, "a recap");
   assert.equal(B3.canHear({ ...ok, claude: true }), false);
+});
+
+// ---------- slow mail (#183) ----------
+test("Send is for the PC who holds a letter, until the DM has been told", () => {
+  const base = { claude: false, viewerPC: "Miri Starling", holder: "Miri", gone: null, letter: { to: "Otto", at: "Altdorf", asked: false } };
+  assert.equal(canSend(base), true);
+  assert.equal(canSend({ ...base, letter: { ...base.letter, asked: true } }), false);
+  assert.equal(canSend({ ...base, letter: null }), false, "any other paper");
+  assert.equal(canSend({ ...base, viewerPC: "Gundrik" }), false);
+  assert.equal(canSend({ ...base, holder: null, gone: "sent to Otto in Altdorf" }), false);
+  assert.equal(canSend({ ...base, claude: true }), false);
+});
+
+test("a broken seal is seen by anyone who holds it, beside the paper's own look", () => {
+  assert.equal(seenText({}), "");
+  assert.equal(seenText({ seen: "Black wax." }), "Black wax.");
+  assert.equal(seenText({ seen: "Black wax.", broken: true }), "Black wax. The seal is broken.");
+  assert.equal(seenText({ broken: true }), "The seal is broken.");
+});
+
+test("the languages a PC can write in: the common tongue first, none for one who cannot write", () => {
+  const langs = { ...LANGS, ancient: { label: "Ancient" } };
+  assert.deepEqual(writesIn({ literate: new Set(["khazalid", "reikspiel", "odd"]), languages: langs, common: "reikspiel" }).map((l) => l.label), ["Reikspiel", "Khazalid"]);
+  assert.deepEqual(writesIn({ literate: new Set(), languages: langs, common: "reikspiel" }), []);
+  assert.equal(writesIn({ literate: null, languages: langs }), null, "no Polyglot: no rule");
 });

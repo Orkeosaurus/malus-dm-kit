@@ -135,6 +135,12 @@ _Avoid_: recipient, viewer
 A handout file no PC has been handed or shown yet. Nothing of it exists in Foundry.
 _Avoid_: draft, hidden handout
 
+**Letter**, **mail**:
+A letter is a paper a player wrote (`/letter`) or a prepared one somebody sends; the mail is what takes either over the days
+its road takes (`mail`, `malus-narrator/mail.js`, 2027-01-01). **On the way**, **lost**, **waiting** (it arrived, its PC has
+moved on) and **arrived** are its states, known to the DM alone. A player's **Send** is a wish told to the DM, never a sending.
+_Avoid_: post (one of the ways a letter goes), message (a chat line), parcel
+
 **Hand-over line**:
 A machine-read line in the DM's reply (`> Handout for`, `> Handout shown to`, `> Handout gone`) that
 the bridge carries out when that part of the reply reaches the table.

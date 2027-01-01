@@ -269,6 +269,12 @@ night" is ticked.
   ten of them is quick enough, and whether you could tell which were yours. Then let the caster go down: they should all
   fall at once.
 
+- [ ] **A letter that takes days** (#183). Press "Papers" on the DM window, then "Write a letter", and write to somebody
+      in another town. Press "Send" on the letter and say a line to the DM: it should play where you hand it in and what it
+      costs. Then let some days go by on the road. Look for: the letter leaves your hands and says where it went; nobody tells you
+      where it is; an answer comes days later, and it sounds as if they read what you wrote. Say if the form is a
+      bother to write in, and whether an answer after days of travel is worth the wait.
+
 ## Not yours
 
 These are owed, but by practice nights with the stand-ins, not by you: the stand-ins' hands (#138),

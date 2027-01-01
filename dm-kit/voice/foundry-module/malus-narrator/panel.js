@@ -1065,6 +1065,7 @@ function build() {
       <button class="mdm-readybtn" hidden title="Ask everyone at the table whether they're ready (a popup with a soft chime; /ready <why> in the chat does the same)">Ready?</button>
       <button class="mdm-tonebtn" hidden title="A line of mood for the DM's story prompts until you clear it (players never see it)">Tone</button>
       <button class="mdm-mapbtn" title="Look at the map with the party on it: only on your screen, nothing is posted (/map in the chat does the same). Press again to go back.">Map</button>
+      <button class="mdm-papersbtn" title="The papers your character holds and has read, and a letter of your own to write: only on your screen (/papers in the chat does the same)">Papers</button>
       <button class="mdm-replaylast" title="Hear the DM's last reply again (only you)">Replay</button>
       <button class="mdm-stopvoice" title="Stop the DM's voice on this computer">Hush</button>
       <button class="mdm-new" title="End this session and start a fresh one">New session</button>
@@ -1195,6 +1196,7 @@ function build() {
   const tastesBtn = el.querySelector(".mdm-tastesbtn");   // what each player enjoys (tastes.js, #77)
   if (tastesBtn) tastesBtn.onclick = () => globalThis.MalusTastes?.open();
   // Map (2026-11-20, region travel): /map on this screen only; a second press is /map back (map-command.js)
+  el.querySelector(".mdm-papersbtn").onclick = () => { globalThis.MalusPapers?.papers()?.catch?.(() => {}); };   // and "Write a letter" (#183)
   el.querySelector(".mdm-mapbtn").onclick = () => { globalThis.MalusMap?.toggle?.()?.catch?.(() => {}); };
   // who is typing (typing.js, #57): this login's PC, never what it types; the Claude login and a login with no PC in
   // this mode send nothing. Over the relay the table GM's window puts the socket's sender in user_id.

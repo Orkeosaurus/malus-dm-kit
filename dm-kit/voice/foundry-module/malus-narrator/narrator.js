@@ -150,6 +150,9 @@ Hooks.once("ready", async () => {
   try { (await import("./sick.js")).initSick(); } catch (e) { console.error("Malus DM | disease and healing failed to load", e); }
   // being drunk (#182): after the test engine; the sway and the slur on each player's own screen start here too
   try { (await import("./drunk.js")).initDrunk(); } catch (e) { console.error("Malus DM | drinking failed to load", e); }
+  // letters that take days (#183): the DM Helper's mail, and a player's own letters (/letter, the Send button)
+  try { (await import("./mail.js")).initMail(); } catch (e) { console.error("Malus DM | slow mail failed to load", e); }
+  try { (await import("./letters.js")).initLetters(); } catch (e) { console.error("Malus DM | players' letters failed to load", e); }
   try { (await import("./total-dark.js")).initTotalDark(); } catch (e) { console.error("Malus DM | Night Vision in total darkness failed to load", e); }
   try { (await import("./world.js")).initWorld(); } catch (e) { console.error("Malus DM | the world timeline failed to load", e); }
   try { (await import("./shop.js")).initShop(); } catch (e) { console.error("Malus DM | shopping failed to load", e); }

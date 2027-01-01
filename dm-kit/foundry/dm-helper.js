@@ -37,6 +37,9 @@
 //   name-door {door: <wall id or label>, name, scene?}   give a door a label for digests, status and watches
 //   pass    {days?, hours?, minutes?}                     move game time; answers with clock steps, wages due and the
 //                                                         carried lights that went low or out (lights that burn down, 2026-11-23)
+//   mail {op: send | answer | late | lost | opened | list | clear, ...}
+//                                                         letters that take days (slow mail, #183): the DM says what befalls
+//                                                         one, code works out the days and delivers by pass; never shown
 //   offstage {op: add | list | advance | setback | pause | resume | found | edit | remove | clear, ...}
 //                                                         hidden clocks for factions and NPCs acting offstage
 //                                                         (add with fallen: "<name>": a fallen PC's own clock, three to
@@ -134,6 +137,8 @@ if (!globalThis.MalusTests) { try { (await import("/modules/malus-narrator/tests
 if (!globalThis.MalusSick) { try { (await import("/modules/malus-narrator/sick.js")).initSick(); } catch (e) { /* module not installed */ } }
 // being drunk (issue #182, brief briefs/drunk-mode.md): malus-narrator's drunk.js, after the test engine
 if (!globalThis.MalusDrunk) { try { (await import("/modules/malus-narrator/drunk.js")).initDrunk(); } catch (e) { /* module not installed */ } }
+// letters that take days (issue #183, brief briefs/slow-mail.md): malus-narrator's mail.js, the same way
+if (!globalThis.MalusMail) { try { (await import("/modules/malus-narrator/mail.js")).initMail(); } catch (e) { /* module not installed */ } }
 if (!globalThis.MalusWorld) { try { (await import("/modules/malus-narrator/world.js")).initWorld(); } catch (e) { /* module not installed */ } }
 // shopping and coin (issue #95, brief briefs/shopping.md): malus-narrator's shop.js, the same way
 if (!globalThis.MalusShop) { try { (await import("/modules/malus-narrator/shop.js")).initShop(); } catch (e) { /* module not installed */ } }
@@ -988,6 +993,11 @@ function hirelingActors(j) {
     .map(h => (h.actorId && game.actors.get(h.actorId)) || findActor(h.name)).filter(Boolean);
 }
 // food and water (issue #80): who food.js counts in this space, and the calendar's day
+// slow mail (issue #183): the letters on the way live on this space's journal (flag world.dmHelperMail); mail.js moves them
+function mailCtx(j, now = game.time.worldTime) {
+  return { sandbox: SANDBOX, bridgeJSON, now, hour: DAYS.sph, dayOf, dateText, travel: globalThis.MalusTravel,
+    load: () => foundry.utils.deepClone(j?.getFlag?.("world", "dmHelperMail") ?? null), save: box => j.update({ "flags.world.dmHelperMail": box }) };
+}
 function foodCtx(j) {
   const ledger = (j?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed");
   const hirelings = ledger.map(h => ({ actor: (h.actorId && game.actors.get(h.actorId)) || findActor(h.name), employer: h.employer ? findCharacter(h.employer) : null }))
@@ -1719,6 +1729,8 @@ switch (act) {
     // who holds which papers on this table (handouts, issue #28 Build 2; Malus Narrator handouts.js)
     try { const line = globalThis.MalusPapers?.statusLine?.(SANDBOX); if (line) out.push(line); }
     catch (e) { /* handouts not loaded */ }
+    // letters on the way, and those that wait for a PC (slow mail, issue #183; Malus Narrator mail.js)
+    try { const line = hj && await globalThis.MalusMail?.statusLine?.(mailCtx(hj)); if (line) out.push(line); } catch (e) { /* mail.js not loaded */ }
     // the open Grudges of each dwarf in the game who keeps a book (Malus Narrator grudges.js)
     try { const line = globalThis.MalusGrudges?.statusLine?.(SPACE); if (line) out.push(line); } catch (e) { /* grudges.js not loaded */ }
     if (hj) out.push(...await adventureLines(hj));
@@ -1917,7 +1929,11 @@ switch (act) {
     let drunk = [];
     try { if (globalThis.MalusDrunk?.days && secs > 0) drunk = (await globalThis.MalusDrunk.days(SPACE, from + secs)).map(x => ({ d: dayOf(x.t), t: x.t, line: x.line, light: true })); }
     catch (e) { drunk = [{ d: toDay, t: from + secs, line: `Drinking: not counted for this stretch (${e.message}); due shows where each stands.`, light: true }]; }
-    const lines = [...dayLines, ...lit, ...food, ...sick, ...drunk].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
+    // letters (issue #183): each that comes in this stretch, on its day
+    let mail = [];
+    try { if (globalThis.MalusMail?.days && secs > 0) mail = (await globalThis.MalusMail.days(mailCtx(j, from + secs))).map(x => ({ ...x, light: true })); }
+    catch (e) { mail = [{ d: toDay, t: from + secs, line: `Mail: not moved for this stretch (${e.message}); mail {op: "list"} shows it.`, light: true }]; }
+    const lines = [...dayLines, ...lit, ...food, ...sick, ...drunk, ...mail].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
     await setTime(j, toDay);              // before the clock moves, so upkeep.js finds nothing left to report
     await game.time.advance(secs);
     const dawn = (() => {                       // did the move cross 06:00 (or start the day exactly at it)?
@@ -1952,6 +1968,9 @@ switch (act) {
     // disease and healing (issue #94): the same dawns; a hand move carries no rest word, so nobody heals and it says so
     try { if (globalThis.MalusSick?.days) food.push(...(await globalThis.MalusSick.days(SPACE, null, game.time.worldTime, foodCtx(j), { hand: true })).map(x => x.line)); }
     catch (e) { food.push(`Sickness, injuries and rest: not counted for the time that passed (${e.message}).`); }
+    // letters (issue #183): the ones a hand on the calendar brought in
+    try { if (globalThis.MalusMail?.days) food.push(...(await globalThis.MalusMail.days(mailCtx(j))).map(x => x.line)); }
+    catch (e) { food.push(`Mail: not moved for the time that passed (${e.message}).`); }
     const t = timeOf(j), now = today();
     if (!Number.isFinite(t?.lastDay)) { await setTime(j, now); return food.join("\n"); }
     if (now === t.lastDay) return food.join("\n");
@@ -1978,6 +1997,16 @@ switch (act) {
     const j = await journal();
     const { action, space, ...rest } = a;
     return String(await F.act(SPACE, rest, foodCtx(j)));
+  }
+
+  case "mail": {
+    // Letters that take days, and may come late, opened or never (issue #183, brief briefs/slow-mail.md): the DM decides
+    // what befalls one, code works out the days from the road and delivers on the day (Malus Narrator mail.js).
+    const M = globalThis.MalusMail;
+    if (!M?.act) return "Refused: mail is not loaded (the Malus Narrator module's mail.js). Reload the window (F5) after a deploy.";
+    if (!["list", "clear"].includes(lc(a.op ?? "list")) && !clockIsMine()) return otherClock();
+    const { action, space, ...rest } = a;
+    return String(await M.act(rest, mailCtx(await journal())));
   }
 
   case "world": {
@@ -2849,7 +2878,7 @@ switch (act) {
     return "actions: place {name, size, extra?, more?, reroll?, kind?} | hire {place, who} | places | forget {name | all} | " +
       "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} (who rides is read from the sheets) or {pace: walk|trot|canter, hours, rests?} or {run: miles, by} (by: a vehicle, or \"coach\" for a public one, goes with each; road: \"bad\", driver, aboard) or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | roll {who, test | target, difficulty?, mod?, why?, hidden?} | notice {who, test, cost: false, why?, difficulty?, mod?} | magi {kind: death|ruling|plot, question, options, pick, why, facts?, rule?, pages?, secret?, again?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
-      "offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
+      "mail {op: send|answer|late|lost|opened|list|clear, ...} | offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
       "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | sail {op: out|shift|day|sight|round|ram|chase|board|hull|in, ...; a big ship: crew|bail|test|stores|mood|morale|leave|quick|week|guns|battery|load|struck, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo|caught|takeover|untake, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find} | " +
       "nemesis {op: make|list|get|asset|brutal|known|luck|card|end|forget|clear, ...} | loot {from, owner?, god?, carried?, damage?, tainted?, coin?, asis?, pile?, check?}";

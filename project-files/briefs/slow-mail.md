@@ -4,6 +4,8 @@ Status: **READY TO BUILD.** Dustin took every recommended answer of round 1 on 2
 One build, the fifth of the eight; the order is in `holy-days.md`.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issue: #183.
+**Coded in the cloud 2027-01-01** on branch `claude/project-thread-rdkva8`, not on `main` yet: its PC test
+(`dm-kit/build-test/slow-mail/test-mail.mjs`) waits for its place in the PC line and Dustin's yes.
 
 ## Goal
 
@@ -44,3 +46,21 @@ look-up line. Shared, one build at a time: `dm-helper.js`, `do.json`, `panel.js`
 
 - Cloud: the days for three routes, late, lost, opened, a party that moved on, two spaces apart, nothing in any player's feed.
 - PC, sandbox: a throwaway player writes and sends one; `pass` to the day; the DM answers in the NPC's words; the reply comes days later with a broken seal.
+
+## What the build settled
+
+- **A messenger is a rider, 42 miles a day**: a horse's Movement is 7 in the books (Core p. 316, Up in Arms), 6 hours a day. The post goes
+  with the coaches, 36.
+- **Where a book gives the time** it is for `messenger` only, since that is whom the book gives it for.
+- **Up to 3 miles is the same town**: the letter is there an hour later.
+- **Where the maps lack a place**, the DM gives `miles`, or `days` with a `why`; `via` names towns the road passes.
+- **Someone else's letter** to a PC needs `from` and `sender`; the DM may send one unasked, not only an answer.
+- **The DM hears of a letter as it is written** too (no turn, without its words), since a player may send it by saying so in play,
+  and the DM needs its id. "Send" tells them once more, and once only.
+- **The letter leaves the writer's hands** when the DM's line sends it; the paper then says "sent to ... in ...", and the writer can still read
+  their own words. It never says that it is late, lost or opened.
+- **Lost is not for good**: `late` has a lost letter turn up again.
+- **A letter that waits** tells the DM once that it waits, and once more when that PC is within 5 miles of the place.
+- **A PC without Read/Write** names who set it down for them; the DM hears who. One who writes more than the common tongue picks the tongue.
+- **The "Papers" button** is beside "Map" on the DM window; "Write a letter" is in the window it opens.
+- **PC to PC is refused**: players pass papers themselves (Out of scope, above).

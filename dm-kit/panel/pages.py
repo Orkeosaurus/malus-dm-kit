@@ -84,7 +84,7 @@ MAX_PART_BYTES = 3072        # the brief's 3 KB: the cap test fails a bigger par
 EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news", "fear",
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
-          "magic_cast", "pc_cast", "pc_pray", "dispel", "area", "area_attack", "summon", "ritual", "tainted", "infection", "sickness", "drinking", "carrying", "rolled", "mount", "mount_fight",
+          "magic_cast", "pc_cast", "pc_pray", "dispel", "area", "area_attack", "summon", "ritual", "tainted", "infection", "sickness", "drinking", "mail", "carrying", "rolled", "mount", "mount_fight",
           "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "air_journey", "air_fight", "vehicle", "wreck", "vehicle_blow",
           "boat", "boat_trouble",
           "world_card", "scene_seam",
@@ -252,6 +252,9 @@ TRIGGERS = {
     "sickness": re.compile(r"^(?:- )?Sickness and injuries(?: at dawn)?[ :(]|^- Your line \"\s*>\s*Do:\s*disease\b", re.M | re.I),
     # drunk.js tell (a Test's result, Stinking Drunk's die, a clock moved by hand), and do_lines' fact for "> Do: drink" (#182)
     "drinking": re.compile(r"^\[Drinking, from the DM Helper: |^- Your line \"\s*>\s*Do:\s*drink\b", re.M | re.I),
+    # mail.js arrival (a hand on the calendar: the digest), handouts.py ask_send, and do_lines' fact for a mail line (#183)
+    "mail": re.compile(r"^(?:- )?Mail \(the DM's alone\): |\(they pressed Send; no turn was taken for it\)"
+                       r"|^- Your line \"\s*>\s*Do:\s*DM Helper mail\b", re.M | re.I),
 }
 PREFIX_EVENTS = ("fight_back", "desk_report")   # read on the blocks waiting for the top of a prompt (bridge._fight_events)
 DIFFICULTY = re.compile(r"\b(Very Easy|Easy|Average|Challenging|Difficult|Very Hard|Hard)\b", re.I)

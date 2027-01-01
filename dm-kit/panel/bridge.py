@@ -507,7 +507,7 @@ from bridge_whispers import (_load_whispers, _save_whispers, add_whisper, list_w
     CLIP_WAIT, WhispersPart)  # noqa: E402
 from bridge_handouts import (poster_module, SANDBOX_PREFIX, sandbox_folder, LIST_LOCK, _papers, _papers_unlocked,
     PAPER_WHERE, carry_handouts, list_handouts, _list_handouts, BOOK_HANDOUTS, book_handout, handout_move,
-    _paper_files, handout_read, VOICE_RENDERS, VOICE_WAIT, VOICE_LOCK, paper_voice_text, handout_voice,
+    _paper_files, handout_read, handout_letter, handout_mail, VOICE_RENDERS, VOICE_WAIT, VOICE_LOCK, paper_voice_text, handout_voice,
     note_unreadable, write_handout_status, _write_handout_status, handout_line)  # noqa: E402
 from bridge_tastes import (tastes_log, tastes_players, practice_on, notes_for, tastes_block, spot_on, spot_players,
     spot_sheet, _spot_counts, spot_story, spot_line, _tastes_state, _tastes_save_state, tastes_due, tastes_read,

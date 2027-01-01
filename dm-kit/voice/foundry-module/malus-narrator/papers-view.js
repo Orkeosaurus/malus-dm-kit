@@ -186,3 +186,17 @@ export const pinnedLine = (paper) => (paper?.pinned && !paper.holder ? `Pinned u
 // The button is drawn for a viewer who can read a text paper: never on a covered or scrambled paper, a picture or a
 // map, a recap or a paper for everyone, and never on the hidden Claude login.
 export const canHear = ({ claude, hasText, all, covered, readable }) => !claude && !!hasText && !all && !covered && !!readable;
+
+// ---------- slow mail (#183): a player's own letter, and a seal broken on the way ----------
+// The Send button is drawn for the PC who holds a letter the DM has not been told about yet (letter: the paper's flag,
+// {to, at, asked}).
+export const canSend = ({ claude, viewerPC, holder, gone, letter }) => !!letter && !letter.asked && canPass({ claude, viewerPC, holder, gone });
+// What anyone holding a paper sees without reading it: its "seen" line, and a seal somebody broke before it came.
+export const seenText = (h) => [String(h?.seen ?? "").trim(), h?.broken ? "The seal is broken." : ""].filter(Boolean).join(" ");
+// The languages a PC can write in, the common tongue first: [{key, label}]. literate: Polyglot's literate set for the PC, or null
+// without Polyglot (no rule then: null). An empty list: this PC cannot write, and someone must set it down for them (Core p. 142).
+export function writesIn({ literate, languages = {}, common = "" }) {
+  if (!literate) return null;
+  const keys = [...literate].filter((k) => languages[k]).sort((a, b) => (b === common) - (a === common) || plain(languages[a]?.label).localeCompare(plain(languages[b]?.label)));
+  return keys.map((key) => ({ key, label: String(languages[key]?.label || key) }));
+}

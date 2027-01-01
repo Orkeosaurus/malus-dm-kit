@@ -24,6 +24,11 @@ to...); the table's GM window carries it out with move() through POST /handout-m
 next digest with no turn of its own. The GM window also reports which readers' PCs cannot read a paper (Core
 p. 142: the Read/Write talent and the paper's language), and note_unreadable() tells the DM once per paper and PC.
 
+Slow mail (issue #183, brief project-files/briefs/slow-mail.md): a player writes a letter in a small form and it becomes a
+paper in their PC's hands (letter_file, add_letter; letter-<pc>-<n>.json, its "letter" names the writer, to whom and
+where); their Send button tells the DM once (ask_send). The DM Helper's mail (malus-narrator/mail.js) takes a paper
+out of the party's hands as it sets out (mail_sent) and breaks the seal of one opened on the way (mail_opened).
+
 Pure apart from the file: bridge.py calls take_lines on each piece of a reply, carry_out for each line,
 serve to add the state to what GET /handouts gives the module, and status_text for handouts/status.md.
 Test: test_handouts.py."""
@@ -299,6 +304,121 @@ def note_unreadable(state, hid, pcs, title, language):
     return [f"- \"{title}\"{lang}: {' and '.join(new)} cannot read it."]
 
 
+# ---------- slow mail (#183): a player's own letter, and a paper that travels ----------
+LETTER_MAX = 3000
+NAME_MAX = 60
+
+
+def _name(s):
+    """A name a player typed (to whom, where, who wrote it down), fit for a title, a fact and a Do line's JSON."""
+    return re.sub(r"\s+", " ", re.sub(r"[\x00-\x1f<>&\"`{}\[\]\\]", " ", str(s or ""))).strip(" .,;:")[:NAME_MAX].strip()
+
+
+def letter_file(pc, to, at, text, penned=None, language=None):
+    """A player's letter as a paper file: (file, None) or (None, why not, for their window). The words stay the player's
+    own; only what Foundry would run as a link or a roll is broken up. penned: who wrote it down for a PC who cannot."""
+    to, at, penned = _name(to), _name(at), _name(penned)
+    words = re.sub(r"[\x00-\x08\x0b-\x1f]", "", str(text or "").replace("\r\n", "\n").replace("\r", "\n")).strip()
+    if not to:
+        return None, "say to whom it goes"
+    if not at:
+        return None, "say where they are"
+    if not words:
+        return None, "it has no words yet"
+    if len(words) > LETTER_MAX:
+        return None, f"it is {len(words)} characters long; a letter holds {LETTER_MAX}"
+    words = re.sub(r"@(\w+)\[", r"@\1 [", re.sub(r"\[(?=\[)", "[ ", words))
+    out = {"title": f"Letter to {to}", "style": "letter", "text": words,
+           "letter": {"by": first(pc), "to": to, "at": at, **({"penned": penned} if penned else {})}}
+    if _name(language):
+        out["language"] = _name(language)
+    return out, None
+
+
+def letter_id(pc, taken):
+    """The next free id of a PC's letters: letter-miri-1, letter-miri-2, ... taken: every id there is or was."""
+    who = re.sub(r"[^a-z0-9]+", "-", first(pc).lower()).strip("-") or "pc"
+    nums = [int(m.group(1)) for m in (re.fullmatch(rf"letter-{re.escape(who)}-(\d+)", str(t)) for t in taken) if m]
+    return f"letter-{who}-{max(nums, default=0) + 1}"
+
+
+def _stamp(where, now):
+    out = {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now or time.time()))}
+    out.update({k: str(where[k]) for k in ("date", "scene") if (where or {}).get(k)})
+    return out
+
+
+def _wrote_down(letter, pc):
+    who = (letter or {}).get("penned")
+    return f" {pc} cannot write: the player says {who} set it down, so {who} knows the words (yours to allow)." if who else ""
+
+
+def add_letter(state, hid, h, pc, player=None, where=None, now=None):
+    """A player's new letter (letter_file's) is in its writer's hands and read by them, and opens nowhere by itself ("self").
+    Changes state in place; returns the facts for the DM's next digest."""
+    name, stamp = first(pc), _stamp(where, now)
+    state["papers"][hid] = {"holder": name, "held": True, "gone": None, "log": [{**stamp, "what": f"written by {name}"}],
+                            "readers": {name: {"n": 1, "t": 0, "how": "wrote it", "self": True, **stamp}}}
+    who, to = f"{name} ({player})" if player else name, h["letter"]
+    return [f"- {who} wrote \"{title_of(h, hid)}\" (paper {hid}) to {to['to']} in {to['at']}; they hold it, not sent yet "
+            f"(no turn was taken for it).{_wrote_down(to, name)}"]
+
+
+def ask_send(state, hid, by, files, player=None, now=None):
+    """A player's Send on a letter their PC holds: (True, facts for the DM) or (False, why). The DM is told once, and nothing
+    travels until the DM's own mail line."""
+    h = files.get(hid)
+    if h is None or h.get("error") or not isinstance(h.get("letter"), dict):
+        return False, "that letter is not there any more"
+    p = state["papers"].get(hid) or {}
+    name = first(by)
+    if not p.get("holder") or first(p["holder"]).lower() != name.lower():
+        return False, f"{name or 'that character'} does not hold \"{title_of(h, hid)}\" now"
+    if p.get("asked"):
+        return False, "the DM has been told already"
+    p["asked"] = round(now or time.time(), 3)
+    to = h["letter"]
+    line = json.dumps({"op": "send", "paper": hid, "to": to.get("to", ""), "at": to.get("at", ""), "by": "post"}, ensure_ascii=False)
+    who = f"{name} ({player})" if player else name
+    return True, [f"- {who} wants to send \"{title_of(h, hid)}\" to {to.get('to')} in {to.get('at')} (they pressed Send; no turn was taken for "
+                  f"it). It is still in their hands: settle in play how it goes and what that costs, then "
+                  f"> Do: DM Helper mail {line}{_wrote_down(to, first(to.get('by')))}"]
+
+
+def mail_look(state, hid, files):
+    """What the DM Helper's mail must know of a paper: {ok, title, text, by, holder, gone, prepared, pinned} or {ok: False, why}."""
+    h = files.get(hid)
+    if h is None:
+        prepared = sorted(k for k, f in files.items() if f.get("prepared"))
+        return {"ok": False, "why": f"there is no paper \"{hid}\"" + (f" (prepared: {', '.join(prepared)})" if prepared else "")}
+    if h.get("error"):
+        return {"ok": False, "why": f"the file \"{hid}\" has a problem: {h['error']}"}
+    return {"ok": True, "title": title_of(h, hid), "text": str(h.get("text") or ""), "by": (h.get("letter") or {}).get("by"),
+            "holder": h.get("holder"), "gone": h.get("gone"), "prepared": bool(h.get("prepared")), "pinned": bool(h.get("pinned"))}
+
+
+def mail_sent(state, hid, to, at, files, where=None, now=None):
+    """The DM sent a paper: one the party held leaves their hands, and its readers see "sent to X in Y" on it. A prepared
+    one (an NPC's) stays prepared, so nothing of it is in Foundry while it travels, and one the party sent before says
+    nothing new (its readers would learn it is coming back). Changes state in place."""
+    h = files.get(hid) or {}
+    if h.get("prepared") or h.get("gone"):
+        return
+    p = state["papers"].setdefault(hid, {"holder": h.get("holder"), "held": True, "gone": None, "readers": {}})
+    p["holder"], p["held"], p["gone"] = None, True, f"sent to {_name(to)} in {_name(at)}"
+    p.setdefault("log", []).append({**_stamp(where, now), "what": f"gone: {p['gone']}"})
+    del p["log"][:-30]
+
+
+def mail_opened(state, hid, files):
+    """Someone opened a travelling paper: its seal is broken when it comes. Only on a paper nobody has read yet: a player's own
+    copy never says so (they have not heard of it). Changes state in place; returns whether the paper will show it."""
+    if not (files.get(hid) or {}).get("prepared"):
+        return False
+    state["papers"].setdefault(hid, {"holder": None, "held": False, "gone": None, "readers": {}})["broken"] = True
+    return True
+
+
 # ---------- Build 3, part M: a pinned paper read by whoever opens it ----------
 def read_pinned(state, hid, pc, files, player=None, where=None, now=None):
     """A player opened a paper pinned on a map: their PC is now a reader (it opened on their own screen, so nothing
@@ -397,7 +517,8 @@ def serve(h, state):
     pinned = isinstance(h.get("pin"), dict) and not held     # out in the world until someone holds it (Build 3, part M)
     # a pinned paper that went before anyone read it is not prepared again: it was out (the module takes its pin down)
     out.update(readers=readers, holder=holder, held=held, gone=p.get("gone"), pinned=pinned,
-               prepared=not readers and not is_all(h) and not isinstance(h.get("pin"), dict), cannotRead=list(p.get("cannotRead") or []))
+               prepared=not readers and not is_all(h) and not isinstance(h.get("pin"), dict), cannotRead=list(p.get("cannotRead") or []),
+               asked=bool(p.get("asked")), broken=bool(p.get("broken")))
     return out
 
 

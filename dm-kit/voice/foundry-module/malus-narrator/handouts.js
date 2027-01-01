@@ -25,6 +25,8 @@
 // kit); a "pin" puts the paper on a scene as a map note anyone may open (a player who opens it is that PC reading it, and
 // the DM hears it once); "Read it to me" plays the paper's writing in the narrator's or the writer's voice, in the window
 // that asked and nowhere else (the table's window asks the bridge, POST /handout-voice).
+// Slow mail (issue #183, brief project-files/briefs/slow-mail.md): a player's own letter is a paper too (letters.js has its form
+// and its Send button; the table's window asks the bridge, POST /handout-letter); "broken" shows a seal broken on the way.
 const BRIDGE = "http://127.0.0.1:30777";
 const FOLDER = "Handouts";
 // who plays which PC comes from Foundry (party.js), never from names in the code
@@ -32,7 +34,7 @@ import { resolve as resolveParty, pcOf, gmPC, isPC, isTutorialCopy, gmPCPlayerOn
 import { modeOfSpace, sceneSpace } from "./space.js";
 import { toTell, whereLine, coverText, receiveText, first, languageKey, canRead, unreadText, writing, spanned, noteName,
   noteFolded, canPass, passTargets, giveAsk, papersOf, statusLine, handOf, sealOf, mapBox, markAt, mapFile, spotsOf, pinPoint,
-  pinnedLine, canHear } from "./papers-view.js";
+  pinnedLine, canHear, seenText } from "./papers-view.js";
 import { commonTongue } from "./common-tongue.js";
 import { setTimeout, setInterval, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM } from "./table.js";   // which window acts as the table (#135)
@@ -83,12 +85,14 @@ function styled(h, key = "") {
   const style = String(h.style ?? "letter").trim().toLowerCase();
   const w = (t) => spanned(t, key);
   const date = h.dateline ? `<div class="mh-dateline">${w(h.dateline)}</div>` : "";
-  const seen = h.seen ? `<div class="mh-seen">${esc(h.seen)}</div>` : "";
+  const sight = seenText(h);
+  const seen = sight ? `<div class="mh-seen">${esc(sight)}</div>` : "";
   // Build 3, part K: the hand, the signature and the wax seal (one of Foundry's own icons pressed into it)
   const hand = handOf(style, h.hand);
   const hc = hand ? ` mh-hand-${hand}` : "";
-  const sl = sealOf(h.seal);
-  const seal = sl ? `<div class="mh-seal mh-seal-${sl.wax}"><img class="mh-seal-icon" src="${esc(sl.icon)}" alt=""></div>` : "";
+  const sl = sealOf(h.seal) ?? (h.broken ? sealOf("red") : null);
+  const wax = sl ? `<div class="mh-seal mh-seal-${sl.wax}"><img class="mh-seal-icon" src="${esc(sl.icon)}" alt=""></div>` : "";
+  const seal = h.broken ? `<div class="mh-seal-broken">${wax}${wax}</div>` : wax;        // its two halves, cracked apart
   const signed = h.signed ? `<div class="mh-signed">${w(String(h.signed))}</div>` : "";
   const body = h.text ? writing(h.text, key) : "";
   if (style === "broadsheet") {
@@ -122,13 +126,13 @@ const hasWriting = (h) => !!h.text || (String(h.style ?? "").trim().toLowerCase(
 
 // the paper's own pages (never its notes, which keep their place when the paper is rebuilt)
 function pagesFor(h, lang = null) {
-  const pages = [];
+  const pages = [], sight = seenText(h);
   if (h.src) pages.push({ name: h.title, type: "image", src: h.src, image: { caption: h.caption ?? "" }, sort: 100 });
   const ownTitle = ["chronicle", "broadsheet"].includes(String(h.style ?? "").trim().toLowerCase());   // they print their own title
   if (hasWriting(h)) pages.push({ name: h.src ? "Text" : h.title, type: "text", sort: 200, ...(ownTitle ? { title: { show: false, level: 1 } } : {}),
     text: { content: styled(h, lang?.key ?? ""), format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML } });
-  else if (h.seen) pages.push({ name: "What you see", type: "text", sort: 150,
-    text: { content: `<div class="malus-handout"><div class="mh-seen">${esc(h.seen)}</div></div>`, format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML } });
+  else if (sight) pages.push({ name: "What you see", type: "text", sort: 150,
+    text: { content: `<div class="malus-handout"><div class="mh-seen">${esc(sight)}</div></div>`, format: CONST.JOURNAL_ENTRY_PAGE_FORMATS.HTML } });
   return pages;
 }
 const NOTE = "paperNote";                 // a note page's flag: {pc}
@@ -225,7 +229,8 @@ async function sync(handouts) {
       lang: lang && (hasWriting(h) || written) ? { key: lang.key, label: lang.label } : null, written, title: h.title,
       // Build 3: pinned on a map; writing to read out; a map piece's picture for this rev
       pinned, pinScene: pinned ? String(h.pin?.scene ?? "") : null, hasText: hasWriting(h),
-      ...(h.map ? { mapSrc: h.src, mapRev: h.rev } : {}) };
+      ...(h.map ? { mapSrc: h.src, mapRev: h.rev } : {}),
+      ...(h.letter ? { letter: { to: h.letter.to, at: h.letter.at, asked: !!h.asked } } : {}) };      // a player's own (slow mail)
     const pages = pagesFor(h, lang);
     const body = hash(JSON.stringify(pages));                      // what the paper's own pages hold
 
@@ -451,7 +456,7 @@ let lastHeard = null;
 // ---------- asking the table's window (Build 3): a pinned paper read, a paper's voice ----------
 const asking = new Map();
 const reported = new Set();
-async function askTable(kind, q) {
+export async function askTable(kind, q) {
   if (!active()) return { ok: false, text: "No Gamemaster window is open." };
   const ask = { rid: Math.random().toString(36).slice(2), kind, from: game.user.id, ...q };
   if (tableGM()) return answerTable(ask);
@@ -477,6 +482,15 @@ async function answerTable(q) {
     return r;
   }
   if (q.kind === "voice") return call("/handout-voice", { id: q.id });
+  // slow mail (#183): a letter written, or its Send pressed, by the PC that login plays at the table open now
+  if (q.kind === "letter") {
+    const pc = pcOf(user)?.name ?? null;
+    if (!pc) return { ok: false, why: "that login plays no character" };
+    const r = await call("/handout-letter", { op: q.op, mode: modeOfSpace(sceneSpace(game.scenes.active)), id: q.id, pc: first(pc),
+      player: user.isGM ? null : user.name, to: q.to, at: q.at, text: q.text, penned: q.penned, language: q.language });
+    if (r?.ok) { again = true; tick(); }
+    return r;
+  }
   return { ok: false, text: "unknown ask" };
 }
 
@@ -732,11 +746,11 @@ export async function papersCommand({ quiet = false, sandbox: sb } = {}) {
   const { held, read } = papersOf(journalPapers().filter((p) => p.visible || game.user.isGM), pc, sandbox);
   const out = { pc: first(pc), sandbox, held: held.map((p) => p.title), read: read.map((p) => p.title) };
   if (quiet) return out;
-  if (!held.length && !read.length) { ui.notifications.info(`${first(pc)} has no papers.`); return out; }
   const list = (ps) => ps.length ? `<ul class="mdm-papers">${ps.map((p) => `<li><a data-uuid="${esc(p.uuid)}"><i class="fas fa-scroll"></i> ${esc(p.title)}</a></li>`).join("")}</ul>` : "<p><i>None.</i></p>";
   const d = new foundry.applications.api.DialogV2({ window: { title: `${first(pc)}'s papers` },
     content: `<h4>In your hands</h4>${list(held)}<h4>Read before</h4>${list(read)}`,
-    buttons: [{ action: "close", label: "Close", default: true }] });
+    buttons: [{ action: "letter", label: "Write a letter", icon: "fas fa-feather", callback: () => { globalThis.MalusLetters?.open(); } },
+      { action: "close", label: "Close", default: true }] });
   await d.render(true);
   d.element?.querySelectorAll?.("a[data-uuid]").forEach((a) => {
     a.onclick = async (ev) => { ev.preventDefault(); (await fromUuid(a.dataset.uuid))?.sheet?.render(true); };
@@ -748,7 +762,7 @@ export const papersStatusLine = (sandbox = false) => statusLine(journalPapers(),
 
 // ---------- the PC step's test (dm-kit/build-test/handouts/test-handouts.mjs): what a window shows of a paper ----------
 const CHANNEL = "module.malus-narrator";
-export const BUILD = 5;                    // the test checks it runs this build (4: Build 3; 5: its PC-step fixes, map picture without a scene, lastHeard)
+export const BUILD = 6;                    // the test checks it runs this build (5: Build 3's PC-step fixes; 6: letters and broken seals, #183)
 const opened = new Set();                  // journal ids this window opened by itself (sync), for the test
 const RUNS = {
   // open the paper here as a person would; say what the window shows: the where line, the cover, and after Show
@@ -950,6 +964,9 @@ export function initHandouts() {
     .mh-seal-red{background:radial-gradient(circle at 35% 35%,#c0392b,#7a1610)}
     .mh-seal-black{background:radial-gradient(circle at 35% 35%,#4a4542,#111)}
     .mh-seal-green{background:radial-gradient(circle at 35% 35%,#4f7a45,#1c3a1a)}
+    .mh-seal-broken{position:relative;width:86px;height:74px;margin:16px auto 0}
+    .mh-seal-broken .mh-seal{position:absolute;top:2px;left:6px;margin:0;clip-path:polygon(0 0,58% 0,44% 22%,60% 41%,40% 60%,55% 79%,46% 100%,0 100%);transform:rotate(-7deg)}
+    .mh-seal-broken .mh-seal + .mh-seal{left:15px;top:5px;clip-path:polygon(58% 0,100% 0,100% 100%,46% 100%,55% 79%,40% 60%,60% 41%,44% 22%);transform:rotate(9deg)}
     .malus-handout img.mh-seal-icon{width:40px;height:40px;border:none;margin:0;opacity:.5;filter:brightness(.2) drop-shadow(1px 1px 0 #fff6)}
     .mdm-paper-hear{display:flex;align-items:center;gap:8px;margin:0 0 6px}.mdm-paper-hear button{width:auto;padding:0 12px;line-height:24px}
     .mdm-paper-hear-why{font-style:italic;font-size:13px}`;

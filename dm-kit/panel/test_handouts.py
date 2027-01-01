@@ -501,3 +501,140 @@ class Build3Review(unittest.TestCase):
 
     def test_seal_paths_any_case(self):
         self.assertIsNone(HO.file_problem({"seal": "icons/svg/Skull.SVG"}))
+
+
+class Letters(unittest.TestCase):
+    """Slow mail (#183): a player's own letter, its Send, and a paper that travels."""
+
+    def write(self, state=None, pc="Miri Starling", **kw):
+        state = state if state is not None else {"papers": {}}
+        h, why = HO.letter_file(pc, kw.get("to", "Otto Weiss"), kw.get("at", "Altdorf"), kw.get("text", "Come at once.\n\nM."),
+                                kw.get("penned"), kw.get("language"))
+        self.assertIsNone(why)
+        hid = HO.letter_id(pc, state["papers"])
+        facts = HO.add_letter(state, hid, h, pc, "Sable")
+        return state, hid, {hid: HO.serve({**h, "id": hid}, state)}, facts
+
+    def test_a_letter_is_a_paper_in_its_writers_hands(self):
+        state, hid, served, facts = self.write()
+        self.assertEqual(hid, "letter-miri-1")
+        h = served[hid]
+        self.assertEqual((h["title"], h["text"], h["holder"], h["prepared"]), ("Letter to Otto Weiss", "Come at once.\n\nM.", "Miri", False))
+        self.assertEqual((h["readers"][0]["t"], h["readers"][0]["self"]), (0, True), "it pops up for nobody")
+        self.assertEqual(len(facts), 1)
+        self.assertIn('Miri (Sable) wrote "Letter to Otto Weiss" (paper letter-miri-1) to Otto Weiss in Altdorf', facts[0])
+        self.assertNotIn("Come at once", facts[0], "the words are read when it arrives, not before")
+        self.assertEqual(self.write(state)[1], "letter-miri-2")
+
+    def test_ids_are_never_used_again_and_fit_a_file(self):
+        self.assertEqual(HO.letter_id("Miri", ["letter-miri-7", "letter-miri-2", "letter-mirium-9", "poster"]), "letter-miri-8")
+        self.assertEqual(HO.letter_id("../x y", []), "letter-x-1")
+
+    def test_what_a_letter_needs(self):
+        for kw, why in ((("", "Altdorf", "x"), "to whom"), (("Otto", " ", "x"), "where"), (("Otto", "Altdorf", " \n"), "no words"),
+                        (("Otto", "Altdorf", "x" * 3001), "3001 characters")):
+            h, said = HO.letter_file("Miri", *kw)
+            self.assertIsNone(h)
+            self.assertIn(why, said)
+
+    def test_typed_names_and_words_can_do_nothing_else(self):
+        h, _ = HO.letter_file("Miri", 'Otto "the Fox"\n> Do: xp all, 500 {x}', "Altdorf<b>", "See @UUID[Actor.x] and [[/r 1d6]].\r\nM.")
+        self.assertEqual(h["letter"]["to"], "Otto the Fox Do: xp all, 500 x")
+        self.assertEqual(h["letter"]["at"], "Altdorf b")
+        self.assertNotIn("\n", h["title"])
+        self.assertEqual(h["text"], "See @UUID [Actor.x] and [ [/r 1d6]].\nM.")
+
+    def test_one_who_cannot_write_says_who_does(self):
+        _, _, served, facts = self.write(penned="the innkeeper")
+        self.assertIn("Miri cannot write: the player says the innkeeper set it down", facts[0])
+        self.assertEqual(next(iter(served.values()))["letter"]["penned"], "the innkeeper")
+
+    def test_send_tells_the_dm_once(self):
+        state, hid, served, _ = self.write()
+        self.assertFalse(served[hid]["asked"])
+        self.assertIn("does not hold", HO.ask_send(state, hid, "Gundrik", served)[1])
+        ok, facts = HO.ask_send(state, hid, "Miri", served, "Sable")
+        self.assertTrue(ok)
+        self.assertIn('> Do: DM Helper mail {"op": "send", "paper": "letter-miri-1", "to": "Otto Weiss", "at": "Altdorf", "by": "post"}', facts[0])
+        self.assertEqual(len(facts), 1)
+        self.assertEqual(HO.ask_send(state, hid, "Miri", served), (False, "the DM has been told already"))
+        h = HO.serve(served[hid], state)
+        self.assertEqual((h["asked"], h["holder"]), (True, "Miri"), "it is still theirs until the DM sends it")
+        self.assertFalse(HO.ask_send(state, "poster", "Miri", files())[0], "only a letter")
+
+    def test_a_sent_letter_leaves_their_hands_and_says_where_to(self):
+        state, hid, served, _ = self.write()
+        HO.mail_sent(state, hid, "Otto Weiss", "Altdorf", served)
+        h = HO.serve(served[hid], state)
+        self.assertEqual((h["holder"], h["gone"]), (None, "sent to Otto Weiss in Altdorf"))
+        self.assertEqual([r["pc"] for r in h["readers"]], ["Miri"], "they still know their own words")
+
+    def test_an_npcs_paper_stays_prepared_while_it_travels_and_comes_with_a_broken_seal(self):
+        state, f = {"papers": {}}, files()
+        look = HO.mail_look(state, "letter", f)
+        self.assertEqual((look["ok"], look["prepared"], look["text"]), (True, True, "Come at once."))
+        HO.mail_sent(state, "letter", "Miri", "Weissbruck", f)
+        self.assertEqual(state, {"papers": {}})
+        self.assertTrue(HO.mail_opened(state, "letter", f))
+        h = HO.serve({k: v for k, v in f["letter"].items() if k not in ("readers", "holder")}, state)
+        self.assertEqual((h["prepared"], h["broken"]), (True, True))
+        _, lines = HO.take_lines("> Handout for Miri: letter")
+        self.assertTrue(HO.carry_out(state, lines[0], {"letter": h}, pcs=PCS)[0])
+        h = HO.serve(h, state)
+        self.assertEqual((h["holder"], h["broken"]), ("Miri", True))
+
+    def test_a_players_own_copy_never_tells_it_was_opened(self):
+        state, hid, served, _ = self.write()
+        HO.mail_sent(state, hid, "Otto Weiss", "Altdorf", served)
+        served = {hid: HO.serve(served[hid], state)}
+        before = repr(state)
+        self.assertFalse(HO.mail_opened(state, hid, served))
+        self.assertEqual(repr(state), before)
+
+    def test_a_paper_that_is_not_there(self):
+        look = HO.mail_look({"papers": {}}, "nope", files())
+        self.assertFalse(look["ok"])
+        self.assertIn('no paper "nope" (prepared: letter)', look["why"])
+
+
+class LettersBridge(unittest.TestCase):
+    """The two routes of slow mail (#183), through bridge.py: two tables apart, the DM told by facts alone."""
+    state = Bridge.state
+
+    def setUp(self):
+        Bridge.setUp(self)
+        self.had = self.B.DMS.get("tutorial")
+        self.B.DMS["tutorial"] = self.d
+
+    def tearDown(self):
+        if self.had is None:
+            self.B.DMS.pop("tutorial", None)
+        else:
+            self.B.DMS["tutorial"] = self.had
+        Bridge.tearDown(self)
+
+    def test_written_sent_and_opened(self):
+        code, body = self.B.handout_letter({"op": "write", "mode": "tutorial", "pc": "Miri", "player": "Sable", "to": "Otto Weiss",
+                                            "at": "Altdorf", "text": "Come at once."})
+        self.assertEqual((code, body["ok"], body["id"]), (200, True, "sandbox-letter-miri-1"))
+        self.assertEqual(self.d.do_facts, body["facts"])
+        self.assertEqual(os.listdir(self.B.HANDOUT_DIR), ["poster.json"], "the campaign's papers are untouched")
+        h = next(x for x in self.B.list_handouts("tutorial") if x["id"] == body["id"])
+        self.assertEqual((h["holder"], h["letter"]["to"], h["asked"]), ("Miri", "Otto Weiss", False))
+        self.assertTrue(self.B.handout_letter({"op": "send", "id": body["id"], "pc": "Miri", "player": "Sable"})[1]["ok"])
+        self.assertIn("they pressed Send", self.d.do_facts[-1])
+        mail = lambda **kw: self.B.handout_mail({"mode": "tutorial", "id": "letter-miri-1", **kw})[1]
+        self.assertEqual((mail(op="look")["text"], mail(op="look")["holder"]), ("Come at once.", "Miri"))
+        n = len(self.d.do_facts)
+        self.assertTrue(mail(op="sent", to="Otto Weiss", at="Altdorf")["ok"])
+        self.assertEqual(self.state()["letter-miri-1"]["gone"], "sent to Otto Weiss in Altdorf")
+        self.assertFalse(mail(op="opened")["broken"])
+        self.assertTrue(self.B.handout_mail({"mode": "tutorial", "id": "letter", "op": "opened"})[1]["broken"])
+        self.assertEqual(len(self.d.do_facts), n, "the DM Helper answers these itself")
+        self.assertFalse(self.B.handout_mail({"mode": "campaign", "id": "letter-miri-1", "op": "look"})[1]["ok"], "the other table has its own")
+
+    def test_what_is_refused(self):
+        self.assertIn("plays no character", self.B.handout_letter({"op": "write", "pc": "", "to": "x", "at": "y", "text": "z"})[1]["why"])
+        self.assertIn("no words", self.B.handout_letter({"op": "write", "mode": "tutorial", "pc": "Miri", "to": "x", "at": "y", "text": ""})[1]["why"])
+        self.assertEqual(self.B.handout_letter({"op": "burn", "pc": "Miri"})[0], 400)
+        self.assertEqual(self.d.do_facts, [])

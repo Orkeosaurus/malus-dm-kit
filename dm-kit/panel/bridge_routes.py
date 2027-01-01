@@ -36,6 +36,8 @@ The panel talks to http://127.0.0.1:30777:
   POST /handout-line    {mode, text, whisper?} the PC test (issue #28): handout lines carried out as a DM reply's are
   POST /handout-move    {id, op: show|give, by, to, player, party} a player's Show to... / Give to... (issue #28 Build 2)
   POST /handout-read    {id, pc, player} a player opened a paper pinned on a map (issue #28 Build 3)
+  POST /handout-letter  {op: write|send, pc, player, ...} a player's own letter, and its Send (slow mail, #183)
+  POST /handout-mail    {op: look|sent|opened, mode, id, ...} a paper that travels, from the DM Helper's mail (#183)
   POST /handout-voice   {id} "Read it to me": the paper's clip in Data\\malus-narrator, made once per rev (issue #28 Build 3)
   POST /handout-status  {"status": {id: "who it was shared with / shown to"}, "where": {mode: {date, scene}},
                          "unreadable": {id: {pcs, title, language}}} (readers who cannot read it: told to the DM once)
@@ -714,6 +716,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(*B.handout_move(data))
         if self.path == "/handout-read":
             return self._send(*B.handout_read(data))
+        if self.path == "/handout-letter":
+            return self._send(*B.handout_letter(data))
+        if self.path == "/handout-mail":
+            return self._send(*B.handout_mail(data))
         if self.path == "/handout-voice":
             return self._send(*B.handout_voice(data))
         if self.path == "/hand-test":

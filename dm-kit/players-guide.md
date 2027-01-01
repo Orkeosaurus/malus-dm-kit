@@ -21,7 +21,7 @@ Page numbers are the WFRP 4th edition Core Rulebook unless a line says otherwise
   and running, surrendering and talking are always real ways out.
 - **Fortune comes back every session.** Right-click a roll in the chat to reroll it or add +1 SL.
 - **Handy commands:** `/look` (what your character sees), `/map` (the travel map), `/rules <question>`
-  or the "Rules" button beside the chat (a private rules answer), `/papers` (your papers), `/bug <problem>`
+  or the "Rules" button beside the chat (a private rules answer), `/papers` (your papers), `/letter` (write one), `/bug <problem>`
   (report something broken).
 - **Say "pause"** at any time and the scene stops, no reason needed.
 - **Never change your sheet by hand** for a hit or a spend: the game and the DM do it.
@@ -108,7 +108,8 @@ hear the DM" at the top of the screen means your browser is holding the sound ba
 | `/map <name>` | A map by name ("reikland", "empire") | Only you |
 | `/map back` | Back to the scene the table is on | Only you |
 | `/rules <question>` | Asks the rules clerk, which reads the rulebooks and the table rules. `/rules` alone, or the "Rules" button beside the chat, opens its window | Only you; the DM isn't told |
-| `/papers` | Lists the papers your character holds or has read | Only you |
+| `/papers` | Lists the papers your character holds or has read. The "Papers" button on the DM window opens it too | Only you |
+| `/letter` | Write a letter in your character's own hand, to someone far off | Only you; the DM hears that you wrote it, and reads it when it arrives |
 | `/tastes` | Your own note of what you enjoy in play, which you can change at any time. The "My tastes" button beside the chat opens it too | Only you and the DM |
 | `/food` | Your character's food and water while they are being counted: days of food on your sheet, your water, and a hunger or thirst test still waiting for you | Only you |
 | `/grudges` | A dwarf's Book of Grudges; `/grudges he spilled my ale` starts a pencil note | Only you; the DM reads the book |
@@ -232,6 +233,10 @@ Looking at a map with `/map` is never an action: your character hasn't done anyt
     talent and the paper's language (Core p. 142). Someone who reads can read it to you.
   - A paper pinned on a map (a notice board, a bill on a door) is a marker anyone can open. Opening it
     is your character reading it.
+- **Letters of your own:** `/letter`, or "Write a letter" in your papers, opens a small form: to whom, where they
+  are, and your words. The letter is then in your character's hands. Press "Send" on it or say in play that you send it;
+  the DM settles who carries it and what that costs. A letter takes the days the road takes, and so does any
+  answer. A character without the Read/Write talent names who sets it down for them.
 - **The Journal tab** holds:
   - "Players' guide": this guide, one page a part.
   - "Handouts": your papers.
