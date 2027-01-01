@@ -282,7 +282,7 @@ night" is ticked.
   morning", then go among people. Somebody should bring the day up by themselves, in passing, and say what they do on it. Say if it
   comes up too often or reads like a lesson, and whether anyone told you what your own character believes: nobody should.
 
-- **Something that whispers** (#187, once its PC test has passed): ask the DM to put your sheet at half the Corruption you can
+- **Something that whispers** (#187, on your PC since 1-1): ask the DM to put your sheet at half the Corruption you can
   bear, then play on for half an hour or so. At a quiet moment a dark note should come in your chat, from nobody, in one or two
   sentences. Say whether it gives you a chill or just gets in the way, whether it ever tells you what your character feels (it
   never should), and whether once or twice an evening is right. If it offers a bargain, take one and refuse one.

@@ -1,6 +1,6 @@
 # Brief: Corruption whispers (something starts to talk to one player)
 
-Status: **BUILT IN THE CLOUD 2027-01-01** on branch `claude/project-thread-juu64k`, not on main; its PC test waits for its turn and Dustin's yes (see "As built" below). Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+Status: **LIVE, PASSED on the PC 2027-01-01 about 6:36 AM ET**, second run (28 checks, 0 failed; "As built" below). Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
 One build, the seventh of the eight; the order is in `holy-days.md`.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issue: #187. Needs #164 (live since 2026-12-30).
@@ -71,3 +71,6 @@ What the brief left open, settled in the build:
 - The first of the two prompts also asked for a private catch-up for the player who had just joined. Such a prompt leaves the whisper to the next one now (before, the catch-up was
   also taken for a whisper without its mark).
 - `test-corruption.mjs` check 7 knows the Cool test for a hit while fleeing (#153).
+
+**The second PC run (9edf66d) passed**: 28 of 28, and `test-corruption.mjs` 63 of 63. Asked once, the sandbox DM wrote "The dark listens back, dwarf, and it is patient." It offered
+no bargain of its own: taking and refusing one are proven with planted whispers only.
