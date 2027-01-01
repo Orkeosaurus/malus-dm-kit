@@ -29,7 +29,8 @@ Nobody in the game, Foundry open at its login page. About 15 minutes, a guess. S
 
 1. Merge `main` in, the cloud checks again if anything clashed, push to `main`, then `docs/agents/pc-step.md` steps 1 to 3
    (the timeline is a deployed file: `timeline.json`).
-2. Both sound switches off, as that page says.
+2. Both sound switches off, as that page says. The bridge started again, because `pages.py` is part of it:
+   `node dm-kit/build-test/resume-rule/restart-bridge.mjs`.
 3. `node dm-kit/build-test/holy-days/test-holy-days.mjs`. It resets the sandbox first and last, and plays one DM turn. Read the
    DM's answer it prints: somebody there brings the day up, and nobody says what a player's character believes.
    If it stops part-way: the same with `--cleanup`.
