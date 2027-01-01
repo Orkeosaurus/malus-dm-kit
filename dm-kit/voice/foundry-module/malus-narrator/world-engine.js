@@ -451,6 +451,10 @@ export const stateLine = (s, cal, today) => fit(`World, here: ${s.region} is und
 // ---------- holy days (#191, brief project-files/briefs/holy-days.md): a festival near or on, and who keeps it ----------
 // data.holyDays: [{id, name, when: {m, d} or {fest}, days?, who: [keys of data.holyFolk], join?, where?, miles?, needs?: [pillars],
 // done, src}], made by tools/timeline/build-timeline.py --holy. `a` is the first day of the one meant.
+// how to play it goes with the lines told: the guide part comes once a conversation only, and without this the DM knew the
+// day and let nobody speak of it (PC step, 2027-01-01)
+export const HOLY_PLAY = "Play the holy day: in your next scene with people in it, one of them brings the day up unasked, in passing " +
+  "(a Dwarf only the Dwarfs' own). Never say what a PC believes or keeps.";
 const holyEnd = (h, a) => a + Number(h.days ?? 1) - 1;
 // one holy day as it stands today: still to come, on, or over since yesterday
 export function holyLine(h, data, cal, a, today) {
@@ -466,7 +470,7 @@ export function holyLine(h, data, cal, a, today) {
 // The lines of one stretch, each holy day once, as it stands on the stretch's last day (that is when the DM reads them):
 // one while it is still to come, from WARN_DAYS off, and one on it or the day after. Those over before the stretch's last
 // two days are only named. `told` is the state's list of what was told, and gains what is told here; `kept(h, a)` says
-// whether what a day hangs on is still there.
+// whether what a day hangs on is still there. After those told in full comes HOLY_PLAY, once.
 function holyLines(data, cal, from, to, party, told, kept) {
   const full = [], names = [];
   for (const h of data.holyDays ?? []) {
@@ -482,6 +486,7 @@ function holyLines(data, cal, from, to, party, told, kept) {
     }
   }
   const inOrder = (list) => list.sort((x, y) => x.a - y.a).map((x) => x.s), lines = inOrder(full);
+  if (full.length) lines.push(HOLY_PLAY);
   if (names.length) lines.push(`Holy days gone by in these ${to - from} days: ${[...new Set(inOrder(names))].join("; ")}.`);
   return lines;
 }

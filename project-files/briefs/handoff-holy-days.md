@@ -43,4 +43,11 @@ Nobody in the game, Foundry open at its login page. About 15 minutes, a guess. S
 Every line came as it should (17 of 19 checks; the world timeline's own test 35 of 35). The two that failed were about the DM's
 turn: the day was in its prompt, but nobody spoke of it. The sandbox had just been reset, so that turn was the sandbox's opening
 (how to play, where everyone stands), and the player's token stood outside the walls with nobody near. The test now spends the opening
-on the eve of the day and sits the player beside the innkeeper, as an evening at an inn would go. Nothing in the game changed for it.
+on the eve of the day and sits the player beside the innkeeper, as an evening at an inn would go.
+
+## Second PC run, 2027-01-01
+
+The same two failed: beside the innkeeper, two turns on the day, and nobody spoke of it. The guide part that says how had come once in
+that conversation, turns before, and comes only once. So the engine now says it with the lines themselves, in one line of its own
+(`HOLY_PLAY` in `world-engine.js`): in the next scene with people, one of them brings the day up unasked. This is more than the brief
+asked for ("the guide part says how"); the part stays, with the rest of it.

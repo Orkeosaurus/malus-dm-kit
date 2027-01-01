@@ -117,6 +117,18 @@ test("a holy day takes none of the day's three news places", () => {
   assert.equal(holy(on).length, 1);
 });
 
+test("with a line that is told comes one on how to play it, once for them all, and none with names alone", () => {
+  const d = cal.day(2513, 9, 20), two = base([BELL, { ...BELL, id: "h-two", name: "Second Bell" }]);
+  const run = (from, to) => W.days(two, W.newWorld({ seed: "x", start: from }), cal, from, to, ALT).lines;
+  for (const lines of [run(d - 4, d - 3), run(d - 1, d)]) {
+    assert.equal(lines.length, 3);
+    assert.equal(lines[2], W.HOLY_PLAY);
+  }
+  assert.deepEqual(run(d - 2, d - 1).slice(2), [W.HOLY_PLAY]);
+  assert.deepEqual(run(d - 3, d + 4), ["Holy days gone by in these 7 days: Bell Day; Second Bell."]);
+  assert.ok(W.HOLY_PLAY.length <= W.LINE_MAX);
+});
+
 test("a new party is told again; the world's date stays", () => {
   const d = cal.day(2513, 9, 20), { state } = walk(base([BELL]), d - 5, d - 2, ALT);
   const r = W.ask(base([BELL]), state, cal, d - 2, ALT, { op: "newparty" });

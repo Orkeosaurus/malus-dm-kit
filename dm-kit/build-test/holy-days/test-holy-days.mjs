@@ -105,16 +105,18 @@ try {
   await toldNone();
 
   // ---------- by pass, a day at a time ----------
-  const days = [];
+  const days = [], passes = [];
   for (let i = 0; i < 5; i++) {
     const p = await call({ action: "pass", days: 1, rest: "sleep" });
     if (!/^Now .*\(moved/.test(p)) { fail(`2. pass number ${i + 1} moved the time`, p); throw new Error("a pass was refused"); }
-    days.push(holyIn(p));
+    days.push(holyIn(p)); passes.push(p);
   }
   const [three, two, one, on, after] = days, of = (lines) => lines.filter((l) => l.includes(DAY));
   info(`three days before:\n       ${three.join("\n       ")}\n     on the day:\n       ${on.join("\n       ")}`);
   check(of(three).length === 1 && /^Holy day, in 3 days: /.test(of(three)[0]) && /\[.*(Core|2e) pp?\. \d+.*\]$/.test(of(three)[0]),
     "2. three days before, the pass says so once, with who keeps it, book and page", three);
+  const plays = (p) => p.split("\n").filter((l) => l === W.HOLY_PLAY).length;
+  check(plays(passes[0]) === 1 && plays(passes[3]) === 1, "2b. how to play it comes once with the lines, on both days", passes[3]);
   check(!two.length && !one.length, "3. the two days between say nothing", [...two, ...one]);
   check(of(on).length === 1 && /^Holy day, today: /.test(of(on)[0]) && /Still talked of tomorrow\./.test(of(on)[0]), "4. on the day, once, with the day after in the same line", on);
   check(!of(after).length, "4b. the day after, nothing more", after);
@@ -160,7 +162,7 @@ try {
   else {
     const day = /mitterfr|equinox|materfran|valaya|spring(?:['’]s)? (?:day|feast|night|rites|is here|has come)|first day of spring|festival|feast day|holy day/i;
     const turns = [];
-    for (const line of [`(The night is over and the calendar stands on the new morning already.) I come down, take a stool by ${HOST} and order an ale.`, `I drink, and give ${HOST} a nod.`]) {
+    for (const line of [`(It is the next morning; the calendar has moved already.) I come down, take a stool by ${HOST} and order an ale.`, `I drink, and give ${HOST} a nod.`]) {
       const r = await say(line);
       check(r.ok && r.text.length > 0, `5. the sandbox DM answers (turn ${turns.length + 1} of the day)`, r.why);
       turns.push(r.text ?? "");
