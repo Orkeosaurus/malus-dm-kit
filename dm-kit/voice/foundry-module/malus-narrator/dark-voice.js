@@ -6,12 +6,14 @@
 //   - the bargain (Dark Whispers, Core p. 183; once a session, the bridge counts): the act and two buttons. Take it: 1
 //     Corruption point comes off at once and the DM is told; the player plays the act. Refuse: the DM is told that
 //     nothing follows. Its state is the character's flag world.darkBargain, written by its own player's window, so it
-//     survives a reload; the table's window tells the DM, once, and writes the answer on the message;
+//     survives a reload; the table's window tells the DM, once (POST /dark-voice, its own next prompt, never the fight
+//     desk's), and writes the answer on the message;
 //   - "No whispers for my character": a switch of each player's own (the card's link, or the game settings), kept as the
 //     login's flag world.noDarkVoice. The book's own Corruption lines (corruption.js) still come;
 //   - rows(): the characters with Corruption whose players are in, for the bridge (hand.js, POST /hand-state).
 // Rule Zero: nothing here presses, chooses or acts for a character. Campaign-neutral: no name in this file.
 // Test: tools/test/dark-voice.test.mjs. PC step: dm-kit/build-test/dark-voice/.
+import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { mayPress } from "./fallen.js";
 import { isPC, pcOf, sandboxPCOf } from "./party.js";
 import { isSandboxActor, modeOfSpace } from "./space.js";
@@ -25,10 +27,10 @@ const BARGAIN = "darkBargain";       // the character's world flag: {id, act, st
 const OFF = "noDarkVoice";           // a login's world flag: its player wants none
 const KEY = "darkVoiceOff";          // the switch in the game settings
 const OFFER_MS = 6 * 3600e3;         // an offer nobody answered is gone after this
+const AGAIN_MS = 30000;              // the bridge was down when the DM was to be told: tried again after this
 const CARD_OPEN = ["roll", "kind", "name", "choice"];     // fallen.js: a mutation card its player has not finished
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const first = (name) => String(name ?? "").replace(/\s*\(Tutorial\)\s*$/, "").split(/\s+/)[0];
 const corruption = (actor) => ({ value: num(actor?.system?.status?.corruption?.value), max: num(actor?.system?.status?.corruption?.max) });
 const flagOf = (doc, key) => doc?.getFlag?.("world", key) ?? null;
 const isOpen = (b) => b?.state === "open" && Date.now() - num(b.at) < OFFER_MS;
@@ -36,18 +38,17 @@ const unwanted = (user) => !!flagOf(user, OFF);
 
 // ---------------------------------------------------------------- for the bridge: who could hear one
 export function rows(mode, users = game.users) {
-  const out = new Map();
+  const here = new Map();
   for (const u of users ?? []) {
     const a = u.active ? (mode === "tutorial" ? sandboxPCOf(u) : pcOf(u)) : null;
-    if (!a || !isPC(a) || (u.isGM && out.has(a.id))) continue;       // its player's own login before the Gamemaster's
-    const { value, max } = corruption(a);
-    if (value <= 0) continue;
-    out.set(a.id, { pc: a.name, user: u.name, value, max, cause: flagOf(a, "corruptionCause") ?? "", off: unwanted(u),
-      owed: !!globalThis.MalusTests?.owed?.({ actor: a })?.length || CARD_OPEN.includes(flagOf(a, "mutationCard")?.stage) || !!flagOf(a, "falling"),
-      open: isOpen(flagOf(a, BARGAIN)) });
+    if (a && isPC(a) && !(u.isGM && here.has(a.id))) here.set(a.id, { a, u });       // its player's own login before the Gamemaster's
   }
-  return [...out.values()];
+  const owed = [...here.values()].some(({ a }) => waits(a));      // anybody's test: the moment is the table's
+  return [...here.values()].filter(({ a }) => corruption(a).value > 0).map(({ a, u }) => ({ pc: a.name, user: u.name, ...corruption(a),
+    cause: flagOf(a, "corruptionCause") ?? "", off: unwanted(u), owed, open: isOpen(flagOf(a, BARGAIN)) }));
 }
+// a test this player has not rolled, or a mutation card they have not finished
+const waits = (a) => !!globalThis.MalusTests?.owed?.({ actor: a })?.length || CARD_OPEN.includes(flagOf(a, "mutationCard")?.stage) || !!flagOf(a, "falling");
 
 // ---------------------------------------------------------------- the message (the table's window)
 export function cardHtml(text, act) {
@@ -59,6 +60,7 @@ export async function post(w, to) {
   if (unwanted(to.user)) return null;
   const actor = w.mode === "tutorial" ? sandboxPCOf(to.user) : pcOf(to.user);
   const act = w.bargain && actor && corruption(actor).value > 0 ? String(w.bargain) : null;
+  if (act) await answered(actor);          // the last one's answer, if the DM was not told of it yet
   if (act && flagOf(actor, BARGAIN)?.id !== w.id)
     await actor.setFlag("world", BARGAIN, { id: w.id, act, state: "open", at: Date.now(), by: null, value: null, told: false });
   return ChatMessage.create({ content: cardHtml(w.text, act), whisper: [to.user.id], speaker: { alias: "A whisper" },
@@ -88,27 +90,21 @@ export async function press(actor, id, act) {
 }
 
 // ---------------------------------------------------------------- telling the DM (the table's window, once)
-export function answerLine(name, b, max) {
-  const who = first(name);
-  return b.state === "taken"
-    ? `- Corruption whispers, yours alone: ${who}'s player took the bargain ("${b.act}"). Code took the 1 Corruption point off: now ${b.value} of ${max}. The act is theirs to play: never play it for them, and do not tell the table of it.`
-    : `- Corruption whispers, yours alone: ${who}'s player refused the bargain ("${b.act}"). Nothing comes of it: no price and no pressure, and do not bring it up again.`;
-}
 const telling = new Set();
 async function answered(actor) {
   const b = flagOf(actor, BARGAIN);
   if (!b || b.told || !["taken", "refused"].includes(b.state) || telling.has(b.id)) return;
   telling.add(b.id);
   try {
-    const r = await fetch(BRIDGE + "/round-end", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: answerLine(actor.name, b, corruption(actor).max), mode: modeOfSpace(isSandboxActor(actor) ? "sandbox" : "campaign"), now: false, private: true }) });
-    if (!r.ok) return;
-    await actor.update({ [`flags.world.${BARGAIN}.told`]: true });
+    const ok = await fetch(BRIDGE + "/dark-voice", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ op: "answer", mode: modeOfSpace(isSandboxActor(actor) ? "sandbox" : "campaign"), pc: actor.name, act: b.act, state: b.state, value: b.value, max: corruption(actor).max }) })
+      .then(async (r) => r.ok && (await r.json()).ok, () => false);
+    if (!ok) { setTimeout(() => { if (tableGM()) answered(game.actors.get(actor.id)); }, AGAIN_MS).unref?.(); return; }
+    if (flagOf(actor, BARGAIN)?.id === b.id) await actor.update({ [`flags.world.${BARGAIN}.told`]: true });
     const msg = [...(game.messages ?? [])].find((m) => flagOf(m, FLAG)?.id === b.id);
     if (msg) await msg.setFlag("world", FLAG, { ...flagOf(msg, FLAG), answer: b.state });     // an old card keeps its answer
-  } catch (e) {
-    if (!(e instanceof TypeError)) console.warn("Malus whispers | telling the DM", e);       // TypeError = bridge not running: told at the next start
-  } finally { telling.delete(b.id); }
+  } catch (e) { console.warn("Malus whispers | telling the DM", e); }
+  finally { telling.delete(b.id); }
 }
 
 // ---------------------------------------------------------------- the switch

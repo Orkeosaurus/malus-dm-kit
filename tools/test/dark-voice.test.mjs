@@ -18,7 +18,7 @@ const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 const every = globalThis.setInterval;
 globalThis.setInterval = (...a) => every(...a).unref();   // a page's own look every few seconds holds no test open
 
-let HOOKS, SENT, SOUNDS, QUEUE, n = 0;
+let HOOKS, SENT, SOUNDS, QUEUE, DOWN = false, n = 0;
 const fire = async (hook, ...a) => { for (const f of HOOKS[hook] ?? []) await f(...a); await tick(); };
 function flags(o, hook) {
   o.flags = o.flags ?? {};
@@ -63,8 +63,9 @@ async function world(me = "uC", { value = 4, mine = {} } = {}) {
   globalThis.ChatMessage = { create: async (d) => { const x = flags({ id: `m${++n}`, ...plain(d) }, "updateChatMessage"); game.messages.push(x); return x; } };
   globalThis.fetch = async (url, o) => {
     if (String(url).endsWith("/whispers")) return { ok: true, json: async () => ({ whispers: QUEUE }) };
+    if (DOWN) throw new TypeError("Failed to fetch");
     SENT.push({ url: String(url), ...JSON.parse(o?.body ?? "{}") });
-    return { ok: true, json: async () => ({}) };
+    return { ok: true, json: async () => ({ ok: true }) };
   };
   delete globalThis.MalusDarkVoice; delete globalThis.MalusTests; delete globalThis.MalusFallen;
   const V = await import(`${MOD("dark-voice.js")}?w=${++n}`);
@@ -73,7 +74,7 @@ async function world(me = "uC", { value = 4, mine = {} } = {}) {
   return { V, y, m, copy, kim: users.get("uK"), lee: users.get("uL") };
 }
 const W = (o = {}) => ({ id: "w1", to: ["Ysolde"], text: "The stone is still warm.\nCome <down>.", beats: [], mode: "campaign", voice: true, bargain: "let the runner get away", clips: {}, ready: true, ...o });
-const told = () => SENT.filter((s) => s.url.endsWith("/round-end"));
+const told = () => SENT.filter((s) => s.url.endsWith("/dark-voice"));
 
 test("the message: that player's login alone, the act and its price, no sender and no button in what is stored", async () => {
   const { V, y, kim } = await world();
@@ -116,8 +117,7 @@ test("taken: one update takes the point and writes the answer; the table's windo
   await tick(20);
   await fire("updateActor", y, { flags: { world: { darkBargain: { state: "taken" } } } });
   assert.equal(told().length, 1);
-  assert.match(told()[0].text, /Ysolde's player took the bargain \("let the runner get away"\).* now 3 of 7\. The act is theirs to play: never play it for them/);
-  assert.deepEqual([told()[0].mode, told()[0].now, told()[0].private], ["campaign", false, true]);
+  assert.deepEqual(told()[0], { url: "http://127.0.0.1:30777/dark-voice", op: "answer", mode: "campaign", pc: "Ysolde Kranz", act: "let the runner get away", state: "taken", value: 3, max: 7 });
   assert.equal(game.messages[0].flags.world.malusWhisper.answer, "taken", "the card keeps its answer when a later offer comes");
 });
 
@@ -131,7 +131,7 @@ test("refused: no point, and the DM hears that nothing follows", async () => {
   await fire("updateActor", y, { flags: { world: { darkBargain: { state: "refused" } } } });
   await tick(20);
   assert.equal(told().length, 1);
-  assert.match(told()[0].text, /refused the bargain .* Nothing comes of it: no price and no pressure/);
+  assert.equal(told()[0].state, "refused");
 });
 
 test("only the character's own player answers, and not an old offer", async () => {
@@ -145,7 +145,23 @@ test("only the character's own player answers, and not an old offer", async () =
   assert.equal(y.system.status.corruption.value, 4);
 });
 
-test("an answer given while the bridge was down is told at the table's next start", async () => {
+test("the bridge down when it was answered: the DM is told before a later bargain takes its place, and the old card keeps its answer", async () => {
+  const { V, y, kim } = await world();
+  await V.post(W(), { user: kim, pc: "Ysolde" });
+  DOWN = true;
+  game.user = kim; await V.press(y, "w1", "refuse"); game.user = game.users.get("uC");
+  await fire("updateActor", y, { flags: { world: { darkBargain: { state: "refused" } } } });
+  await tick(20);
+  assert.equal(y.getFlag("world", "darkBargain").told, false);
+  DOWN = false;
+  await V.post(W({ id: "w2", bargain: "sleep on your watch" }), { user: kim, pc: "Ysolde" });
+  assert.deepEqual(told().map((t) => [t.act, t.state]), [["let the runner get away", "refused"]]);
+  const b = y.getFlag("world", "darkBargain");
+  assert.deepEqual([b.id, b.state, b.told], ["w2", "open", false], "the new one is open, and its own answer is still to tell");
+  assert.equal(game.messages[0].flags.world.malusWhisper.answer, "refused");
+});
+
+test("an answer given while no table was in is told at the table's next start", async () => {
   const w = await world("uC", { mine: { flags: { world: { darkBargain: { id: "w1", act: "sleep", state: "refused", at: Date.now(), by: "uK", value: null, told: false } } } } });
   await tick(20);
   assert.equal(told().length, 1);
@@ -177,11 +193,15 @@ test("the switch is the player's own, and nothing is posted to one who wants non
 });
 
 test("what the bridge hears: characters with Corruption whose players are in, by the map the table is on", async () => {
-  const { V, y, kim } = await world("uC", { mine: { flags: { world: { corruptionCause: "the warpstone shard" } } } });
+  const { V, y, m, kim } = await world("uC", { mine: { flags: { world: { corruptionCause: "the warpstone shard" } } } });
   assert.deepEqual(V.rows("campaign"), [{ pc: "Ysolde Kranz", user: "Kim", value: 4, max: 7, cause: "the warpstone shard", off: false, owed: false, open: false }]);
   assert.deepEqual(V.rows("tutorial").map((r) => [r.pc, r.value]), [["Ysolde Kranz (Tutorial)", 5]]);
   globalThis.MalusTests = { owed: ({ actor: a }) => (a.id === "aY" ? [{}] : []) };
   assert.equal(V.rows("campaign")[0].owed, true);
+  globalThis.MalusTests = { owed: ({ actor: a }) => (a.id === "aM" ? [{}] : []) };
+  assert.equal(V.rows("campaign")[0].owed, true, "another player's test waits: the moment is not quiet");
+  m.testUserPermission = () => false;
+  assert.equal(V.rows("campaign")[0].owed, false, "but not one of a character nobody is in for");
   delete globalThis.MalusTests;
   y.flags.world.mutationCard = { stage: "choice" };
   assert.equal(V.rows("campaign")[0].owed, true, "a mutation card still open");
@@ -213,8 +233,9 @@ test("whispers.js delivers it once, with no sound; an ordinary note is as it was
   assert.equal(SOUNDS.length, 1);
 });
 
-test("the action log and the Gamemaster window keep its words to themselves", () => {
-  const src = (f) => readFileSync(new URL(MOD(f)), "utf8");
-  assert.match(src("log.js"), /malusWhisper\?\.voice \? "\(its words are kept out of this log\)"/);
+test("the action log keeps its words out, when it comes, when it is changed and when it is deleted; the Gamemaster window folds it", () => {
+  const src = (f) => readFileSync(new URL(MOD(f)), "utf8"), log = src("log.js");
+  assert.match(log, /const words = \(msg, n\) => \(msg\.flags\?\.world\?\.malusWhisper\?\.voice \? "\(its words are kept out of this log\)"/);
+  assert.equal(log.match(/strip\((?:m|msg)\.content/g).length, 1, "a message's content is written by words() alone");
   assert.match(src("whispers.js"), /f\.voice \? `What whispered to \$\{f\.pc\}`/);
 });

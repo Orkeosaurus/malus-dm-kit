@@ -9,7 +9,6 @@ import dark_voice as DV
 import do_lines as DL
 import handouts as HO
 import refresh as RF
-import rule_zero as Z
 import watch as W
 
 import bridge as B
@@ -31,16 +30,16 @@ def _save_whispers(ws):
     os.replace(tmp, B.WHISPER_FILE)
 
 
-def add_whisper(names, text, mode="campaign", voice=False, bargain=None):
-    """Queue a private note for the named PCs/players; the GM's Foundry client delivers it. voice: it comes from outside the
+def add_whisper(names, text, mode="campaign", outside=False, bargain=None):
+    """Queue a private note for the named PCs/players; the GM's Foundry client delivers it. outside: it comes from outside the
     character (dark_voice.py): shown in its own look, never read aloud. bargain: the act it offers 1 Corruption point for."""
-    text, beats = (text, []) if voice else B.shown_beats(text, mode)
+    text, beats = (text, []) if outside else B.shown_beats(text, mode)
     with B.WHISPER_LOCK:
         ws = B._load_whispers()
         wid = time.strftime("w%Y%m%d-%H%M%S") + f"-{len(ws) % 100:02d}"
         w = {"id": wid, "to": names, "text": text, "beats": beats, "clip": "wh-" + wid,
              "t": time.time(), "mode": mode, "status": "queued", "done": names == ["?"],
-             **({"voice": True, "bargain": bargain} if voice else {})}
+             **({"voice": True, "bargain": bargain} if outside else {})}
         ws.append(w)
         B._save_whispers(ws)
     B.log(f"whisper {wid} queued for {', '.join(names)}")
@@ -87,18 +86,6 @@ def write_whisper_status(status, done):
             B._save_whispers(ws)
 
 
-def dark_rows(mode):
-    """The PCs with Corruption whose players are in, as the table's window last reported them (dark-voice.js); [] when it has gone
-    quiet."""
-    st = B.HAND_STATE.get(mode) or {}
-    return st.get("dark") or [] if time.time() - float(st.get("t") or 0) < B.HAND_STATE_SECONDS else []
-
-
-def dark_sheet(mode):
-    """This session's count of Corruption whispers; the caller holds B.DARK_LOCK."""
-    return DV.Sheet(B.DARK_FILE, mode, gap_seconds=float(B.do_cfg(mode)["session_gap_hours"]) * 3600)
-
-
 class WhispersPart:
     """Methods of bridge.DM. Private whispers: kept from the table, listed for the window that delivers them; a reply's Handout lines."""
 
@@ -141,9 +128,10 @@ class WhispersPart:
                                   "Its text is in panel\\whispers.json.", held=True)   # no failed turn (bridge_magi.py)
                 names = ["?"]
             elif DV.marked(body):
-                self._take_voice(names, body)     # something outside the character speaks (dark_voice.py)
+                self._take_voice(names, body)     # something outside the character speaks (bridge_dark_voice.py)
                 continue
             else:
+                self._dark_unmarked(names)
                 body = self._rule_zero(body, "whisper", whisper=" and ".join(names))
                 if not body:
                     continue                      # nothing left of it: the DM hears so (_rz_settle)
@@ -155,92 +143,6 @@ class WhispersPart:
                 self._render_beats(w["clip"], w["beats"])
                 self.add("note", f"The DM sent {' and '.join(names)} a private note.", secret=True, health=False)   # GM logins only
         return self._take_handouts(re.sub(r"\n{3,}", "\n\n", B.WHISPER_BLOCK.sub("", text)).strip())
-
-    # ---------- Corruption whispers (dark_voice.py, brief project-files/briefs/corruption-whispers.md, issue #187) ----------
-    def _dark_line(self, kind):
-        """[the line that says something may whisper to a PC now], or []: on a player's own prompt at a quiet moment alone.
-        No fight, no test waiting, no private talk or bargain open with that player. Never holds a prompt up."""
-        try:
-            rows = B.dark_rows(self.mode)
-            if (kind != "player" or not rows or not B.cfg()["dark_voice"] or self.state.get("table_state", "play") != "play"
-                    or self.desk is not None or self.desk_pending is not None or self.roll_pending or self._fight_on()
-                    or (self.mode == "tutorial" and B.tutorial_load() is not None) or self.session_zero()):
-                return []
-            now = time.time()
-            with self.lock:
-                recent = [w for w in self.state.get("whispers") or [] if now - float(w.get("t") or 0) < DV.TALK]
-            heard = [n for w in recent for n in [w.get("pc"), *(w.get("to") or [])] if n]
-            talking = {DV.key((DV.row_of(rows, n) or {"pc": n})["pc"]) for n in heard}
-            with B.DARK_LOCK:
-                row = B.dark_sheet(self.mode).due(rows, now, talking)
-            if row is None:
-                return []
-            B.log(f"Corruption whispers ({self.mode}): the DM may write one now")
-            return [DV.nudge(row, row["bargain"])]
-        except Exception as e:
-            B.log(f"Corruption whispers ({self.mode}) error: {e!r}")
-            return []
-
-    def _dark_tell(self, line):
-        with self.lock:
-            self.do_facts.append(line)
-
-    def _take_voice(self, names, body):
-        """A [whisper <PC>] block with a "Voice:" or "Bargain:" line: sent to that player alone, in its own look and without a
-        sound, when code asked for one; what it says of the character's own mind is cut first."""
-        now, name = time.time(), " and ".join(names)
-        row = DV.row_of(B.dark_rows(self.mode), names[0])
-        pc = row["pc"] if row else names[0]
-        with B.DARK_LOCK:
-            sheet = B.dark_sheet(self.mode)
-            asked, offered = sheet.asked(pc, now), sheet.offered(pc)
-        why = (DV.NOT_ONE if len(names) != 1 else DV.SWITCHED_OFF if row and row["off"] else None if asked else DV.NOT_ASKED)
-        if why:
-            B.log(f"Corruption whispers ({self.mode}): one was not sent")
-            return self._dark_tell(DV.not_sent(name, why))
-        words, act = DV.take(body)
-        party = self._rz_party()
-        words, cuts = Z.outside(words, party, DV.first(pc))
-        if cuts and not words:
-            act = ""
-        elif act and offered:
-            act = ""
-            self._dark_tell(DV.no_bargain(name))
-        elif act:
-            act, bad = Z.outside(act, party, DV.first(pc))
-            cuts += bad
-        if not words and not cuts:
-            return self._dark_tell(DV.not_sent(name, DV.NO_WORDS))
-        if cuts:
-            self.turn_cuts.append({"cuts": cuts, "whisper": name, "empty": not words})
-        words = self._rule_zero(words, "whisper", whisper=name) if words else ""
-        if not words:
-            return                                # the DM hears so (_rz_settle)
-        B.add_whisper(names, words, self.mode, voice=True, bargain=act or None)
-        with B.DARK_LOCK:
-            B.dark_sheet(self.mode).sent(pc, now, bargain=bool(act))
-        self.turn_whispers += 1
-        told = f"Voice: {words}" + (f"\nBargain: {act}" if act else "")
-        self.note_whisper(dir="out", to=names, text=told)
-        self.feed("whisper_out", to=names, text=told)
-        B.log(f"Corruption whispers ({self.mode}): a voice to {name}{', with a bargain' if act else ''}")
-        self.add("note", f"The DM sent {name} a private note.", secret=True, health=False)   # GM logins only
-
-    def dark_op(self, data):
-        """POST /dark-voice {mode, op}: state (the session's count); for the PC test, in the sandbox only: ask (code's own ask
-        for {pc} stands now), shift ({minutes}: the session's clock moved on) and reset."""
-        op, now = str(data.get("op") or "state"), time.time()
-        if op not in ("state", "ask", "shift", "reset") or (op != "state" and self.mode != "tutorial"):
-            return {"ok": False, "error": "op is state, or in the sandbox ask, shift or reset"}
-        with B.DARK_LOCK:
-            sheet = B.dark_sheet(self.mode)
-            if op == "ask":
-                sheet.ask(str(data.get("pc") or ""), now)
-            elif op == "shift":
-                sheet.shift(float(data.get("minutes") or 0) * 60)
-            elif op == "reset":
-                sheet.forget()
-            return {"ok": True, "session": sheet.load(), "rows": B.dark_rows(self.mode)}
 
     # ---------- papers (handouts.py, brief project-files/briefs/handouts.md, issue #28) ----------
     def _take_handouts(self, text, whisper=None):

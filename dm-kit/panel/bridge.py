@@ -35,6 +35,7 @@ its start and end) and main(). The rest is split by job (2026-12, brief project-
   bridge_nudges.py    The roll desk's other two jobs: a quiet table, and a watch that goes off.
   bridge_whispers.py  Private whispers: kept from the table, listed for the window that delivers them; a reply's
                       Handout lines.
+  bridge_dark_voice.py Corruption whispers (dark_voice.py): when something may whisper to a corrupted PC, and its bargain.
   bridge_handouts.py  The players' papers (handouts.py): listed, moved, read, read aloud.
   bridge_tastes.py    What each player enjoys (tastes.py) and spotlight moments (spotlight.py).
   bridge_records.py   The records the DM Helper and the panel ask for: nemeses, rolled characters, guide parts, world
@@ -505,7 +506,8 @@ from bridge_blows import blows_status, blows_hold, BlowsPart  # noqa: E402
 from bridge_rolls import roll_system, roll_build, roll_ok, roll_status, roll_hold, RollsPart  # noqa: E402
 from bridge_nudges import NudgesPart  # noqa: E402
 from bridge_whispers import (_load_whispers, _save_whispers, add_whisper, list_whispers, write_whisper_status,
-    CLIP_WAIT, dark_rows, dark_sheet, WhispersPart)  # noqa: E402
+    CLIP_WAIT, WhispersPart)  # noqa: E402
+from bridge_dark_voice import dark_rows, dark_sheet, DarkVoicePart  # noqa: E402
 from bridge_handouts import (poster_module, SANDBOX_PREFIX, sandbox_folder, LIST_LOCK, _papers, _papers_unlocked,
     PAPER_WHERE, carry_handouts, list_handouts, _list_handouts, BOOK_HANDOUTS, book_handout, handout_move,
     _paper_files, handout_read, VOICE_RENDERS, VOICE_WAIT, VOICE_LOCK, paper_voice_text, handout_voice,
@@ -532,7 +534,7 @@ from bridge_stopped import (STOP_TOLD_SECONDS, STOP_SHOWN_SECONDS, STATUS_TROUBL
 
 
 class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
-    BlowsPart, RollsPart, NudgesPart, WhispersPart, TastesPart, VotePart, StoppedPart):
+    BlowsPart, RollsPart, NudgesPart, WhispersPart, DarkVoicePart, TastesPart, VotePart, StoppedPart):
     def __init__(self, mode="campaign"):
         self.mode = mode
         self.state_file = STATE_FILES[mode]
@@ -623,6 +625,9 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "rz_told": list,
         "rz_owed": lambda: None,
         "rz_again": lambda: False,
+        # Corruption whispers (bridge_dark_voice.py): lines for the DM's own next prompt, whom this prompt asked a voice for
+        "dark_told": list,
+        "dark_asked": lambda: None,
         # the MAGI vote (bridge_vote.py): the one that runs {shown: the table may know, on}, the last one as the MAGI board
         # shows it, the "> MAGI" lines waiting for the next reply, the rulings voted on in this conversation
         "vote_now": lambda: None,
@@ -765,6 +770,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
             self.seams, self.roll_pending, self.prefix, self.squeezed, self.fight_said = {}, False, [], False, None
             self.refresh_asked, self.refresh_keep = False, None
             self.do_fails, self.do_facts, self.do_pending = [], [], []      # an earlier night's lines are gone
+            self.dark_told, self.dark_asked = [], None
             self.do_told_off = False
             self._roll_forget()
             self._blow_forget()
@@ -865,6 +871,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         self.fight_said = None
         self.stop_stands = 0.0
         self.do_fails, self.do_facts, self.do_pending = [], [], []
+        self.dark_told, self.dark_asked = [], None
         self.do_told_off = False
         self._roll_forget()
         self._blow_forget()

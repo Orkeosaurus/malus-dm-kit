@@ -12,7 +12,7 @@ starts to talk to one player as their character's Corruption climbs. Code decide
                  "Bargain: <the act>" (Dark Whispers, Core p. 183: once a session, the player's choice alone)
   clean()        the characters as dark-voice.js reports them with POST /hand-state
 
-What the voice says of the character's own mind is cut by rule_zero.outside(). The bridge's part is in bridge_whispers.py, the
+What the voice says of the character's own mind is cut by rule_zero.outside(). The bridge's part is bridge_dark_voice.py, the
 player's card in malus-narrator/dark-voice.js. Pure: no bridge, no clock, no model. Names no player, character or campaign.
 Private: the file and the log lines hold counts and times, never a word of a whisper. Test: test_dark_voice.py.
 """
@@ -28,13 +28,13 @@ OPEN = 30 * 60           # an answer this late is still an answer
 TALK = 5 * 60            # a whisper to or from that player this recent: a private talk is open
 
 
-def key(name):
-    """A character's first name, in lower case: what the sheet and the DM's whisper know it by."""
-    return (re.sub(r"\(Tutorial\)", "", str(name or ""), flags=re.I).split() or [""])[0].lower()
-
-
 def first(name):
     return (re.sub(r"\(Tutorial\)", "", str(name or ""), flags=re.I).split() or [""])[0]
+
+
+def key(name):
+    """A character's first name, in lower case: what the sheet and the DM's whisper know it by."""
+    return first(name).lower()
 
 
 def clean(rows):
@@ -69,7 +69,7 @@ def row_of(rows, name):
 
 # ---------- the DM's answer ----------
 VOICE = re.compile(r"^[ \t]*[*_]*Voice[*_]*[ \t]*:[*_]*[ \t]*", re.I | re.M)
-BARGAIN = re.compile(r"^[ \t]*[*_]*Bargain[*_]*[ \t]*:[*_]*[ \t]*(.*?)[*_ \t]*$", re.I | re.M)
+BARGAIN = re.compile(r"^[ \t]*[*_]*Bargain[*_]*[ \t]*:[*_]*", re.I | re.M)
 TAG = re.compile(r"\{[^{}\n]{1,60}\}[ \t]*")          # {Name/voice}: a voice from outside has no name
 
 
@@ -79,9 +79,10 @@ def marked(body):
 
 def take(body):
     """(its words, the act of its bargain or ""): the marks are for code, no player reads them."""
-    acts = [m.strip() for m in BARGAIN.findall(body or "") if m.strip()]
-    words = TAG.sub("", VOICE.sub("", BARGAIN.sub("", body or "")))
-    return re.sub(r"\n\s*\n+", "\n", words).strip(), (re.sub(r"\s+", " ", acts[-1])[:240] if acts else "")
+    words, *acts = BARGAIN.split(body or "")          # the last line, to the end: a long act may run over two
+    words = TAG.sub("", VOICE.sub("", words))
+    act = next((a for a in (re.sub(r"\s+", " ", x).strip("*_ ") for x in acts) if a), "")
+    return re.sub(r"\n\s*\n+", "\n", words).strip(), act[:240]
 
 
 # ---------- what the DM is told ----------
@@ -92,9 +93,9 @@ def nudge(row, bargain=True):
     offer = ("A last line \"Bargain: <one act>\" offers to take 1 point for that act (Core p. 183), once a session."
              if bargain and row["value"] > 0 else "No bargain: this session's was offered.")
     return (f"- Something may whisper to {who} now (Corruption {row['value']} of {row['max']}{came}): one or two sentences, a "
-            f"voice outside them, never their own thought, wish or feeling. If the moment is quiet, put in your reply a "
-            f"[whisper {who}] block whose first line is \"Voice: <its words>\". {offer} Or leave it: nothing comes. Yours "
-            "alone: tell nobody that code asked.")
+            f"voice outside them, never their own thought, wish or feeling. If the moment stays quiet (no fight, no "
+            f"test called), put beside your answer to the table a [whisper {who}] block whose first line is \"Voice: <its words>\". "
+            f"{offer} Or leave it: nothing comes. Yours alone: tell nobody that code asked.")
 
 
 def not_sent(name, why):
@@ -105,12 +106,27 @@ NOT_ONE = "it speaks to one character alone"
 SWITCHED_OFF = "their player wants no whispers for their character. Say nothing of it"
 NOT_ASKED = "code says when something may whisper, with its own line on your prompt"
 
+NOT_QUIET = "the moment is not quiet any more (a fight, a test waiting, or a private talk or a bargain still open with them)"
 NO_WORDS = "it had no words of its own. A bargain needs one or two sentences before it"
 
 
 def no_bargain(name):
     return (f"- Code refused the bargain in your whisper to {name}: one a session, and this session's was offered. The whisper "
             "went without it; do not offer it another way.")
+
+
+def unmarked(name):
+    return (f"- Your whisper to {name} went out as your own private note, read aloud to them. If it was meant as the voice code asked "
+            "for: that one's first line is \"Voice: <its words>\".")
+
+
+def answered(name, act, state, value, most):
+    """A player's answer to the bargain (dark-voice.js)."""
+    said = f"- Corruption whispers, yours alone: {first(name)}'s player {'took' if state == 'taken' else 'refused'} the bargain (\"{' '.join(str(act or '').split())[:240]}\"). "
+    if state == "taken":
+        return said + (f"Code took the 1 Corruption point off: now {value} of {most}. The act is theirs to play: never play it for them, and "
+                       "do not tell the table of it.")
+    return said + "Nothing comes of it: no price and no pressure, and do not bring it up again."
 
 
 # ---------- the session's count ----------

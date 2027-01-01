@@ -250,8 +250,9 @@ one line a read, with the words: no page shows them.
   POST /hand-state    users also carry species and career ("the dwarf" is Gundrik)
   POST /hand-state    dark: [{pc, user, value, max, cause, off, owed, open}], the PCs with Corruption whose players are in
                       (dark_voice.py, #187): a line on a player's prompt says when something may whisper to one
-  POST /dark-voice    {mode, op: "state"} -> {session, rows}: this session's whispers, counts alone. For the PC test, in the
-                      sandbox only: op "ask" {pc}, "shift" {minutes}, "reset"
+  POST /dark-voice    {mode, op: "answer", pc, act, state: taken | refused, value, max}  from dark-voice.js: a player answered a
+                      bargain, the DM's next prompt says so. op "state" -> {session, rows, told, calm}: this session's count,
+                      the PCs as last reported. For the PC test, in the sandbox only: op "ask" {pc}, "shift" {minutes}, "reset"
   POST /hand-state    fight: {round, turn, pc, next, nextPC}, Foundry's tracker, or null (tracker.py, #141): the line on
                       every prompt in a fight, and the player a silent fight waits for
 
@@ -753,7 +754,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, dmi.ready_op(data))
         if self.path == "/tastes":
             return self._send(200, dmi.tastes_op(data))
-        if self.path == "/dark-voice":              # Corruption whispers (dark_voice.py, #187): the PC test, the sandbox only
+        if self.path == "/dark-voice":              # Corruption whispers (bridge_dark_voice.py, #187)
             return self._send(200, dmi.dark_op(data))
         if self.path == "/awards":                  # XP by the book (awards.py, #97): never over the players' relay
             return self._send(200, dmi.awards_op(data))

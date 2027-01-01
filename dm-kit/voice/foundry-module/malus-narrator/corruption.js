@@ -18,6 +18,7 @@
 //   - a fight's end: the system's "End Combat - Corruption" whisper is dropped before it is made; when a creature with
 //     the Corruption trait fought, the DM is told who had real contact with it (melee blows, wounded in melee) and who
 //     did not (Enemy in Shadows, "How Much Corruption?"). Nothing is started by code (the DM decides).
+//   - what a PC's last points came from (a test's source) is kept on the PC, for what may whisper to them (dark-voice.js, #187).
 // What runs where: the line, the results, the whispers and the fight's end run in the table GM's window (the Gamemaster
 // login, else the hidden Claude login); the guard on the system's own test is in every window.
 // Rule Zero: code never rolls or fails a PC's test and never chooses a Dark Deal or Dark Whispers: those are the
@@ -32,7 +33,7 @@ import { whisperPlayers } from "./fallen.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, tableDue } from "./table.js";   // which window acts as the table (#135)
 
-export const BUILD = "corruption 2026-12-15";
+export const BUILD = "corruption 2027-01-01";
 const MOD = "malus-narrator";
 const KEY = "corruptionGroups";      // world setting: the groups of tests the DM's lines gave, the last few
 const KEEP = 12;

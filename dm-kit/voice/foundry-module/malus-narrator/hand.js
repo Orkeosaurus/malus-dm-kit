@@ -39,7 +39,7 @@ import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 
 import { playersAt } from "./hands.js";
 import { factsOf, report } from "./turn-check.js";
 import { rows as darkRows } from "./dark-voice.js";   // the PCs something may whisper to (#187)
-export const BUILD = "table hand 2026-12-31, a summoned group's one turn #176, the tracker with its state, and who has acted #141 #173";   // the PC test reads it: a window not reloaded since the push has none
+export const BUILD = "table hand 2027-01-01, who something may whisper to #187, a summoned group's one turn #176, the tracker with its state, and who has acted #141 #173";   // the PC test reads it: a window not reloaded since the push has none
 const BRIDGE = "http://127.0.0.1:30777";
 const PAGE = Math.random().toString(36).slice(2, 10);   // this page load, for the bridge's held ask (Chores.take who)
 const READABLE = new Set([30, 50]);     // CONST.TOKEN_DISPLAY_MODES HOVER and ALWAYS: players can read the name

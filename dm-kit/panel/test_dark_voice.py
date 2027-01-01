@@ -50,6 +50,7 @@ class TheAnswer(unittest.TestCase):
         self.assertEqual(DV.take(body), ("It is warm down here.\nNobody counts the dead.", "let the runner get away"))
         self.assertEqual(DV.take("**Voice:** {Something/deep} \"Come down.\"\n\n**Bargain:** sleep on your watch."),
                          ('"Come down."', "sleep on your watch."))
+        self.assertEqual(DV.take("Voice: Warm.\nBargain: let the runner\n  get away")[1], "let the runner get away")
 
     def test_an_ordinary_whisper_is_none(self):
         for s in ("The guard's hand shakes.", "A voice: low, by the well.", '{Otto} "A bargain: two for one."', ""):
@@ -167,7 +168,9 @@ class FromOutside(unittest.TestCase):
         for s in ("You feel it under the floor.", "You want this.", "You've always wanted it.", "You can feel it breathe.",
                   "You are tired of them.", "You're angry.", "Your heart knows.", "Your hunger is sweet.", "A part of you agrees.",
                   "Ysolde wants it too.", "Deep down, you agree.", "You long to go back.", "You like it here.", "You'd love to see it.", "A voice in your head says yes.",
-                  "You do not fear it.", "You remember the barn.", "You long for it."):
+                  "You do not fear it.", "You remember the barn.", "You long for it.",
+                  "You want this, don't you?", "You are so afraid, are you not?", "That is what you want.", "I can give you what you crave.",
+                  "You should be afraid.", "You thirst for it.", "You are wanting it again.", "You're thinking of the barn."):
             self.assertEqual(self.kept(s), "", s)
 
     def test_left_alone(self):
@@ -176,7 +179,7 @@ class FromOutside(unittest.TestCase):
                   "You stand so close to it.", "As you wish.", "We have waited such a long time for you.",
                   "You need only lift the latch.", "You can trust me.", "They look at you like a dog.", "I kept you long enough.",
                   "I hear your heart beating.", "Deep down in the well it turns.", "Remember the barn.", "You are ours.",
-                  "You missed one."):
+                  "You missed one.", "You are wanted in this town.", "Should you fear them, or they you?", "You are loved by nobody here."):
             self.assertEqual(self.kept(s), s, s)
 
     def test_the_rest_of_it_stays(self):
@@ -216,14 +219,14 @@ class Bridge(unittest.TestCase):
         return B.dark_sheet("campaign")
 
     def ripe(self):
-        self.dm._dark_line("player")
+        self.dm._dark_lines("player")
         self.sheet().shift(30 * MIN)
 
     def test_the_line_rides_on_a_quiet_players_prompt(self):
-        self.assertEqual(self.dm._dark_line("player"), [])                     # the session has only begun
+        self.assertEqual(self.dm._dark_lines("player"), [])                     # the session has only begun
         self.sheet().shift(30 * MIN)
         for kind in ("raw", "roll", "alert", "quiet"):
-            self.assertEqual(self.dm._dark_line(kind), [], kind)
+            self.assertEqual(self.dm._dark_lines(kind), [], kind)
         prompt = self.dm._compose("player", "[As Ysolde] I wait.", self.cfg)
         self.assertEqual(prompt.count("Something may whisper to Ysolde now (Corruption 4 of 7)"), 1)
         self.assertNotIn("Something may whisper", self.dm._compose("player", "[As Ysolde] I wait.", self.cfg))   # asked once
@@ -234,27 +237,27 @@ class Bridge(unittest.TestCase):
         for name, value in busy:
             keep = getattr(self.dm, name)
             setattr(self.dm, name, value)
-            self.assertEqual(self.dm._dark_line("player"), [], name)
+            self.assertEqual(self.dm._dark_lines("player"), [], name)
             setattr(self.dm, name, keep)
         self.dm.state["table_state"] = "huddle"
-        self.assertEqual(self.dm._dark_line("player"), [])
+        self.assertEqual(self.dm._dark_lines("player"), [])
         self.dm.state["table_state"] = "play"
         self.dm.mode, B.tutorial_load = "tutorial", lambda: {"claims": {}}       # the guided tutorial runs
         B.HAND_STATE["tutorial"] = B.HAND_STATE["campaign"]
-        self.assertEqual(self.dm._dark_line("player"), [])
+        self.assertEqual(self.dm._dark_lines("player"), [])
         self.assertIsNone(B.dark_sheet("tutorial").load())
         B.HAND_STATE.pop("tutorial")
         self.dm.mode, B.tutorial_load = "campaign", lambda: None
         self.cfg["dark_voice"] = False
-        self.assertEqual(self.dm._dark_line("player"), [])
+        self.assertEqual(self.dm._dark_lines("player"), [])
         self.cfg["dark_voice"] = True
         self.report(row(), at=time.time() - 600)                               # the table's window has gone quiet
-        self.assertEqual(self.dm._dark_line("player"), [])
+        self.assertEqual(self.dm._dark_lines("player"), [])
         self.report(row())
         self.dm.note_whisper(dir="in", who="Kim (Ysolde)", pc="Ysolde", text="psst")
-        self.assertEqual(self.dm._dark_line("player"), [])                     # a private talk is open
+        self.assertEqual(self.dm._dark_lines("player"), [])                     # a private talk is open
         self.dm.state["whispers"] = []
-        self.assertEqual(len(self.dm._dark_line("player")), 1)
+        self.assertEqual(len(self.dm._dark_lines("player")), 1)
 
     def say(self, body, who="Ysolde"):
         return self.dm._take_whispers(f"The fire sinks.\n\n[whisper {who}]\n{body}\n[/whisper]")
@@ -270,7 +273,7 @@ class Bridge(unittest.TestCase):
         self.assertEqual((sent["voice"], sent["bargain"], sent["ready"]), (True, "let the runner get away", True))
         self.assertTrue(self.sheet().offered("Ysolde"))
         self.assertIn("let the runner get away", self.dm.state["whispers"][-1]["text"])      # a fresh conversation knows
-        self.assertEqual(self.dm.do_facts, [])
+        self.assertEqual(self.dm.dark_told, [])
         note = self.dm.state["history"][-1]
         self.assertTrue(note["secret"])
         self.assertNotIn("stone", str(self.dm.state["history"]))
@@ -289,7 +292,7 @@ class Bridge(unittest.TestCase):
         self.say("Voice: Still warm.\nBargain: sleep on your watch")
         w = B._load_whispers()[0]
         self.assertEqual((w["text"], w["bargain"]), ("Still warm.", None))
-        self.assertIn("refused the bargain in your whisper to Ysolde", self.dm.do_facts[0])
+        self.assertIn("refused the bargain in your whisper to Ysolde", self.dm.dark_told[0])
 
     def test_one_nobody_asked_for_is_not_sent(self):
         self.assertEqual(self.say("Voice: Still warm."), "The fire sinks.")
@@ -298,8 +301,57 @@ class Bridge(unittest.TestCase):
         self.report(row(off=True))
         self.say("Voice: Still warm.")
         self.assertEqual(B._load_whispers(), [])
-        for line, why in zip(self.dm.do_facts, (DV.NOT_ASKED, DV.NOT_ONE, DV.SWITCHED_OFF)):
+        for line, why in zip(self.dm.dark_told, (DV.NOT_ASKED, DV.NOT_ONE, DV.SWITCHED_OFF)):
             self.assertIn(why, line)
+
+    def test_quiet_is_looked_at_again_when_it_is_sent(self):
+        def refused(why):
+            self.assertEqual(self.say("Voice: Still warm."), "The fire sinks.", why)
+            self.assertEqual(B._load_whispers(), [], why)
+            self.assertIn(DV.NOT_QUIET, self.dm.dark_told.pop(), why)
+        self.sheet().ask("Ysolde", time.time())
+        for name, value in (("_fight_on", lambda: True), ("roll_pending", True), ("desk_pending", object())):
+            keep = getattr(self.dm, name)
+            setattr(self.dm, name, value)
+            refused(name)
+            setattr(self.dm, name, keep)
+        for more in ({"owed": True}, {"open": True}):
+            self.report(row(**more))
+            refused(more)
+        self.report(row())
+        self.dm.turn_text = ["The fire sinks.\n> Test for Marten: Perception"]
+        refused("this reply calls a test")
+        self.dm.turn_text = []
+        self.dm.note_whisper(dir="in", who="Kim (Ysolde)", pc="Ysolde", text="psst")
+        refused("a private talk is open")
+        self.dm.state["whispers"] = []
+        self.say("Voice: Still warm.")
+        self.assertEqual(len(B._load_whispers()), 1)
+
+    def test_an_answer_with_no_mark_goes_as_the_dms_own_and_the_dm_hears_how_to_mark_it(self):
+        self.ripe()
+        self.assertEqual(len(self.dm._dark_lines("player")), 1)
+        self.say("The stone is still warm.")
+        self.assertNotIn("voice", B._load_whispers()[0])
+        self.assertIn('first line is "Voice:', self.dm.dark_told[0])
+        self.dm._dark_lines("roll")                                            # the next prompt asked for none
+        self.say("The guard's hand shakes.")
+        self.assertEqual(self.dm.dark_told, [])
+
+    def test_a_bargains_answer_waits_for_the_dms_own_prompt(self):
+        t = {"op": "answer", "pc": "Ysolde Kranz (Tutorial)", "act": "let the runner get away", "value": 3, "max": 7}
+        self.assertTrue(self.dm.dark_op({**t, "state": "taken"})["ok"])
+        self.assertTrue(self.dm.dark_op({**t, "state": "refused"})["ok"])
+        self.assertFalse(self.dm.dark_op({**t, "state": "open"})["ok"])
+        self.assertEqual(self.dm.do_facts, [])                                 # a desk's prompt uses those up
+        taken, refused = self.dm._dark_lines("alert")
+        self.assertIn('Ysolde\'s player took the bargain ("let the runner get away"). Code took the 1 Corruption point off: now 3 of 7. '
+                      "The act is theirs to play", taken)
+        self.assertIn("refused the bargain", refused)
+        self.assertIn("no price and no pressure", refused)
+        self.assertEqual(self.dm._dark_lines("player"), [])
+        with open(B.LOG, encoding="utf-8") as f:
+            self.assertNotIn("runner", f.read())
 
     def test_what_it_says_of_their_mind_is_cut(self):
         self.sheet().ask("Ysolde", time.time())
@@ -319,7 +371,7 @@ class Bridge(unittest.TestCase):
         self.sheet().ask("Ysolde", time.time())
         self.say("Bargain: let the runner get away")
         self.assertEqual(B._load_whispers(), [])
-        self.assertIn(DV.NO_WORDS, self.dm.do_facts[0])
+        self.assertIn(DV.NO_WORDS, self.dm.dark_told[0])
 
     def test_a_bargain_that_speaks_of_their_mind_is_no_bargain(self):
         self.sheet().ask("Ysolde", time.time())
@@ -342,7 +394,10 @@ class Bridge(unittest.TestCase):
         t = B.DM("tutorial")
         self.assertTrue(t.dark_op({"op": "ask", "pc": "Ysolde"})["ok"])
         self.assertTrue(B.dark_sheet("tutorial").asked("Ysolde", time.time()))
+        t.note_whisper(dir="in", who="Kim (Ysolde)", pc="Ysolde", text="psst")
+        self.assertEqual(t._dark_talking([], time.time()), {"ysolde"})
         self.assertTrue(t.dark_op({"op": "shift", "minutes": 30})["ok"])
+        self.assertEqual(t._dark_talking([], time.time()), set())
         self.assertIn("ysolde", t.dark_op({"op": "state"})["session"]["pcs"])
         t.dark_op({"op": "reset"})
         self.assertIsNone(t.dark_op({"op": "state"})["session"])

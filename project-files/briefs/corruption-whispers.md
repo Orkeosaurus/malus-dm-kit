@@ -51,10 +51,15 @@ What the brief left open, settled in the build:
 - **The times** (`dark_voice.py`): the first one 20 minutes into the session at the earliest, 40 minutes between two to the same character, and 15 minutes before code asks again
   when the DM wrote none. One character at a time: the one with the fewest so far, then the one worse off. "A whisper open with that player" is one either way in the last 5 minutes, or
   a bargain not answered yet.
-- **Only when asked**: the DM's answer stands for 30 minutes after code's line; a voice code did not ask for is not sent, and the DM is told.
-- **"Voice:"**: the DM starts the whisper's words with `Voice:`, so code can tell it from an ordinary private note. A `Bargain:` line alone marks it too.
+- **Only when asked, and only if it is still quiet**: the DM's answer stands for 30 minutes after code's line, and code looks at the moment again when it comes: a fight, a test waiting
+  (any player's, or one the same reply calls), a private talk or an open bargain stop it. A voice that is not sent is told to the DM with the reason.
+- **"Voice:"**: the DM starts the whisper's words with `Voice:`, so code can tell it from an ordinary private note. A `Bargain:` line alone marks it too. An answer
+  without the mark goes out as an ordinary note, and the DM is told how to write it.
 - **Once a session** is counted for each character, not for the table.
-- **The cut words**: `rule_zero.outside()` cuts by pattern first (it costs nothing and always runs), then the Rule Zero check reads the rest as it does any whisper. A question or an "if" stays.
+- **The cut words**: `rule_zero.outside()` cuts by pattern first (it costs nothing and always runs), then the Rule Zero check reads the rest as it does any whisper. What is
+  truly asked ("do you want it?") or an "if" stays; "you want it, don't you?" goes. The bargain's act gets the patterns alone: an act is what the character would do, which is what
+  that check cuts, and here it is the player's to take or refuse.
+- **What the DM hears** of a bargain's answer waits for the DM's own prompt (`POST /dark-voice`, not `/round-end`): the fight desk would use the line up in a fight.
 - **No sound at all**: the DM's voice never reads it ("a voice in sound" is out of scope).
 - **An offer nobody answers** is gone after 6 hours. The bargain's state is the character's flag `world.darkBargain`; the player's own window writes the point and the answer in one update.
 - **The last cause** is the source of the last failed Corruption test; after a Dark Deal or the DM's own sheet line it is unknown, and the line leaves it out.
