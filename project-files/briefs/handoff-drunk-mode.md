@@ -1,7 +1,7 @@
 # Handoff: drunk mode (#182)
 
 Brief: `drunk-mode.md`. **Coded, checked and reviewed in the cloud 2027-01-01, on branch `claude/project-thread-d7bscr`, not
-on `main`.** Its PC test needs Dustin's own yes and its turn in the line (`project-memory/build-queue.md`: after holy days).
+on `main`.** Its PC test has Dustin's yes (card, 2027-01-01 4:37 AM ET) and waits for its turn in the line (`project-memory/build-queue.md`: after holy days).
 Built on Opus 5.6 (the rule says Fable at medium effort; the thread started on Opus and only Dustin's word changes that).
 
 ## Where it is
