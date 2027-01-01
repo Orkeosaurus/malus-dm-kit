@@ -21,7 +21,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { sleep, fail, info, check, finish, ev, inPage, ready, setupFight, backToStart, reloadClaude, campaign } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, finish, ev, inPage, ready, setupFight, backToStart, reloadClaude, campaign, install } from "../fight-engine/fight-lib.mjs";
 import { playerWindow } from "../player-window.mjs";
 import { cdp } from "../effects/fx-lib.mjs";
 
@@ -59,6 +59,7 @@ const allSober = () => inPage(async () => {
 
 const { prevScene } = await ready();
 if ((await ev("globalThis.MalusDrunk?.build ?? null")) !== BUILD && !(await reloadClaude())) { fail("0. the Claude login came back after a reload"); finish(); }
+await inPage(install);                       // (a reload wipes the helpers ready() put in the page)
 check((await ev("globalThis.MalusDrunk?.build ?? null")) === BUILD, `0. this login runs ${BUILD}`, await ev("globalThis.MalusDrunk?.build ?? null"));
 if (CLEANUP) {
   info(`clean-up: ${J(await allSober())}`);
