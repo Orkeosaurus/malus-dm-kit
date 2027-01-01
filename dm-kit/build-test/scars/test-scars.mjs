@@ -30,6 +30,8 @@ function setup() {
     isCopy: (x) => !!x.getFlag("world", "tutorialCopy") && !!x.getFlag("world", "tutorialOf") && x.getFlag("world", "tutorialOf") !== x.id,
     copies: () => game.actors.filter((x) => x.type === "character" && T.isCopy(x) && !x.getFlag("world", "buildBin")).sort((a, b) => a.name.localeCompare(b.name)),
     tokens: (id) => game.scenes.contents.flatMap((s) => s.tokens.filter((t) => t.actorId === id).map((t) => ({ scene: s.name, id: t.id, img: t.texture.src }))),
+    // the maps in use they stand on: a scene in the Build bin keeps its tokens, and counts for nothing here
+    maps: (id) => [...new Set(game.scenes.filter((s) => !s.getFlag("world", "buildBin") && s.tokens.some((t) => t.actorId === id)).map((s) => s.name))],
     look: (id) => { const x = game.actors.get(id); return x && { img: x.img, proto: x.prototypeToken.texture.src, tokens: T.tokens(id), state: globalThis.MalusScars.stateOf(x) }; },
     // the record settles a moment after the sheet changes, in the window that is the table
     until: async (fn, ms = 15000) => { for (const end = Date.now() + ms; Date.now() < end; await T.wait(250)) { const r = fn(); if (r) return r; } return fn(); },
@@ -72,15 +74,15 @@ check("0. the sandbox reset to its stocked start before the checks", first.ok, f
 const who = await inPage(async () => {
   const T = window.__scars, fixed = game.scenes.filter((s) => s.getFlag("world", "sandboxFixed"));
   if (!T.copies().some((c) => !globalThis.MalusScars.stateOf(c))) return null;       // every real character has a scar of their own by now
-  const clean = T.copies().filter((c) => !globalThis.MalusScars.stateOf(c)), copy = clean.find((c) => T.tokens(c.id).length) ?? clean[0], on = new Set(T.tokens(copy.id).map((t) => t.scene));
+  const clean = T.copies().filter((c) => !globalThis.MalusScars.stateOf(c)), copy = clean.find((c) => T.tokens(c.id).length) ?? clean[0], on = new Set(T.maps(copy.id));
   for (const s of fixed.filter((s) => !on.has(s.name)).slice(0, Math.max(0, 2 - on.size))) {
     const r = s.dimensions.sceneRect, d = (await copy.getTokenDocument({ x: r.x + r.width / 2, y: r.y + r.height / 2, hidden: true, flags: { world: { scarsTest: true } } })).toObject();
     await s.createEmbeddedDocuments("Token", [d]);
   }
-  return { id: copy.id, name: copy.name, species: copy.system.details.species.value, real: game.actors.get(copy.getFlag("world", "tutorialOf"))?.name, before: T.look(copy.id) };
+  return { id: copy.id, name: copy.name, species: copy.system.details.species.value, real: game.actors.get(copy.getFlag("world", "tutorialOf"))?.name, maps: T.maps(copy.id), before: T.look(copy.id) };
 }, null, 60000);
 if (!who) { fail("1. there is a copy with no scar of its real character's"); finish("scars test"); }
-check("1. a copy stands on two sandbox maps or more, and has no scar yet", new Set(who.before.tokens.map((t) => t.scene)).size >= 2 && !who.before.state, j(who));
+check("1. a copy stands on two sandbox maps or more, and has no scar yet", who.maps.length >= 2 && !who.before.state, `${who.name}: ${who.maps.join(", ")}; ${who.before.tokens.length} tokens in all`);
 
 // ---------- 2 a Critical Wound takes an eye ----------
 const eye = await inPage(async (id) => {
@@ -96,20 +98,31 @@ const eye = await inPage(async (id) => {
     if (it?.effects?.some((e) => (e.system?.scriptData ?? []).some((s) => of(s.script).includes(row._id)))) { crit = it; break; }
   }
   const has = () => copy.items.find((i) => i.type === "injury" && i.name === "Amputated Eye");
+  // The injury asks "Left Eye" or "Right Eye" in a window ("Location", the system's LocationalItemModel.promptLocation) and
+  // lands only once that is answered. In play the character's player does; here the test says left.
+  const answered = new Set(), title = game.i18n.localize("Location");
+  const answer = setInterval(() => {
+    for (const app of foundry.applications.instances.values()) {
+      const b = app.title === title && !answered.has(app.id) ? app.element?.querySelector('button[data-action="left"]') : null;
+      if (b) { answered.add(app.id); b.click(); }
+    }
+  }, 250);
   let how = "the injury alone";
   if (crit) {
     const o = crit.toObject(); delete o._id;
     try { await Promise.race([copy.createEmbeddedDocuments("Item", [o]), T.wait(15000)]); } catch (e) { how = `the injury alone (the Critical Wound: ${e.message})`; }
     if (await T.until(has, 10000)) how = `a Critical Wound of the system's own (${crit.name})`;
   }
-  if (!has()) { const o = (await pack.getDocument(row._id)).toObject(); delete o._id; await copy.createEmbeddedDocuments("Item", [o]); }
+  clearInterval(answer);
+  // with its side given the injury asks nothing; skipLocationValue, or the system writes over the words of a place it has no name for
+  if (!has()) { const o = (await pack.getDocument(row._id)).toObject(); delete o._id; o.system.location = { key: "lEye", value: "Left Eye" }; await copy.createEmbeddedDocuments("Item", [o], { skipLocationValue: true }); }
   const st = await T.until(() => T.look(id).state);
-  return { how, key: has()?.system.location.key, look: T.look(id), scar: st?.scars ?? null, list: globalThis.MalusScars.list() };
+  return { how, asked: answered.size, key: has()?.system.location.key, look: T.look(id), scar: st?.scars ?? null, list: globalThis.MalusScars.list() };
 }, who.id, 90000);
-info(`2. the eye was lost by ${eye.how ?? "nothing"}; its place on the sheet: "${eye.key ?? ""}"`);
-check("2. one scar stands on the copy: a lost eye, with its cause when a Critical Wound took it", eye.scar?.length === 1 && eye.scar[0].part === "eye" && (!/^a Critical/.test(eye.how) || !!eye.scar[0].cause), j(eye.scar ?? eye));
+info(`2. the eye was lost by ${eye.how ?? "nothing"}; "left or right?" was asked ${eye.asked ?? 0} times; its place on the sheet: "${eye.key ?? ""}"`);
+check("2. one scar stands on the copy: a lost left eye, with its cause when a Critical Wound took it", eye.scar?.length === 1 && eye.scar[0].part === "eye" && eye.scar[0].side === "left" && (!/^a Critical/.test(eye.how) || !!eye.scar[0].cause), j(eye.scar ?? eye));
 check("2. and no picture changed", eye.look && j([eye.look.img, eye.look.proto, eye.look.tokens]) === j([who.before.img, who.before.proto, who.before.tokens]), j(eye.look));
-check("2. the list names it as owed", new RegExp(`${who.name.replace(/[()]/g, "\\$&")} \\[sandbox\\]: OWED: .*eye`).test(eye.list ?? ""), eye.list);
+check("2. the list names it as owed", new RegExp(`${who.name.replace(/[()]/g, "\\$&")} \\[sandbox\\]: OWED: left eye`).test(eye.list ?? ""), eye.list);
 
 // ---------- 3 the prompt ----------
 const text = await inPage(async (id) => { const X = globalThis.MalusScars, open = await X.prompt(id), sided = /^ASK FIRST/.test(open) ? await X.prompt(id, { side: "left" }) : open; return { open, sided }; }, who.id);

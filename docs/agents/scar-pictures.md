@@ -10,9 +10,9 @@ at any time; `--wear`, `--undo` and `--side` back the world up and wait until no
 1. **Who owes one?** `node dm-kit/build-test/scars/scar-pictures.mjs --list`
 2. **The prompt.** `... --prompt "<who>"`. Give Dustin the whole text in a message to copy, unchanged: it is read off the
    sheet, so nothing is guessed. It names the two old pictures he gives ChatGPT with it.
-   - It answers `ASK FIRST: which eye ...` when the sheet does not say a side (a blow to the head has none). That is the
-     player's to say. Then `--prompt "<who>" --side left` (with `--part eye` when an ear waits for its side too); it is
-     kept from then on, and said again it is put right.
+   - It answers `ASK FIRST: which eye ...` when the sheet does not say a side: Foundry asks the player left or right as
+     the wound lands, and that window was closed unanswered. It is the player's to say. Then `--prompt "<who>" --side left`
+     (with `--part eye` when an ear waits for its side too); it is kept from then on, and said again it is put right.
    - An eye patch, a false eye or a hook is a further picture, only when the player wants it: `--aid "a black patch over
      the left eye"`.
 3. **The pictures on.** They must be files on the PC, and never go through this repo. ChatGPT saves them there when he
