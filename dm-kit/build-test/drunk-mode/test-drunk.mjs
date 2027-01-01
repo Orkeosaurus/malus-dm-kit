@@ -87,7 +87,7 @@ const A = setup.pc, B = await inPage(({ id }) => { const b = game.actors.find((a
 const AN = E.first(A.name);
 await allSober();
 const sheet = () => inPage((id) => { const a = game.actors.get(id), c = a.system.characteristics;
-  return { tb: c.t.bonus, ws: c.ws.value, cool: c.wp.value, keys: a.effects.flatMap((e) => [...e.statuses]).filter((k) => /^(consumealcohol|stinkingdrunk)\d$/.test(k)).sort(),
+  return { tb: c.t.bonus, ws: c.ws.value, cool: c.wp.value, keys: [...a.effects].flatMap((e) => [...e.statuses]).filter((k) => /^(consumealcohol|stinkingdrunk)\d$/.test(k)).sort(),
     fatigued: a.hasCondition("fatigued")?.conditionValue ?? 0, poisoned: a.hasCondition("poisoned")?.conditionValue ?? 0, state: a.getFlag("world", "malusDrunk") ?? null, effects: a.effects.size }; }, A.id);
 const start = await sheet();
 info(`${AN}, played by ${A.player}: Toughness Bonus ${start.tb}, WS ${start.ws}; the other one: ${B?.name}, played by ${B?.player}`);
