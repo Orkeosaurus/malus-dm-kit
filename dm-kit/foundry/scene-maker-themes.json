@@ -6104,7 +6104,8 @@
     ],
     "rootsAlpha": 0.7,
     "water": ["fa:assets/fa-free/Aquatic/!Wilderness/Textures/Water/Water_Still_Overlay_A_01.webp"],
-    "waterColor": "#22383c",
+    "waterColor": "#1b2c29",
+    "waterAlpha": 0.22,
     "earth": "#4b3f31",
     "mossColor": "#45572a",
     "oldWood": ["rgba(84,66,48,0.45)", "rgba(88,78,64,0.6)", "rgba(86,80,70,0.72)"]

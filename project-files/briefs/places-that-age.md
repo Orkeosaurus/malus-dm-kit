@@ -80,8 +80,8 @@ Readings of the brief, each easy to change in the `"ages"` rows:
 - **Water** is a picture. No rule, no slow squares.
 
 **The art** (from the list of packs fetched to the PC, `fa-fetch.json`): roots (as a texture), mossy stone, still water, wood splinters and broken-wood piles. The packs
-have no vines, no broken door and no open chest: vines are left out; the door is their splinters, or drawn; the open chest is drawn. Roots and moss are named in the
-answer only when their picture did load.
+have no vines, no broken door and no open chest: vines are left out; the door is their splinters, or drawn; the open chest is drawn. Roots and moss are
+drawn by code with the packs' pictures in them, so the answer can always name them.
 
 **Who lives in an old hold** (Dustin, 2027-01-01, after he saw the pictures: Skaven or Goblins could live there too; "it depends on the location in the world",
 "a table code rolls"). For an aged Dwarf place below ground where the DM gives no `now`, code rolls a d100 on the list for its range and draws that
@@ -108,6 +108,10 @@ Vaults, the Badlands, the Border Princes, Norsca, and the rest of the Old World)
   (`look.oldWood`), the squatters' own things none. Water has rings and a pale edge.
 - **Older than this build:** a wide Dwarf doorway into a room's corner had a gap beside the shut door (82 of 1,571 doors tried, all Dwarf). `shutTo` draws the
   door out to the next wall. A map already made keeps its gap until it is made again.
+- **Second PC step, 3df909b9: every check and the sandbox check passed; the pictures read right but for these**, mended after it: a statue, tomb, hearth or
+  shelf now stands out of waist-deep water (`TALL`, `waterline`; they had vanished under it); still water is darker and calm (`look.waterAlpha`), ankle and waist
+  plainly apart; roots come out of the walls (`drawRoots`) over a browned root mat; the wall has given way between a heap and the room it filled
+  (`paintBreaks`); mounds have no hard edge; loose stones are the packs' own.
 - Left as they are, older than this build: the campfire reads as a round table, the loot heap as confetti, a chest can stand partly under a pillar.
 
 **PC step** (silent, no player in, about 15 minutes, a guess; on Dustin's yes, at its turn): main merged in first; both sound switches off
