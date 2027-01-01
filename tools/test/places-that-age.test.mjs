@@ -201,3 +201,71 @@ test("a ruin: walls come down with the years, trees grow in the shells, and at m
   const dwarf = say(make({ place: "Ruin 1", kind: "ruin", by: "dwarf", age: "decades" }), { place: "R" });
   assert.match(dwarf, /Dwarf stone: it looks years old/); assert.doesNotMatch(dwarf, /fallen stone/);
 });
+
+// ---------- who lives in an old hold now ----------
+const H = T.holds, holds = (n, req) => Array.from({ length: n }, (_, i) => make({ place: `Hold ${i}`, kind: "dungeon", by: "dwarf", size: "small", age: "millennia", ...req }).theme.tenants);
+const share = (list, who) => list.filter((t) => t.who === who).length / list.length;
+
+test("who lives there: every list adds up to 100 and names only makers that have their own signs", () => {
+  for (const [name, row] of [...Object.entries(H.ranges), ...Object.entries(H.lost), ["elsewhere", H.elsewhere]]) {
+    assert.equal(sum(Object.values(row.who)), 100, name);
+    for (const who of Object.keys(row.who)) assert.ok(who === "nobody" || (T.makers[who] && T.squat.looks[who]), `${name}: ${who}`);
+    assert.ok(row.says || row.from, `${name}: no book named`);
+  }
+});
+
+test("who lives there: an old Dwarf place rolls it by where it is; the same place gives the same people", () => {
+  const vaults = holds(60, { where: "in the Vaults" }), badlands = holds(60, { where: "the Badlands" });
+  for (const [list, name, row] of [[vaults, "the Vaults", H.ranges["the Vaults"]], [badlands, "the Badlands", H.ranges["the Badlands"]]])
+    for (const t of list) { assert.equal(t.name, name); assert.ok(row.who[t.who], t.who); const [, a, b] = t.bands.find(([w]) => w === t.who); assert.ok(t.d >= a && t.d <= b); }
+  assert.ok(share(vaults, "skaven") > share(badlands, "skaven") && share(badlands, "orc") > share(vaults, "orc"), "the mountains make no difference");
+  assert.deepEqual(holds(5, { where: "the Vaults" }), vaults.slice(0, 5));
+});
+
+test("who lives there: the range is read from words, from a point on the world sheet, or from where the party is", () => {
+  const where = (req) => holds(1, req)[0].name;
+  assert.equal(where({ where: "World's Edge Mountains" }), "the Worlds Edge Mountains");
+  assert.equal(where({ where: "the southern World’s Edge Mountains" }), "the southern Worlds Edge Mountains");
+  const at = { "Karak Ungor": "the northern Worlds Edge Mountains", "Karak Kadrin": "the northern Worlds Edge Mountains", "Karak Varn": "the Worlds Edge Mountains", "Karaz-a-Karak": "the Worlds Edge Mountains",
+    "Karak Azul": "the southern Worlds Edge Mountains", "Karak Norn": "the Grey Mountains", Ubersreik: "the Grey Mountains", "Black Fire Pass": "the Black Mountains", "Barak Varr": "the Border Princes", Altdorf: "the rest of the Old World" };
+  const P = require("../../dm-kit/foundry/timeline.json").places;
+  for (const [name, range] of Object.entries(at)) {
+    assert.equal(where({ where: "a place on the map", sheet: { where: P[name].at, party: null } }), range, name);
+    assert.equal(where({ sheet: { where: null, party: P[name].at } }), range, `party at ${name}`);
+  }
+  assert.equal(where({ where: "the Grey Mountains", sheet: { where: null, party: P["Karak Azul"].at } }), "the Grey Mountains", "the DM's word comes first");
+  assert.equal(where({}), "the rest of the Old World");
+  const lost = { place: "An old hold", kind: "dungeon", by: "dwarf", age: 3000, where: "Nowhere in particular" }, m = make(lost);
+  assert.match(say(m, lost), /no "Nowhere in particular" among the ranges or on the travel maps/);
+});
+
+test("who lives there: a lost hold the books name has the people the books give it", () => {
+  for (const [name, row] of Object.entries(H.lost)) {
+    for (const req of [{ where: name }, { place: `${name}, the gate` }]) { const [t] = holds(1, req); assert.equal(t.name, name); assert.ok(row.who[t.who], `${name}: ${t.who}`); }
+  }
+  const req = { place: "Under the Red Eye", kind: "dungeon", by: "dwarf", age: "millennia", where: "Red Eye Mountain" }, m = make(req);
+  assert.equal(m.theme.squat.by, "goblin");
+  assert.match(say(m, req), /Who lives here now: Karak Ungor \(the books: Night Goblins/);
+});
+
+test("who lives there: the roll shows in the answer and as signs, and is the same place as with `now`", () => {
+  const seen = new Set();
+  for (let i = 0; i < 40; i++) {
+    const req = { place: `Hall ${i}`, kind: KINDS[i % 4], by: "dwarf", age: OLD[i % 3], where: "the Grey Mountains" }, m = make(req), { who } = m.theme.tenants, words = say(m, req);
+    seen.add(who);
+    assert.match(words, new RegExp(`Who lives here now: the table for the Grey Mountains, rolled \\d+: ${who} \\(nobody 1-35, skaven 36-60`));
+    assert.equal(m.theme.squat?.by ?? "nobody", who);
+    assert.equal(m.things.some((t) => t.squat), who !== "nobody", `${req.place}: ${who}`);
+    const told = make({ ...req, now: who });   // what a remake asks for
+    for (const k of ["walls", "doors", "things", "lights", "dressing", "floods"]) assert.deepEqual(told[k], m[k], `${req.place}: ${k}`);
+    assert.equal(told.theme.tenants, null);
+  }
+  assert.ok(seen.has("nobody") && seen.has("skaven") && seen.size >= 4, [...seen].join());
+});
+
+test("who lives there: nothing is rolled when the DM says it, with no age, for other builders, or for a ruin in the open", () => {
+  const none = (req) => { const r = { place: "A place", kind: "dungeon", by: "dwarf", age: "centuries", ...req }, m = make(r); assert.equal(m.theme.tenants ?? null, null, JSON.stringify(req)); return m; };
+  assert.equal(none({ now: "orc" }).theme.squat.by, "orc");
+  for (const now of ["nobody", "none"]) { const m = none({ now }); assert.equal(m.theme.squat, null); assert.equal(m.theme.notes.length, 0); }
+  for (const req of [{ age: undefined }, { age: undefined, state: "abandoned" }, { age: 2 }, { by: "human" }, { by: "skaven" }, { state: "in use" }, { kind: "ruin" }]) none(req);
+});

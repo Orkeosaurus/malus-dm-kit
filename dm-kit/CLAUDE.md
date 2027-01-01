@@ -906,7 +906,7 @@ and never changes a stat block.
 | `journey {op: "show" \| "where" \| "set" \| "halt" \| "bring" \| "route" \| "trail" \| "pin" \| "arrive" \| "maps", ...}` | The travel maps, each PC's own token on them: read `guide/maps/journey.md` before calling it. |
 | `town {place, map?, go?}`, `{op: "set", place, who?, at?, why}` | A town from a book on its own map, tied to the travel maps: `guide/maps/travel-maps.md`. |
 | `dress {props: [{kind, at?, count?, rot?, lit?}]}` | Props on any place: camp, campfire, bonfire, brazier, cart, crates, barrels, supplies, stall, tables, barricade, fence, well, hay, bedrolls and more. A fire gets a light; a cart, well, barricade or fence blocks movement. `op: "douse"` or `"light"` for the fires. |
-| `make {place, kind, by?, purpose?, folk?, rooms?, only?, size?, state?, age?, now?, features?, land?, season?, lit?, go?}` | Draws a place that has no map, in seconds; allowed in play. The kinds, the makers and what the answer gives: read `guide/maps/make.md` first. |
+| `make {place, kind, by?, purpose?, folk?, rooms?, only?, size?, state?, age?, where?, now?, features?, land?, season?, lit?, go?}` | Draws a place that has no map, in seconds; allowed in play. The kinds, the makers and what the answer gives: read `guide/maps/make.md` first. |
 | `light {who, source, low?, aimed?, shut?, minutes?, as?}`, `{who, refill \| down \| pick: true}`, `{op: "list"}` | The light someone carries, only after the player has said so: `guide/lights/sources.md`. |
 | `theme`, `build`, `places`, `check` | Prep and repair: `guide/maps/more-actions.md` (and building or changing a map). |
 | `rebuild {scene?, party?, keep?, undo?, full?}` | Puts a map back as it started, when a player or Dustin asks: `guide/maps/rebuild.md`. |

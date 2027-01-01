@@ -62,7 +62,7 @@
 //   town      {place, map?, op?: open | move | pin | where, at?, to?, name?, note?, go?}   a town map, the same way
 //   dress     {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add | douse | light}  props on any place; never across a
 //             wall or under a token (moved to free ground, said so); a wall piece (notice board, sign) hangs flat on a wall
-//   make      {place, kind, by?, purpose?, folk?, rooms?, only?, size?, state?, age?, now?, features?, land?, season?, lit?, go?}   a place
+//   make      {place, kind, by?, purpose?, folk?, rooms?, only?, size?, state?, age?, where?, now?, features?, land?, season?, lit?, go?}   a place
 //             drawn from scratch by scene-maker-dungeon.js with the looks in scene-maker-themes.json; allowed in play.
 //             Underground kinds: cave, tunnel, dungeon, crypt, sewer, mine. Outdoor kinds: village, farm, camp,
 //             clearing, road, riverbank, ruin, plains, hills, pass, mountainside, wastes (daylight by the hour; the
@@ -1585,6 +1585,12 @@ async function agesLadder(age) {
   if (age == null || age === "") return null;
   try { return await import("/modules/malus-narrator/ages.js"); } catch (e) { return null; }
 }
+// for the table of who lives in an old hold now: where the DM says it is and where the party is, as points on the world
+// sheet from the travel maps; null for what they do not know
+async function onTheSheet(a) {
+  const at = async (x) => { try { return (await globalThis.MalusTravel?.resolvePoint?.(SPACE, x))?.w ?? null; } catch (e) { return null; } };
+  return { where: a.where ? await at(a.where) : null, party: await at("party") };
+}
 async function placesFolder() { return await folder(PLACES, "Scene"); }
 async function currentLand(themes) {
   const f = await placesFolder();
@@ -1681,6 +1687,7 @@ async function makePlace(a) {
   const req = { ...a, place: name, land: a.land ?? await currentLand(themes) };
   const ages = await agesLadder(a.age);
   if (!ages && a.age != null && a.age !== "") return "make: the Malus Narrator's ages.js did not load, so nothing was made: press F5 in the Gamemaster window, then make it again.";
+  if (ages && !a.now) req.sheet = await onTheSheet(a);
   const made = D.make(themes, req, ages);
   if (made.error) return `make: ${made.error}`;
   const { tex, art } = await loadTextures(D, themes, made.theme, made);
@@ -1699,7 +1706,7 @@ async function makePlace(a) {
     grid: squareGrid({ size: made.pps ?? D.PX, distance: 2, units: "yd" }, { built: true }),
     environment: out ? { darknessLevel: 0, globalLight: { enabled: true, darkness: { min: 0, max: DAYLIGHT_MAX } } } : { darknessLevel: 1, globalLight: { enabled: false } },
     flags: { world: { [FLAG]: { place: name, map: rec.id, made: Date.now(), indoor: !out, underground: !out, river: !!made.river, rec,
-      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, season: made.theme.season ?? null, snow: made.theme.snow ?? null, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? null, seed: made.seed, asked: asIs(a), picture: pic.path,
+      make: { kind: made.theme.kind, by: made.theme.by, land: made.theme.landName, season: made.theme.season ?? null, snow: made.theme.snow ?? null, state: made.theme.state, purpose: made.theme.purposeName, now: made.theme.squat?.by ?? (made.theme.age ? "nobody" : null), seed: made.seed, asked: asIs(a), picture: pic.path,
         rooms: made.plan.rooms.map(o => ({ name: o.name, use: o.use ?? null, things: o.things ?? [] })) } } } }
   }));
   if (!scene) return "make: the scene could not be made";
@@ -3091,7 +3098,7 @@ switch (act) {
       "places {older?} | catalogue {op: list|show|scan, id?} | journey {op: show|where|set|halt|bring|pin|arrive|maps, map?, who?, at?, to?, why?, name?, note?, visited?} | " +
       "town {place, map?, op?: open|move|pin|where, at?, to?, name?, note?} | dress {place?, props: [{kind, at?, count?, rot?, lit?}], op?: add|douse|light} | " +
       "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
-      "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine|village|farm|camp|clearing|road|riverbank|ruin|plains|hills|pass|mountainside|wastes, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, age?: decades|centuries|millennia|<years>, now?, features?: [collapse | no collapse], land?, season?: summer|winter, lit?, go?} | " +
+      "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine|village|farm|camp|clearing|road|riverbank|ruin|plains|hills|pass|mountainside|wastes, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, age?: decades|centuries|millennia|<years>, where?: <a range or a place>, now?: <maker>|nobody, features?: [collapse | no collapse], land?, season?: summer|winter, lit?, go?} | " +
       "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|spell|none, low?, aimed?, shut?, minutes?, as?} | light {who, refill: true, from?} | light {who, down: true} | light {who, pick: true} | light {op: list} | theme {land?} | " +
       "unstack {place?, arrived?, showing?, keep?, json?} (clears two tokens on one square: an NPC steps aside, never a PC) | rebuild {scene?, party?: start, keep?, scenes?, undo?, full?, op?: list} | squares {dry?, undo?, scene?, also?, skip?} (the PC step's, once, after a world backup: not for play)";
 }

@@ -84,10 +84,13 @@ function themeOf(themes, req, ages) {
   if (!lands[land]) { notes.push(`no land "${req.land}", used ${themes.defaultLand || "reikland"}`); land = lc(themes.defaultLand) || "reikland"; }
   // squatters: someone else lives here now. Only their traces are drawn (bedding, fires, loot,
   // barricades), never tokens: who is here is the DM's to establish and cast.
-  let now = lc(req.now) || null;
+  const told = lc(req.now), nobody = ["nobody", "none", "empty"].includes(told);
+  let now = nobody ? null : told || null;
   if (now && !makers[now]) { notes.push(`no look for "${req.now}" (now), makers: ${Object.keys(makers).join(", ")}`); now = null; }
   if (now === by) now = null;
   const age = ageOf(themes, req, ages, by, notes, !now && lc(req.state) && lc(req.state) !== "abandoned" ? `age shows only where nobody lives: drawn "${lc(req.state)}"` : null);
+  const tenants = !told && age?.wood ? tenantsOf(themes, req, by, seedOf(req, kind, by), notes) : null;
+  if (tenants && tenants.who !== "nobody") now = tenants.who;
   const state = now || age ? "abandoned" : (lc(req.state) || K.state || (by === "natural" ? "abandoned" : "in use"));
   let t = mergeDeep(themes.base ?? {}, K);
   if (makers[by].like && makers[makers[by].like]) t = mergeDeep(t, makers[makers[by].like]);   // a maker can start from another
@@ -113,7 +116,7 @@ function themeOf(themes, req, ages) {
     squat = { by: now, light: S.light ?? null, dressing: S.dressing ?? {}, bits: S.bits, looks: S.squatLooks ?? SQ.looks?.[now] ?? `signs that ${now} live here now`,
       recipes: mergeDeep(SQ.default ?? {}, SQ.byMaker?.[now] ?? {}) };
   }
-  return { ...t, kind, by, landName: land, state, age: age?.wood ? age : null, notes, purposeName, programme, allRoles, furnish: themes.furnish ?? {}, squat, art: mergeDeep(themes.art ?? {}, t.art ?? {}), artFit: mergeDeep(themes.artFit ?? {}, t.artFit ?? {}) };
+  return { ...t, kind, by, landName: land, state, age: age?.wood ? age : null, notes, purposeName, programme, allRoles, furnish: themes.furnish ?? {}, squat, tenants, art: mergeDeep(themes.art ?? {}, t.art ?? {}), artFit: mergeDeep(themes.artFit ?? {}, t.artFit ?? {}) };
 }
 
 // ---------- the years (#190; brief project-files/briefs/places-that-age.md) ----------
@@ -135,6 +138,40 @@ function ageOf(themes, req, ages, by, notes, refuse) {
   if (!wood) notes.push(`${req.age}: age shows only from decades on, so it is an ordinary abandoned place`);
   return { rung, wood, stone, looks, w: T.wood?.[wood - 1] ?? {}, s: T.stone?.[stone - 1] ?? {}, stoneDoors: (T.stoneDoors ?? []).includes(by), look: T.look ?? {} };
 }
+// ---------- who lives in an old hold now ----------
+// The DM's `now` says it. With none, a table is rolled for an old place of a maker the themes file's "holds" lists: a hold
+// the books name (in `where` or in the place's own name), else the range `where` names or stands in, else the one the party
+// is in, else the rest of the Old World. req.sheet: { where, party }, points on the world sheet that scene-maker.js
+// took from the travel maps. The roll has dice of its own from the place's seed: the same place, the same people.
+const plain = s => lc(s).normalize("NFKD").replace(/[\u0300-\u036f'’]/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/^the /, "");
+// the longest name in `list` that the text holds, as [name, row] | null: "the southern Worlds Edge Mountains" is not the middle
+function namedIn(list, text) {
+  const t = ` ${plain(text)} `; let best = null, len = 0;
+  for (const [name, row] of Object.entries(list ?? {})) for (const n of [name, ...(row.names ?? [])].map(plain)) if (n.length > len && t.includes(` ${n} `)) { best = [name, row]; len = n.length; }
+  return best;
+}
+// the range a point on the world sheet lies in, the one it is deepest in where two meet | null
+function rangeAt(ranges, at) {
+  let best = null, edge = 0;
+  for (const [name, row] of Object.entries(ranges ?? {})) for (const [x, y, r] of row.at) { const d = Math.hypot(at[0] - x, at[1] - y) - r; if (d <= edge) { best = [name, row]; edge = d; } }
+  return best;
+}
+// -> { who: a maker or "nobody", name, says: what the books say of a hold they name, d: the d100, bands: [[who, from, to]] } | null
+function tenantsOf(themes, req, by, seed, notes) {
+  const H = themes.holds; if (!H?.makers?.includes(by)) return null;
+  const { where: there, party } = req.sheet ?? {}, asked = typeof req.where === "string" ? req.where : "";
+  const lost = namedIn(H.lost, asked) ?? namedIn(H.lost, req.place), rest = [H.elsewhere.name, H.elsewhere];
+  const known = namedIn(H.ranges, asked) ?? (there ? rangeAt(H.ranges, there) ?? rest : null);
+  if (req.where && !lost && !known) notes.push(`no "${asked || JSON.stringify(req.where)}" among the ranges or on the travel maps, so who lives here was rolled by where the party is`);
+  const [name, row] = lost ?? known ?? (party ? rangeAt(H.ranges, party) : null) ?? rest;
+  const d = rng(hash(`who lives here|${seed}`)).int(1, 100), bands = []; let top = 0;
+  for (const [who, n] of Object.entries(row.who)) { bands.push([who, top + 1, top + n]); top += n; }
+  return { who: bands.find(([, , to]) => d <= to)[0], name, says: row.says ?? null, d, bands };
+}
+const tenantsLine = ({ who, name, says, d, bands }) => {
+  const odds = bands.map(([w, a, b]) => `${w} ${a}-${b}`).join(", "), rolled = bands.length > 1 ? `rolled ${d}: ${who} (${odds})` : who;
+  return `Who lives here now: ${says ? `${name} (the books: ${says}), ${rolled}` : `the table for ${name}, ${rolled}`}.${who === "nobody" ? " No signs of anyone." : ""}`;
+};
 // how many of n, as [least, most] shares: "a third to half"
 const shareOf = ([a, b], n, r) => r.int(Math.ceil(a * n), Math.max(Math.ceil(a * n), Math.floor(b * n)));
 
@@ -1636,6 +1673,7 @@ function describe(made, theme, req) {
     ...(made.rotten?.length ? [`${made.rotten[0].stone ? "Fallen stone doors" : "Rotten doors"}, each a gap anyone walks and sees through (no door on the map): ${[...new Set(made.rotten.map(d => d.room))].join(", ")}.`] : []),
     ...(plan.filled?.length ? [`Filled in with earth and fallen stone, not on the map: ${plan.filled.map(o => `${o.name} (off the ${o.off})`).join(", ")}. Rubble chokes the way to each.`] : []),
     `Looks: ${theme.looks ?? theme.kind}${theme.age ? `; ${ageLooks(made, theme)}` : ""}.`,
+    ...(theme.tenants ? [tenantsLine(theme.tenants)] : []),
     ...(theme.squat ? [`Now: ${theme.squat.looks}. Nobody is placed: cast only those the story has put here.`] : []),
     `${walls.length} walls${doors.length ? `, ${doors.length} doors (closed${doors.some(d => d.ds === 2) ? ", some locked" : ""}${doors.some(d => d.door === 2) ? ", some secret" : ""})` : ""}${lights.length ? `, ${lights.length} lights` : ", no lights"}. Dark: players see only their own light${openings.length ? ` and the sky's${openings.length === 1 ? "" : ` at ${openings.length} openings`}` : ""}. Ask who carries a light, then \`light\`.`,
     ...(openings.length ? [`Open to the sky: ${openings.map(op => `${op.room ?? "the way in"} (${op.what})`).join("; ")}. A pale light there by day and under moon or stars; on a moonless night or a covered grate put it out with \`> Do: light <id>, off\`.`] : [])
@@ -1644,6 +1682,8 @@ function describe(made, theme, req) {
   return lines.join("\n");
 }
 
+const seedOf = (req, kind, by) => req.seed != null ? (Number(req.seed) >>> 0) : hash(`${lc(req.place)}|${kind}|${by}`);
+
 // ---------- everything but the picture ----------
 // ages: the Malus Narrator module's ages.js, for a place with an `age`
 function make(themes, req, ages) {
@@ -1651,7 +1691,7 @@ function make(themes, req, ages) {
   if (K0?.outdoor) return makeOutdoor(themes, req, K0, lc(req.kind), ages);
   const theme = themeOf(themes, req, ages);
   if (theme.error) return { error: theme.error };
-  const seed = req.seed != null ? (Number(req.seed) >>> 0) : hash(`${lc(req.place)}|${theme.kind}|${theme.by}`);
+  const seed = seedOf(req, theme.kind, theme.by);
   const L = layoutWithRetry(req, theme, seed);
   if (L.error) return { error: /\.$/.test(L.error) ? L.error : `${L.error}. Play it in words, or try other rooms.` };
   const r = rng(L.seed ^ 0xabcdef);

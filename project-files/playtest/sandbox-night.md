@@ -265,7 +265,8 @@ night" is ticked.
 - **Ruins that show their age** (#190): after its PC test, at any sandbox night. Ask the DM to take you into a crypt that
   has stood empty for centuries, and after it a Dwarf hold of the same age. The crypt should have rotten doors, webs, roots, a
   fallen passage and perhaps a flooded room; the Dwarf hold should look far better kept, with most of its wood gone. The DM should tell
-  you how deep the water is. Say if it looks old or only dirty, and if the water reads as water.
+  you how deep the water is. Say if it looks old or only dirty, and if the water reads as water. Ask for the hold in two
+  different mountain ranges without saying who lives there: code rolls Goblins, Orcs, Skaven or nobody, and you see their signs.
 
 ## Not yours
 

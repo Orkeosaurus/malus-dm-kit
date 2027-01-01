@@ -123,6 +123,25 @@ test("make with an age (#190): the age is kept with the seed, so the remake is t
   assert.equal(game.scenes.getName("Nowhere"), undefined);
 }));
 
+test("an old Dwarf hold (#190): who lives there is rolled by where the travel maps say it is, and kept, so a remake rolls nothing", quiet(async () => {
+  world();
+  const asked = [], spot = { Ubersreik: [13365, 8830], party: [16780, 13380] };
+  globalThis.MalusTravel = { resolvePoint: async (space, at) => { asked.push([space, at]); return spot[at] ? { w: spot[at] } : { error: `no place called "${at}"` }; } };
+  try {
+    const say = async (args) => { const r = await SM({ action: "make", go: false, kind: "dungeon", by: "dwarf", age: "centuries", ...args }); return { r, make: game.scenes.getName(args.place).flags.world.sceneMaker.make }; };
+    const near = await say({ place: "A hold by the town", where: "Ubersreik" }), party = await say({ place: "A hold on the way" });
+    assert.match(near.r, /Who lives here now: the table for the Grey Mountains, rolled/);
+    assert.match(party.r, /Who lives here now: the table for the southern Worlds Edge Mountains, rolled/);
+    for (const { r, make } of [near, party]) assert.ok(r.includes(`: ${make.now} (`), `${make.now} is not what the answer says`);
+    for (let i = 0, none = null; !none; i++) { const h = await say({ place: `Hold ${i}` }); if (/No signs of anyone/.test(h.r)) { none = h; assert.equal(h.make.now, "nobody"); } }
+    asked.length = 0; await say({ place: "Told", now: "goblin" });
+    assert.deepEqual(asked, [], "the DM said who: nothing to look up");
+    for (const now of ["dwarf", "ogre"]) assert.equal((await say({ place: `Told ${now}`, now })).make.now, "nobody", "a remake would roll");
+    globalThis.MalusTravel.resolvePoint = async () => { throw new Error("no maps"); };
+    assert.match((await say({ place: "No maps" })).r, /the table for the rest of the Old World/);
+  } finally { delete globalThis.MalusTravel; }
+}));
+
 test("rebuild: a map made before its sounds gets them, the river too; a second rebuild does not double them; undo has the map as it was", quiet(async () => {
   world();
   const bank = await make({ place: "The Bank", kind: "riverbank", seed: 11 }), want = count(spots(bank));

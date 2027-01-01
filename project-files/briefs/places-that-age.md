@@ -83,11 +83,22 @@ Readings of the brief, each easy to change in the `"ages"` rows:
 have no vines, no broken door and no open chest: vines are left out; the door is their splinters, or drawn; the open chest is drawn. Roots and moss are named in the
 answer only when their picture did load.
 
-**Cloud checks**: `tools/test/ages.test.mjs`, `tools/test/places-that-age.test.mjs` (`PLACES=200` is the full count, 1 minute, passed; 24 in the ordinary run),
+**Who lives in an old hold** (Dustin, 2027-01-01, after he saw the pictures: Skaven or Goblins could live there too; "it depends on the location in the world",
+"a table code rolls"). For an aged Dwarf place below ground where the DM gives no `now`, code rolls a d100 on the list for its range and draws that
+people's signs; still no tokens. The table is `"holds"` in the themes file: eleven lists (three for the Worlds Edge, then the Grey, Black and Middle Mountains, the
+Vaults, the Badlands, the Border Princes, Norsca, and the rest of the Old World) and ten lost holds the books name, which beat the list.
+- **The books have no such table.** WHO is theirs, named in each list's `from`; HOW OFTEN is ours, his to change. "Nobody" is 20 to 45 in 100: in the Dwarf Player's
+  Guide's table of tunnel conditions about a third to two fifths of the abandoned ones are held by somebody, but nearly every lost hold it names is.
+- **Where it stands**: a lost hold named in `where` or in the place's name; else `where: "<range or place>"`, a place by the travel maps; else where the party is.
+  The ranges are circles on the world sheet, read off the towns and holds it knows, so a border between two is rough.
+- The roll comes from the place's seed, and what was rolled is kept with it (`now`, or "nobody"), so a remake never rolls again. The DM's `now` always wins.
+- Trolls and the other monsters the books put in lost holds have no signs of their own yet, so they are not on the table.
+
+**Cloud checks**: `tools/test/ages.test.mjs`, `tools/test/places-that-age.test.mjs` (`PLACES=200` is the full count, 1.5 minutes, passed; 24 in the ordinary run),
 `scene-maker-spots.test.mjs`. 432 places made without an age are the same as on main, to the last wall, thing and word.
 
 **PC step** (silent, no player in, about 15 minutes, a guess; on Dustin's yes, at its turn): main merged in first; both sound switches off
 (`test-beds.mjs --switch off`, `test-fight-sounds.mjs --switch off`) unless they are off already; `deploy.ps1`; `node dm-kit/panel/claude-login.mjs`; then
 1. `node dm-kit/build-test/places-that-age/test-ages.mjs --art`: what the packs hold, and that every picture the ages use is there.
-2. `node dm-kit/build-test/places-that-age/test-ages.mjs`: nine old places in the sandbox, each checked, on one sheet, `shots/ages.jpg` beside it: look at it.
+2. `node dm-kit/build-test/places-that-age/test-ages.mjs`: nine old places in the sandbox, each checked (one in Karak Ungor and one by Ubersreik, for the table), on one sheet, `shots/ages.jpg` beside it: look at it.
 3. `... --cleanup` bins them. Then the sandbox check, and the sound switches as the PC line says.

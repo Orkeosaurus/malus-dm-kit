@@ -72,7 +72,7 @@ const saved = (await load(path.resolve("tools/world-cli/pc.mjs"))).backupWorld()
 info(`world backup: ${typeof saved === "string" ? saved : JSON.stringify(saved).slice(0, 200)}`);
 const PLACES = [
   ["crypt, decades", { kind: "crypt", age: "decades", seed: 21 }], ["crypt, centuries", { kind: "crypt", age: "centuries", seed: 21 }], ["crypt, millennia", { kind: "crypt", age: "millennia", seed: 21 }],
-  ["Dwarf hold, decades", { kind: "dungeon", by: "dwarf", age: 60, seed: 4 }], ["Dwarf hold, centuries", { kind: "dungeon", by: "dwarf", age: "300 years", seed: 4 }], ["Dwarf hold, millennia, orcs now", { kind: "dungeon", by: "dwarf", now: "orc", age: "millennia", seed: 4 }],
+  ["Dwarf hold, decades, in Karak Ungor", { kind: "dungeon", by: "dwarf", where: "Karak Ungor", age: 60, seed: 4 }], ["Dwarf hold, centuries, by Ubersreik", { kind: "dungeon", by: "dwarf", where: "Ubersreik", age: "300 years", seed: 4 }], ["Dwarf hold, millennia, orcs now", { kind: "dungeon", by: "dwarf", now: "orc", age: "millennia", seed: 4 }],
   ["ruin, decades", { kind: "ruin", age: "decades", seed: 9, land: "reikland", season: "summer" }], ["ruin, centuries", { kind: "ruin", age: "centuries", seed: 9, land: "reikland", season: "summer" }], ["ruin, millennia", { kind: "ruin", age: "millennia", seed: 9, land: "reikland", season: "summer" }],
 ];
 const active = await inPage(() => game.scenes.active?.id ?? null), pics = [];
@@ -94,7 +94,7 @@ for (const [what, args] of PLACES) {
       sounds: s.sounds.size, lights: s.lights.size };
   }, { place, args }, 180000).catch((e) => ({ error: `the check broke off: ${e.message}` }));
   if (r.error) { check(false, `2. ${what} is made`, r.error.slice(0, 400)); continue; }
-  console.log(r.said.split("\n").filter((l) => /^(Made|A fallen|Rotten|Fallen stone|Filled|Looks|Notes|Picture)|flooded|mound/.test(l)).map((l) => `     ${l}`).join("\n"));
+  console.log(r.said.split("\n").filter((l) => /^(Made|Who lives|A fallen|Rotten|Fallen stone|Filled|Looks|Notes|Picture)|flooded|mound/.test(l)).map((l) => `     ${l}`).join("\n"));
   const old = /orcs|centuries|millennia/.test(what) && !/hold, centuries/.test(what);
   check(/abandoned for (decades|centuries|millennia)/.test(r.said) && r.walls === r.want.walls && r.doors === r.want.doors && r.seed, `2. ${what}: the answer says the age, and its seed gives the same walls and doors again`, r);
   check(!r.blocked, `2. ${what}: nothing stands where its ${r.want.rotten} broken doors were`, r.blocked);
@@ -102,6 +102,9 @@ for (const [what, args] of PLACES) {
   if (/crypt, (centuries|millennia)/.test(what)) check(/flooded to the (ankle|waist)/.test(r.said) && /^A fallen roof blocks/m.test(r.said), `2. ${what}: a flooded room with its depth, and a fall`);
   if (/crypt, millennia/.test(what)) check(/^Filled in/m.test(r.said), `2. ${what}: rooms filled in are named`);
   if (/Dwarf hold, (decades|centuries)/.test(what)) check(!/flooded|^Filled in/m.test(r.said), `2. ${what}: no flooded and no filled room yet, its stone is a step behind`);
+  if (/Karak Ungor/.test(what)) check(/^Who lives here now: Karak Ungor .*goblin/m.test(r.said) && /used by goblin/.test(r.said), `2. ${what}: a hold the books name has its Goblins`);
+  if (/Ubersreik/.test(what)) check(/^Who lives here now: the table for the Grey Mountains, rolled \d+/m.test(r.said), `2. ${what}: the travel maps know the town, so the Grey Mountains' table was rolled`);
+  if (/orcs now/.test(what)) check(!/^Who lives/m.test(r.said), `2. ${what}: the DM said who, so nothing was rolled`);
   if (/ruin, millennia/.test(what)) check(/only a mound/.test(r.said) && !/woodpile/.test(r.said), `2. ${what}: a mound, and no wood left`);
   if (r.pic) pics.push([what, r.pic]);
 }
