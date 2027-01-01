@@ -2634,7 +2634,7 @@ function paintOutdoor(made, tex) {
   // things on the ground (flat first), then fires' soot
   for (const t of (made.things ?? []).slice().sort((a, b) => (PIECES[b.t]?.flat ? 1 : 0) - (PIECES[a.t]?.flat ? 1 : 0))) drawThing(g, t, theme);
   // what the years made of a ruin: mounds where shells stood, spills of stone, moss
-  for (const o of made.buildings ?? []) if (o.mound) drawMound(g, o, theme, tex);
+  for (const o of made.buildings ?? []) if (o.mound) drawMound(g, o, theme);
   for (const d of made.dressing ?? []) drawBit(g, d, theme);
   made.grown = paintRoots(g, made, c, k, tex);
   // ruined walls
@@ -3032,9 +3032,12 @@ function paint(made, tex) {
   for (const w of made.water ?? []) drawWater(g, w, theme);
   // furniture: flat things (rugs, painted circles) first
   const put = (made.things ?? []).slice().sort((a, b) => (PIECES[b.t]?.flat ? 1 : 0) - (PIECES[a.t]?.flat ? 1 : 0));
-  paintOld(g, c, k, theme, put.filter(t => theme.age && !t.squat));   // the squatters' own things are clean, and lie on top
+  const above = t => TALL.has(t.t) && (made.floods ?? []).some(f => f.deep && Math.abs(t.x * PX - f.x) < f.w / 2 && Math.abs(t.y * PX - f.y) < f.h / 2);   // it stands out of the water
+  paintOld(g, c, k, theme, put.filter(t => theme.age && !t.squat && !above(t)));   // the squatters' own things are clean, and lie on top
   for (const t of put) if (!theme.age || t.squat) drawThing(g, t, theme);
   paintFloods(g, made, c, k, tex, true);
+  for (const t of put.filter(above)) waterline(g, t);
+  paintOld(g, c, k, theme, put.filter(above));
   // mine rails: sleepers, then two iron rails
   if (fe.rails?.length) {
     g.save(); g.lineCap = "butt"; g.lineJoin = "round";
@@ -3068,6 +3071,7 @@ function paint(made, tex) {
   const sh = theme.shadow ?? { width: 70, alpha: 0.5 };
   for (let k = 6; k >= 1; k--) { g.strokeStyle = `rgba(0,0,0,${sh.alpha / 6})`; g.lineWidth = sh.width * k / 3; g.stroke(floorPath); }
   g.restore();
+  paintBreaks(g, made, c, k);
   // pillar tops
   for (const h of made.holes) {
     const s = h.r * 2 + 10;
@@ -3106,25 +3110,43 @@ function paint(made, tex) {
 }
 // ---- the years in the picture ----
 // a texture laid through a soft mask the same size as the picture; the mask is drawn in the place's own units
-function layMasked(g, c, k, made, fill, alpha, drawMask) {
+function layMasked(g, c, k, made, fill, alpha, drawMask, wash) {
   const { W, H } = made, small = 10, m = makeCanvas(Math.ceil(W / small), Math.ceil(H / small)), mg = m.getContext("2d");
   mg.setTransform(1 / small, 0, 0, 1 / small, 0, 0); drawMask(mg);
   const layer = makeCanvas(c.width, c.height), lg = layer.getContext("2d");
-  lg.setTransform(k, 0, 0, k, 0, 0); lg.fillStyle = fill(lg); lg.fillRect(0, 0, W, H);
+  lg.setTransform(k, 0, 0, k, 0, 0); lg.fillStyle = fill(lg); lg.fillRect(0, 0, W, H); if (wash) { lg.fillStyle = wash; lg.fillRect(0, 0, W, H); }
   lg.globalCompositeOperation = "destination-in"; lg.imageSmoothingEnabled = true; lg.drawImage(m, 0, 0, W, H);
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = alpha; g.drawImage(layer, 0, 0); g.restore();
 }
 const soft = (mg, x, y, rad, edge = 0.35) => { const gr = mg.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, "#000"); gr.addColorStop(edge, "rgba(0,0,0,0.85)"); gr.addColorStop(1, "rgba(0,0,0,0)"); mg.fillStyle = gr; mg.fillRect(x - rad, y - rad, 2 * rad, 2 * rad); };
-// -> the words for what grew: roots only when the packs' art could draw them
+// -> the words for what grew. Roots: the packs' root mat, browned, where it grows thick, and thick ones drawn out of the wall
 function paintRoots(g, made, c, k, tex) {
   const look = made.theme.age?.look, t = made.growth?.length && look?.roots ? tex(look.roots) : null, words = [];
-  if (t?.img) { layMasked(g, c, k, made, lg => pattern(lg, t, "#000"), look.rootsAlpha ?? 0.7, mg => { for (const p of made.growth) soft(mg, p.x, p.y, p.r, 0.3); }); words.push("roots through the walls"); }
+  if (made.growth?.length) {
+    if (t?.img) layMasked(g, c, k, made, lg => pattern(lg, t, "#000"), look.rootsAlpha ?? 0.7, mg => { for (const p of made.growth) soft(mg, p.x, p.y, p.r * 0.8, 0.2); }, look.rootsWash ?? "rgba(52,34,18,0.62)");
+    for (const p of made.growth) drawRoots(g, p, made.walls);
+    words.push("roots through the walls");
+  }
   const moss = made.theme.age ? (made.dressing ?? []).filter(d => d.kind === "moss") : [];
   if (moss.length) {   // a green skin on the stone, the mossy stones on top of it
     if (!made.outdoor) layMasked(g, c, k, made, () => look.mossColor ?? "#45572a", 0.6, mg => { for (const d of moss) { const r = rng(d.seed ^ 0x9055); for (let q = 0; q < 5; q++) soft(mg, d.x + r.range(-75, 75), d.y + r.range(-75, 75), r.range(28, 72), 0.25); } });
     words.push("moss on the stones");
   }
   return words;
+}
+// roots out of the nearest wall: three or four that taper, turn and fork
+function drawRoots(g, p, walls) {
+  const r = rng(hash(`root|${Math.round(p.x)}|${Math.round(p.y)}`)); let at = null, near = 260;
+  for (const { c: [x1, y1, x2, y2] } of walls) { const ex = x2 - x1, ey = y2 - y1, u = clamp(((p.x - x1) * ex + (p.y - y1) * ey) / (ex * ex + ey * ey || 1), 0, 1), q = [x1 + ex * u, y1 + ey * u], d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d < near) { near = d; at = { q, e: [ex, ey] }; } }
+  if (!at) return;
+  const L = Math.hypot(...at.e) || 1, a0 = Math.atan2(p.y - at.q[1], p.x - at.q[0]), lines = [];
+  const grow = (x, y, a, len, w, fork) => { const P = [[x, y, w]]; for (let d = 0; d < len; d += 13) { a += r.range(-0.34, 0.34); x += Math.cos(a) * 13; y += Math.sin(a) * 13; const e = w * (1 - d / len); P.push([x, y, Math.max(1.5, e)]); if (fork && d > 20 && r.chance(0.2)) grow(x, y, a + r.pick([-1, 1]) * r.range(0.5, 1), (len - d) * r.range(0.4, 0.8), e * 0.7, fork - 1); } lines.push(P); };
+  for (let q = r.int(3, 4); q > 0; q--) { const o = r.range(-45, 45); grow(at.q[0] + at.e[0] / L * o, at.q[1] + at.e[1] / L * o, a0 + r.range(-0.6, 0.6), p.r * r.range(0.7, 1.25), r.range(7, 13), 2); }
+  g.save(); g.lineCap = "round";
+  for (const [dx, dy, add, colour] of [[4, 5, 2, "rgba(0,0,0,0.4)"], [0, 0, 1.5, "#22160c"], [0, 0, -1, "#5a4029"], [-1, -1.5, -5, "#80603f"]]) {
+    g.strokeStyle = colour; for (const P of lines) for (let i = 1; i < P.length; i++) { const w = P[i][2] + add; if (w <= 0.5) continue; g.lineWidth = w; g.beginPath(); g.moveTo(P[i - 1][0] + dx, P[i - 1][1] + dy); g.lineTo(P[i][0] + dx, P[i][1] + dy); g.stroke(); }
+  }
+  g.restore();
 }
 // moss along the top of a broken wall
 function drawMossOn(g, a, b, theme) {
@@ -3133,33 +3155,42 @@ function drawMossOn(g, a, b, theme) {
   for (let q = Math.round(L / 9); q > 0; q--) { const u = r(), x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u), rad = r.range(5, 17); g.globalAlpha = r.range(0.25, 0.6); g.beginPath(); g.ellipse(x + r.range(-24, 24), y + r.range(-24, 24), rad, rad * r.range(0.5, 1), r() * 3, 0, 7); g.fill(); }
   g.restore();
 }
-// standing water in a flooded room: under the furniture to the ankle, over it to the waist. Rings and a pale edge, so it
-// reads as water where the pack's own surface did not load
+// what reaches out of water to the waist
+const TALL = new Set(["statue", "sarcophagus", "altar", "hearth", "forge", "shelf", "throne", "rack", "banner", "totem", "cage", "stall", "barricade"]);
+// the water round the foot of a thing that stands in it
+function waterline(g, t) {
+  const W = t.w * PX, H = t.h * PX; g.save(); g.translate(t.x * PX, t.y * PX); g.rotate(t.th ?? 0);
+  for (const [e, a] of [[9, 0.34], [22, 0.18], [37, 0.09]]) { g.strokeStyle = `rgba(196,214,206,${a})`; g.lineWidth = 3; g.beginPath(); g.roundRect(-W / 2 - e, -H / 2 - e, W + 2 * e, H + 2 * e, e + 12); g.stroke(); }
+  g.restore();
+}
+// standing water in a flooded room: under the furniture to the ankle, the floor plain to see; dark to the waist, over all
+// that is lower. A few rings, so it reads as water where the pack's own surface did not load
 function paintFloods(g, made, c, k, tex, deep) {
   const list = (made.floods ?? []).filter(f => f.deep === deep); if (!list.length) return;
   const look = made.theme.age.look, t = look.water ? tex(look.water) : null;
   const mask = mg => { for (const f of list) { mg.save(); mg.shadowColor = "#000"; mg.shadowBlur = 5; mg.fillStyle = "#000"; mg.fillRect(f.x - f.w / 2 - 30, f.y - f.h / 2 - 30, f.w + 60, f.h + 60); mg.restore(); } };
-  layMasked(g, c, k, made, () => look.waterColor ?? "#22383c", deep ? 0.72 : 0.46, mask);
-  if (t?.img) layMasked(g, c, k, made, lg => pattern(lg, t, "#000"), deep ? 0.9 : 0.8, mask);
+  layMasked(g, c, k, made, () => look.waterColor ?? "#1b2c29", deep ? 0.82 : 0.5, mask);
+  if (t?.img) layMasked(g, c, k, made, lg => pattern(lg, t, "#000"), look.waterAlpha ?? 0.22, mask);   // the pack's surface has waves: faint, or still water looks like open sea
   g.save(); g.lineCap = "round";
-  for (const f of list) {
+  for (const f of list) {   // a few rings where the roof drips
     const r = rng(hash(`rings|${Math.round(f.x)}|${Math.round(f.y)}`));
-    g.strokeStyle = `rgba(205,230,232,${deep ? 0.2 : 0.26})`;
-    for (let q = Math.max(3, Math.round(f.w * f.h / PX / PX / 3)); q > 0; q--) {
-      const x = f.x + r.range(-0.42, 0.42) * f.w, y = f.y + r.range(-0.42, 0.42) * f.h, R = r.range(14, 46), a = r() * 7;
-      for (let n = r.int(1, 3); n > 0; n--) { g.lineWidth = r.range(1.5, 3); g.beginPath(); g.ellipse(x, y, R * n / 2 + 8, (R * n / 2 + 8) * 0.72, 0, a, a + r.range(2.2, 5)); g.stroke(); }
+    for (let q = Math.max(2, Math.round(f.w * f.h / PX / PX / 14)); q > 0; q--) {
+      const x = f.x + r.range(-0.4, 0.4) * f.w, y = f.y + r.range(-0.4, 0.4) * f.h, R = r.range(12, 22);
+      for (let n = r.int(2, 3); n > 0; n--) { g.strokeStyle = `rgba(196,214,206,${0.3 - n * 0.06})`; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, R * n, 0, 7); g.stroke(); }
     }
-    g.strokeStyle = "rgba(190,220,222,0.16)"; g.lineWidth = 7; g.strokeRect(f.x - f.w / 2 + 9, f.y - f.h / 2 + 9, f.w - 18, f.h - 18);
   }
   g.restore();
 }
 // rooms the years have filled in: where the room was, and the way to it, the rock is loose earth and broken stone. Soft at
 // the edges, and under the rim, so it is ground and not a floor.
-function paintFilled(g, made, c, k) {
-  const rooms = made.filled ?? []; if (!rooms.length) return;
-  // a heap leads on to the room that lies straight ahead of it, if one does
+// -> the heaps that lead on to one: the room that lies straight ahead, if one does
+function waysIn(made) {
+  const rooms = made.filled ?? [];
   const ahead = (h, o) => { const c = Math.abs(Math.cos(h.th)), s = Math.abs(Math.sin(h.th)), dx = Math.abs(o.x - h.x), dy = Math.abs(o.y - h.y); return dx * s + dy * c < (o.w * s + o.h * c) / 2 && dx * c + dy * s < (o.w * c + o.h * s) / 2 + 5 * PX; };
-  const ways = (made.heaps ?? []).flatMap(h => { const o = rooms.find(o => ahead(h, o)); return o ? [[h, o]] : []; });
+  return (made.heaps ?? []).flatMap(h => { const o = rooms.find(o => ahead(h, o)); return o ? [[h, o]] : []; });
+}
+function paintFilled(g, made, c, k) {
+  const rooms = made.filled ?? [], ways = waysIn(made); if (!rooms.length) return;
   const look = made.theme.age.look, blobs = mg => {
     for (const o of rooms) { const r = rng(o.seed), nx = Math.max(2, Math.round(o.w / 75)), ny = Math.max(2, Math.round(o.h / 75)); for (let q = 0; q < nx * ny; q++) soft(mg, o.x + ((q % nx + r.range(0.3, 0.7)) / nx - 0.5) * o.w * 0.94, o.y + ((Math.floor(q / nx) + r.range(0.3, 0.7)) / ny - 0.5) * o.h * 0.94, r.range(65, 105), 0.2); }
     for (const [h, o] of ways) for (let u = 0; u <= 1; u += 0.06) soft(mg, lerp(h.x, o.x, u), lerp(h.y, o.y, u), Math.max(60, h.w * 0.5), 0.2);
@@ -3168,40 +3199,52 @@ function paintFilled(g, made, c, k) {
   for (const o of rooms) { const r = rng(o.seed ^ 0x57), n = Math.round(o.w * o.h / PX / PX * 3.2); for (let q = 0; q < n; q++) stoneBit(g, o.x + r.range(-0.46, 0.46) * o.w, o.y + r.range(-0.46, 0.46) * o.h, r.range(7, 26), r, 0.5); }
   for (const [h, o] of ways) { const r = rng(h.seed ^ 0x57), n = Math.round(Math.hypot(o.x - h.x, o.y - h.y) / 14); for (let q = 0; q < n; q++) { const u = r(); stoneBit(g, lerp(h.x, o.x, u) + r.range(-0.4, 0.4) * h.w, lerp(h.y, o.y, u) + r.range(-0.4, 0.4) * h.w, r.range(7, 24), r, 0.5); } }
 }
-// one broken stone: its shadow, its body, its lit top; light: 1 in the open, less in the rock
-function stoneBit(g, x, y, rad, r, light = 1) {
-  const v = r.int(84, 124) * light; g.fillStyle = "rgba(0,0,0,0.45)"; poly(g, x + rad * 0.16, y + rad * 0.22, rad, r); g.fill();
-  g.fillStyle = `rgb(${Math.round(v + 5)},${Math.round(v)},${Math.round(v - 9 * light)})`; poly(g, x, y, rad, r); g.fill();
-  g.fillStyle = `rgba(255,248,230,${0.15 * light})`; poly(g, x - rad * 0.2, y - rad * 0.24, rad * 0.55, r); g.fill();
+// the wall between such a heap and the earth behind it has given way
+function paintBreaks(g, made, c, k) {
+  const ways = waysIn(made); if (!ways.length) return;
+  const on = ([h, o], d, e) => { const along = Math.abs(Math.cos(h.th)) > 0.5, s = Math.sign(along ? o.x - h.x : o.y - h.y) || 1; return along ? [h.x + s * d, h.y + e] : [h.x + e, h.y + s * d]; };
+  layMasked(g, c, k, made, () => made.theme.age.look.earth ?? "#4b3f31", 0.9, mg => { for (const w of ways) for (let d = 75; d <= 165; d += 18) for (const e of [-0.3, -0.1, 0.1, 0.3]) soft(mg, ...on(w, d, e * w[0].w), 46, 0.35); });
+  for (const w of ways) { const r = rng(w[0].seed ^ 0xb4), n = Math.round(w[0].w / 6); for (let q = 0; q < n; q++) stoneBit(g, ...on(w, r.range(80, 165), r.range(-0.42, 0.42) * w[0].w), r.range(9, 30), r, 1, made.theme); const [x, y] = on(w, 72, 0); drawHeap(g, { ...w[0], x, y, w: w[0].w - 84 }, made.theme); }   // its own heap in the breach: the way stays shut
+}
+// one broken stone: the packs' where given its theme; else its shadow, its body with an edge, its lit top. light: 1 in the open, less in the rock
+function stoneBit(g, x, y, rad, r, light = 1, theme = null) {
+  const art = theme && artPick(theme, "bit:rubble", Math.floor(r() * 1e9));
+  if (art) { g.save(); g.translate(x, y); g.rotate(r() * 7); drawArt(g, art.img, rad * 2.3, rad * 2.3); g.restore(); return; }
+  const v = r.int(84, 124) * light, P = Array.from({ length: 7 }, (_, q) => { const a = q / 7 * Math.PI * 2, e = rad * r.range(0.74, 1.08); return [Math.cos(a) * e, Math.sin(a) * e]; });
+  const trace = (k, dx, dy) => { g.beginPath(); P.forEach(([a, b], q) => q ? g.lineTo(x + a * k + dx, y + b * k + dy) : g.moveTo(x + a * k + dx, y + b * k + dy)); g.closePath(); };
+  g.fillStyle = "rgba(0,0,0,0.45)"; trace(1, rad * 0.16, rad * 0.22); g.fill();
+  g.fillStyle = `rgb(${Math.round(v + 7)},${Math.round(v)},${Math.round(v - 13 * light)})`; trace(1, 0, 0); g.fill(); g.strokeStyle = `rgba(18,14,10,${0.75 * light})`; g.lineWidth = Math.max(1.5, rad * 0.11); g.stroke();
+  g.fillStyle = `rgba(255,246,222,${0.16 * light})`; trace(0.55, -rad * 0.16, -rad * 0.2); g.fill();
 }
 // a fallen roof: broken stone from wall to wall and higher in the middle, so the way reads as shut
 function drawHeap(g, h, theme) {
   const r = rng(h.seed), half = h.w / 2 + 45;
   g.save(); g.translate(h.x, h.y); g.rotate(h.th);   // x along the passage, y across it
   g.save(); g.scale(1, half / 130); const gr = g.createRadialGradient(0, 0, 60, 0, 0, 185); gr.addColorStop(0, "rgba(16,12,8,0.85)"); gr.addColorStop(0.6, "rgba(16,12,8,0.6)"); gr.addColorStop(1, "rgba(16,12,8,0)"); g.fillStyle = gr; g.fillRect(-190, -190, 380, 380); g.restore();
-  for (let q = Math.round(half * 2 / 8); q > 0; q--) stoneBit(g, r.range(-130, 130), r.range(-1, 1) * half, r.range(9, 24), r);
+  for (let q = Math.round(half * 2 / 8); q > 0; q--) stoneBit(g, r.range(-130, 130), r.range(-1, 1) * half, r.range(9, 24), r, 1, theme);
   if (artList(theme, "rubble").length && artPick(theme, "rubble", 0)) for (let n = Math.ceil(half * 2 / 120), q = 0; q < n; q++) {   // the packs' boulder piles, side by side
     const a = artPick(theme, "rubble", Math.floor(r() * 1e9)); g.save(); g.translate(r.range(-22, 22), lerp(-half + 45, half - 45, n > 1 ? q / (n - 1) : 0.5)); g.rotate(r() * 7); drawArt(g, a.img, 230, 230); g.restore();
   } else for (let q = Math.round(half * 2 / 11); q > 0; q--) { const y = r.range(-1, 1) * half, x = (r() + r() - 1) * 85; stoneBit(g, x, y, r.range(20, 46) * (1 - Math.abs(x) / 190), r); }
   g.restore();
 }
-// a shell of millennia ago: a grown-over hump, lit from the upper left like the trees, with a stone or two through the turf
-function drawMound(g, o, theme, tex) {
-  const r = rng(o.seed ^ 0x40d), N = 30, ring = k => Array.from({ length: N }, (_, q) => { const a = q / N * Math.PI * 2, e = k * (1 + 0.07 * Math.sin(a * 3 + o.seed % 7) + 0.05 * Math.sin(a * 5 + o.seed % 5)); return [Math.cos(a) * o.w / 2 * e, Math.sin(a) * o.h / 2 * e]; });
-  const R = Math.max(o.w, o.h) / 2, path = k => smoothPath([ring(k)], true), snow = theme.snow;
+// a shell of millennia ago: a grown-over hump. Many faint layers, each a little smaller and nearer the light, so the turf of
+// the field runs on over it and no edge is hard; tufts on the slope, a stone or two through the turf
+function drawMound(g, o, theme) {
+  const r = rng(o.seed ^ 0x40d), N = 36, snow = theme.snow, a1 = o.seed % 7, a2 = o.seed % 5;
+  const at = (a, k) => { const e = k * (1 + 0.06 * Math.sin(a * 2 + a1) + 0.04 * Math.sin(a * 3 + a2)); return [Math.cos(a) * o.w / 2 * e, Math.sin(a) * o.h / 2 * e]; };
+  const path = k => smoothPath([Array.from({ length: N }, (_, q) => at(q / N * Math.PI * 2, k))], true), R = Math.min(o.w, o.h) / 2;
   g.save(); g.translate(o.cx, o.cy); g.rotate(o.th);
   const c = Math.cos(-o.th), s = Math.sin(-o.th), lx = (-0.7 * c + 0.7 * s) * R, ly = (-0.7 * s - 0.7 * c) * R;   // towards the light, in the mound's own turn
-  g.save(); g.translate(-lx * 0.13, -ly * 0.13); for (let q = 5; q > 0; q--) { g.fillStyle = "rgba(10,14,4,0.11)"; g.fill(path(1 + q * 0.035)); } g.restore();
-  g.fillStyle = pattern(g, tex(theme.ground), theme.groundColor ?? "#5a6a3a"); g.fill(path(1));
-  const gr = g.createLinearGradient(lx, ly, -lx, -ly); gr.addColorStop(0, snow ? "rgba(255,255,255,0.5)" : "rgba(214,214,128,0.42)"); gr.addColorStop(0.42, "rgba(150,150,80,0.08)"); gr.addColorStop(0.62, "rgba(20,26,6,0.16)"); gr.addColorStop(1, "rgba(8,12,2,0.62)");
-  g.fillStyle = gr; g.fill(path(1));
-  g.save(); g.translate(lx * 0.05, ly * 0.05); g.fillStyle = pattern(g, tex(theme.ground), theme.groundColor ?? "#5a6a3a"); g.globalAlpha = 0.75; g.fill(path(0.55)); g.fillStyle = snow ? "rgba(255,255,255,0.3)" : "rgba(214,214,128,0.16)"; g.globalAlpha = 1; g.fill(path(0.55)); g.restore();
+  const layers = (n, from, to, move, colour) => { g.fillStyle = colour; for (let q = 0; q < n; q++) { const u = q / (n - 1); g.save(); g.translate(lx * move * u, ly * move * u); g.fill(path(lerp(from, to, u))); g.restore(); } };
+  g.save(); g.translate(-lx * 0.2, -ly * 0.2); layers(16, 1.16, 0.62, 0, snow ? "rgba(30,44,70,0.045)" : "rgba(8,12,2,0.06)"); g.restore();   // its shadow, and the side away from the light
+  layers(26, 1.0, 0.16, 0.42, snow ? "rgba(255,255,255,0.05)" : "rgba(200,204,112,0.036)");
   g.lineCap = "round";
-  for (let q = Math.round((o.w + o.h) / 9); q > 0; q--) {   // the slope: short strokes down from the top to the foot
-    const a = r() * Math.PI * 2, e = r.range(0.6, 0.95), x = Math.cos(a) * o.w / 2, y = Math.sin(a) * o.h / 2, dark = (x * lx + y * ly) < 0;
-    g.strokeStyle = dark ? "rgba(14,20,4,0.42)" : "rgba(226,226,150,0.22)"; g.lineWidth = r.range(2, 4.5); g.beginPath(); g.moveTo(x * e, y * e); g.lineTo(x * (e + r.range(0.05, 0.12)), y * (e + r.range(0.05, 0.12))); g.stroke();
+  for (let q = Math.round(o.w * o.h / 2600); q > 0; q--) {   // tufts
+    const a = r() * Math.PI * 2, [x, y] = at(a, Math.sqrt(r()) * 0.94), lit = (x * lx + y * ly) > 0, n = r.int(2, 4);
+    g.strokeStyle = snow ? "rgba(120,130,110,0.3)" : lit ? "rgba(206,208,124,0.26)" : "rgba(16,24,4,0.34)"; g.lineWidth = 2;
+    for (let b = 0; b < n; b++) { const t = -Math.PI / 2 + r.range(-0.7, 0.7), l = r.range(8, 17); g.beginPath(); g.moveTo(x + b * 4, y); g.quadraticCurveTo(x + b * 4 + Math.cos(t) * l * 0.3, y + Math.sin(t) * l * 0.7, x + b * 4 + Math.cos(t) * l, y + Math.sin(t) * l); g.stroke(); }
   }
-  for (let q = r.int(3, 6); q > 0; q--) { const a = r() * 7, e = r.range(0.2, 0.9); stoneBit(g, Math.cos(a) * o.w / 2 * e, Math.sin(a) * o.h / 2 * e, r.range(12, 26), r); }
+  for (let q = r.int(3, 6); q > 0; q--) stoneBit(g, ...at(r() * 7, r.range(0.2, 0.9)), r.range(12, 26), r, 1, theme);
   g.restore();
 }
 // the years on wood and cloth: a grey-brown wash over what is there, and nothing beside it
@@ -3214,7 +3257,7 @@ function paintOld(g, c, k, theme, things) {
   if (!things.length) return;
   const layer = makeCanvas(c.width, c.height), lg = layer.getContext("2d");
   lg.setTransform(k, 0, 0, k, 0, 0); for (const t of things) drawThing(lg, t, theme);
-  lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = "source-atop"; lg.globalAlpha = 0.6; lg.fillStyle = oldWood(theme); lg.fillRect(0, 0, c.width, c.height);
+  lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = "source-atop"; lg.globalAlpha = 0.75; lg.fillStyle = oldWood(theme); lg.fillRect(0, 0, c.width, c.height);
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(layer, 0, 0); g.restore();
 }
 // a door rotten off its hinges: broken planks, the packs' splinters over them. A stone one: its slabs lie flat on the floor,
@@ -3252,7 +3295,7 @@ function drawBit(g, d, theme) {
   const r = rng(d.seed), s = d.s * (theme.bitScale ?? 1.6);
   g.save(); g.translate(d.x, d.y); g.rotate(d.a);
   const bitArt = artPick(theme, "bit:" + d.kind, d.seed);
-  if (bitArt) { const e = (theme.artFit?.["bit:" + d.kind]?.each ?? 0.9) * s / 1.6 * PX; drawArt(g, bitArt.img, e, e); g.restore(); return; }
+  if (bitArt) { const e = (theme.artFit?.["bit:" + d.kind]?.each ?? 0.9) * s / 1.6 * PX; drawArt(g, d.kind === "moss" && theme.age ? washed(bitArt.img, theme.age.look.mossWash ?? "rgba(62,80,36,0.55)") : bitArt.img, e, e); g.restore(); return; }
   const col = theme.bits?.[d.kind] ?? {};
   switch (d.kind) {
     case "rubble": {
