@@ -3,11 +3,11 @@
 // Gamemaster window reloaded (reload-gm.mjs) and the bridge restarted (node dm-kit/build-test/resume-rule/restart-bridge.mjs):
 //   node dm-kit/build-test/dark-voice/test-dark-voice.mjs            all checks, then the clean-up and the sandbox reset
 //   node dm-kit/build-test/dark-voice/test-dark-voice.mjs --keep     the same, without the reset at the end
-//   node dm-kit/build-test/dark-voice/test-dark-voice.mjs --no-dm    without the one or two real DM turns of check 5
+//   node dm-kit/build-test/dark-voice/test-dark-voice.mjs --no-dm    without the real DM turns of check 5
 // Needs: Foundry up with the Malus world and the test sandbox, the hidden Claude login (Edge, CDP 9333), the DM bridge, and a
 // sandbox copy whose player login has no password (logged in from a headless Edge: ../player-window.mjs).
-// In the sandbox only: one player's copy is put at half of what it can bear, and put back at the end. Check 5 is one real DM
-// turn (two at most: the DM may leave the line alone once). The other whispers are planted replies (POST /rule-zero {plant}),
+// In the sandbox only: one player's copy is put at half of what it can bear, and put back at the end. Check 5 is two or three real
+// DM turns: the first after a login asks the player's private catch-up, and the voice waits for the next (two asks at most). The other whispers are planted replies (POST /rule-zero {plant}),
 // taken to the table by the DM's own road with no DM turn. It prints the sandbox DM's own whisper, to be read as it is.
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed.
 import fs from "node:fs";
@@ -121,24 +121,26 @@ try {
   const e = await plant("Voice: The well has no bottom.", { ms: 9000 });
   check(!e?.got, "4. nothing comes any more", e?.got?.text);
 
-  // ---------- 5. one real DM turn ----------
+  // ---------- 5. real DM turns ----------
   if (!NO_DM) {
     await P.run(async () => { await game.settings.set("malus-narrator", "darkVoiceOff", false); return true; });
     await waitFor(async () => (await dark("state")).rows?.some((r) => r.pc === C.name && !r.off), 15000);
     await dark("reset"); await set(HALF); await sleep(6000);
-    let v = null, asked = false;
-    for (let i = 0; i < 2 && !v; i++) {
+    const LINES = ["I sit down by myself away from the others and watch the dark for a while.", "I stay where I am and listen to the night for a while.",
+      "I keep my seat and watch the shadows by the door."];
+    let v = null, asks = 0;
+    for (let i = 0; i < LINES.length && !v && asks < 2; i++) {
       await quiet();
       await dark("ask", { pc: NAME }); await dark("shift", { minutes: 90 });      // an hour and a half into the session, nothing asked of late
       const t0 = Date.now() - 300;
-      await say(i ? "I stay where I am and listen to the night for a while." : "I sit down by myself away from the others and watch the dark for a while.");
-      const s = (await dark("state")).session?.pcs?.[KEY];
-      asked ||= !!s && s.asked * 1000 > t0;
+      await say(LINES[i]);
+      const st = await dark("state"), s = st.session?.pcs?.[KEY], asked = !!s && s.asked * 1000 > t0;
+      if (asked) asks++;
       v = (await waitFor(async () => { const l = await seen(t0); return l.length ? l : null; }, 15000))?.[0] ?? null;
-      if (!v) info(`5. turn ${i + 1}: ${asked ? "the DM was told one may come, and wrote none" : "code did not ask (a test waiting, a fight, or a private talk in the last 5 minutes?)"}`);
+      if (!v) info(`5. turn ${i + 1}: ${asked ? "the DM was asked for one, and wrote none" : "code did not ask (the player's catch-up was on that prompt, or a test waits, or a fight)"}; lines for the DM's next prompt: ${st.told}`);
     }
-    check(asked, "5. at half, on a quiet line of the player's, code told the DM that something may whisper");
-    check(!!v, "5. the DM wrote one within two turns, and it is in that player's window");
+    check(asks > 0, "5. at half, on a quiet line of the player's, code told the DM that something may whisper");
+    check(!!v, `5. the DM wrote one when asked (asked ${asks} time(s)), and it is in that player's window`);
     if (v) {
       info(`5. what it said, to be read as it is: ${v.words}${v.f.act ? `\n     its bargain: ${v.f.act}` : ""}`);
       check(j(v.to) === j([C.player]), "5. it went to that player alone", v.to);

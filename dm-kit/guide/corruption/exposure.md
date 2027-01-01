@@ -18,7 +18,7 @@ Toughness Bonus code opens the test for mutation in the player's window and tell
 
 ## Dark Whispers, the limits, dangerous knowledge (Core pp. 182-185)
 - Whispers: from half of that limit code tells you when something may whisper to a PC ("Something may
-  whisper to ..."); never unasked. `[whisper <PC>]`, "Voice: <one or two sentences>", `[/whisper]`. Keep one
+  whisper to ..."): write it with that answer, never unasked. `[whisper <PC>]`, "Voice: <one or two sentences>", `[/whisper]`. Keep one
   voice for each PC in your notes, fitting how the points came. It speaks to them, never for them.
 - Dark Whispers (p. 183), once a session: a last line in it, "Bargain: <one act>" (let an enemy escape, fall
   asleep on watch). Code shows it with take it or refuse, and takes the 1 point. The player plays the act;

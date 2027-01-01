@@ -49,6 +49,8 @@ class DarkVoicePart:
             now, rows = time.time(), B.dark_rows(self.mode)
             if kind != "player" or not rows or not B.cfg()["dark_voice"] or not self._dark_calm():
                 return lines
+            if self.arrivals.due:                 # this prompt asks a private catch-up for someone who joined: the next one will do
+                return lines
             talking = self._dark_talking(rows, now)
             with B.DARK_LOCK:
                 row = B.dark_sheet(self.mode).due(rows, now, talking)
@@ -133,7 +135,7 @@ class DarkVoicePart:
     def dark_op(self, data):
         """{mode, op}: answer (dark-voice.js: a player took or refused the bargain: the DM is told); state (the session's count and
         the rows). For the PC test, in the sandbox only: ask (code's own ask for {pc} stands now), shift ({minutes}: the session's
-        clock, and that of its private talks, moved on) and reset."""
+        clock, and that of its private talks, moved on) and reset (the count, and what the DM has still to hear of its voices)."""
         op, now = str(data.get("op") or "state"), time.time()
         if op == "answer" and data.get("state") in ("taken", "refused"):
             self._dark_tell(DV.answered(data.get("pc"), data.get("act"), data["state"], data.get("value"), data.get("max")))
@@ -146,6 +148,9 @@ class DarkVoicePart:
             with self.lock:
                 for w in self.state.get("whispers") or []:
                     w["t"] = float(w.get("t") or 0) - float(data.get("minutes") or 0) * 60
+        elif op == "reset":
+            with self.lock:
+                self.dark_told = []
         with B.DARK_LOCK:
             sheet = B.dark_sheet(self.mode)
             if op == "ask":
