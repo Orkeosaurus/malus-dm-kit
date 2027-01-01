@@ -9,9 +9,13 @@ Thread "Build ruins that show their age" (`cmsg_01KARzM13gEMfH6PzGapfBBV2UeJ1SyJ
 `claude/project-thread-3o0ifg`. Built on Opus 5.6, not Fable. Brief `project-files/briefs/places-that-age.md`, "Build 1 as built".
 Design and his answers: [[ideas-design]].
 
-**STATE 1-1: CLOUD-DONE, NOT on main**, the table below included. Every cloud check green, reviews done. **HIS YES TO THE PC TEST IS IN** (card, 1-1
-4:37 AM ET, "Yes, at its turn in the line"; don't re-ask). It waits only for its turn: after lines 12, 16, 18, holy days and
-drunk mode. Main is merged in again just before it. About 15 minutes, a guess; silent.
+**LIVE, PASSED 1-1 about 6:43 AM ET, third PC run** (cb82e796, pictures mended in 3df909b9 and 02deda14; his card "Yes, at its turn in the line"),
+#190 closed. The scripted checks passed each time; only LOOKING at the pictures found the faults (art never loaded, a shut passage that looked open,
+statues drowned). Also closed a gap beside wide Dwarf doors, older than this build: a map already made keeps it until made again.
+Left: #208 (needs-triage, not placed): a small Dwarf kitchen told with a hearth it lacks, hard-edged dust, plain stones in filled rooms.
+
+**To look at pictures without the PC:** the packs' art can't be fetched in the cloud; stand-in art drawn after what the PC saw showed every
+fault just as well. The full-size look at 2 or 3 maps on the PC is the real test.
 
 **What it is:** Scene Maker's `make {age}` ("decades", "centuries", "millennia" or years) for abandoned places below ground and for
 ruins. The DM's how-to: `dm-kit/guide/maps/old-places.md`. What each age does is one row each in the `"ages"` block of

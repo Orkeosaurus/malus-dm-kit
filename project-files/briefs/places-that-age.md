@@ -1,10 +1,10 @@
 # Brief: places that age (ruins drawn by age, battlefields that remember)
 
-Status: **READY TO BUILD.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+Status: **Build 1 LIVE, PASSED on the PC 2027-01-01** (third run, 02deda14; #190 closed). **Build 2 READY TO BUILD.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
 Two builds, the third and fourth of the eight, each with its own PC test; the order is in `holy-days.md`. Build 2 starts when Build 1 has passed.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issues: #190 (ruins, Build 1), #189 (battlefields, Build 2). They share one ladder of ages.
-**Build 1 is CLOUD-DONE since 2027-01-01** on `claude/project-thread-3o0ifg`, not on main: "Build 1 as built", at the end.
+Build 1, with what its three PC looks found: "Build 1 as built", at the end.
 
 ## Goal
 
@@ -58,7 +58,7 @@ Build 1: `scene-maker-dungeon.js`, `scene-maker-themes.json`, `scene-maker.js` (
 - Cloud: 200 made places at each age, human and Dwarf: every asked room reachable, the counts grow with age, Dwarf stone a step behind, the same seed twice.
 - PC, sandbox: a picture of each age looked at; a sandbox fight with a death, a fire and a broken door, then `pass` of 2 days, 4 weeks and a year, with a return each time.
 
-## Build 1 as built (2027-01-01, cloud; branch `claude/project-thread-3o0ifg`, not on main; nothing proved on the PC)
+## Build 1 as built (2027-01-01; on main since cb82e796, pictures mended in 3df909b9 and 02deda14; PASSED on the PC)
 
 Built on Opus 5.6, not Fable. The ladder is `dm-kit/voice/foundry-module/malus-narrator/ages.js`: pure, for Build 2 too (`LADDER`, `rungOfDays(days)`, `rungOf(words)`,
 `younger(rung, steps)`, `pastYears(rung)`; a year is 400 days). What each age does is one row an age in the themes file's `"ages"`: `wood` by the true
@@ -112,6 +112,7 @@ Vaults, the Badlands, the Border Princes, Norsca, and the rest of the Old World)
   shelf now stands out of waist-deep water (`TALL`, `waterline`; they had vanished under it); still water is darker and calm (`look.waterAlpha`), ankle and waist
   plainly apart; roots come out of the walls (`drawRoots`) over a browned root mat; the wall has given way between a heap and the room it filled
   (`paintBreaks`); mounds have no hard edge; loose stones are the packs' own.
+- **Third PC step, 02deda14: PASSED**, 42 checks, the sandbox check green (219 lines), and the pictures read right. Small things left: #208.
 - Left as they are, older than this build: the campfire reads as a round table, the loot heap as confetti, a chest can stand partly under a pillar.
 
 **PC step** (silent, no player in, about 15 minutes, a guess; on Dustin's yes, at its turn): main merged in first; both sound switches off
