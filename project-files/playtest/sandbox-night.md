@@ -262,6 +262,10 @@ night" is ticked.
   are yours: drag the ones you want, target a foe, press the button that makes all in reach strike. Say whether a turn with
   ten of them is quick enough, and whether you could tell which were yours. Then let the caster go down: they should all
   fall at once.
+- **Ruins that show their age** (#190): after its PC test, at any sandbox night. Ask the DM to take you into a crypt that
+  has stood empty for centuries, and after it a Dwarf hold of the same age. The crypt should have rotten doors, webs, roots, a
+  fallen passage and perhaps a flooded room; the Dwarf hold should look far better kept, with most of its wood gone. The DM should tell
+  you how deep the water is. Say if it looks old or only dirty, and if the water reads as water.
 
 ## Not yours
 

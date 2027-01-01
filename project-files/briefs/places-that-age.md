@@ -4,6 +4,7 @@ Status: **READY TO BUILD.** Dustin took every recommended answer of round 1 on 2
 Two builds, the third and fourth of the eight, each with its own PC test; the order is in `holy-days.md`. Build 2 starts when Build 1 has passed.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issues: #190 (ruins, Build 1), #189 (battlefields, Build 2). They share one ladder of ages.
+**Build 1 is CLOUD-DONE since 2027-01-01** on `claude/project-thread-3o0ifg`, not on main: "Build 1 as built", at the end.
 
 ## Goal
 
@@ -56,3 +57,37 @@ Build 1: `scene-maker-dungeon.js`, `scene-maker-themes.json`, `scene-maker.js` (
 
 - Cloud: 200 made places at each age, human and Dwarf: every asked room reachable, the counts grow with age, Dwarf stone a step behind, the same seed twice.
 - PC, sandbox: a picture of each age looked at; a sandbox fight with a death, a fire and a broken door, then `pass` of 2 days, 4 weeks and a year, with a return each time.
+
+## Build 1 as built (2027-01-01, cloud; branch `claude/project-thread-3o0ifg`, not on main; nothing proved on the PC)
+
+Built on Opus 5.6, not Fable. The ladder is `dm-kit/voice/foundry-module/malus-narrator/ages.js`: pure, for Build 2 too (`LADDER`, `rungOfDays(days)`, `rungOf(words)`,
+`younger(rung, steps)`, `pastYears(rung)`; a year is 400 days). What each age does is one row an age in the themes file's `"ages"`: `wood` by the true
+age, `stone` by the age the stone looks (`younger: {"dwarf": 1}`). `make {age}` takes the words, a number, "300 years", "hundreds of years". The age is
+kept with the seed, so a remake of the place (a picture drawn again, its sounds) is the same old place.
+
+Readings of the brief, each easy to change in the `"ages"` rows:
+- **A fall never cuts a room off.** Most made places have few passages that could fall, so where there are too few the maker adds the choked start of one
+  that "once led on" from a room. About two falls in three are of that kind.
+- **A filled room is not on the map** at all: its doorway ends in rubble, the picture shows earth in the rock, the answer names it. The DM's guide says to name the
+  rooms that matter, since a tomb chamber nobody named can be one that is gone.
+- **Doors**: a rotten one is a gap with broken wood drawn in it, no door in Foundry. Dwarf and Tomb King doors are stone, go by the stone's age, and are told as
+  "fallen". A door the DM asked to be locked, and a secret one, never rots.
+- **Dwarf at decades** looks as it did, but for its wood, dust and webs: no fallen stone, flood, roots or moss.
+- **Natural caves and goblin works age too.** A few years are an ordinary abandoned place, and the answer says so.
+- **Ruins**: walls come down, moss on what stands, young trees in the shells, no wood left at millennia, and then a third to half of the shells are only mounds.
+  No floods: they have no rooms below ground.
+- **Squatters** (`now:`): their things lie on top of the decay, and their rooms stay dry.
+- **Water** is a picture. No rule, no slow squares.
+
+**The art** (from the list of packs fetched to the PC, `fa-fetch.json`): roots (as a texture), mossy stone, still water, wood splinters and broken-wood piles. The packs
+have no vines, no broken door and no open chest: vines are left out; the door is their splinters, or drawn; the open chest is drawn. Roots and moss are named in the
+answer only when their picture did load.
+
+**Cloud checks**: `tools/test/ages.test.mjs`, `tools/test/places-that-age.test.mjs` (`PLACES=200` is the full count, 1 minute, passed; 24 in the ordinary run),
+`scene-maker-spots.test.mjs`. 432 places made without an age are the same as on main, to the last wall, thing and word.
+
+**PC step** (silent, no player in, about 15 minutes, a guess; on Dustin's yes, at its turn): main merged in first; both sound switches off
+(`test-beds.mjs --switch off`, `test-fight-sounds.mjs --switch off`) unless they are off already; `deploy.ps1`; `node dm-kit/panel/claude-login.mjs`; then
+1. `node dm-kit/build-test/places-that-age/test-ages.mjs --art`: what the packs hold, and that every picture the ages use is there.
+2. `node dm-kit/build-test/places-that-age/test-ages.mjs`: nine old places in the sandbox, each checked, on one sheet, `shots/ages.jpg` beside it: look at it.
+3. `... --cleanup` bins them. Then the sandbox check, and the sound switches as the PC line says.
