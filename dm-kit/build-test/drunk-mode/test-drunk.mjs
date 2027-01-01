@@ -21,7 +21,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { sleep, fail, info, check, finish, ev, inPage, ready, setupFight, backToStart, reloadClaude, campaign } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, finish, ev, inPage, ready, setupFight, backToStart, reloadClaude, campaign, install } from "../fight-engine/fight-lib.mjs";
 import { playerWindow } from "../player-window.mjs";
 import { cdp } from "../effects/fx-lib.mjs";
 
@@ -59,6 +59,7 @@ const allSober = () => inPage(async () => {
 
 const { prevScene } = await ready();
 if ((await ev("globalThis.MalusDrunk?.build ?? null")) !== BUILD && !(await reloadClaude())) { fail("0. the Claude login came back after a reload"); finish(); }
+await inPage(install);                       // (a reload wipes the helpers ready() put in the page)
 check((await ev("globalThis.MalusDrunk?.build ?? null")) === BUILD, `0. this login runs ${BUILD}`, await ev("globalThis.MalusDrunk?.build ?? null"));
 if (CLEANUP) {
   info(`clean-up: ${J(await allSober())}`);
@@ -86,7 +87,7 @@ const A = setup.pc, B = await inPage(({ id }) => { const b = game.actors.find((a
 const AN = E.first(A.name);
 await allSober();
 const sheet = () => inPage((id) => { const a = game.actors.get(id), c = a.system.characteristics;
-  return { tb: c.t.bonus, ws: c.ws.value, cool: c.wp.value, keys: a.effects.flatMap((e) => [...e.statuses]).filter((k) => /^(consumealcohol|stinkingdrunk)\d$/.test(k)).sort(),
+  return { tb: c.t.bonus, ws: c.ws.value, cool: c.wp.value, keys: [...a.effects].flatMap((e) => [...e.statuses]).filter((k) => /^(consumealcohol|stinkingdrunk)\d$/.test(k)).sort(),
     fatigued: a.hasCondition("fatigued")?.conditionValue ?? 0, poisoned: a.hasCondition("poisoned")?.conditionValue ?? 0, state: a.getFlag("world", "malusDrunk") ?? null, effects: a.effects.size }; }, A.id);
 const start = await sheet();
 info(`${AN}, played by ${A.player}: Toughness Bonus ${start.tb}, WS ${start.ws}; the other one: ${B?.name}, played by ${B?.player}`);
@@ -210,6 +211,8 @@ try {
   check(theirs.text === seen.text && seen.title.includes(typed), "4. the same on the other player's, the typed words under the mouse", { theirs, seen });
   await P.run(async () => { ui.sidebar?.changeTab?.("chat", "primary"); return true; }).catch(() => {});
   await sleep(500); await picture(P, "slur");
+  // (the player's dry run does not hold table talk: the table's window sends that on by itself, so it is held there)
+  await ev(`(window.__drunkFetch ??= window.fetch, window.fetch = (u, o) => (/\\/say$/.test(String(u)) ? Promise.resolve(new Response("{}", { headers: { "Content-Type": "application/json" } })) : window.__drunkFetch(u, o)), true)`);
   const own = await P.run(async () => { await ui.chat.processMessage("/ooc I had 3 of those myself, the best ale since summer"); await new Promise((r) => setTimeout(r, 1500)); return game.messages.contents.at(-1).flags?.["malus-narrator"]?.drunk ?? null; });
   check(own === null, "4. table talk is left alone", own);
   await P.run(() => { MalusChatLines.dry(false); return true; });
@@ -262,6 +265,7 @@ try {
   fail("the test ran to its end", String(e?.stack ?? e));
 } finally {
   await P.close(); await Q.close();
+  await ev("(window.__drunkFetch && (window.fetch = window.__drunkFetch), delete window.__drunkFetch, true)").catch(() => {});
   info(`sober at the end: ${J(await allSober().catch((e) => e.message))}`);
   await ev("(MalusDrunk.quiet(false), MalusDrunk.view.dice = [], MalusTests.forced = [], true)").catch(() => {});
   await ev(`MalusTests.ask("quiet", false)`, 30000).catch(() => {});

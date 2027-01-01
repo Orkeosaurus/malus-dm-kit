@@ -13,7 +13,7 @@
 // Day numbers are the DM Helper's own: whole days of world time, counted from midnight by the active calendar.
 // The world state is flag world.dmHelperWorld on that space's helper journal ("DM Helper" or "DM Helper (Sandbox)"):
 // seed, start, averted, gone, delayed, weakened (each with its day and why), done, told, heard, warned, here (region states the
-// party was last found in), ended, tests, v, and noSpotSaid (the no-place line
+// party was last found in), holy (the holy days told, #191), ended, tests, v, and noSpotSaid (the no-place line
 // was said once). The sandbox has its own. A sandbox reset puts back the helper's start (sandbox.js restoreHelper),
 // so the sandbox's world goes back to what it was when the sandbox was built, or to none.
 // Nothing here asks a model for anything: the engine (world-engine.js) works every line out of the one data file, so
@@ -23,7 +23,7 @@ import * as E from "./world-engine.js";
 import { activeSpace, helperJournalName } from "./space.js";
 
 const FLAG = "dmHelperWorld";
-const BUILD = "world 2026-12-23 branching";   // change it when world.js or world-engine.js changes
+const BUILD = "world 2027-01-01 holy days 2";   // change it when world.js or world-engine.js changes
 const file = () => `worlds/${game.world.id}/dm-helper/timeline.json`;
 const CAL = () => globalThis.CALENDARIA?.api ?? null;
 let data = null, dataError = null, calCache = null, calError = null;
@@ -128,7 +128,7 @@ function spotOf(space, d) {
   } catch (e) { return null; }
 }
 const NO_SPOT = 'World: news of the world reaches the party only once its place is set on the travel maps ' +
-  '(Scene Maker journey {op: "set"}); until then only what is seen in the sky.';
+  '(Scene Maker journey {op: "set"}); until then only what is seen in the sky and the holy days.';
 
 // ---------- what the DM Helper calls ----------
 async function days(space, from, to) {

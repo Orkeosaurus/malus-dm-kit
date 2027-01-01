@@ -399,8 +399,10 @@ try {
     const l0 = await ready(coach, 6, 22);
     await put(H.token, 6, 34);
     await startFight([coach.man, D.token, gob.id]);
+    await forceTable([5]);                                           // the untrained coachman's own Drive Test: a Fumble is a Vehicle Mishap (#159, PC run of 2027-01-01)
     info(`10. ${await doLine(`> Move: ${COACH} to ${GOB}, trot`)}`);
     const l1 = await still(coach.id, 40000);
+    await forceTable([]);
     check(Math.hypot(...moved(l0, l1)) >= 2, "10. the coach is on the move", moved(l0, l1));
     await wheels({ dice: [6] });
     let t0 = Date.now();

@@ -578,9 +578,9 @@ try {
     await put(C2.id, { name: "Test Fever H", inc: 5, dur: 5, active: false, symptoms: "Malaise" });
     const m = (await look(C2.id)).max;
     await setWounds(C2.id, m - 4);
-    const n0 = await ev("MalusSick.log.lines.length");
+    const n0 = await ev("Date.now()");   // (by time: the log keeps its last 40 lines, so a count stands still once it is full)
     await ev("game.time.advance(86400).then(() => true)");
-    const lines = await waitFor(async () => { const ls = await ev(`MalusSick.log.lines.slice(${n0}).map((x) => x.text)`); return ls.some((x) => /moved by hand/.test(x)) ? ls : null; }, 25000, 1000);
+    const lines = await waitFor(async () => { const ls = await ev(`MalusSick.log.lines.filter((x) => x.at >= ${n0}).map((x) => x.text)`); return ls.some((x) => /moved by hand/.test(x)) ? ls : null; }, 25000, 1000);
     const l = await look(C2.id);
     if (lines) check(lines.some((x) => /Test Fever H, incubation 4 days left/.test(x)) && lines.some((x) => /nobody healed/.test(x)), "10. a hand on the calendar gives the same lines, and says nobody healed", lines);
     else info("10. the hand move's lines were made in the table's own window (not this login): read by the sheet alone");

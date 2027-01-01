@@ -1,8 +1,8 @@
 # Handoff: slow mail (#183)
 
 Brief: `slow-mail.md`. **Coded, checked and reviewed in the cloud 2027-01-01, on branch `claude/project-thread-rdkva8`, not
-on `main`.** Its PC test needs Dustin's own yes and its turn in the line (`project-memory/build-queue.md`: after drunk mode, #182).
-The branch stands on drunk mode's (`claude/project-thread-d7bscr`), so it never goes to `main` before drunk mode has passed.
+on `main`.** Its PC test needs Dustin's own yes (asked on a card 2027-01-01) and its turn in the line (the build queue).
+Drunk mode (#182), which the branch stands on, passed on the PC 2027-01-01; `main` as of 1615f9d is merged in and checked.
 Built on Opus 5.6 (the rule says Fable at medium effort; the thread started on Opus and only Dustin's word changes that).
 
 ## Where it is
