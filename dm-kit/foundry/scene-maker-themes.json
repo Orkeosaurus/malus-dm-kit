@@ -5998,6 +5998,32 @@
    }
   }
  },
+ "ages": {
+  "_note": "What the years do to a place nobody lives in (make {age}), one row each for decades, centuries, millennia. wood goes by the true age; stone by the age the stone looks, a step younger for the makers in younger (Dustin, 2027-01-01). dust, web, rubble, moss: more dressing, as in a maker's dressing. rot: share of the doors. gone: share of wooden and cloth things. falls: fallen passages, floods: flooded rooms, [least, most]; waist: chance a flood is waist-deep. roots: patches along the walls. fill: share of the rooms filled in, or of a ruin's shells gone to mounds. down: share of a ruin's standing pieces fallen; saplings: young trees in a shell. Looks only: no owned book gives a rate of decay.",
+  "younger": { "dwarf": 1 },
+  "stoneDoors": ["dwarf", "tombkings"],
+  "bare": ["tombkings"],
+  "wood": [
+    { "dust": 0.7, "web": 0.35, "rot": 0.35, "gone": 0.35 },
+    { "dust": 1.2, "web": 0.55, "rot": 0.7, "gone": 0.65 },
+    { "dust": 1.6, "web": 0.75, "rot": 1, "gone": 1 }
+  ],
+  "stone": [
+    { "rubble": 0.1, "rot": 0.35, "down": 0.12 },
+    { "rubble": 0.3, "rot": 0.7, "falls": [1, 2], "floods": [1, 2], "waist": 0.35, "moss": 0.35, "roots": 0.5, "down": 0.35, "saplings": [1, 2] },
+    { "rubble": 0.6, "rot": 1, "falls": [2, 3], "floods": [1, 2], "waist": 0.6, "moss": 0.6, "roots": 0.9, "down": 0.6, "saplings": [2, 4], "fill": [0.33, 0.5] }
+  ],
+  "look": {
+    "roots": [
+      "fa:assets/fa-free/Underdark/!Wilderness/Textures/Biological/Mycelial_Roots_01.jpg",
+      "fa:assets/fa-free/Underdark/!Wilderness/Textures/Biological/Mycelial_Roots_02.jpg"
+    ],
+    "rootsAlpha": 0.7,
+    "water": ["fa:assets/fa-free/Aquatic/!Wilderness/Textures/Water/Water_Still_Overlay_A_01.webp"],
+    "waterColor": "#22383c",
+    "earth": "rgba(92,74,52,0.55)"
+  }
+ },
  "outdoorBase": {
   "_note": "Outdoor places (village, farm, camp, clearing, road, riverbank, ruin). Lands set the ground, roofs, trees and snow; kinds set the layout.",
   "roadWidth": 3,
@@ -6910,6 +6936,17 @@
   ],
   "cage": [
    "fa:assets/fa-free/!Core_Settlements/Decor/Restraints_and_Torture/Cages/Cage_Metal_Gray_A1_2x2.webp"
+  ],
+  "bit:moss": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Rocks/Stones/Stone_Mossy_B1_1x1.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Rocks/Stones/Stone_Mossy_B7_1x1.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Rocks/Stones/Stone_Mossy_B12_1x1.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Rocks/Stones/Stone_Mossy_B22_1x1.webp"
+  ],
+  "rottenDoor": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Wood/Splinters_Wood_Dark_A1_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Wood/Splinters_Wood_Ashen_A1_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Wood/Debris_Pile_Wood_Dark_A10_1x2.webp"
   ],
   "bit:stalagmite": [
    "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stalagmites/Stalagmite_Rock_Earthy_A10_1x1.webp",

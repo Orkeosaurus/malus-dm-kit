@@ -1,0 +1,194 @@
+// Places that show their age: Scene Maker's `make {age}` (#190, brief project-files/briefs/places-that-age.md, Build 1).
+// The engine alone, no Foundry:  node --test tools/test/places-that-age.test.mjs
+// PLACES=200 makes the brief's full count (about a minute); the everyday run makes fewer.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import * as AGES from "../../dm-kit/voice/foundry-module/malus-narrator/ages.js";
+
+const require = createRequire(import.meta.url);
+const D = require("../../dm-kit/foundry/scene-maker-dungeon.js");
+const T = require("../../dm-kit/foundry/scene-maker-themes.json");
+const N = Number(process.env.PLACES ?? 24);
+const OLD = ["decades", "centuries", "millennia"];
+const ASKED = ["Gate", "Great hall", "Locked vault", "Shrine"];
+const KINDS = ["dungeon", "crypt", "mine", "sewer"];
+const make = (req) => D.make(T, req, AGES);
+const say = (m, req) => D.describe(m, m.theme, req);
+const sum = (l) => l.reduce((a, b) => a + b, 0), mean = (l) => sum(l) / l.length;
+
+// Walk the made place the way a token does: the floor, with every wall in the way and open or broken doorways free.
+// Written apart from the engine's own check, from what Foundry is given (walls) and the picture's floor.
+function walk(m) {
+  const { nx, ny, cell, floor } = m.mask, free = Uint8Array.from(floor);
+  for (const w of m.walls) {
+    const [x1, y1, x2, y2] = w.c, len = Math.hypot(x2 - x1, y2 - y1), n = Math.ceil(len / (cell / 3)) || 1;
+    for (let k = 0; k <= n; k++) { const i = Math.floor((x1 + (x2 - x1) * k / n) / cell), j = Math.floor((y1 + (y2 - y1) * k / n) / cell); if (i >= 0 && j >= 0 && i < nx && j < ny) free[j * nx + i] = 0; }
+  }
+  const at = ([x, y]) => { const ci = Math.floor(x / cell), cj = Math.floor(y / cell); let best = -1, bd = 1e9;
+    for (let j = cj - 4; j <= cj + 4; j++) for (let i = ci - 4; i <= ci + 4; i++) { const d = Math.hypot(i - ci, j - cj); if (i >= 0 && j >= 0 && i < nx && j < ny && free[j * nx + i] && d < bd) { bd = d; best = j * nx + i; } } return best; };
+  const seen = new Uint8Array(nx * ny), q = [at(m.way.at)]; seen[q[0]] = 1;
+  while (q.length) { const k = q.pop(), i = k % nx, j = (k / nx) | 0;
+    for (const [a, b] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const kk = b * nx + a; if (a >= 0 && b >= 0 && a < nx && b < ny && free[kk] && !seen[kk]) { seen[kk] = 1; q.push(kk); } } }
+  return (p) => seen[at(p)] === 1;
+}
+const counts = (m) => ({
+  floor: m.mask.floor.reduce((a, b) => a + b, 0),
+  rotten: m.rotten.length, doors: m.doors.length, falls: m.features.falls.length, floods: m.floods.length, filled: m.plan.filled?.length ?? 0,
+  dust: m.dressing.filter((d) => d.kind === "dust").length, webs: m.dressing.filter((d) => d.kind === "web").length,
+  growth: m.growth.length + m.dressing.filter((d) => d.kind === "moss").length,
+  furniture: m.things.filter((t) => !t.squat && ["bed", "bunk", "table", "longtable", "shelf", "barrel", "barrels", "crates", "rug", "banner"].includes(t.t)).length,
+});
+
+const made = {};   // by maker and age: the same places each time
+for (const by of ["human", "dwarf"]) for (const age of ["", ...OLD])
+  made[`${by} ${age}`] = Array.from({ length: N }, (_, i) => { const req = { place: `Old place ${i}`, kind: KINDS[i % 4], by, state: "abandoned", rooms: ASKED, age }; return { req, m: make(req) }; });
+const all = (by, age, f) => made[`${by} ${age}`].map(({ m }) => counts(m)[f]);
+
+test("every room the DM asked for is there and can be walked to, at every age", () => {
+  for (const [key, list] of Object.entries(made)) for (const { req, m } of list) {
+    assert.equal(m.error, undefined, `${key} ${req.place}: ${m.error}`);
+    const reach = walk(m);
+    for (const name of ASKED) assert.ok(m.plan.rooms.some((o) => o.name === name), `${key} ${req.place}: ${name} is gone`);
+    for (const s of m.spots) assert.ok(reach(s.at), `${key} ${req.place}: no way to ${s.name}`);
+  }
+});
+
+test("the years add up: more dust, webs, rot, falls, water and growth, and less furniture, at each age", () => {
+  for (const by of ["human", "dwarf"]) for (const [young, old] of [["", "decades"], ["decades", "centuries"], ["centuries", "millennia"]]) {
+    const thick = (age, f) => sum(all(by, age, f)) / sum(all(by, age, "floor"));   // on the floor there still is: filled rooms hold none
+    for (const f of ["dust", "webs"]) assert.ok(thick(old, f) > thick(young, f), `${by} ${old}: ${f}`);
+    assert.ok(mean(all(by, old, "furniture")) < mean(all(by, young, "furniture")), `${by} ${old}: furniture`);
+    const rotten = (age) => sum(all(by, age, "rotten")) / (sum(all(by, age, "rotten")) + sum(all(by, age, "doors")));   // of the doors there still are
+    assert.ok(rotten(old) >= rotten(young), `${by} ${old}: doors`);
+    for (const f of ["falls", "floods", "filled", "growth"]) assert.ok(mean(all(by, old, f)) >= mean(all(by, young, f)), `${by} ${old}: ${f}`);
+  }
+  for (const f of ["rotten", "falls", "floods", "growth"]) assert.ok(mean(all("human", "centuries", f)) > mean(all("human", "", f)), f);
+});
+
+test("centuries: one to three fallen passages and one or two flooded rooms", () => {
+  for (const age of ["centuries", "millennia"]) {
+    for (const n of all("human", age, "falls")) assert.ok(n <= 3);
+    for (const n of all("human", age, "floods")) assert.ok(n >= 1 && n <= 2, `${n} flooded`);
+    assert.ok(all("human", age, "falls").filter((n) => n >= 1).length >= N * 0.9, "nearly every place has a fall");
+    for (const { m } of made[`human ${age}`]) for (const f of m.features.falls) assert.ok(m.walls.some((w) => w.move && Math.hypot((w.c[0] + w.c[2]) / 2 - f.x * 100, (w.c[1] + w.c[3]) / 2 - f.y * 100) < 2), "a wall across it");
+  }
+  for (const { m } of made["human centuries"]) for (const f of m.floods) {
+    assert.match(f.depth, /^to the (ankle|waist)$/);
+    assert.notEqual(f.room, m.plan.rooms[0].name, "the way in stays dry");
+  }
+});
+
+test("millennia: a third to half the rooms are filled in, never one the DM named; only as many as can go", () => {
+  let some = 0;
+  for (const { m, req } of made["human millennia"]) {
+    const gone = m.plan.filled, n = gone.length + m.plan.rooms.length;
+    assert.ok(gone.length <= n / 2, `${req.place}: ${gone.length} of ${n}`);
+    for (const o of gone) assert.ok(!ASKED.includes(o.name));
+    some += gone.length > 0;
+  }
+  assert.ok(some > N / 3);
+  // with nothing named, the whole third to half goes
+  for (let i = 0; i < 12; i++) { const m = make({ place: `Unnamed ${i}`, kind: "crypt", age: "millennia" }), gone = m.plan.filled.length, n = gone + m.plan.rooms.length; assert.ok(gone >= Math.floor(n / 3) && gone <= n / 2, `${gone} of ${n}`); }
+  assert.equal(sum(all("human", "centuries", "filled")), 0);
+});
+
+test("Dwarf stone is a step behind, wood is not", () => {
+  const th = (age) => make({ place: "Karak", kind: "dungeon", by: "dwarf", age }).theme.age;
+  assert.deepEqual([th("decades"), th("centuries"), th("millennia")].map((a) => [a.wood, a.stone]), [[1, 0], [2, 1], [3, 2]]);
+  assert.equal(sum(all("dwarf", "centuries", "floods")), 0, "centuries of water do not show in Dwarf stone yet");
+  assert.equal(sum(all("dwarf", "millennia", "filled")), 0);
+  assert.ok(mean(all("dwarf", "millennia", "floods")) >= 1);
+  assert.equal(sum(all("dwarf", "decades", "rotten")), 0, "stone doors stand");
+  assert.ok(sum(all("dwarf", "centuries", "rotten")) > 0);
+});
+
+test("the same name and age give the same place; an older one is the same place, older", () => {
+  for (const age of OLD) { const q = { place: "Twice", kind: "dungeon", age }; assert.equal(JSON.stringify(make(q)), JSON.stringify(make(q)), age); }
+  const where = (m) => Object.fromEntries(m.plan.rooms.map((o) => [o.name, [o.cx, o.cy]]));
+  const [a, b, c] = OLD.map((age) => make({ place: "Twice", kind: "crypt", age }));
+  assert.deepEqual(where(b), where(a));
+  for (const [name, at] of Object.entries(where(c))) assert.deepEqual(at, where(a)[name], name);
+  const rot = (m) => m.rotten.map((d) => String(d.c));
+  for (const d of rot(a)) assert.ok(rot(b).includes(d), "a door rotten after decades is not whole after centuries");
+});
+
+test("a rotten door is a gap, never a wall; a door the DM asked to be locked, and a secret one, still stand", () => {
+  for (let i = 0; i < 20; i++) {
+    const m = make({ place: `Vaults ${i}`, kind: "crypt", age: "millennia", rooms: ["Steps", { name: "Treasury", locked: true }, { name: "Hidden cell", secret: true }, "Chapel"] });
+    for (const d of m.rotten) assert.ok(!m.doors.some((e) => String(e.c) === String(d.c)) && !["Treasury", "Hidden cell"].includes(d.room));
+    assert.ok(m.doors.some((d) => d.room === "Treasury" && d.ds === 2) && m.doors.some((d) => d.room === "Hidden cell" && d.door === 2));
+  }
+});
+
+test("chests stand open and empty, and nobody left their loot", () => {
+  const m = make({ place: "Hoard", kind: "dungeon", age: "decades", rooms: ["Gate", { name: "Treasury", use: "treasury" }] });
+  const chests = m.things.filter((t) => t.t === "chest");
+  assert.ok(chests.length && chests.every((t) => t.open));
+  assert.ok(!m.things.some((t) => t.t === "loot"));
+  assert.match(say(m, { place: "Hoard", rooms: ["Gate"] }), /chests, open and empty/);
+});
+
+test("without an age, or with only a few years, a place is as it was before", () => {
+  const plain = { place: "Plain", kind: "dungeon", state: "abandoned" }, a = make(plain), b = make({ ...plain, age: 5 });
+  for (const k of ["walls", "doors", "things", "dressing", "lights", "spots"]) assert.deepEqual(b[k], a[k], k);
+  assert.match(say(b, plain), /Notes:.*only from decades on/);
+  assert.equal(make({ place: "Plain", kind: "dungeon" }).theme.state, "in use");
+  assert.equal(make({ place: "Plain", kind: "dungeon", age: "centuries" }).theme.state, "abandoned", "an age alone means nobody lives there");
+  assert.equal(a.rotten.length + a.floods.length + a.growth.length, 0);
+});
+
+test("an age that cannot be drawn is said, never an error", () => {
+  const notes = (q) => { const m = make({ place: "Odd", ...q }); assert.equal(m.theme.age, null); return m.theme.notes.join("; "); };
+  assert.match(notes({ kind: "dungeon", age: "ancient" }), /decades, centuries, millennia or a number of years/);
+  assert.match(notes({ kind: "dungeon", age: "centuries", state: "in use" }), /in use/);
+  assert.match(notes({ kind: "village", age: "centuries" }), /ruin/);
+  const m = D.make(T, { place: "Odd", kind: "dungeon", age: "centuries" });
+  assert.match(m.theme.notes.join("; "), /ages\.js/, "the ladder did not load");
+});
+
+test("squatters keep their traces: bedding and fires stay, their rooms stay dry and are not filled in", () => {
+  for (let i = 0; i < 12; i++) {
+    const m = make({ place: `Squat ${i}`, kind: "dungeon", by: "human", now: "goblin", age: "millennia", size: "large" });
+    assert.ok(m.things.some((t) => t.squat), "traces");
+    for (const o of m.plan.rooms) if (o.squatted) assert.ok(!m.floods.some((f) => f.room === o.name), o.name);
+    for (const t of m.things) if (t.squat) assert.ok(!t.open);
+  }
+});
+
+test("the answer tells the DM the age, the rotten doors, the falls, the water and its depth, and what is filled in", () => {
+  const req = { place: "Long lost", kind: "crypt", size: "large", age: "millennia" }, m = make(req), text = say(m, req);
+  assert.match(text, /abandoned for millennia/);
+  for (const d of m.rotten) assert.ok(text.split("\n").find((l) => /^Rotten doors/.test(l)).includes(d.room));
+  for (const f of m.features.falls) assert.ok(text.includes(f.what));
+  for (const f of m.floods) assert.match(text, new RegExp(`- ${f.room}[^\\n]*flooded ${f.depth}`));
+  for (const o of m.plan.filled) assert.ok(text.split("\n").find((l) => /^Filled in/.test(l)).includes(o.name));
+  assert.ok(m.rotten.length && m.features.falls.length && m.floods.length && m.plan.filled.length);
+  assert.match(say(make({ place: "K", kind: "dungeon", by: "dwarf", age: "centuries" }), { place: "K" }), /Dwarf stone/i);
+  // roots and moss are named only when the picture has them: the painter says so
+  assert.doesNotMatch(text, /roots|moss/i);
+});
+
+test("the painter asks for the packs' art, and only for a place that needs it", () => {
+  const files = (m) => [...D.textureNames(m.theme), ...D.artNames(m)].flat().join(" ");
+  const old = files(make({ place: "Art", kind: "dungeon", age: "centuries" })), plain = files(make({ place: "Art", kind: "dungeon", state: "abandoned" }));
+  for (const want of [/Roots/, /Stone_Mossy/, /Water_Still/, /Splinters|Debris_Pile_Wood/]) { assert.match(old, want); assert.doesNotMatch(plain, want); }
+});
+
+test("a ruin: walls come down with the years, trees grow in the shells, and at millennia some are only mounds", () => {
+  const at = (age, by) => Array.from({ length: N }, (_, i) => make({ place: `Ruin ${i}`, kind: "ruin", age, by, rooms: ["Old keep"] }));
+  const standing = (l) => mean(l.map((m) => m.ruins.length)), inside = (l) => mean(l.map((m) => m.saplings));
+  const [plain, d, c, m] = ["", ...OLD].map((a) => at(a));
+  assert.ok(standing(plain) > standing(d) && standing(d) > standing(c) && standing(c) > standing(m), [plain, d, c, m].map(standing).join(" "));
+  assert.ok(inside(c) > 0 && inside(m) > inside(c));
+  for (const [i, x] of m.entries()) {
+    const shells = x.plan.rooms.length, mounds = x.plan.rooms.filter((o) => o.mound);
+    assert.ok(mounds.length >= Math.floor(shells / 3) && mounds.length <= shells / 2, `${i}: ${mounds.length} of ${shells}`);
+    assert.ok(!mounds.some((o) => o.name === "Old keep"));
+    assert.equal(x.walls.length >= x.ruins.length, true);
+    assert.match(say(x, { place: "R", rooms: ["Old keep"] }), /abandoned for millennia/);
+    assert.match(say(x, { place: "R" }), /only a mound/);
+  }
+  for (const k of ["walls", "ruins", "trees", "things"]) assert.deepEqual(make({ place: "Ruin 1", kind: "ruin", age: 5 })[k], make({ place: "Ruin 1", kind: "ruin" })[k], k);
+  assert.ok(standing(at("millennia", "dwarf")) > standing(m), "Dwarf walls stand longer");
+});
