@@ -1,14 +1,15 @@
 # Brief: places that age (ruins drawn by age, battlefields that remember)
 
-Status: **DRAFT, DO NOT BUILD.** Written on the recommended answers of round 1 (asked 2026-12-30 11:50 PM ET), which Dustin has not
-answered yet. Thread: "File new Foundry ideas" (on Opus 5.6, not Fable).
+Status: **READY TO BUILD.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+Two builds, the third and fourth of the eight, each with its own PC test; the order is in `holy-days.md`. Build 2 starts when Build 1 has passed.
+Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issues: #190 (ruins, Build 1), #189 (battlefields, Build 2). They share one ladder of ages.
 
 ## Goal
 
 An old place looks its age when it is drawn, and a place where the party fought looks like it when they come back, only older.
 
-## Decisions (round 1, questions 11 and 12; recommended, open)
+## Decisions (round 1, questions 11 and 12)
 
 1. Bodies, blood, scorch marks and broken doors stay after a fight.
 2. Towns clean up within a day or so. In the wild it goes to bones over weeks.
@@ -29,10 +30,12 @@ An old place looks its age when it is drawn, and a place where the party fought 
 
 ## Build 2: battlefields
 
-- **The marks** are laid when the fight ends, from the fight's own record: a body where each NPC died, blood at Critical Wounds, scorch where fire or a
+- **The marks** are laid when the fight ends (`marks.js`'s own `deleteCombat` hook, in the table's window; never the round counter's end), from the fight's own record: a body where each NPC died, blood at Critical Wounds, scorch where fire or a
   Blast landed, a door the DM says was broken. At most 30 a map; the oldest small ones go first. They are tiles with a flag and a date, under tokens.
-- **A body** is what the looting and summoning code already asks for (#176): the dead token stays while it can be looted or raised, and turns
-  into a mark when the place has aged a step.
+- **A body**: today a dead NPC's token stays and Monk's Bloodsplats draws it as a splat. That stays so while the place is fresh, so it can be looted and raised as
+  now. When the place has aged a step the token is put away (`NPC().putAway`, as summoning does: hidden, never deleted) and a mark lies there. The mark is also
+  written in the scene's `bodies` list that Reanimate reads (`bodiesSaid` in `summon.js`), with its kind: `flesh`, later `bones`. What was not looted is gone,
+  unless the DM says it lies there still.
 - **Time works when the place is opened again** (`open`, or the map activated after a `pass`), not in the background. Wild: after some days animals have been
   at it, after three weeks bones, after a year little. In a town or a house with people: gone after a day, a stain for a week. The DM's word wins:
   `marks {op: "keep" | "clear" | "clean", why}`.
@@ -46,7 +49,8 @@ Disease or a stench by code (the DM's call, by the books). Repairing or rebuildi
 ## What it touches
 
 Build 1: `scene-maker-dungeon.js`, `scene-maker-themes.json`, `scene-maker.js` (`ruin`), `prop-library.json`, `guide/maps/make.md`. Build 2: new `marks.js` and
-`marks-engine.js`, `fight-finish.js` (one call), `scene-maker.js` (`open`), `loot.js`, `guide/maps/open.md`. Spot sounds (#174) and summoning (#176) change some of these.
+`marks-engine.js`, `scene-maker.js` (`open`, `marks`, `rebuild`), `effects.js` and `area-lasting.js` (read only: where a Blast or a fire was), `summon.js` (the
+`bodies` list), `loot.js`, `sandbox.js` (the reset takes marks off), `guide/maps/open.md`. Shared, one build at a time: `scene-maker.js`, in both builds.
 
 ## How to check it worked
 
