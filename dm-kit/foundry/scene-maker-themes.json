@@ -6002,7 +6002,6 @@
   "_note": "What the years do to a place nobody lives in (make {age}), one row each for decades, centuries, millennia. wood goes by the true age; stone by the age the stone looks, a step younger for the makers in younger (Dustin, 2027-01-01). dust, web, rubble, moss: more dressing, as in a maker's dressing. rot: share of the doors. gone: share of wooden and cloth things. falls: fallen passages, floods: flooded rooms, [least, most]; waist: chance a flood is waist-deep. roots: patches along the walls. fill: share of the rooms filled in, or of a ruin's shells gone to mounds. down: share of a ruin's standing pieces fallen; saplings: young trees in a shell. Looks only: no owned book gives a rate of decay.",
   "younger": { "dwarf": 1 },
   "stoneDoors": ["dwarf", "tombkings"],
-  "bare": ["tombkings"],
   "wood": [
     { "dust": 0.7, "web": 0.35, "rot": 0.35, "gone": 0.35 },
     { "dust": 1.2, "web": 0.55, "rot": 0.7, "gone": 0.65 },

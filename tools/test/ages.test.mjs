@@ -18,7 +18,8 @@ test("days on the world's clock give a rung, each from its own first day", () =>
 test("the DM gives an age as a word or a number of years", () => {
   for (const [said, rung] of [["centuries", "centuries"], ["Century", "centuries"], ["a few decades", "decades"], ["millennium", "millennia"],
     [300, "centuries"], ["300", "centuries"], ["300 years", "centuries"], ["4,000 years", "millennia"], ["3 centuries", "centuries"], ["12 centuries", "millennia"],
-    [5, "years"], ["3 weeks", "weeks"], ["2 days", "days"], ["fresh", "fresh"]])
+    [5, "years"], ["about 300 years", "centuries"], ["over 1,000 years", "millennia"], ["hundreds of years", "centuries"], ["a thousand years", "millennia"],
+    ["thousands of years", "millennia"], ["fifty years", "decades"], ["ten centuries", "millennia"], ["3 weeks", "weeks"], ["2 days", "days"], ["fresh", "fresh"]])
     assert.equal(rungOf(said), rung, String(said));
   for (const bad of ["old", "", null, undefined, -5, "ancient times", NaN, {}]) assert.equal(rungOf(bad), null, String(bad));
 });

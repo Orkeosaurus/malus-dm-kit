@@ -121,17 +121,19 @@ function themeOf(themes, req, ages) {
 // scene-maker.js; what each age does is the themes file's "ages", one row each for decades, centuries and millennia.
 // Wood, rope and cloth go by the true age, stone, roofs and water by the age the stone looks: Dwarf stone is a step
 // younger (Dustin, 2027-01-01). The years fall on the same place the seed gives without them, each from dice of its
-// own, so the same name is the same place, older, and a place with no age is drawn as it always was.
-// -> { rung, wood, stone: steps past the years (0 to 3), w, s: the row for each } | null; why not is added to the notes
+// own, so the same seed is nearly always the same place, older (a layout that no longer holds is drawn again, as ever),
+// and a place with no age is drawn as it always was.
+// -> { rung, wood, stone: steps past the years (0 to 3), looks: the stone's own rung, w, s: the row for each } | null; why
+// not is added to the notes
 function ageOf(themes, req, ages, by, notes, refuse) {
   if (req.age == null || req.age === "") return null;
   if (!ages) { notes.push("ages.js did not load (Malus Narrator module), so the age is not drawn: F5 and make it again under another name"); return null; }
   const rung = ages.rungOf(req.age), T = themes.ages ?? {};
   if (!rung) { notes.push(`no age "${req.age}": decades, centuries, millennia or a number of years`); return null; }
   if (refuse) { notes.push(refuse); return null; }
-  const wood = ages.pastYears(rung), stone = ages.pastYears(ages.younger(rung, T.younger?.[by] ?? 0));
+  const looks = ages.younger(rung, T.younger?.[by] ?? 0), wood = ages.pastYears(rung), stone = ages.pastYears(looks);
   if (!wood) notes.push(`${req.age}: age shows only from decades on, so it is an ordinary abandoned place`);
-  return { rung, wood, stone, w: T.wood?.[wood - 1] ?? {}, s: T.stone?.[stone - 1] ?? {}, stoneDoors: (T.stoneDoors ?? []).includes(by), bare: (T.bare ?? []).includes(by), look: T.look ?? {} };
+  return { rung, wood, stone, looks, w: T.wood?.[wood - 1] ?? {}, s: T.stone?.[stone - 1] ?? {}, stoneDoors: (T.stoneDoors ?? []).includes(by), look: T.look ?? {} };
 }
 // how many of n, as [least, most] shares: "a third to half"
 const shareOf = ([a, b], n, r) => r.int(Math.ceil(a * n), Math.max(Math.ceil(a * n), Math.floor(b * n)));
@@ -207,8 +209,9 @@ function rotDoors(doors, L, theme, r) {
 }
 // what rots away: wood, rope, cloth and straw. Stone, metal and bone stay; a chest stays, open and empty
 const ROTS = new Set(["bed", "bunk", "pallet", "bedroll", "heap", "barrel", "barrels", "crates", "sacks", "shelf", "rack", "woodpile", "longtable", "table", "workbench", "coffin", "cart", "vat", "rug", "totem", "latrine", "straw", "tools", "banner", "barricade", "desk", "winch", "props"]);
+const rotAway = (things, theme, r) => things.filter(t => { const u = r(); return t.squat || (t.t !== "loot" && !(ROTS.has(t.t) && u < (theme.age.w.gone ?? 0))); });
 function ageThings(things, plan, theme, r) {   // the squatters' own things are not old
-  const left = things.filter(t => { const u = r(); return t.squat || (t.t !== "loot" && !(ROTS.has(t.t) && u < (theme.age.w.gone ?? 0))); });
+  const left = rotAway(things, theme, r);
   for (const t of left) if (t.t === "chest" && !t.squat) t.open = true;
   for (const o of plan.rooms) o.things = [...new Set(left.filter(t => t.room === o.name && !t.squat).map(t => t.t))].slice(0, 5).map(t => t === "chest" ? "chests, open and empty" : PIECES[t].label);
   return left;
@@ -1599,16 +1602,16 @@ function compass(dx, dy) {
   const a = (Math.atan2(-dy, dx) * 180 / Math.PI + 360) % 360;
   return ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"][Math.round(a / 45) % 8];
 }
-const ageWords = theme => theme.age ? ` for ${theme.age.rung}${theme.age.stone < theme.age.wood ? ` (Dwarf stone: it looks ${theme.age.stone ? ["", "decades", "centuries"][theme.age.stone] : "years"} old, its wood and cloth do not)` : ""}` : "";
+const ageWords = theme => theme.age ? ` for ${theme.age.rung}${theme.age.stone < theme.age.wood ? ` (${theme.by[0].toUpperCase() + theme.by.slice(1)} stone: it looks ${theme.age.looks} old, its wood and cloth do not)` : ""}` : "";
 // what the picture shows of the years; roots and moss only when the painter had the packs' art for them
 const ageLooks = (made, theme) => ["thick dust and old webs", theme.age.s.rubble ? "fallen stone" : null, ...(made.grown ?? [])].filter(Boolean).join(", ");
 function describe(made, theme, req) {
   if (made.outdoor) return describeOutdoor(made, theme, req);
   const { plan, spots, way, walls, doors, lights, W, H, secs } = made, openings = made.openings ?? [];
-  const cx = W / 2, cy = H / 2, SW = { e: "east", w: "west", n: "north", s: "south" };
+  const cx = W / 2, cy = H / 2;
   const room = s => {
     const o = plan.rooms.find(o => o.name === s.name);
-    const where = o.annex ? `off the ${plan.rooms[o.parent].name}, ${SW[o.side]}` : compass((s.at[0] - cx) / PX, (s.at[1] - cy) / PX);
+    const where = o.annex ? `off the ${plan.rooms[o.parent].name}, ${COMPASS[o.side]}` : compass((s.at[0] - cx) / PX, (s.at[1] - cy) / PX);
     const bits = [where];
     const deg = plan.links.filter(l => l.a === o.i || l.b === o.i).length + (o.i === 0 ? 1 : 0) + plan.rooms.filter(a => a.annex && a.parent === o.i).length;
     if (!o.annex && deg === 1 && o.i !== 0) bits.push("dead end");
@@ -1624,7 +1627,7 @@ function describe(made, theme, req) {
     return `- ${s.name}${o.added && named ? " (added)" : ""}: ${o.use ?? (o.type === "room" ? "a room" : o.type)}; ${bits.join("; ")}`;
   };
   const added = plan.rooms.filter(o => o.added).length, named = [].concat(req.rooms ?? []).length > 0;
-  const outs = (plan.exits ?? []).filter(x => x.from >= 0).map(x => `${x.name} (${SW[x.side]}, from the ${plan.rooms[x.from].name})`);
+  const outs = (plan.exits ?? []).filter(x => x.from >= 0).map(x => `${x.name} (${COMPASS[x.side]}, from the ${plan.rooms[x.from].name})`);
   const lines = [
     `Made "${req.place}" (${theme.purposeName ? theme.purposeName + ", " : ""}${theme.by === "natural" ? `natural ${theme.kind}` : `${theme.kind} made by ${theme.by}`}, ${theme.state}${ageWords(theme)}${theme.squat ? `, now ${theme.squat.by}` : ""}${theme.landName !== "reikland" ? `, ${theme.landName}` : ""}). ${plan.rooms.length} room${plan.rooms.length === 1 ? "" : "s"}${added && named ? ` (${added} added)` : ""}, ${Math.round(W / PX)} x ${Math.round(H / PX)} squares${secs != null ? `, ${secs.toFixed(1)} s` : ""}.`,
     `Way in: ${spots[0]?.name ?? way.name} (south).${outs.length ? ` Other ways out: ${outs.join(", ")}.` : ""}`,
@@ -1653,14 +1656,14 @@ function make(themes, req, ages) {
   if (L.error) return { error: /\.$/.test(L.error) ? L.error : `${L.error}. Play it in words, or try other rooms.` };
   const r = rng(L.seed ^ 0xabcdef);
   const F = featuresOf(L, theme, req, rng(L.seed ^ 0xfea7));
-  const { walls, doors: hung } = wallsOf(L, theme, r), old = n => rng(L.seed ^ n);
-  const { doors, rotten } = theme.age ? rotDoors(hung, L, theme, old(0xd00e)) : { doors: hung, rotten: [] };
+  const { walls, doors: hung } = wallsOf(L, theme, r), ageDice = n => rng(L.seed ^ n);
+  const { doors, rotten } = theme.age ? rotDoors(hung, L, theme, ageDice(0xd00e)) : { doors: hung, rotten: [] };
   walls.push(...F.walls);
   const spots = spotsOf(L, F.wet);
   const lights = lightsOf(L, theme, req, r, spots);
   const openings = openingsOf(L, theme, req, rng(L.seed ^ 0x5c1e));
   const { things: put, tracks } = furnishOf(L, theme, req, rng(L.seed ^ 0x5eed), spots, F);
-  const things = theme.age ? ageThings(put, L.plan, theme, old(0x0707)) : put;
+  const things = theme.age ? ageThings(put, L.plan, theme, ageDice(0x0707)) : put;
   // a room's light hangs over its fire when it has one; every other burning fire gets a small light
   // of its own, and in a place nobody lights the fires are drawn cold
   const lit = req.lit ?? theme.lit ?? "none";
@@ -1679,11 +1682,11 @@ function make(themes, req, ages) {
   }
   let dressing = dressingOf(L, theme, r);
   if (theme.squat) dressing.push(...dressingOf(L, { dressing: Object.fromEntries(Object.entries(theme.squat.dressing).map(([k, v]) => [k, v * 0.5])) }, r));
-  const floods = theme.age ? floodsOf(L, theme, lights, old(0xf100d)) : [], inFlood = d => floods.some(f => Math.abs(d.x - f.x) <= f.w / 2 && Math.abs(d.y - f.y) <= f.h / 2);
-  const growth = theme.age && !theme.age.bare ? rootsOf(L, theme, old(0x6007)) : [];
+  const floods = theme.age ? floodsOf(L, theme, lights, ageDice(0xf100d)) : [], inFlood = d => floods.some(f => Math.abs(d.x - f.x) <= f.w / 2 && Math.abs(d.y - f.y) <= f.h / 2);
+  const growth = theme.age ? rootsOf(L, theme, ageDice(0x6007)) : [];
   if (theme.age) {   // no dust on a wet floor, a drain's or a flooded room's
     const { w, s } = theme.age;
-    dressing.push(...dressingOf(L, { dressing: { dust: theme.channel ? 0 : w.dust, web: w.web, rubble: s.rubble, moss: theme.age.bare ? 0 : s.moss } }, old(0xd057)));
+    dressing.push(...dressingOf(L, { dressing: { dust: theme.channel ? 0 : w.dust, web: w.web, rubble: s.rubble, moss: s.moss } }, ageDice(0xd057)));
     dressing = dressing.filter(d => d.kind !== "dust" || !inFlood(d));
   }
   if (F.wet) { const { nx } = L.fd; dressing = dressing.filter(d => !F.wet[Math.floor(d.y / PX * CELL) * nx + Math.floor(d.x / PX * CELL)]); }
@@ -1786,7 +1789,7 @@ function outdoorTheme(themes, req, K, kind, ages) {
   if (K.byLand?.[land]) t = mergeDeep(t, K.byLand[land]);
   if (snow) t = mergeDeep(t, LND.snowLook ?? themes.snowLook ?? {});
   const age = ageOf(themes, req, ages, by, notes, K.ruinWalls ? null : `age shows in a ruin and in an abandoned place below ground, not in a ${kind}`);
-  const state = lc(req.state) || K.state || "in use";
+  const state = age?.wood ? "abandoned" : lc(req.state) || K.state || "in use";
   if (t.states?.[state]) t = mergeDeep(t, t.states[state]);
   t.looks = [BYrow.huts ? null : K.kindLooks, (K.camp || K.houses === false || BYrow.huts) ? (LND.outdoor?.groundLooks ?? LND.outdoor?.landLooks) : LND.outdoor?.landLooks, BYrow.makerLooks].filter(Boolean).join("; ");
   const P = themes.purposes ?? {};
@@ -1976,7 +1979,7 @@ function terrainOf(theme, ctx) {
 // trees in the shells; after millennia a third to half of the shells nobody named are only mounds.
 // -> { ruins: what still stands, bits, saplings }, and each shell's `mound`
 function ageRuin(ruins, shells, theme, r) {
-  const S = theme.age.s, roll = new Map(ruins.map(s => [s, r()])), bits = [], saplings = [], bare = theme.age.bare || theme.snow;
+  const S = theme.age.s, roll = new Map(ruins.map(s => [s, r()])), bits = [], saplings = [], bare = theme.snow;
   if (S.fill) { const can = shells.filter(o => !o.asked), n = shareOf(S.fill, shells.length, r); while (can.length && shells.filter(o => o.mound).length < n) can.splice(Math.floor(r() * can.length), 1)[0].mound = true; }
   const bit = (kind, x, y, big) => bits.push({ kind, x: x * PX, y: y * PX, s: r.range(0.7, 1.3) * big, a: r() * 7, seed: Math.floor(r() * 1e9) });
   const stand = new Set();
@@ -2292,6 +2295,10 @@ function makeOutdoor(themes, req, K, kind, ages) {
   if (theme.terrain?.longGrass) { const n = r.int(theme.terrain.longGrass[0], theme.terrain.longGrass[1]);
     for (let c = 0, tries = 0; c < n && tries < 80; tries++) { const x = r.range(3, Wsq - 3), y = r.range(3, Hsq - 3), rad = r.range(2, 4.5); if (road.length && lineDist(x, y, road) < roadW / 2 + rad * 0.6) continue; if (grass.some(o => Math.hypot(o.x - x, o.y - y) < o.r + rad)) continue; grass.push({ x, y, r: rad, seed: Math.floor(r() * 1e9) }); c++; } }
   for (const it of theme.scatterThings ?? []) { if (it.chance != null && !r.chance(it.chance)) continue; const n = Array.isArray(it.n) ? r.int(it.n[0], it.n[1]) : (it.n ?? 1); for (let c = 0; c < n; c++) putNear(it.t, r.range(3, Wsq - 3), r.range(3, Hsq - 4), null, 30, 1); }
+  if (theme.age) {   // the wood that lay about a ruin has rotted
+    things.splice(0, things.length, ...rotAway(things, theme, rng(seed ^ 0x0707)));
+    for (const o of placed) o.things = o.things.filter(w => things.some(t => t.room === o.name && PIECES[t.t].label === w));
+  }
   // ---- lights: fires burn when the place is in use ----
   const lights = [];
   const fl = theme.fireLight ?? { dim: 12, bright: 4, color: "#ff9a40", alpha: 0.5, animation: "torch" };
@@ -2378,7 +2385,7 @@ function describeOutdoor(made, theme, req) {
     ...(sq ? [`- ${sq.name}: ${sq.use}${sq.things?.length ? `; ${sq.things.join(", ")}` : ""}`] : []),
     ...(plan.left?.length ? [`Left out for room on the map: ${plan.left.join(", ")}.`] : []),
     ...(made.ground ? [groundWords(made.ground)] : []),
-    `Looks: ${theme.looks ?? theme.kind}${theme.age ? `; ${["fallen stone", made.saplings ? "young trees inside the shells" : null, ...(made.grown ?? [])].filter(Boolean).join(", ")}` : ""}${theme.snow && theme.snowWords ? `; ${theme.snowWords}` : ""}.`,
+    `Looks: ${theme.looks ?? theme.kind}${theme.age ? [theme.age.stone ? "fallen stone" : null, made.saplings ? "young trees inside the shells" : null, ...(made.grown ?? [])].filter(Boolean).map((w, i) => (i ? ", " : "; ") + w).join("") : ""}${theme.snow && theme.snowWords ? `; ${theme.snowWords}` : ""}.`,
     `${walls.length ? `${walls.length} walls` : "No walls"}${doors.length ? `, ${doors.length} doors (closed)` : ""}${lights.length ? `, ${lights.length} fire${lights.length === 1 ? "" : "s"} lit` : ""}. Trees, water and fields are drawn only. Daylight follows the hour. Nobody is placed: cast only those the story has put here.`
   ];
   if (theme.notes?.length) lines.push(`Notes: ${theme.notes.join("; ")}`);
@@ -2768,7 +2775,7 @@ function paintOutdoor(made, tex) {
 }
 // every texture a theme may draw with, for the loader
 function textureNames(theme) {
-  const years = theme.age ? [theme.age.s.floods && theme.age.look.water, theme.age.s.roots && !theme.age.bare && theme.age.look.roots] : [];
+  const years = theme.age ? [theme.age.s.floods && theme.age.look.water, theme.age.s.roots && theme.age.look.roots] : [];
   if (!theme.outdoor) return [theme.rock, theme.floor, theme.floor2, theme.rim?.texture, theme.pillar?.texture, ...years].filter(Boolean);
   return [theme.ground, theme.ground2, theme.path, theme.squareFloor, theme.water, theme.terrain?.upperGround, theme.terrain?.pitGround, theme.terrain?.grassTexture, ...Object.values(theme.fieldTextures ?? {}), theme.ruinStone ?? ["code:dressed-wall"], ...(theme.roofs ?? []).map(r => r.texture)].filter(Boolean);
 }

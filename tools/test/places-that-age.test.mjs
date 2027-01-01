@@ -191,4 +191,13 @@ test("a ruin: walls come down with the years, trees grow in the shells, and at m
   }
   for (const k of ["walls", "ruins", "trees", "things"]) assert.deepEqual(make({ place: "Ruin 1", kind: "ruin", age: 5 })[k], make({ place: "Ruin 1", kind: "ruin" })[k], k);
   assert.ok(standing(at("millennia", "dwarf")) > standing(m), "Dwarf walls stand longer");
+  // wood goes by the true age, in a ruin too
+  const piles = (l) => l.filter((x) => x.things.some((t) => t.t === "woodpile")).length;
+  assert.ok(piles(plain) > piles(c), `${piles(plain)} ${piles(c)}`);
+  for (const x of [...m, ...at("millennia", "dwarf")]) { assert.equal(piles([x]), 0); assert.doesNotMatch(say(x, { place: "R" }), /woodpile/); }
+  // an age makes it a place nobody lives in, and the answer names only what shows
+  const lived = make({ place: "Ruin 1", kind: "ruin", age: "centuries", state: "in use" });
+  assert.match(say(lived, { place: "R" }), /abandoned for centuries/);
+  const dwarf = say(make({ place: "Ruin 1", kind: "ruin", by: "dwarf", age: "decades" }), { place: "R" });
+  assert.match(dwarf, /Dwarf stone: it looks years old/); assert.doesNotMatch(dwarf, /fallen stone/);
 });

@@ -1,16 +1,17 @@
 // Ruins that show their age (#190, brief project-files/briefs/places-that-age.md, Build 1): the real test, for the PC
-// step. Silent: an old place is unlit, and the two sound switches are off first (docs/agents/pc-step.md). Run from the
+// step. Silent: the two sound switches are off first (docs/agents/pc-step.md), and no scene is activated. Run from the
 // clone's top folder with no player in the game, after the deploy and a restart of the hidden login
 // (node dm-kit/panel/claude-login.mjs), which drops the old ages-less code from that window:
-//   node dm-kit/build-test/places-that-age/test-ages.mjs --art       looks only: which of the packs' pictures for roots, moss,
-//                                                                    broken doors and still water are on this PC
+//   node dm-kit/build-test/places-that-age/test-ages.mjs --art       looks only: what the free packs on this PC hold for roots,
+//                                                                    vines, moss, broken doors and shallow water, and whether
+//                                                                    every picture the ages use is there
 //   node dm-kit/build-test/places-that-age/test-ages.mjs             a world backup, then nine places in the sandbox ("zz Age
 //                                                                    test ...", flag world.agesTest), each checked; their pictures
 //                                                                    go on one sheet, shots/ages.jpg beside this file: LOOK AT IT
 //   node dm-kit/build-test/places-that-age/test-ages.mjs --cleanup   bins the nine places
 // It activates no scene and moves nobody. Prints PASS / FAIL / INFO lines; exits 1 if any check failed.
 import path from "node:path";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -57,7 +58,14 @@ const art = await inPage(async () => {
   return out;
 });
 for (const [k, v] of Object.entries(art)) { info(`${k}: ${v.have.join(", ") || "none"}`); check(v.have.length > 0 && !v.missing.length, `1. the art for ${k} is on this PC`, v.missing); }
-if (process.argv.includes("--art")) done();
+if (process.argv.includes("--art")) {
+  const { DATA } = await load(path.resolve("tools/world-cli/pc.mjs")), all = readdirSync(path.join(DATA, "Data", "assets", "fa-free"), { recursive: true }).map(String).filter((f) => /\.(webp|png|jpe?g)$/i.test(f));
+  for (const [what, re] of [["roots", /root/i], ["vines", /vine|ivy|creeper/i], ["moss", /moss/i], ["rotten or broken doors", /door.*(broke|rot|ruin|damag|smash)|(broke|rot|ruin|damag|smash).*door/i], ["broken wood", /splinter|debris_pile_wood/i], ["shallow water", /water|puddle/i]]) {
+    const hits = all.filter((f) => re.test(path.win32.basename(f)));
+    info(`the packs hold for ${what}: ${hits.length}${hits.length ? `, e.g. ${hits.slice(0, 12).map((f) => path.win32.basename(f)).join(", ")}` : ""}`);
+  }
+  done();
+}
 
 // ---------- 2. nine old places ----------
 const saved = (await load(path.resolve("tools/world-cli/pc.mjs"))).backupWorld();
@@ -73,16 +81,18 @@ for (const [what, args] of PLACES) {
   const r = await inPage(async ({ place, args }) => {
     const D = () => globalThis.SceneMakerDungeon, had = game.scenes.find((s) => s.name === place);
     if (had) return { error: "already there: run --cleanup first" };
-    const said = String(await game.macros.getName("Scene Maker").execute({ args: { space: "sandbox", action: "make", place, go: false, ...args } }));
+    let said = "";
+    try { said = String(await game.macros.getName("Scene Maker").execute({ args: { space: "sandbox", action: "make", place, go: false, ...args } })); } catch (e) { said = `it threw: ${e.message}`; }
     const s = game.scenes.find((x) => x.name === place); if (!s) return { error: said };
-    await s.setFlag("world", "agesTest", true);
+    await s.setFlag("world", "agesTest", true);   // before anything else can fail, so --cleanup finds it
+    if (/^it threw/.test(said)) return { error: said };
     // the same place from its seed again, as `rebuild`'s helpers do: the walls Foundry has are the engine's
     const themes = await (await fetch(`worlds/${game.world.id}/dm-helper/scene-maker-themes.json?t=${Date.now()}`, { cache: "no-store" })).json(), f = s.flags.world.sceneMaker;
     const m = D().make(themes, { place, kind: f.make.kind, by: f.make.by, land: f.make.land, season: f.make.season, state: f.make.state, purpose: f.make.purpose, now: f.make.now, seed: f.make.seed, ...f.make.asked }, await import("/modules/malus-narrator/ages.js"));
     return { said, walls: s.walls.filter((w) => !w.door).length, doors: s.walls.filter((w) => w.door).length, want: { walls: m.walls.length, doors: m.doors.length, rotten: m.rotten?.length ?? 0 }, seed: f.make.seed === m.seed, pic: s.background?.src ?? s.levels?.contents?.[0]?.background?.src ?? null,
       blocked: (m.rotten ?? []).filter((d) => s.walls.some((w) => w.c.every((v, i) => Math.abs(v - (d.c[i] * m.k + (i % 2 ? s.dimensions.sceneY : s.dimensions.sceneX))) < 3))).length,
       sounds: s.sounds.size, lights: s.lights.size };
-  }, { place, args }, 180000);
+  }, { place, args }, 180000).catch((e) => ({ error: `the check broke off: ${e.message}` }));
   if (r.error) { check(false, `2. ${what} is made`, r.error.slice(0, 400)); continue; }
   console.log(r.said.split("\n").filter((l) => /^(Made|A fallen|Rotten|Fallen stone|Filled|Looks|Notes|Picture)|flooded|mound/.test(l)).map((l) => `     ${l}`).join("\n"));
   const old = /orcs|centuries|millennia/.test(what) && !/hold, centuries/.test(what);
@@ -91,7 +101,8 @@ for (const [what, args] of PLACES) {
   if (old) check(/(roots through the walls|moss on the stones)/.test(r.said), `2. ${what}: the packs' roots or moss are in the picture, and the answer says so`);
   if (/crypt, (centuries|millennia)/.test(what)) check(/flooded to the (ankle|waist)/.test(r.said) && /^A fallen roof blocks/m.test(r.said), `2. ${what}: a flooded room with its depth, and a fall`);
   if (/crypt, millennia/.test(what)) check(/^Filled in/m.test(r.said), `2. ${what}: rooms filled in are named`);
-  if (/Dwarf hold, (decades|centuries)/.test(what)) check(!/flooded|^Filled in/m.test(r.said), `2. ${what}: its stone does not show its water or its falls yet`);
+  if (/Dwarf hold, (decades|centuries)/.test(what)) check(!/flooded|^Filled in/m.test(r.said), `2. ${what}: no flooded and no filled room yet, its stone is a step behind`);
+  if (/ruin, millennia/.test(what)) check(/only a mound/.test(r.said) && !/woodpile/.test(r.said), `2. ${what}: a mound, and no wood left`);
   if (r.pic) pics.push([what, r.pic]);
 }
 check((await inPage(() => game.scenes.active?.id ?? null)) === active, "2. the scene the table sees did not change");
