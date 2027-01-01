@@ -22,6 +22,8 @@ its start and end) and main(). The rest is split by job (2026-12, brief project-
   bridge_prompt.py    What stands around the players' words in a prompt: night, scene, cards, papers, pages, Do lines,
                       Foundry's tracker in a fight (tracker.py).
   bridge_reader.py    Claude Code itself: started, its stream read, the reply cut into beats and shown.
+  bridge_overtaken.py A reply the news overtook is not shown; a test's results wait a moment for one another
+                      (overtaken.py).
   bridge_do.py        What a reply asks code to do: `> Do:` lines, XP awards (awards.py), notes and world cards
                       (notes.py).
   bridge_refresh.py   A fresh conversation (refresh.py): its seams, the handover note, the start-up turn.
@@ -518,7 +520,7 @@ from bridge_sandbox import (FACT_SKIP, FINDING_NUM, action_log_tail, next_findin
     _copy_tree_files, SANDBOX_KEEP_OUT, _tutorial_files_kept_out, sandbox_reset, tutorial_load, tutorial_lessons,
     _tutorial_save, tutorial_op, _tutorial_kept, tutorial_prompt_line, tutorial_desk_line, sandbox_check_op)  # noqa: E402
 from bridge_practice import (PRACTICE_LOG, PRACTICE_WINDOWS, practice_log, practice_call, practice_commit,
-    practice_running, practice_refuse, PRACTICE_REFUSED, PracticeTutorial, PracticeTastes, practice_fresh,
+    practice_running, practice_setting_up, practice_refuse, PRACTICE_REFUSED, PracticeTutorial, PracticeTastes, practice_fresh,
     practice_start, practice_op, PRACTICE_IDS, practice_save_logins, practice_ids, practice_page)  # noqa: E402
 from bridge_magi import (FAILED_SECONDS, _magi_turns, _magi_vote, _magi_voting, _magi_melchior, _magi_balthasar,
     _magi_emergencies, magi_look, magi_loop)  # noqa: E402
@@ -526,9 +528,10 @@ from bridge_vote import (CLERK_SOURCE, VOTE_MINDS, vote_run, vote_stand_in, vote
 
 from bridge_stopped import (STOP_TOLD_SECONDS, STOP_SHOWN_SECONDS, STATUS_TROUBLE, UNASKED, claude_plan, dm_stop_hold,
     StoppedPart)  # noqa: E402
+from bridge_overtaken import OvertakenPart  # noqa: E402
 
 
-class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
+class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, OvertakenPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
     BlowsPart, RollsPart, NudgesPart, WhispersPart, TastesPart, VotePart, StoppedPart):
     def __init__(self, mode="campaign"):
         self.mode = mode
@@ -674,6 +677,14 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, DoP
         "blow_last": list,                 # the last five tellings (GET /blows)
         "blow_counts": dict,               # told, lines, dm: since the bridge started (GET /blows)
         "turn_orders": lambda: None,       # this piece of the reply's fight lines in the order written, for its entry
+        # a reply the news overtook (bridge_overtaken.py, #201): the tests the DM asked for [{..., rolled, held, since}], the texts
+        # of their results, whether this turn answers one, whether the last reply was held back, when this turn's early
+        # beat started a fight
+        "asked": list,
+        "asked_news": list,
+        "turn_asked": lambda: False,
+        "held_back": lambda: False,
+        "start_shown_at": float,
         "roll_posted": dict,
         "roll_said_pending": lambda: False,
         "roll_n": int,

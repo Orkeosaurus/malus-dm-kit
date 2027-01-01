@@ -5,7 +5,7 @@ import * as E from "./fight-area-engine.js";
 import * as O from "./area-ops.js";
 import { rowAt } from "./area-rules.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
-import { gridSize, perYard, centreOf, reachable, wallAt } from "./fight-blast.js";
+import { absent, gridSize, perYard, centreOf, standsAt, reachable, wallAt } from "./fight-blast.js";
 import { itemFacts } from "./fight-settle.js";
 import { smokeStands } from "./fight-smoke.js";
 import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off the roll (#156)
@@ -17,8 +17,8 @@ import { areaLine, areaPart, howlLine, refusedLine } from "./fight-words.js";
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const charOf = (a, k) => a?.system?.characteristics?.[k] ?? {};
 const facts = (a) => ({ sb: num(charOf(a, "s").bonus), tb: num(charOf(a, "t").bonus), i: num(charOf(a, "i").value) });
-// a token as the finder reads one (area-engine.js)
-const plain = (td) => ({ id: td.id, name: td.name, x: num(td.x), y: num(td.y), w: num(td.width, 1) || 1, h: num(td.height, 1) || 1, size: gridSize(td.parent), elevation: O.heightOf(td), hidden: !!td.hidden });
+// a token as the finder reads one (area-engine.js), where it stands by its saved place (#196)
+const plain = (td) => ({ id: td.id, name: td.name, ...standsAt(td), size: gridSize(td.parent), elevation: O.heightOf(td), hidden: !!td.hidden });
 const traits = (a) => (a?.itemTypes?.trait ?? []).filter((t) => !t.system?.disabled);
 
 // ---------------------------------------------------------------- the mark on the attack's own test
@@ -32,6 +32,10 @@ export const markArea = (test, mark) => { if (mark && test?.preData && !areaOf(t
 const together = (mark) => !!mark && (E.isSpew(mark.kind) || (mark.kind === "spread" && mark.ids.length > 1));
 // the defences that may meet this attack, of those an actor has
 export const defencesTo = (test, options, how) => (isSpewed(test) ? options.filter((o) => o.kind === "dodge") : defencesAgainst(options, how));
+
+// Was it made beside the attacker's own Action: paid for in Advantage or the Move, or one a spell gave it (npcAttack)? An Oops! that
+// costs the Action, or -10 on it, is not for this one (#199)
+export const besideAction = (test) => !!(test?.options?.malusBeside ?? test?.preData?.options?.malusBeside);
 
 // ---------------------------------------------------------------- what it costs
 const ordinary = (a) => (a?.itemTypes?.weapon ?? []).some((w) => w.system?.isEquipped) || traits(a).some(E.isWeaponTrait);
@@ -91,8 +95,9 @@ export function planSpew({ item, at, tt, scene, said = "", spent = 0, kind = E.t
     : { hit: [tt.id], sheltered: [], hidden: [] };
   const all = found.hit.map((id) => scene.tokens.get(id)).filter((x) => x?.actor && (x.id === tt.id || x.actor.type !== "vehicle"));
   const spared = kind === "breath" && t.type ? all.filter((x) => same(x.actor)) : [];
-  const tokens = all.filter((x) => !spared.includes(x));
-  const mark = { kind, name: item.name, type: t.type ?? null, own: !!t.own, word: t.type ?? (t.own && flag ? String(flag) : null), first: tt.id, ids: tokens.map((x) => x.id), spent, r: reach.r };
+  const out = all.filter((x) => x.id !== tt.id && !spared.includes(x) && absent(x));   // a PC whose player is away takes no part, and nobody would dodge for them (#203)
+  const tokens = all.filter((x) => !spared.includes(x) && !out.includes(x));
+  const mark = { kind, name: item.name, type: t.type ?? null, own: !!t.own, word: t.type ?? (t.own && flag ? String(flag) : null), first: tt.id, ids: tokens.map((x) => x.id), away: out.map((x) => x.name), spent, r: reach.r };
   return { mark, tokens, aside: { spared: spared.map((x) => x.name), sheltered: found.sheltered, hidden: found.hidden, type: t.type } };
 }
 // A spell that is a Breath attack (magic.js), at one: the same. b: breathOfSpell's
@@ -128,7 +133,7 @@ export function planSpread(item, by, tt) {
   const band = E.bandOf(item.range?.bands ?? item.system?.range?.bands, shotYards(scene, by, tt)), from = centreOf(by);
   const player = isPCActor(by.actor) && !G().user?.isGM;           // in a player's window: only who they can see
   const sees = (t) => !t.hidden && t.actor.type !== "vehicle" && !sightBlocked(scene, from, centreOf(t)) && !(player && t.object && t.object.isVisible === false);
-  const others = reachable(scene).filter((x) => x.id !== by.id && x.id !== tt.id && sees(scene.tokens.get(x.id)));
+  const others = reachable(scene).filter((x) => x.id !== by.id && x.id !== tt.id && sees(scene.tokens.get(x.id)) && !absent(scene.tokens.get(x.id)));
   const ids = [tt.id, ...E.nextTargets({ first: plain(tt), tokens: others, rating, band, pxPerYard: perYard(scene) })];
   return { mark: { kind: "spread", name: item.name, first: tt.id, ids, band, rating }, tokens: ids.map((id) => scene.tokens.get(id)) };
 }
@@ -310,7 +315,7 @@ async function finish(g) {
   const me = g.scene?.tokens?.get?.(g.from) ?? null, first = g.scene?.tokens?.get?.(g.mark.first);
   const f = roundAndNext(g.scene, g.from);
   const line = areaLine({ head: E.spewHead({ kind: g.mark.kind, type: g.mark.type, attacker: g.attacker, target: first?.name ?? "its target", name: g.mark.name, spent: g.mark.spent }),
-    count: g.mark.ids.length, atk: g.atk, parts, besides: [g.mark.kind === "spread" ? spreadSaid(g.mark) : "", E.besides(g.aside)].filter(Boolean).join(" "),
+    count: g.mark.ids.length, atk: g.atk, parts, besides: [g.mark.kind === "spread" ? spreadSaid(g.mark) : "", E.besides({ ...g.aside, away: g.mark.away })].filter(Boolean).join(" "),
     advantage: Object.fromEntries([...(me?.actor ? [[g.attacker, advOf(me.actor)]] : []), ...struckWith(g)]), held: g.held, ...f });
   await tellDM(g.mode, withSheets(line, f));
 }
@@ -323,6 +328,10 @@ export function tokenGone(td) {
   for (const g of groups.values()) if (!g.done && g.mark.ids.includes(td?.id) && !g.parts.has(td.id)) { g.parts.set(td.id, ""); finish(g).catch((e) => console.error("Malus fight | an area's line", e)); }
 }
 export const areasOpen = () => [...groups.values()].some((g) => !g.done);
+// the lines still to come are not told any more: the table is cleared for another fight (fight-settle.js letAllGo, #204)
+export function areasLetGo(mode) {
+  for (const g of groups.values()) if (!g.done && g.mode === mode) { g.done = true; clearTimeout(g.timer); }
+}
 
 // ---------------------------------------------------------------- a Ghostly Howl: no roll to hit, no defence (Core p. 340)
 export async function howl({ at, item, scene, mode, what }) {

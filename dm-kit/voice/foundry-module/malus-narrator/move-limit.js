@@ -23,7 +23,7 @@
 // (dm-kit/build-test/move-limit/test-move-limit.mjs). Campaign-neutral: no scene, actor or player name here.
 import * as E from "./move-limit-engine.js";
 import { tableGM } from "./table.js";   // which window acts as the table (#135)
-import { allowanceOf, fightOn, isPCToken, tally } from "./npc.js";
+import { allowanceFor, allowanceOf, fightOn, isPCToken, tally } from "./npc.js";
 import { battleMap, mountOf } from "./stack.js";
 import { gmPC, isTutorialCopy, claimUserOf, isLent } from "./party.js";
 import { groupLines } from "./group-turn.js";   // a spell's creatures act on one turn (#176)
@@ -121,7 +121,7 @@ export function stateOf(who, c, o = {}) { const { exact, ...st } = measure(who, 
 function measure(who, c, o = {}) {
   if (who.vehicle) return measureDriven(who, c, o);
   const from = who.mount ?? who.pc;                       // a mounted PC goes by its mount's allowance (decision C)
-  const al = allowanceOf(from.actor), opt = { action: o.action, amphibious: amphibious(from.actor) };
+  const al = allowanceFor(who.pc, from.actor), opt = { action: o.action, amphibious: amphibious(from.actor) };
   const bonus = E.bonusOf(flagOf(who.pc), c?.id), all = E.limitOf(al, { ...opt, bonus, paid: E.paidOf(flagOf(who.pc), c?.id) });
   // one that stood up with its Move has only what a rule gives it on top (#176)
   const l = E.stoodOf(flagOf(who.pc), c?.id) ? { ...all, limit: all.bonus, base: 0, why: "it stood up with its Move" } : all;
@@ -170,7 +170,7 @@ export async function carried(td, go) {
 export function whole(td) {
   const c = fightOf(td), flag = flagOf(td);
   if (!c) return false;
-  return E.moveWhole({ a: allowanceOf(td.actor), legs: historyLegs(td), carried: E.carriedOf(flag, c.id), drove: droveOf(td, c).yards, tally: tally(td).moved, paid: E.paidOf(flag, c.id) || E.stoodOf(flag, c.id) });
+  return E.moveWhole({ a: allowanceFor(td), legs: historyLegs(td), carried: E.carriedOf(flag, c.id), drove: droveOf(td, c).yards, tally: tally(td).moved, paid: E.paidOf(flag, c.id) || E.stoodOf(flag, c.id) });
 }
 export async function spend(td) {
   const c = fightOf(td);
@@ -242,7 +242,7 @@ export async function yards(td, a = {}) {
   if (!who) return `refused: ${td?.name ?? "that"} is not a player character's token: an NPC's moves are yours to make ("> Move:")`;
   const c = fightOf(who.pc);
   if (!c) return `refused: a PC's movement is only counted in a fight, and ${who.pc.name} is in none on this map`;
-  const from = who.mount ?? who.pc, al = allowanceOf(from.actor);
+  const from = who.mount ?? who.pc, al = allowanceFor(who.pc, from.actor);
   if (a.again) {
     drivenHere.delete(who.pc.id);
     try { await who.pc.clearMovementHistory?.(); } catch (e) { return `failed: ${who.pc.name}'s path could not be cleared (${e?.message ?? e})`; }

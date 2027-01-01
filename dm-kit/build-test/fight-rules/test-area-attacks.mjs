@@ -72,7 +72,7 @@ const PC2 = two?.token ?? null, PCS = [PC, PC2].filter(Boolean), ALL = [...PCS, 
 info(`the creature: ${FOE}; the copies: ${PC}, played by ${C.player ?? "nobody"}, and ${PC2}; on ${setup.hub}`);
 
 // ---------- helpers ----------
-let blk = null, player = false, hub = null, magickWas = null;
+let blk = null, player = false, hub = null, magickWas = null, heldPC = null;
 const keeps = {}, spots = {};
 const stand = async (label, at, hide = [LURKER]) => {
   const rest = Object.fromEntries(ALL.filter((n) => !at[n]).map((n, i) => [n, [i, 4]]));       // whoever has no part in it: hidden on the last row
@@ -106,6 +106,12 @@ const give = (name, { type, item, from = "wfrp4e-core", changes = {}, ammo = fal
 }, { name, type, item, from, changes, ammo });
 const itemsOf = (name) => inPage(({ name }) => window.__ft.hub().tokens.find((t) => t.name === name).actor.items.map((i) => i.id), { name });
 const take = (name, keep) => inPage(async ({ name, keep }) => { const a = window.__ft.hub().tokens.find((t) => t.name === name).actor, ids = a.items.filter((i) => !keep.includes(i.id)).map((i) => i.id); if (ids.length) await a.deleteEmbeddedDocuments("Item", ids); return ids.length; }, { name, keep });
+// what one of ours holds, put away: [{id, offhand}] of it, for takeUp. A PC's hands are full by the system's own rule, which
+// refuses one weapon more ("You can't equip any more weapons.", PC run 1, 2027-01-01); a creature's are not
+const putAway = (name) => inPage(async ({ name }) => { const a = window.__ft.hub().tokens.find((t) => t.name === name).actor, on = a.itemTypes.weapon.filter((w) => w.system.isEquipped).map((w) => ({ id: w.id, offhand: !!w.system.offhand?.value }));
+  for (const w of on) await a.items.get(w.id).update({ "system.equipped.value": false }); return on; }, { name });
+const takeUp = (name, held) => inPage(async ({ name, held }) => { const a = window.__ft.hub().tokens.find((t) => t.name === name).actor;
+  for (const w of held) { await a.items.get(w.id)?.update({ "system.equipped.value": true }); if (w.offhand) await a.items.get(w.id)?.update({ "system.offhand.value": true }); } return true; }, { name, held });
 const engage = (pairs) => inPage(async ({ pairs }) => { const hub = window.__ft.hub(), c = game.combats.find((x) => x.getFlag("world", "fightTest")), t = (n) => hub.tokens.find((x) => x.name === n);
   for (const [a, b] of pairs) await MalusNPC.noteMelee(t(a), t(b), null, c); await window.__ft.sleep(600); return pairs.map(([a]) => a).filter((a, i, l) => l.indexOf(a) === i).map((a) => [a, MalusNPC.engagedWith(t(a)).map((o) => o.name)]); }, { pairs });
 const acted = async (name) => { const id = await inPage(({ name }) => window.__ft.hub().tokens.find((t) => t.name === name).id, { name }); return ((await askF("state")).acted ?? []).some(([, ids]) => ids.includes(id)); };
@@ -268,7 +274,8 @@ try {
     const n = await look();
     info(`v. ${r.text}`);
     await shown("v.", r.t0);
-    check(n[FOE].adv === 0 && /for 3 Advantage/.test(r.text) && /each of the 2 it takes in/.test(r.text), "v. 3 Advantage gone, one roll at the two within 2 yards", { r: r.lines, adv: n[FOE].adv });
+    // 1 and not 0: the blow it wins gains it 1, as any does
+    check(n[FOE].adv === 1 && /for 3 Advantage/.test(r.text) && /each of the 2 it takes in/.test(r.text), "v. 3 Advantage gone and 1 won by the blow, one roll at the two within 2 yards", { r: r.lines, adv: n[FOE].adv });
     for (const x of [TARGET, ALLY]) check(n[x].n === 1 && n[x].conds.stunned === 1, `v. ${x} lost Wounds once and is Stunned once`, n[x]);
     check(n[FRIEND].n === 0, "v. whoever stands farther off is untouched", n[FRIEND]);
     const worn = await inPage(({ name, id }) => window.__ft.hub().tokens.find((t) => t.name === name).actor.items.get(id)?.system?.damageToItem?.value ?? null, { name: TARGET, id: blade.id });
@@ -333,6 +340,7 @@ try {
     await take(FOE, own);
 
     // a player's: the roll's own window says who else it is at, before the die
+    heldPC = await putAway(PC);
     const mine = await give(PC, { type: "weapon", item: "Blunderbuss", from: "wfrp4e-up-in-arms", ammo: true });
     await stand("s.", { [PC]: [0, 2], [TARGET]: [4, 2], [ALLY]: [5, 2] });
     const title = await inPlayer(async ({ id, item, target }) => {
@@ -349,6 +357,8 @@ try {
     }, { id: C.id, item: mine.id, target: TARGET });
     check(String(title?.title ?? "").includes(`also at ${ALLY}`), "s. a player's roll names who else the shot takes in, before the die", { title, mine });
     await inPage(async ({ id, item }) => { await game.actors.get(id).items.get(item)?.delete(); return true; }, { id: C.id, item: mine.id });
+    await takeUp(PC, heldPC);
+    heldPC = null;
   }
 
   // ---------- w. Whirlwind of Death ----------
@@ -420,7 +430,7 @@ try {
   // ---------- t. a Bite beside the Action ----------
   if (want("t")) {
     // a Bear carries nothing: its Weapon and Bite traits alone, whatever the Human was cast with put away for this part
-    const away = await inPage(async ({ name }) => { const a = window.__ft.hub().tokens.find((t) => t.name === name).actor, on = a.itemTypes.weapon.filter((w) => w.system.isEquipped).map((w) => w.id); for (const id of on) await a.items.get(id).update({ "system.equipped.value": false }); return on; }, { name: FOE });
+    const away = await putAway(FOE);
     await give(FOE, { type: "trait", item: "Bite", changes: { system: { specification: { value: "5" } } } });
     await give(FOE, { type: "trait", item: "Weapon", changes: { system: { specification: { value: "4" } } } });
     await stand("t.", { [FOE]: [3, 2], [TARGET]: [4, 2] });
@@ -439,7 +449,7 @@ try {
     check(/attacked .* \(Weapon/.test(r.text) && (await acted(FOE)), "t. a line that names no weapon is its Weapon trait, and its Action", r.lines);
     await endFight();
     await take(FOE, own);
-    if (away.length) await inPage(async ({ name, ids }) => { const a = window.__ft.hub().tokens.find((t) => t.name === name).actor; for (const id of ids) await a.items.get(id)?.update({ "system.equipped.value": true }); return true; }, { name: FOE, ids: away });
+    await takeUp(FOE, away);
   }
 
   // ---------- m. the spell Breath ----------
@@ -507,6 +517,7 @@ try {
   for (const a of [C, two].filter(Boolean)) await inPage(async ({ id }) => (await MalusTests.dropOwed({ actor: game.actors.get(id) })).length, a).catch(() => 0);
   if (magickWas !== null) await inPage(async ({ id, was }) => { await game.actors.get(id).update({ "system.characteristics.wp.modifier": was }); return true; }, { id: C.id, was: magickWas }).catch((e) => fail("the copy's Willpower put back", String(e?.message ?? e)));
   for (const k of Object.values(keeps)) info(`a copy put back: ${j(await putBack(k))}`);
+  if (heldPC) await takeUp(PC, heldPC).catch((e) => fail("the copy holds its own weapons again", String(e?.message ?? e)));
   for (const [n, at] of Object.entries(spots)) await inPage(async ({ n, at }) => { const t = window.__ft.hub().tokens.find((x) => x.name === n); if (t.hidden !== at.hidden) await t.update({ hidden: at.hidden }); return window.__ft.place(t, at.x, at.y); }, { n, at }).catch(() => {});
   if (two?.made) await inPage(async ({ id }) => { await window.__ft.hub().deleteEmbeddedDocuments("Token", [id]); return true; }, { id: two.tokenId }).catch(() => {});
   if (hub) await routinesBack(hub.kept).catch((e) => fail("the hub's people have their routines back", String(e?.message ?? e)));

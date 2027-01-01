@@ -251,6 +251,12 @@ def plan(scenarios, tally=None, only=None, kinds=KINDS, mark=None):
     return first + [s["id"] for s in pool]
 
 
+def turns_needed(sc):
+    """DM turns a fight may take to its end (its own cap); 0 for anything else, which may be cut short and still be read."""
+    ends = sc.get("ends") or {}
+    return int(ends.get("dm_turns") or RUN_TURNS) if ends.get("fight") else 0
+
+
 def cast(sc, pcs, logins, types, traps, seed, prefer=None):
     """Each stand-in: {"login", "pc", "type", "traps": [ids]}. The same seed always gives the same cast. prefer:
     logins in the order a must type (a session's silent one) should land on them (Build 3: not on the one stand-in
@@ -283,6 +289,7 @@ def cast(sc, pcs, logins, types, traps, seed, prefer=None):
     return [{"login": logins[i], "pc": pcs[i], "type": picked[i], "traps": deal[i]} for i in range(n)]
 
 
+RUN_TURNS = 45             # a run's cap in DM turns when its scenario names none
 TOOLS_DOWN_TURNS = 10      # DM turns with no GM-made change in Foundry before a run counts as failed
 
 
@@ -847,6 +854,40 @@ class Night:
             return None
 
     # ----- a run -----
+    def _next(self, n):
+        """The next scenario of the plan, or None (stop_why says why). After the first run a fight starts only when the night has
+        the turns left for all of it: cut at 7 to 14 turns, no fight of 2026-12-30 but the first showed what comes a Round later (#204)."""
+        left, passed = int(self.cfg["dm_turns"]) - n["dm_turns"], set()
+        while True:
+            if n["next"] >= len(n["plan"]):            # the plan played through: go round again until a stop, but a
+                again = [s for s in dict.fromkeys(n["plan"])  # tutorial run plays once a night (it fills most of one)
+                         if self.scenarios[s].get("kind") != PTU.KIND]
+                if not again:
+                    self.stop_why = "every scenario in the plan was played"
+                    return None
+                n["plan"] += again
+            sid = n["plan"][n["next"]]
+            if sid in passed:                          # once round, and none of them fits
+                self.stop_why = f"{left} DM turns left of the night's {self.cfg['dm_turns']}, too few for a whole fight"
+                return None
+            n["next"] += 1
+            if not any(r["dm_turns"] for r in self.runs) or turns_needed(self.scenarios[sid]) <= left:
+                return sid
+            passed.add(sid)
+            self.log(f"practice: {sid} is not begun: it may take {turns_needed(self.scenarios[sid])} DM turns, and {left} are left")
+
+    def setting_up(self):
+        """Between two runs, or a run whose table is not set yet: what the last one left open is news to nobody (#204)."""
+        return self.state != "idle" and not (self.run or {}).get("open")
+
+    def run_open(self):
+        """windows.mjs: the sandbox is reset, everyone is seated, and the first line comes now."""
+        with self.lock:
+            if self.run is None:
+                return {"ok": False, "why": "no run is on"}
+            self.run["open"] = True
+        return {"ok": True}
+
     def run_start(self, seed=None):
         with self.lock:
             if self.state != "on" or self.run is not None:
@@ -854,17 +895,9 @@ class Night:
             n = self.night
             if not self.stop_why and n["fails"] >= int(self.cfg["fail_runs"]):
                 self.stop_why = f"{n['fails']} failed runs in a row"
-            if self.stop_why:
+            sid = None if self.stop_why else self._next(n)
+            if sid is None:
                 return {"ok": True, "done": self.stop_why}
-            if n["next"] >= len(n["plan"]):            # the plan played through: go round again until a stop, but a
-                again = [s for s in dict.fromkeys(n["plan"])  # tutorial run plays once a night (it fills most of one)
-                         if self.scenarios[s].get("kind") != PTU.KIND]
-                if not again:
-                    self.stop_why = "every scenario in the plan was played"
-                    return {"ok": True, "done": self.stop_why}
-                n["plan"] += again
-            sid = n["plan"][n["next"]]
-            n["next"] += 1
             sc = self.scenarios[sid]
             seed = int(seed) if seed is not None else int(self.now() * 1000) % 2 ** 31
             tutorial = sc["kind"] == PTU.KIND
@@ -888,6 +921,7 @@ class Night:
             self.run = {"label": label, "scenario": sid, "sc": sc, "seed": seed, "cast": cs, "t0": self.now(),
                         "transcript": [], "actions": [], "seen": {c["login"]: [] for c in cs}, "dm_turns": 0, "last_dm": None,
                         "heads": heads, "covers": sc.get("covers") or []}
+            self.run["open"] = tutorial                # the tutorial's own start speaks to the DM before anybody's first line
             if tutorial:
                 self.run["tut"] = {"mark": self._mark(), "seen": False, "end_at": None}
             # a scenario's own words before its card's: how a fight is set up decides which rules can come up in it
@@ -1014,7 +1048,7 @@ class Night:
                         r["tut"]["end_at"] = r["dm_turns"]
                     elif r["dm_turns"] - r["tut"]["end_at"] >= PTU.END_TURNS:
                         return {"end_run": "the tutorial reached its end"}
-            if r["dm_turns"] >= int(ends.get("dm_turns") or 45):
+            if r["dm_turns"] >= int(ends.get("dm_turns") or RUN_TURNS):
                 return {"end_run": f"{r['dm_turns']} DM turns"}
             if ends.get("fight") and fstate.get("fight_over") and r["dm_turns"] >= 2:
                 return {"end_run": "the fight is over"}

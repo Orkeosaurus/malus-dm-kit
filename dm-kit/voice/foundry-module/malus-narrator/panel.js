@@ -16,7 +16,7 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged, spreadContext, isWhirl, engineRunning, offhandOf, furiousWord, paidFor } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged, spreadContext, isWhirl, engineRunning, offhandOf, furiousWord, paidFor, ownSecond, tellStopped } from "./fight.js";
 import { patchRolls } from "./limits.js";   // every roll's modifiers held to the book (#156, #157)
 import { addModifier, limitWords } from "./limits-engine.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
@@ -555,6 +555,7 @@ function presetLabel(t) {
   if (t.slBonus) s += `, ${t.slBonus > 0 ? "+" : ""}${t.slBonus} SL`;
   if (t.successBonus) s += `, ${t.successBonus > 0 ? "+" : ""}${t.successBonus} SL on a success`;
   if (t.free) s += ", a free attack (+20, +1 Advantage)";
+  if (t.extra) s += ", one more attack this Round";
   if (t.charge) s += ", charging (+1 Advantage)";
   if (t.furious) s += `, a Furious Assault (${t.byMove ? "the Move" : "1 Advantage, or the Move with none"})`;
   if (t.group) s += ", into the group (no -20; whom it hits is rolled)";
@@ -636,6 +637,14 @@ function patchSetup() {
           delete context.malusPreset;
         }
       } catch (e) { console.warn("Malus DM | preset failed", e); }
+      if (kind === "weapon") {   // a second attack this Round that no rule gives them: stopped before the dice (#200)
+        let no = null;
+        // a Furious Assault: by its player's button, or on the DM's line while it is open (said below when its button finds it is not)
+        const furious = () => !!context?.malusFurious || (!!t?.furious && (!!context.malusButton || !furiousWord(this, what, t).why));
+        try { no = ownSecond(this, what, { offer: t, second: !!context?.dualWieldOffhand || furious(), touch: !!context?.malusTouch }); } catch (e) { console.warn("Malus DM | second attack", e); }
+        if (no) { ui.notifications.warn(no.player); tellStopped(no, canvas?.scene); return Promise.resolve(null); }
+        if (context?.malusTouch) { context = { ...context }; delete context.malusTouch; }
+      }
       // rain, fog and the sea's own lore on a test made on deck (sail.js, sailing #132)
       try { context = globalThis.MalusSail?.onDeck?.(this, kind, nameOf(what), context, { item: typeof what === "string" ? null : what, owed: ours, notes: `${t?.notes ?? ""} ${context?.appendTitle ?? ""}` }) ?? context; }
       catch (e) { console.warn("Malus DM | the weather on deck", e); }

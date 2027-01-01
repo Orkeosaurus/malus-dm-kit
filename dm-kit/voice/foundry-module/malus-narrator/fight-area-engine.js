@@ -145,8 +145,9 @@ export function spewHead({ kind, type = null, attacker, target, name, spent = 0 
   const did = kind === "vomit" ? "vomited" : kind === "spread" ? "shot" : VERB[type] ?? "breathed";
   return `${attacker} ${did} at ${target} (${name}${spent ? `, for ${spent} Advantage` : ""})`;
 }
-export function besides({ spared = [], sheltered = [], hidden = [], type = null } = {}) {
+export function besides({ spared = [], sheltered = [], hidden = [], away = [], type = null } = {}) {
   const out = [];
+  if (away.length) out.push(`In it, but left out, for their player is not in the game and they take no part: ${listNames(away)}. Tell no harm to them.`);
   if (spared.length) out.push(`Untouched, for they breathe ${type ?? "it"} themselves: ${listNames(spared)}.`);
   if (sheltered.length) out.push(`Behind a wall from it, left to you: ${listNames(sheltered)}.`);
   if (hidden.length) out.push(`Hidden in it, no player was told, left to you: ${listNames(hidden)}.`);

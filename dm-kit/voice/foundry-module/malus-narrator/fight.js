@@ -30,13 +30,14 @@
 //                     (How a blow at a vehicle was met, its Critical and its 0 Wounds: vehicle-engine.js, matched the same way.)
 //   fight-table.js    What every part shares: the game, the table GM's window, a token's and a sheet's facts, the engine's records, one line to the bridge (tellDM).
 //   fight-harm.js     Harm put on a sheet: Critical Wounds, Oops!, 0 Wounds, Advantage moved and taken back, "> Damage:", a spell's harm, a reload.
+//   fight-oops.js     What an Oops! costs in a Round to come (#199): kept on the tracker, the order put right at a Round's start, its -10 on an attack.
 //   fight-odds.js     What a roll counts before it is made: shots at the Engaged and into a melee, the off-hand, Ranged groups, a vehicle's Size, outnumbering (afterSetup).
 //   fight-vehicle.js  A blow at a vehicle in melee (#129): what it counts, who opposes it, how its damage lands, a Critical and 0 Wounds on any vehicle.
 //   fight-attack.js   An attack begins: the DM's line, a PC's button, a roll from the sheet, a stray shot, a touch; and the defence rolled for it.
-//   fight-handback.js A sheet attack at no target that code handed back: a foe targeted afterwards takes the same roll (#170).
+//   fight-handback.js A sheet attack at no target that code handed back: a foe targeted afterwards takes the same roll (#170), or it is told that nothing came of it (#203).
 //   fight-finish.js   A foe's blow at a player character who lies Unconscious: the MAGI vote decides, and a killing blow comes one Turn after its warning (#113).
 //   fight-nerve.js    Who tests their nerve after an attack: one hit while fleeing (Core p. 165), one shot at with blackpowder (Core p. 297).
-//   fight-chain.js    A second blow in the same Turn: Deathblow (Core p. 160) and Dual Wielder's second strike (Core p. 136), a Rune of Fury's too.
+//   fight-chain.js    A second blow in the same Turn: Deathblow (Core p. 160) and Dual Wielder's second strike (Core p. 136), a Rune of Fury's too, and a player's that no rule gives, stopped before its dice (#200).
 //   fight-furious.js  Furious Assault (Core p. 138): one more attack after a melee hit, for 1 Advantage or the Move.
 //   fight-area.js     An attack at more than one (#178 Build 2): Breath, Vomit, Howl and Spread: what they cost, who they take in, one line for the lot. (Pure parts: fight-area-engine.js.)
 //   fight-smoke.js    The smoke of a creature's Breath: a ring everyone sees for its Rounds, with walls that stop sight and nothing else.
@@ -56,20 +57,22 @@ import { byCode, onWounds, primeBlood } from "./fight-after.js";
 import { areasOpen, tokenGone } from "./fight-area.js";
 import { defenceOptions, clearStaleOppose, preparePCAttack, onHandler, rollDefence, sheetCaseOf, keepSheetAttack, touchAttack, breathe, breathPlan, breathRoll } from "./fight-attack.js";
 import { misfireHolds, misfireRerolled } from "./fight-blast.js";
-import { dualMark } from "./fight-chain.js";
+import { dualMark, strikeToCome, onStopped } from "./fight-chain.js";
 import { foeNames, partyFacts, threatLine } from "./fight-finish.js";
+import { turnPassed } from "./fight-handback.js";
 import { critReply, critAsk, critical, failed, hurt, spellHarm } from "./fight-harm.js";
 import { lc, strip, tokenNamed } from "./fight-lines.js";
 import { luckPass, luckTaken, luckFor } from "./fight-luck.js";
 import { guard, onOffer, choose, onChoice, seeHandler, fightOffers } from "./fight-offers.js";
 import { noteAdvantage, onCombatUpdate, primeFight, advantageLoss, effectActor, onCombatEnd, keepUp } from "./fight-rounds.js";
+import { orderSet } from "./fight-oops.js";
 import { linesPlaying, noteTestLine, pollDM } from "./fight-run.js";
-import { onResult, onFailedShot, letGo } from "./fight-settle.js";
+import { onResult, onFailedShot, letGo, letAllGo } from "./fight-settle.js";
 import { G, isTableGM, engineOn, engineRunning, sceneOf, modeOf, forced, tellDM, recs, holdsHit, gained, wantTouch, roundAndNext, hasActed, actedOver, takeActed, CHANNEL, F } from "./fight-table.js";
 import { smokeGone, smokeSwept } from "./fight-smoke.js";
 import { TEST_RUNS, asked, ask, onTestAsk } from "./fight-test.js";
 import { isWhirl, onWhirl, whirlPick, whirlSwept, whirlWaits } from "./fight-whirl.js";
-import { busy, handOver } from "./table.js";   // the table's window: its start, and what it hands on (#135)
+import { busy, handOver, onPress } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 export { TAG, shotRefusal, HOLD_HEAD, holdLine, heldRefusal, cardText, failLine, resultLine, damageLine, refusedLine, unloaded, reloadLine, misfireHoldFor,
   misfireText, misfireAloneLine, misfireHoldLine, scatterText, blastText, scatterHoldLine, deathblowNote, strayText, groupText, offLine, outWhy, deathLine, fateLines } from "./fight-words.js";
 export { REROLL_MS, DEAR_MS, MOMENT_MS, defencesAgainst, attackWeapon, defenceChoice, parseApplied, locOfTable, advantageMoves, decayAtRoundEnd,
@@ -88,19 +91,20 @@ export { aimAtAll, areaOf, smokeRises, spreadContext, spreadWords } from "./figh
 export { smokeGone } from "./fight-smoke.js";
 export { breathOfSpell } from "./fight-area-engine.js";
 export { isWhirl } from "./fight-whirl.js";
-export { offhandOf, secondAction, deathblow, dualMark } from "./fight-chain.js";
+export { offhandOf, secondAction, deathblow, dualMark, ownSecond, tellStopped } from "./fight-chain.js";
 export { FURIOUS_FLAG, furiousAttack, furiousPays, furiousWord, paidFor } from "./fight-furious.js";
 export { shotBlocked, shotBlockedFor, closeShot, pointBlank, testShotRefusal, meleeOthers, groupShot, unsayEngaged, unsayLine, sayModifier, strayCard, offhandOdds, heldOdds,
   rangedLabel, vehicleOdds, afterSetup } from "./fight-odds.js";
 export { LUCK_MS } from "./fight-luck.js";
 export { meleeResolved, fightSettled, defenceKind, itemFacts, settledInfo } from "./fight-settle.js";
-export { applyMisfire, misfireWait, misfireRerolled, scatterShot, blastAt, strikeBlast, gridSize, perYard, centreOf, wallAt, reachable } from "./fight-blast.js";
+export { applyMisfire, misfireWait, misfireRerolled, scatterShot, blastAt, strikeBlast, gridSize, perYard, centreOf, standsAt, wallAt, reachable } from "./fight-blast.js";
+export { keepOops } from "./fight-oops.js";   // the PC step
 export { noteTestLine, playOrders, pollDM } from "./fight-run.js";
 export { primeFight, advantageLoss } from "./fight-rounds.js";
 export { guard, fightOffers } from "./fight-offers.js";
 export { nerveNotes, dropShock } from "./fight-nerve.js";
 
-export const BUILD = "fights-by-code 2027-01-01 a, the rules audit's slips: a shot at Point Blank may be opposed #155, a fleer hit and a blackpowder weapon's target test their nerve #153 #154, a deflected Critical costs its Wound #158, what the -30 and +60 limit took off in the line #156 #157; creatures and guns at more than one #178 B2 (Breath, Vomit, Howl, Spread, Whirlwind of Death, Corrosive Blood, a Grudgebuster's second blast; a Bite, Tail or Tongue beside the Action for 1 Advantage), a spell's creatures strike in one go and told in one line, their player's never by the DM's lines #176, one weapon with a Rune of Fury strikes twice, Furious Assault's extra attack is told, taken and paid for, a player's Turn waits for their second strike (#179, #195), a settled attack says what it landed on, the guard and a misfire #174, a spell's harm may go past armour or Toughness and a Blast's finder is shared with the areas #178, Fortune on an attack whose turn has passed is given back #169, a sheet attack at nobody becomes the attack on the foe its player targets next #170, a player's own attack is their Action #173, once the table asks to stop what is left of an earlier reply is dropped, a walk that ends at the Run stops no run, a melee roll at no target goes to the one foe in reach; a foe has one Action a Round #141, whose turn it is reaches the bridge before a result does #141; a PC out by Die Another Day is no target, a foe's attack after a PC's done turn takes the turn, a run that ends on a foe's turn says so (#138); shots and Criticals at a boat #131 B3; a melee blow is on the Engaged record before its turn sheets are made #133; a foe's blow at a PC who lies Unconscious goes to the MAGI vote and lands a Turn after its warning #113; a result is settled once; carts, wagons and coaches in a fight #131 B2 (a Critical at a part and 0 Wounds done by code, arrows harmless to the wood, cover aboard, Drive as a defence, run down, the DM's words on a weapon attack counted before the odds), a covered window's tokens caught up with the map before a blow, a vehicle's driver from aboard.js #131; a blow at a vehicle #129 (by the books: a skycraft standing still at -10 SL, a moving one opposed by its driver, a wagon or boat hit without fail, a called shot at a wagon's wheels at -20, a larger attacker's Size in the damage; the harm on the vehicle, no Critical Wound, no Prone; a stray shot's card lists the first shot's modifiers), split by job into fight-*.js (#128, the same code), magic #93 B2a (wantTouch: a player's touch spell kept as the touch on its target, for a Brawling attack only, taken back when the dialog closes), scatter #120 (a missed throw, Bombs too: its dice in the open, half the distance at most, where it landed in the line) and Blast #121 (everyone within its yards hit, the thrower too, an Incendiary's 1+SL Ablaze, its hit no damage of its own), skycraft slips #118 (a shot at a vehicle counts its Size by the books, an NPC's ranged weapon needs its Specialisation, Engineering shoots Blackpowder and Explosives by ranged-skill.js, a stray shot at the aimed-at one's Size; 12-23 b), two-weapon #122 (an off-hand Defensive Parry weapon's attack takes the -20, defences offered at their off-hand target, Dual Wielder's second strike told and taken by line, rolled without the first strike's Advantage), misfires #119 (the shooter's primary arm hit, one weapon off the sheet, a PC's misfire waits for Fortune), Surprise #123 (the melee +20 the system's alone, none on shots, a missed shot ends it), nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (Build 2: outnumbering +20 and +40 by code, -1 Advantage for ending a Round outnumbered; no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
+export const BUILD = "fights-by-code 2027-01-01 b, the rules audit's slips: a shot at Point Blank may be opposed #155, a fleer hit and a blackpowder weapon's target test their nerve #153 #154, a deflected Critical costs its Wound #158, what the -30 and +60 limit took off in the line #156 #157; creatures and guns at more than one #178 B2 (Breath, Vomit, Howl, Spread, Whirlwind of Death, Corrosive Blood, a Grudgebuster's second blast; a Bite, Tail or Tongue beside the Action for 1 Advantage), a foe attacked for before its turn, a sheet roll that came to nothing, a fumbled Dodge, a Blast that spares an absent PC and is told once #203, a second attack no rule gives is stopped before its dice #200, an Oops! by the number rolled #198 and its cost in the next Round kept by code #199, a foe's melee attack only at one in reach #197, a Blast is measured from where its target stands, not where a covered window drew it #196, what a practice run leaves open is let go #204, a spell's creatures strike in one go and told in one line, their player's never by the DM's lines #176, one weapon with a Rune of Fury strikes twice, Furious Assault's extra attack is told, taken and paid for, a player's Turn waits for their second strike (#179, #195), a settled attack says what it landed on, the guard and a misfire #174, a spell's harm may go past armour or Toughness and a Blast's finder is shared with the areas #178, Fortune on an attack whose turn has passed is given back #169, a sheet attack at nobody becomes the attack on the foe its player targets next #170, a player's own attack is their Action #173, once the table asks to stop what is left of an earlier reply is dropped, a walk that ends at the Run stops no run, a melee roll at no target goes to the one foe in reach; a foe has one Action a Round #141, whose turn it is reaches the bridge before a result does #141; a PC out by Die Another Day is no target, a foe's attack after a PC's done turn takes the turn, a run that ends on a foe's turn says so (#138); shots and Criticals at a boat #131 B3; a melee blow is on the Engaged record before its turn sheets are made #133; a foe's blow at a PC who lies Unconscious goes to the MAGI vote and lands a Turn after its warning #113; a result is settled once; carts, wagons and coaches in a fight #131 B2 (a Critical at a part and 0 Wounds done by code, arrows harmless to the wood, cover aboard, Drive as a defence, run down, the DM's words on a weapon attack counted before the odds), a covered window's tokens caught up with the map before a blow, a vehicle's driver from aboard.js #131; a blow at a vehicle #129 (by the books: a skycraft standing still at -10 SL, a moving one opposed by its driver, a wagon or boat hit without fail, a called shot at a wagon's wheels at -20, a larger attacker's Size in the damage; the harm on the vehicle, no Critical Wound, no Prone; a stray shot's card lists the first shot's modifiers), split by job into fight-*.js (#128, the same code), magic #93 B2a (wantTouch: a player's touch spell kept as the touch on its target, for a Brawling attack only, taken back when the dialog closes), scatter #120 (a missed throw, Bombs too: its dice in the open, half the distance at most, where it landed in the line) and Blast #121 (everyone within its yards hit, the thrower too, an Incendiary's 1+SL Ablaze, its hit no damage of its own), skycraft slips #118 (a shot at a vehicle counts its Size by the books, an NPC's ranged weapon needs its Specialisation, Engineering shoots Blackpowder and Explosives by ranged-skill.js, a stray shot at the aimed-at one's Size; 12-23 b), two-weapon #122 (an off-hand Defensive Parry weapon's attack takes the -20, defences offered at their off-hand target, Dual Wielder's second strike told and taken by line, rolled without the first strike's Advantage), misfires #119 (the shooter's primary arm hit, one weapon off the sheet, a PC's misfire waits for Fortune), Surprise #123 (the melee +20 the system's alone, none on shots, a missed shot ends it), nemesis Fortune #98 B2 (a lost defence held for the DM), magic #93 B1 (a spell's harm, a touch's Opposed Test, the three magic lines in a run), routine blows #88 (a result goes with its facts, a reply's fight lines play in the order written; B2: an attack rolled from the sheet at no target kept as the attack on the one foe it could be at), Engaged status #85 (Build 2: outnumbering +20 and +40 by code, -1 Advantage for ending a Round outnumbered; no bow from a melee, the opposed Pistol shot, a setup the system refuses is told, a -20 taken back leaves the card's list), falls by code (Core p. 166), Deathblow and Shooting into Melee on, a shot's look for the test, effects hook, away PCs, reloads, Advantage on Conditions, crit test names its roller, spend reminders #99 (Give me a moment), held hit #103, late spend #105";   // the probe prints it: a window not reloaded since the push shows the old one
 // ---------------------------------------------------------------- wiring
 F.build = BUILD;
 export function initFight() {
@@ -141,8 +145,13 @@ export function initFight() {
   H.on("updateCombat", (c, ch) => { if (watching()) keepUp.combat(c, ch); if (isTableGM() && engineOn()) primeFight(c); });
   H.on("createCombatant", (cb) => { if (isTableGM() && engineOn()) primeFight(cb.combat); });
   H.on("updateCombat", (c, ch) => { if (isTableGM() && engineOn()) onCombatUpdate(c, ch).catch((e) => console.error("Malus fight | round", e)); });
+  H.on("updateCombat", (c, ch) => { if (("round" in (ch ?? {}) || "turn" in (ch ?? {})) && isTableGM() && engineOn()) orderSet(c); });   // whoever moved it (#199)
+  // every window: a sheet attack at nobody whose turn has ended (#203)
+  H.on("updateCombat", (c, ch) => { if ("round" in (ch ?? {}) || "turn" in (ch ?? {})) try { turnPassed(c); } catch (e) { console.warn("Malus fight | the turn passed", e); } });
+  H.on("deleteCombat", (c) => { try { turnPassed(c, { over: true }); } catch (e) { console.warn("Malus fight | the turn passed", e); } });
   H.on("deleteCombat", (c) => { if (watching()) keepUp.end(c); if (isTableGM()) onCombatEnd(c).catch(() => {}); });
   busy("a fight", () => linesPlaying() || holdsHit() || areasOpen() || whirlWaits() || misfireHolds.size > 0);
+  onPress("malusStopped", onStopped);   // a player's second attack stopped before its dice (#200)
   handOver("fight", () => [...gained], (ids) => { for (const id of ids) gained.add(id); });   // who gained Advantage this Round
   handOver("fight actions", actedOver, takeActed);   // who has had their Action: foes (#141), and a PC by their own attack or spell (#173)
   G().socket.on(CHANNEL, (msg) => {
@@ -160,6 +169,8 @@ export function initFight() {
   globalThis.MalusFight = Object.assign(F, {
     running: engineRunning, tableGM: isTableGM,
     hasActed,                                        // has this fighter had their Action this Round (hand.js, #141)
+    strikeToCome,                                    // Dual Wielder's second strike is still open: the turn is not over (hands.js, #195)
+    orderSet,                                        // the order at a Round's start, after an Oops! (#199)
     playing: linesPlaying,                           // a reply's fight lines still play: combat.js looks at its turn after (#141)
     recs: () => [...recs.values()].map(({ timer, ...x }) => x),
     offers: () => fightOffers().map((o) => o.label),
@@ -173,6 +184,7 @@ export function initFight() {
     breathe, breathPlan, breathRoll,                 // the spells that are a Breath attack (magic.js, magic-pc.js, #178)
     whirl: whirlPick, isWhirl,                        // "> Do: whirlwind <foe>" (do.js, #178)
     letGo,                                            // the blows at one who spent Fate to live (#138, fate.js)
+    letAllGo,                                         // every blow still open, between two runs of a practice night (#204, practice.js)
     hurt,                                             // a crash, a fall off a cart (#131 Build 2, vehicle-wreck.js)
     say: tellDM, harm: spellHarm, touch: touchAttack, critical, forcedRoll: forced, roundAndNext,   // magic.js (#93) works through these
     // a player's touch spell (#93 Build 2a, magic-pc.js): their next Brawling roll at that target is the touch's test

@@ -4,13 +4,14 @@ import { ablazeOnly, fireFacts, blastRating, isThrown, unusedBlast } from "./bla
 import { routineWhy, condKey, blowData } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { markLanded, markTurn, lateTurn, turnOf } from "./late-spend.js";   // a Fortune spend after the hit landed (#105), or after the attack's turn (#169)
+import { doubleOf } from "./offers.js";       // a double on a Dodge (#203)
 import { isLent } from "./party.js";                              // a creature a spell called up, lent to its player (#176)
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
 import { sureHit } from "./vehicle-engine.js";   // a blow at a vehicle (#129)
-import { areaMoves, areaOf, goesOut, isSpewed, leftOut, onceForAll, hitBesides, spewHarm, toldTogether, woundsBesides } from "./fight-area.js";   // an attack at more than one (#178)
+import { areaMoves, areaOf, areasLetGo, besideAction, goesOut, isSpewed, leftOut, onceForAll, hitBesides, spewHarm, toldTogether, woundsBesides } from "./fight-area.js";   // an attack at more than one (#178)
 import { afterHit } from "./fight-after.js";     // what the odd weapon does besides (#178)
 import { clearStaleOppose, strayHit } from "./fight-attack.js";
-import { strikeBlast, applyMisfire, misfireWait, scatterShot, blastAt } from "./fight-blast.js";
+import { strikeBlast, applyMisfire, misfireHolds, misfireWait, scatterShot, blastAt } from "./fight-blast.js";
 import { deathblow, dualStrike, movedOn } from "./fight-chain.js";
 import { furiousStep, furiousTest } from "./fight-furious.js";
 import { moveAdvantage, undoAdvantage, critical, oops, atZero, failed } from "./fight-harm.js";
@@ -22,18 +23,21 @@ import { offer } from "./fight-offers.js";
 import { condsNow } from "./fight-rounds.js";
 import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
-  playersScene, sleep, tellDM, fightOn, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, rollerToken, noteOwn, told, isVehicle, isOut, recs, RUN } from "./fight-table.js";
+  playersScene, sleep, tellDM, fightOn, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, rollerToken, noteOwn, told, isVehicle, isOut, recs, RUN, stopAt } from "./fight-table.js";
 import { nerveNotes } from "./fight-nerve.js";
 import { airAtZero, airHit, blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
-import { whirlwindHits, whirled } from "./fight-whirl.js";   // Whirlwind of Death (#178)
+import { whirlwindHits, whirled, whirlsLetGo } from "./fight-whirl.js";   // Whirlwind of Death (#178)
 import { landsOn } from "./effects-sounds.js";   // what a blow meets where it lands, for its sound (#174)
 import { deathLine, resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
+
+// Any failed combat Test that is a double is a Fumble (Core p. 160), a Dodge too: the system marks only an attack's and a parry's (#203)
+const fumbled = (test) => !!test?.result?.fumble || doubleOf(test?.result) === "fumble";
 
 // the facts of an opposed result, before anything is applied
 function factsOf(ot) {
   const A = ot.attackerTest, D = ot.defenderTest, r = ot.result ?? {};
   const unopposed = !!D?.context?.unopposed;
-  const t = (x) => ({ roll: x?.result?.roll, target: x?.result?.target, sl: Number(x?.result?.SL ?? 0), crit: !!x?.result?.critical, fumble: !!x?.result?.fumble, held: limitWords(x) });
+  const t = (x) => ({ roll: x?.result?.roll, target: x?.result?.target, sl: Number(x?.result?.SL ?? 0), crit: !!x?.result?.critical, fumble: fumbled(x), held: limitWords(x) });
   const defName = unopposed ? nameOf(D?.actor) : (D?.context?.speaker?.alias ?? nameOf(D?.actor));
   return {
     attacker: A?.context?.speaker?.alias ?? nameOf(A?.actor), defender: defName, weapon: A?.item?.name ?? "", ranged: isRanged(A?.item),
@@ -157,6 +161,24 @@ export async function letGo(td, { waiting = true } = {}) {
   for (const r of recs.values()) {
     if (r.applied || r.settling || (r.result ? r.settled === r.result : !waiting) || targetTokenId(r.id) !== td?.id) continue;
     if (td.actor?.flags?.oppose?.opposeMessageId === r.id) await td.actor.clearOpposed?.();
+    await dropBlow(r);
+    n++;
+  }
+  return n;
+}
+
+// The table is cleared for another fight (a practice night between two runs, #204): every blow of this mode that has not landed
+// is dropped, and what a reply still has to play stops here. Nobody is told. -> how many blows
+export async function letAllGo(mode = "tutorial") {
+  stopAt[mode] = Date.now() / 1000;
+  let n = whirlsLetGo(mode);
+  areasLetGo(mode);
+  for (const end of [...misfireHolds.values()]) { end("dropped"); n++; }
+  for (const r of [...recs.values()]) {
+    if (r.applied || r.settling || (r.result && r.settled === r.result)) continue;
+    const td = G().messages.get(r.id)?.system?.opposedHandler?.target ?? null;
+    if ((r.mode ?? (td ? modeOf(td.parent) : mode)) !== mode) continue;
+    try { await td?.actor?.clearOpposed?.(); } catch (e) { console.warn("Malus fight | a blow let go", e); }
     await dropBlow(r);
     n++;
   }
@@ -306,8 +328,8 @@ export async function settle(hid) {
       woundedAtk = true;
       await atZero(atk, before, f.notes, scene);
     }
-    if (A.result?.fumble && onceForAll(r, "fumble")) f.oops.push(await oops(atk));
-    if (f.def && D.result?.fumble) f.oops.push(await oops(opp));
+    if (A.result?.fumble && onceForAll(r, "fumble")) f.oops.push(await oops(atk, { td: rollerToken(A), acted: !r.free && !besideAction(A) }));
+    if (f.def && fumbled(D)) f.oops.push(await oops(opp, { td: rollerToken(D) }));
     for (const c of f.crits) if (c.death) f.notes.push(c.pc ? deathLine(c.on) : `${c.on}'s Critical Wound is Death: marked dead.`);
     for (const c of f.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
     if (!r.stray) {   // Surprise ends after the first attack on them, a free attack too (Core pp. 157, 169); a stray shot was not at them
@@ -468,6 +490,7 @@ export async function onFailedShot(msg) {
   const throwMiss = !mis && !strayFirst && !!td0 && isThrown(item);
   const rating = throwMiss ? blastRating(item) : 0, unused = throwMiss && !rating ? unusedBlast(item) : 0;
   let misfire = null, scatter = null, blast = null;
+  if (isPCActor(A.actor)) noteOwn(scene0 ?? me?.parent, me?.id);   // before a wait for their Fortune: no second attack meanwhile (#200)
   if (mis) {
     const how = await misfireWait(aid, A, mis, { mode: modeOf(scene0) });
     if (how === "rerolled" || how === "dropped") return;
@@ -494,6 +517,7 @@ export async function onFailedShot(msg) {
       atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), crit: !!A.result?.critical, fumble: !!A.result?.fumble, held: limitWords(A) },
       failedShot: true, winner: "defender", crits: [], oops: [], notes: [], advantage: {} };
     if (o.malusGroup) f.notes.push(groupText(o.malusGroup));
+    try { await dualStrike({ adv: [] }, { A, atk: A.actor, f, scene: td.parent }); } catch (e) { console.warn("Malus fight | Dual Wielder", e); }   // Dual Wielder's second strike, missed with a pistol (#195)
     // a missed shot is an attempt to attack them too: a Surprised target's Surprise ends (Core p. 169, #123)
     // their nerve too, though it missed (Core p. 297); Spread targets every one it takes in (Up in Arms p. 89, #178)
     const aimedAt = [];
@@ -507,7 +531,7 @@ export async function onFailedShot(msg) {
     if (strays && await strayHit(A, td, f, aimedAt.join(" "))) continue;
     const caught = strays || misfire || scatter ? "" : await coverCaught(A, td);   // their cover aboard a wagon takes it (#131)
     if (caught) f.notes.push(caught);
-    if (A.result?.fumble) f.oops.push(await oops(A.actor));
+    if (A.result?.fumble) f.oops.push(await oops(A.actor, { td: me, acted: true }));
     if (misfire) { f.misfire = misfire; misfire = null; }   // told on the first line only
     const landed = misfire || f.misfire ? null : scatter?.at ?? null;
     if (scatter) { f.scatter = scatter; f.blast = blast; scatter = blast = null; }   // so is a scatter, and its Blast
@@ -531,7 +555,7 @@ export async function onFailedShot(msg) {
   }
   // its target gone from the map while it waited: the misfire still lands, and is told by itself
   if (misfire) {
-    await tellDM(modeOf(scene0), misfireAloneLine({ who, weapon: item?.name, misfire, oops: A.result?.fumble ? [await oops(A.actor)] : [],
+    await tellDM(modeOf(scene0), misfireAloneLine({ who, weapon: item?.name, misfire, oops: A.result?.fumble ? [await oops(A.actor, { td: me, acted: true })] : [],
       atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), fumble: !!A.result?.fumble } }));
   }
 }

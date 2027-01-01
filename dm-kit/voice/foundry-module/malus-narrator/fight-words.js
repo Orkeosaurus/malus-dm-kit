@@ -20,6 +20,16 @@ function fallText(fall) {
 // An Engaged character's shot with no Pistol (Core p. 161: "You cannot make ranged attacks whilst Engaged, unless you are
 // armed with a ranged weapon that has the Pistol Quality"): why the line did nothing, and what would work.
 export const shotRefusal = (who, names = []) => `${who} is Engaged with ${names.length ? names.join(", ") : "a foe"}: no ranged attack without a Pistol (Core p. 161). Disengage first, attack in melee, or "> Do: not engaged ${who}" if you rule otherwise.`;
+// A foe's melee attack at somebody it does not reach (#197): how far off they are, and how far it can still go this Turn.
+const yd = (n) => `${Math.round(Number(n) * 10) / 10} yard${Number(n) === 1 ? "" : "s"}`;
+export function reachRefusal(who, at, { yards, why, left = {} }) {
+  if (why === "wall") return `a wall, a gate or a shut door stands between ${who} and ${at}: no melee attack through it. If the blow can go over or through it, write the line again with ", over".`;
+  if (why === "air") return `one of ${who} and ${at} is in the air and the other is not: no melee attack. "> Move: <the flier> to <the other>, land" first, or write the line again with ", over" if the blow reaches all the same.`;
+  const far = Math.max(left.run ?? 0, left.fly ?? 0), gone = left.moved ? `has moved ${yd(left.moved)} this Turn and ` : "";
+  const can = far > 0 ? `can still go ${yd(far)}${left.walk ? ` (${yd(left.walk)} at a Walk)` : ""}: "> Move:" it up to them before its attack, or give it something else to do`
+    : "can go no further this Turn: it does not reach them now, so tell no blow";
+  return `${at} is ${yd(yards)} off, out of reach of a melee attack. ${who} ${gone}${can}.`;
+}
 
 // ---------------------------------------------------------------- a held hit (#103, brief held-hit-and-fortune-card.md)
 // While a hit waits on its player the DM is told so in its digest (never a turn), and a "> Damage:" line that would
@@ -72,7 +82,9 @@ const roundText = (f) => (f.round ? `Round ${f.round}.${f.next ? ` Next: ${f.nex
 
 // The one line the DM gets for an attack. f: {attacker, defender, weapon, ranged, atk, def, unopposed, failedShot,
 // winner, diff, hit: {loc, damage, wounds, before, after, ward, unknown, ablazeOnly (an Incendiary's, #121), none: why it does no harm (#131)}, crits, oops, notes, advantage, round, next}
-const oopsText = (o) => `${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} (not applied: play it; Wounds it costs are a "> Damage:" line).`;
+// kept: what code keeps of it for a Round to come (fight-oops.js, #199); the rest of an Oops! is the DM's to play
+const oopsText = (o) => `${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} ${o.kept ? `(${o.kept}: code keeps that, so tell it and do nothing for it${o.id === "last" ? "; the weapon's 1 Damage is yours to note" : ""}).`
+  : '(not applied: play it; Wounds it costs are a "> Damage:" line).'}`;
 // what came of it for the one attacked: their defence, the hit, what it did to them -> its sentences
 function whatCame(f) {
   const out = [];
@@ -146,8 +158,23 @@ export function damageLine(f) {
 export const runDownLine = (text, f) => `${TAG} ${text} ${roundText(f)}`;
 export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`;
 // a foe's second "> Attack:" in one Round (#141, fight-chain.js secondAction)
-export const secondActionLine = (what, who) => refusedLine(what, `${who}'s Action this Round is made, and it has only the one. Tell no second blow. ` +
+export const secondActionLine = (what, who, { lost = false } = {}) => refusedLine(what, `${lost ? `${who} lost this Round's Action to an Oops! (Core p. 160). Tell no blow. ` : `${who}'s Action this Round is made, and it has only the one. Tell no second blow. `}` +
   `Its turn ends with "> Combat: next". Only if a rule gives it one more attack this Round (a trait, Frenzy), write the line again with ", extra".`);
+
+// a sheet attack still at nobody when its turn ended (#203, fight-handback.js turnPassed). x: {pc, weapon, roll, fumble}
+export const nothingText = (x) => `Your ${x.weapon} roll${x.roll != null ? ` of ${x.roll}` : ""} had no target, and ${x.pc}'s turn is over: nothing came of it.`;
+export const nothingLine = (x) => `${x.pc}'s ${x.weapon} roll${x.roll != null ? ` of ${x.roll}` : ""} on their turn was at nobody, and the turn is over: nothing came of it, and their player was told. `
+  + `Tell no hit and no harm of it.${x.fumble ? " (The dice were a Fumble: code rolled no Oops! or misfire for it.)" : ""}`;
+// a foe's "> Attack:" before its turn (#203, fight-table.js beforeIt). it: {name, pc, code}, whose turn comes first; code: a swarm's (#176)
+export const beforeTurnLine = (what, who, it) => refusedLine(what, `${it.pc ? `${it.name}'s turn comes first, and only their player ends it: wait for them.`
+  : it.code ? `${it.name}'s turn comes first, and code plays it by itself: write the line again once the tracker has gone on.`
+  : `${it.name}'s turn comes first, and it has not acted this Round: play it, or pass it with "> Combat: next".`} Tell no blow of ${who}'s yet. Only if a rule lets it strike out of its turn, write the line again with ", extra".`);
+
+// a player character's second attack stopped before its dice (#200): what their player reads, and what the DM does
+export const ownSecondText = (who, { lost = false, furious = false } = {}) => `${lost ? `${who} lost this Round's Action to an Oops! (Core p. 160)` : `${who}'s Action this Round is made, and it has only the one`}, so no dice were rolled. `
+  + (furious ? "Your Furious Assault goes by its button on the note in the chat. " : "") + "Move if you still can, or press End my turn. If a rule gives you this attack, say so in the chat: the DM can offer it.";
+export const ownSecondLine = (who, weapon, { lost = false } = {}) => `Code stopped a second attack of ${who}'s${weapon ? ` (${weapon})` : ""} before the dice: their Action this Round is ${lost ? "lost to an Oops! (Core p. 160)" : "made"}, `
+  + `and their player was told so. Tell no blow of it. Only if a rule gives them the attack, offer it: "> Test for ${who}: Attack on <token>, free" for a free attack, or ", extra" for one more (Frenzy).`;
 
 // a run left where it stood because the table asked to stop (the lines dropped follow: blows-engine.js stopNote)
 export const haltedLine = (turn) => `${TAG} The fight stands still${turn ? ` on ${turn}'s turn` : ""}, and the tracker keeps it so for next time.`;
@@ -299,6 +326,7 @@ export function blastText(b) {
   if (!others.length) out.push(`Nobody else was within it.`);
   if (b.sheltered?.length) out.push(`Within it but behind a wall, not hit by code: ${andList(b.sheltered)}. The book does not say whether a wall stops a Blast: your call; if it reaches them, ${byHand(b)}.`);
   if (b.hidden?.length) out.push(`Hidden tokens within it, not hit by code: ${andList(b.hidden)}. If they are really there, ${byHand(b)}.`);
+  if (b.away?.length) out.push(`Within it, but not hit, for their player is not in the game and they take no part: ${andList(b.away)}. Tell no harm to them.`);
   return out.join(" ");
 }
 // The DM's digest while a PC's missed Blast weapon waits on their Fortune before it scatters (as misfireHoldLine)

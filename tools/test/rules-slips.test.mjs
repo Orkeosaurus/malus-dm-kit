@@ -157,6 +157,13 @@ test("the DM's line has a penalty beside a free attack's +20: each counts on its
   patchRolls();
   assert.match(await strike("> Attack: Orc on Goblin, free, -30 darkness"), /\(Sword\): 21 against 35 /);
 });
+test("the -10 an Oops! left for this Round counts inside the -30 like any other (Core pp. 160, 162; #199)", async () => {
+  const orc = actor("Orc"), goblin = actor("Goblin");
+  world([orc, goblin], { dice: [21, 95] });
+  patchRolls();
+  await W.combat.turns.find((t) => t.name === "Orc" || t.tokenId === "t-Orc").setFlag("malus-narrator", "oops", { minus: W.combat.round });
+  assert.match(await strike("> Attack: Orc on Goblin, -30 darkness"), /\(Sword\): 21 against 15 \([^)]*penalties together are held at -30, \+10/);
+});
 test("a shot into a melee with more against it than -30: it goes astray only where the melee still cost it the hit (Core p. 162)", async () => {
   // Weapon Skill 45 stands in for the shot: -40 held at -30 is 15; without the melee it would be 25
   for (const [die, astray] of [[24, true], [32, false]]) {

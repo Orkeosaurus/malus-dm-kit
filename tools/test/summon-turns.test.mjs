@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { W, F, actor, said, world, lost } from "./small-fight.mjs";
 const M = "../../dm-kit/voice/foundry-module/malus-narrator/";
-const N = await import(`${M}npc.js`), T = await import(`${M}group-turn.js`), S = await import(`${M}summon.js`), SF = await import(`${M}summon-fight.js`), Check = await import(`${M}turn-check.js`);
+const N = await import(`${M}npc.js`), T = await import(`${M}group-turn.js`), S = await import(`${M}summon.js`), SF = await import(`${M}summon-fight.js`), Check = await import(`${M}turn-check.js`), { keepOops } = await import(`${M}fight-oops.js`);
 
 // ---- Foundry's own step of the tracker (Combat#nextTurn, #nextRound in 14.370, with "skip defeated" on)
 class Tracker {
@@ -25,7 +25,8 @@ class Tracker {
   }
   async update(d) { await new Promise((r) => setTimeout(r, 1)); Object.assign(this, d); for (const fn of W.hooks.updateCombat ?? []) fn(this, d, {}, "gm"); }
 }
-class Line { constructor(o) { this.defeated = false; Object.assign(this, o); } get isDefeated() { return this.defeated; } async update(p) { Object.assign(this, p); } }
+class Line { constructor(o) { this.defeated = false; this.flags = {}; Object.assign(this, o); } get isDefeated() { return this.defeated; } async update(p) { Object.assign(this, p); }
+  getFlag(m, k) { return this.flags[m]?.[k]; } async setFlag(m, k, v) { (this.flags[m] ??= {})[k] = v; } }
 
 const mark = (rec, more = {}) => ({ "malus-narrator": { summon: { id: rec.id, key: rec.key, caster: rec.caster, hold: rec.hold, lent: rec.players.length > 0 && rec.hold === "full", ...more } } });
 // a field: names in the tracker's order; groups: {record, names}; the tracker stands on the first of the order
@@ -35,7 +36,7 @@ function field(actors, { order = null, groups = [], at = {}, foes = [], dice = [
   const store = new Map(), get = W.game.settings.get;
   W.game.settings = { get: (m, k) => store.get(k) ?? get(m, k) ?? "", set: async (m, k, v) => { store.set(k, v); }, register() {} };
   const c = W.combat, names = order ?? actors.map((a) => a.name);
-  delete c.nextTurn;
+  delete c.nextTurn; delete c.update;   // Foundry's own, below
   Object.setPrototypeOf(c, Tracker.prototype);
   c.turns = names.map((n) => { const td = W.tok(n), l = new Line({ id: `cb-${td.id}`, tokenId: td.id, actorId: td.actor.id, actor: td.actor, token: td, name: td.name }); return l; });
   c.combatants = [...c.turns];
@@ -246,6 +247,48 @@ test("Vanhel's Call: a free Action now, for those that had made theirs", async (
   assert.deepEqual(rec.free.ids, [], "and it is spent");
 });
 
+// ---------------------------------------------------------------- a group and the turn order the DM's lines are held to (#203, #199)
+const dm = (...ls) => F.playOrders({ text: "", orders: ls.map((line) => ({ k: line.match(/> (\w+)/)[1].toLowerCase(), line })) }, "tutorial", true, { beat: 0, wait: 300 });
+const queue = (order, o = {}) => {
+  const all = [actor("Cult Magus"), ...bones(2), actor("Wolf"), actor("Karl", { ws: 35, wounds: 60 })];
+  globalThis.MalusHands = { turnOver: () => true, noTurn: () => false };   // (no player's turn in these)
+  return field(all, { order, at: { "Cult Magus": [0, 5], "Skeleton 1": [1, 0], "Skeleton 2": [2, 1], Wolf: [3, 0], Karl: [2, 0] }, foes: ["Karl"], groups: [{ names: ["Skeleton 1", "Skeleton 2"] }], dice: Array(24).fill(90), ...o });
+};
+
+test("a group named by a DM's line waits for its turn like one foe, and one of them that struck has played it for all", async () => {
+  const c = queue(["Cult Magus", "Skeleton 1", "Skeleton 2", "Wolf", "Karl"]);
+  await dm("> Attack: the Skeletons of Cult Magus on Karl");
+  assert.equal(up(c), "2: Cult Magus");
+  assert.match(said().at(-1), /did nothing: Cult Magus's turn comes first, and it has not acted this Round/);
+  await dm("> Attack: Wolf on Karl");
+  assert.match(said().at(-1), /Cult Magus's turn comes first/);
+  await c.nextTurn();
+  assert.equal(up(c), "2: Skeleton 1");
+  await dm("> Attack: Wolf on Karl");
+  assert.match(said().at(-1), /Skeleton 1's turn comes first/, "none of them has acted");
+  await dm("> Attack: Skeleton 2 on Karl");
+  assert.doesNotMatch(said().at(-1) ?? "", /Skeleton 2.*did nothing/, "the turn is the second one's too");
+  await dm("> Attack: Wolf on Karl");
+  assert.equal(up(c), "2: Wolf", "past the group's other line at one step");
+});
+
+test("a swarm that stands before a foe: the DM is told that code plays it, not to play it", async () => {
+  const c = queue(["Skeleton 1", "Skeleton 2", "Wolf", "Karl"], { groups: [{ hold: "swarm", names: ["Skeleton 1", "Skeleton 2"] }] });
+  await dm("> Attack: Wolf on Karl");
+  assert.equal(up(c), "2: Skeleton 1");
+  assert.match(said().at(-1), /Skeleton 1's turn comes first, and code plays it by itself: write the line again once the tracker has gone on\./);
+});
+
+test("an Oops! on one of a group: its lost Action is its own, the others strike; acting last is the DM's to play", async () => {
+  const c = queue(["Skeleton 1", "Skeleton 2", "Wolf", "Karl"]), td = W.tok("Skeleton 1");
+  assert.equal(await keepOops(td, "last"), null, "it has no turn of its own to be put last");
+  assert.ok((await keepOops(td, "action"))?.words);
+  c.turns[0].flags["malus-narrator"].oops = { action: c.round };
+  await dm("> Attack: the Skeletons of Cult Magus on Karl");
+  assert.match((await lines(1)).at(-1), /strikes? at Karl: 1 blow,/);
+  assert.ok(globalThis.MalusFight.hasActed(c, "t-Skeleton 2"), "the one blow was the second's");
+});
+
 // ---------------------------------------------------------------- a player's own creatures (one turn, held for its player)
 const Hands = await import(`${M}hands.js`);
 const lentField = (o = {}) => {
@@ -267,6 +310,7 @@ test("the DM cannot step past a player's creatures before they have acted or the
 test("their player ends the group's turn: the next of all is up", async () => {
   const { c } = lentField(), cb = c.combatant;
   W.game.users.get = (id) => W.game.users.find((u) => u.id === id);
+  W.game.combats.get = () => undefined;
   await Hands._test.onEndTurn({ combat: c.id, round: c.round, turn: c.turn, combatant: cb.id, from: "p1" });
   assert.equal(up(c), "2: Skeleton 1", "a window that is not in the list of fights is not heard");
   W.game.combats.get = (id) => W.game.combats.find((x) => x.id === id);

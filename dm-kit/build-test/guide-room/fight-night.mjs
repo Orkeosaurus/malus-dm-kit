@@ -9,10 +9,12 @@
 //                                                                      ends at 45, so 90 gives two whole runs)
 //   node dm-kit/build-test/guide-room/fight-night.mjs --desk           leave sandbox fights on the fight desk (its switch)
 //   node dm-kit/build-test/guide-room/fight-night.mjs --scenario melee,scatter   several fights in one night, in this order,
-//                                                                      as far as the cap goes (dm-kit/practice/scenarios)
+//                                                                      as far as the cap goes (dm-kit/practice/scenarios): a
+//                                                                      fight is begun only with the turns left for all of it
+//                                                                      (its "ends", 30 to 45), so five of 30 need --cap 150
 //   node dm-kit/build-test/guide-room/fight-night.mjs --records <night>   no night: check a night already played
 //
-//   node dm-kit/build-test/guide-room/fight-night.mjs --scenario scatter,misfire,off-hand,surprise,ambushed --cap 120 --seed 31
+//   node dm-kit/build-test/guide-room/fight-night.mjs --scenario scatter,misfire,off-hand,surprise,ambushed --cap 150 --seed 31
 //                                                                      the second practice fight night: the rules the first one
 //                                                                      never reached, set up by code (try-kit.mjs first)
 // Run again for the practice fight of 2026-12-26 (brief project-files/briefs/practice-fight-night.md): --scenario takes a
@@ -51,6 +53,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { key, same } from "./names.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BRIDGE = "http://127.0.0.1:30777";
@@ -210,8 +213,6 @@ const lineRx = /^\s*>\s*\**\s*(Combat|Attack|Test(?:\s+for\s+[^:]+?)?|Damage|Hea
 const dmLines = (rec) => (rec.transcript ?? []).filter((e) => e?.role === "dm")
   .flatMap((e) => String(e.text ?? "").split(/\r?\n/).map((l) => l.match(lineRx)).filter(Boolean)
     .map((m) => ({ t: e.t, kind: m[1].split(/\s/)[0].toLowerCase(), body: m[2].trim(), raw: m[0].trim() })));
-const key = (n) => String(n ?? "").replace(/\(.*?\)/g, "").trim().toLowerCase().split(/\s+/).slice(0, 2).join(" ");
-const same = (a, b) => { const x = key(a), y = key(b); return !!x && !!y && (x === y || x.split(" ")[0] === y.split(" ")[0]); };
 
 // the run with the fight in it (a night of one scenario has one run, unless the first ended early)
 const fought = runs.filter((r) => (r.records.events ?? []).some((e) => e.kind === "combat" && e.on));

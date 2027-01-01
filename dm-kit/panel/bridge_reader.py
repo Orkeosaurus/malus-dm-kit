@@ -217,6 +217,11 @@ class ReaderPart:
         if not text and self.turn_text and desk is None and not ev.get("is_error"):
             self.turn_outcome = "spoke" if self.early_sent else "nothing"     # (all of it shown early, or working notes)
         if text and not ev.get("is_error"):
+            self._fight_wait(text)                 # its early beat started a fight: the rest is written for one (#201)
+            why = self._overtaken(text)
+            if why:                            # what came in meanwhile makes it wrong: the next turn answers
+                raw, text = self._hold_back(text, why), ""
+        if text and not ev.get("is_error"):
             text = self._take_notes(text)      # notes for the records first: cut, and filed (notes.py)
             text = self._take_do(text)         # then Do lines: cut, and run by code (do_lines.py)
             text = self._take_roll_briefs(text)   # then roll briefs, never shown (roll_desk.py)
@@ -256,7 +261,7 @@ class ReaderPart:
             self._read_reply(NT.take(raw)[0], desk)   # (a note block is no story)
             self._after_reply()
             self._rz_settle()
-            if self.turn_kind in ("player", "raw", "roll"):
+            if self.turn_kind in ("player", "raw", "roll") and self.turn_outcome != "overtaken":
                 self._gate_watched()
 
     def _read_reply(self, raw, desk=None):
@@ -267,6 +272,7 @@ class ReaderPart:
             if not raw or W.is_quiet_reply(raw):
                 return                                   # nothing new asked: an earlier open roll stays open
             self.roll_pending = RF.asks_for_roll(raw)
+            self._ask_reply(raw)
             if desk is not None:
                 if RF.ends_fight(raw):
                     desk.ended = True
@@ -533,13 +539,18 @@ class ReaderPart:
                                                      # desk speaking of itself: the reader hands that back too (#74)
             if FD.open_brief(raw) or RD.open_brief(raw) or RD.open_quiet(raw) or NT.open_block(raw) or BL.open_block(raw):
                 return                               # a fight or roll brief, or a note, still being written: never shown in part
+            if self._overtaken(raw):
+                return                               # the news makes it wrong already: the reader holds the reply back (#201)
             self.delivered = len(self.turn_text)
+            wrote = raw
             if desk is None:
                 raw = self._cut_working_notes(raw, True)     # (a note alone: the next text can still be the early beat)
             text = self._take_table(self._take_whispers(self._take_roll_briefs(self._take_do(self._take_notes(raw)))))
             if text and not W.is_quiet_reply(text):
                 B.log(f"early beat ({self.mode}): {len(text)} chars before the tools")
                 self.early_sent = bool(self._deliver(text))    # (nothing of it shown: what follows stands alone)
+                if desk is None:
+                    self._early_out(wrote)
         except Exception as e:
             B.log(f"early beat error: {e!r}")
 

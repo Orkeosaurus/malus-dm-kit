@@ -31,6 +31,7 @@ import { breathSpell, typeNamed, TYPE_NAMES } from "./fight-area-engine.js";   /
 import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off a roll (#156)
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { cardTest } from "./card-test.js";
 import { tableDue, onStart, busy } from "./table.js";   // which window acts as the table (#135)
 
 const MOD = "malus-narrator";
@@ -389,7 +390,7 @@ export async function resumeCards() {
       (async () => {
         const how = await waitOn(msg, Number(p.until ?? 0) - Date.now(), p.mode);
         if (how === "rerolled") return setState(msg, { ...p, state: "rerolled" });
-        const test = msg.system?.test;
+        const test = cardTest(msg);
         if (!test) { await setState(msg, { ...p, state: "told" }); return say(p.mode, `${E.pcTag(p.kind)} ${p.caster}'s ${p.spell}: its ${E.listWords(p.labels ?? ["miscast"])} was waiting when the Gamemaster window reloaded and the card cannot be read now: roll it by hand.`); }
         return playerCast(msg, test, test.context?.previousMessage ?? null, { resumed: true });
       })().catch((e) => console.error("Malus magic | a cast resumed", e));
@@ -424,7 +425,7 @@ function castAt(msg, test, prev, scene) {
   const now = targetsOfTest(test, scene);
   if (now.length) return now;
   const pm = prev ? G().messages?.get?.(prev) : null;
-  return flagOf(msg)?.targets ?? flagOf(pm)?.targets ?? targetsOfTest(pm?.system?.test, scene);
+  return flagOf(msg)?.targets ?? flagOf(pm)?.targets ?? targetsOfTest(cardTest(pm), scene);
 }
 const isCool = (test) => /^cool$/i.test(String(test?.item?.name ?? test?.skill?.name ?? "").trim());
 // createChatMessage, table GM: a player's cast, channel or prayer card
@@ -546,7 +547,7 @@ const spotDue = (p) => (p.summon ? !!api.summons?.waitsOn?.(p.summon) : !!p.area
 // what it still waits for; nothing left: applied now. clicked: the player's apply button (their spare SL stays spare).
 // spot: where they clicked for an area {point, tokenId, turn, choice}; for a summoning {point, pick}
 async function settle(msg, p, { clicked = false, targetIds = null, spot = null } = {}) {
-  const test = msg.system?.test;
+  const test = cardTest(msg);
   if (!test) return { error: "the card's test cannot be read" };
   const scene = G().scenes?.get?.(p.sceneId) ?? G().scenes?.active;
   const tok = scene?.tokens?.get?.(p.tokenId) ?? null;
@@ -685,7 +686,7 @@ const goingOn = (f) => ({ ...f, mods: [], tables: [], nulled: [], dispels: [], o
 // a Chain Attack's next one, the player's pick (to: a token id, or null: it leaps no further)
 async function leapTo(msg, p, to) {
   if (!to) { await setState(msg, { ...p, state: "applied", leap: null }); return {}; }
-  const test = msg.system?.test, scene = G().scenes?.get?.(p.sceneId) ?? G().scenes?.active, tok = scene?.tokens?.get?.(p.tokenId) ?? null;
+  const test = cardTest(msg), scene = G().scenes?.get?.(p.sceneId) ?? G().scenes?.active, tok = scene?.tokens?.get?.(p.tokenId) ?? null;
   if (!test || !tok) return { text: `${p.spell}: its card or its caster's token is gone: tell the DM.` };
   const f = goingOn(p.f), item = test.item ?? test.spell;
   await setState(msg, { ...p, state: "applying" });
@@ -710,7 +711,7 @@ async function touchLanded(cardId, touchId, late) {
 }
 // Total Power picked: the roll's tens die joins the SL the player may overcast with, on the card itself
 async function totalPower(msg, p) {
-  const test = msg.system?.test, oc = test?.result?.overcast;
+  const test = cardTest(msg), oc = test?.result?.overcast;
   if (!oc) return;
   const add = Math.floor(Number(test.result.roll) / 10);
   oc.total = Number(oc.total ?? 0) + add; oc.available = Number(oc.available ?? 0) + add;
@@ -767,7 +768,7 @@ export function offers() {
 // an area's button: click its spot on the map, or, centred on them, apply it (it names who they can see inside). One for
 // each of its effects when the book has them pick.
 function spotOffers(m, p, actor) {
-  const scene = G().scenes?.get?.(p.sceneId) ?? null, ct = scene?.tokens?.get?.(p.tokenId) ?? null, test = m.system?.test, item = test?.item ?? test?.spell;
+  const scene = G().scenes?.get?.(p.sceneId) ?? null, ct = scene?.tokens?.get?.(p.tokenId) ?? null, test = cardTest(m), item = test?.item ?? test?.spell;
   if (!ct || !item) return [];
   const around = p.area.need === "none", buy = `${p.kind === "pray" ? "Buy its extras" : "Overcast"} on the chat card first if you want to (its own buttons): the area is as big as the card says.`;
   return (p.area.choices?.length ? p.area.choices : [{ key: null, label: "" }]).map((c) => {
@@ -841,7 +842,7 @@ async function touchRoll(actor, cardId, t) {
     item = new globalThis.Item.implementation(globalThis.foundry.utils.deepClone(src), { parent: actor });
   }
   let test = null;
-  try { test = await actor.setupWeapon(item, { targets: [td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name }] }); }
+  try { test = await actor.setupWeapon(item, { malusTouch: true, targets: [td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name }] }); }
   catch { test = null; }
   if (!test) return toTable({ op: "untouch", id: cardId, touch: t.id });   // the dialog closed: no later attack is taken as the touch
   await test.roll?.();
