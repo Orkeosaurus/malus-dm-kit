@@ -38,7 +38,8 @@ import { runLines } from "./do.js";
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 import { playersAt } from "./hands.js";
 import { factsOf, report } from "./turn-check.js";
-export const BUILD = "table hand 2026-12-31, what an Oops! costs on the tracker line #199, a summoned group's one turn #176, the tracker with its state, and who has acted #141 #173";   // the PC test reads it: a window not reloaded since the push has none
+import { rows as darkRows } from "./dark-voice.js";   // the PCs something may whisper to (#187)
+export const BUILD = "table hand 2027-01-01, who something may whisper to #187, what an Oops! costs on the tracker line #199, a summoned group's one turn #176, the tracker with its state, and who has acted #141 #173";   // the PC test reads it: a window not reloaded since the push has none
 const BRIDGE = "http://127.0.0.1:30777";
 const PAGE = Math.random().toString(36).slice(2, 10);   // this page load, for the bridge's held ask (Chores.take who)
 const READABLE = new Set([30, 50]);     // CONST.TOKEN_DISPLAY_MODES HOVER and ALWAYS: players can read the name
@@ -267,7 +268,8 @@ async function reportState() {
       tokens: visibleNPCs(scene, isPlayerToken), score: await scoreNow(),
       users: userList(game.users, (u) => pcOf(u), ownSeat,
         modeOfSpace(sceneSpace(scene)) === "tutorial" ? (u) => sandboxPCOf(u) : undefined), turn: c && !c.hidden ? first(c.name) : null,
-      fight: on ? report(factsOf(on, { isPC: (a) => isPC(a) || isLent(a), playersAt, skips, acted: (id) => !!globalThis.MalusFight?.hasActed?.(on, id) })) : null }, { signal: AbortSignal.timeout(10000) });
+      fight: on ? report(factsOf(on, { isPC: (a) => isPC(a) || isLent(a), playersAt, skips, acted: (id) => !!globalThis.MalusFight?.hasActed?.(on, id) })) : null,
+      dark: darkRows(modeOfSpace(sceneSpace(scene))) }, { signal: AbortSignal.timeout(10000) });
     stateSent = Date.now();
   } catch { /* bridge not running: next time */ }
 }

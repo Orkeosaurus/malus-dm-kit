@@ -183,6 +183,10 @@ blessing on any copy, and the look is at the windows, so a poor chance on the ro
 - [ ] **A Dark Deal at the limit** (#92). Fail a roll, right-click its card and take a Dark Deal
       when one more point takes you over. Look for: the reroll, +1 Corruption on the sheet, and the
       mutation test opening in your window by itself.
+- [ ] **A mutation that shows** (#181). "Give me a mutation of the body", roll it and take it. Look for: under the card,
+      in your window only, "It shows" and "I hide it". Press "It shows": a line at the top of your own screen names it and
+      says your picture changes once the new one is drawn. Press "I hide it": the line goes. Nobody at the table should
+      speak of a hidden one. (A lost eye, hand or leg gets the same line by itself, with "Lost:".)
 - [ ] **Falling to Chaos** (#82). "Corrupt me until I fall." Look for: a warning before the choice;
       a card where you roll the mutation and choose "I Deny You!" or "Take it"; you tell your last
       moment and nobody tells it for you; then the token is the DM's. Known and harmless: the card
@@ -277,6 +281,11 @@ night" is ticked.
 - **Holy days** (#191, on your PC since 1-1): at any sandbox night. Say "make it the day before Mitterfruhl, and we sleep till
   morning", then go among people. Somebody should bring the day up by themselves, in passing, and say what they do on it. Say if it
   comes up too often or reads like a lesson, and whether anyone told you what your own character believes: nobody should.
+
+- **Something that whispers** (#187, once its PC test has passed): ask the DM to put your sheet at half the Corruption you can
+  bear, then play on for half an hour or so. At a quiet moment a dark note should come in your chat, from nobody, in one or two
+  sentences. Say whether it gives you a chill or just gets in the way, whether it ever tells you what your character feels (it
+  never should), and whether once or twice an evening is right. If it offers a bargain, take one and refuse one.
 
 ## Not yours
 

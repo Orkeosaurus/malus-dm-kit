@@ -183,6 +183,8 @@ def sandbox_reset(which=None):
     if B.NPCS_SANDBOX is not None:
         B.NPCS_SANDBOX.reset()
     B.WORLD_PEEK.pop("tutorial", None)
+    with B.DARK_LOCK:
+        B.dark_sheet("tutorial").forget()           # nothing has whispered yet (dark_voice.py)
     if "tutorial" in B.DMS:
         B.DMS["tutorial"].forget_world()
         if B.DMS["tutorial"].forget_opening():      # its recaps are the start's again: none has played (issue #27)

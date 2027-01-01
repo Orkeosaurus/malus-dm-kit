@@ -137,6 +137,22 @@ test("the results: one grouped line when the last has rolled, the engine's own l
   assert.equal(GIVEN.filter((x) => x.asker === "corruption-mutate").length, 0, "at the limit is not over it");
 });
 
+test("what the last points came from is kept for the whispers (#187): the test's source, and nothing once a gain's source is not known", async () => {
+  const w = await world(), cause = () => w.gun.getFlag("world", "corruptionCause");
+  await w.K.line({ strength: "minor", skill: "endurance", who: ["Gundrik"], source: "the warpstone shard" }, { scene: w.scene });
+  const landed = w.land(OWED[0].id, { roll: 71, target: 45, sl: -2, ok: false });
+  await write(w.gun, 6);                                     // the system writes the point while the result lands here
+  await landed;
+  assert.equal(cause(), "the warpstone shard");
+  await write(w.gun, 5);
+  assert.equal(cause(), "the warpstone shard", "a point lost changes no cause");
+  await write(w.gun, 6);                                     // a Dark Deal: nobody named a source
+  assert.equal(cause(), undefined);
+  await w.K.line({ strength: "minor", skill: "endurance", who: ["Miri"], source: "a daemon" }, { scene: w.scene });
+  await w.land(OWED.find((e) => e.actorId === "aM").id, { roll: 12, target: 45, sl: 3, ok: true });
+  assert.equal(w.miri.getFlag("world", "corruptionCause"), undefined, "a passed test gives no point and no cause");
+});
+
 test("someone still owed a while: a 'so far' line, then the whole line when it lands", async () => {
   const w = await world();
   await w.K.line({ strength: "minor", skill: "endurance", who: ["Miri", "Gundrik"], source: "the shard" }, { scene: w.scene });

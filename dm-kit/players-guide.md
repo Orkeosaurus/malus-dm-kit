@@ -624,8 +624,11 @@ character does within it. A Resolve point makes you immune for a round.
 - More Corruption points than your Willpower Bonus + Toughness Bonus: a Challenging Endurance test opens
   in your window at once, and on a failure you mutate. A Resilience point can refuse a mutation.
 - **Dark Deal:** take 1 Corruption point to reroll any test (right-click the roll).
-- **Dark Whispers:** the DM may whisper you a chance to lose a Corruption point by letting the
-  darkness twist one action. You may refuse.
+- **Whispers:** from half the points you can take, something may whisper to you alone now and then, in
+  a dark note of its own in your chat. It is a voice from outside: your character's thoughts stay yours.
+- **Dark Whispers:** at most once a session such a whisper offers a bargain: one act, for 1 Corruption
+  point less. Take it, and you play the act yourself. Refuse, and nothing comes of it.
+- Want none of it? Press "No whispers for my character" under one, or tick it in the game settings.
 
 ### Drinking (Core p. 121)
 - Say what your character drinks. Each drink that could go to their head is a Consume Alcohol test, opened in
