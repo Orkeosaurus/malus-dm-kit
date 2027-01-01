@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ENGINE = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/world-engine.js");
-const { windowOf, plainCalendar, placeIndex, fold, holyLine, LINE_MAX, STRENGTHS, EFFECTS } = await import(pathToFileURL(ENGINE).href);
+const { windowOf, plainCalendar, placeIndex, fold, holyLine, LINE_MAX, WARN_DAYS, STRENGTHS, EFFECTS } = await import(pathToFileURL(ENGINE).href);
 
 export const LIMITS = { what: 300, say: 160, signs: 200 };
 const BECAUSE_MAX = 120;
@@ -218,10 +218,11 @@ export function lint(data) {
     else for (const w of h.who) if (!isStr(data.holyFolk?.[w])) s(`who names ${w}, which is not in holyFolk`);
     if (h?.where !== undefined && !(h.where?.region ? data.regions[h.where.region] : places.get(fold(h.where?.name)))) s("where is not a place or a region");
     if (h?.miles !== undefined && !(Number(h.miles) >= 0)) s("miles is not a number");
+    if (h?.where?.name && h.miles === undefined) s("a named place needs miles: how far round it the day is kept");
     if (h?.needs !== undefined && !(Array.isArray(h.needs) && h.needs.every((p) => pillarIds.has(p)))) s("needs is not a list of pillars");
     if (!Array.isArray(h?.src) || !h.src.length || !h.src.every((x) => isStr(x?.book) && isStr(x?.ref))) s("no source with book and ref");
     if (errors.length > was) continue;
-    for (const k of [-3, 0, (h.days ?? 1) - 1, h.days ?? 1]) {
+    for (const k of [-WARN_DAYS, 0, (h.days ?? 1) - 1, h.days ?? 1]) {
       const l = holyLine(h, data, cal, at, at + k);
       if (l.length > LINE_MAX || l.includes("…")) { s(`its line does not fit in ${LINE_MAX} characters: shorten it`); break; }
     }

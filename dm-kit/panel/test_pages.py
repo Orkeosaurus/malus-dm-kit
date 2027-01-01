@@ -247,13 +247,15 @@ class TheTriggers(unittest.TestCase):
     def test_world_lines_as_the_world_engine_writes_them(self):
         js = source("voice", "foundry-module", "malus-narrator", "world-engine.js")
         for frag in ("`World news (${e.id}, ", "`World, coming in ${k} day", "`World, today, here (${e.id}): `",
-                     "`On this day in ${e.when.y}: `", "`Holy day, ${when}: "):
+                     "`On this day in ${e.when.y}: `", "`Holy day, ${when}: ",
+                     "`Holy days gone by in these ${to - from} days: "):
             self.assertIn(frag, js, "world-engine.js changed: update pages.TRIGGERS")
         for line in ('- World news (e-12, 9 days old, from 140 miles north): People say: "..."',
                      "- World, coming in 2 days, 12 miles north-east at Ubersreik (e-3): ...",
                      "- World, today, here (e-4): ...", "- On this day in 2502: ...",
                      "- Holy day, in 3 days: Pie Week (1 to 8 Erntezeit; Halflings, many humans join in): baking and eating. [2e p. 174]",
-                     "Holy day, today: Keg End, Grungni's day (33 Vorhexen; Dwarfs): ..."):
+                     "Holy day, today: Keg End, Grungni's day (33 Vorhexen; Dwarfs): ...",
+                     "Holy days gone by in these 50 days: Pie Week."):
             self.assertEqual(P.events_in([line]), ["world_news"], line)
 
     def test_fear_lines_as_psych_writes_them(self):

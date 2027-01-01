@@ -451,11 +451,12 @@ export const stateLine = (s, cal, today) => fit(`World, here: ${s.region} is und
 // ---------- holy days (#191, brief project-files/briefs/holy-days.md): a festival near or on, and who keeps it ----------
 // data.holyDays: [{id, name, when: {m, d} or {fest}, days?, who: [keys of data.holyFolk], join?, where?, miles?, needs?: [pillars],
 // done, src}], made by tools/timeline/build-timeline.py --holy. `a` is the first day of the one meant.
+const holyEnd = (h, a) => a + Number(h.days ?? 1) - 1;
+// one holy day as it stands today: still to come, on, or over since yesterday
 export function holyLine(h, data, cal, a, today) {
-  const b = a + Number(h.days ?? 1) - 1, past = today - b;
-  const when = a > today ? `in ${a - today} day${s_(a - today)}` : past > 0 ? (past === 1 ? "yesterday" : `${past} days ago`)
-    : b > a ? `today, day ${today - a + 1} of ${b - a + 1}` : "today";
-  const talk = a > today || past > 1 ? "" : past === 1 ? " Still talked of today." : b > a ? " Still talked of the day after it ends." : " Still talked of tomorrow.";
+  const b = holyEnd(h, a);
+  const [when, talk] = a > today ? [`in ${a - today} day${s_(a - today)}`, ""] : b < today ? ["yesterday", " Still talked of today."]
+    : b > a ? [`today, day ${today - a + 1} of ${b - a + 1}`, " Still talked of the day after it ends."] : ["today", " Still talked of tomorrow."];
   const from = cal.ymd(a), to = cal.ymd(b);
   const date = a === b ? dayWords(cal, from) : from.m && from.m === to.m ? `${from.d} to ${dayWords(cal, to)}` : `${dayWords(cal, from)} to ${dayWords(cal, to)}`;
   const keeps = [...h.who.map((w) => data.holyFolk?.[w] ?? w), ...(h.join ? [h.join] : [])].join(", ");
@@ -463,31 +464,31 @@ export function holyLine(h, data, cal, a, today) {
     [[`${h.done}.`, 60], [talk, 0], [` [${h.src.map((s) => `${s.book} ${s.ref}`).join("; ")}]`, WHOLE]]);
 }
 // The lines of one stretch, each holy day once, as it stands on the stretch's last day (that is when the DM reads them):
-// one while it is still to come, from WARN_DAYS off, and one on it or after it. A long stretch names those over before its
-// last two days. `told` is the state's list of what was told, and gains what is told here; `kept(h, a)` says whether what
-// a day hangs on is still there.
+// one while it is still to come, from WARN_DAYS off, and one on it or the day after. Those over before the stretch's last
+// two days are only named. `told` is the state's list of what was told, and gains what is told here; `kept(h, a)` says
+// whether what a day hangs on is still there.
 function holyLines(data, cal, from, to, party, told, kept) {
   const full = [], names = [];
   for (const h of data.holyDays ?? []) {
     if (h.where && !(milesTo(data, spotOf(h.where, data), party) <= Number(h.miles ?? 0))) continue;
     for (let y = cal.ymd(from).y - 1; y <= cal.ymd(to).y + 1; y++) {
-      const [a] = windowOf({ ...h.when, y }, cal), b = a + Number(h.days ?? 1) - 1;
+      const [a] = windowOf({ ...h.when, y }, cal), b = holyEnd(h, a);
       if (b <= from || a > to + WARN_DAYS || !kept(h, a)) continue;
       const on = `${h.id}@${a}`, key = a > to ? `${on} coming` : on;
       if (told.has(on) || told.has(key)) continue;
       told.add(key);
-      if (to - from > SUMMARY_AFTER && b < to - 1) names.push({ a, s: h.name });
+      if (b < to - 1) names.push({ a, s: h.name });
       else full.push({ a, s: holyLine(h, data, cal, a, to) });
     }
   }
-  const lines = full.sort((x, y) => x.a - y.a).map((x) => x.s);
-  if (names.length) lines.push(`Holy days gone by in these ${to - from} days: ${listed(names.sort((x, y) => y.a - x.a).map((x) => x.s))}.`);
+  const inOrder = (list) => list.sort((x, y) => x.a - y.a).map((x) => x.s), lines = inOrder(full);
+  if (names.length) lines.push(`Holy days gone by in these ${to - from} days: ${[...new Set(inOrder(names))].join("; ")}.`);
   return lines;
 }
 
 // ---------- one stretch of days: what reaches the party (decisions 4, 5, 12, 14) ----------
 // -> {lines: [string], state: the new state (a copy), held: n}
-// party: [x, y] world point of the party's spot, or null (then only sky events are heard)
+// party: [x, y] world point of the party's spot, or null (then only sky events are heard, and the holy days kept everywhere)
 export function days(data, state0, cal, from, to, party) {
   const state = structuredClone(state0 ?? {});
   state.done = state.done ?? []; state.told = state.told ?? []; state.warned = state.warned ?? [];
@@ -707,7 +708,7 @@ const dayWords = (cal, d) => (d.fest ? cal.festName?.(d.fest) ?? d.fest : d.m ? 
 // ---------- the world state, and the DM Helper's `world` action (brief, Design section 4) ----------
 export function newWorld({ seed, start, version = 1 } = {}) {
   return { v: version, seed: String(seed ?? "0"), start, averted: {}, gone: {}, delayed: {}, weakened: {}, done: [], told: [], heard: [],
-    warned: [], ended: null, tests: [] };
+    warned: [], holy: [], ended: null, tests: [] };
 }
 // the timeline with the sandbox's made-up test events (world {op: "test"}) added; they live in the world state only
 export function withTests(data, state) {

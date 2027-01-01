@@ -20,8 +20,8 @@ When: a `World news`, `World, coming`, `World, today` or `Holy day` line, or an 
   ready, worn, sung, eaten. In a scene with people, one of them brings it up in passing, unasked:
   someone who keeps it, if one is there. A priest or a believer says more; a Dwarf speaks only of the
   Dwarfs' own days. Never say what a PC believes or keeps: that is their player's. Dice, prices and shops
-  stay as they are; a shop shut for the day is yours to call, as story. `Holy days gone by` names what a long
-  `pass` went over. (2e: the second edition rulebook.)
+  stay as they are; a shop shut for the day is yours to call, as story. `Holy days gone by` names those a
+  `pass` went over two days back or more. (2e: the second edition rulebook.)
 - **A newssheet.** Where news is printed (a city, a big town, a coaching inn with a sheet nailed up),
   and only when a PC buys, finds or is shown one, `world {op: "sheet", masthead: "<a name that fits the
   town>"}` gives a ready broadsheet paper of the news known here, biggest first (size 2 and up; `min: 1`

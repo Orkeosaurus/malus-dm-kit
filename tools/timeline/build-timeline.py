@@ -259,8 +259,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.holy:
         out = with_holy(read_json(a.out))
-        write_json(a.out, out)
-        print(f"wrote {os.path.relpath(a.out, ROOT)}: {len(out['holyDays'])} holy days")
+        if not a.check:
+            write_json(a.out, out)
+        print(f"{'would write' if a.check else 'wrote'} {os.path.relpath(a.out, ROOT)}: {len(out['holyDays'])} holy days")
         return 0
     if not a.cands:
         ap.error("--cands is needed (or --holy)")

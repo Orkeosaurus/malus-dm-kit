@@ -1,6 +1,6 @@
 # Brief: holy days (the Empire's, the Dwarfs' and the Halflings' festivals reach the table)
 
-Status: **READY TO BUILD.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+Status: **BUILT IN THE CLOUD 2027-01-01, its PC test to come** (`handoff-holy-days.md`). Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
 One build, the first of the eight. The eight builds of the 12-30 ideas go at the END of the queue, in this order: #191, #182, #190, #189, #183, #181, #187, #188.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issue: #191. The calendar bug it needed (#205) is fixed and live since 2026-12-31.

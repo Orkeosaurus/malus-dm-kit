@@ -56,7 +56,7 @@ test("a stretch of several days gives one line for a holy day, as it stands at t
   assert.match(run(d - 6, d - 1).join("|"), /^Holy day, in 1 day: Bell Day [^|]*$/);
   assert.match(run(d - 6, d).join("|"), /^Holy day, today: Bell Day [^|]*$/);
   assert.match(run(d - 6, d + 1).join("|"), /^Holy day, yesterday: Bell Day [^|]* Still talked of today\. [^|]*$/);
-  assert.match(run(d - 3, d + 4).join("|"), /^Holy day, 4 days ago: Bell Day [^|]*: bells are rung\. \[Made-up Book p\. 1\]$/);
+  assert.deepEqual(run(d - 3, d + 2), ["Holy days gone by in these 5 days: Bell Day."], "no longer talked of: by name only");
   assert.deepEqual(run(d, d + 5), [], "one that was over before the stretch began is not told");
   // told once on the way, it is never told as coming again when the clock is set back
   const r = W.days(base([BELL]), W.newWorld({ seed: "x", start: d - 6 }), cal, d - 6, d, ALT);
@@ -76,12 +76,12 @@ test("a long pass over several: the last two days' worth in full, the others by 
   const r = W.days(data, W.newWorld({ seed: "x", start: from }), cal, from, to, ALT), got = holy(r);
   assert.match(got[0], /^Holy day, yesterday: Feast Three \(25 Brauzeit; /);
   assert.match(got[1], /^Holy day, in 1 day: Feast Four /);
-  assert.equal(got[2], "Holy days gone by in these 25 days: Feast Two; Feast One.");
+  assert.equal(got[2], "Holy days gone by in these 25 days: Feast One; Feast Two.");
   assert.equal(got.length, 3);
   assert.equal(walk(data, from, to, ALT, r.state).got.size, 0, "those by name are told too");
-  const year = holy(W.days(data, W.newWorld({ seed: "x", start: from }), cal, from, from + 4000, ALT));
-  assert.match(year.at(-1), /^Holy days gone by in these 4000 days: .* and \d+ more\.$/);
-  assert.ok(year.at(-1).length <= W.LINE_MAX);
+  const many = base([...Array(12)].map((_, k) => ({ ...BELL, id: `h-n${k}`, name: `Feast ${k}`, when: { m: 9, d: 2 + k } })));
+  assert.deepEqual(holy(W.days(many, W.newWorld({ seed: "x", start: from }), cal, from, from + 390, ALT)),
+    [`Holy days gone by in these 390 days: ${[...Array(12)].map((_, k) => `Feast ${k}`).join("; ")}.`], "every one is named, and once");
 });
 
 test("one place's own day is told near it only, and never with no place set; the others are told anywhere", () => {

@@ -218,6 +218,8 @@ class BuildTest(unittest.TestCase):
         path = os.path.join(tempfile.mkdtemp(), "timeline.json")
         bt.write_json(path, {**out, "holyFolk": {}, "holyDays": ["an old one"]})
         with contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(bt.main(["--holy", "--check", "--out", path]), 0)
+            self.assertEqual(bt.read_json(path)["holyDays"], ["an old one"])       # --check writes nothing
             self.assertEqual(bt.main(["--holy", "--out", path]), 0)
         self.assertEqual(bt.read_json(path), out)                      # and nothing else changed
         self.assertIn(f"{len(holy['days'])} holy days", said.getvalue())

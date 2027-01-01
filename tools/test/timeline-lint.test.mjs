@@ -171,6 +171,7 @@ test("holy days: each fault is named", () => {
   has(one({ where: { name: "Nowhere" } }), /h-a: where is not a place or a region/);
   has(one({ where: { region: "No March" } }), /h-a: where is not a place or a region/);
   has(one({ miles: "far" }), /h-a: miles is not a number/);
+  has(one({ where: { name: "Old Aldorf" } }), /h-a: a named place needs miles/);
   has(one({ needs: ["p-nobody"] }), /h-a: needs is not a list of pillars/);
   has(one({ src: [] }), /h-a: no source with book and ref/);
   has(one({ done: "x".repeat(200) }), /h-a: its line does not fit in 240 characters/);

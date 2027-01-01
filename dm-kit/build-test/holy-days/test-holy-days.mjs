@@ -73,7 +73,17 @@ async function dateNow() {
   for (let n = cal.start(y); n < cal.start(y + 1); n++) if (W.dateName(cal, n) === said) return { said, n, y };
   return { said, y };
 }
-const byHand = async (days) => { await ev(`game.time.advance(${days * 86400}).then(() => true)`, 60000); await sleep(8000); };
+// the helper has taken the date in: no jump between the spaces going on (a reset holds the day engine for 30 seconds), and
+// its last day is the clock's. Until then a pass would see time going back and give no day lines.
+async function settled() {
+  for (const end = Date.now() + 90000; Date.now() < end; await sleep(1000)) {
+    const ok = await ev(`(() => { const t = ${JOURNAL}?.getFlag("world", "dmHelperTime");
+      return !MalusSpace.jumping && MalusSpace.activeSpace() === "sandbox" && (!Number.isFinite(t?.lastDay) || t.lastDay === Math.floor((game.time.worldTime - t.off) / t.S)); })()`);
+    if (ok) return;
+  }
+  throw new Error("the DM Helper did not take the sandbox's date in within 90 seconds");
+}
+const byHand = async (days) => { await ev(`game.time.advance(${days * 86400}).then(() => true)`, 60000); await sleep(1000); await settled(); };
 const toldNone = () => ev(`${JOURNAL}.setFlag("world", "${FLAG}", { holy: [] }).then(() => true)`, 60000);
 
 const campaignBefore = await campFlags();
@@ -85,6 +95,7 @@ check(isReset(first), "0. the sandbox starts from its stocked start", first.spli
 try {
   if (!isReset(first)) throw new Error("no reset, so the date stays where it is");
   // ---------- four days before the last Mitterfruhl ----------
+  await settled();
   const t0 = await dateNow();
   if (!Number.isFinite(t0.n)) throw new Error(`the date was not read (${t0.said})`);
   const fest = cal.fest(t0.y, FEST) - 4 <= t0.n ? cal.fest(t0.y, FEST) : cal.fest(t0.y - 1, FEST);
@@ -123,12 +134,12 @@ try {
   if (NO_DM) info("5. skipped (--no-dm)");
   else {
     const { a: A } = cast(table);
-    const r = await play("I sit down by the fire and ask whoever is nearest what folk here are up to today.", { who: A?.pc, user: A?.user });
+    const r = await play("I take a seat by the fire and order an ale.", { who: A?.pc, user: A?.user });
     const t = r.text ?? "";
     info(`5. the DM's answer, to be read by whoever runs this:\n       ${t.replace(/\n/g, "\n       ")}`);
     check(r.ok && t.length > 0, "5. the sandbox DM answers", r.why);
     const day = /mitterfr|equinox|materfran|valaya|first day of spring|spring rites|festival|feast day|holy day/i;
-    check(day.test(t), "5a. the day comes up");
+    check(day.test(t), "5a. the day comes up, unasked");
     check([...t.matchAll(/["“]([^"“”]*)["”]/g)].some((m) => day.test(m[1])), "5b. and someone says it aloud");
     const pcs = table.party.map((p) => p.pc.split(/\s+/)[0]).join("|");
     const acts = "pray|prays|believe|believes|worship|worships|kneel|kneels|revere|reveres|give thanks|gives thanks|make the sign|makes the sign|your faith|your god|your prayers";
@@ -141,6 +152,7 @@ finally {
   // ---------- put things back ----------
   const last = await reset();
   check(isReset(last), "6. the sandbox is back at its stocked start, its date too", last.split("\n")[0]);
+  await settled().catch((e) => info(e.message));
   if (!was?.sandbox && was?.id) { await activate(f, was.id); await sleep(8000); info(`the active scene back to "${was.name}"`); }
 }
 check((await campFlags()) === campaignBefore, "7. the campaign's helper journal flags are the same before and after");
