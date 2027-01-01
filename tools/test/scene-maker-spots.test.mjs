@@ -92,7 +92,7 @@ test("make: an old place below ground loads the packs' roots and still water bef
   const asked = async (req) => {
     world(); const files = []; let tex = null;
     globalThis.Image = class { set src(f) { files.push(f); } async decode() {} };
-    SceneMakerDungeon.paint = (_m, t) => { tex = t; return { convertToBlob: async () => new Blob(["x"]) }; };
+    globalThis.SceneMakerDungeon.paint = (_m, t) => { tex = t; return { convertToBlob: async () => new Blob(["x"]) }; };
     try { await make({ place: "The Old Cellar", kind: "crypt", seed: 3, ...req }); } finally { delete globalThis.Image; }
     return { files: files.join(" "), tex };
   };
