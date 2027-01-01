@@ -231,6 +231,10 @@ for the lot), `fight-whirl.js`, `fight-after.js` (Corrosive Blood, Bone Smasher,
   Whirlwind of Death; it costs its own price alone. A Whirlwind opens no second strike and no Furious Assault (its rule allows
   no other special attack). A Spread gun's shot and a Whirlwind are heard once, each one hit has its own sound.
 
+**PASSED on the PC 2027-01-01** (main 1b94d3bc): every part of `test-area-attacks.mjs`, and the ten tests its header names beside
+it. What it showed: a player's Breath spell was told by its target's name (fixed). By the book an untrained user's weapon has no
+Qualities (Core p. 294), so a blunderbuss in the hands of a PC without Ranged (Blackpowder) hits one target and does not spread.
+
 ### Build 3: pictures the size of the area
 
 - A burst at the true width for each Lore when an area spell lands, and a loop inside the ring for the lasting ones, faint

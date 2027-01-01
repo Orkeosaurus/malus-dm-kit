@@ -9,7 +9,7 @@ Dustin 12-30 11:46 PM ET, in the thread "File new Foundry ideas": **"work on em"
 agreed), #184 (home) staying on hold. The thread runs on Opus 5.6; he was told and can switch it to Fable.
 Ideas and his first words: [[ideas-filed-2026-12-30]]. Thread `cmsg_01KARzM13gEMfH6PzGapfBBV638PqhK7ARosyQnsspQHD9`.
 
-**ROUND 1 ASKED 12-30 11:50 PM ET, 14 questions, NOT ANSWERED YET.** What was recommended:
+**ROUND 1, 14 questions, ALL ANSWERED "recc" 1-1 3:35 AM ET (typed in the thread). Don't re-ask.** What he took:
 1 scars: he makes the new picture in ChatGPT from a prompt off the sheet, code swaps it and keeps the old; 2 only an eye, ear, nose, arm,
 hand or leg shows, a mutation once its player says it is in the open; 3 drunk: off switch for each player's own screen; 4 code runs the
 book's drinking rules too, only the map sways, the DM reads the line as typed; 5 mail: the DM decides lost, late or opened, code works
@@ -20,9 +20,12 @@ hidden dice pick them (our own table rule); 11 battlefields: bodies, blood, scor
 wild goes to bones over weeks; 12 Dwarf stone ages one step slower, wood does not; 13 holy days: code tells the DM the day and who keeps it
 from three days before to the day after, NPCs bring it up, no change to dice or prices; 14 order: holy days, drunk, ruins + battlefields
 together, mail, scars, whispers, bad maps, all at the END of the queue.
-**Seven briefs DRAFTED on these answers 12-31**, on main, marked DO NOT BUILD: `project-files/briefs/` holy-days, drunk-mode, places-that-age
-(#190 then #189), slow-mail, scars-that-show, corruption-whispers, bad-maps. **Next:** his answers, change the drafts to fit, status READY,
-tell the coordinator so it starts the builds.
+**Seven briefs READY since 1-1**, on main: `project-files/briefs/` holy-days, drunk-mode, places-that-age (#190 then #189), slow-mail,
+scars-that-show, corruption-whispers, bad-maps. Issues are specs now (`ready-for-agent`); order and shared files: [[build-queue]].
+Two things Claude settled for bad maps, he was told 1-1: the party starts with a common map, and `/map` shows the same mistakes as the table.
+**Good to know for the builds:** a dead NPC's token stays and Monk's Bloodsplats draws it; Reanimate also reads the scene's `bodies` list
+(`summon.js`); the system may have its own drink effects (`systemEffects`), not checked; the `[whisper <PC>]` head is read by four bridge files,
+so the bargain is a line inside the whisper.
 
 **Holiday dates: DONE**, `project-files/research/holy-days.md`. No dated Elf festival found; no book says shops shut or prices change.
 

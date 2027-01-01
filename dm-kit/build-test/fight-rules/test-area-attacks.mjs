@@ -33,7 +33,7 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { F, FOE, sleep, fail, info, check, finish, ev, inPage, ready, campaign, setupFight, backToStart, freeBlock, giveRangedSkill } from "../fight-engine/fight-lib.mjs";
-import { TARGET, j, rx, waitFor, dmState, doLine, ask, askF, askT, sameBuild, pv, inPlayer, openPlayer, closePlayer, casterOf, pressGold, putTarget, rollFor, keepOf, putBack } from "../magic/pc-lib.mjs";
+import { TARGET, j, rx, waitFor, dmState, doLine, ask, askF, askT, sameBuild, pv, inPlayer, openPlayer, closePlayer, casterOf, pressGold, putTarget, rollFor, keepOf, putBack, castsSince, linesSince as castLines } from "../magic/pc-lib.mjs";
 import { standOn, clearHub, routinesBack, wholeAgain, startFight, endFight, castHumans, giveSpells, giveMagick } from "../magic/area-lib.mjs";
 
 const KEEP = process.argv.includes("--keep");
@@ -114,7 +114,9 @@ const takeUp = (name, held) => inPage(async ({ name, held }) => { const a = wind
   for (const w of held) { await a.items.get(w.id)?.update({ "system.equipped.value": true }); if (w.offhand) await a.items.get(w.id)?.update({ "system.offhand.value": true }); } return true; }, { name, held });
 const engage = (pairs) => inPage(async ({ pairs }) => { const hub = window.__ft.hub(), c = game.combats.find((x) => x.getFlag("world", "fightTest")), t = (n) => hub.tokens.find((x) => x.name === n);
   for (const [a, b] of pairs) await MalusNPC.noteMelee(t(a), t(b), null, c); await window.__ft.sleep(600); return pairs.map(([a]) => a).filter((a, i, l) => l.indexOf(a) === i).map((a) => [a, MalusNPC.engagedWith(t(a)).map((o) => o.name)]); }, { pairs });
-const acted = async (name) => { const id = await inPage(({ name }) => window.__ft.hub().tokens.find((t) => t.name === name).id, { name }); return ((await askF("state")).acted ?? []).some(([, ids]) => ids.includes(id)); };
+// has it made its Action in the fight that runs? (an older fight's are on the list until the next Action: PC run 2, 2027-01-01)
+const acted = async (name) => { const at = await inPage(({ name }) => ({ id: window.__ft.hub().tokens.find((t) => t.name === name).id, c: game.combats.find((x) => x.getFlag("world", "fightTest"))?.id ?? null }), { name });
+  return ((await askF("state")).acted ?? []).some(([k, ids]) => !!at.c && k.startsWith(`${at.c}:`) && ids.includes(at.id)); };
 const boxes = () => inPage(() => [...(foundry.applications.instances?.values?.() ?? [])].filter((a) => a instanceof foundry.applications.api.DialogV2).map((a) => a.title ?? a.id));
 // the engine's lines for the DM since a time, their tag off
 const linesSince = async (t0) => (await askF("state")).lines.filter((l) => l.at >= t0).map((l) => String(l.text).replace(F.TAG, "").trim());
@@ -342,6 +344,9 @@ try {
 
     // a player's: the roll's own window says who else it is at, before the die
     heldPC = await putAway(PC);
+    // trained in it: an untrained user's weapon has no Qualities (Core p. 294), so no Spread either (PC run 2, 2027-01-01)
+    const able = await giveRangedSkill(await inPage(({ id }) => game.actors.get(id).uuid, { id: C.id }), "blackpowder", 5);
+    if (able.error) throw new Error(able.error);
     const mine = await give(PC, { type: "weapon", item: "Blunderbuss", from: "wfrp4e-up-in-arms", ammo: true });
     await stand("s.", { [PC]: [0, 2], [TARGET]: [4, 2], [ALLY]: [5, 2] });
     const title = await inPlayer(async ({ id, item, target }) => {
@@ -483,6 +488,13 @@ try {
     const target = await inPage(({ n }) => window.__ft.hub().tokens.find((t) => t.name === n).id, { n: TARGET });
     const { cast } = casterOf(C, () => null);
     const c = await cast(kitP.got.Breath, 5, { target });
+    if (c.card?.state === "owed") {       // SL to spare: theirs to spend first, or to let it come as it is, from the gold button
+      const let1 = await pressGold("Breath: apply");
+      c.card = await waitFor(async () => { const k = (await castsSince(c.t0)).at(-1); return k && !["owed", "applying"].includes(k.state) ? k : null; }, 15000) ?? c.card;
+      await sleep(800);
+      c.lines = await castLines(c.n0);
+      info(`m. SL to spare, let be: ${let1}`);
+    }
     info(`m. ${j(c.lines)}`);
     check(c.card?.state === "breath" && /Which sort suits their magic is yours to say/.test((c.lines ?? []).join(" ")), "m. a player's: cast, and the DM is asked which sort of Breath it is", { how: c.how, card: c.card, lines: c.lines });
     const sort = await doLine(`> Do: breath ${PC}, fire`);
@@ -496,7 +508,7 @@ try {
     await inPlayer(({ id }) => { delete game.actors.get(id).setupTrait; return true; }, { id: C.id });
     info(`m. the gold button: ${gold}. ${p.text}`);
     await shown("m. a player's:", t1);
-    check(/breathed fire at/.test(p.text) && k[TARGET].n === 1, "m. their gold button rolls it, and one line tells what it did", { r: p.lines, now: k[TARGET] });
+    check(new RegExp(`breathed fire at ${rx(TARGET)} \\(Breath\\)`).test(p.text) && k[TARGET].n === 1, "m. their gold button rolls it, and one line tells what it did", { r: p.lines, now: k[TARGET] });
     await endFight();
   }
 

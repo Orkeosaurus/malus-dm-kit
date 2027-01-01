@@ -1,13 +1,13 @@
 ---
 name: ideas-filed-2026-12-30
-description: Ideas Dustin picked 12-30 (#181-#184, #187-#191), language barrier exists, what he did not pick
+description: How the 12-30 ideas were filed (now designed, see ideas-design), what he did not pick
 metadata:
   type: project
 ---
 
 Dustin picked these in his main chat on 2026-12-30, from lists Claude offered there. The wording of each idea is Claude's, the
-picks are his. All are GitHub issues labelled needs-triage, NOT placed in the queue, no priority, nothing designed or built.
-Each issue has what exists now, the book pages and the open questions.
+picks are his. **Since 1-1 all but #184 are DESIGNED, his answers in, and at the END of the queue: [[ideas-design]], [[build-queue]].**
+What follows is how each was filed on 12-30; its open questions are answered there.
 
 - **#181 Scars that show** ("yeah add 1"): a lost eye or hand, or a mutation, changes the character's portrait and token.
 - **#182 Drunk mode** ("2, with an option to turn it off"): the screen sways, typed lines come out slurred. OPEN: is the off

@@ -1,7 +1,8 @@
 # Brief: holy days (the Empire's, the Dwarfs' and the Halflings' festivals reach the table)
 
-Status: **DRAFT, DO NOT BUILD.** Written on the recommended answers of round 1 (asked 2026-12-30 11:50 PM ET), which Dustin has not
-answered yet. Thread: "File new Foundry ideas" (on Opus 5.6, not Fable).
+Status: **READY TO BUILD.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+One build, the first of the eight. The eight builds of the 12-30 ideas go at the END of the queue, in this order: #191, #182, #190, #189, #183, #181, #187, #188.
+Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issue: #191. The calendar bug it needed (#205) is fixed and live since 2026-12-31.
 
 ## Goal
@@ -9,7 +10,7 @@ Spec issue: #191. The calendar bug it needed (#205) is fixed and live since 2026
 When a festival is near or on, the DM knows it, knows who keeps it here, and has the town and its people show it. Dustin, 2026-12-30: "holy
 days yes", "maybe npcs could be weighted to mention the holiday as well". Generic: any campaign, any place.
 
-## Decisions (round 1, question 13; recommended, open)
+## Decisions (round 1, question 13)
 
 1. Code tells the DM the festival and who keeps it, from three days before to the day after. The DM plays the rest.
 2. No change to dice, prices or shops: no owned book gives one (`project-files/research/holy-days.md`). A shut shop is the DM's call, as story.
@@ -20,7 +21,7 @@ days yes", "maybe npcs could be weighted to mention the holiday as well". Generi
 - **The list** is data: `holyDays` in `dm-kit/foundry/timeline.json`, from the research file, each with its day (month and day, a festival
   day, or "the night before"), span, name, what is done in our own words, book and page, who keeps it (`everyone`, a god, `dwarf`,
   `halfling`) and where (none, or a place and miles, as Middenheim's own days).
-- **Where the books differ** (Sigmar's day, 18 or 28 Sigmarzeit) one date is used and the line says so. Proposed: Core's 28, the edition played.
+- **Where the books differ** (Sigmar's day, 18 or 28 Sigmarzeit) Core's date is used, the edition played (28), and the line says so.
 - **The line** rides the world timeline's own route (`days()` in `world-engine.js`, the `pass` answer and the digest); no second route. One line
   when it is three days off, one on the day, none in between. The day after is said in the day's own line ("still talked of tomorrow").
   `Holy day, in 3 days: Pie Week (1 to 8 Erntezeit; Halflings, many humans join in): baking and eating. [2e p. 174]`
@@ -38,7 +39,7 @@ found). Local fairs inside campaign books. A sheet of holidays for the players.
 ## What it touches
 
 `tools/timeline/build-timeline.py`, `timeline.json`, `world-engine.js`, `world.js` (BUILD), `dm-kit/guide/records/world-news.md` (its "When" line too).
-The guide itself: nothing. Tests: `tools/test/world-*.test.mjs`, `tools/timeline/test_*.py`, `dm-kit/build-test/world-timeline/test-world.mjs`.
+The guide itself: nothing. None of the files that only one build at a time may change. Tests: `tools/test/world-*.test.mjs`, `tools/timeline/test_*.py`, `dm-kit/build-test/world-timeline/test-world.mjs`.
 
 ## How to check it worked
 

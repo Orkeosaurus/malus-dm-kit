@@ -1,14 +1,15 @@
 # Brief: scars that show (a lost eye, a hand, a mutation on the portrait and token)
 
-Status: **DRAFT, DO NOT BUILD.** Written on the recommended answers of round 1 (asked 2026-12-30 11:50 PM ET), which Dustin has not
-answered yet. Thread: "File new Foundry ideas" (on Opus 5.6, not Fable).
+Status: **READY TO BUILD.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+One build, the sixth of the eight; the order is in `holy-days.md`.
+Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issue: #181.
 
 ## Goal
 
 When a Critical Wound takes a part that can be seen, or a mutation shows, the character's portrait and token change to match.
 
-## Decisions (round 1, questions 1 and 2; recommended, open)
+## Decisions (round 1, questions 1 and 2)
 
 1. Dustin makes the new picture in ChatGPT, from a prompt written off the sheet. Code swaps it in and keeps the old one.
 2. An eye, ear, nose, arm, hand or leg shows. A mutation shows only once its player says it is out in the open.
@@ -18,12 +19,14 @@ When a Critical Wound takes a part that can be seen, or a mutation shows, the ch
 
 - **It is noticed by code**: `sick.js` (the amputation stays on the sheet) and `fallen.js` (a mutation taken). A scar is **owed** and stands on the actor with its
   part, side and cause.
-- **The prompt**: a tool in the repo reads the sheet's words (species, career, gear, the picture's own description) and writes the whole prompt in the woodcut
-  style, one for the portrait and one for the token, with "change only this". It goes to Dustin as text to copy, in the thread that asks for it.
-- **The swap**: the new files go to the PC (never the repo) and `scar {who, portrait, token}` puts them on: the sheet, the prototype token, every token of theirs on
+- **The tool** is `MalusScars` in the table's window (`prompt`, `wear`, `undo`, `list`), run from a PC step. It is not the DM's.
+- **The prompt**: `prompt(who)` reads the sheet (species, career, gear, the scar) and writes the whole prompt in the woodcut style, one for the
+  portrait and one for the token, with "change only this". Dustin gets it as text to copy, and gives ChatGPT the old picture with it.
+- **The swap**: he sends the new pictures in a thread; its PC step copies them to Foundry's `Data` (never the repo, as with the ship pictures) and
+  `wear(who, portrait, token)` puts them on: the sheet, the prototype token, every token of theirs on
   every map, in one go, keeping the old paths on the actor.
 - **Until the picture is there** nothing changes on the token, and the player sees one line on their own Conditions strip ("lost: left eye").
-- **Taking it off**: when the wound is undone, on a sandbox reset, or by `scar {op: "undo"}`, the kept picture goes back.
+- **Taking it off**: when the wound is undone, on a sandbox reset, or by `undo(who)`, the kept picture goes back.
 - **A mutation**: the player's card gets "it shows" / "I hide it", which they can change later. Hidden: no scar owed, and nobody is told but the DM.
 - **An aid** (eye patch, false eye, hook, Core p. 308) is a further picture, asked for the same way, never needed.
 - The fallen (#82) hand on the picture they wear. Inhuman Beauty (Core p. 184) does not scar.
@@ -34,7 +37,9 @@ Pieces laid over the token by code. Fingers, toes, teeth and the tongue (they st
 
 ## What it touches
 
-New `scars.js`; `sick.js`, `fallen.js`, `looks.js` (it must keep leaving PC tokens alone), `set-token-art.js`, `sandbox.js` (the reset), a tool `tools/scar-prompt.mjs`.
+New `scars.js` and `scars-engine.js` (which injury shows, the prompt); `sick.js`, `fallen.js` (the card's two buttons), `looks.js` (read only: it must keep leaving
+PC tokens alone), `sandbox.js` (the reset), `guide/rules/injuries.md` (one line: the DM never describes a picture that is not there yet). The guide itself: nothing. Line 12
+of the PC line changes `sick.js`: merge main before the PC test.
 
 ## How to check it worked
 

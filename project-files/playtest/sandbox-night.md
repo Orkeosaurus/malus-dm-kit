@@ -243,10 +243,10 @@ night" is ticked.
   click lands it, right click goes back to the button. Say if the circle is hard to place or the names are in the way.
   Then ask for a fight with an enemy wizard who casts Great Fires of U'Zhul: the ring should stay where everyone sees
   it, burn whoever is in it at the end of each Round, and go by itself.
-- **Creatures and guns that hit several** (#178, Build 2, once its PC test has passed): ask for a fight with something that
+- **Creatures and guns that hit several** (#178, Build 2, on your PC since 1-1): ask for a fight with something that
   breathes fire, two of you standing close together. Each of you should get a Dodge button of your own at the same moment, and
-  the story should wait for both rolls, then tell it once. If you own a blunderbuss, shoot it at two foes side by side: the
-  roll's window should name the second one before you roll. Say if the wait feels long.
+  the story should wait for both rolls, then tell it once. If your character is trained in blackpowder guns and has a blunderbuss, shoot it at two foes side
+  by side: the roll's window should name the second one before you roll. Say if the wait feels long.
 - **Pictures the size of the area** (#178, Build 3, on your PC since 12-31): on the same night. The burst should reach the ring and
   no further, and a ring that stays should have a faint loop you can still see the tokens through. Say if a loop is too strong,
   too weak or tiring to look at for a whole fight, and whether your screen slows down with two or three rings at once.
