@@ -11,8 +11,8 @@ Spec #178, brief `project-files/briefs/area-of-effect.md` (its "Built" notes und
 **LIVE, PASSED on the PC 12-31 about 2:55 AM ET** (main 236be76, first run; his yes on a card 12-31 2:14 AM ET, after the video
 `/mnt/project-files/area-of-effect/areas-true-size.mp4`, 77 looks). Probe 14 of 14, magic effects 533, area spells 76, seven looks filmed
 in Foundry: as in the video. #178 stays open for Build 2 ([[area-creatures-guns-build]]).
-**Told to him 12-31, his to say:** the fire Blast and the fire breath hide the people under them for a second or two (so they did in the
-video). See-through: the burst is one entry in `THROUGH`, area-looks.js; the breath needs an opacity that `planBlow` hands on.
+**The fire stays solid (his card 12-31 9:08 PM ET, "Keep it and close the thread"; don't re-ask):** the fire Blast and the fire breath hide
+the people under them for a second or two, as in the video. If he ever wants them see-through: the burst is one entry in `THROUGH`, area-looks.js; the breath needs an opacity that `planBlow` hands on.
 
 **How it works:** `malus-narrator/area-looks.js` (data and pure functions) takes the look from `spell-looks.js` and sizes it: how
 much of its frame each clip fills is measured (`FILL`, by `project-files/spell-looks/measure.py`), so ring and picture end at the
