@@ -1,7 +1,6 @@
 # Handoff: drunk mode (#182)
 
-Brief: `drunk-mode.md`. **Coded, checked and reviewed in the cloud 2027-01-01, on branch `claude/project-thread-d7bscr`, not
-on `main`.** Its PC test has Dustin's yes (card, 2027-01-01 4:37 AM ET) and waits for its turn in the line (`project-memory/build-queue.md`: after holy days).
+Brief: `drunk-mode.md`. **LIVE, PASSED on the PC 2027-01-01 about 5:48 AM ET**, on `main` (the last of it 1615f9d); #182 closed.
 Built on Opus 5.6 (the rule says Fable at medium effort; the thread started on Opus and only Dustin's word changes that).
 
 ## Where it is
@@ -33,3 +32,12 @@ Nobody in the game, Foundry open at its login page, nobody logged in there. Abou
 - The sway is judged by `canvas.stage.rotation`. If Foundry puts the stage back by itself on a pan, `place()` in
   `drunk-view.js` is where it is set again each frame.
 - The hangover's Fatigued rests on the system lowering a Condition's number before it deletes it (WFRP4e 10.1.2).
+
+## The PC runs, 2027-01-01
+
+No game file was mended after the first deploy; three slips of the test script were:
+1. Stopped in the set-up: the reload of the hidden login to the new code wiped the helpers `ready()` had put in the page.
+2. Stopped before step 1: `actor.effects` is a collection and has no `flatMap`.
+3. All 7 steps passed. The one FAIL: the `/ooc` line of step 4 went on to the sandbox DM, who answered it.
+4. 56 of 56. `test-sick-b2.mjs`: 55 of 55. Over 12 seconds the map swung from -1.3 to +1.3 degrees at the worst degree; the
+   game's own windows stood straight, and the slurred line could be read.
