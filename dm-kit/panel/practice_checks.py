@@ -467,7 +467,7 @@ def _login_of(rec, pc):
 def check_pc_hands_off(rec, sc=None):
     """A PC's token moved or its sheet changed with no action of its own login before it, or its turn passed with no
     word from its player (#110 A1: a roll, "done", End my turn)."""
-    out = []
+    out, at_turn = [], None
     for ev in rec.get("events") or []:
         k = ev.get("kind")
         if k == "hands":            # code's own guard (#110): a held "next" waited (note); a tool's move of a PC was stopped (slip)
@@ -491,7 +491,13 @@ def check_pc_hands_off(rec, sc=None):
         # a turn event is about the PC whose turn ended ("passed"), never the one it went to; the tracker's own set-up
         # (round 0 -> 1 with the same combatant, a moment apart) passes nobody's turn (#105, PC step 2026-12-12)
         if k == "turn":
+            at, last_at = (ev.get("round"), ev.get("turn")), at_turn
+            at_turn = at
             if not ev.get("passed_from_pc") or (ev.get("passed") and names_match(ev.get("passed"), ev.get("combatant"))):
+                continue
+            # the same Round and no later place on the tracker: its order was put another way at the Round's start (one who
+            # acts last after an Oops!, Core p. 160), so nobody's turn was passed (#204, practice night 2027-01-01)
+            if last_at and None not in at + last_at and at[0] == last_at[0] and at[1] <= last_at[1]:
                 continue
             who = ev.get("passed") or ev.get("combatant")
         else:
