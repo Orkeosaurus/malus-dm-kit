@@ -202,6 +202,13 @@ async function foeAttack(line, roll, defend, { shot = false } = {}) {
       MalusFight.forceHere([{ roll: defend.roll }]);
       return MalusFight.defend(C, pc.weapon, hid);
     }, { pc: setup.pc, hid: h.id, defend, shields: shot ? T.pcShields : [] });
+  } else {   // a shot from so near is at Point Blank, and the copy's player may oppose it (Core p. 160, #155): "Don't defend"
+    await inPage(async ({ pc, hid }) => {
+      const C = game.actors.get(pc.id), asked = () => C.flags?.oppose?.opposeMessageId === hid;
+      for (let i = 0; i < 25 && asked(); i++) await window.__ft.sleep(200);   // (from farther off the engine ends it itself)
+      if (asked()) await game.messages.get(hid).system.opposedHandler.resolveUnopposed();
+      return true;
+    }, { pc: setup.pc, hid: h.id });
   }
   const r = await settled(at.messageId, t0, { take: true });
   return { at, r, t0 };

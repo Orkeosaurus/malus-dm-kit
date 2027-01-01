@@ -120,7 +120,8 @@ const boxes = () => inPage(() => [...(foundry.applications.instances?.values?.()
 const linesSince = async (t0) => (await askF("state")).lines.filter((l) => l.at >= t0).map((l) => String(l.text).replace(F.TAG, "").trim());
 // every opposed card of one attack: {id, who, settled, open}
 const cards = (aid) => inPage(({ aid }) => game.messages.filter((m) => m.type === "handler" && m.system?.opposedData?.attackerMessageId === aid).map((m) => ({ id: m.id, state: m.getFlag("malus-narrator", "fight")?.state ?? null,
-  who: m.system.opposedHandler?.target?.name ?? null, damage: game.messages.filter((r) => r.type === "opposed" && r.system?.handlerId === m.id).at(-1)?.system?.opposedTestData?.opposeResult?.damage?.value ?? null })), { aid });
+  who: m.system.opposedHandler?.target?.name ?? null, damage: game.messages.filter((r) => r.type === "opposed" && r.system?.handlerId === m.id).at(-1)?.system?.opposedTestData?.opposeResult?.damage?.value ?? null,
+  diff: game.messages.filter((r) => r.type === "opposed" && r.system?.handlerId === m.id).at(-1)?.system?.opposedTestData?.opposeResult?.differenceSL ?? null })), { aid });   // diff: the SL it won by, a defence's taken off
 const cardOf = (aid) => inPage(({ aid }) => { const t = game.messages.get(aid)?.system?.test; return t ? { roll: t.result?.roll, target: Number(t.result?.target), sl: Number(t.result?.SL ?? 0), item: t.item?.name ?? null, at: (t.context?.targets ?? []).length } : null; }, { aid });
 // a line written by the DM, its dice set (the attack's, then each NPC's defence); held hits are taken at once. until: how
 // many lines, or words one must hold. -> {aid, t0, lines, text}
@@ -323,12 +324,12 @@ try {
       await whole();
       await setAdv(FOE, 0);
       await startFight([FOE, TARGET, ALLY]);
-      const r = await attack(`> Attack: ${FOE} on ${TARGET}, Blunderbuss`, [21], { until: /Blunderbuss|did nothing/ });
+      const r = await attack(`> Attack: ${FOE} on ${TARGET}, Blunderbuss`, [21, DODGE_BAD], { until: /Blunderbuss|did nothing/ });   // (at Point Blank its target may oppose the shot, Core p. 160, #155)
       const c = r.aid ? await cardOf(r.aid) : null, cs = r.aid ? await cards(r.aid) : [], n = await look();
       info(`s. ${label}: ${r.text}`);
       await shown(`s. ${label}:`, r.t0);
       await endFight();
-      return { r, c, cs, n, over: cs[0]?.damage != null && c ? cs.find((x) => x.who === TARGET).damage - c.sl : null };
+      return { r, c, cs, n, over: (({ damage, diff } = {}) => (damage != null && diff != null ? damage - diff : null))(cs.find((x) => x.who === TARGET)) };
     };
     const short = await shoot("Short", 4, 20, { [ALLY]: [5, 2], [FRIEND]: [4, 3], [LURKER]: [5, 3] });
     check(/each of the 3 it takes in/.test(short.r.text) && [TARGET, ALLY, FRIEND].every((x) => short.n[x].n === 1), "s. at Short range one roll hits the target and the two near it, once each", { r: short.r.lines, cards: short.cs });
