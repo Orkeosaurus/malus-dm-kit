@@ -64,4 +64,10 @@ What the brief left open, settled in the build:
 - **An offer nobody answers** is gone after 6 hours. The bargain's state is the character's flag `world.darkBargain`; the player's own window writes the point and the answer in one update.
 - **The last cause** is the source of the last failed Corruption test; after a Dark Deal or the DM's own sheet line it is unknown, and the line leaves it out.
 - **The off switch**: a link under each whisper, and "No whispers for my character" in the game settings. `"dark_voice": false` in `watch-config.json` switches the whole thing off.
-- **PC test**: `node dm-kit/build-test/dark-voice/test-dark-voice.mjs` (sandbox, one or two DM turns, about 6 minutes; a guess).
+- **PC test**: `node dm-kit/build-test/dark-voice/test-dark-voice.mjs` (sandbox, two or three DM turns, about 6 minutes; a guess).
+
+**What the first PC run found (2027-01-01, f708cd5)**, every check passed but one: asked twice, the DM wrote no whisper.
+- The line ended "Or leave it: nothing comes", and the DM left it. It now says to write the whisper with that answer, and to leave it out only when the answer starts a fight or calls a test.
+- The first of the two prompts also asked for a private catch-up for the player who had just joined. Such a prompt leaves the whisper to the next one now (before, the catch-up was
+  also taken for a whisper without its mark).
+- `test-corruption.mjs` check 7 knows the Cool test for a hit while fleeing (#153).

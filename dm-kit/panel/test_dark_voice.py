@@ -64,7 +64,7 @@ class TheLine(unittest.TestCase):
     def test_what_it_says(self):
         line = DV.nudge(row("Ysolde Kranz (Tutorial)", cause="the warpstone shard"))
         self.assertTrue(line.startswith("- Something may whisper to Ysolde now (Corruption 4 of 7; the points came last from the warpstone shard): "))
-        for w in ("one or two sentences", "a voice outside them", "[whisper Ysolde]", '"Voice: <its words>"', '"Bargain: <one act>"'):
+        for w in ("one or two sentences", "a voice outside them", "[whisper Ysolde]", '"Voice: <its words>"', '"Bargain: <one act>"', "write it with this answer"):
             self.assertIn(w, line)
         self.assertNotIn("points came", DV.nudge(row()))
         self.assertNotIn("Bargain:", DV.nudge(row(), bargain=False))
@@ -230,6 +230,16 @@ class Bridge(unittest.TestCase):
         prompt = self.dm._compose("player", "[As Ysolde] I wait.", self.cfg)
         self.assertEqual(prompt.count("Something may whisper to Ysolde now (Corruption 4 of 7)"), 1)
         self.assertNotIn("Something may whisper", self.dm._compose("player", "[As Ysolde] I wait.", self.cfg))   # asked once
+
+    def test_a_prompt_that_asks_a_catch_up_leaves_it_to_the_next(self):
+        self.ripe()
+        self.dm.arrivals.presence("Kim", "Ysolde Kranz", True, time.time(), True)
+        prompt = self.dm._compose("player", "[As Ysolde] I sit down.", self.cfg)
+        self.assertIn("has just joined. Give them a private catch-up", prompt)
+        self.assertNotIn("Something may whisper", prompt)
+        self.dm._dark_unmarked(["Ysolde"])                                      # the catch-up itself is no voice without its mark
+        self.assertEqual(self.dm.dark_told, [])
+        self.assertIn("Something may whisper to Ysolde now", self.dm._compose("player", "[As Ysolde] I wait.", self.cfg))
 
     def test_never_in_a_fight_with_a_test_open_or_on_a_break(self):
         self.ripe()
@@ -399,7 +409,8 @@ class Bridge(unittest.TestCase):
         self.assertTrue(t.dark_op({"op": "shift", "minutes": 30})["ok"])
         self.assertEqual(t._dark_talking([], time.time()), set())
         self.assertIn("ysolde", t.dark_op({"op": "state"})["session"]["pcs"])
-        t.dark_op({"op": "reset"})
+        t._dark_tell("- one of the last session's")
+        self.assertEqual(t.dark_op({"op": "reset"})["told"], 0)
         self.assertIsNone(t.dark_op({"op": "state"})["session"])
 
 

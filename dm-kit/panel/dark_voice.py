@@ -6,8 +6,8 @@ starts to talk to one player as their character's Corruption climbs. Code decide
   Sheet          panel/state-dark-voice.json: this session's asks, whispers and bargains of each character. A session is
                  counted as the spotlight's nights are (spotlight.py): a new one after session_gap_hours without a prompt
   Sheet.due()    whom something may whisper to now, one at a time; the caller has seen to it that the moment is quiet
-  nudge()        the one line on the DM's next prompt. It costs no turn: the DM answers it inside a reply it writes anyway,
-                 or leaves it, and code asks again later
+  nudge()        the one line on the DM's next prompt. It costs no turn: the DM answers it inside a reply it writes anyway.
+                 One it leaves out is asked for again later (told "or leave it", the DM left it twice of twice: PC test 01-01)
   marked(), take()  the DM's answer, inside its usual [whisper <PC>] block: "Voice: <words>", and at most one last line
                  "Bargain: <the act>" (Dark Whispers, Core p. 183: once a session, the player's choice alone)
   clean()        the characters as dark-voice.js reports them with POST /hand-state
@@ -90,12 +90,12 @@ def nudge(row, bargain=True):
     """The line on the DM's next prompt. bargain: this session's has not been offered yet."""
     who = first(row["pc"])
     came = f"; the points came last from {row['cause']}" if row["cause"] else ""
-    offer = ("A last line \"Bargain: <one act>\" offers to take 1 point for that act (Core p. 183), once a session."
+    offer = ("If it fits, a last line \"Bargain: <one act>\" offers to take 1 point for that act (Core p. 183), once a session."
              if bargain and row["value"] > 0 else "No bargain: this session's was offered.")
-    return (f"- Something may whisper to {who} now (Corruption {row['value']} of {row['max']}{came}): one or two sentences, a "
-            f"voice outside them, never their own thought, wish or feeling. If the moment stays quiet (no fight, no "
-            f"test called), put beside your answer to the table a [whisper {who}] block whose first line is \"Voice: <its words>\". "
-            f"{offer} Or leave it: nothing comes. Yours alone: tell nobody that code asked.")
+    return (f"- Something may whisper to {who} now (Corruption {row['value']} of {row['max']}{came}): write it with this answer. "
+            f"After your words to the table, a [whisper {who}] block whose first line is \"Voice: <its words>\": one or two "
+            f"sentences, a voice outside them, never their own thought, wish or feeling. {offer} Leave it out only if this answer "
+            "starts a fight or calls a test: code asks again later. Yours alone: tell nobody that code asked.")
 
 
 def not_sent(name, why):

@@ -447,8 +447,11 @@ try {
   check(sys === 0, "7. no \"End Combat - Corruption\" whisper stands", sys);
   const drops = [...(await ev("MalusCorruption.log")), ...(await ask("state")).log].filter((x) => x.at >= fightEnd && /dropped the system's/.test(x.what));
   info(`7. the system's whisper dropped: ${drops.length ? "yes" : "none came (the system posted none)"}`);
-  check((await askT("state")).owed.length === owed7 && (await ask("dialogs")).length === 0 && (await dialogs()).length === 0, "7. no test started by itself", (await askT("state")).owed);
-  check(!(await tLines(t7)).some((l) => /Corruption/.test(l)), "7. and no test line came", await tLines(t7));
+  // the blow itself calls one test, Cool for a hit while fleeing (#153): its window may still stand, its line names the mutant
+  const ofIt = (x) => /Corruption/.test(String(x).replaceAll(MUTANT, "")), open7 = [...(await ask("dialogs")), ...(await dialogs())].map((d) => d.title);
+  check((await askT("state")).owed.length === owed7 && !open7.some(ofIt), "7. no Corruption test started by itself", { owed: (await askT("state")).owed, open: open7 });
+  check(!(await tLines(t7)).some(ofIt), "7. and no line of one came", await tLines(t7));
+  await closeDialogs();
 
   // ---------- 8. an NPC named in the line ----------
   said = await doLine(`> Do: corruption minor, endurance, ${FO.name}, ${SOURCE}`);
