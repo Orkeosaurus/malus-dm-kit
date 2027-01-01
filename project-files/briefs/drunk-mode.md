@@ -71,4 +71,7 @@ New `drunk.js`, `drunk-engine.js`; `do.js`, `do_lines.py`, `do.json`, `dm-helper
 - **The switch** also decides how others' slurred lines look on that screen: off, every line reads as typed.
 - **A Fortune reroll** of a drinking Test is put right by code, an earlier drink's too: the failure it gave goes, with the
   Stinking Drunk it brought.
-- **The speech bubble** over the token shows the words as typed; the brief does not name it. Asked of Dustin 2027-01-01.
+- **The speech bubble** over the token, and the line at the bottom of the screen, read slurred like the chat, by the same switch
+  (`drawnText` in `drunk-view.js`, asked by `bubbles.js`). The brief did not name them, and the first build left them plain; Claude's
+  choice while Dustin was away, 2027-01-01, his to turn round. Coded on `claude/project-thread-d7bscr`, not on `main` and not tested
+  on the PC yet: steps 4 and 5 of `test-drunk.mjs`, then `dm-kit/build-test/bubbles/test-bubbles.mjs`.

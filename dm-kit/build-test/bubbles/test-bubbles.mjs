@@ -20,7 +20,7 @@ const { findGamePage, evaluate, FOUNDRY } = await import(pathToFileURL(path.reso
   .catch(() => { console.log("FAIL run this from the clone's top folder (tools/claude-login.mjs not found)"); process.exit(1); });
 
 const PLAYER = "Dustin (Player)";
-const BUILD = "bubbles 2026-12-31";
+const BUILD = "bubbles 2027-01-01";
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
 const PLAYER_PORT = 9340;
 const SETTLE_MS = 8000;

@@ -491,5 +491,5 @@ _Avoid_: draft, pending
 **Drunk** and **Stinking Drunk**:
 Drunk: one or more failed Consume Alcohol Tests still counting (Core p. 121; `malus-narrator/drunk.js`, 2027-01-01). Stinking
 Drunk: as many as the Toughness Bonus, with a result from its table, rolled by the player. The **sway** is the map's slow
-movement on the drunk player's own screen, the **slur** how their spoken lines look in the chat; what is stored is as typed.
+movement on the drunk player's own screen, the **slur** how their spoken lines look in the chat and in the speech bubble; what is stored is as typed.
 _Avoid_: intoxicated, wasted, drunk mode (the build's name, not the state's)

@@ -17,7 +17,7 @@
 // runs moves on. Rule Zero: a drink is the DM's line on the player's word; code never makes a PC drink, roll or act.
 // Campaign-neutral. Tests: tools/test/drunk.test.mjs; in Foundry dm-kit/build-test/drunk-mode/test-drunk.mjs.
 import * as E from "./drunk-engine.js";
-import { V, flagOf, isDead, initDrunkView, noteHtml, throwDie, viewOn, rollDie } from "./drunk-view.js";
+import { V, drawnText, flagOf, isDead, initDrunkView, noteHtml, throwDie, viewOn, rollDie } from "./drunk-view.js";
 import { DAWN_HOUR, dawnsIn } from "./food-engine.js";
 import { whisperPlayers } from "./fallen.js";
 import { rerolled } from "./late-spend.js";
@@ -27,7 +27,7 @@ import { activeSpace, isSandboxActor, modeOfSpace } from "./space.js";
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, press, onPress } from "./table.js";   // which window acts as the table (#135)
 
-export const BUILD = "drunk 2027-01-01, drinking by the book, the sway and the slur (#182)";
+export const BUILD = "drunk 2027-01-01 b, drinking by the book, the sway and the slur (#182)";
 const BRIDGE = "http://127.0.0.1:30777";
 const ASK = "drunk";                 // the test engine's asker
 const CLOCK_MS = 1500;
@@ -376,6 +376,7 @@ export function initDrunk() {
   H.on("userConnected", onUserConnected);
   H.on("updateWorldTime", onClock);
   globalThis.MalusDrunk = { build: BUILD, line, days, dueText, state: (a) => flagOf(a),
+    drawnText,                                   // a line as this window draws it, for its speech bubble (bubbles.js)
     // the PC step (dm-kit/build-test/drunk-mode)
     lines: () => D.lines, quiet: (on) => { D.quiet = !!on; return D.quiet; }, view: V, viewOn, rollDie, settled: () => chain };
   console.log(`Malus drunk | ready (${BUILD})`);

@@ -632,7 +632,7 @@ character does within it. A Resolve point makes you immune for a round.
   your window. A fail is -10 to Weapon Skill, Ballistic Skill, Agility, Dexterity and Intelligence (-30 at
   most), on your sheet by itself, until it wears off hours later. Then comes the hangover.
 - As many fails as your Toughness Bonus and you are Stinking Drunk: a button on your note rolls what that does.
-- While your character is drunk the map sways on your screen only, and what they say aloud shows slurred. The
+- While your character is drunk the map sways on your screen only, and what they say aloud shows slurred, in the chat and over their token. The
   DM reads it as you typed it. Turn both off with the button on your note, or with "Sway and slur when my
   character is drunk" in Configure Settings > Malus Narrator.
 

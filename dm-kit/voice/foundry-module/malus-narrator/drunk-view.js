@@ -6,8 +6,8 @@
 //     player drags, aims, picks a spot or has a token's buttons open, and it stops when they are sober, dead or on
 //     another map, and at once by the switch;
 //   - the slur: a line that drunk character SAYS carries how drunk they were (flag drunk, 1 to 4) beside the words as
-//     typed; each window draws it slurred. The DM, the action log, the voice and the speech bubble have the typed words;
-//     the mouse over the line shows them. Never table talk, whispers, commands, emotes, names or numbers;
+//     typed; each window draws it slurred, in the chat and in the speech bubble (bubbles.js asks drawnText). The DM, the
+//     action log and the voice have the typed words; the mouse over the chat line shows them. Never table talk, whispers, commands, emotes, names or numbers;
 //   - the switch "Sway and slur when my character is drunk", each login's own, beside "Shake my screen ...", and a button
 //     for it on the drunk player's own note, which also carries the 1d10 of Stinking Drunk (the player's own roll).
 // Tests on a stand-in window: tools/test/drunk.test.mjs. In Foundry: dm-kit/build-test/drunk-mode/test-drunk.mjs.
@@ -146,14 +146,21 @@ function texts(node, out = []) {
   for (const c of node?.childNodes ?? []) { if (c.nodeType === 3) out.push(c); else texts(c, out); }
   return out;
 }
+// how slurred this window draws a line: 0 for a sober speaker, with the switch off, or in a language not known here
+const slurOf = (msg) => { const d = msg?.flags?.[MOD]?.drunk; return d && viewOn() && understood(msg) ? d : 0; };
+// a line's words as this window draws them, part: which piece of text of the line (a plain line has one)
+export function drawnText(msg, text, part = 0) {
+  const degree = slurOf(msg);
+  return degree ? E.slur(text, degree, { seed: `${msg.id}.${part}`, names: namesHere() }) : text;
+}
 export function drawLine(msg, el) {
-  const degree = msg?.flags?.[MOD]?.drunk;
-  if (!degree || !viewOn() || !understood(msg)) return;
+  const degree = slurOf(msg);
+  if (!degree) return;
   const body = (el?.[0] ?? el)?.querySelector?.(".message-content");
   if (!body || body.dataset.malusSlur) return;
   body.dataset.malusSlur = String(degree);
   body.title = `As typed: ${String(body.textContent ?? "").trim()}`;
-  for (const [i, t] of texts(body).entries()) t.textContent = E.slur(t.textContent, degree, { seed: `${msg.id}.${i}`, names: namesHere() });
+  for (const [i, t] of texts(body).entries()) t.textContent = drawnText(msg, t.textContent, i);
 }
 
 // ---------------------------------------------------------------- the player's note: its buttons (drunk.js writes it)

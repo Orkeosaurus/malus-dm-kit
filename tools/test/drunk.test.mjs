@@ -315,9 +315,11 @@ test("the slur: the stored line keeps its words; each window draws it, and the s
   await run("renderChatMessageHTML", msg, a.el);
   assert.notEqual(a.t.textContent, typed); assert.match(a.t.textContent, /^Sho thish ish /); assert.match(a.t.textContent, /Gundrik's seven/);
   assert.equal(a.body.title, `As typed: ${typed}`);
+  assert.equal(w.D.drawnText(msg, typed), a.t.textContent, "the speech bubble asks for the same words as the chat's");
   const once = a.t.textContent; await run("renderChatMessageHTML", msg, a.el); assert.equal(a.t.textContent, once, "never slurred twice");
   await game.settings.set("malus-narrator", "drunkView", false);
   const b = bodyOf(typed); await run("renderChatMessageHTML", msg, b.el); assert.equal(b.t.textContent, typed);
+  assert.equal(w.D.drawnText(msg, typed), typed, "switched off: the bubble too");
   await game.settings.set("malus-narrator", "drunkView", true);
   game.polyglot = { knownLanguages: new Set() };
   const c = bodyOf("xqz vrr"); await run("renderChatMessageHTML", { ...msg, flags: { ...said.flags, polyglot: { language: "khazalid" } } }, c.el);

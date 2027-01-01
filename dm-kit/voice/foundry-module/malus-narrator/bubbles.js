@@ -12,7 +12,8 @@
 // Each viewer's own "Enable Chat Bubbles" setting (Configure Settings > Core) still decides; whispers, rolls,
 // out-of-character lines and NPC lines get nothing extra (NPC bubbles are only cut to length).
 // A line spoken in a language this window's player does not know (Polyglot scrambles it in the chat) shows only that
-// something was said, in the bubble and at the bottom of the screen alike (#185).
+// something was said, in the bubble and at the bottom of the screen alike (#185). A drunk character's line reads slurred
+// there as it does in the chat (#182): the words come from drunk-view.js, by each window's own switch.
 // Test: tools/test/bubbles.test.mjs; in Foundry dm-kit/build-test/bubbles/test-bubbles.mjs.
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { isPC } from "./party.js";
@@ -69,6 +70,11 @@ function messageOf(token, message) {
     && plain(m.content) === t) ?? null;
 }
 
+// ---------- a drunk character's line (#182) ----------
+// The words as this window's chat draws them: slurred, or as typed when the speaker is sober or the switch is off.
+const asDrawn = (msg, text) => { try { return globalThis.MalusDrunk?.drawnText?.(msg, text) ?? text; } catch (e) { console.warn("Malus DM | a drunk line's bubble", e); return text; } };
+const escaped = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;");     // plain words, for a bubble that takes HTML
+
 // ---------- in Foundry ----------
 const styleOf = (msg) => msg.style ?? msg.type;      // v12+ style; older worlds wrote it as type
 let lineBox = null;
@@ -120,7 +126,7 @@ export function handle(msg) {
       canvas.hud.bubbles.say(tok, text, { cssClasses: kind === "emote" ? ["emote"] : [], pan });
       return "bubble";
     }
-    showLine(sp.alias || actor.name.split(/\s+/)[0], text, kind);
+    showLine(sp.alias || actor.name.split(/\s+/)[0], text === UNKNOWN ? text : asDrawn(msg, plain(text)), kind);
     return "line";
   } catch (e) { console.warn("Malus DM | bubble failed", e); return "error"; }
 }
@@ -135,8 +141,8 @@ export function cutBubbles() {
   proto.say = function (token, message, options) {
     const from = messageOf(token, message);
     if (from && !understood(from)) return orig.call(this, token, UNKNOWN, options);
-    const t = plain(message);
-    return orig.call(this, token, t.length > MAX ? cutBubble(t) : message, options);
+    const t = plain(message), words = from ? asDrawn(from, t) : t;
+    return orig.call(this, token, words !== t || t.length > MAX ? escaped(cutBubble(words)) : message, options);
   };
   proto._malusCut = true;
   return true;
@@ -145,6 +151,6 @@ export function cutBubbles() {
 export function initBubbles() {
   const cut = cutBubbles();
   Hooks.on("createChatMessage", (msg) => { handle(msg); });
-  globalThis.MalusBubbles = { build: "bubbles 2026-12-31", cut, handle, showLine };
+  globalThis.MalusBubbles = { build: "bubbles 2027-01-01", cut, handle, showLine };
   console.log(`Malus DM | bubbles ready${cut ? "" : " (Foundry's ChatBubbles not found: bubbles are not cut to length)"}`);
 }
