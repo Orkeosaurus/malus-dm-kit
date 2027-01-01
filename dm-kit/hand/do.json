@@ -19,7 +19,7 @@
    "reveal": {},
    "light": {},
    "disguise": {},
-   "journey": {"ops": ["pin", "arrive"]},
+   "journey": {"ops": ["pin", "arrive", "map", "correct"]},
    "dress": {"ops": ["douse", "light"]}
   },
   "YouTube Music": {
