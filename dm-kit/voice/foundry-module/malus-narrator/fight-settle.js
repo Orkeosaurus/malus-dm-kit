@@ -17,7 +17,7 @@ import { furiousStep, furiousTest } from "./fight-furious.js";
 import { moveAdvantage, undoAdvantage, critical, oops, atZero, failed } from "./fight-harm.js";
 import { locationName, lc } from "./fight-lines.js";
 import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off a roll (#156)
-import { luckHold, poolsOf, lateBack, turnBack, holdSay, lateSkill, holdEnd } from "./fight-luck.js";
+import { luckHold, poolsOf, lateBack, turnBack, holdSay, lateSkill, holdEnd, waitEnd } from "./fight-luck.js";
 import { meleeOthers } from "./fight-odds.js";
 import { offer } from "./fight-offers.js";
 import { condsNow } from "./fight-rounds.js";
@@ -65,6 +65,7 @@ export async function onResult(msg) {
   const hid = msg.system?.handlerId;
   if (!ot || !hid || !isAttack(ot.attackerTest)) return;
   const r = rec(hid);
+  waitEnd(r);
   r.mode ??= modeOf(sceneOf(ot.defenderTest?.context?.speaker) ?? sceneOf(ot.attackerTest?.context?.speaker));
   if (r.applied) {   // a reroll after the hit was applied: the first result stands, and the spend is given back (#105 B1)
     await setFlag(msg, { state: "late" });
@@ -149,6 +150,7 @@ export async function dropBlow(r) {
   if (r.luck) r.luck.done = true;
   r.dropped = r.applied = true;
   offer({ done: r.id });
+  waitEnd(r);
   holdEnd(r);
   if (RUN.on && !r.area) RUN.n++;
   await setFlag(G().messages.get(r.id), { state: "dropped", at: Date.now() });
@@ -165,6 +167,18 @@ export async function letGo(td, { waiting = true } = {}) {
     n++;
   }
   return n;
+}
+
+// The DM's "> Attack: Goblin 1 on <PC>, called off" (#209: the players talked it down while its blow waited): those of this foe's
+// that wait for this one's defence. One defended already, or a hit, is played out. -> how many
+export async function callOff(from, to) {
+  const off = [...recs.values()].filter((r) => !r.applied && !r.settling && !r.result && r.attackerTokenId === from?.id && targetTokenId(r.id) === to?.id);
+  for (const r of off) {
+    const who = (r.waitingFor && globalThis.fromUuidSync?.(r.waitingFor)) || to.actor;
+    if (who?.flags?.oppose?.opposeMessageId === r.id) await who.clearOpposed?.();
+    await dropBlow(r);
+  }
+  return off.length;
 }
 
 // The table is cleared for another fight (a practice night between two runs, #204): every blow of this mode that has not landed

@@ -34,6 +34,7 @@
 //   fight-odds.js     What a roll counts before it is made: shots at the Engaged and into a melee, the off-hand, Ranged groups, a vehicle's Size, outnumbering (afterSetup).
 //   fight-vehicle.js  A blow at a vehicle in melee (#129): what it counts, who opposes it, how its damage lands, a Critical and 0 Wounds on any vehicle.
 //   fight-attack.js   An attack begins: the DM's line, a PC's button, a roll from the sheet, a stray shot, a touch; and the defence rolled for it.
+//   fight-aside.js    A roll that is no defence (a Charm the DM asked for, an owed test, a reroll) never answers a blow that waits (#209).
 //   fight-handback.js A sheet attack at no target that code handed back: a foe targeted afterwards takes the same roll (#170), or it is told that nothing came of it (#203).
 //   fight-finish.js   A foe's blow at a player character who lies Unconscious: the MAGI vote decides, and a killing blow comes one Turn after its warning (#113).
 //   fight-nerve.js    Who tests their nerve after an attack: one hit while fleeing (Core p. 165), one shot at with blackpowder (Core p. 297).
@@ -56,6 +57,7 @@ import { setInterval } from "./clock.js";   // timers that keep time in a covere
 import { byCode, onWounds, primeBlood } from "./fight-after.js";
 import { areasOpen, tokenGone } from "./fight-area.js";
 import { defenceOptions, clearStaleOppose, preparePCAttack, onHandler, rollDefence, sheetCaseOf, keepSheetAttack, touchAttack, breathe, breathPlan, breathRoll } from "./fight-attack.js";
+import { patchAside } from "./fight-aside.js";
 import { misfireHolds, misfireRerolled } from "./fight-blast.js";
 import { dualMark, strikeToCome, onStopped } from "./fight-chain.js";
 import { foeNames, partyFacts, threatLine } from "./fight-finish.js";
@@ -84,6 +86,7 @@ export { engineOn, engineRunning, ownsCard, registerFightSettings, afterCrits, h
 export { tellDM, spentAction, roundAndNext, withSheets, isDown, until, F, RUN } from "./fight-table.js";   // for a group's blows (summon-fight.js, #176)
 export { defenceOptions, clearStaleOppose, engineTakes, preparePCAttack, isStraying, rollDefence, sheetCaseOf, keepSheetAttack, sheetRoll, npcAttack,
   touchAttack } from "./fight-attack.js";
+export { asideMark, goesAside } from "./fight-aside.js";
 export { anotherAttack, targetsChanged } from "./fight-handback.js";
 export { openTable, critReply, critAsk, putCrit, reload, namedDamage, hurt, spellHarm } from "./fight-harm.js";
 export { whirlSwept, whirlWaits } from "./fight-whirl.js";
@@ -99,7 +102,7 @@ export { LUCK_MS } from "./fight-luck.js";
 export { meleeResolved, fightSettled, defenceKind, itemFacts, settledInfo } from "./fight-settle.js";
 export { applyMisfire, misfireWait, misfireRerolled, scatterShot, blastAt, strikeBlast, gridSize, perYard, centreOf, standsAt, wallAt, reachable } from "./fight-blast.js";
 export { keepOops } from "./fight-oops.js";   // the PC step
-export { noteTestLine, playOrders, pollDM } from "./fight-run.js";
+export { callOffs, noteTestLine, playOrders, pollDM } from "./fight-run.js";
 export { primeFight, advantageLoss } from "./fight-rounds.js";
 export { guard, fightOffers } from "./fight-offers.js";
 export { nerveNotes, dropShock } from "./fight-nerve.js";
@@ -109,6 +112,7 @@ export const BUILD = "fights-by-code 2027-01-01 b, the rules audit's slips: a sh
 F.build = BUILD;
 export function initFight() {
   const H = globalThis.Hooks;
+  patchAside();
   H.on("wfrp4e:applyDamage", guard);
   H.on("wfrp4e:rollWeaponTest", (test) => { try { dualMark(test); } catch (e) { console.warn("Malus fight | the Dual Wield mark", e); } });
   H.on("createChatMessage", (m) => {

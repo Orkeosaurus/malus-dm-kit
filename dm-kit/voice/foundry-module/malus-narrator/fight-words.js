@@ -157,6 +157,10 @@ export function damageLine(f) {
 // The line for a cart or coach driven at someone (vehicle-wreck.js, #131). f: {round, next}
 export const runDownLine = (text, f) => `${TAG} ${text} ${roundText(f)}`;
 export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`;
+// a blow that still waits for a player's defence (#209): the DM's digest while it does, and the DM's own line that calls it off
+export const waitLine = ({ foe, pc, player }) => `${HOLD_HEAD} ${foe}'s attack on ${pc} waits for ${player} to defend: tell nothing of how it ends. No other roll of ${pc}'s answers it, unless you let a Skill defend (Core p. 159): "> Test for ${pc}: Charm, as a defence". If what the players say or do stops the blow, call it off: "> Attack: ${foe} on ${pc}, called off".`;
+export const calledOffLine = ({ foe, pc, acted = false }) => `${TAG} ${foe}'s attack on ${pc} is called off: it strikes nobody, nobody defends against it, and nothing is applied.${acted ? ` ${foe}'s Action this Round is made all the same.` : ""}`;
+export const noCallOff = (what, foe, pc) => refusedLine(what, `no attack of ${foe}'s waits for ${pc}'s defence now. One that is defended, or has hit, is played out.`);
 // a foe's second "> Attack:" in one Round (#141, fight-chain.js secondAction)
 export const secondActionLine = (what, who, { lost = false } = {}) => refusedLine(what, `${lost ? `${who} lost this Round's Action to an Oops! (Core p. 160). Tell no blow. ` : `${who}'s Action this Round is made, and it has only the one. Tell no second blow. `}` +
   `Its turn ends with "> Combat: next". Only if a rule gives it one more attack this Round (a trait, Frenzy), write the line again with ", extra".`);

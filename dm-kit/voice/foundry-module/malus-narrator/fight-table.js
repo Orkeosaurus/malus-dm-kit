@@ -183,9 +183,10 @@ export async function wake(mode, scene, moved = false, lastBlow = null, told = t
 export async function ensureOppose(actor, handlerId) {
   if (actor?.flags?.oppose?.opposeMessageId !== handlerId) await actor.update({ "flags.oppose": { opposeMessageId: handlerId } });
 }
+export const isDropped = (m) => m?.flags?.[MOD]?.fight?.state === "dropped";   // called off, or let go: it waits for nobody
 export const openHandler = (id) => {
   const m = id ? G().messages.get(id) : null;
-  return m?.type === "handler" && !m.system?.opposedData?.resultMessageId ? m : null;
+  return m?.type === "handler" && !m.system?.opposedData?.resultMessageId && !isDropped(m) ? m : null;
 };
 
 // ---------------------------------------------------------------- the engine's records (table GM)

@@ -210,7 +210,7 @@ export async function meetBlow(id, r, A, td) {
   if (d) {
     const who = d.token.actor;
     await ensureOppose(who, id);   // so their roll from the sheet is the defence too
-    if (isPCActor(who)) r.waitingFor = who.uuid;
+    if (isPCActor(who)) { r.waitingFor = who.uuid; waitSay(r, A.context?.speaker?.alias ?? nameOf(A.actor), who, td.name); }
     else await rollDefence(who, d.opt, id, { open: true });
     return;
   }
