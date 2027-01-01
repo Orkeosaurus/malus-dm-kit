@@ -15,7 +15,7 @@ const F = await import(MOD("fight.js"));
 // ---------- the DM's lines ----------
 test("parseAttackLine: attacker, target, weapon, modifier with its reason, free and charge", () => {
   assert.deepEqual(F.parseAttackLine("> Attack: Bandit 2 on Gundrik"),
-    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, furious: false, byMove: false, extra: false, moving: null, called: null, part: null, ram: false });
+    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, furious: false, byMove: false, extra: false, moving: null, called: null, part: null, ram: false, over: false });
   const a = F.parseAttackLine("> **Attack:** Bandit Leader on Miri, Crossbow, -10 long range, +20 aimed, charge");
   assert.equal(a.attacker, "Bandit Leader");
   assert.equal(a.target, "Miri");
@@ -26,6 +26,7 @@ test("parseAttackLine: attacker, target, weapon, modifier with its reason, free 
   assert.equal(F.parseAttackLine("> Attack: Wolf on the Hooded man, with its Bite, free").weapon, "Bite");
   assert.equal(F.parseAttackLine("> Attack: Wolf on Lambert, free").free, true);
   for (const w of ["extra", "an extra attack", "one more attack"]) assert.deepEqual([w, F.parseAttackLine(`> Attack: Wolf on Lambert, Bite, ${w}`)].map((x) => x.extra ?? x), [w, true]);
+  for (const w of ["over", "over the fence", "through the bars", "reaches over it"]) assert.deepEqual([w, F.parseAttackLine(`> Attack: Wolf on Lambert, Bite, ${w}`)].map((x) => x.over ?? x), [w, true]);
   assert.equal(F.parseAttackLine("> Attack: Orc on Lambert, Hand Weapon (Axe), −20 darkness").modifier, -20, "a typographic minus");
   assert.equal(F.parseAttackLine("> Attack: Orc on Lambert, Hand Weapon (Axe, old)").weapon, "Hand Weapon (Axe, old)", "a comma inside brackets");
   assert.equal(F.parseAttackLine("> Test for Gundrik: Attack on Bandit"), null);

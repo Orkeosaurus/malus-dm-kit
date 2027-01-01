@@ -21,8 +21,10 @@ on Dustin's word only (no panel button). Log: panel\\logs\\gather.log, one JSON 
 """
 import json, os, re, threading, time
 
-DEFAULTS = {"wait_seconds": 15, "grace_seconds": 0.8, "typing_fresh_seconds": 6, "merge_busy": True, "max_lines": 8}
-LIMITS = {"wait_seconds": (0, 60), "grace_seconds": (0, 5), "typing_fresh_seconds": (1, 30), "max_lines": (1, 20)}
+DEFAULTS = {"wait_seconds": 15, "grace_seconds": 0.8, "typing_fresh_seconds": 6, "merge_busy": True, "max_lines": 8,
+            "roll_wait_seconds": 4}      # a test's first result waits this long for the others it names (overtaken.py)
+LIMITS = {"wait_seconds": (0, 60), "grace_seconds": (0, 5), "typing_fresh_seconds": (1, 30), "max_lines": (1, 20),
+          "roll_wait_seconds": (0, 30)}
 SEEN_SECONDS = 600          # someone who sent a typing signal this lately is at the table (as well as hand.js's players)
 PENDING_SECONDS = 30        # a line on its way through the gatekeeper counts as typing at most this long
 HEAD = "[These came in together, in this order. Nobody waited for an answer in between. Answer them in one reply.]"

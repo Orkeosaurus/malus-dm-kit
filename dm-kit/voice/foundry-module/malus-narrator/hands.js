@@ -12,6 +12,7 @@ import { isPC, inGame, playersOf, gmPC, gmUser, isTutorialCopy, isPlayCopy, clai
 import { groupLines } from "./group-turn.js";   // the creatures a player's spell called up: one turn, that player's (#176)
 import { isFight } from "./rounds-engine.js";
 import { setTimeout } from "./clock.js";
+import { cardTest, cardContext } from "./card-test.js";
 import { tableGM, press, onPress } from "./table.js";   // which window acts as the table (#135)
 import { sceneSpace, modeOfSpace } from "./space.js";   // timers that keep time in a covered window (#52)
 
@@ -46,15 +47,18 @@ const plays = (actor, userId) => playersAt(actor).some((u) => u.id === userId);
 // when each combat's current turn began (this window's clock), and the one before it: hands-engine's sinceOf
 const starts = new Map();
 const lastCb = new Map();   // combat id -> the combatant whose turn it was, as last seen
-const turnKey = (c) => `${c.round}:${c.turn}`;
+const turnKey = (c) => `${c.round}:${c.turn}:${c.combatant?.id ?? ""}`;
 const cbOf = (c) => (c.combatant ? { id: c.combatant.id, name: c.combatant.name, actor: c.combatant.actor } : null);
 export function noteTurn(c, userId = null) {
   if (!c?.id) return;
   const key = turnKey(c), was = starts.get(c.id);
   if (was?.key === key) return;
-  starts.set(c.id, { key, at: now(), prevAt: was?.at ?? null });
+  // the same step with another fighter in its place: the order was put right after an Oops! (fight-oops.js, #199), nobody's turn ended
+  const sameStep = !!was && was.key.split(":", 2).join(":") === key.split(":", 2).join(":");
+  starts.set(c.id, sameStep ? { ...was, key } : { key, at: now(), prevAt: was?.at ?? null });
   const before = lastCb.get(c.id);
   lastCb.set(c.id, cbOf(c));
+  if (sameStep) return;
   // a player ended their own PC's turn with Foundry's own control (the button's route tells the DM itself)
   if (!tableGM() || !userId || !before?.actor || !isFight(c)) return;
   const u = G().users?.get?.(userId);
@@ -75,8 +79,8 @@ function actsSince(actor, users, since) {
     if (!author || !ids.has(author.id)) continue;
     // from the Gamemaster window only what that PC itself said or rolled: the DM's own posts come from that login too
     if (author.isGM && ![actor.id, base].includes(m.speaker?.actor)) continue;
-    if (m.isRoll || m.type === "test" || m.system?.test || (m.rolls?.length ?? 0) > 0) {
-      const ctx = m.system?.test?.context ?? m.system?.context ?? {};
+    if (m.isRoll || m.type === "test" || cardTest(m) || (m.rolls?.length ?? 0) > 0) {
+      const ctx = cardContext(m);   // (a card that cannot be read, its pistol blown up, is a roll all the same, #194)
       if (!ctx.defending && !ctx.previousMessage) out.push({ roll: true });
       continue;
     }
@@ -92,21 +96,26 @@ export function turnOver(c, moved = 0) {
   if (!a || !isFight(c) || !(isPC(a) || lent)) return true;
   const users = playersAt(a);
   const group = lent ? groupLines(c, cb) : [cb], acted = lent && group.some((x) => globalThis.MalusFight?.hasActed?.(c, x.tokenId));   // (code rolls a group's blows, so no roll of the player's shows them)
-  const able = (x) => E.canAct({ statuses: [...(x.actor?.statuses ?? [])], defeated: !!(x.isDefeated ?? x.defeated) });
   if (starts.get(c.id)?.key !== turnKey(c)) noteTurn(c);   // the tracker's hook not seen yet: this turn begins now
   // a turn this same "next N" reached is new: the turn before (an NPC's, its defence rolls) is never counted for it
   const start = starts.get(c.id);
   const since = moved ? start.at : E.sinceOf(start, now());
-  return E.turnVerdict({ pc: true, playerIn: lent ? users.some((u) => u.active) : inGame(a), canAct: group.some(able),
+  return E.turnVerdict({ pc: true, playerIn: playedBy(cb), second: strikeOpen(c), canAct: group.some(able),
     acts: [...actsSince(a, users, since - 2000), ...(acted ? [{ roll: true }] : [])] }).leave;
 }
+// is somebody in to play them, and can they do anything with a turn: a PC, or a creature lent to its caster's player (#176)
+const playedBy = (cb) => (isLent(cb) ? playersAt(cb.actor).some((u) => u.active) : inGame(cb?.actor));
+const able = (x) => E.canAct({ statuses: [...(x?.actor?.statuses ?? [])], defeated: !!(x?.isDefeated ?? x?.defeated) });
+// has this one no turn to wait for, wherever they stand in the order? Nobody in to play them, or nothing they can do with it (#203)
+export const noTurn = (cb, c = null) => !playedBy(cb) || !(isLent(cb) ? groupLines(c, cb) : [cb]).some(able);
+const strikeOpen = (c) => { try { return globalThis.MalusFight?.strikeToCome?.(c, c.combatant?.tokenId) ?? null; } catch { return null; } };   // (#195, #179)
 // The note combat.js returns instead of moving the tracker, or null when the turn may be left.
 export async function holdFor(c, cmd = "next", moved = 0) {
   if (turnOver(c, moved)) return null;
   const cb = c.combatant, active = playersAt(cb.actor).filter((u) => u.active);
   shown(c, active, cb.name);
   event({ what: "held", who: cb.name, cmd });
-  return E.heldNote({ cmd, pc: cb.name, players: active.map((u) => u.name), moved });
+  return E.heldNote({ cmd, pc: cb.name, players: active.map((u) => u.name), moved, second: strikeOpen(c) });
 }
 export const isHeld = (note) => /did nothing: it is still .+'s turn/.test(String(note ?? ""));
 
@@ -147,11 +156,12 @@ async function onEndTurn(m) {
   const u = G().users?.get?.(m.from);
   if (!u || !plays(cb.actor, u.id)) return;
   const name = cb.name;
-  await c.nextTurn();   // (its updateCombat comes from this GM login: noteTurn tells nothing for it)
+  await c.nextTurn();   // (tellEnded waits for the order; its updateCombat comes from this GM login: noteTurn tells nothing for it)
   await tellEnded(c, u, name, "button");
 }
 
 async function tellEnded(c, u, pc, how) {
+  await globalThis.MalusFight?.orderSet?.(c);   // who is next, once an Oops! of last Round has had its say (#199)
   const nx = c.combatant;
   const line = E.endedNote({ player: u.name, pc, next: nx?.name ?? null, nextPC: !!nx?.actor && (isPC(nx.actor) || isLent(nx)),
     acted: !!globalThis.MalusFight?.hasActed?.(c, nx?.tokenId) });
@@ -257,6 +267,7 @@ const answerTest = async (q) => G().socket.emit(SOCKET, { handsState: await ask(
 export function initHands(H = globalThis.Hooks) {
   H.on("preMoveToken", onPreMove);
   H.on("updateCombat", (c, ch, o, uid) => { if (("turn" in (ch ?? {})) || ("round" in (ch ?? {}))) noteTurn(c, uid); });
+  H.on("updateCombatant", (cb, ch) => { if ("initiative" in (ch ?? {})) noteTurn(cb.combat ?? cb.parent); });
   H.on("createCombat", (c) => noteTurn(c));
   onPress("malusEndTurn", onEndTurn);
   try {
@@ -271,7 +282,7 @@ export function initHands(H = globalThis.Hooks) {
     starts.set(c.id, { key: turnKey(c), at: NaN, prevAt: null });
     lastCb.set(c.id, cbOf(c));
   }
-  globalThis.MalusHands = { build: E.BUILD, allow, endMyTurn, turnOver, held: () => held.slice(), refused: () => refused.slice(),
+  globalThis.MalusHands = { build: E.BUILD, allow, endMyTurn, turnOver, noTurn, held: () => held.slice(), refused: () => refused.slice(),
     starts: () => Object.fromEntries(starts), ask, guardHere };   // (ask, guardHere: the PC test's, in the hidden login)
   console.log("Malus DM | hands ready");
 }

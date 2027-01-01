@@ -54,6 +54,17 @@ test("a roll by its player or a turn-ending word lets it go", () => {
   assert.deepEqual(E.turnVerdict(pcTurn({ acts: [{ text: "Lambert waits" }, { text: "done" }] })), { leave: true, why: "word" });
 });
 
+test("the first strike's roll does not end a turn whose second strike is still to come; the player's word does (#195)", () => {
+  const v = (more) => E.turnVerdict({ pc: true, playerIn: true, canAct: true, ...more }).leave;
+  assert.equal(v({ acts: [{ roll: true }] }), true);
+  assert.equal(v({ second: true, acts: [{ roll: true }] }), false);
+  assert.equal(v({ second: true, acts: [{ roll: true }, { text: "done" }] }), true);
+  assert.equal(v({ second: true, playerIn: false, acts: [{ roll: true }] }), true, "nobody is waited for who is away");
+  const n = E.heldNote({ cmd: "next", pc: "Brakka", players: ["Ansel"], second: true });
+  assert.match(n, /did nothing: it is still Brakka's turn\. Their hit opened Dual Wielder's second strike \(Core p\. 136\)/);
+  assert.match(n, /Ansel has been shown the End my turn button/);
+});
+
 test("an NPC's turn, a PC who cannot act and a PC whose player is away are not waited for", () => {
   assert.deepEqual(E.turnVerdict({ pc: false, name: "Goblin 1" }), { leave: true, why: "not a pc" });
   assert.deepEqual(E.turnVerdict(pcTurn({ canAct: false })), { leave: true, why: "cannot act" });
@@ -192,6 +203,27 @@ test("hold: a Fortune reroll of an earlier turn's attack is no Action of this on
   assert.ok(H.isHeld(await H.holdFor(c, "next")), "the turn is still the player's");
 });
 
+test("hold: a card whose pistol blew up cannot be read any more: it is a roll of that turn, and a defence is still none (#194)", async () => {
+  const gone = (context) => ({ testData: { context }, get test() { throw new TypeError("Cannot read properties of undefined (reading 'system')"); } });
+  const { c } = world();
+  H._test.starts.delete("fight"); H.noteTurn(c); H._test.starts.get("fight").at -= 60_000;
+  say("riki", "<div>Pistol</div>", { type: "test", system: gone({ defending: true }) });
+  assert.ok(H.isHeld(await H.holdFor(c, "next")), "what the card keeps of it is read");
+  say("riki", "<div>Pistol</div>", { type: "test", system: gone({}) });
+  assert.equal(H.turnOver(c), true);
+  assert.equal(await H.holdFor(c, "next"), null);
+});
+
+test("noTurn: a PC whose player is away or who can do nothing is waited for nowhere in the order (#203)", () => {
+  const cb = (w) => w.c.turns.find((t) => /Lambert/.test(t.name ?? t.actor?.name));
+  const here = cb(world());
+  assert.equal(H.noTurn(here), false);
+  assert.equal(H.noTurn({ ...here, actor: here.actor, isDefeated: true }), true);
+  const w = world({ away: ["riki"] });
+  w.users.get("bo").active = false;
+  assert.equal(H.noTurn(cb(w)), true);
+});
+
 test("hold: 'next 2' from the goblin stops at the PC even when the PC defended on the goblin's turn", async () => {
   const { c } = world();
   game.scenes = { active: c.scene };
@@ -211,6 +243,20 @@ test("hold: a roll by its player, or 'done', lets the next through", async () =>
   assert.equal(await H.holdFor(c, "next"), null);
   ({ c } = world()); H._test.starts.delete("fight"); H.noteTurn(c); H._test.starts.get("fight").at -= 60_000;
   say("bo", "Done.");
+  assert.equal(await H.holdFor(c, "next"), null);
+});
+
+test("hold: a rolled first strike with a second one to come still holds the DM's next (#195)", async () => {
+  const { c } = world();
+  H.noteTurn(c);
+  say("riki", "", { isRoll: true });
+  globalThis.MalusFight = { strikeToCome: (x, id) => x === c && id === c.combatant.tokenId };
+  assert.match(await H.holdFor(c, "next"), /second strike/);
+  globalThis.MalusFight = { strikeToCome: () => "furious" };   // (#179)
+  assert.match(await H.holdFor(c, "next"), /opened a Furious Assault \(Core p\. 138\).*the button on the note in their own window/);
+  globalThis.MalusFight = { strikeToCome: () => "whirl" };   // (#178)
+  assert.match(await H.holdFor(c, "next"), /did nothing: it is still .+'s turn\. Their Whirlwind of Death is rolled and has not landed: pick who opposes it with "> Do: whirlwind <foe>" first\.$/);
+  globalThis.MalusFight = undefined;
   assert.equal(await H.holdFor(c, "next"), null);
 });
 
@@ -388,6 +434,19 @@ test("guard: the hidden login is never a guard window, even as the table, unless
   assert.equal(H.onPreMove(td, { method: "dragging" }, {}), undefined);
   H.guardHere(0);
   assert.equal(H.onPreMove(td, { method: "api" }, {}), undefined);
+});
+
+test("noteTurn: the order put right after an Oops! changes who stands at the step, and nobody's turn has ended by it (#199)", async () => {
+  const { c } = world({ me: "gm" });
+  H._test.starts.delete("fight"); H._test.lastCb.delete("fight");
+  H.noteTurn(c);
+  const was = H._test.starts.get("fight").at;
+  c.turns.push(c.turns.shift());                       // the first in the order goes last: the turn's number stays
+  H.noteTurn(c, "riki");
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(sent.bridge.length, 0, "no word of a turn ended");
+  assert.equal(H._test.lastCb.get("fight").id, c.combatant.id);
+  assert.equal(H._test.starts.get("fight").at, was);
 });
 
 test("noteTurn: a player ending their own PC's turn on Foundry's tracker wakes the DM", async () => {

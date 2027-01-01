@@ -293,6 +293,15 @@ class TestQuestions(unittest.TestCase):
         self.assertEqual(self.asked("The crows are quiet, and Marten turns away, but he can't see the gate."),
                          ["The crows are quiet", "Marten turns away"])
 
+    def test_what_the_rules_cost_them_in_a_round_is_not_asked(self):
+        """"Lambert will be slow to recover next round, acting last" lost its last two words: the Oops! table's (#203)"""
+        for text in ("Marten will be slow to recover next round, acting last.", "Marten acts last next round.", "Ysolde goes last in the next round.",
+                     "Marten loses his next Action.", "Ysolde has lost her Move.", "Next round Marten goes last."):
+            self.assertEqual(self.asked(text), [], text)
+        for text in ("Marten goes last through the door.", "Marten gives up his turn.", "Marten loses his footing.", "Marten is slow to answer."):
+            self.assertEqual(self.asked(text), [text[:-1]], text)
+        self.assertEqual(self.asked("Marten lowers his blade, acting last."), ["Marten lowers his blade"])
+
     def test_who_is_in_melee_with_whom_is_not_asked(self):
         for text in ("Marten is in melee with the big goblin, and Ysolde with the other two.", "Ysolde is still toe to toe with the archer.",
                      "Marten stands locked with the leader in the doorway.", "Ysolde and Marten are both Engaged with Goblin 2.",

@@ -27,7 +27,7 @@ const fourLegged = (actor) => actor?.system?.details?.hitLocationTable?.value ==
 // a vehicle has no body parts: a hit is on the vehicle (#129; its harness, wheels or seats are a called shot's, the DM's)
 export const locationName = (key, actor = null) => (actor?.type === "vehicle" ? "vehicle" : fourLegged(actor) ? QUAD_NAMES[key] : null) ?? LOC_NAMES[key] ?? String(key ?? "").replace(/([A-Z])/g, " $1").toLowerCase().trim();
 
-// "> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, free][, charge][, group][, second strike][, extra]
+// "> Attack: <NPC token> on <target token>[, <weapon>][, +/-N reason][, free][, charge][, group][, second strike][, extra][, over]
 // [, furious assault[, by move]]"
 // "group": the shooter does not care whom the shot hits (Shooting into a Group in place of Shooting into Melee, Core p. 162)
 // "second strike": Dual Wielder's strike with the secondary hand's weapon after a hit (Core p. 136, #122)
@@ -40,6 +40,8 @@ const SECOND_WORD = /^(?:(?:a|the|its|his|her|their)\s+)?(?:second\s+strike|dual
 const FURIOUS_WORD = /^(?:(?:an?|the|its|his|her|their)\s+)?furious(?:\s+(?:assault|attack))?(\s+(?:by|with|for)\s+(?:(?:the|its|his|her|their)\s+)?move)?$/i;
 const BY_MOVE = /^(?:(?:paid|pays?|paying)\s+)?(?:by|with|for)\s+(?:(?:the|its|his|her|their)\s+)?move$/i;
 const EXTRA_WORD = /^(?:(?:an?|its|one)\s+)?(?:extra|more|additional)(?:\s+(?:attack|action))?$/i;
+// "over": the blow goes over or through what stands between them, a fence, bars, a window (#197)
+const OVER_WORD = /^(?:reach(?:es|ing)?\s+)?(?:over|through|across)(?:\s+(?:it|the\s+.+|an?\s+.+))?$/i;
 const RAM_WORD = /^(?:ram(?:s|ming)?|run(?:s|ning)?\s+(?:\w+\s+)?(?:down|over))(?:\s+(?:it|them))?$/i;
 // "> Attack: <NPC token>, Breath on <target token>[, fire]": the attack may stand before the "on" too, and a Ghostly Howl
 // has no target at all (#178 Build 2, fight-area.js). Only such an attack ends the name there: "Hans, the Butcher" is one
@@ -53,7 +55,7 @@ export function parseAttackLine(line) {
   const front = howl ? [] : m[1].split(PARTS), at = front.findIndex((p, i) => i > 0 && FRONT_WORD.test(p));
   const who = howl ? howl[1] : at > 0 ? front.slice(0, at).join(", ") : m[1], how = howl ? howl[2].split(PARTS) : at > 0 ? front.slice(at) : [];
   const [target, ...after] = howl ? [""] : m[2].split(PARTS), parts = [...how, ...after];
-  const a = { attacker: who.trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, furious: false, byMove: false, extra: false, moving: null, called: null, part: null, ram: false };
+  const a = { attacker: who.trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, furious: false, byMove: false, extra: false, moving: null, called: null, part: null, ram: false, over: false };
   if (!a.attacker || !(a.target || howl)) return null;
   for (let p of parts) {
     p = p.replace(/[−–]/g, "-").trim();
@@ -68,6 +70,7 @@ export function parseAttackLine(line) {
     if (veh) { const both = veh.part && a.part ? [a.part, veh.part].join(", ") : null; Object.assign(a, veh, both ? { part: both } : {}); a.modifier += veh.called ?? 0; continue; }   // "called shot at the wheels, from behind": both words kept
     if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(p)) a.free = true;
     else if (EXTRA_WORD.test(p)) a.extra = true;
+    else if (OVER_WORD.test(p)) a.over = true;
     else if (GROUP_WORD.test(p)) a.group = true;
     else if (SECOND_WORD.test(p)) a.second = true;
     else if (/^charg(?:e|es|ed|ing)$/i.test(p)) a.charge = true;
@@ -147,6 +150,7 @@ export function fightPart(p) {
   if ((m = s.match(/^defend(?:s|ing)?(?:\s+with)?\s*[:=]?\s*["“]?([^"”]+?)["”]?$/i))) return { defend: m[1].trim() };
   if (/^(?:a\s+)?free(?:\s+attack)?$/i.test(s)) return { free: true };
   if (/^charg(?:e|es|ed|ing)$/i.test(s)) return { charge: true };
+  if (EXTRA_WORD.test(s)) return { extra: true };   // one more attack this Round that a rule gives them (#200)
   if (GROUP_WORD.test(s)) return { group: true };
   if ((m = s.match(FURIOUS_WORD))) return { furious: true, ...(m[1] ? { byMove: true } : {}) };   // the extra attack, said in words (#179)
   if (BY_MOVE.test(s)) return { byMove: true };
