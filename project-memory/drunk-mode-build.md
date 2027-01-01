@@ -6,7 +6,7 @@ metadata:
 ---
 Thread "Build drunk mode", `cmsg_01KARzM13gEMfH6PzGapfBBVB3zDhA5f1WG34xK2oi3awJ`. Ran on Opus 5.6, not Fable.
 
-**STATE 1-1: CLOUD-DONE on branch claude/project-thread-d7bscr, NOT on main.** Reviewed twice, cloud checks green, no clash with main (7dab1d9). Its PC test (about 25 minutes, a guess; no DM turn; nobody needed at the PC) needs Dustin's own yes and its turn: after holy days (#191). "recc" and "swarm it" were not that yes. Steps: repo `project-files/briefs/handoff-drunk-mode.md`.
+**STATE 1-1: CLOUD-DONE on branch claude/project-thread-d7bscr, NOT on main.** Reviewed twice, cloud checks green, no clash with main (7dab1d9). Its PC test (about 25 minutes, a guess; no DM turn; nobody needed at the PC) has Dustin's YES (card, 1-1 4:37 AM ET, "Yes, at its turn in the line"; don't re-ask) and waits for its turn: after holy days (#191). Steps: repo `project-files/briefs/handoff-drunk-mode.md`.
 
 **What it does:** the DM writes `> Do: drink <PC>, ale` on the player's word (also `strong`, `weak`, a difficulty, or `sober` to take it all back). Code gives the Consume Alcohol Test, puts the system's own effects on the sheet, and runs Stinking Drunk (the player's die), sobering up and the hangover by `pass`. On that player's own screen the map sways and spoken lines read slurred; the DM gets them as typed. One switch per player.
 
