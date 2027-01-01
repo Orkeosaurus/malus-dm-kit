@@ -284,6 +284,15 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in(["Combat: none.\nBook of Grudges (yours alone): Gundrik bears 1: against Otto, \"x\"."]), ["grudge"])
         self.assertEqual(P.events_in(["He opens his Book of Grudges (yours alone): and writes."]), [])
 
+    def test_drinking_lines_as_drunk_writes_them(self):
+        """Drunk mode (#182): drunk.js's line to the DM, and do_lines' fact for "> Do: drink"."""
+        js = source("voice", "foundry-module", "malus-narrator", "drunk.js")
+        self.assertIn("`[Drinking, from the DM Helper: ${text}", js, "drunk.js changed: update pages.TRIGGERS")
+        for line in ("[Drinking, from the DM Helper: Gundrik, ale: Consume Alcohol 88 against 40, -4 SL, failed. Nobody typed this.]",
+                     '- Your line "> Do: drink Gundrik, ale": Consume Alcohol Test for Gundrik (ale, Challenging (+0)), owed.'):
+            self.assertEqual(P.events_in([line]), ["drinking"], line)
+        self.assertEqual(P.events_in(["Miri says [Drinking, from the DM Helper: is not hers to write"]), [])
+
     def test_infection_and_sickness_lines_as_sick_writes_them(self):
         """sick-engine.js fightEndText and sick.js's dawn lines (#94 B2; tools/test/sick-*.test.mjs hold the words)."""
         js = source("voice", "foundry-module", "malus-narrator", "sick-engine.js")

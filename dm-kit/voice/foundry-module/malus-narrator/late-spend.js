@@ -127,7 +127,7 @@ function seeLanded(m) {
   const f = flagOf(m);
   if (f?.actor) landedBy.set(f.actor, { at: Number(f.at) || Date.now(), skill: f.skill ?? "", hid: f.hid ?? null });
 }
-const rerolled = (test) => !!(test?.context?.fortuneUsedReroll || test?.context?.fortuneUsedAddSL || test?.context?.reroll);
+export const rerolled = (test) => !!(test?.context?.fortuneUsedReroll || test?.context?.fortuneUsedAddSL || test?.context?.reroll);
 const skillName = (test) => { try { return String(test?.skill?.name ?? test?.item?.name ?? test?.context?.title ?? ""); } catch { return ""; } };
 
 // panel.js (B2): a reroll of a settled defence does not go to the DM as a roll

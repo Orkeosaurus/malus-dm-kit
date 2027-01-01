@@ -1,9 +1,11 @@
 # Brief: drunk mode (the book's drinking by code, and a map that sways)
 
-Status: **READY TO BUILD.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+Status: **CODED, NOT TESTED ON THE PC.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
 One build, the second of the eight; the order is in `holy-days.md`.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issue: #182.
+Coded in the cloud 2027-01-01 on branch `claude/project-thread-d7bscr`, not on `main` yet: its PC test
+(`dm-kit/build-test/drunk-mode/test-drunk.mjs`) waits for its place in the PC line and Dustin's yes.
 
 ## Goal
 
@@ -55,3 +57,18 @@ New `drunk.js`, `drunk-engine.js`; `do.js`, `do_lines.py`, `do.json`, `dm-helper
 - Cloud: the counts, the caps, the hours, the table's trigger, the slur (names and numbers whole), each refusal.
 - PC, sandbox: a PC drinks until Stinking Drunk with the dice set; a throwaway player window's stage moves and stops, another's does not; the stored
   chat line and the DM's prompt hold the typed words; the switch off stops it at once; ten hours of `pass` leave a clean sheet.
+
+## What the build settled
+
+- **Weak and strong.** The book gives no number for a drink's strength. This table reads weak as Average (+20) and
+  strong as Difficult (-10); the DM can also name a difficulty. Bugman's XXXXXX counts as four mugs (Core p. 302).
+- **Nothing stops `pass`.** A Test that falls due in the middle of a long pass is owed with its own hour and worked out
+  from that hour however late it is rolled. An NPC's is rolled at once; an away player's waits until they are back.
+- **A hand on the calendar** is caught by `drunk.js` itself, so the DM Helper's `tick` needed no change.
+- **The hangover's Fatigued** cannot be taken off before its hours are up, by the sheet, the token or a macro; any other
+  Fatigued on top of it can.
+- **A mistake** is put right with `> Do: drink <PC>, sober`; a potion or spell that takes the system's own effect off
+  leaves them sober.
+- **The switch** also decides how others' slurred lines look on that screen: off, every line reads as typed.
+- **A Fortune reroll** of a drinking Test is put right by code, an earlier drink's too: the failure it gave goes, with the
+  Stinking Drunk it brought.

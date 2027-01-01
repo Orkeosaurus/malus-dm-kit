@@ -47,6 +47,12 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
       "I walk up to Udo". Look for: the book also opens from the sheet and only for you; a Cool test
       opens in your window when you meet him; the DM says what the test means and leaves what you do
       to you.
+- [ ] **Too much ale** (#182). Say "I drink an ale", roll the Consume Alcohol test that opens, and order
+      another until you have failed as many as your Toughness Bonus; then press the button on your
+      note. Look for: the map sways slowly (enough to feel, not enough to make you ill) and is steady
+      while you drag or aim; what you say aloud reads slurred but can still be read; the DM answers
+      what you meant and never plays you drunk. Then press "Stop the sway and the slur" on the note:
+      both stop at once. Say "reset" before the next stop, or you carry the hangover along.
 - [ ] **How people talk** (#114). Talk to Marta, Udo and Wilma in turn. Look for: each has their own
       way of speaking and keeps it, and the narrator voices each line.
 - [ ] **A stranger with a rolled character** (#96). Ask "who else is in the common room?" and talk

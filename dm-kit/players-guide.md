@@ -627,6 +627,15 @@ character does within it. A Resolve point makes you immune for a round.
 - **Dark Whispers:** the DM may whisper you a chance to lose a Corruption point by letting the
   darkness twist one action. You may refuse.
 
+### Drinking (Core p. 121)
+- Say what your character drinks. Each drink that could go to their head is a Consume Alcohol test, opened in
+  your window. A fail is -10 to Weapon Skill, Ballistic Skill, Agility, Dexterity and Intelligence (-30 at
+  most), on your sheet by itself, until it wears off hours later. Then comes the hangover.
+- As many fails as your Toughness Bonus and you are Stinking Drunk: a button on your note rolls what that does.
+- While your character is drunk the map sways on your screen only, and what they say aloud shows slurred. The
+  DM reads it as you typed it. Turn both off with the button on your note, or with "Sway and slur when my
+  character is drunk" in Configure Settings > Malus Narrator.
+
 ### Healing (Core p. 181)
 - Once a day after a good sleep, an Average (+20) Endurance test heals Wounds equal to your SL +
   Toughness Bonus. A day taking it easy heals another Toughness Bonus.
