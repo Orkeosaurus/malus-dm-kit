@@ -507,7 +507,7 @@ try {
     await inPlayer(({ id }) => { delete game.actors.get(id).setupTrait; return true; }, { id: C.id });
     info(`m. the gold button: ${gold}. ${p.text}`);
     await shown("m. a player's:", t1);
-    check(/breathed fire at/.test(p.text) && k[TARGET].n === 1, "m. their gold button rolls it, and one line tells what it did", { r: p.lines, now: k[TARGET] });
+    check(new RegExp(`breathed fire at ${rx(TARGET)} \\(Breath\\)`).test(p.text) && k[TARGET].n === 1, "m. their gold button rolls it, and one line tells what it did", { r: p.lines, now: k[TARGET] });
     await endFight();
   }
 

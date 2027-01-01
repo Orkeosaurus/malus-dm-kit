@@ -653,7 +653,7 @@ async function breathDue(msg, p, f, b, tt) {
   const ask = b.type ? "" : ` Which sort suits their magic is yours to say: "> Do: breath ${p.caster}, fire" (${TYPE_NAMES.join(", ")}).`;
   f.area = !F().running?.() ? `It is a Breath attack${at} (Damage ${b.damage}), and fights by code are off: ${p.caster}'s player rolls it by the book.`
     : `It is a Breath attack${at} (${b.type ? `${b.type}, ` : ""}Damage ${b.damage}), Ballistic Skill against each one's Dodge.${ask} Their player rolls it from a gold button${b.type ? "" : " once you have"}; what it does comes in a line of its own.`;
-  await setState(msg, { ...p, state: F().running?.() ? "breath" : "applied", waits: [], breath: { ...b, tokenId: tt?.id ?? null, name: tt?.name ?? null } });
+  await setState(msg, { ...p, state: F().running?.() ? "breath" : "applied", waits: [], breath: { ...b, tokenId: tt?.id ?? null, target: tt?.name ?? null } });   // (b.name: the spell's own)
   return { applied: true, said: await say(p.mode, E.answerLine(f)) };
 }
 // "> Do: breath <PC>, <type>" (do.js) -> the DM's answer
@@ -751,7 +751,7 @@ export function offers() {
       out.push({ label: `${p.spell}: it leaps no further`, title: "Let it end here.", run: () => ask({ op: "leap", id: m.id, to: null }) });
     }
     if (p.state === "breath" && p.breath?.type) {
-      out.push({ label: `${p.spell}: breathe ${p.breath.type}${p.breath.name ? ` at ${p.breath.name}` : ""}`, title: "Your Ballistic Skill once, against the Dodge of everyone in it: whoever stands near your target, and on the way there. Target somebody else first to breathe at them instead.",
+      out.push({ label: `${p.spell}: breathe ${p.breath.type}${p.breath.target ? ` at ${p.breath.target}` : ""}`, title: "Your Ballistic Skill once, against the Dodge of everyone in it: whoever stands near your target, and on the way there. Target somebody else first to breathe at them instead.",
         run: () => breathRoll(actor, m.id, p) });
     }
     for (const t of p.touches ?? []) {

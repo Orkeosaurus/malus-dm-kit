@@ -457,7 +457,7 @@ test("PC run 2: held power lost on an owed Cool Test: the miscast's text is left
 test("a Breath spell (#178): the DM says what sort, the player rolls the attack from a gold button, once", async () => {
   const w = await world(), asked = [], rolled = [];
   Object.assign(globalThis.MalusFight, { breathPlan: (at, tt, b) => { asked.push([at.name, tt?.name, b.type, b.damage]); return tt ? { mark: { ids: [tt.id] } } : { why: "gone" }; },
-    breathRoll: async (actor, b, mark) => (globalThis.shut ? null : { roll: async () => rolled.push([actor.name, b.type, mark.ids]) }) });
+    breathRoll: async (actor, b, mark) => (globalThis.shut ? null : { roll: async () => rolled.push([actor.name, b.name, b.type, mark.ids]) }) });
   const breath = spell("Breath", { cn: 6, damage: "3", missile: true });
   w.lambert.items.push(breath); w.lambert.itemTypes.spell.push(breath);
   const m = castCard(w.lambert, breath, { damage: 6, overcast: { total: 0, available: 0, usage: {} } }, { targets: ["tG"] });
@@ -479,7 +479,7 @@ test("a Breath spell (#178): the DM says what sort, the player rolls the attack 
   assert.equal(flagOn(m).state, "breath", "the dialog closed: it is still theirs to roll");
   globalThis.shut = false;
   await button.run();
-  assert.deepEqual(rolled, [["Lambert Georgroch", "fire", ["tG"]]]);
+  assert.deepEqual(rolled, [["Lambert Georgroch", "Breath", "fire", ["tG"]]]);
   assert.deepEqual(asked.at(-1), ["Lambert", "Goblin", "fire", 6]);
   assert.equal(flagOn(m).state, "applied");
   await button.run();
