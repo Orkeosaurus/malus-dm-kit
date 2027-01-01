@@ -145,6 +145,12 @@
    ]
   },
   {
+   "file": "guide/maps/old-places.md",
+   "when": "a place long abandoned, or a ruin: before calling `make` with `age`.",
+   "event": [],
+   "tool": []
+  },
+  {
    "file": "guide/maps/openings.md",
    "when": "a made place's answer has an \"Open to the sky\" line.",
    "event": [],
