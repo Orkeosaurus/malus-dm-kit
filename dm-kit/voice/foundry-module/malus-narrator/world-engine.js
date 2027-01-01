@@ -2,9 +2,9 @@
 // Brief: project-files/briefs/world-timeline.md, "Design" sections 1 and 3. Pure code: no Foundry call, so it runs in
 // the browser (world.js) and under node --test (tools/test/world-engine.test.mjs), like travel-geo.js.
 // It is given:
-//   data  the world timeline (dm-kit/foundry/timeline.json): events, pillars, places, regions, far lands, reach
+//   data  the world timeline (dm-kit/foundry/timeline.json): events, pillars, places, regions, far lands, reach, holy days
 //   state the world state of one game world (world.js keeps it in a flag): {seed, start, averted, gone, delayed,
-//         weakened, done, told, heard, warned, ended, tests, v, noSpotSaid} (newWorld makes one; tests are the sandbox's made-up
+//         weakened, done, told, heard, warned, holy, ended, tests, v, noSpotSaid} (newWorld makes one; tests are the sandbox's made-up
 //         events; noSpotSaid is world.js's, set once it has said the party has no place on the travel maps)
 //   cal   a small calendar adapter: day(y, m, d) -> day number; monthDays(y, m); fest(y, name) -> day number;
 //         start(y) -> the first day of year y; ymd(n) -> {y, m?, d?, fest?}; monthName(m), festName(f) for words
@@ -448,6 +448,43 @@ export const stateLine = (s, cal, today) => fit(`World, here: ${s.region} is und
   [[`since ${dateName(cal, s.from)}, about ${s.to - today + 1} day${s.to - today === 0 ? "" : "s"} more by the book. `, 0],
     ["A fact to rule from with the books you use.", 0]]);
 
+// ---------- holy days (#191, brief project-files/briefs/holy-days.md): a festival near or on, and who keeps it ----------
+// data.holyDays: [{id, name, when: {m, d} or {fest}, days?, who: [keys of data.holyFolk], join?, where?, miles?, needs?: [pillars],
+// done, src}], made by tools/timeline/build-timeline.py --holy. `a` is the first day of the one meant.
+export function holyLine(h, data, cal, a, today) {
+  const b = a + Number(h.days ?? 1) - 1, past = today - b;
+  const when = a > today ? `in ${a - today} day${s_(a - today)}` : past > 0 ? (past === 1 ? "yesterday" : `${past} days ago`)
+    : b > a ? `today, day ${today - a + 1} of ${b - a + 1}` : "today";
+  const talk = a > today || past > 1 ? "" : past === 1 ? " Still talked of today." : b > a ? " Still talked of the day after it ends." : " Still talked of tomorrow.";
+  const from = cal.ymd(a), to = cal.ymd(b);
+  const date = a === b ? dayWords(cal, from) : from.m && from.m === to.m ? `${from.d} to ${dayWords(cal, to)}` : `${dayWords(cal, from)} to ${dayWords(cal, to)}`;
+  const keeps = [...h.who.map((w) => data.holyFolk?.[w] ?? w), ...(h.join ? [h.join] : [])].join(", ");
+  return fit(`Holy day, ${when}: ${h.name} (${fold(h.name).includes(fold(date)) ? "" : `${date}; `}${keeps}): `,
+    [[`${h.done}.`, 60], [talk, 0], [` [${h.src.map((s) => `${s.book} ${s.ref}`).join("; ")}]`, WHOLE]]);
+}
+// The lines of one stretch, each holy day once, as it stands on the stretch's last day (that is when the DM reads them):
+// one while it is still to come, from WARN_DAYS off, and one on it or after it. A long stretch names those over before its
+// last two days. `told` is the state's list of what was told, and gains what is told here; `kept(h, a)` says whether what
+// a day hangs on is still there.
+function holyLines(data, cal, from, to, party, told, kept) {
+  const full = [], names = [];
+  for (const h of data.holyDays ?? []) {
+    if (h.where && !(milesTo(data, spotOf(h.where, data), party) <= Number(h.miles ?? 0))) continue;
+    for (let y = cal.ymd(from).y - 1; y <= cal.ymd(to).y + 1; y++) {
+      const [a] = windowOf({ ...h.when, y }, cal), b = a + Number(h.days ?? 1) - 1;
+      if (b <= from || a > to + WARN_DAYS || !kept(h, a)) continue;
+      const on = `${h.id}@${a}`, key = a > to ? `${on} coming` : on;
+      if (told.has(on) || told.has(key)) continue;
+      told.add(key);
+      if (to - from > SUMMARY_AFTER && b < to - 1) names.push({ a, s: h.name });
+      else full.push({ a, s: holyLine(h, data, cal, a, to) });
+    }
+  }
+  const lines = full.sort((x, y) => x.a - y.a).map((x) => x.s);
+  if (names.length) lines.push(`Holy days gone by in these ${to - from} days: ${listed(names.sort((x, y) => y.a - x.a).map((x) => x.s))}.`);
+  return lines;
+}
+
 // ---------- one stretch of days: what reaches the party (decisions 4, 5, 12, 14) ----------
 // -> {lines: [string], state: the new state (a copy), held: n}
 // party: [x, y] world point of the party's spot, or null (then only sky events are heard)
@@ -544,7 +581,10 @@ export function days(data, state0, cal, from, to, party) {
     lines = [`World, ${to - from} days in short:`, ...lines];
   }
   if (held && !(long && out.length > SUMMARY_LINES)) lines.push(`World: ${held} more news item${held === 1 ? "" : "s"} held (world {op: "news"}).`);
-  state.done = [...done]; state.told = [...told]; state.warned = [...warned];
+  // the holy days come after the news and take none of its places
+  const holy = new Set(state.holy ?? []), gone = marksOf(state).gone;
+  lines.push(...holyLines(data, cal, from, to, party, holy, (h, a) => !(h.needs ?? []).some((p) => (p in gone && !(gone[p].day > a)) || P.ended[p]?.day < a)));
+  state.done = [...done]; state.told = [...told]; state.warned = [...warned]; state.holy = [...holy];
   if (party) state.here = [...here];
   return { lines, state, held };
 }
@@ -659,11 +699,10 @@ export function anchoredCalendar(spec, year, firstDay) {
 // a day number in words: "12 Brauzeit 2512", a festival day by its name ("Mitterfruhl 2512")
 export function dateName(cal, n) {
   const d = cal.ymd(n);
-  if (!d) return `day ${n}`;
-  if (d.fest) return `${cal.festName?.(d.fest) ?? d.fest} ${d.y}`;
-  if (d.m) return `${d.d} ${cal.monthName?.(d.m) ?? `month ${d.m}`} ${d.y}`;
-  return `${d.y}`;
+  return d ? [dayWords(cal, d), d.y].filter((x) => x !== "").join(" ") : `day ${n}`;
 }
+// the same without its year, from a date the calendar read
+const dayWords = (cal, d) => (d.fest ? cal.festName?.(d.fest) ?? d.fest : d.m ? `${d.d} ${cal.monthName?.(d.m) ?? `month ${d.m}`}` : "");
 
 // ---------- the world state, and the DM Helper's `world` action (brief, Design section 4) ----------
 export function newWorld({ seed, start, version = 1 } = {}) {
@@ -918,7 +957,7 @@ export function ask(data0, state0, cal, today, party, args = {}, ctx = {}) {
   }
   if (op === "newparty") {
     const n = (state.heard ?? []).length;
-    state.heard = []; state.told = []; state.warned = []; state.here = [];
+    state.heard = []; state.told = []; state.warned = []; state.here = []; state.holy = [];
     return say(`New party: what the party had heard (${n}), was told and was warned of is cleared. The world itself carries on: its date, and what was gone, averted, delayed or weakened, stay.`);
   }
   if (op === "reset") {

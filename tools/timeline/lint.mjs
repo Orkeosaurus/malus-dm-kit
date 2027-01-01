@@ -4,15 +4,16 @@
 // node --test runs it too (tools/test/timeline-lint.test.mjs). It checks: the shape; unique ids; every date reads on
 // the calendar; every record has a source with book and reference; needs, any and ends point at things that
 // exist; no loops; nothing is dated before a thing it needs; every where is a point on the sheet, a region, a far
-// land or the sky; at most one end record; the length limits; and the branching timeline's leans and alternatives (#45,
-// brief project-files/briefs/branching-timeline.md, "Design" section 1). GENERIC: it knows no place, person or book.
+// land or the sky; at most one end record; the length limits; the branching timeline's leans and alternatives (#45,
+// brief project-files/briefs/branching-timeline.md, "Design" section 1); and the holy days (#191, brief
+// project-files/briefs/holy-days.md): each falls on a day, somebody keeps it, and its line fits whole. GENERIC: it knows no place, person or book.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const ENGINE = path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/world-engine.js");
-const { windowOf, plainCalendar, placeIndex, fold, STRENGTHS, EFFECTS } = await import(pathToFileURL(ENGINE).href);
+const { windowOf, plainCalendar, placeIndex, fold, holyLine, LINE_MAX, STRENGTHS, EFFECTS } = await import(pathToFileURL(ENGINE).href);
 
 export const LIMITS = { what: 300, say: 160, signs: 200 };
 const BECAUSE_MAX = 120;
@@ -23,6 +24,7 @@ const KINDS = ["person", "thing", "force", "place"];
 const WHEN_KEYS = ["y", "m", "d", "fest", "season", "part", "y2", "season2", "approx"];
 const EVENT_KEYS = ["id", "when", "order", "where", "size", "tags", "what", "say", "signs", "names", "fated", "needs", "any",
   "leans", "instead", "ends", "state", "end", "adventure", "src", "also"];
+const HOLY_KEYS = ["id", "name", "when", "days", "who", "join", "where", "miles", "needs", "done", "src"];
 const isPoint = (a) => Array.isArray(a) && a.length === 2 && a.every((n) => Number.isFinite(n) && n >= 0);
 const isStr = (s) => typeof s === "string" && s.trim() !== "";
 
@@ -201,12 +203,36 @@ export function lint(data) {
   };
   for (const id of links.keys()) visit(id, []);
 
+  const holyIds = new Set();
+  for (const h of data.holyDays ?? []) {
+    const s = say(`holy day ${h?.id}`), was = errors.length;
+    if (!/^h-[a-z0-9-]+$/.test(h?.id ?? "")) s("id is not h-<words>");
+    if (holyIds.has(h?.id)) s("id used twice");
+    holyIds.add(h?.id);
+    for (const k of Object.keys(h ?? {})) if (!HOLY_KEYS.includes(k)) s(`unknown field ${k}`);
+    for (const k of ["name", "done"]) if (!isStr(h?.[k])) s(`no ${k}`);
+    const keys = Object.keys(h?.when ?? {}).sort().join();
+    const at = keys === "d,m" || keys === "fest" ? checkWhen({ ...h.when, y: 2500 }, cal, s)?.[0] : s("when is not {m, d} or {fest}");
+    if (h?.days !== undefined && !(Number.isInteger(h.days) && h.days > 1)) s("days is not a whole number above 1");
+    if (!Array.isArray(h?.who) || !h.who.length) s("who is not a list of who keeps it");
+    else for (const w of h.who) if (!isStr(data.holyFolk?.[w])) s(`who names ${w}, which is not in holyFolk`);
+    if (h?.where !== undefined && !(h.where?.region ? data.regions[h.where.region] : places.get(fold(h.where?.name)))) s("where is not a place or a region");
+    if (h?.miles !== undefined && !(Number(h.miles) >= 0)) s("miles is not a number");
+    if (h?.needs !== undefined && !(Array.isArray(h.needs) && h.needs.every((p) => pillarIds.has(p)))) s("needs is not a list of pillars");
+    if (!Array.isArray(h?.src) || !h.src.length || !h.src.every((x) => isStr(x?.book) && isStr(x?.ref))) s("no source with book and ref");
+    if (errors.length > was) continue;
+    for (const k of [-3, 0, (h.days ?? 1) - 1, h.days ?? 1]) {
+      const l = holyLine(h, data, cal, at, at + k);
+      if (l.length > LINE_MAX || l.includes("…")) { s(`its line does not fit in ${LINE_MAX} characters: shorten it`); break; }
+    }
+  }
+
   const ys = data.events.map((e) => e.when?.y).filter(Number.isInteger);
   return {
     errors,
     counts: { events: data.events.length, pillars: data.pillars.length, places: Object.keys(data.places).length,
       regions: Object.keys(data.regions).length, far: Object.keys(data.far).length, first: Math.min(...ys), last: Math.max(...ys),
-      adventure: data.events.filter((e) => e.adventure).length, leans: counts, alternatives: stands.size },
+      adventure: data.events.filter((e) => e.adventure).length, leans: counts, alternatives: stands.size, holyDays: holyIds.size },
   };
 }
 

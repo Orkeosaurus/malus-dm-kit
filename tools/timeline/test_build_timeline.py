@@ -211,6 +211,17 @@ class BuildTest(unittest.TestCase):
         code, old, got, _ = self.on_top(events, [cand("c1", 1)], {})
         self.assertEqual((code, got["events"], got["pillars"]), (0, old["events"], old["pillars"]))
 
+    def test_the_holy_days_come_with_a_build_and_alone(self):
+        holy = bt.read_json(bt.HOLY)
+        code, out = self.run_build([cand("c1", 1)], [rec("c1", place="Aldorf")])
+        self.assertEqual((code, out["holyFolk"], out["holyDays"]), (0, holy["folk"], holy["days"]))
+        path = os.path.join(tempfile.mkdtemp(), "timeline.json")
+        bt.write_json(path, {**out, "holyFolk": {}, "holyDays": ["an old one"]})
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(bt.main(["--holy", "--out", path]), 0)
+        self.assertEqual(bt.read_json(path), out)                      # and nothing else changed
+        self.assertIn(f"{len(holy['days'])} holy days", said.getvalue())
+
     def test_shared_runs(self):
         self.assertEqual(bt.shared_runs("he was crowned king of all the turnips today", SOURCE), ["was crowned king of all the turnips"])
         self.assertEqual(bt.shared_runs("In 2513 the miller of Little Mill", SOURCE), [])   # names and small words only

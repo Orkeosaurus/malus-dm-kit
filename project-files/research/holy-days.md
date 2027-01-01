@@ -2,7 +2,8 @@
 
 Read 2026-12-31 for the idea "holy days" (#191; thread "File new Foundry ideas"). In our own words, dates and pages only.
 Found by a word search of all the book texts (festival, holy day, the festival names, Festag), then reading each hit; not a
-cover to cover read. Where two books differ, both are given.
+cover to cover read. Where two books differ, both are given. (The Core pages were one too low and were put right 2027-01-01
+against the number at the foot of each page.)
 
 Sources: **Core** = WFRP4e rulebook. **2e** = second edition core rulebook, pp. 173-174 (the only full table; older edition).
 **Dwarfs** = the 4e Dwarf module, its "Belief in Dwarf Society" page and the page of each Ancestor God. **Midd** = Middenheim: City of the White Wolf,
@@ -22,21 +23,21 @@ Our own data had Sonnstill and Mondstille 33 days too early until 2026-12-31 (#2
 
 | Day | Name | Who keeps it, what is done | Source |
 | --- | --- | --- | --- |
-| The night before Hexenstag | Hexensnacht, Witching Night | Morr. Both moons full, the dead said to stir; people stay in, Morr's priests hold rites | Core p. 205, 2e p. 173, EiS |
+| The night before Hexenstag | Hexensnacht, Witching Night | Morr. Both moons full, the dead said to stir; people stay in, Morr's priests hold rites | Core p. 206, 2e p. 173, EiS |
 | Hexenstag | New Year's Day | See Hexensnacht; Dwarfs keep it for Smednir | 2e p. 173, Dwarfs |
-| 1 Nachexen | Year Blessing (Middenheim: Jahrsegen) | Verena, asked for a year of knowledge and justice; in Middenheim calves are led in and the meat goes to the poor | Core p. 213, 2e p. 173, Midd |
-| Mitterfruhl | Spring equinox, Start Growth | Manann, Taal and Rhya; for Ulric the start of the campaign season (Campaign Start), with a parade in Middenheim | Core pp. 204, 208, 211, 212, 2e p. 173, Midd |
+| 1 Nachexen | Year Blessing (Middenheim: Jahrsegen) | Verena, asked for a year of knowledge and justice; in Middenheim calves are led in and the meat goes to the poor | Core p. 214, 2e p. 173, Midd |
+| Mitterfruhl | Spring equinox, Start Growth | Manann, Taal and Rhya; for Ulric the start of the campaign season (Campaign Start), with a parade in Middenheim | Core pp. 205, 209, 212, 213, 2e p. 173, Midd |
 | 18 Sigmarzeit | First Day of Summer | Sigmar's rise to godhood, feasting and song; in Middenheim a procession and a service all night | 2e pp. 173-174, Midd |
-| 28 Sigmarzeit | Sigmarday | The same festival by the 4e core. **The books differ (18 or 28)** | Core p. 210 |
-| Sonnstill | Summer solstice, Sun Still | Rhya and Taal; dancing and drink. Elves are sometimes seen honouring their gods. In Middenheim, Arturtag, the city's founding | Core pp. 208, 211, 2e p. 174, Midd |
-| Geheimnisnacht, by Geheimnistag | Night of Mystery | Morr. Both moons full; "safer" than Witching Night for a foretelling, by 2e | Core p. 205, 2e p. 174, EiS |
-| 1 to 8 Erntezeit | Pie Week | The Halflings' one religious festival, baking and eating; many humans join in | 2e p. 174; Core pp. 153, 281 (the start of autumn) |
-| Mittherbst | Autumn equinox, Less Growth | Rhya thanked for the harvest with fires; Ulric's time begins (Campaign End); Manann | Core pp. 204, 208, 211, 212, 2e p. 174, Midd |
-| Mondstille | Winter solstice, Hochwinter | Ulric's high day; country folk light fires to call Taal and Rhya back | Core p. 212, 2e p. 174, Midd |
+| 28 Sigmarzeit | Sigmarday | The same festival by the 4e core. **The books differ (18 or 28)** | Core p. 211 |
+| Sonnstill | Summer solstice, Sun Still | Rhya and Taal; dancing and drink. Elves are sometimes seen honouring their gods. In Middenheim, Arturtag, the city's founding | Core pp. 209, 212, 2e p. 174, Midd |
+| Geheimnisnacht, by Geheimnistag | Night of Mystery | Morr. Both moons full; "safer" than Witching Night for a foretelling, by 2e | Core p. 206, 2e p. 174, EiS |
+| 1 to 8 Erntezeit | Pie Week | The Halflings' one religious festival, baking and eating; many humans join in | 2e p. 174; Core pp. 154, 282 (the start of autumn) |
+| Mittherbst | Autumn equinox, Less Growth | Rhya thanked for the harvest with fires; Ulric's time begins (Campaign End); Manann | Core pp. 205, 209, 212, 213, 2e p. 174, Midd |
+| Mondstille | Winter solstice, Hochwinter | Ulric's high day; country folk light fires to call Taal and Rhya back | Core p. 213, 2e p. 174, Midd |
 
-- **The Day of Folly**, Ranald (Core p. 207): no date found.
-- **Myrmidia and Shallya**: no festivals (Core pp. 206, 209).
-- **Every Festag**, the eighth day of the week: Sigmar's priests preach (Core pp. 20, 181), and some hired hands want double pay
+- **The Day of Folly**, Ranald (Core p. 208): no date found.
+- **Myrmidia and Shallya**: no festivals (Core pp. 207, 210).
+- **Every Festag**, the eighth day of the week: Sigmar's priests preach (Core pp. 21, 182), and some hired hands want double pay
   to work on Marktag or Festag (Up in Arms p. 116, already in the wage ledger).
 
 ## Dwarfs (4e module; Imperial Dwarfs use the Imperial calendar)

@@ -102,7 +102,7 @@ TRIGGERS = {
     "light_low": re.compile(r" began to gutter at .+ left now; the flame flickers low on the map\."),
     "light_out": re.compile(r" (?:burnt out|ran dry|faded) at .+; (?:the token is dark|its light is gone)\."),
     "payday": re.compile(r"^(?:- )?Wages: (?:payday tomorrow\.|.+ is owed .+ today, |.+ was not paid on )", re.M),
-    "world_news": re.compile(r"^(?:- )?(?:World news \(|World, coming in |World, today, here \(|On this day in \d)", re.M),
+    "world_news": re.compile(r"^(?:- )?(?:World news \(|World, coming in |World, today, here \(|On this day in \d|Holy day, )", re.M),
     "fear": re.compile(r"Fear and Terror, (?:started by code:|from the DM Helper:)|\b(?:Fear|Terror) \d+, [^:\n]+: [^\n]*"
                        r"(?:tests? Cool|not tested \(|nobody to test)"),
     # fight.js deathblowNote, strayText, groupText, fallText (#108)

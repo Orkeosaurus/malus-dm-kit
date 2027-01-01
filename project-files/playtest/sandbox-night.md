@@ -256,6 +256,10 @@ night" is ticked.
   ten of them is quick enough, and whether you could tell which were yours. Then let the caster go down: they should all
   fall at once.
 
+- **Holy days** (#191, once its PC test has passed): at any sandbox night. Say "make it the day before Mitterfruhl, and we sleep till
+  morning", then go among people. Somebody should bring the day up by themselves, in passing, and say what they do on it. Say if it
+  comes up too often or reads like a lesson, and whether anyone told you what your own character believes: nobody should.
+
 ## Not yours
 
 These are owed, but by practice nights with the stand-ins, not by you: the stand-ins' hands (#138),

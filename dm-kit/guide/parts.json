@@ -292,7 +292,7 @@
   },
   {
    "file": "guide/records/world-news.md",
-   "when": "a `World news`, `World, coming` or `World, today` line, or an anniversary, comes in (code brings this).",
+   "when": "a `World news`, `World, coming`, `World, today` or `Holy day` line, or an anniversary, comes in (code brings this).",
    "event": [
     "world_news"
    ],
