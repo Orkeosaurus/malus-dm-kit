@@ -141,7 +141,8 @@ function chat(msg) {
       + (r.critical ? `, ${strip(r.critical, 40)}` : "") + (r.fumble ? `, ${strip(r.fumble, 40)}` : ""));
   }
   for (const roll of msg.rolls ?? []) { try { bits.push(`roll ${roll.formula} = ${roll.total}`); } catch {} }
-  const text = strip(msg.content, r ? 200 : 600);
+  // what whispered to a PC (dark-voice.js, #187) is that player's alone: players read this log with a bug report
+  const text = msg.flags?.world?.malusWhisper?.voice ? "(its words are kept out of this log)" : strip(msg.content, r ? 200 : 600);
   const flav = !r && msg.flavor ? `${strip(msg.flavor, 80)}: ` : "";
   write(`[${by}] chat${to}${blind} ${speaker}: ${flav}${bits.join("; ")}${bits.length && text ? " | " : ""}${text}`);
 }

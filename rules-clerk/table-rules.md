@@ -268,3 +268,8 @@ automatically.
   again. Fighting a tainted creature calls for a test only for real contact: trading melee blows with it, being
   wounded by it in melee, grappling it, searching the body. Shooting one, or standing in the same yard, is not
   contact. Dark Deals and Dark Whispers stay the player's choice.
+- Corruption whispers (Dustin's answers of 2027-01-01, #187): from half of what a character can bear, something outside
+  them may whisper to their player alone: about once a session, twice from three quarters, three times at the limit.
+  How often is a table rule; the book gives none. Mostly mood; at most once a session it offers the book's Dark Whispers
+  bargain (Core p. 183): one act for 1 Corruption point, taken or refused by the player with a button, and nothing
+  follows a refusal. A player can switch the whispers off.

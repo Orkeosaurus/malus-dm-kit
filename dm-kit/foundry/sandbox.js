@@ -571,7 +571,7 @@ async function restoreActor(x) {
     await restoreEmbedded(x, "ActiveEffect", st.effects);
     const fw = x.flags?.world ?? {};
     if (fw.malusFood !== undefined || fw.malusFoodRolled !== undefined) await x.update({ "flags.world.-=malusFood": null, "flags.world.-=malusFoodRolled": null });   // food and water (#80)
-    for (const k of ["corruptionTested", "corruptionDue"]) if (fw[k] !== undefined) await x.unsetFlag("world", k);   // Corruption's marks (#92)
+    for (const k of ["corruptionTested", "corruptionDue", "corruptionCause", "darkBargain"]) if (fw[k] !== undefined) await x.unsetFlag("world", k);   // Corruption's marks (#92)
     return true;
   } catch (e) { say(`WARNING: ${x.name}'s sheet not fully back: ${e.message}`); return false; }
 }

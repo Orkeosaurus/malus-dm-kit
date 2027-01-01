@@ -247,6 +247,8 @@ class PromptPart:
             digest = f"{digest}\n{body}" if digest else f"{W.HEADER}\n{body}"
         facts, fails = self._do_take()  # Do lines: an "ok: ..." fact rides in that block, failures on top (do_lines.py)
         facts += self._rz_tell(desk)    # and what the Rule Zero check cut from this writer's last reply
+        if desk is None:
+            facts += self._dark_line(kind)     # something may whisper to a PC now (dark_voice.py, #187)
         if facts:
             body = "\n".join(facts)
             digest = f"{digest}\n{body}" if digest else f"{W.HEADER}\n{body}"

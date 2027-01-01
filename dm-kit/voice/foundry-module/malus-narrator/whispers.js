@@ -9,6 +9,8 @@
 // active GM's client forwards those to the DM. Someone may play a PC from the Gamemaster login,
 // and GMs see every whisper in Foundry, so on GM screens other players' whispers are folded
 // away ("Show" opens one) so nobody reads another PC's secrets by accident.
+// One marked voice comes from something that is not the character (Corruption whispers, #187): dark-voice.js makes its
+// message and its buttons, and it has no sound.
 // Who plays which PC comes from Foundry (party.js), never from names in the code.
 const BRIDGE = "http://127.0.0.1:30777";
 const CHANNEL = "module.malus-narrator";
@@ -18,6 +20,7 @@ import { tableGM } from "./table.js";   // which window acts as the table (#135)
 import { resolve as resolveParty, pcNameOf } from "./party.js";
 import { gmReaders } from "./gm-lines.js";   // who reads a line for the Gamemaster (#168)
 import { hearWhisper } from "./chat-story.js";
+import { post as postVoice } from "./dark-voice.js";
 import { whisperBody, typedFlags } from "./made-by.js";   // how a message was made (#103): a card code made is no player's whisper
 // which DM conversation a whisper to the DM goes to: the sandbox's while the writer looks at a sandbox
 // scene (space.js), else the campaign's (2026-11-19: private whispers work in the sandbox too)
@@ -64,6 +67,10 @@ async function deliver(list) {
         continue;
       }
       let msg = game.messages.find((m) => m.getFlag("world", FLAG)?.id === w.id && m.getFlag("world", FLAG)?.to === r.user.id);
+      if (!msg && w.voice) {
+        msg = await postVoice(w, r);
+        if (!msg) { parts.push(`not shown: ${r.label}'s player wants no whispers`); continue; }
+      }
       if (!msg) {
         msg = await ChatMessage.create({
           content: card(w, r), whisper: [r.user.id], speaker: { alias: "The DM, privately" },
@@ -73,7 +80,7 @@ async function deliver(list) {
       const f = msg.getFlag("world", FLAG);
       if (f.shown) parts.push(`shown to ${r.label} as user ${r.user.name}`);
       else if (r.user.active) {
-        show(r.user, w);
+        if (!w.voice) show(r.user, w);
         await msg.setFlag("world", FLAG, { ...f, shown: true });
         parts.push(`shown to ${r.label} as user ${r.user.name}`);
       } else {
@@ -130,7 +137,7 @@ function fold(msg, el) {
   let what;
   if (f) {
     if (f.to === game.user.id) return;
-    what = `The DM's private note to ${f.pc}`;
+    what = f.voice ? `What whispered to ${f.pc}` : `The DM's private note to ${f.pc}`;
   } else if (msg.author && !msg.author.isGM && msg.whisper.every((id) => game.users.get(id)?.isGM)) {
     if (msg.rolls?.length) return;
     what = `${msg.author.name}'s private whisper to the DM`;

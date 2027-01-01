@@ -94,6 +94,7 @@ import roll_desk as RD  # noqa: E402
 import blows as BL  # noqa: E402
 import rule_zero as Z  # noqa: E402
 import handouts as HO  # noqa: E402
+import dark_voice as DV  # noqa: E402
 import events as EV  # noqa: E402
 import adventures as AD  # noqa: E402
 import pages as PG  # noqa: E402
@@ -438,6 +439,8 @@ ACTION_LOG_DIR = os.path.join(FOUNDRY_DATA, "malus-log")     # log.js's files: t
 WHISPER_FILE = os.path.join(HERE, "whispers.json")
 WHISPER_BLOCK = re.compile(r"\[whisper\s*(?:to\s+)?([^\]]*)\]\s*(.*?)\s*(?:\[/whisper\]|(?=\[whisper\b)|$)", re.S | re.I)
 WHISPER_LOCK = threading.Lock()
+DARK_FILE = os.path.join(HERE, "state-dark-voice.json")    # Corruption whispers (dark_voice.py, #187): each session's count
+DARK_LOCK = threading.Lock()
 WHISPER_PROMPT = ("[Private whisper from {who}. Only you and {pc}'s player can see it; the other players "
                   "must not learn it. Answer {pc} inside a [whisper {pc}] ... [/whisper] block. Everything "
                   "outside a whisper block is read aloud to the whole table, so leave nothing outside it "
@@ -502,7 +505,7 @@ from bridge_blows import blows_status, blows_hold, BlowsPart  # noqa: E402
 from bridge_rolls import roll_system, roll_build, roll_ok, roll_status, roll_hold, RollsPart  # noqa: E402
 from bridge_nudges import NudgesPart  # noqa: E402
 from bridge_whispers import (_load_whispers, _save_whispers, add_whisper, list_whispers, write_whisper_status,
-    CLIP_WAIT, WhispersPart)  # noqa: E402
+    CLIP_WAIT, dark_rows, dark_sheet, WhispersPart)  # noqa: E402
 from bridge_handouts import (poster_module, SANDBOX_PREFIX, sandbox_folder, LIST_LOCK, _papers, _papers_unlocked,
     PAPER_WHERE, carry_handouts, list_handouts, _list_handouts, BOOK_HANDOUTS, book_handout, handout_move,
     _paper_files, handout_read, VOICE_RENDERS, VOICE_WAIT, VOICE_LOCK, paper_voice_text, handout_voice,

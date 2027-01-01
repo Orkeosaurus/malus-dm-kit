@@ -256,6 +256,11 @@ night" is ticked.
   ten of them is quick enough, and whether you could tell which were yours. Then let the caster go down: they should all
   fall at once.
 
+- **Something that whispers** (#187, once its PC test has passed): ask the DM to put your sheet at half the Corruption you can
+  bear, then play on for half an hour or so. At a quiet moment a dark note should come in your chat, from nobody, in one or two
+  sentences. Say whether it gives you a chill or just gets in the way, whether it ever tells you what your character feels (it
+  never should), and whether once or twice an evening is right. If it offers a bargain, take one and refuse one.
+
 ## Not yours
 
 These are owed, but by practice nights with the stand-ins, not by you: the stand-ins' hands (#138),

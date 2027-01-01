@@ -1,6 +1,6 @@
 # Brief: Corruption whispers (something starts to talk to one player)
 
-Status: **READY TO BUILD.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+Status: **BUILT IN THE CLOUD 2027-01-01** on branch `claude/project-thread-juu64k`, not on main; its PC test waits for its turn and Dustin's yes (see "As built" below). Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
 One build, the seventh of the eight; the order is in `holy-days.md`.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issue: #187. Needs #164 (live since 2026-12-30).
@@ -43,3 +43,20 @@ Lines 12 and 21 of the PC line change `rule_zero.py`: merge main before the PC t
 
 - Cloud: when it may come and when never, the once-a-session bargain, the cut words, nothing in another player's feed.
 - PC, sandbox: a sandbox copy at half its limit, one real DM turn; the message reads as something outside; the bargain taken and refused, the count right after each.
+
+## As built (2027-01-01, thread "Build Corruption whispers", on Opus 5.6, not Fable)
+
+What the brief left open, settled in the build:
+
+- **The times** (`dark_voice.py`): the first one 20 minutes into the session at the earliest, 40 minutes between two to the same character, and 15 minutes before code asks again
+  when the DM wrote none. One character at a time: the one with the fewest so far, then the one worse off. "A whisper open with that player" is one either way in the last 5 minutes, or
+  a bargain not answered yet.
+- **Only when asked**: the DM's answer stands for 30 minutes after code's line; a voice code did not ask for is not sent, and the DM is told.
+- **"Voice:"**: the DM starts the whisper's words with `Voice:`, so code can tell it from an ordinary private note. A `Bargain:` line alone marks it too.
+- **Once a session** is counted for each character, not for the table.
+- **The cut words**: `rule_zero.outside()` cuts by pattern first (it costs nothing and always runs), then the Rule Zero check reads the rest as it does any whisper. A question or an "if" stays.
+- **No sound at all**: the DM's voice never reads it ("a voice in sound" is out of scope).
+- **An offer nobody answers** is gone after 6 hours. The bargain's state is the character's flag `world.darkBargain`; the player's own window writes the point and the answer in one update.
+- **The last cause** is the source of the last failed Corruption test; after a Dark Deal or the DM's own sheet line it is unknown, and the line leaves it out.
+- **The off switch**: a link under each whisper, and "No whispers for my character" in the game settings. `"dark_voice": false` in `watch-config.json` switches the whole thing off.
+- **PC test**: `node dm-kit/build-test/dark-voice/test-dark-voice.mjs` (sandbox, one or two DM turns, about 6 minutes; a guess).

@@ -28,6 +28,7 @@ initLateSpend();
 import { registerTipsSettings } from "./tips.js";   // the tutorial's Tips box (#101 Build 2): its setting, and its chat hook first
 import { registerTestsSettings } from "./tests.js";   // the test engine (#90): the owed list is a world setting
 import { registerCorruptionSettings } from "./corruption.js";   // Corruption (#92): its groups of tests are a world setting
+import { registerDarkVoiceSettings } from "./dark-voice.js";   // Corruption whispers (#187): each player's own off switch
 const FEED = "malus-narrator/latest.json";
 const CHANNEL = "module.malus-narrator";
 const played = bookmark("clip");     // the last clip the table played: the next table's window goes on from it (#135)
@@ -38,7 +39,7 @@ globalThis.MalusNarrator = { lastPlayed: null };
 // while the GM login stays open: the GM window keeps running the table but stays quiet, so the
 // voice is heard once. Who that is comes from Foundry (party.js), not from a name in the code.
 const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();
-Hooks.once("init", () => { registerTipsSettings(); registerPartySettings(); registerTestsSettings(); registerCorruptionSettings(); registerFightSettings(); registerEngagedSettings(); registerEffectSettings(); registerChatSettings(); registerBedsSettings(); registerSummonSettings(); });
+Hooks.once("init", () => { registerTipsSettings(); registerPartySettings(); registerTestsSettings(); registerCorruptionSettings(); registerDarkVoiceSettings(); registerFightSettings(); registerEngagedSettings(); registerEffectSettings(); registerChatSettings(); registerBedsSettings(); registerSummonSettings(); });
 
 async function readFeed() {
   try {
@@ -138,6 +139,8 @@ Hooks.once("ready", async () => {
   try { (await import("./magic.js")).initMagic(); } catch (e) { console.error("Malus DM | magic by code failed to load", e); }
   // Corruption by code (#92): after the test engine and fallen to Chaos (the mutation card)
   try { (await import("./corruption.js")).initCorruption(); } catch (e) { console.error("Malus DM | Corruption failed to load", e); }
+  // what whispers to a corrupted PC (#187): after fallen to Chaos, whose "may this login press" it uses
+  try { (await import("./dark-voice.js")).initDarkVoice(); } catch (e) { console.error("Malus DM | Corruption whispers failed to load", e); }
   // the Book of Grudges (grudges.js): after tests.js, whose results it takes
   try { (await import("./grudges.js")).initGrudges(); } catch (e) { console.error("Malus DM | the Book of Grudges failed to load", e); }
   // a trapping made with no Encumbrance gets the book's, so a sheet's total can be counted (weight.js)
