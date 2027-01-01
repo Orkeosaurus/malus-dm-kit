@@ -82,7 +82,20 @@ const fresh = ({ turn = PC, round = null } = {}) => inPage(async ({ pc, turn, ro
 }, { pc: setup.pc, turn, round, THUG });
 const tracker = () => inPage(() => { const c = game.combats.find((x) => x.getFlag("world", "fightTest")); return { round: c.round, turn: c.combatant?.name, order: c.turns.map((t) => t.name) }; });
 const steps = (n) => inPage(async (n) => { const c = game.combats.find((x) => x.getFlag("world", "fightTest")); for (let i = 0; i < n; i++) { await c.nextTurn(); await window.__ft.sleep(2000); } return { round: c.round, turn: c.combatant?.name, order: c.turns.map((t) => t.name) }; }, n);
-// a Core item on the copy, in hand: {id} or {error}
+// what the copy holds, put away: [{id, offhand}], for takeUp. A PC's hands are full by the system's own rule, which refuses one
+// weapon more ("You can't equip any more weapons.", PC run 1, 2027-01-01)
+const putAway = () => inPage(async (pc) => {
+  const a = game.actors.get(pc.id), on = a.itemTypes.weapon.filter((w) => w.system.isEquipped).map((w) => ({ id: w.id, offhand: !!w.system.offhand?.value }));
+  for (const w of on) await a.items.get(w.id).update({ "system.equipped.value": false });
+  return on;
+}, setup.pc);
+// the secondary hand in its own update: one that touches "equipped" puts a weapon back in the primary hand
+const takeUp = (held) => inPage(async ({ pc, held }) => {
+  const a = game.actors.get(pc.id);
+  for (const w of held) { await a.items.get(w.id)?.update({ "system.equipped.value": true }); if (w.offhand) await a.items.get(w.id)?.update({ "system.offhand.value": true }); }
+  return true;
+}, { pc: setup.pc, held });
+// a Core item on the copy, in hand (putAway first): {id} or {error}
 const give = (what) => inPage(async ({ pc, what }) => {
   const a = game.actors.get(pc.id), pack = game.packs.get("wfrp4e-core.items"), e = pack ? (await pack.getIndex({ fields: ["type"] })).find((i) => i.type === what.type && i.name === what.name) : null;
   if (!e) return { error: `no ${what.type} "${what.name}" in the Core items` };
@@ -90,7 +103,7 @@ const give = (what) => inPage(async ({ pc, what }) => {
   delete d._id;
   let [it] = await a.createEmbeddedDocuments("Item", [d]);
   if (it.type === "weapon") {
-    await it.update({ "system.equipped.value": true });
+    await it.update({ "system.equipped.value": true, ...(Number(it.system?.quantity?.value ?? 1) < 5 ? { "system.quantity.value": 5 } : {}) });   // (a throw spends one)
     if (what.offhand) await a.items.get(it.id).update({ "system.offhand.value": true });
     it = a.items.get(it.id);
   }
@@ -164,6 +177,10 @@ const castThug = async () => {
 const MISS = 94, OPEN = 93, DODGED = 25, HIT = 4;      // no doubles: no Fumble, no Critical
 
 async function gone() {
+  const held = await putAway();
+  try { await goneWith(); } finally { await takeUp(held); }
+}
+async function goneWith() {
   const d = await give({ type: "weapon", name: "Dagger" });
   if (d.error) return fail("gone. set-up: a Dagger", d.error);
   await fresh();
@@ -181,10 +198,9 @@ async function gone() {
 }
 
 async function dual() {
-  const made = [];
+  const made = [], held = await putAway();
   try {
-    const main = await inPage((pc) => { const w = game.actors.get(pc.id).items.get(pc.weapon); return { two: !!w?.system?.twohanded?.value, off: !!w?.system?.offhand?.value }; }, setup.pc);
-    for (const x of [...(main.two ? [{ type: "weapon", name: "Hand Weapon" }] : []), { type: "weapon", name: "Dagger", offhand: true }, { type: "talent", name: "Dual Wielder" }]) {
+    for (const x of [{ type: "weapon", name: "Hand Weapon" }, { type: "weapon", name: "Dagger", offhand: true }, { type: "talent", name: "Dual Wielder" }]) {
       const r = await give(x);
       if (r.error) return fail(`dual. set-up: ${x.name}`, r.error);
       made.push(r.id);
@@ -192,14 +208,14 @@ async function dual() {
     await fresh();
     const t0 = Date.now() - 500;
     await force([{ roll: OPEN }]);
-    const a = await attack({ roll: HIT, weapon: main.two ? made[0] : null });
+    const a = await attack({ roll: HIT, weapon: made[0] });
     check(a.dual, "dual. the system offers the second strike on the card", a);
     const l = await line(t0, /Hit, /);
     check(/Dual Wielder \(Core p\. 136\): .*'s player may strike again with the Dagger.*Turn is not over/.test(l ?? ""), "dual. the DM's line says that the second strike is still to come", l);
     await sleep(3000);
     check((await tracker()).turn === PC, "dual. the turn is still the copy's", await tracker());
     check((await inPage((pc) => { const c = game.combats.find((x) => x.getFlag("world", "fightTest")); return !!MalusFight.strikeToCome(c, c.turns.find((t) => t.actorId === pc.id)?.tokenId); }, setup.pc)), "dual. and code knows that a strike is open");
-  } finally { await drop(...made); }
+  } finally { await drop(...made); await takeUp(held); }
 }
 
 async function stop() {
@@ -283,6 +299,8 @@ async function nothing() {
   const T = await castThug();
   if (T.error) return fail("nothing. set-up: a second foe beside the copy", T.error);
   await fresh();
+  // Engaged with neither: code takes the one foe a fighter is Engaged with, before it counts those in reach (the part before left the Bandit's; PC run 1)
+  await inPage(async () => { await game.combats.find((x) => x.getFlag("world", "fightTest")).unsetFlag("world", "malusEngaged"); await window.__ft.sleep(1000); return true; });
   await clearDigest();
   const a = await attack({ roll: MISS, sheet: true });
   check(a.kept?.case && !a.kept?.carried, "nothing. a sheet attack at no target, two foes in reach: the roll is at nobody", a);
@@ -350,6 +368,10 @@ async function blast() {
   const T = await castThug();
   if (T.error) return fail("blast. set-up: a second foe", T.error);
   await fresh();
+  const held = await putAway();
+  try { await blastWith(); } finally { await takeUp(held); }
+}
+async function blastWith() {
   const b = await give({ type: "weapon", name: "Bomb" });
   if (b.error) return fail("blast. set-up: a Bomb", b.error);
   const had = await inPage((pc) => { const it = game.actors.get(pc.id).itemTypes.skill.find((i) => /^ranged \(explosives\)$/i.test(i.name)); return it ? { id: it.id, advances: Number(it.system?.advances?.value ?? 0) } : null; }, setup.pc);
