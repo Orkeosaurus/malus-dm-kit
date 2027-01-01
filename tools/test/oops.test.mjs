@@ -140,6 +140,8 @@ test("a lost Move: nothing left to walk, for a foe and for a player's own token 
 test("what is the DM's stays the DM's: a Wound, a Torn Muscle, an ally hit; and outside a fight nothing is kept (#199)", async () => {
   const { g } = yard([99, 90, 12]);
   assert.match(await swing(g, "Bandit"), /rolled 12: They catch themselves and lose 1 Wound.* \(not applied: play it; Wounds it costs are a "> Damage:" line\)\./);
+  const torn = yard([99, 90, 85]);
+  assert.match(await swing(torn.g, "Bandit"), /rolled 85: .*\(not applied: play it; it costs no Wounds, so no "> Damage:" line for it: the torn muscle is all it gives\)\./, "(#211)");
   assert.equal(E.dueOf(W.combat.combatant), null);
   assert.equal(E.dueWords({ last: 3 }, 2), "");
 });

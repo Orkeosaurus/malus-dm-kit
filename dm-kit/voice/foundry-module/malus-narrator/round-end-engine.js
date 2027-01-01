@@ -207,6 +207,19 @@ export function factsLine({ round, people, labels = {}, counter = false }) {
     "Already done by code: don't apply any of it again.]";
 }
 
+// Harm that was no round end's landed on someone while the pass still gathered (the next Round's first blow, #211): the look at
+// them after the pass with that harm taken out of it. was, now: {wounds, conds} around the blow. -> the look the line is made from
+export function without(after, was, now) {
+  const conds = { ...(after?.conds ?? {}) };
+  for (const id of new Set([...Object.keys(was?.conds ?? {}), ...Object.keys(now?.conds ?? {})])) {
+    const a = was?.conds?.[id], b = now?.conds?.[id], more = num(b) - num(a);
+    if (!more) continue;
+    const n = Math.max(0, num(conds[id]) - more);
+    if (!n) delete conds[id]; else conds[id] = [a, b, conds[id]].some((x) => typeof x === "number") ? n : true;
+  }
+  return { ...after, wounds: Math.max(0, num(after?.wounds) - num(now?.wounds) + num(was?.wounds)), conds };
+}
+
 // A round-end test rolled after the round's line went (a player took their time): its own fact on the next prompt.
 export function lateLine({ round, people, labels = {} }) {
   const said = body(people, labels, { mayTest: false });

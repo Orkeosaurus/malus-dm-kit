@@ -638,7 +638,7 @@ function patchSetup() {
           delete context.malusPreset;
         }
         const mark = kind === "weapon" ? null : asideMark({ owed: ours, offer: t });   // may it answer a blow that waits on them (#209)
-        if (mark) context = { ...context, malusAside: mark };
+        if (mark && !context?.malusAside) context = { ...context, malusAside: mark };
       } catch (e) { console.warn("Malus DM | preset failed", e); }
       if (kind === "weapon") {   // a second attack this Round that no rule gives them: stopped before the dice (#200)
         let no = null;

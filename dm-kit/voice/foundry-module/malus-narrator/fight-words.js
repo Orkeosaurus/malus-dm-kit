@@ -4,6 +4,7 @@ import { fireWords } from "./blast-engine.js";   // scatter #120, Blast #121
 import { PASSED } from "./late-spend.js";   // a Fortune spend after the hit landed (#105)
 import { signed } from "./fight-lines.js";
 import { DEAR_MS } from "./fight-rules.js";
+import { turnWords } from "./rounds-engine.js";   // whose turn, as the tracker stands (#210)
 
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 // "Lambert fell 4 yards (Core p. 166), landed +1 SL: counted as 2 yards. Rolled 1d10 + 6: 7 + 6 = 13."
@@ -78,13 +79,15 @@ const advText = (adv) => {
   const e = Object.entries(adv ?? {});
   return e.length ? `Advantage: ${e.map(([who, n], i) => `${who} ${i === 0 ? "has " : ""}${n}`).join(", ")}.` : "";
 };
-const roundText = (f) => (f.round ? `Round ${f.round}.${f.next ? ` Next: ${f.next}'s turn.` : ""}` : "No fight on the combat tracker.");
+const roundText = (f) => turnWords(f) || "No fight on the combat tracker.";
 
 // The one line the DM gets for an attack. f: {attacker, defender, weapon, ranged, atk, def, unopposed, failedShot,
 // winner, diff, hit: {loc, damage, wounds, before, after, ward, unknown, ablazeOnly (an Incendiary's, #121), none: why it does no harm (#131)}, crits, oops, notes, advantage, round, next}
 // kept: what code keeps of it for a Round to come (fight-oops.js, #199); the rest of an Oops! is the DM's to play
+// A Torn Muscle costs no Wound of itself (Core p. 160): told of "Wounds it costs" the DM took one (#211)
+const COSTS_WOUNDS = new Set(["hurt", "ally"]);
 const oopsText = (o) => `${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} ${o.kept ? `(${o.kept}: code keeps that, so tell it and do nothing for it${o.id === "last" ? "; the weapon's 1 Damage is yours to note" : ""}).`
-  : '(not applied: play it; Wounds it costs are a "> Damage:" line).'}`;
+  : `(not applied: play it; ${o.id && !COSTS_WOUNDS.has(o.id) ? `it costs no Wounds, so no "> Damage:" line for it${o.id === "muscle" ? ": the torn muscle is all it gives" : ""}` : 'Wounds it costs are a "> Damage:" line'}).`}`;
 // what came of it for the one attacked: their defence, the hit, what it did to them -> its sentences
 function whatCame(f) {
   const out = [];

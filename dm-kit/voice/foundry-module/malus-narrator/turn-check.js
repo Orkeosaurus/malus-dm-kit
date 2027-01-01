@@ -6,7 +6,7 @@
 // tracker to fit the words: that would skip a player's turn (Rule Zero).
 // hand.js sends the bridge the same facts (report), for the tracker line on the DM's prompt.
 // No Foundry in this file but factsOf's reading. Campaign-neutral. Test: tools/test/turn-check.test.mjs.
-import { dueOf, dueWords } from "./oops-engine.js";
+import { dueOf, dueWords, nextRoundFirst } from "./oops-engine.js";
 const NOTES = 2;            // notes for one turn of the tracker: a DM that will not hear it is not asked for ever
 
 const NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
@@ -28,7 +28,8 @@ export function factsOf(c, { isPC, playersAt, acted = () => false, skips = () =>
       hidden: !!cb.hidden, acted: !!acted(cb.tokenId), oops: dueWords(dueOf(cb), c.round || 1) };
   });
   const turn = Math.min(Math.max(Number(c.turn) || 0, 0), turns.length - 1);
-  return { key: `${c.id}:${c.round}:${c.turn}`, round: c.round || 1, turn, turns };
+  const first = nextRoundFirst({ round: c.round || 1, turns: [...c.turns].map((cb, i) => ({ id: cb.id, initiative: cb.initiative, out: turns[i].out || turns[i].hidden, due: dueOf(cb) })) });
+  return { key: `${c.id}:${c.round}:${c.turn}`, round: c.round || 1, turn, turns, first };
 }
 // what the bridge puts on the DM's prompt: the round, whose turn, and who comes after (the fallen and the hidden passed over)
 export function report(f) {
@@ -36,8 +37,8 @@ export function report(f) {
   const n = f.turns.length, now = f.turns[f.turn];
   let next = null;
   for (let s = 1; s < n && !next; s++) {
-    const t = f.turns[(f.turn + s) % n];
-    if (!t.out && !t.hidden) next = t;
+    const k = (f.turn + s) % n, t = f.turns[k];
+    if (!t.out && !t.hidden) next = k < f.turn && f.first != null && f.first !== f.turn ? f.turns[f.first] : t;   // (the next Round's order, one who acts last in it not first, #210)
   }
   return { round: f.round, turn: plain(now.name), pc: now.pc, hidden: !!now.hidden, acted: !!now.acted, next: next ? plain(next.name) : null, nextPC: !!next?.pc, ...(now.oops ? { oops: now.oops } : {}) };
 }

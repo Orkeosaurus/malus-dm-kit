@@ -225,7 +225,7 @@ export async function onHandler(msg) {
 
 export async function rollDefence(actor, opt, handlerId, { open = false } = {}) {
   await ensureOppose(actor, handlerId);
-  const ctx = { skipDialog: true, skipTargets: true, ...(open ? { fields: { rollMode: "publicroll" } } : {}) };
+  const ctx = { skipDialog: true, skipTargets: true, malusAside: "defence", ...(open ? { fields: { rollMode: "publicroll" } } : {}) };
   let test;
   if (opt.kind === "drive") test = await actor.setupSkill(opt.item, ctx);   // the driver of a vehicle struck at (#129)
   else if (opt.kind === "dodge") test = await actor.setupSkill(opt.item ?? "Dodge", ctx);

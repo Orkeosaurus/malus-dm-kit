@@ -14,8 +14,9 @@ import { L, coverCatches, harmless } from "./vehicle-wreck-engine.js";
 import { CALLED_MOD, blowAt, bookOf, sizeDamage, standSL, vehicleCrit, vehicleDown } from "./vehicle-engine.js";
 import { rollDefence } from "./fight-attack.js";
 import { hurt } from "./fight-harm.js";
+import { waitSay } from "./fight-luck.js";
 import { resize, sayModifier, vehicleNames } from "./fight-odds.js";
-import { G, combatantOf, config, ensureOppose, isDown, isPCActor, isRanged, isVehicle, sizeNum, tokenDoc, tokenOf, until, wounds } from "./fight-table.js";
+import { G, combatantOf, config, ensureOppose, isDown, isPCActor, isRanged, isVehicle, nameOf, sizeNum, tokenDoc, tokenOf, until, wounds } from "./fight-table.js";
 
 const sky = () => globalThis.MalusSky ?? null;
 const onBoard = () => globalThis.MalusAboard ?? null;

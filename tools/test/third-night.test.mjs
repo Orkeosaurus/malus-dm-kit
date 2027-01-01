@@ -41,6 +41,17 @@ test("a Charm Test while a blow waits is no defence: it stays a roll of its own,
   assert.match(said()[0], /Gundrik defended with Dodge: 5 against 60/);
 });
 
+test("the engine's own roll of a defence is one, whatever the system makes of a Dodge that is not on the sheet", async () => {
+  const { gund } = await struck([5]), ctx = [], was = gund.setupSkill;
+  gund.setupSkill = async (i, c) => { ctx.push(c); return null; };
+  await F.rollDefence(gund, { kind: "dodge" }, waiting(gund));
+  gund.setupSkill = was;
+  assert.equal(F.goesAside({ actor: gund, context: ctx[0] }), null);
+  assert.equal(F.goesAside({ actor: gund, context: {} }), waiting(gund), "without the word it would go past the blow");
+  await press(/^Defend with Dodge/);
+  await until(() => said().length);
+});
+
 test("nor is a test a rule asks for, a Skill from the sheet, or Fortune on an earlier roll; the DM may let a Skill defend", async () => {
   const { gund } = await struck([50, 70, 30, 20]), id = waiting(gund);
   await (await gund.setupSkill(skill(gund, "Endurance"), { malusAside: "owed" })).roll();
@@ -109,4 +120,64 @@ test("a reply that calls it off and plays on gives the DM no turn for it: the di
   assert.deepEqual(left.orders.map((o) => o.k), ["combat"]);
   assert.deepEqual([said().length, digest.length], [0, 1]);
   delete globalThis.DMHelperWatch;
+});
+
+// ---------------------------------------------------------------- whose turn it is (#210)
+const three = () => { const as = [actor("Gundrik", { type: "character", wounds: 20, skills: SKILLS }), actor("Goblin"), actor("Lambert", { type: "character", wounds: 12, skills: SKILLS })]; world(as); return as; };
+test("while the tracker stands on a player's turn the line says so, and who is next only as the one after", async () => {
+  const { turnWords, TURN_WORDS } = await import("../../dm-kit/voice/foundry-module/malus-narrator/rounds-engine.js");
+  three();
+  const at = (name) => F.roundAndNext(W.scene, `t-${name}`);
+  assert.equal(turnWords(at("Gundrik")), "Round 2. It is still Gundrik's turn, until their player ends it; after it comes Goblin.");
+  assert.equal(turnWords(at("Goblin")), "Round 2. It is still Gundrik's turn, until their player ends it; after it comes Goblin.", "a blow of a foe's out of its turn");
+  W.combat.turn = 1;
+  assert.equal(turnWords(at("Goblin")), "Round 2. Next: Lambert's turn.", "a foe's turn is the DM's to end");
+  assert.equal(turnWords(at("Gundrik")), "Round 2. Next: Goblin's turn.");
+  globalThis.MalusHands = { noTurn: () => true };
+  W.combat.turn = 2;
+  assert.equal(turnWords(at("Lambert")), "Round 2. Next: Gundrik's turn.", "nobody is in to play Lambert: the DM goes on");
+  delete globalThis.MalusHands;
+  for (const t of ["Round 2. It is still Gundrik's turn, until their player ends it; after it comes Goblin 1.", "Round 2. Next: Goblin's turn.", "Round 2."]) assert.equal(`Hit. ${t}`.replace(TURN_WORDS, ""), "Hit.", t);
+  assert.equal(turnWords({}), "");
+});
+test("who comes next counts who acts last in the next Round", () => {
+  three();
+  W.combat.turn = 2;
+  globalThis.MalusHands = { noTurn: () => true };
+  W.combat.turns[0].flags["malus-narrator"] = { oops: { last: 3 } };
+  assert.equal(F.roundAndNext(W.scene, "t-Lambert").next, "Goblin", "Gundrik's Oops! puts Gundrik last in Round 3");
+  W.combat.turns[0].flags["malus-narrator"] = { oops: { last: 2 } };
+  assert.equal(F.roundAndNext(W.scene, "t-Lambert").next, "Gundrik", "due in this Round: not in the next");
+  delete globalThis.MalusHands;
+});
+test("a blow code tells itself ends a player's turn, so its line says Next; any other leaves the turn standing", async () => {
+  for (const [dice, want] of [[[72], /Round 2\. Next: Goblin's turn\./], [[88], /Round 2\. It is still Gundrik's turn, until their player ends it; after it comes Goblin\./]]) {
+    const gund = actor("Gundrik", { type: "character", wounds: 20, skills: SKILLS }), gob = actor("Goblin");
+    world([gund, gob], { dice: [...dice, 50, 50, 50], at: { Goblin: [1, 0] } });
+    await (await gund.setupWeapon(gund.itemTypes.weapon[0], { targets: [W.tok("Goblin")] })).roll();
+    await until(() => said().length);
+    assert.match(said()[0], want);
+  }
+});
+
+// ---------------------------------------------------------------- small ones (#211)
+test("a Critical Wound that kills brings its own dead, and Unconscious its Prone: no second one is put on beside it", async () => {
+  const wound = { type: "critical", name: "Shattered Skull", system: { wounds: { value: "Death" }, description: { value: "" } } }, was = { item: globalThis.Item, from: globalThis.fromUuid };
+  // a blow of 20 takes them to 0 Wounds with a Critical Wound whose own Conditions come on a moment after it -> what code put on, what stands
+  const kills = async (value, brings) => {
+    const gob = actor("Goblin", { wounds: 3 });
+    world([gob], { dice: [90] });
+    Object.assign(W.game.wfrp4e.tables, { generalizeTable: (k) => k, findTable: () => ({ formula: "1d100", name: "Critical" }), rollTable: async () => ({ result: "", object: { documentUuid: "Item.crit" } }) });
+    wound.system.wounds.value = value;
+    gob.createEmbeddedDocuments = async () => { setTimeout(() => brings.forEach((k) => gob.conds.add(k)), 120); return []; };
+    await F.hurt(W.tok("Goblin"), "20, body");
+    return { put: (gob.put ?? []).map(([k]) => k), on: [...gob.conds].sort() };
+  };
+  globalThis.Item = { implementation: class { async postItem() {} } };
+  globalThis.fromUuid = async () => ({ documentName: "Item", toObject: () => structuredClone(wound) });
+  try {
+    assert.deepEqual(await kills("Death", ["dead", "unconscious", "prone"]), { put: [], on: ["dead", "prone", "unconscious"] });
+    assert.deepEqual(await kills("0", ["unconscious", "prone"]), { put: [], on: ["prone", "unconscious"] });
+    assert.deepEqual(await kills("Death", []), { put: ["dead", "prone"], on: ["dead", "prone"] }, "one that brings none gets them from code");
+  } finally { globalThis.Item = was.item; globalThis.fromUuid = was.from; }
 });

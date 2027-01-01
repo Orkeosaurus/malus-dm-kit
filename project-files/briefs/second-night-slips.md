@@ -145,15 +145,39 @@ runs to its end shows an Oops! kept into the next Round.
 
 ## After the third practice night (2027-01-01)
 
-Played on his card 4:37 AM ET; what it showed is in `practice-fight-night.md`, "The third night". #196 is closed. #201, #202 and #204 each have a
-part left, with its cause known, and go back to the cloud:
+Played on his card 4:37 AM ET; what it showed is in `practice-fight-night.md`, "The third night". #196 is closed. What was left of #201, #202 and #204
+and the three new issues #209 to #211 are one more build, in the cloud on branch `claude/project-thread-r6xktb`.
 
-| Issue | What is left | The fix |
+| Issue | What went wrong | As built |
 | --- | --- | --- |
 | #201 | A reply told the result of a roll that had just been rerolled | `overtaken.py`: such a reply is held back when it names the one who rolled and tells an outcome |
 | #201 | The guard hid the DM's correction because its own fight had begun | A reply that answers an asked roll passes, unless it starts the fight again |
 | #201 | A player was asked for his turn just after his attack | A reply that asks a fighter for their turn is held back when their attack came in meanwhile |
-| #202 | "The table waits for the result" | A Fortune reroll of a blow that is not settled no longer wakes the DM; the sentence is cut if it comes another way |
-| #204 | The Dual Wield button, for the stand-ins | The result card's attacker says whose button it is |
-| #204 | The judge reads no whispers | A stand-in's whisper and the DM's private answer are in its text, marked as private |
-| #204 | Two checks that fail for nothing | The order changing for one who acts last is no passed turn; the Run check measures from the saved place |
+| #202 | "The table waits for the result" | Fortune on a roll of a blow already opposed is the engine's to tell (`fight-attack.js` rerolledSide), so the DM gets no turn; the sentence is cut wherever it stands (`working_notes.py`) |
+| #204 | The Dual Wield button, for the stand-ins | The attacker in the result card's own test says whose button it is (`practice.js` mineCard) |
+| #204 | The judge reads no whispers | A stand-in's whisper and the DM's private answer stand in its text, marked PRIVATE (`practice.py` private_lines) |
+| #204 | Two checks that fail for nothing | The order put anew at a Round's start is no passed turn (`practice_checks.py`); the Run check measures from the saved place (`fight-night.mjs`) |
+| #209 | A Charm Test for a parley became the defence of a waiting blow | New `fight-aside.js`: while an attack waits on somebody, only a weapon, Melee, Dodge, or Ride, Drive, Sail or Row rolled unasked, answers it. Any other roll goes past it and the blow waits on. "as a defence" in the DM's `> Test for` line lets another Skill oppose it (Core p. 159: the GM's word) |
+| #209 | The DM could not take a waiting blow back | `> Attack: <foe> on <PC>, called off` ends it: nobody is struck, no button is left, and a run that waited for it stops and names its unplayed lines. The DM hears of the line when the blow begins to wait |
+| #210 | "Next: Lambert's turn" while the tracker waited for Gundrik's player | "It is still Gundrik's turn, until their player ends it; after it comes Lambert." (`rounds-engine.js` turnWords; fight, spell and summoning lines). "Next" stays where the tracker goes on: a foe's turn, and a player's blow that code tells itself |
+| #210 | "Next" named one who acts last in the next Round | The next Round's order counts (`oops-engine.js` nextRoundFirst), on the DM's tracker line too (`turn-check.js`) |
+| #211 1 | A Round's end told the next Round's first blow | The fight engine says when its harm begins and ends; the Round's line is made without it (`round-end.js` harmed, `round-end-engine.js` without) |
+| #211 2 | `dead` or Prone stood twice | Code waits 0.8 seconds after a Critical Wound for the Conditions it brings, and puts on only what is missing (`fight-harm.js` putOnce) |
+| #211 3 | "The shot whines past" for a punch | `guide/fights/blow-lines.md`: name no weapon of a PC's |
+| #211 4 | A Torn Muscle from an Oops! cost a Wound | The words "Wounds it costs" go only with the two results that cost some |
+| #211 5 | Surprised put on for a Perception roll nobody opposed | `guide/fights/surprise.md`: only the losers of the Opposed Test; a roll with no Stealth against it settles nothing |
+
+**Readings taken.** Unasked Charm, Intimidate or Leadership from the sheet is no defence by itself: the DM's word makes it one. A test the book itself asks for
+(an Endurance Test owed) never answers a blow. `called off` is for a blow that waits for a defence, never for one already rolled.
+Not covered: a Condition a spell gives (no damage) in the seconds of a Round's end may still be told with it.
+
+**The PC step** (on Dustin's own yes, at the end of the PC line; about 30 minutes, a guess, Foundry open at the login page, nobody in the game):
+
+1. Take the push in, deploy, `reload-gm.mjs --if-stale` (docs/agents/pc-step.md); both sound switches off if they are on; restart the bridge
+   (`node dm-kit/build-test/resume-rule/restart-bridge.mjs`), since its Python changed.
+2. `node dm-kit/build-test/third-night/test-third-night.mjs`: all of it passes. One part again: `--only <part>`.
+3. What is shared still holds: `node dm-kit/build-test/second-night/test-second-night.mjs`, `node dm-kit/build-test/blows/test-blows.mjs`,
+   `node dm-kit/build-test/magic/test-summoning.mjs --only 1,6,2`, `node dm-kit/build-test/round-end/test-round-end.mjs`.
+4. `python -m unittest discover -s dm-kit/panel -p "test_*.py"`; the sound switches on again when it is the line's last test.
+
+**Owed to a practice night** (a question of its own): #201, #202 with the DM in the loop, and the stand-ins' Dual Wield button.

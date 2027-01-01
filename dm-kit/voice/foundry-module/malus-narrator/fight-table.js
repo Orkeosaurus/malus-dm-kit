@@ -4,8 +4,8 @@ import { stopNote, withNote, wakeLine } from "./blows-engine.js";   // routine b
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, tableDue } from "./table.js";   // which window acts as the table (#135)
 import { playersOf, claimUserOf, isLent, summonOf } from "./party.js";
-import { dueOf, isDue } from "./oops-engine.js";               // an Action lost to an Oops! (#199)
-import { skips, isUp, goesOn, groupOf, groupLines } from "./group-turn.js";               // a spell's creatures act on one turn (#176)
+import { dueOf, isDue, nextRoundFirst } from "./oops-engine.js";               // an Action lost to an Oops! (#199)
+import { skips, isUp, goesOn, turnName, groupOf, groupLines } from "./group-turn.js";               // a spell's creatures act on one turn (#176)
 import { isFight } from "./rounds-engine.js";                 // the round counter (#75 Build 2) is no fight: the engine stays off
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { lc, normName, firstName } from "./fight-lines.js";
@@ -56,6 +56,8 @@ export async function until(fn, ms, step = 100) {
   while (Date.now() < end) { try { if (fn()) return true; } catch {} await sleep(step); }
   try { return !!fn(); } catch { return false; }
 }
+// Harm is about to land on these: a Round's end still being told does not take it for its own (round-end.js, #211). -> call when it has
+export const harmStarts = (...actors) => { try { return globalThis.MalusRoundEnd?.harmed?.(actors) ?? (() => {}); } catch { return () => {}; } };
 // A window nobody sees (the table's, covered) draws no walk to its end: td.x and token.center stay one move behind the
 // stored place (psychology #91, vehicles #131), and the system measures a shot's range between the two centers.
 const PLACE = ["x", "y", "width", "height"];
@@ -149,6 +151,8 @@ export async function tellDM(mode, text, blow = null) {
 
 // The tracker one turn on, and the order as an Oops! of last Round leaves it (fight-oops.js), before anyone is told whose turn it is
 async function stepOn(c) { await c.nextTurn(); await F.orderSet?.(c); }
+// Does a blow that code tells itself end the turn the tracker stands on? A PC's own, in no reply's run, and never a free attack
+export const endsTurn = (blow, c) => !!(blow?.routine && !RUN.on && blow.attacker.pc && !blow.free && blow.attacker.tokenId && c?.combatant?.tokenId === blow.attacker.tokenId);
 // A blow outside a run that code told (a PC's attack from the gold button, as a rule): code moves the tracker on when it
 // was that PC's turn (never after a free attack), and the holder gets its turn only when a foe is to act next.
 export async function afterBlow(mode, blow, ans, scene) {
@@ -157,7 +161,7 @@ export async function afterBlow(mode, blow, ans, scene) {
     let c = fightOn(scene);
     if (!c) return;
     let moved = false;
-    if (blow.attacker.pc && !blow.free && c.combatant?.tokenId && c.combatant.tokenId === blow.attacker.tokenId) { await stepOn(c); moved = true; }
+    if (endsTurn(blow, c)) { await stepOn(c); moved = true; }
     await wake(mode, scene, moved);
   } catch (e) { console.warn("Malus fight | after a told blow", e); }
 }
@@ -228,17 +232,32 @@ export function wantTouch(caster, target, touchId) {
 export function fightOn(scene) {
   return G().combats?.find((c) => isFight(c) && c.scene?.id === scene?.id) ?? null;
 }
+// who comes after this one on the tracker, as a place in its turns. When the order starts again with them, the next Round's order
+// counts: one an Oops! makes act last there is not its first (#210)
+function placeAfter(c, turns, tokenId) {
+  const i = Math.min(Math.max(Number(c.turn) || 0, 0), turns.length - 1), k = nextIndex(turns, c.turn, tokenId);
+  if (k === null || k > i || (turns[i].tokenId !== tokenId && !turns[i].defeated)) return k;
+  return nextRoundFirst({ round: c.round || 1, turns: (c.turns ?? []).map((t, n) => ({ id: t.id, initiative: t.initiative, out: turns[n].defeated, due: dueOf(t) })) }) ?? k;
+}
+// Does the tracker stand on a player's turn that only the player ends (Rule Zero, hands.js)? -> whose, in words | null
+function waitsFor(c) {
+  const cb = c.combatant;
+  if (!cb?.actor || !(isPCActor(cb.actor) || isLent(cb)) || (cb.isDefeated ?? cb.defeated)) return null;
+  try { if (globalThis.MalusHands?.noTurn?.(cb, c)) return null; } catch {}   // nobody in to play them, or nothing they can do: the DM goes on
+  return turnName(c);
+}
+// next: who acts next; stays: the player's turn the tracker still stands on, then: who comes after it (rounds-engine.js turnWords)
 // (one of a spell's group struck: the turn is all of theirs, and goes on till each has, or the caller says they are done, #176)
 export function roundAndNext(scene, attackerTokenId, { done = [] } = {}) {
   const c = fightOn(scene);
   if (!c) return {};
   const still = goesOn(c, attackerTokenId, { done, acted: (id) => hasActed(c, id) }), from = isUp(c, attackerTokenId) ? c.combatant.tokenId : attackerTokenId;
   const past = skips(c), turns = (c.turns ?? []).map((t, i) => ({ tokenId: t.tokenId, name: t.name, defeated: (t.isDefeated ?? t.defeated) || past[i] }));
-  const k = still ? Number(c.turn) || 0 : nextIndex(turns, c.turn, from);
+  const k = still ? Number(c.turn) || 0 : placeAfter(c, turns, from), stays = still ? null : waitsFor(c), then = stays ? placeAfter(c, turns, c.combatant.tokenId) : null;
   // the foes' turn sheets up to the next PC's turn (npc.js, issue #24): last, under a head private.js cuts for every login
   let sheets = [];
   try { if (k !== null) sheets = globalThis.MalusNPC?.sheetsFor?.(c, { from: k }) ?? []; } catch (e) { console.warn("Malus fight | turn sheets", e); }
-  return { round: c.round || 1, next: still ? `still ${still}` : k === null ? null : turns[k].name, nextPC: k === null ? false : isPCActor(c.turns?.[k]?.actor) || isLent(c.turns?.[k]), sheets };
+  return { round: c.round || 1, next: still ? `still ${still}` : k === null ? null : turns[k].name, nextPC: k === null ? false : isPCActor(c.turns?.[k]?.actor) || isLent(c.turns?.[k]), stays, then: then === null ? null : turns[then].name, sheets };
 }
 // the one the tracker goes to next, the defeated passed over
 const upNext = (c) => {
