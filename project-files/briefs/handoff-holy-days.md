@@ -31,9 +31,16 @@ Nobody in the game, Foundry open at its login page. About 15 minutes, a guess. S
    (the timeline is a deployed file: `timeline.json`).
 2. Both sound switches off, as that page says. The bridge started again, because `pages.py` is part of it:
    `node dm-kit/build-test/resume-rule/restart-bridge.mjs`.
-3. `node dm-kit/build-test/holy-days/test-holy-days.mjs`. It resets the sandbox first and last, and plays one DM turn. Read the
+3. `node dm-kit/build-test/holy-days/test-holy-days.mjs`. It resets the sandbox first and last, and plays two or three DM turns. Read the
    DM's answer it prints: somebody there brings the day up, and nobody says what a player's character believes.
    If it stops part-way: the same with `--cleanup`.
 4. `node dm-kit/build-test/world-timeline/test-world.mjs --no-dm`: the world timeline still does all it did.
 5. Both sound switches on, unless another test follows.
 6. Passed: say so here and in the brief, close #191, and the look owed is on `project-files/playtest/sandbox-night.md`.
+
+## First PC run, 2027-01-01 5:23 AM ET
+
+Every line came as it should (17 of 19 checks; the world timeline's own test 35 of 35). The two that failed were about the DM's
+turn: the day was in its prompt, but nobody spoke of it. The sandbox had just been reset, so that turn was the sandbox's opening
+(how to play, where everyone stands), and the player's token stood outside the walls with nobody near. The test now spends the opening
+on the eve of the day and sits the player beside the innkeeper, as an evening at an inn would go. Nothing in the game changed for it.
