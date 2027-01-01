@@ -38,7 +38,7 @@
 - MEMORY FIX (map #3): LIVE and DONE 12-30 (his card "Done, keep #177 for later"; map closed): old sessions filed by code, same size at session 100; 1 to 3 small slips in 20 old-fact answers stay as #177, not placed; Check Malus's reading row stays yellow; #175 not placed (memory-test-build.md). ENCUMBRANCE NaN: fixed, LIVE 12-30 (encumbrance-nan-fix.md).
 - BUG HUNT 1 (fight and vehicle code): fixes #150-#152, #161-#163 LIVE, PASSED 12-30, closed; a PC test must not find new chat cards by time alone; #193 filed, not placed (bug-hunt-dec28.md).
 - BUG HUNT 2 (bridge and records code): fixes #164-#167 LIVE 12-30, PC step run; the checks that failed are not in the fixes, filed #192 (scene reminder missed its prompt; not placed) (bug-hunt-bridge-records.md).
-- RULES AUDIT 12-28 (rules-audit.md): its slips #153-#159 fixed, cloud-done 12-30 on branch claude/project-thread-cfm96h, NOT on main, PC test at the END; two answers in, don't re-ask (rules-slips-build.md).
+- RULES AUDIT 12-28 (rules-audit.md): its slips #153-#160 LIVE, PASSED, closed 1-1; two answers in, don't re-ask; his look at a sandbox night owed (rules-slips-build.md).
 - AIRSHIP JOURNEYS #148: both builds (journeys by air, air fights) LIVE, PASSED 12-30, issue closed; his look at a sandbox night owed (airship-journeys-build.md, airship-journeys-design.md).
 - TRAILER: FINISHED 12-30, Dustin likes cut 2a (cut to the Horned Rat theme) and ended it; no voice or footage owed; his rules for its words and look, and how to recut (trailer.md).
 - EFFECTS VIDEO: all 72 map effects on film, 12-30; where it is, how to refilm or recut (effects-video.md).

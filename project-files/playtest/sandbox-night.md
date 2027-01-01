@@ -112,8 +112,8 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
       Core p. 160, and "act last next Round" or "lose your next Action" is kept when the next Round comes.
 - [ ] **Resolve on a wound** (#99). If you take a Critical Wound, look for a private note with a
       Resolve button that lasts the round.
-- [ ] **A shot from close by, and your roll's modifiers** (#155, #156, #157; once the rules slips are
-      live). Say "I stand right in front of the archer and let him shoot". Look for: Defend buttons
+- [ ] **A shot from close by, and your roll's modifiers** (#155, #156, #157; live since
+      1 January). Say "I stand right in front of the archer and let him shoot". Look for: Defend buttons
       for the shot, Dodge among them. Then attack while you are Prone and Fatigued. Look for: the
       roll's card says the two do not stack, and the number is only 20 lower.
 - [ ] **Leaping and falling.** Climb to the archer's rock and jump down. Look for: an Athletics test
