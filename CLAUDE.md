@@ -129,6 +129,7 @@ to write one: `docs/agents/world-change.md`.
 | A build's one-off change to actors, items, journals, scenes, folders, ownership | A world change file, through World CLI |
 | A one-off change that needs code (a setting, a macro run, a module switch) | A script on the hidden login, its header saying why World CLI could not |
 | Loading an adventure Dustin owns (its sheets, its prepared maps) | A pack in `dm-kit/adventures/`, its change files and a map script: `docs/agents/load-adventure.md` |
+| A character's picture after a lost part or a mutation (#181) | `scar-pictures.mjs` in the PC step: `docs/agents/scar-pictures.md` |
 | Reading the world for a cloud thread | `node tools/world-change.mjs read <command> key=value ...` in the PC step |
 
 ## Never, in the PC clone (through the links each acts on the live game files)

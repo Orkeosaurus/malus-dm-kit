@@ -214,9 +214,11 @@ async function matchReal(copy) {
   const real = realOf(copy);
   if (!real) return `${copy.name}: its real PC is gone; left as it is`;
   const id = copy.id;
+  const S = globalThis.MalusScars, wore = S?.wears?.(copy);   // its tokens stay, in the old copy's picture: a scar of its own, or the real one's since (#181)
   await copy.delete();
-  await makeCopy(real, id);
-  return `${firstWord(real.name)}'s copy matches the real sheet again`;
+  const made = await makeCopy(real, id);
+  const left = wore ? await S.redress(made, wore) : "";
+  return `${firstWord(real.name)}'s copy matches the real sheet again${left ? `. ${left}` : ""}`;
 }
 
 // ---------- the date ----------

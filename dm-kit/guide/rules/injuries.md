@@ -33,5 +33,7 @@ where the break is.
   take off what its own entry says. Either way code gives the patient an Average (+20) Endurance Test against a
   Minor Infection: a PC's is owed.
 
+**Looks.** A lost eye or limb changes the portrait only once it is redrawn: never tell of a picture not there yet.
+
 **Not by code:** taking a Critical Wound or its Condition off, the long operation for trouble inside the body, hooks
 and peg legs, a major torn muscle's second stretch. Rule them from the book and say what you ruled.
