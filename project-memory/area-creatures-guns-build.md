@@ -8,11 +8,10 @@ metadata:
 Spec #178, brief `project-files/briefs/area-of-effect.md` ("Built differently" under Build 2 says where the code parts from it).
 Build 1 is [[area-of-effect-build]], the pictures [[area-pictures-build]], Dustin's answers [[area-of-effect-survey]].
 
-**STATE: CLOUD-DONE 12-31, NOT on main.** Branch `claude/project-thread-blioii`, main merged in 12-31 (b5a27b07: with #168, Build 3 the pictures, the
-fight and spot sounds, one more strike #179 and summoning #176). Coded and reviewed on Opus 5.6 at medium, not Fable. Cloud checks all green
-(3,572 script tests, 2,592 Python, the code checker).
-Thread `cmsg_01KARzM13gEMfH6PzGapfBBVQHLSriWHakgQ3JgMc3vjoe`. PC test: HIS YES ASKED on a card 12-31 (this line says so once he
-answers).
+**STATE: LIVE, PASSED on the PC 1-1 about 3:40 AM ET** (main 1b94d3bc; on Dustin's "unpause and swarm it", 1-1 2:52 AM ET). #178 closed.
+Coded on Opus 5.6 at medium, not Fable. Thread `cmsg_01KARzM13gEMfH6PzGapfBBVQHLSriWHakgQ3JgMc3vjoe`. Every part of its test passed over
+four runs, and ten tests beside it (497 checks) on 47a56a7b. The PC found one fault in the game: a player's Breath spell was told by its
+target's name (fixed, 1b94d3bc); the other failures were the test's own. His own look is owed (sandbox-night.md).
 
 **What it does:** `> Attack: <creature>, Breath on <target>` (Vomit the same, Ghostly Howl with no target) finds everyone in it,
 charges the Advantage, one roll against each one's own Dodge, one line when the last has rolled. Spread, Whirlwind of Death (the
@@ -36,7 +35,10 @@ list in its header. Silent, no player in, bridge restarted first (do_lines.py ha
   opens no second strike (its rule). A Spread gun's shot and a Whirlwind sound once, with their picture (`addBlowSound`).
 - Spread's Damage by range never comes in 10.1.2 (it compares the band's key with its name); code puts the name in. When the
   system does it itself, take ours out or it counts twice.
+- An untrained user's weapon has no Qualities (Core p. 294), so no Spread: a PC without Ranged (Blackpowder) hits one.
+- In a PC test: a PC's hands are full by the system's rule (put its weapons away before equipping one); `MalusFight` state's
+  `acted` keeps an older fight's Actions until the next one (read it by the running combat's id).
 
-**Merging:** still to meet it: cfm96h and r6xktb (fight-*.js, panel.js; cfm96h magic*.js too). Whoever is second settles it.
+**Merging:** cfm96h and r6xktb have it merged in already (8de6f97, before the PC's fix of magic-pc.js, 1b94d3bc).
 
 Related: [[build-queue]], [[one-more-strike-build]], [[pc-step]]

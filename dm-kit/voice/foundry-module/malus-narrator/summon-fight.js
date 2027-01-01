@@ -94,7 +94,7 @@ async function groupStrikes(rec, target, { a = {}, mode = rec.mode } = {}) {
   // a player's by the record (their own window reads it); an NPC's by the fight's, as any foe's Action. A free one now, on
   // nobody's turn, is for those alone who have it
   const own = (t) => (rec.players.length ? !c || canStrike(rec, c, t, up) : !spent(t) && (up || !free.length));
-  const able = live.filter((t) => (free.includes(t.id) || own(t)) && NPC().allowanceOf?.(t.actor)?.action !== false);
+  const able = live.filter((t) => (free.includes(t.id) || own(t)) && NPC().allowanceFor?.(t)?.action !== false);
   if (!able.length) return { text: `${live.length === 1 ? "it has" : "all of them have"} made ${live.length === 1 ? "its" : "their"} attack this Round` };
   const near = able.filter((t) => inReach(t, target));
   if (!near.length) return { text: `none of them is in reach of ${target.name}: move them there first` };
@@ -165,7 +165,7 @@ async function swarmTurn(c, rec) {
     by.set(at.id, [...(by.get(at.id) ?? []), t]);
   }
   for (const [id, some] of by) {
-    const at = byId(scene, id), able = some.filter((t) => NPC().allowanceOf?.(t.actor)?.action !== false);
+    const at = byId(scene, id), able = some.filter((t) => NPC().allowanceFor?.(t)?.action !== false);
     if (!able.length) { said.push(`${E.listNames(some.map((t) => t.name))} cannot act.`); continue; }
     const { blows, notes } = await strikes({ attackers: able, target: at, mode: rec.mode });
     said.push(blows.length ? E.blowsText({ one: able.length === 1, whose: `${rec.caster}'s ${able.length === 1 ? able[0].name : E.nounOf(rec).many}`, target: at.name, blows, notes }) : notes.join(" "));

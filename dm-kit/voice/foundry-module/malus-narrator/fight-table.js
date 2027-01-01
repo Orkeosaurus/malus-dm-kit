@@ -4,7 +4,8 @@ import { stopNote, withNote, wakeLine } from "./blows-engine.js";   // routine b
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, tableDue } from "./table.js";   // which window acts as the table (#135)
 import { playersOf, claimUserOf, isLent, summonOf } from "./party.js";
-import { skips, isUp, goesOn } from "./group-turn.js";               // a spell's creatures act on one turn (#176)
+import { dueOf, isDue } from "./oops-engine.js";               // an Action lost to an Oops! (#199)
+import { skips, isUp, goesOn, groupOf, groupLines } from "./group-turn.js";               // a spell's creatures act on one turn (#176)
 import { isFight } from "./rounds-engine.js";                 // the round counter (#75 Build 2) is no fight: the engine stays off
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { lc, normName, firstName } from "./fight-lines.js";
@@ -146,6 +147,8 @@ export async function tellDM(mode, text, blow = null) {
   return ans;
 }
 
+// The tracker one turn on, and the order as an Oops! of last Round leaves it (fight-oops.js), before anyone is told whose turn it is
+async function stepOn(c) { await c.nextTurn(); await F.orderSet?.(c); }
 // A blow outside a run that code told (a PC's attack from the gold button, as a rule): code moves the tracker on when it
 // was that PC's turn (never after a free attack), and the holder gets its turn only when a foe is to act next.
 export async function afterBlow(mode, blow, ans, scene) {
@@ -154,7 +157,7 @@ export async function afterBlow(mode, blow, ans, scene) {
     let c = fightOn(scene);
     if (!c) return;
     let moved = false;
-    if (blow.attacker.pc && !blow.free && c.combatant?.tokenId && c.combatant.tokenId === blow.attacker.tokenId) { await c.nextTurn(); moved = true; }
+    if (blow.attacker.pc && !blow.free && c.combatant?.tokenId && c.combatant.tokenId === blow.attacker.tokenId) { await stepOn(c); moved = true; }
     await wake(mode, scene, moved);
   } catch (e) { console.warn("Malus fight | after a told blow", e); }
 }
@@ -162,7 +165,9 @@ export async function afterBlow(mode, blow, ans, scene) {
 // not after a run that only moved the tracker (#138): that one asks for a turn only while somebody of the party stands, or
 // foes alone on the tracker would be played round and round
 export async function wake(mode, scene, moved = false, lastBlow = null, told = true) {
-  const c = fightOn(scene), cb = c?.combatant;
+  const c = fightOn(scene);
+  if (c) await F.orderSet?.(c);
+  const cb = c?.combatant;
   // (nor when a creature lent to a player is up, or a swarm, whose turn code plays: #176)
   if (!cb || isPCActor(cb.actor) || isLent(cb) || summonOf(cb)?.hold === "swarm") return false;
   if (!told && !(c.turns ?? []).some((t) => isPCActor(t.actor) && !isDown(scene?.tokens?.get?.(t.tokenId)))) return false;
@@ -239,6 +244,16 @@ const upNext = (c) => {
   const past = skips(c), turns = (c.turns ?? []).map((t, i) => ({ tokenId: t.tokenId, defeated: (t.isDefeated ?? t.defeated) || past[i] }));
   return turns[nextIndex(turns, c.turn, c.combatant?.tokenId)]?.tokenId ?? null;
 };
+// is that one's turn, or its group's, the next?
+const nextIs = (c, tokenId) => { const up = upNext(c), g = groupOf(lineOf(c, tokenId)); return up === tokenId || (!!g && groupOf(lineOf(c, up)) === g); };
+// Where on the tracker its turn stands: its own line, or the one line that its group acts on (group-turn.js); -1: none to come
+export function turnAt(c, tokenId) {
+  const turns = c?.turns ?? [], g = groupOf(lineOf(c, tokenId));
+  if (!g) return turns.findIndex((t) => t.tokenId === tokenId);
+  const past = skips(c);
+  return turns.findIndex((t, i) => !past[i] && groupOf(t) === g && !(t.isDefeated ?? t.defeated));
+}
+const byCode = (cb) => summonOf(cb)?.hold === "swarm";   // code plays a swarm's turn (summon-fight.js)
 // Who has had their Action, by the Round it was for (#138; a PC too, since #173): a foe that struck or cast while the tracker had not come
 // to it yet is not told to play its turn when it does. "<combat>:<round>" -> token ids; the running fight's only.
 const acted = new Map();
@@ -255,23 +270,70 @@ export function noteActed(scene, tokenId) {
   for (const k of acted.keys()) if (!k.startsWith(`${c.id}:`)) acted.delete(k);
   const key = `${c.id}:${round}`;
   acted.set(key, (acted.get(key) ?? new Set()).add(tokenId));
+  markOwn(c, tokenId, "acted", round);
   try { globalThis.MalusHand?.soon?.(); } catch {}   // the tracker line on the DM's prompt says so (#141)
+}
+// A player character's stands on their line of the tracker too: their own window reads it there before it rolls a second attack
+// (fight-chain.js ownSecond, #200). key: "acted", or "deathblow" while one is still open to them; value: the Round
+export const lineOf = (c, tokenId) => [...(c?.combatants ?? [])].find((cb) => cb.tokenId === tokenId) ?? null;
+export const ownMark = (c, tokenId, key) => lineOf(c, tokenId)?.flags?.[MOD]?.[key] ?? null;
+export function markOwn(c, tokenId, key, value) {
+  const cb = lineOf(c, tokenId);
+  if (!isPCActor(cb?.actor) || (ownMark(c, tokenId, key) ?? null) === value) return;
+  Promise.resolve(cb.setFlag?.(MOD, key, value)).catch((e) => console.warn("Malus fight | the tracker's mark", key, e));
 }
 // A player character's own attack or spell, on their own turn: the DM is not to ask them for another (#173)
 export function noteOwn(scene, tokenId) { if (tokenId && isUp(fightOn(scene), tokenId)) noteActed(scene, tokenId); }
-export const hasActed = (c, tokenId, round = c?.round || 1) => !!acted.get(`${c?.id}:${round}`)?.has(tokenId);
+export const hasActed = (c, tokenId, round = c?.round || 1) => !!acted.get(`${c?.id}:${round}`)?.has(tokenId) || ownMark(c, tokenId, "acted") === round || lostAction(c, tokenId, round);
+// ... or lost to an Oops! (Core p. 160, #199): kept on its line of the tracker (fight-oops.js)
+export const lostAction = (c, tokenId, round = c?.round || 1) => isDue(dueOf(lineOf(c, tokenId)), "action", round);
 // Is its Action made for the Round an Action now would be for? (#141)
 export const spentAction = (c, tokenId) => { const round = roundFor(c, tokenId); return !!round && hasActed(c, tokenId, round); };
 // ... and handed on with the table, when another window becomes it (#135)
 export const actedOver = () => [...acted].map(([k, ids]) => [k, [...ids]]);
 export const takeActed = (list) => { for (const [k, ids] of list ?? []) acted.set(k, new Set([...(acted.get(k) ?? []), ...ids])); };
+// Is this fighter done with the turn the tracker is on or comes to? A foe that struck, moved or can do nothing; a PC as hands.js says
+// (one awake at 0 Wounds still has their turn, Core p. 172), and one with nobody to play them or nothing they can do
+// (hands.js reckons for a player's creatures as for a PC). A spell's group is done when one of it has struck or moved, or none can: the
+// DM's one line plays them all (#176); a swarm is code's to play, and code moves the tracker on after it
+function turnDone(c, cb) {
+  const H = globalThis.MalusHands, N = globalThis.MalusNPC, tokOf = (x) => x.token ?? c.scene?.tokens?.get?.(x.tokenId) ?? null, pc = isPCActor(cb.actor);
+  if (cb.isDefeated ?? cb.defeated) return true;
+  if (pc || isLent(cb)) return !!((pc && N?.isDown?.(tokOf(cb))) || (cb === c.combatant ? H?.turnOver?.(c) : H?.noTurn?.(cb, c)));
+  if (byCode(cb)) return false;
+  const played = (x) => { try { return (hasActed(c, x.tokenId) && !lostAction(c, x.tokenId)) || Number(N?.moveLeft?.(tokOf(x))?.moved) > 0; } catch { return false; } };
+  const unable = (x) => (x.isDefeated ?? x.defeated) || isDown(tokOf(x)) || lostAction(c, x.tokenId) || ["unconscious", "surprised"].some((k) => x.actor?.hasCondition?.(k));
+  const all = groupLines(c, cb);
+  return all.some(played) || all.every(unable);
+}
+// The tracker on to this fighter, past those who are done. An Oops! can put the order of a new Round another way on the way there (#199), so
+// it is looked at again at each step. -> null, or the one it stopped at
+async function walkTo(c, tokenId) {
+  for (let i = 0; i < c.turns.length && c.combatant && !isUp(c, tokenId); i++) {
+    if (!turnDone(c, c.combatant)) return c.combatant;
+    await stepOn(c);
+  }
+  return null;
+}
 // A foe's attack written while the tracker still stands on the PC before it, whose turn is done (hands.js turnOver): the
 // tracker goes on to the foe, as the "> Combat: next" the DM left out would have taken it (#138). Nobody is passed over.
 export async function takeTurn(scene, tokenId) {
   const c = fightOn(scene), cb = c?.combatant;
   if (!cb || isUp(c, tokenId) || !(isPCActor(cb.actor) || isLent(cb))) return;
-  if (upNext(c) !== tokenId || !globalThis.MalusHands?.turnOver?.(c)) return;
-  for (let i = 0; i < c.turns.length && c.combatant?.tokenId !== tokenId; i++) await c.nextTurn();
+  if (nextIs(c, tokenId) && globalThis.MalusHands?.turnOver?.(c)) await walkTo(c, tokenId);
+}
+// The DM's "> Attack:" for a foe whose turn is still to come: the tracker goes on to it when everybody before it is done with theirs,
+// else it waits (#203: a blow played on another foe's turn, and its own turn's blow refused later). One whose turn has gone by
+// strikes late, as ever. A spell's creatures wait for their one turn together (#176). -> null, or whom it waits for: {name, pc, code}
+export async function beforeIt(scene, tokenId) {
+  const c = fightOn(scene), turns = c?.turns ?? [], at = Number(c?.turn) || 0;
+  if (!c?.combatant || !globalThis.MalusHands?.turnOver || isUp(c, tokenId)) return null;
+  const i = turnAt(c, tokenId);
+  if (i < 0 || (i < at && !nextIs(c, tokenId))) return null;
+  // (from the end of a Round only those who are down stand between: upNext)
+  const past = skips(c), between = i > at ? turns.slice(at, i).filter((_t, k) => !past[at + k]) : [c.combatant];
+  const wait = between.find((cb) => !turnDone(c, cb)) ?? (await walkTo(c, tokenId));
+  return wait ? { name: wait.name, pc: isPCActor(wait.actor) || isLent(wait), code: byCode(wait) } : null;
 }
 export const withSheets = (line, f) => (f?.sheets?.length
   ? `${line}\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${f.sheets.join("\n")}` : line);

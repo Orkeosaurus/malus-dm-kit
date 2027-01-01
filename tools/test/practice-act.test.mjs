@@ -120,6 +120,49 @@ test("an attack card's Dual Wield, a link on the system's card, is a button too,
   delete globalThis.foundry; cardMsgs = []; T.cardWait(1500);
 });
 
+test("the second strike is offered on its own player's card only (#204)", async () => {
+  const link = (label) => ({ ...button(label), tagName: "A", dataset: {}, closest: () => null });
+  const card = (id) => ({ dataset: { messageId: id }, querySelectorAll: () => [link("Dual Wield"), { ...button("Pay"), disabled: false, closest: () => null }] });
+  const was = game.messages;
+  game.messages = { contents: [], get: (id) => ({ mine: { author: me, speaker: {} }, theirs: { author: { id: "an" }, speaker: {} } })[id] };
+  T.cardWait(250); clicked.length = 0;
+  cardMsgs = [card("theirs")];
+  assert.match(await T.act({ answer: "Dual Wield" }), /^refused/);
+  assert.equal(await T.act({ answer: "Pay" }), "pressed Pay", "its other buttons are for whoever sees them");
+  cardMsgs = [card("mine")];
+  assert.equal(await T.act({ answer: "Dual Wield" }), "pressed Dual Wield");
+  assert.deepEqual(clicked, ["Pay", "Dual Wield"]);
+  cardMsgs = []; T.cardWait(1500); game.messages = was;
+});
+
+test("between two runs the window that runs the fights lets its open blows go, and says how many (#204)", async () => {
+  const heard = [], sent = [], was = { user: game.user, users: game.users, socket: game.socket, settings: game.settings };
+  const claude = { id: "c", name: "Claude", isGM: true }, gm = { id: "gm", name: "Gamemaster", isGM: true };
+  const { initPractice } = await import(pathToFileURL(path.join(M, "practice.js")).href);
+  globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+  const users = { get: (id) => ({ c: claude, gm })[id], find: () => null, filter: () => [], some: () => false };
+  const enter = (user) => { heard.length = 0; Object.assign(game, { user, users, socket: { on: (_c, fn) => heard.push(fn), emit: (_c, m) => sent.push(m) } }); initPractice(); return globalThis.MalusPractice; };
+  let runs = true, calls = [];
+  globalThis.MalusFight = { tableGM: () => runs, letAllGo: async (mode) => { calls.push(mode); return 2; } };
+  try {
+    enter(gm);
+    for (const fn of heard) await fn({ practiceClear: true, from: "c" });
+    assert.deepEqual([calls, sent], [["tutorial"], [{ practiceCleared: 2, to: "c" }]]);
+    for (const fn of heard) await fn({ practiceClear: true, from: "gm" });
+    assert.equal(calls.length, 1, "only the hidden login asks");
+    runs = false; sent.length = 0;
+    const api = enter(claude);
+    api.clear();
+    assert.deepEqual([sent, api.cleared()], [[{ practiceClear: true, from: "c" }], null]);
+    for (const fn of heard) await fn({ practiceCleared: 2, to: "c" });
+    assert.equal(api.cleared(), 2);
+    runs = true; sent.length = 0;                      // the hidden login is the table itself: no message reaches the window that sends it
+    api.clear();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.deepEqual([sent, api.cleared()], [[], 2]);
+  } finally { Object.assign(game, was); delete globalThis.MalusFight; delete globalThis.localStorage; }
+});
+
 test("a roll button that rolls nothing is not called rolled, and the system's roll window left open is sent (#136)", async () => {
   T.rollWait(600);
   rolls = false; clicked.length = 0;

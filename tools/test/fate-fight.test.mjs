@@ -74,6 +74,23 @@ test("a blow they have not defended against yet is let go too, or left standing 
   assert.equal(miri.isOpposing, false, "their next roll is no defence");
 });
 
+test("between two runs of a practice night every open blow is let go, and nobody is told (#204)", async () => {
+  const { miri, gundrik } = yard({ out: false, wounds: 3 });
+  W.scene.getFlag = (m, k) => (k === "tutorial" ? true : undefined);                    // the sandbox's own map
+  const hid = await blowOnItsWay({ undefended: true });
+  await F.npcAttack(F.parseAttackLine("> Attack: Troll on Gundrik"), "tutorial");       // not defended yet
+  await wait(50);
+  assert.ok(gundrik.isOpposing);
+  await engine().letAllGo("campaign");
+  assert.ok(gundrik.isOpposing, "another table's blows stand");
+  assert.equal(await engine().letAllGo("tutorial"), 2);
+  assert.equal(gundrik.isOpposing, false);
+  engine().choose(hid, "take");
+  await wait(300);
+  assert.deepEqual([miri.system.status.wounds.value, said()], [3, []]);
+  assert.equal(await engine().letAllGo("tutorial"), 0, "once");
+});
+
 test("a result that comes for them all the same is applied nowhere", async () => {
   const { miri } = yard({ out: false, wounds: 3 });
   const hid = await blowOnItsWay({ undefended: true });

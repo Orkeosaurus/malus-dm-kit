@@ -655,7 +655,8 @@ async function checks() {
   // (with the dialog skipped the system still hands back a test, unrolled: our own code never goes there)
   check(sheet.notes.includes(sheet.expected) && sheet.cards === 0 && !sheet.threw, "P4. a bow from the sheet of an Engaged fighter gets the system's own error, no card, and nothing throws", sheet);
 
-  // 10. a Pistol fires, and its target, the shooter's own opponent, opposes it with a Melee skill; no -20
+  // 10. a Pistol fires, and its target, the shooter's own opponent, opposes it: with a Melee skill, and from so near, at
+  // Point Blank, by Dodge as well (Core p. 160, #155); no -20
   const pistol = await arm(A, "Pistol");
   if (pistol.error) { fail("10. set-up: a Pistol for the Engaged fighter", pistol.error); return; }
   await fresh(A);
@@ -673,7 +674,7 @@ async function checks() {
     r = await told(at.messageId, t0);
     say("10", r);
     check(!c.engaged && !/engaged/i.test(c.mods), "10. a Pistol at the shooter's own lone opponent carries no -20", c);
-    check(new RegExp(`${B.name} defended with (?!Dodge)`).test(r.line ?? ""), `10. ${B.name} opposed the shot with a Melee skill (Core p. 161)`, r.line);
+    check(new RegExp(`${B.name} defended with `).test(r.line ?? ""), `10. ${B.name} opposed the shot (Core pp. 160, 161)`, r.line);
   }
   await load(A, pistol.id);
 
@@ -745,7 +746,7 @@ async function checks() {
       }, { ids: [FOE.id, A.id], pcId: setup.pc.id });
       info(`12. in ${setup.pc.player}'s window: ${J(seen)}`);
       check(seen.npcs.every((x) => x.status) && seen.pc.status, `12. ${setup.pc.player}'s window sees the status on an NPC's token and on the PC's own`, seen);
-      // 13. the foe's Pistol at the PC it is Engaged with: the player is offered a Melee skill, not only a shield
+      // 13. the foe's Pistol at the PC it is Engaged with, so at Point Blank: the player is offered a Melee skill and Dodge, not only a shield
       const fp = await arm(FOE, "Pistol");
       if (fp.error) fail("13. set-up: a Pistol for the PC's foe", fp.error);
       else {
@@ -754,8 +755,8 @@ async function checks() {
         let labels = [];
         for (let i = 0; i < 60 && !labels.some((l) => /^Defend with /.test(l)); i++) { await sleep(1000); labels = await W.ev("MalusFight.offers()", 10000).catch(() => []); }
         info(`13. ${setup.pc.player}'s offers: ${labels.join(" | ") || "(none)"}`);
-        check(labels.some((l) => /^Defend with (?!Dodge)/.test(l)) && !labels.some((l) => /^Defend with Dodge/.test(l)),
-          "13. a close Pistol shot offers the player a Melee skill to oppose it with, and no Dodge (Core p. 161)", labels);
+        check(labels.some((l) => /^Defend with (?!Dodge)/.test(l)) && labels.some((l) => /^Defend with Dodge/.test(l)),
+          "13. a Pistol shot from beside them offers the player a Melee skill and Dodge to oppose it with (Core pp. 160, 161)", labels);
         const ran = await W.ev(`(async () => { const o = MalusFight.fightOffers().find((o) => /^Defend with (?!Dodge)/.test(o.label)) ?? MalusFight.fightOffers().find((o) => /^Don't defend/.test(o.label)); if (!o) return null; await o.run(); return o.label; })()`, 60000).catch((e) => `error: ${e.message}`);
         info(`13. the player chose: ${ran}`);
         c = at?.messageId ? await card(at.messageId) : null;

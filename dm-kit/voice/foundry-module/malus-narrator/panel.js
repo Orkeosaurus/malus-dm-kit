@@ -16,7 +16,9 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged, spreadContext, isWhirl, engineRunning, offhandOf, furiousWord, paidFor } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged, spreadContext, isWhirl, engineRunning, offhandOf, furiousWord, paidFor, ownSecond, tellStopped } from "./fight.js";
+import { patchRolls } from "./limits.js";   // every roll's modifiers held to the book (#156, #157)
+import { addModifier, limitWords } from "./limits-engine.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
 import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
@@ -435,6 +437,8 @@ function describe(test) {
   // an injury's or a Critical Wound's penalty the roll's own window counted (disease and healing #94 Build 2)
   const cnt = globalThis.MalusSick?.counted?.(test) ?? "";
   if (cnt) s += ` (${cnt})`;
+  const held = limitWords(test);   // Conditions that do not stack, the book's -30 and +60 (limits.js, #156, #157)
+  if (held) s += ` (${held})`;
   return s;
 }
 
@@ -464,7 +468,7 @@ const pcNames = () => (tutorial() && tutorialRunning() ? claimedCopies()
 function boatTest(t) {
   if (!/^boat[\s-]*handling$/i.test(t.name)) return t;
   const boat = globalThis.MalusBoat, who = t.names[0] ?? firstName(pc()?.name), b = boat?.asked?.(who) ?? null;
-  if (b) return { ...t, name: b.name, who: b.who, names: [firstName(b.who)], everyone: false, modifier: t.modifier + b.modifier, slBonus: t.slBonus + b.slBonus, notes: [...b.notes, ...t.notes] };
+  if (b) return { ...t, name: b.name, who: b.who, names: [firstName(b.who)], everyone: false, modifier: t.modifier + b.modifier, minus: (t.minus ?? 0) + Math.min(0, b.modifier), slBonus: t.slBonus + b.slBonus, notes: [...b.notes, ...t.notes] };
   const a = game.actors.find((x) => x.type === "character" && isPC(x) && nameMatches(who, x.name));
   return { ...t, name: ["Sail", "Row"].find((s) => a && boat?.trainedIn?.(a, s)) ?? "Row", notes: ["handling a boat", ...t.notes] };
 }
@@ -495,12 +499,12 @@ function parseTests(text) {
     for (let [i, p] of ends.rest.entries()) {
       p = p.replace(/[−–]/g, "-").trim();
       const fp = t.on ? fightPart(p) : null;   // defend: <skill> (the engine reads it), free, charge, furious assault
-      if (fp) { Object.assign(t, fp); t.modifier += fp.called ?? 0; continue; }
+      if (fp) { Object.assign(t, fp); addModifier(t, fp.called ?? 0); continue; }
       let mm;
       if (i === set.at || isDifficulty(p)) continue;
       else if ((mm = p.match(/^([+-]\s*\d+)\s*SB\b\s*(.*)$/i))) { t.successBonus = (t.successBonus ?? 0) + Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
       else if ((mm = p.match(/^([+-]\s*\d+)\s*SL\b\s*(.*)$/i))) { t.slBonus += Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
-      else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { t.modifier += Number(mm[1].replace(/\s/g, "")); if (mm[2]) t.notes.push(mm[2]); }
+      else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { addModifier(t, Number(mm[1].replace(/\s/g, ""))); if (mm[2]) t.notes.push(mm[2]); }
       else if (p) t.notes.push(p);
     }
     out.push(boatTest(claim(t, paragraphOf(lines, i), pcNames())));
@@ -551,6 +555,7 @@ function presetLabel(t) {
   if (t.slBonus) s += `, ${t.slBonus > 0 ? "+" : ""}${t.slBonus} SL`;
   if (t.successBonus) s += `, ${t.successBonus > 0 ? "+" : ""}${t.successBonus} SL on a success`;
   if (t.free) s += ", a free attack (+20, +1 Advantage)";
+  if (t.extra) s += ", one more attack this Round";
   if (t.charge) s += ", charging (+1 Advantage)";
   if (t.furious) s += `, a Furious Assault (${t.byMove ? "the Move" : "1 Advantage, or the Move with none"})`;
   if (t.group) s += ", into the group (no -20; whom it hits is rolled)";
@@ -627,10 +632,19 @@ function patchSetup() {
         if (t) {
           const f = context.fields ?? {};
           context = { ...context, fields: { ...f, difficulty: t.difficulty, modifier: (Number(f.modifier) || 0) + t.modifier,
-            ...(t.slBonus ? { slBonus: t.slBonus } : {}), ...(t.successBonus ? { successBonus: t.successBonus } : {}) } };
+            ...(t.slBonus ? { slBonus: t.slBonus } : {}), ...(t.successBonus ? { successBonus: t.successBonus } : {}) },
+            ...(t.minus ? { malusMinus: t.minus } : {}) };   // the line's penalties in that number (limits.js)
           delete context.malusPreset;
         }
       } catch (e) { console.warn("Malus DM | preset failed", e); }
+      if (kind === "weapon") {   // a second attack this Round that no rule gives them: stopped before the dice (#200)
+        let no = null;
+        // a Furious Assault: by its player's button, or on the DM's line while it is open (said below when its button finds it is not)
+        const furious = () => !!context?.malusFurious || (!!t?.furious && (!!context.malusButton || !furiousWord(this, what, t).why));
+        try { no = ownSecond(this, what, { offer: t, second: !!context?.dualWieldOffhand || furious(), touch: !!context?.malusTouch }); } catch (e) { console.warn("Malus DM | second attack", e); }
+        if (no) { ui.notifications.warn(no.player); tellStopped(no, canvas?.scene); return Promise.resolve(null); }
+        if (context?.malusTouch) { context = { ...context }; delete context.malusTouch; }
+      }
       // rain, fog and the sea's own lore on a test made on deck (sail.js, sailing #132)
       try { context = globalThis.MalusSail?.onDeck?.(this, kind, nameOf(what), context, { item: typeof what === "string" ? null : what, owed: ours, notes: `${t?.notes ?? ""} ${context?.appendTitle ?? ""}` }) ?? context; }
       catch (e) { console.warn("Malus DM | the weather on deck", e); }
@@ -1329,6 +1343,7 @@ export function initPanel() {
     if (msg?.flags?.world?.malusDM?.kind === "story") setTimeout(drawPending, 0);
   });
   patchSetup();
+  patchRolls();
   poll();
   setInterval(poll, 1500);
   Hooks.on("canvasReady", () => poll());

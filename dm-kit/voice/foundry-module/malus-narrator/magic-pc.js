@@ -28,8 +28,10 @@ import * as E from "./magic-engine.js";
 import * as A from "./area-engine.js";
 import { openTable, sayModifier, noteOwn, tokenNamed } from "./fight.js";
 import { breathSpell, typeNamed, TYPE_NAMES } from "./fight-area-engine.js";   // the spells that are a Breath attack (#178)
+import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off a roll (#156)
 import { sceneSpace, modeOfSpace } from "./space.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+import { cardTest } from "./card-test.js";
 import { tableDue, onStart, busy } from "./table.js";   // which window acts as the table (#135)
 
 const MOD = "malus-narrator";
@@ -196,27 +198,30 @@ function sayNotes(test, notes, tens = 0) {
     b.modifiersBreakdown = `${had}${had && !/(?:<br\s*\/?>|\n)\s*$/.test(had) ? br : ""}${notes.map((n) => `${esc(n)} (added by the rules)`).join(br)}${br}`;
   } catch (e) { console.warn("Malus magic | the card's list of modifiers", e); }
 }
+function addTens(pd, tens) {
+  if (!tens) return;
+  pd.testModifier = (Number(pd.testModifier) || 0) + tens;
+  if (Number(pd.target)) pd.target = Number(pd.target) + tens;
+}
+// the Advantage a cast gains as it is made (sameLore), in its own roll: a line of its own, on top of the book's limit (limits.js)
+export function addAdvantage(test, tens) {
+  if (!test?.preData || !tens) return;
+  addTens(test.preData, tens);
+  sayModifier(test, tens, "Advantage");
+}
 // after the dialog, before the roll: what code adds, set again whatever the player did with the fields. The system has
 // worked a cast's or a prayer's target number out by then, its modifiers in it (preData.target, 10.1.2): the tens go on
 // that too. A channel has no number of its own yet and adds testModifier when it is rolled.
 export function addFill(test, f) {
   const pd = test?.preData;
   if (!pd || !f) return null;
-  let tens = 0;
-  const notes = [...f.notes];
-  if (f.tens) {
-    const diff = Number(config().difficultyModifiers?.[pd.difficulty] ?? 0) || 0;
-    tens = E.withinLimits({ base: (Number(pd.testModifier) || 0) + diff, add: f.tens });
-    if (tens) {
-      pd.testModifier = (Number(pd.testModifier) || 0) + tens;
-      if (Number(pd.target)) pd.target = Number(pd.target) + tens;
-    }
-    if (tens !== f.tens) notes.push(`the standing modifiers' ${signed(f.tens)} cut to ${signed(tens)}: every modifier together stays within -30 to +60 (Core p. 153)`);
-  }
+  const tens = Number(f.tens) || 0, notes = [...f.notes];   // limits.js holds everything together to -30 and +60 at the roll (#156)
+  addTens(pd, tens);
   if (f.sl) pd.slBonus = (Number(pd.slBonus) || 0) + f.sl;
   if (f.influence) pd.malignantInfluence = true;
   if (f.noUntil) for (const k of Object.keys(pd)) if (/until/i.test(k) && pd[k]) pd[k] = false;
   pd.options = pd.options ?? {};
+  if (f.minus) pd.options.malusMinus = (Number(pd.options.malusMinus) || 0) + f.minus;   // the penalties in the tens
   pd.options.malusFill = { notes, sl: f.sl, tens, influence: !!f.influence };
   sayNotes(test, notes, tens);
   return pd.options.malusFill;
@@ -234,13 +239,13 @@ async function fillAndSetup(actor, orig, kind, item, context, options) {
   // a second spell of one Lore at the same target this Round: +1 Advantage as they cast (its +10 in this roll; the
   // Advantage itself is given once the dialog is submitted, so a closed one leaves nothing to take back)
   const scene = sceneOfActor(actor), more = kind === "cast" ? api.sameLore?.(scene, myTargets().map((t) => scene?.tokens?.get?.(t.id)).filter(Boolean), actor, item) : null;
-  if (more) { f.tens += more.tens; f.notes.push(more.note); }
+  if (more) f.notes.push(more.note);
   const ctx = f.influence ? { ...context, fields: { ...(context.fields ?? {}), malignantInfluence: true } } : context;
   const mine = { actorId: actor.id, notes: f.notes, influence: f.influence, noUntil: f.noUntil, at: Date.now() };
   P.pending = mine;
   let test;
   try { test = await orig.call(actor, item, ctx, options); } finally { if (P.pending === mine) P.pending = null; }
-  if (test) addFill(test, f);
+  if (test) { addFill(test, f); addAdvantage(test, more?.tens); }
   if (test && more) { try { await actor.modifyAdvantage(1); } catch (e) { console.warn("Malus magic | Advantage for the same Lore", e); } }
   if (test?.preData && die != null) test.preData.roll = die;
   return test;
@@ -385,7 +390,7 @@ export async function resumeCards() {
       (async () => {
         const how = await waitOn(msg, Number(p.until ?? 0) - Date.now(), p.mode);
         if (how === "rerolled") return setState(msg, { ...p, state: "rerolled" });
-        const test = msg.system?.test;
+        const test = cardTest(msg);
         if (!test) { await setState(msg, { ...p, state: "told" }); return say(p.mode, `${E.pcTag(p.kind)} ${p.caster}'s ${p.spell}: its ${E.listWords(p.labels ?? ["miscast"])} was waiting when the Gamemaster window reloaded and the card cannot be read now: roll it by hand.`); }
         return playerCast(msg, test, test.context?.previousMessage ?? null, { resumed: true });
       })().catch((e) => console.error("Malus magic | a cast resumed", e));
@@ -420,7 +425,7 @@ function castAt(msg, test, prev, scene) {
   const now = targetsOfTest(test, scene);
   if (now.length) return now;
   const pm = prev ? G().messages?.get?.(prev) : null;
-  return flagOf(msg)?.targets ?? flagOf(pm)?.targets ?? targetsOfTest(pm?.system?.test, scene);
+  return flagOf(msg)?.targets ?? flagOf(pm)?.targets ?? targetsOfTest(cardTest(pm), scene);
 }
 const isCool = (test) => /^cool$/i.test(String(test?.item?.name ?? test?.skill?.name ?? "").trim());
 // createChatMessage, table GM: a player's cast, channel or prayer card
@@ -484,7 +489,7 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
   const tabs = E.tablesToRoll(base.wrath ? { ...res, wrath: null } : res);
   const fill = test.preData?.options?.malusFill ?? null;
   const passed = res.outcome === "success";
-  const f = { pc: true, kind, caster, spell, mods: [...(fill?.notes ?? [])],
+  const f = { pc: true, kind, caster, spell, mods: [...(fill?.notes ?? []), limitWords(test)],
     notes: [prev ? "A reroll: it stands in place of the first roll." : "", first && base.wrath && res.wrath ? E.wrathDoneText : "", before?.state === "told" ? E.changedText({ was: before.sl, now: base.sl }) : ""].filter(Boolean),
     test: { roll: res.roll, target: res.target, sl: base.sl }, cn: Number(item?.system?.cn?.value ?? 0),
     outcome: kind === "channel" ? "channelled" : kind === "pray" ? (ok ? "granted" : "refused") : ok ? "cast" : "failed", nulled: owed?.f?.nulled ?? (before ? [] : tabs.nulled), tables: owed?.f?.tables ?? [], targets: [] };
@@ -542,7 +547,7 @@ const spotDue = (p) => (p.summon ? !!api.summons?.waitsOn?.(p.summon) : !!p.area
 // what it still waits for; nothing left: applied now. clicked: the player's apply button (their spare SL stays spare).
 // spot: where they clicked for an area {point, tokenId, turn, choice}; for a summoning {point, pick}
 async function settle(msg, p, { clicked = false, targetIds = null, spot = null } = {}) {
-  const test = msg.system?.test;
+  const test = cardTest(msg);
   if (!test) return { error: "the card's test cannot be read" };
   const scene = G().scenes?.get?.(p.sceneId) ?? G().scenes?.active;
   const tok = scene?.tokens?.get?.(p.tokenId) ?? null;
@@ -681,7 +686,7 @@ const goingOn = (f) => ({ ...f, mods: [], tables: [], nulled: [], dispels: [], o
 // a Chain Attack's next one, the player's pick (to: a token id, or null: it leaps no further)
 async function leapTo(msg, p, to) {
   if (!to) { await setState(msg, { ...p, state: "applied", leap: null }); return {}; }
-  const test = msg.system?.test, scene = G().scenes?.get?.(p.sceneId) ?? G().scenes?.active, tok = scene?.tokens?.get?.(p.tokenId) ?? null;
+  const test = cardTest(msg), scene = G().scenes?.get?.(p.sceneId) ?? G().scenes?.active, tok = scene?.tokens?.get?.(p.tokenId) ?? null;
   if (!test || !tok) return { text: `${p.spell}: its card or its caster's token is gone: tell the DM.` };
   const f = goingOn(p.f), item = test.item ?? test.spell;
   await setState(msg, { ...p, state: "applying" });
@@ -706,7 +711,7 @@ async function touchLanded(cardId, touchId, late) {
 }
 // Total Power picked: the roll's tens die joins the SL the player may overcast with, on the card itself
 async function totalPower(msg, p) {
-  const test = msg.system?.test, oc = test?.result?.overcast;
+  const test = cardTest(msg), oc = test?.result?.overcast;
   if (!oc) return;
   const add = Math.floor(Number(test.result.roll) / 10);
   oc.total = Number(oc.total ?? 0) + add; oc.available = Number(oc.available ?? 0) + add;
@@ -763,7 +768,7 @@ export function offers() {
 // an area's button: click its spot on the map, or, centred on them, apply it (it names who they can see inside). One for
 // each of its effects when the book has them pick.
 function spotOffers(m, p, actor) {
-  const scene = G().scenes?.get?.(p.sceneId) ?? null, ct = scene?.tokens?.get?.(p.tokenId) ?? null, test = m.system?.test, item = test?.item ?? test?.spell;
+  const scene = G().scenes?.get?.(p.sceneId) ?? null, ct = scene?.tokens?.get?.(p.tokenId) ?? null, test = cardTest(m), item = test?.item ?? test?.spell;
   if (!ct || !item) return [];
   const around = p.area.need === "none", buy = `${p.kind === "pray" ? "Buy its extras" : "Overcast"} on the chat card first if you want to (its own buttons): the area is as big as the card says.`;
   return (p.area.choices?.length ? p.area.choices : [{ key: null, label: "" }]).map((c) => {
@@ -837,7 +842,7 @@ async function touchRoll(actor, cardId, t) {
     item = new globalThis.Item.implementation(globalThis.foundry.utils.deepClone(src), { parent: actor });
   }
   let test = null;
-  try { test = await actor.setupWeapon(item, { targets: [td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name }] }); }
+  try { test = await actor.setupWeapon(item, { malusTouch: true, targets: [td.object ?? { actor: td.actor, document: td, id: td.id, name: td.name }] }); }
   catch { test = null; }
   if (!test) return toTable({ op: "untouch", id: cardId, touch: t.id });   // the dialog closed: no later attack is taken as the touch
   await test.roll?.();

@@ -290,3 +290,40 @@ test("immune by Resolve: a start names them and tests nobody else less; no -1 SL
   own.round = 3;
   assert.equal(w.P.slFix(w.miri, { id: "tT2", name: "Troll 2", actorId: "aT", actor: w.troll, parent: w.scene }).sl, -1);
 });
+
+test("a nerve tested by a shot or a free attack: a PC's Cool Test is owed, an NPC's rolled, and code puts the Broken on", async () => {
+  const w = await world();
+  const owed = await w.P.nerve(w.tok("tM"), "powder", { by: "Goblin 1", scope: "combat:c1", round: 2 });
+  assert.equal(owed, "Miri owes an Average (+20) Cool Test (shot at by Goblin 1 with blackpowder, Core p. 297; a fail is Broken): it is in their player's window.");
+  const g = GIVEN.at(-1);
+  assert.deepEqual([g.who, g.skill, g.difficulty, g.asker, g.scope], ["Miri Starling", "Cool", "average", "nerve", "combat:c1"]);
+  assert.equal(g.why, "shot at by Goblin 1 with blackpowder, Round 2", "a shot in each Round is a test of its own");
+  assert.deepEqual(w.miri.conditions, {}, "nothing before the player's roll");
+  // the player's roll comes back: a fail at -2 SL is 1 Broken for a shot, 3 for one who fled
+  const back = (kind, result) => HANDLERS.nerve({ entry: { name: "Miri Starling", data: { kind } }, actor: w.miri, result });
+  assert.equal(await back("powder", { ok: true, sl: 1 }), "Miri held their nerve: no Broken.");
+  assert.match(await back("powder", { ok: false, sl: -2 }), /^Miri: Broken 1\..* Ask Sable what we see of Miri \(Rule Zero\)\.$/);
+  w.miri.conditions = {};
+  assert.match(await back("fled", { ok: false, sl: -2 }), /^Miri: Broken 3\./);
+  // NPCs, at once: a pass says nothing
+  NEXT.Goblin = { ok: true, sl: 0 };
+  assert.equal(await w.P.nerve(w.tok("tG"), "fled", { by: "Miri" }), "");
+  NEXT.Goblin = { ok: false, sl: -1, roll: 51, target: 40 };
+  assert.match(await w.P.nerve(w.tok("tG"), "fled", { by: "Miri" }), /^Goblin 1's nerve breaks: Challenging \(\+0\) Cool Test, 51 against 40, -1 SL \(hit by Miri while fleeing, Core p\. 165\)\. Goblin 1: Broken 2\./);
+  assert.equal(GIVEN.at(-1).difficulty, "challenging");
+});
+
+test("who tests no nerve: Unshakable not wounded by the shot, a Construct, a vehicle; an away player's PC is named", async () => {
+  const w = await world();
+  const before = GIVEN.length, talent = { id: "u1", type: "talent", name: "Unshakable" };
+  w.gob.items.push(talent);
+  assert.equal(await w.P.nerve(w.tok("tG"), "powder", { by: "Miri" }), null, "Core p. 147: only if wounded by it");
+  assert.equal(GIVEN.length, before);
+  NEXT.Goblin = { ok: false, sl: -1 };
+  assert.match(await w.P.nerve(w.tok("tG"), "powder", { by: "Miri", wounded: true }), /Broken 1/);
+  w.thing.items.push(trait("Construct", ""));
+  assert.equal(await w.P.nerve(w.tok("tW"), "powder", { by: "Miri", wounded: true }), null, "it has no Willpower and never tests it (Core p. 339)");
+  const cart = token({ id: "tC", name: "Cart", actor: actor({ id: "aC", name: "Cart", type: "vehicle" }), parent: w.scene });
+  assert.equal(await w.P.nerve(cart, "powder", { by: "Miri", wounded: true }), null);
+  assert.match(await w.P.nerve(w.tok("tL"), "powder", { by: "Goblin 1" }), /^Lambert's Average \(\+20\) Cool Test \(shot at by Goblin 1 with blackpowder, Core p\. 297\) was not given: no player of theirs is in the game\.$/);
+});

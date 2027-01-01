@@ -109,7 +109,7 @@ export async function stage(by, { river = null, hours = 0, difficulty = "challen
 }
 // what the Test made of it: the sails, the miles, and what the river has for a boat that is not in hand
 async function stageSays(r, p, result, wind, d, trained) {
-  const ok = !!result?.ok, sl = num(result?.sl), who = Boat.nameOf(p), s = wind ? E.sailed(wind, ok) : { pct: 0 }, share = r.how === "sail" && !trained ? E.dayShare({ ok, sl }) : 1, lines = [];
+  const ok = !!result?.ok, sl = num(result?.sl), who = Boat.nameOf(p), s = wind ? E.sailed(wind, ok) : { pct: 0 }, share = r.how === "sail" && !trained ? E.dayShare(result) : 1, lines = [];
   if (s.torn) await Boat.keep(r.a, { torn: true });
   const mph = mphOf(r, d.river, { pct: s.pct, drift: !!s.drift, day: share }), turns = E.turnsIn(r.state), pct = (n, what) => (n ? `${n > 0 ? "+" : ""}${n}% ${what}` : "");
   const bits = [d.river ? pct(d.river === "down" ? E.CURRENT : -E.CURRENT, "for the river") : "", pct(s.pct, "for the wind"), wind?.needs === "tack" ? (ok ? "tacked" : "not tacked, so the wind gives nothing") : "", pct(-turns, "for the water in her")].filter(Boolean);

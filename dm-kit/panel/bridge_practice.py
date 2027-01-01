@@ -39,6 +39,11 @@ def practice_commit():
     return ""
 
 
+def practice_setting_up():
+    """A practice night is between two runs (practice.Night.setting_up)."""
+    return B.practice_on() and B.PRACTICE.setting_up()
+
+
 def practice_running():
     return B.PRACTICE_PROC is not None and B.PRACTICE_PROC.poll() is None
 
@@ -169,7 +174,7 @@ def practice_start(data):
 
 
 def practice_op(data):
-    """POST /practice: {start, only?, cap?, seed?, owners? (the PC test)} | {stop} | {op: begin | run-start | turn | did | tick | run-end | end | status}."""
+    """POST /practice: {start, only?, cap?, seed?, owners? (the PC test)} | {stop} | {op: begin | run-start | run-open | turn | did | tick | run-end | end | status}."""
     if data.get("start"):
         return B.practice_start(data)
     if data.get("stop"):
@@ -210,6 +215,8 @@ def practice_op(data):
         if out.get("run"):
             B.practice_fresh("a practice run starts")
         return out
+    if op == "run-open":
+        return B.PRACTICE.run_open()
     if op == "turn":
         return B.PRACTICE.turn(str(data.get("login") or ""), data.get("seen") or [], str(data.get("sheet") or ""),
                              [str(b) for b in data.get("buttons") or []], str(data.get("note") or ""))

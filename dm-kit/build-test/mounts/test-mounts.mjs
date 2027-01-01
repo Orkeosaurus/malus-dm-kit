@@ -331,12 +331,22 @@ try {
   // test the carry with the table on the same map (run 1, the Claude login alone, tested it from another map)
   if (away.ok || away.who === "Claude") check(!!away.ok, `3. the table's window (${away.who}) views another scene for the drags`, away);
   else info(`3. NOT TESTED this run: the table's window (${away.who}) did not take the pull to "${FIELD}" in 20 s (${J(away)}); the drags test the carry on the same map`);
-  const drag = (who, dx, dy) => inPlayer(async ({ id, dx, dy }) => {
+  // in the player's window a sliding token is where it is drawn, not where it goes, and the arrow keys leave it alone: each
+  // drag waits until rider and horse stand still there (PC run of 2027-01-01: the horse was dragged 65 ms after the rider)
+  const atRest = async () => {
+    const r = await inPlayer(async (ids) => {
+      const still = () => canvas.scene.tokens.filter((t) => ids.includes(t.actorId) && !t.hidden).every((t) => t.x === t._source.x && t.y === t._source.y && !t.object?.movementAnimationPromise);
+      for (let i = 0, n = 0; i < 80; i++) { n = still() ? n + 1 : 0; if (n >= 3) return true; await new Promise((r) => setTimeout(r, 250)); }
+      return false;
+    }, [C.id, animalId]);
+    if (!r) info("3. the two were still sliding in the player's window after 20 s");
+  };
+  const drag = async (who, dx, dy) => (await atRest(), inPlayer(async ({ id, dx, dy }) => {
     const td = canvas.scene.tokens.find((t) => t.actorId === id && !t.hidden);
     if (!td) return "no token";
-    await td.move([{ x: td.x + dx, y: td.y + dy }], { method: "dragging" });
+    await td.move([{ x: td._source.x + dx, y: td._source.y + dy }], { method: "dragging" });
     return "moved";
-  }, { id: who, dx, dy });
+  }, { id: who, dx, dy }));
   info(`3. the rider dragged four squares east: ${await drag(C.id, 4 * S, 0)}`);
   const t3c = Date.now();
   const p3c = await waitFor(async () => { const p = await pair("yard"); return p.rider?.x === p3b.rider.x + 4 * S && seated(p) ? p : null; }, 10000) ?? await pair("yard");
@@ -346,6 +356,7 @@ try {
   const p3d = await waitFor(async () => { const p = await pair("yard"); return p.mount?.y === p3c.mount.y + 2 * S && seated(p) ? p : null; }, 10000) ?? await pair("yard");
   check(p3d.mount?.y === p3c.mount.y + 2 * S && seated(p3d), "3. the rider followed the horse", p3d);
   info(`3. positions after the horse's drag: ${J(p3d)}`);
+  await atRest();
   const arrow = await inPlayer(async (id) => {
     const td = canvas.scene.tokens.find((t) => t.actorId === id && !t.hidden);
     const tok = td?.object;

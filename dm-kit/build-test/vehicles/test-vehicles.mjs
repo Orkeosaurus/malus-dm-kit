@@ -453,7 +453,9 @@ try {
   if (!coach0) throw new Error("no coach on the field");
   const l8 = await still(coach0.id);
   check(l8.team.length === 4 && inFront(l8) && l8.people.length === 1 && l8.driver === l8.people[0].id, "8. a coach cast with a coachman and four horses: the team in front in pairs, the coachman at the reins", l8);
+  await forceTable([5]);   // the untrained coachman's own Drive Test: a Fumble is a Vehicle Mishap (#159)
   const m8 = await doLine(`> Move: ${COACH} to ${DROVER}, trot`), l8b = await still(coach0.id, 40000);
+  await forceTable([]);
   check(/^ok/.test(m8) && Math.hypot(...moved(l8, l8b)) >= 2 && inFront(l8b) && seated(l8b, 1), "8. > Move: Coach to ..., trot: it goes, team and coachman with it", { m8, moved: moved(l8, l8b), team: l8b.team });
   await put(D.token, ...behind(l8b)[0]);
   const man8 = l8b.people[0]?.name;

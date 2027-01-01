@@ -186,6 +186,25 @@ test("six patrons spread: no two within a square and a half, none on a table", (
   assert.ok(res.points.filter(p => /table/.test(p.words)).length >= 2, "some sit at the tables");
 });
 
+const yardsOff = (p, t) => Math.hypot(p.x - t.x, p.y - t.y) / S * 2;
+test("so many yards from somebody: open ground on their own side of a fence or a wall, in their sight, side by side (second practice night, #203)", () => {
+  // Gundrik stands in the yard 4 yards west of the pen's fence: 8 yards east of him is inside it
+  const at = { ...PCS[0], x: O + 1400, y: O + 600 }, map = inn({ tokens: [at] }), eng = E.prepare(map);
+  const r = eng.place({ at: { near: "Gundrik", yards: 8 }, n: 2 }, ROLES);
+  assert.equal(r.points.length, 2);
+  for (const p of r.points) {
+    assert.ok(Math.abs(yardsOff(p, at) - 8) <= 2, `${yardsOff(p, at)} yards`);
+    assert.ok(!map.walls.some((w) => !(w.door && w.ds === 1) && cross(at, p, { x: w.c[0], y: w.c[1] }, { x: w.c[2], y: w.c[3] })), `a wall or a fence between: ${p.words}`);
+    assert.match(p.words, /\d+ yards [a-z-]+ of Gundrik/);
+  }
+  assert.ok(Math.hypot(r.points[0].x - r.points[1].x, r.points[0].y - r.points[1].y) <= S * 2.1, "together");
+  const south = eng.place({ at: { near: "Gundrik", yards: 8, side: "south" } }, ROLES).points[0];
+  assert.ok(south.y - at.y > Math.abs(south.x - at.x), "to the south of him");
+  const far = eng.place({ at: { near: "Gundrik", yards: 30, side: "north" } }, ROLES);
+  assert.match(far.note, /no open ground 30 yards north of Gundrik, in their sight and with nothing between: \d+ yards north/);
+  assert.match(eng.place({ at: { near: "Nobody", yards: 8 } }, ROLES).error, /no token called "Nobody"/);
+});
+
 test("out of sight: no clear line from any PC; with nowhere unseen it says so", () => {
   const map = inn(), eng = E.prepare(map);
   const res = eng.place({ at: "out of sight", n: 2, pcs: PCS }, ROLES);

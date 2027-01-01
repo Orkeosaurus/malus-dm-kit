@@ -162,6 +162,7 @@ const clipExists = (clip) => {
 
 const ROUND_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 let lastKey = null, lastCombat = null, announceTimer = null;
+const turnKey = (c) => `${c.id}:${c.round}:${c.combatant?.id ?? c.turn}`;   // by who it is: an Oops! can change the order in place (#199)
 
 function announce() {
   const c = current();
@@ -171,7 +172,7 @@ function announce() {
     return;
   }
   const now = c.combatant;
-  const key = `${c.id}:${c.round}:${c.turn}`;
+  const key = turnKey(c);
   if (key === lastKey) return;
   const fresh = lastCombat !== c.id;
   const newRound = !fresh && lastKey && Number(lastKey.split(":")[1]) !== c.round;
@@ -285,6 +286,14 @@ function tokensFor(scene, name) {
   return all.filter((t) => norm(t.name).includes(n.replace(/s$/, "")));
 }
 
+// ... and everybody a name brings into a fight: "Goblin" is "Goblin" and "Goblin 2" too, for a second one of a kind gets the number;
+// the one left out was told as fighting (#203). A name with its number means that one alone.
+export function joining(scene, name) {
+  const found = tokensFor(scene, name), n = norm(name);
+  if (found.length !== 1 || norm(found[0].name) !== n || /\d$/.test(n) || isPC(found[0])) return found;
+  return [...found, ...scene.tokens.filter((t) => t.actor && !spare(t) && new RegExp(`^${n} \\d+$`).test(norm(t.name)))];
+}
+
 function combatOn(scene) {
   return game.combats.find((c) => c.scene?.id === scene.id && c.started) ?? game.combats.find((c) => c.scene?.id === scene.id);
 }
@@ -305,7 +314,7 @@ export async function addTokens(c, scene, names, all) {
   for (const t of scene.tokens) if (isPC(t) && !t.hidden && !isOut(t)) (absent(t) ? away.push(t) : want.set(t.id, t));
   if (all) for (const t of scene.tokens) if (t.actor && !t.hidden && !spare(t) && !absent(t) && !isOut(t)) want.set(t.id, t);
   for (const n of names) {
-    const found = tokensFor(scene, n);
+    const found = joining(scene, n);
     if (!found.length) missing.push(n);
     for (const t of found) isOut(t) ? out.add(t.name) : want.set(t.id, t);
   }
@@ -350,6 +359,8 @@ export async function readyArms(actors) {
   }
   return n;
 }
+// the order as an Oops! of last Round leaves it, before anyone is told whose turn it is (fight-oops.js, #199)
+const orderSet = async (c) => { try { await globalThis.MalusFight?.orderSet?.(c); } catch (e) { console.warn("Malus combat | the order", e); } };
 const actorsOf = (made) => made.map((cb) => cb.actor ?? cb.token?.actor ?? null);
 
 // A spell's creatures come into the fight (summon-fight.js, #176): Initiative rolled once for them all (or taken from those of
@@ -439,11 +450,12 @@ async function run(cmd) {
         const held = await holdFor(c, cmd.trim(), i);
         if (held) return held;
         await c.nextTurn();
+        await orderSet(c);
       }
       return null;
     }
     case "previous": case "back": await c.previousTurn(); return null;
-    case "round": { const held = await holdFor(c, cmd.trim()); if (held) return held; await c.nextRound(); return null; }
+    case "round": { const held = await holdFor(c, cmd.trim()); if (held) return held; await c.nextRound(); await orderSet(c); return null; }
     case "turn": {
       const t = tokensFor(scene, arg)[0];
       const i = c.turns.findIndex((cb) => cb.tokenId === t?.id);
@@ -530,7 +542,7 @@ Hooks.once("ready", () => {
   style.textContent = CSS;
   document.head.appendChild(style);
   const c = current();
-  if (c) { lastKey = `${c.id}:${c.round}:${c.turn}`; lastCombat = c.id; }   // no fanfare on reload
+  if (c) { lastKey = turnKey(c); lastCombat = c.id; }   // no fanfare on reload
   drawBanner();
   for (const h of ["createCombat", "updateCombat", "deleteCombat", "createCombatant", "updateCombatant", "deleteCombatant", "canvasReady"]) {
     Hooks.on(h, refresh);

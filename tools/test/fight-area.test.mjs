@@ -204,6 +204,23 @@ test("a blunderbuss that misses is told once", async () => {
   assert.equal(said().length, 1, said().join("\n"));
   assert.match(said()[0], /Ann/);
 });
+test("a blunderbuss aims at everyone its shot takes in: each of them tests their nerve, hit or missed (#154)", async () => {
+  for (const dice of [[20, 90, 90], [90]]) {
+    const asked = [];
+    hunt({ at: { Outlaw: [0, 0], Ann: [3, 0], Bo: [4, 0], Cy: [9, 0] }, dice });
+    const gun = W.tok("Outlaw").actor.itemTypes.weapon[0];
+    gun.properties.qualities.blackpowder = {};
+    globalThis.MalusPsych = { nerve: async (td, kind) => { asked.push([td.name, kind]); return `(${td.name} tests its nerve)`; } };
+    await attack("> Attack: Outlaw on Ann");
+    await until(() => said().length);
+    await wait(300);
+    delete globalThis.MalusPsych;
+    assert.deepEqual(asked.sort(), [["Ann", "powder"], ["Bo", "powder"]]);
+    assert.equal(said().length, 1, said().join("\n"));
+    assert.match(said()[0], /Ann tests its nerve/);
+    assert.match(said()[0], /Bo tests its nerve/);
+  }
+});
 
 test("a Bear's Bite beside its Action costs 1 Advantage; without it, refused; no weapon named is its Weapon trait", async () => {
   const bear = actor("Bear", { ws: 60, advantage: 1, weapon: null, traits: [{ name: "Bite", damage: 9 }, { name: "Weapon", damage: 7 }] });
@@ -309,6 +326,23 @@ test("a player's Whirlwind at one foe needs no pick; at nobody it strikes nobody
   await whirl(b.g, 21);
   assert.ok(await until(() => said().length));
   assert.match(said()[0], /Engaged with nobody, so it strikes nobody/);
+});
+
+test("a foe's Whirlwind is no Critical for the player who takes it: no Deflect button, and the armour keeps its AP", async () => {
+  const boss = actor("Slayer King", { ws: 60, fortune: 1, talents: ["Whirlwind of Death"] }), g = pc("Gundrik", undefined, { fortune: 1 }), suit = { name: "Mail Shirt", ap: 2 };
+  suit.system = { damageItem: async (n) => { suit.ap -= n; } };
+  g.physicalNonDamagedArmourAtLocation = () => [suit];
+  map([boss, g], { at: { "Slayer King": [2, 2], Gundrik: [1, 2] }, foes: ["Slayer King"], dice: [33, 95] });   // 33: a double
+  globalThis.MalusNPC = { ...globalThis.MalusNPC, engagedWith: () => [W.tok("Gundrik")] };
+  await attack("> Attack: Slayer King, whirlwind on Gundrik");
+  assert.ok(await until(() => F.fightOffers().length));
+  await F.fightOffers().find((o) => /^Defend/.test(o.label)).run();
+  assert.ok(await until(() => F.fightOffers().some((o) => /take it now/.test(o.label))));
+  assert.deepEqual(F.fightOffers().filter((o) => /Deflect|a Critical/.test(o.label)), []);
+  await F.fightOffers().find((o) => /take it now/.test(o.label)).run();
+  assert.ok(await until(() => said().length));
+  assert.equal(suit.ap, 2);
+  assert.ok(lost(g) > 0);
 });
 
 test("a foe's Whirlwind of Death: the one named opposes it, a Fortune point and its Action are gone", async () => {
@@ -504,4 +538,49 @@ test("a Bite between the two strikes of a Dual Wielder leaves the second one ope
   assert.match(await next("> Attack: Gor on Guard"), /Gor may strike again with the Sword/);
   assert.match(await next("> Attack: Gor, Bite on Guard"), /Gor may strike again with the Sword/);
   assert.match(await next("> Attack: Gor on Boy, second strike"), /Gor attacked Boy \(Sword\): 42 against/);
+});
+
+// ---------------------------------------------------------------- with the second practice night's fixes (#197, #199, #200, #203, #204)
+test("a foe's reach: a Bite goes at one beside it, a Breath and a Tongue as far as their own rule says", async () => {
+  lair({ bandit: [3, 0], miri: [6, 9] });
+  assert.match(await strike("> Attack: Red Dragon, Bite on Lambert"), /did nothing: Lambert is \d+ yards off, out of reach of a melee attack/);
+  lair({ bandit: [3, 0], miri: [6, 9] });
+  assert.match(await strike("> Attack: Red Dragon, Breath on Bandit"), /breathed fire at Bandit/);
+  const toad = (at) => { map([actor("Toad", { advantage: 2, traits: [{ name: "Weapon", damage: 5 }, { name: "Tongue Attack +5 (12)", damage: 5 }] }), actor("Hen", { wounds: 30 })], { at: { Toad: [0, 0], Hen: [at, 0] }, foes: ["Toad"], dice: [20, 90] }); return strike("> Attack: Toad, Tongue on Hen"); };
+  assert.match(await toad(5), /Toad attacked Hen/, "10 yards, and its tongue reaches 12");
+  assert.match(await toad(9), /did nothing: Hen is \d+ yards away, and its tongue reaches 12/);
+});
+
+test("an Oops! of last Round takes 10 from the Action's attack alone, not from a Bite paid for beside it", async () => {
+  const bear = actor("Bear", { ws: 50, advantage: 2, traits: [{ name: "Weapon", damage: 7 }, { name: "Bite", damage: 9 }] }), hunter = actor("Hunter", { wounds: 60 });
+  map([bear, hunter], { at: { Bear: [0, 0], Hunter: [1, 0] }, foes: ["Bear"], dice: [20, 90, 20, 90] });
+  await W.combat.turns[0].setFlag("malus-narrator", "oops", { minus: W.combat.round });
+  await strike("> Attack: Bear, Bite on Hunter");
+  const marks = () => [...W.game.messages].filter((m) => m.attack?.item?.name && m.attack.actor?.name === "Bear").map((m) => [m.attack.item.name, m.attack.preData.options.malusOops ?? 0]);
+  await attack("> Attack: Bear on Hunter");
+  assert.ok(await until(() => said().length > 1));
+  assert.deepEqual(Object.fromEntries(marks()), { Bite: 0, Sword: -10 });
+});
+
+test("a player's Whirlwind that waits for the DM's pick: their Action is made, and the turn stays theirs", async () => {
+  const { g } = storm();
+  await globalThis.MalusFight.letAllGo("campaign");   // (what the tests before this one left)
+  await whirl(g, 21);
+  assert.ok(await until(() => said().length));
+  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Gundrik"), "whirl");
+  assert.ok(F.ownSecond(g, g.itemTypes.weapon[0]), "no second attack while it waits");
+  assert.equal(await globalThis.MalusFight.letAllGo("campaign"), 1, "a practice night lets it go between two runs");
+  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Gundrik"), null);
+});
+
+test("a character whose player is away stands in a Breath: nobody is asked to dodge for them, the line comes, and the DM is told", async () => {
+  const { miri, bandit } = lair({ bandit: [6, 0], miri: [6, 1] });
+  W.tok("Lambert").x = 5000;
+  W.game.users.find((u) => u.id === "p2").active = false;
+  W.combat.combatants.delete("cb-t-Miri"); W.combat.turns = W.combat.turns.filter((t) => t.name !== "Miri");
+  const s = await strike("> Attack: Red Dragon, Breath on Bandit");
+  assert.match(s, /In it, but left out, for their player is not in the game and they take no part: Miri\. Tell no harm to them\./);
+  assert.ok(lost(bandit) > 0);
+  assert.equal(lost(miri), 0);
+  assert.ok(!miri.isOpposing);
 });

@@ -27,7 +27,7 @@ A table not in this file is for making characters or belongs to one spell or ite
 
 ## Enemy in Shadows
 - Travel: a mount pushed past its day fails its Endurance Test: "Riding Mishaps". A driver's
-  Drive Test at -6 SL or worse: "Vehicle Mishaps" (`procedures/travel.md`).
+  Drive Test at -6 SL or worse, or a Fumble: "Vehicle Mishaps" (`procedures/travel.md`).
 - You make a mutant NPC (journal "Creating Mutants": one mutation as a rule, rarely more than
   four): "Expanded Physical Mutations - <Power>" or "Expanded Mental Mutations - <Power>"
   (Khorne, Nurgle, Slaanesh, Tzeentch, Undivided), with "Beast Head - <Power>" (Khorne, Nurgle,

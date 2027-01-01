@@ -207,6 +207,7 @@ async function makeCopy(real, keepId = null) {
     if (tired && v > 0) tired.system.condition.value = v; else d.effects = d.effects.filter(e => e !== tired);
   }
   delete d.flags.world.buildBin;            // a copy is never in the bin
+  if (d.system?.status?.advantage) d.system.status.advantage.value = 0;   // Advantage is a fight's: a copy starts with none
   return Actor.create(d, { keepId: true });
 }
 async function matchReal(copy) {

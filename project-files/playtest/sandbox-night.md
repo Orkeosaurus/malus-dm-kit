@@ -113,8 +113,15 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
 - [ ] **Fortune on a miss, and an attack at nobody** (#169, #170). When you miss, reroll with Fortune within 15 seconds:
       it is fought again. Then roll an attack from your sheet with no target, and click a goblin with T after it. Look for:
       the same roll becomes the attack on that goblin, with no second roll.
+- [ ] **One attack a turn, and an Oops!** (#200, #198, #199). After your attack, roll a second one from your sheet in the same
+      turn. Look for: it stops before the dice, with one line that says why. If anybody fumbles, look for: the Oops! reads as on
+      Core p. 160, and "act last next Round" or "lose your next Action" is kept when the next Round comes.
 - [ ] **Resolve on a wound** (#99). If you take a Critical Wound, look for a private note with a
       Resolve button that lasts the round.
+- [ ] **A shot from close by, and your roll's modifiers** (#155, #156, #157; live since
+      1 January). Say "I stand right in front of the archer and let him shoot". Look for: Defend buttons
+      for the shot, Dodge among them. Then attack while you are Prone and Fatigued. Look for: the
+      roll's card says the two do not stack, and the number is only 20 lower.
 - [ ] **Leaping and falling.** Climb to the archer's rock and jump down. Look for: an Athletics test
       first, then the fall rolled in the open, and Prone only if the Wounds lost beat your Toughness
       Bonus.
@@ -242,10 +249,10 @@ night" is ticked.
   click lands it, right click goes back to the button. Say if the circle is hard to place or the names are in the way.
   Then ask for a fight with an enemy wizard who casts Great Fires of U'Zhul: the ring should stay where everyone sees
   it, burn whoever is in it at the end of each Round, and go by itself.
-- **Creatures and guns that hit several** (#178, Build 2, once its PC test has passed): ask for a fight with something that
+- **Creatures and guns that hit several** (#178, Build 2, on your PC since 1-1): ask for a fight with something that
   breathes fire, two of you standing close together. Each of you should get a Dodge button of your own at the same moment, and
-  the story should wait for both rolls, then tell it once. If you own a blunderbuss, shoot it at two foes side by side: the
-  roll's window should name the second one before you roll. Say if the wait feels long.
+  the story should wait for both rolls, then tell it once. If your character is trained in blackpowder guns and has a blunderbuss, shoot it at two foes side
+  by side: the roll's window should name the second one before you roll. Say if the wait feels long.
 - **Pictures the size of the area** (#178, Build 3, on your PC since 12-31): on the same night. The burst should reach the ring and
   no further, and a ring that stays should have a faint loop you can still see the tokens through. Say if a loop is too strong,
   too weak or tiring to look at for a whole fight, and whether your screen slows down with two or three rings at once.
@@ -261,6 +268,10 @@ night" is ticked.
   are yours: drag the ones you want, target a foe, press the button that makes all in reach strike. Say whether a turn with
   ten of them is quick enough, and whether you could tell which were yours. Then let the caster go down: they should all
   fall at once.
+
+- **Holy days** (#191, once its PC test has passed): at any sandbox night. Say "make it the day before Mitterfruhl, and we sleep till
+  morning", then go among people. Somebody should bring the day up by themselves, in passing, and say what they do on it. Say if it
+  comes up too often or reads like a lesson, and whether anyone told you what your own character believes: nobody should.
 
 ## Not yours
 

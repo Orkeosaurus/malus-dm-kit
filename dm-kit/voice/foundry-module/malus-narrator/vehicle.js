@@ -30,6 +30,7 @@ import { carried, drove, droveOf, fightOf, legsOf } from "./move-limit.js";
 import { seenHere } from "./stack.js";
 import * as Wreck from "./vehicle-wreck.js";
 import * as Boat from "./boat.js";
+import { astounding, failWords } from "./tests-engine.js";
 import * as Ship from "./ship-token.js";
 
 const MARK = { malusMount: true, malusAboard: true };   // on this file's own moves and writes, as in aboard.js
@@ -278,7 +279,7 @@ export const notGiven = (driver, vehicle, r) => `${K.playsPC(driver) ? first(dri
 async function askDrive(v, d, why) {
   const then = { gait: Wreck.gaitOf(v), round: fightOf(d)?.round ?? null };   // a player may roll it a Turn later: how it went, and when
   const r = await giveDrive(d.actor, v.name, { why, penalty: loadOf(v).penalty, asker: "vehicle_drive", data: { scene: v.parent?.id ?? null, vehicle: v.id, driver: d.id, ...then } });
-  if (r.state === "rolled") { if (!r.result.ok) Aboard.tell(await driveFailed(v, d, why, r.result.sl, then), d.actor); }
+  if (r.state === "rolled") { if (!r.result.ok) Aboard.tell(await driveFailed(v, d, why, r.result, then), d.actor); }
   else if (r.state !== "owed") Aboard.tell(notGiven(d.actor, v.name, r), d.actor);
 }
 // a d10 rolled in the open -> the number. forced: the PC step's own, which rolls and posts nothing
@@ -291,12 +292,12 @@ export async function d10(flavor, { alias = null, forced = null } = {}) {
 const onDriveResult = async ({ entry, actor, result }) => {
   const d = entry?.data ?? {}, scene = G().scenes.get(d.scene), v = scene?.tokens?.get(d.vehicle), td = scene?.tokens?.get(d.driver);
   if (result?.ok) return `${v?.name ?? "The vehicle"} stays in hand.`;
-  return v && td ? driveFailed(v, td, d.why, result?.sl, d) : S.driveFailed(first(actor?.name), v?.name ?? "the vehicle", result?.sl);
+  return v && td ? driveFailed(v, td, d.why, result, d) : S.driveFailed(first(actor?.name), v?.name ?? "the vehicle", failWords(result));
 };
-// a Run's failure, by the book; with no training, what goes wrong is the DM's. At -6 SL the Vehicle Mishap table, either way
-async function driveFailed(v, d, why, sl, then) {
-  if (why === V.OWES.run) return Wreck.runFailed(v, d, sl, then);
-  return S.driveFailed(named(d), v.name, sl) + (Number(sl) <= -6 ? ` ${await Wreck.mishap(Wreck.rigOn(v), then.gait)}` : "");
+// a Run's failure, by the book; with no training, what goes wrong is the DM's. An Astounding Failure (-6 SL, or a Fumble) is a Vehicle Mishap, either way
+async function driveFailed(v, d, why, result, then) {
+  if (why === V.OWES.run) return Wreck.runFailed(v, d, result, then);
+  return S.driveFailed(named(d), v.name, failWords(result)) + (astounding(result) ? ` ${await Wreck.mishap(Wreck.rigOn(v), then.gait)}` : "");
 }
 
 // ---------------------------------------------------------------- the team and the handles (the table GM's window)

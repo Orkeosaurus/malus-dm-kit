@@ -286,7 +286,7 @@ class TestText(unittest.TestCase):
     def test_the_repo_config_is_the_briefs(self):
         self.assertEqual(GA.load_config(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gather-config.json")),
                          {"wait_seconds": 15, "grace_seconds": 0.8, "typing_fresh_seconds": 6, "merge_busy": True,
-                          "max_lines": 8})
+                          "max_lines": 8, "roll_wait_seconds": 4})   # the last one with #201
 
 
 P1 = ("player", "[As Miri, played by Sable] I check the notice board.", None, {"views": ["[In view of Miri, from x] a"]})

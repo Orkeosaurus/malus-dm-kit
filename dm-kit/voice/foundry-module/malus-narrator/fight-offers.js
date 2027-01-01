@@ -6,11 +6,11 @@ import { pcOf, claimUserOf, isPlayCopy } from "./party.js";
 import { defencesTo, isSpewed } from "./fight-area.js";   // a Breath is dodged, never parried (#178)
 import { defenceOptions, rollDefence } from "./fight-attack.js";
 import { holdSay } from "./fight-luck.js";
-import { closeShot } from "./fight-odds.js";
+import { howAt } from "./fight-odds.js";
 import { longerWait, defencesAgainst } from "./fight-rules.js";
 import { settle } from "./fight-settle.js";
 import { driverDefence } from "./fight-vehicle.js";
-import { G, MOD, YOUNG_MS, engineRunning, isAttack, applying, isPCActor, CHANNEL, isTableGM, recs, nameOf, isRanged, ensureOppose } from "./fight-table.js";
+import { G, MOD, YOUNG_MS, engineRunning, isAttack, applying, isPCActor, CHANNEL, isTableGM, recs, nameOf, ensureOppose } from "./fight-table.js";
 
 // ---------------------------------------------------------------- the guard (every client)
 // Find the result message an applyDamage call is for (each one embeds both tests' data).
@@ -101,11 +101,10 @@ export function seeHandler(m) {
   const drive = driverDefence(A, t);   // a blow at a moving vehicle is its driver's to oppose (#129)
   const actor = drive?.token.actor ?? t.actor;
   if (!mine(actor)) return;
-  const ranged = isRanged(A.item);
-  const close = closeShot(A.item, A.context?.speaker?.token ?? null, t);
-  if (!drive && !defencesTo(A, defenceOptions(t.actor), { ranged, close }).length || t.actor.hasCondition?.("surprised") || t.actor.hasCondition?.("unconscious")) return;   // the engine resolves it unopposed
+  const how = howAt(A, A.context?.speaker?.token ?? null, t);
+  if (!drive && !defencesTo(A, defenceOptions(t.actor), how).length || t.actor.hasCondition?.("surprised") || t.actor.hasCondition?.("unconscious")) return;   // the engine resolves it unopposed
   if (offers.has(m.id)) return;
-  offers.set(m.id, { kind: "defend", handlerId: m.id, actor, ranged, close, ...(drive ? { opts: [drive.opt], vehicle: t.name } : isSpewed(A) ? { opts: defencesTo(A, defenceOptions(actor)) } : {}), from: A.context?.speaker?.alias ?? nameOf(A.actor), weapon: A.item?.name ?? "" });
+  offers.set(m.id, { kind: "defend", handlerId: m.id, actor, how, ...(drive ? { opts: [drive.opt], vehicle: t.name } : isSpewed(A) ? { opts: defencesTo(A, defenceOptions(actor)) } : {}), from: A.context?.speaker?.alias ?? nameOf(A.actor), weapon: A.item?.name ?? "" });
   try { globalThis.ui?.notifications?.info(`${A.context?.speaker?.alias ?? nameOf(A.actor)} attacks ${t.name}: choose your defence in the Talk to the DM panel, or roll it from your sheet.`); } catch {}
   changed();
 }
@@ -115,7 +114,7 @@ export function fightOffers() {
   const out = [];
   for (const o of offers.values()) {
     if (o.kind === "defend") {
-      const opts = o.opts ?? defencesAgainst(defenceOptions(o.actor), { ranged: o.ranged, close: o.close });
+      const opts = o.opts ?? defencesAgainst(defenceOptions(o.actor), o.how);
       for (const x of opts) out.push({
         label: `Defend with ${x.name}${x.target ? ` (${x.target})` : ""}`,
         title: `${o.from} attacks ${o.vehicle ? `the ${o.vehicle} you steer` : "you"}${o.weapon ? ` with ${o.weapon}` : ""}. Your choice and your roll (from your sheet counts the same).`,
@@ -129,7 +128,7 @@ export function fightOffers() {
         run: () => choose(o.handlerId, "take") });
       if (!o.extended) out.push({ label: "Give me a moment", title: `The hit waits 2 minutes from now instead of ${s} s, once. It still lands by itself.`,
         run: () => choose(o.handlerId, "moment") });
-      if (o.canDeflect) out.push({ label: "Deflect it: your armour there loses 1 AP", title: "Critical Deflection (Core p. 299): the armour on that location takes 1 damage and you take no Critical Wound from this hit.",
+      if (o.canDeflect) out.push({ label: "Deflect it: your armour there loses 1 AP", title: "Critical Deflection (Core p. 299): the armour on that location loses 1 AP before the hit is counted, so you may lose 1 Wound more, and you take no Critical Wound from this hit.",
         run: () => choose(o.handlerId, "deflect") });
     }
   }

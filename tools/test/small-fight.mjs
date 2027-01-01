@@ -30,15 +30,20 @@ class SysTest {
   }
   get outcomeFailed() { return this.result.outcome === "failure"; }
   get failed() { return this.outcomeFailed; }
+  async rollDices() {   // limits.js holds the modifiers before it
+    const o = this.preData.options;
+    this.result = { roll: (o.dualWieldOffhand && o.offhandReverse) || (this.preData.roll ?? W.dice.shift()) };
+  }
   async roll() {
-    const o = this.preData.options, roll = (o.dualWieldOffhand && o.offhandReverse) || (this.preData.roll ?? W.dice.shift());
-    const target = this.base + (this.preData.testModifier ?? 0);
+    await this.rollDices();
+    const roll = this.result.roll;
+    const target = this.preData.target ?? this.base + (this.preData.testModifier ?? 0);
     const ok = roll <= 5 || (roll <= target && roll < 96);
     let sl = Math.floor(target / 10) - Math.floor(roll / 10);
     if (ok && sl < 0) sl = 0;
     const double = roll % 11 === 0;
     this.result = { roll, target, SL: ok ? signed(Math.max(0, sl)) : sl, outcome: ok ? "success" : "failure", additionalDamage: 0, hitloc: this.item?.type === "skill" ? undefined : { result: "body" },
-      ...(double && ok && this.item?.type !== "skill" ? { critical: "Critical", critModifier: 0 } : {}), ...(double && !ok ? { fumble: "Fumble" } : {}) };
+      ...(double && ok && this.item?.type !== "skill" ? { critical: "Critical", critModifier: 0 } : {}), ...(double && !ok && this.item?.type !== "skill" ? { fumble: "Fumble" } : {}) };
     // Dual Wielder's mark (computeDualWielder), then the weapon's own scripts (a Rune of Fury's), then the hook
     if (this.item?.type === "weapon") {
       this.result.canDualWield = !this.item.system.offhand?.value && !!this.actor.has("Dual Wielder", "talent") && this.actor.itemTypes.weapon.some((w) => w.system.offhand?.value);
@@ -135,6 +140,16 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
       const t = new SysTest(this, i, this.system.characteristics[i.system.isRanged ? "bs" : i.char ?? "ws"].value, { ...ctx, speaker: { token: W.of(this).id, scene: "s1", alias: W.of(this).name },
         targets: (ctx.targets ?? []).map((x) => ({ token: x.id, scene: "s1" })), breakdown: { modifier: 0, modifiersBreakdown: "" } });
       t.preData.testModifier = Number(ctx.fields?.modifier) || 0;
+      t.preData.options.malusMinus = ctx.malusMinus;   // the system keeps the whole context as the roll's options
+      if (i.band) t.preData.options.rangeBand = i.band;   // the band the system's dialog found for the shot ("pb": Point Blank)
+      const own = t.preData.testModifier;
+      if (own) t.context.breakdown = { modifier: own, modifiersBreakdown: `<p>&#8226; WH.Dialog.Initial (${signed(own)} Modifier)</p>` };
+      for (const [label, n] of i.lines ?? []) {   // what the system's dialog found, on the card's list as it writes it
+        t.preData.testModifier += n;
+        t.context.breakdown.modifier += n;
+        t.context.breakdown.modifiersBreakdown += `<p>&#8226; ${label} (${n >= 0 ? "+" : ""}${n} Modifier)</p>`;
+      }
+      if (i.engaged) t.preData.options.engagedModifier = i.engaged;
       for (const k of ["dualWieldOffhand", "offhandReverse", "malusFurious"]) if (k in ctx) t.preData.options[k] = ctx[k];   // the system keeps the context's own keys
       W.setups.push({ by: name, item: i.name, advantage: this.system.status.advantage?.value, title: ctx.appendTitle ?? "" });
       if (W.closed) return ctx.skipDialog || options?.resolveClose ? undefined : new Promise(() => {});   // the player closed the dialog: the library then answers only one who asked for it (resolveClose), else never
@@ -191,9 +206,19 @@ export function world(actors, { pilot = null, aboard = {}, boarded = null, moved
   }
   const messages = new Coll();
   const combat = flagged({ id: `c${++seq}`, started: true, scene, round: 2, turn: 0, turns: [], combatants: new Coll(), flags: {},
-    async nextTurn() { this.turn++; if (this.turn >= this.turns.length) { this.turn = 0; this.round++; } } });
+    async nextTurn() { this.turn++; if (this.turn >= this.turns.length) { this.turn = 0; this.round++; } },
+    async update(p) { Object.assign(this, p); },
+    // Foundry sorts the tracker by Initiative and leaves the turn's number as it was: another fighter may stand there now
+    async updateEmbeddedDocuments(kind, list) {
+      for (const { _id, initiative, ...rest } of list) {
+        const cb = this.combatants.get(_id);
+        if (initiative !== undefined) cb.initiative = initiative;
+        for (const [k, v] of Object.entries(rest)) { const [, mod, key] = k.split("."); (cb.flags[mod] ??= {})[key] = structuredClone(v); }
+      }
+      this.turns.sort((a, b) => b.initiative - a.initiative);
+    } });
   Object.defineProperty(combat, "combatant", { get() { return this.turns[this.turn] ?? null; } });
-  for (const td of scene.tokens) { const cb = { id: `cb-${td.id}`, tokenId: td.id, actorId: td.actor.id, actor: td.actor, token: td, name: td.name, defeated: false, get isDefeated() { return this.defeated; }, async update(p) { Object.assign(this, p); } };
+  for (const td of scene.tokens) { const cb = flagged({ id: `cb-${td.id}`, tokenId: td.id, actorId: td.actor.id, actor: td.actor, token: td, name: td.name, defeated: false, flags: {}, initiative: 50 - 5 * combat.turns.length, get isDefeated() { return this.defeated; }, async update(p) { Object.assign(this, p); } });
     combat.combatants.set(cb.id, cb); combat.turns.push(cb); }
   W = { dice, setups: [], closed: false, applied: [], cards: [], chat: [], evaluated: 0, scene, combat, hooks,
     tok: (n) => scene.tokens.get(`t-${n}`), of: (a) => scene.tokens.find((t) => t.actor === a),
@@ -223,12 +248,13 @@ export function world(actors, { pilot = null, aboard = {}, boarded = null, moved
   users.activeGM = users.find((u) => u.isGM);
   globalThis.Hooks = { on: (n, fn) => (hooks[n] ??= []).push(fn), callAll: (n, ...a) => { W.chat.push([n, ...a]); for (const fn of hooks[n] ?? []) fn(...a); } };
   globalThis.ChatMessage = { create: async (m) => { W.cards.push(m.content); } };
+  globalThis.Roll = class { constructor(f) { this.formula = f; } async roll() { this.total = W.dice.shift(); this.dice = [{ total: this.total }]; return this; } async toMessage() {} };
   globalThis.fetch = async () => ({ json: async () => ({}) });
   globalThis.fromUuidSync = (u) => actors.find((a) => a.uuid === u) ?? null;
   globalThis.foundry = { utils: { deepClone: (x) => structuredClone(x) } };
-  globalThis.game = W.game = { user: users[0], users, messages, scenes: Object.assign(new Coll([["s1", scene]]), { active: scene }), combats: fight ? [combat] : [], actors: new Coll(actors.map((a) => [a.id, a])),
+  globalThis.game = W.game = { user: users[0], users, messages, scenes: Object.assign(new Coll([["s1", scene]]), { active: scene }), combats: Object.assign(fight ? [combat] : [], { get(id) { return this.find((c) => c.id === id); } }), actors: new Coll(actors.map((a) => [a.id, a])),
     settings: { get: (m, k) => (k === "fightEngine" ? true : undefined) }, socket: { on: () => {}, emit: (c, x) => { W.sent = x; } }, i18n: { localize: (k) => k, format: (k) => k },
-    wfrp4e: { config: { actorSizeNums: FASTER }, rolls: { CharacteristicTest: StandIn } } };
+    wfrp4e: { tables: { findTable: () => ({ formula: "1d100", name: "Oops! Table" }), rollTable: async (k, { lookup }) => ({ result: W.oopsText?.(lookup) ?? "" }) }, config: { actorSizeNums: FASTER }, rolls: { TestWFRP: SysTest, CharacteristicTest: StandIn } } };
   const who = pilot ? { token: W.tok(pilot.by), item: W.tok(pilot.by).actor.itemTypes.skill.find((s) => /sail/i.test(s.name)) ?? null, skill: "Sail (Skycraft)" } : null;
   globalThis.MalusSky = { vehicleNames: (td) => td.name, critLine: () => "" };
   globalThis.MalusAboard = { driverOf: (td) => (pilot && td.id === `t-${pilot.craft}` ? who : null), aboardOf: (td) => td.flags.world?.malusAboard ?? null };
