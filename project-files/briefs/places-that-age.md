@@ -97,7 +97,18 @@ Vaults, the Badlands, the Border Princes, Norsca, and the rest of the Old World)
 - Trolls and the other monsters the books put in lost holds have no signs of their own yet, so they are not on the table.
 
 **Cloud checks**: `tools/test/ages.test.mjs`, `tools/test/places-that-age.test.mjs` (`PLACES=200` is the full count, 1.5 minutes, passed; 24 in the ordinary run),
-`scene-maker-spots.test.mjs`. 432 places made without an age are the same as on main, to the last wall, thing and word.
+`scene-maker-spots.test.mjs`. 432 places made without an age are the same as on main, to the last wall, thing and word (since the mend after the first PC step, but for the doors `shutTo` draws out).
+
+**First PC step, 2027-01-01 (cb82e796): every scripted check passed, the pictures did not.** Mended in the cloud after it:
+- Roots and still water were never loaded: `loadTextures` had its own list for places below ground. It now takes the painter's (`textureNames`).
+- A fall that shuts a way looked like pebbles, and a fallen stone door anyone can step over like a boulder heap. Now a shut way has a heap from wall to
+  wall (`made.heaps`, `drawHeap`), in places without an age too, and a stone door lies as flat cracked slabs (`drawSlab`).
+- Filled-in rooms read as rugs: now earth and broken stone in the rock, soft at the edges, joined to the heap that leads to them (`paintFilled`).
+- Mounds read as mist: now a lit, grown-over hump (`drawMound`). Moss has a green skin under its stones. Old wood and cloth have a grey-brown wash
+  (`look.oldWood`), the squatters' own things none. Water has rings and a pale edge.
+- **Older than this build:** a wide Dwarf doorway into a room's corner had a gap beside the shut door (82 of 1,571 doors tried, all Dwarf). `shutTo` draws the
+  door out to the next wall. A map already made keeps its gap until it is made again.
+- Left as they are, older than this build: the campfire reads as a round table, the loot heap as confetti, a chest can stand partly under a pillar.
 
 **PC step** (silent, no player in, about 15 minutes, a guess; on Dustin's yes, at its turn): main merged in first; both sound switches off
 (`test-beds.mjs --switch off`, `test-fight-sounds.mjs --switch off`) unless they are off already; `deploy.ps1`; `node dm-kit/panel/claude-login.mjs`; then

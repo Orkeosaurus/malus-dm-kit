@@ -88,6 +88,20 @@ test("make: a camp's burning fires sound from their lights, flagged as ours; a c
   assert.equal(cold.sounds.filter((d) => d.flags.world.sceneMaker.fire).length, 0);
 }));
 
+test("make: an old place below ground loads the packs' roots and still water before it is painted; a new one does not", quiet(async () => {
+  const asked = async (req) => {
+    world(); const files = []; let tex = null;
+    globalThis.Image = class { set src(f) { files.push(f); } async decode() {} };
+    SceneMakerDungeon.paint = (_m, t) => { tex = t; return { convertToBlob: async () => new Blob(["x"]) }; };
+    try { await make({ place: "The Old Cellar", kind: "crypt", seed: 3, ...req }); } finally { delete globalThis.Image; }
+    return { files: files.join(" "), tex };
+  };
+  const old = await asked({ age: "millennia" }), plain = await asked({});
+  for (const want of [/Roots/, /Water_Still/]) { assert.match(old.files, want); assert.doesNotMatch(plain.files, want); }
+  const look = JSON.parse(text("scene-maker-themes.json")).ages.look;
+  for (const k of ["roots", "water"]) assert.ok(old.tex(look[k])?.img, `the painter is given the ${k}`);
+}));
+
 test("make: a riverbank sounds along its water, never off the map, and at its mill's wheel; a smithy's forge, a village's well and a hold's hearths sound too", quiet(async () => {
   world();
   const bank = await make({ place: "The Bank", kind: "riverbank", seed: 11 });

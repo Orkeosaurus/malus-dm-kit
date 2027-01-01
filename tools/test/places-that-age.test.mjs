@@ -169,6 +169,31 @@ test("the answer tells the DM the age, the rotten doors, the falls, the water an
   assert.doesNotMatch(text, /roots|moss/i);
 });
 
+// From one side of a closed door to the other by a short way round its end, every door shut.
+function wayRound(m) {
+  const { nx, ny, cell, floor } = m.mask, free = Uint8Array.from(floor);
+  for (const { c: [x1, y1, x2, y2] } of [...m.walls, ...m.doors]) { const n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) / (cell / 3)) || 1; for (let k = 0; k <= n; k++) { const i = Math.floor((x1 + (x2 - x1) * k / n) / cell), j = Math.floor((y1 + (y2 - y1) * k / n) / cell); if (i >= 0 && j >= 0 && i < nx && j < ny) free[j * nx + i] = 0; } }
+  return m.doors.filter(({ c: [x1, y1, x2, y2] }) => {
+    const L = Math.hypot(x2 - x1, y2 - y1), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const side = (s) => { for (let q = 40; q < 110; q += 10) { const k = Math.floor((my + (x2 - x1) / L * q * s) / cell) * nx + Math.floor((mx - (y2 - y1) / L * q * s) / cell); if (free[k]) return k; } return -1; };
+    const a = side(1), b = side(-1), seen = new Set([a]), q = [a]; if (a < 0 || b < 0) return false;
+    while (q.length) { const k = q.pop(), i = k % nx, j = (k / nx) | 0; if (k === b) return true;
+      for (const [p, o] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { const kk = o * nx + p; if (free[kk] && !seen.has(kk) && Math.hypot((p + 0.5) * cell - mx, (o + 0.5) * cell - my) < L / 2 + 150) { seen.add(kk); q.push(kk); } } }
+    return false;
+  });
+}
+test("nobody walks round a closed door: its ends reach the walls, in the wide Dwarf doorways too", () => {
+  for (const kind of ["dungeon", "crypt", "mine"]) for (let seed = 1; seed <= 8; seed++) { const m = make({ place: "Doors", kind, by: "dwarf", seed }); assert.deepEqual(wayRound(m).map((d) => d.c), [], `${kind} ${seed}`); }
+});
+
+test("every passage that is shut is drawn as a heap from wall to wall, and no open one is", () => {
+  for (const age of ["", ...OLD]) for (const { m } of made[`human ${age}`]) {
+    for (const f of m.features.falls) assert.ok(m.heaps.some((h) => Math.hypot(h.x - f.x * 100, h.y - f.y * 100) < 1 && h.w >= f.w * 100), "a fall without its heap");
+    assert.ok(m.heaps.length >= m.features.falls.length + Math.min(1, m.plan.filled?.length ?? 0), "the way to a filled room is shut too");
+    for (const h of m.heaps) assert.ok(h.w >= 90 && m.rotten.every((d) => Math.hypot((d.c[0] + d.c[2]) / 2 - h.x, (d.c[1] + d.c[3]) / 2 - h.y) > 60), JSON.stringify(h));
+  }
+});
+
 test("the painter asks for the packs' art, and only for a place that needs it", () => {
   const files = (m) => [...D.textureNames(m.theme), ...D.artNames(m)].flat().join(" ");
   const old = files(make({ place: "Art", kind: "dungeon", age: "centuries" })), plain = files(make({ place: "Art", kind: "dungeon", state: "abandoned" }));
