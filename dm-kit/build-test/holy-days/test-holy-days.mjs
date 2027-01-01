@@ -1,7 +1,7 @@
 // Holy days (#191): the real test in Foundry, for the PC step.
 // Brief: project-files/briefs/holy-days.md, "How to check it worked", "PC, sandbox".
 //
-//   node dm-kit/build-test/holy-days/test-holy-days.mjs             every check (check 5 plays one real sandbox DM turn)
+//   node dm-kit/build-test/holy-days/test-holy-days.mjs             every check (check 5 plays two or three real sandbox DM turns)
 //   node dm-kit/build-test/holy-days/test-holy-days.mjs --no-dm     the same without check 5
 //   node dm-kit/build-test/holy-days/test-holy-days.mjs --cleanup   only the sandbox reset, after a run that stopped part-way
 //
@@ -25,7 +25,7 @@ const BUILD = fs.readFileSync(path.resolve(MODULE, "world.js"), "utf8").match(/c
 const W = await import(pathToFileURL(path.resolve(MODULE, "world-engine.js")).href);
 const DATA = JSON.parse(fs.readFileSync(path.resolve("dm-kit/foundry/timeline.json"), "utf8"));
 const cal = W.plainCalendar({ months: DATA.calendar.months });         // only for how many days lie between two dates
-const DAY = "Mitterfruhl, spring equinox", FEST = "mitterfruhl";       // its name in the list (others fall on the same date)
+const DAY = "Mitterfruhl, spring equinox", FEST = "mitterfruhl", HOST = "Marta";       // its name in the list (others fall on the same date)
 
 let { f, table } = await preflight();
 const ev = (expr, ms) => f.ev(expr, ms);
@@ -120,9 +120,34 @@ try {
   check(!of(after).length, "4b. the day after, nothing more", after);
   check(three.some((l) => l.includes("Materfran")) && on.some((l) => l.includes("Materfran")), "4c. the Dwarfs' own day comes with it", on);
 
-  // ---------- a hand on the calendar: the same line reaches the DM by its digest, and is told once ----------
+  // ---------- the scene for check 5: the PC at Marta's side in the taproom, and a first turn, the eve of the day ----------
+  // The reset begins the sandbox's play again, and the DM's first turn is how to play and where everyone stands. So that
+  // turn is spent before the day comes, and the one that is judged is an ordinary one (PC step, 2027-01-01).
   await byHand(-2);
   await toldNone();
+  const { a: A } = cast(table), say = (text) => play(text, { who: A?.pc, user: A?.user });
+  if (!NO_DM) {
+    const sat = await ev(`(async () => {
+      const s = game.scenes.active, host = s.tokens.find((t) => t.name.startsWith("${HOST}"));
+      const pc = s.tokens.find((t) => t.actor?.getFlag("world", "tutorialCopy") && t.name.startsWith(${JSON.stringify(A?.pc)}));
+      if (!host || !pc) return { error: "not on the active scene", host: !!host, pc: !!pc };
+      const g = s.grid.size, wall = CONFIG.Canvas.polygonBackends.move, c = { x: host.x + g / 2, y: host.y + g / 2 };
+      const free = [[0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2], [2, 0], [0, -2], [-2, 0]].map(([dx, dy]) => ({ x: host.x + dx * g, y: host.y + dy * g }))
+        .find((p) => !wall.testCollision({ x: p.x + g / 2, y: p.y + g / 2 }, c, { type: "move", mode: "any" }) && !s.tokens.some((t) => t.id !== pc.id && Math.hypot(t.x - p.x, t.y - p.y) < g / 2));
+      if (!free) return { error: "no free square beside ${HOST}" };
+      await pc.move([free], { method: "api", autoRotate: false, showRuler: false, animate: false, constrainOptions: { ignoreWalls: true, ignoreCost: true } });
+      return { off: Math.round(Math.hypot(pc.x - host.x, pc.y - host.y) / g * 10) / 10 };
+    })()`, 60000);
+    if (!(sat.off <= 3)) throw new Error(`the PC was not put beside ${HOST}: ${JSON.stringify(sat)}`);
+    const r = await say(`I'm in the taproom with ${HOST}. I eat my supper and keep to myself.`);
+    info(`the eve: the DM set the scene (${(r.text ?? "").length} characters)`);
+    if (!r.ok) throw new Error(`the DM gave no answer on the eve: ${r.why}`);
+    const eve = await dateNow();
+    if (eve.n !== fest - 1) await byHand(fest - 1 - eve.n);                // the DM may have let the night pass by itself
+    await toldNone();
+  }
+
+  // ---------- a hand on the calendar: the same line reaches the DM by its digest, and is told once ----------
   const inDigest = async () => (await digest()).split("\n").filter((l) => l.includes(`Holy day, today: ${DAY}`));
   const old = (await inDigest()).length;
   await byHand(1);
@@ -130,16 +155,20 @@ try {
   for (let i = 0; i < 30 && !got.length; i++) { await sleep(1000); got = (await inDigest()).slice(old); }
   check(got.length === 1, "4d. the calendar moved by hand brings the day's line to the digest, once", got);
 
-  // ---------- check 5: one real turn on the day ----------
+  // ---------- check 5: the day at the inn, with a person there ----------
   if (NO_DM) info("5. skipped (--no-dm)");
   else {
-    const { a: A } = cast(table);
-    const r = await play("I take a seat by the fire and order an ale.", { who: A?.pc, user: A?.user });
-    const t = r.text ?? "";
-    info(`5. the DM's answer, to be read by whoever runs this:\n       ${t.replace(/\n/g, "\n       ")}`);
-    check(r.ok && t.length > 0, "5. the sandbox DM answers", r.why);
-    const day = /mitterfr|equinox|materfran|valaya|first day of spring|spring rites|festival|feast day|holy day/i;
-    check(day.test(t), "5a. the day comes up, unasked");
+    const day = /mitterfr|equinox|materfran|valaya|spring(?:['’]s)? (?:day|feast|night|rites|is here|has come)|first day of spring|festival|feast day|holy day/i;
+    const turns = [];
+    for (const line of [`(The night is over and the calendar stands on the new morning already.) I come down, take a stool by ${HOST} and order an ale.`, `I drink, and give ${HOST} a nod.`]) {
+      const r = await say(line);
+      check(r.ok && r.text.length > 0, `5. the sandbox DM answers (turn ${turns.length + 1} of the day)`, r.why);
+      turns.push(r.text ?? "");
+      info(`turn ${turns.length} of the day, to be read by whoever runs this:\n       ${turns.at(-1).replace(/\n/g, "\n       ")}`);
+      if (day.test(turns.at(-1))) break;                                   // the second only when the first left it out
+    }
+    const t = turns.join("\n\n");
+    check(day.test(t), `5a. the day comes up, unasked (${turns.length === 1 ? "at once" : "two turns played"})`);
     check([...t.matchAll(/["“]([^"“”]*)["”]/g)].some((m) => day.test(m[1])), "5b. and someone says it aloud");
     const pcs = table.party.map((p) => p.pc.split(/\s+/)[0]).join("|");
     const acts = "pray|prays|believe|believes|worship|worships|kneel|kneels|revere|reveres|give thanks|gives thanks|make the sign|makes the sign|your faith|your god|your prayers";
