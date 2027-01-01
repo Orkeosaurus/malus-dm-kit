@@ -208,3 +208,22 @@ test("a picture this PC does not have: the mark and its words stay, nothing is d
     assert.match(await API.returned(w.scene), /fresh blood in two places/);
   } finally { M.S.exists = async () => true; }
 });
+
+test("remains a Reanimate raised do not come back with the next fight's end or the DM's next word", async () => {
+  const w = await fought();
+  pass(2);
+  await API.returned(w.scene);
+  const wolf = list(w.scene).find((m) => m.name === "Wolf");
+  w.scene.flags[MOD].bodies = w.scene.flags[MOD].bodies.filter((b) => b.id !== wolf.id);   // summon.js raised it
+  assert.match(await API.action({ sceneId: w.scene.id, op: "keep", why: "a test" }), /^Kept/);
+  assert.equal(w.scene.flags[MOD].bodies.some((b) => b.id === wolf.id), false);
+  assert.equal(list(w.scene).some((m) => m.id === wolf.id), false);
+  assert.equal(w.scene.tiles.some((t) => t.flags[MOD].mark.id === wolf.id), false);
+  const orc = list(w.scene).find((m) => m.name === "Orc 1");
+  w.scene.flags[MOD].bodies = w.scene.flags[MOD].bodies.filter((b) => b.id !== orc.id);
+  game.combats.push(w.combat);
+  w.combat.combatants = [];
+  await end(w);
+  assert.equal(list(w.scene).some((m) => m.id === orc.id), false);
+  assert.deepEqual(w.scene.flags[MOD].bodies.map((b) => b.where), ["Orc 2"]);
+});

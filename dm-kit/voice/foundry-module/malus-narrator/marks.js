@@ -56,6 +56,13 @@ const fightOn = (scene) => !!scene && fights().some((c) => sceneOfFight(c)?.id =
 // ---------------------------------------------------------------- the record
 export const dataOf = (scene) => { const f = scene?.flags?.[MOD]?.[KEY]; return { list: [...(f?.list ?? [])], setting: f?.setting ?? null, said: !!f?.said, keep: f?.keep ?? null }; };
 const bodiesOf = (scene) => [...(scene?.flags?.[MOD]?.bodies ?? [])];
+// is the mark still there as it was left? Not a body raised, healed or taken off the map since, nor remains a Reanimate
+// raised from the `bodies` list (summon.js takes its entry off). Asked before every write, so none of them comes back.
+const lying = (scene, m) => { if (m.kind !== "body") return true;
+  if (m.token) { const td = scene.tokens?.get?.(m.token); return !!td && !td.hidden && !NPC().isGone?.(td) && isDead(td); }
+  return !E.raisedAs(m) || bodiesOf(scene).some((b) => b.id === m.id); };
+// the record with those taken out -> {d, lost}
+const sound = (scene) => { const d = dataOf(scene), lost = d.list.filter((m) => !lying(scene, m)); return { d: { ...d, list: d.list.filter((m) => lying(scene, m)) }, lost }; };
 // one write for the marks and the bodies Reanimate may raise of them (summon.js's own entries, with no `mark`, are left alone)
 async function write(scene, d) {
   const ours = d.list.filter((m) => E.raisedAs(m)).map((m) => ({ id: m.id, n: 1, kind: E.raisedAs(m), x: m.x, y: m.y, where: m.name ?? null, mark: true }));
@@ -126,7 +133,7 @@ const pointOf = (s) => (s?.to && Number.isFinite(s.to.x) ? s.to : s?.at && Numbe
 export async function lay(combat) {
   const scene = sceneOfFight(combat);
   if (!scene) return null;
-  const d = dataOf(scene), t = now(), fresh = [];
+  const { d, lost } = sound(scene), t = now(), fresh = [];
   for (const cb of combat?.combatants ?? []) {
     const td = cb.token ?? scene.tokens?.get?.(cb.tokenId);
     if (!td?.actor || td.parent?.id !== scene.id || isPC(td.actor) || td.actor.type === "vehicle") continue;
@@ -143,9 +150,9 @@ export async function lay(combat) {
     fresh.push({ id: rid(), ...n, t, stage: E.firstStage(n.kind), tile: null });
   }
   S.notes.delete(scene.id);
-  if (!fresh.length) return null;
+  if (!fresh.length && !lost.length) return null;
   const { keep, drop } = E.trim([...d.list, ...fresh]);
-  await draw(scene, keep.filter((m) => !m.tile && E.lookOf(m)), drop);
+  await draw(scene, keep.filter((m) => !m.tile && E.lookOf(m)), [...drop, ...lost]);
   await write(scene, { ...d, list: keep });
   return { scene, laid: fresh.filter((m) => keep.includes(m)), dropped: drop };
 }
@@ -161,13 +168,8 @@ async function away(td, way) {
 // Time's work on this map, and the DM's one line for it ("" when nothing of a fight is here).
 export async function returned(scene, { quiet = false } = {}) {
   if (!scene) return "";
-  const d = dataOf(scene), setting = settingFor(scene, d);
-  if (!d.list.length) return "";
-  // a body that is no longer there as it fell: raised, healed, taken off the map, or its bones raised from the list
-  const lying = (m) => { if (m.kind !== "body") return true;
-    if (m.token) { const td = scene.tokens?.get?.(m.token); return !!td && !td.hidden && !NPC().isGone?.(td) && isDead(td); }
-    return !E.raisedAs(m) || bodiesOf(scene).some((b) => b.id === m.id); };
-  const here = d.list.filter(lying), lost = d.list.filter((m) => !lying(m));
+  const { d, lost } = sound(scene), setting = settingFor(scene, d), here = d.list;
+  if (!here.length && !lost.length) return "";
   const day = daySeconds(), t = now();
   const aged = d.keep ? { marks: here, changed: [], gone: [] } : E.age(here, { now: t, day, setting });
   let put = 0;
@@ -191,7 +193,8 @@ export async function action(a = {}) {
   const scene = G()?.scenes?.get?.(a.sceneId) ?? G()?.scenes?.active ?? null, op = String(a.op ?? "list").trim().toLowerCase();
   if (!scene) return "marks: no such map";
   return inTurn(async () => {
-    const d = dataOf(scene), why = String(a.why ?? "").trim() || "the DM's word";
+    const { d, lost } = sound(scene), why = String(a.why ?? "").trim() || "the DM's word";
+    if (lost.length) await draw(scene, [], lost);
     switch (op) {
       case "list": {
         const line = await returned(scene), n = dataOf(scene);

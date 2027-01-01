@@ -1920,6 +1920,10 @@ switch (act) {
     const lines = [...dayLines, ...lit, ...food, ...sick, ...drunk].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
     await setTime(j, toDay);              // before the clock moves, so upkeep.js finds nothing left to report
     await game.time.advance(secs);
+    // what a fight left on the map that is up has aged with the time that passed (battlefields that remember, #189)
+    let left = "";
+    try { const sc = game.scenes.active; left = secs > 0 && sc && inSpace(sc) ? String(await globalThis.MalusMarks?.returned?.(sc) ?? "") : ""; }
+    catch (e) { console.warn("DM Helper | marks", e); }
     const dawn = (() => {                       // did the move cross 06:00 (or start the day exactly at it)?
       if (secs <= 0) return false;
       const d6 = 6 * DAYS.sph;
@@ -1931,7 +1935,7 @@ switch (act) {
     const busy = (j.getFlag("world", "dmHelperClocks") ?? []).length || (j.getFlag("world", "dmHelperLedger") ?? []).length;
     return [`Now ${nowText()} (moved ${span(secs)}).${through ? ` Lit through this: ${through}.` : ""}`, ...note, ...lines,
       ...(!dayLines.length && !due.length && !note.length && busy && toDay > last ? ["Offstage clocks and wages: nothing new."] : []),
-      ...(foodStop ? [foodStop] : []), ...(sickStop ? [sickStop] : [])].join("\n");
+      ...(foodStop ? [foodStop] : []), ...(sickStop ? [sickStop] : []), ...(left ? [left] : [])].join("\n");
   }
 
   case "tick": {
@@ -1952,7 +1956,7 @@ switch (act) {
     // disease and healing (issue #94): the same dawns; a hand move carries no rest word, so nobody heals and it says so
     try { if (globalThis.MalusSick?.days) food.push(...(await globalThis.MalusSick.days(SPACE, null, game.time.worldTime, foodCtx(j), { hand: true })).map(x => x.line)); }
     catch (e) { food.push(`Sickness, injuries and rest: not counted for the time that passed (${e.message}).`); }
-    // what a fight left on the map that is up has aged with the time that passed (battlefields that remember, #189)
+    // a hand on the calendar: what a fight left on the map that is up has aged too (battlefields that remember, #189)
     try { const sc = game.scenes.active, m = sc && inSpace(sc) ? await globalThis.MalusMarks?.returned?.(sc) : ""; if (m) food.push(m); }
     catch (e) { console.warn("DM Helper | marks", e); }
     const t = timeOf(j), now = today();

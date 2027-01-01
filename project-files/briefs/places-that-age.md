@@ -1,6 +1,6 @@
 # Brief: places that age (ruins drawn by age, battlefields that remember)
 
-Status: **Build 1 LIVE, PASSED on the PC 2027-01-01** (third run, 02deda14; #190 closed). **Build 2 READY TO BUILD.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+Status: **Build 1 LIVE, PASSED on the PC 2027-01-01** (third run, 02deda14; #190 closed). **Build 2 CLOUD-DONE 2027-01-01 on branch `claude/project-thread-s42kpk`, NOT on main, PC test owed** ("Build 2 as built", at the end). Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
 Two builds, the third and fourth of the eight, each with its own PC test; the order is in `holy-days.md`. Build 2 starts when Build 1 has passed.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issues: #190 (ruins, Build 1), #189 (battlefields, Build 2). They share one ladder of ages.
@@ -120,3 +120,45 @@ Vaults, the Badlands, the Border Princes, Norsca, and the rest of the Old World)
 1. `node dm-kit/build-test/places-that-age/test-ages.mjs --art`: what the packs hold, and that every picture the ages use is there.
 2. `node dm-kit/build-test/places-that-age/test-ages.mjs`: nine old places in the sandbox, each checked (one in Karak Ungor and one by Ubersreik, for the table), on one sheet, `shots/ages.jpg` beside it: look at it.
 3. `... --cleanup` bins them. Then the sandbox check, and the sound switches as the PC line says.
+
+## Build 2 as built (2027-01-01; branch `claude/project-thread-s42kpk`, not on main; PC test owed, on Dustin's yes, at its turn)
+
+`marks-engine.js` (pure: the ages, the looks, the DM's line) and `marks.js` (the Foundry half) in the narrator module, on `ages.js`'s ladder. The
+record is the scene's flag `malus-narrator.marks` (`list`, `setting`, `said`, `keep`); each Tile has the flag `malus-narrator.mark`.
+Every number is one row in `STAGES`, every picture one row in `LOOKS`, both in `marks-engine.js`.
+
+- **While a fight runs** the table's window notes blood (a `critical` item made on a sheet) and scorch (somebody Ablaze, a fiery Breath, a fiery
+  spell's area, and a Blast: `fight-blast.js` now calls the hook `malusBlast`, one line, the only change to the fight's code). A reload of that
+  window in mid-fight forgets the notes; the dead are still found.
+- **The fight ends** (`deleteCombat`, never the round counter's): Tiles for blood and scorch; each dead NPC on the tracker is recorded, its token
+  left lying. Not recorded: a PC, a vehicle, the unconscious, a summoned creature that leaves nothing, a daemon or spirit (`bodyKind`).
+- **Seen again**: the Scene Maker's `open` (before the map is shown), the DM Helper's `pass` and a hand on the calendar (the map that is up), and
+  `marks {op: "list"}`. Nothing ages in the background.
+- **The ages, in days.** Nobody lives there: a body torn from 1, bones from 21, a few scattered bones from 400, gone at 4,000; blood dried from 1,
+  gone at 7 under the sky, a stain to 400 under a roof; a scorch faded from 21 and gone at 400 under the sky, faded from 400 under a roof;
+  a door's splinters stay. Somebody lives there: the dead and the splinters gone from 1, blood and scorch a stain to 7.
+- **Which it is** is read off the map: the catalogue's words for it (`open` writes `peopled` on the scene), a made place by its kind (a village
+  or farm not abandoned). The DM's `marks {op: "place", people}` wins.
+- **A body past fresh**: its token is put away (`NPC().putAway`), a Tile lies there, and it is in the scene's `bodies` list with `mark: true`, as
+  flesh, then bones; a few scattered bones are not. One a Reanimate raised, or that was healed or taken off the map, leaves no mark.
+- **The DM's word**: `marks {op: list | keep | age | clear | clean | door | place}`. A broken door is only ever the DM's word (`door`): the
+  nearest door within three squares stands open, its splinters lie there.
+- **The art** (the art rule: Foundry's and the packs' first; nothing drawn by Claude): blood `icons/svg/blood.svg` tinted; scorch
+  `icons/svg/explosion.svg` tinted black; a torn body is the dead one's own token picture, darkened; bones are the free packs' humanoid
+  skeletons, a heap for a Bestial creature; splinters the packs' broken planks. The packs have no blood, scorch or corpse. A picture this PC
+  lacks falls to the next in its row, and with none the mark keeps its words and is not drawn. **Nobody has seen these yet**: the PC step's
+  four pictures are the first look.
+- Readings of the brief, his to change: blood is laid for a PC's Critical Wound too (it is not the body); "what was not looted is gone" is said
+  in the line, nothing is taken off a sheet; a door is never mended by code; marks on a map somebody never opened through `open` count as wild.
+- `rebuild` remakes the scene from its start, so flags and Tiles go with it; the sandbox's reset takes the flag and our `bodies` entries off.
+
+**Cloud checks**: `tools/test/marks-engine.test.mjs` (9), `tools/test/marks.test.mjs` (10, a mocked Foundry). A review by a second reader found
+three faults, mended: `pass` did not age the map, a raised body could come back, marks lay under a built map's floor Tiles.
+
+**PC step** (silent, no player in, about 10 minutes, a guess): main merged in first; both sound switches off unless they are off already;
+`deploy.ps1`; `node dm-kit/panel/claude-login.mjs`; then
+1. `node dm-kit/build-test/marks/test-marks.mjs --art`: is every picture there.
+2. `node dm-kit/build-test/marks/test-marks.mjs`: a world backup; a short fight of three nameless Humans in a sandbox clearing and a sandbox
+   village with a death, a Critical Wound, a fire, a Blast and a broken door; then each seen again after 2 days, 4 weeks and a year. The game's
+   clock is not moved: the marks are made older instead. Four pictures in `shots/`: look at them.
+3. `... --cleanup` bins the two places. Then the sandbox check (its new line `sm-marks-list`), and the sound switches as the PC line says.

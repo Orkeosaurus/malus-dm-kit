@@ -3090,9 +3090,11 @@ switch (act) {
     if (lc(a.op) === "lay") {
       const sc = game.scenes.get(a.sceneId);
       if (!sc) return JSON.stringify({ error: "no such scene" });
+      // above a built map's floor Tiles (build lays its floor as Tiles), under everything that stands above the ground
+      const base = Math.max(0, ...sc.tiles.filter(t => !(Number(t.elevation) > 0) && !t.flags?.["malus-narrator"]?.mark).map(t => Number(t.sort) || 0)) + 1;
       const made = await sc.createEmbeddedDocuments("Tile", [].concat(a.tiles ?? []).map((t, i) => L(sc, {
         x: Math.round(TILE_XY_IS_CENTRE ? t.x : t.x - t.width / 2), y: Math.round(TILE_XY_IS_CENTRE ? t.y : t.y - t.height / 2), width: t.width, height: t.height,
-        rotation: Number(t.rotation) || 0, alpha: Number(t.alpha ?? 1), texture: { src: t.src, ...(t.tint ? { tint: t.tint } : {}) }, locked: true, hidden: false, sort: 1 + i,
+        rotation: Number(t.rotation) || 0, alpha: Number(t.alpha ?? 1), texture: { src: t.src, ...(t.tint ? { tint: t.tint } : {}) }, locked: true, hidden: false, sort: base + i,
         flags: { "malus-narrator": { mark: t.mark ?? true } } })));
       return JSON.stringify({ ids: made.map(t => t.id) });
     }
