@@ -1208,6 +1208,14 @@ def fail_line(item):
     return f'- "{item["text"]}": {why_of(item.get("result"))}'
 
 
+def gm_line(item):
+    """A line that failed twice, as the Gamemaster's windows are told of it. A mail line names no more than itself: what befell
+    a letter is the DM's alone (slow mail, #183)."""
+    if re.match(r">?\s*Do:\s*DM Helper mail\b", item["text"].strip(), re.I):
+        return "a DM Helper mail line"
+    return f"{item['text'][6:]} ({why_of(item.get('result'))})"
+
+
 def fact_line(item):
     said = re.sub(r"\s+", " ", str(item.get("result") or "")).strip()
     walk = SHORT_WALK.match(said)

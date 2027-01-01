@@ -51,7 +51,7 @@ function langOf(h) {
     recap: /(^|\s)recaps?$/i.test(String(h.folder ?? "").trim()) });   // "Recaps", the sandbox's "Sandbox recaps"
 }
 // the languages a PC can read, by Polyglot's own rule (the common tongue's wrap included), or null without Polyglot
-function literateOf(actor) {
+export function literateOf(actor) {
   try { return game.polyglot?.provider?.getUserLanguages?.(actor)?.[1] ?? null; } catch { return null; }
 }
 

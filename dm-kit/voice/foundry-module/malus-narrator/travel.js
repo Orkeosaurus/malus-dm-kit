@@ -546,7 +546,7 @@ export async function statusLine(space = "campaign") {
   return `Travel maps: ${parts.join("; ")}${unset.length ? `; not set: ${unset.join(", ")}` : ""}.`;
 }
 
-// Where a PC is, for the post (mail.js, #183): {w, name: the place they are at or null, words}, or null when it is not set.
+// Where a PC is, for the mail (mail.js, #183): {w, name: the place they are at or null, words}, or null when it is not set.
 // who: a PC's name, or "party" (the most of them together).
 export async function whereIs(space, who) {
   const ch = await loadChain(), st = readState(space);

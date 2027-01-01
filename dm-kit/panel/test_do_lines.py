@@ -581,6 +581,12 @@ class TestResults(unittest.TestCase):
         self.assertIn("answer the message below as usual", two)
         self.assertEqual(DL.fail_block([]), "")
 
+    def test_a_mail_line_is_not_quoted_to_the_gamemasters_window(self):
+        bad = {"text": '> Do: DM Helper mail {"op":"lost","id":"m9","why":"robbed"}', "result": 'failed: there is no letter "m9"'}
+        self.assertEqual(DL.gm_line(bad), "a DM Helper mail line")
+        other = {"text": "> Do: drink Miri, ale", "result": "failed: no such PC"}
+        self.assertEqual(DL.gm_line(other), "drink Miri, ale (no such PC)")
+
     def test_fact_line_and_fixable(self):
         self.assertEqual(DL.fact_line({"text": '> Do: DM Helper accounts {"op": "add"}', "result": "ok: id a7"}),
                          '- Your line "> Do: DM Helper accounts {"op": "add"}": id a7.')

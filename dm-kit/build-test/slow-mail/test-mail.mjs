@@ -92,7 +92,7 @@ const A = setup.pc, B = await inPage(({ id }) => { const c = game.actors.find((a
   return c ? { id: c.id, name: c.name, player: game.users.find((u) => !u.isGM && c.testUserPermission(u, "OWNER")).name } : null; }, A);
 const AN = String(A.name).split(" ")[0];
 const P = playerWindow({ port: 9381, ready: "!!globalThis.MalusLetters && !!globalThis.MalusPapers" }), Q = playerWindow({ port: 9382, ready: "!!globalThis.MalusPapers" });
-const answerId = `test-mail-${RUN}-answer`, waitId = `test-mail-${RUN}-waits`, files = [answerId, waitId].map((id) => path.join(SAND, `${id}.json`));
+const answerId = `test-mail-${RUN}-answer`, waitId = `test-mail-${RUN}-waits`, earlyId = `test-mail-${RUN}-early`, files = [answerId, waitId, earlyId].map((id) => path.join(SAND, `${id}.json`));
 
 try {
   if (!B) throw new Error("only one sandbox copy has a player login: this test needs two");
@@ -188,6 +188,15 @@ try {
   await place("party", HOME);
   const there = await pass({ hours: 2 });
   check(there.includes(`has waited in ${HOME} for ${AN}`) && there.includes(`> Handout for ${AN}: ${waitId}`), "7. and the DM hears of it when they are there again", there);
+
+  // one the DM hands over by themselves, before its day: code says nothing more of it
+  fs.writeFileSync(files[2], JSON.stringify({ title: `A third letter (${RUN})`, text: "This one came early." }, null, 1));
+  const third = await mailLine({ op: "send", paper: earlyId, to: AN, at: HOME, by: "messenger", from: FAR, sender: NPC });
+  check(/^ok: Sent: /.test(third), "7. a third letter is on its way", third);
+  await bridge("/handout-line", { mode: MODE, text: `> Handout for ${AN}: ${earlyId}` });
+  await waitFor(() => paperIn(P, earlyId), 20000);
+  const after = await pass({ days: Number(/: (\d+) days? \(/.exec(third)?.[1] ?? 1) + 1 });
+  check(!after.includes("A third letter"), "7. handed over before its day, it is not told of again", after);
 
   // ---------- 8. the campaign's ----------
   check(J(await own()) === J(ownBefore), "8. the campaign's own mail is untouched", await own());

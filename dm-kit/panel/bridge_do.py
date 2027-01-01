@@ -404,8 +404,7 @@ class DoPart:
             + {"ride": "they ride on the next prompt", "after the turn": "held for the end of the turn",
                "fix": "a fix turn"}[how] + "): " + " | ".join(f"{i['text']} -> {i['result']}" for i in failed)[:600])
         if job["kind"] == "fix":
-            self.add("note", DL.GM_NOTE.format(lines="; ".join(f"{i['text'][6:]} ({DL.why_of(i['result'])})"
-                                                                for i in failed))[:600], secret=True, health=False)   # quotes the line
+            self.add("note", DL.GM_NOTE.format(lines="; ".join(DL.gm_line(i) for i in failed))[:600], secret=True, health=False)   # quotes the line
         if how == "fix":
             self.inbox.put(("fix", ""))
 

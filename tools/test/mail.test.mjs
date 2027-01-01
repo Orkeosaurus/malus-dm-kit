@@ -32,11 +32,11 @@ function table({ active = "campaign" } = {}) {
       update: async (u) => { for (const [k, v] of Object.entries(u)) flags[k.replace(/^flags\.world\./, "")] = foundry.utils.deepClone(v); } };
   };
   const journals = { "DM Helper": journalOf("DM Helper"), "DM Helper (Sandbox)": journalOf("DM Helper (Sandbox)") };
-  const posts = [], chats = [], notices = [];
+  const posts = [], chats = [], notices = [], handed = [];           // handed: the paper journals, as handouts.js flags them
   const time = { worldTime: 10 * DAY + 8 * HOUR, advance: async (s) => { time.worldTime += s; } };
   const scene = { name: "The map", getFlag: (s, k) => (k === "tutorial" ? w.active === "sandbox" : undefined) };
   const game = { user: { isGM: true }, time, scenes: { active: scene, filter: () => [], get: () => null, find: () => null },
-    journal: { getName: (n) => journals[n] ?? null, find: () => null }, actors: Object.assign([], { contents: [] }), users: [], combats: [],
+    journal: { getName: (n) => journals[n] ?? null, find: (fn) => handed.map((f) => ({ getFlag: () => f })).find(fn) ?? null }, actors: Object.assign([], { contents: [] }), users: [], combats: [],
     tables: { getName: () => null }, packs: { get: () => null }, settings: { get: () => null } };
   const fetch = async (url, opts) => {
     const body = opts?.body ? JSON.parse(opts.body) : null;
@@ -54,7 +54,7 @@ function table({ active = "campaign" } = {}) {
     resolvePoint: async (space, at) => (PLACES[at] ? { name: at, w: PLACES[at] } : { error: `no place called "${at}" is pinned or printed on the travel maps` }),
     whereIs: async (space, who) => { const s = spots[who === "party" ? "Miri" : who]; return s ? { w: s, name: Object.keys(PLACES).find((k) => PLACES[k].join() === s.join()) ?? null, words: "on the road" } : null; } };
   const chat = { create: async (d) => { chats.push(d); } };
-  const w = { active, journals, papers, posts, chats, notices, spots, time, bridgeDown: false,
+  const w = { active, handed, journals, papers, posts, chats, notices, spots, time, bridgeDown: false,
     run: (args) => new AsyncFunction("args", "scope", "game", "foundry", "fetch", "JournalEntry", "ui", "CONFIG", "Hooks", "ChatMessage", CODE)(
       args, {}, game, foundry, fetch, { create: async (d) => { notices.push(d); return journals["DM Helper"]; } },
       { notifications: { info: (t) => notices.push(t), warn: (t) => notices.push(t) } }, {}, { on() {}, once() {} }, chat),
@@ -136,7 +136,7 @@ test("what a send refuses, with nothing changed", async () => {
   await no({ paper: "otto-answer", to: "Miri" }, /who writes it/);
   await no({ paper: "otto-answer", to: "Miri", sender: "Otto" }, /where does Otto send it from/);
   await no({ paper: "letter-miri-1", to: "Miri", sender: "Otto", from: "Altdorf" }, /the party has "Letter to Otto" already/);
-  w.papers.campaign["letter-miri-1"].by = "Gundrik";
+  Object.assign(w.papers.campaign["letter-miri-1"], { by: "Gundrik", holder: "Gundrik" });
   w.spots.Gundrik = null;
   await no({}, /where Gundrik is is not set/);
   w.bridgeDown = true;
@@ -161,6 +161,64 @@ test("a hand on the calendar brings the letters too", async () => {
   w.time.worldTime += 4 * DAY;
   assert.match(await w.run({ action: "tick" }), /reaches Otto Weiss in Altdorf/);
   assert.match(await w.mail({ op: "clear" }), /^Cleared 1 letter/);
+});
+
+test("the calendar moved back loses no letter that came the same moment", async () => {
+  const w = table();
+  await w.mail({ ...SEND, paper: "otto-answer", to: "Miri", at: "Weissbruck", from: "Altdorf", sender: "Otto Weiss" });
+  w.spots.Miri = [0, 50];
+  await w.pass(4);
+  w.spots.Miri = [90, 0];
+  w.journals["DM Helper"].flags.dmHelperTime = { lastDay: 14 };
+  w.time.worldTime -= DAY;
+  const out = await w.run({ action: "tick" });
+  assert.match(out, /^Time moved back to /);
+  assert.match(out, /has waited in Weissbruck for Miri/);
+});
+
+test("a letter handed over before code said it came is not told of again, in its own space alone", async () => {
+  const to = { ...SEND, paper: "otto-answer", to: "Miri", at: "Weissbruck", from: "Altdorf", sender: "Otto Weiss" };
+  const w = table();
+  await w.mail(to);
+  w.handed.push({ id: "otto-answer" });
+  assert.match(await w.mail({ op: "list" }), /No letter is on the way/);
+  assert.doesNotMatch(await w.pass(4), /Mail/);
+  for (const other of [{ id: "sandbox-otto-answer" }, { id: "otto-answer", gone: "burned" }]) {
+    const v = table();
+    await v.mail(to);
+    v.handed.push(other);
+    assert.match(await v.pass(4), /reaches Weissbruck/);
+  }
+});
+
+test("a letter another PC sends leaves from where that PC is", async () => {
+  const w = table();
+  w.papers.campaign["letter-miri-1"].holder = "Gundrik";
+  w.spots.Gundrik = [0, 50];
+  const out = await w.mail(SEND);
+  assert.match(out, /Miri to Otto Weiss .*\(50 miles/);
+  assert.match(out, /the paper has left Gundrik's hands/);
+});
+
+test("where the PC is is not known: the DM is told so", async () => {
+  const w = table();
+  await w.mail({ ...SEND, paper: "otto-answer", to: "Miri", at: "The old lodge", miles: 20, from: "Altdorf", sender: "Otto Weiss" });
+  assert.match(await w.pass(4), /reaches The old lodge .*Code does not know whether they are there/);
+});
+
+test("a player's letter changed on the way: the reader has it changed, the writer's paper stays", async () => {
+  const w = table();
+  await w.mail(SEND);
+  await w.mail({ op: "opened", id: "m1", by: "a spy", why: "paid to", changed: "the day" });
+  const came = await w.pass(4);
+  assert.match(came, /"Come at once/);
+  assert.match(came, /Otto Weiss reads it as changed: play that, and leave the paper as it was written/);
+});
+
+test("two mail actions at once lose no letter", async () => {
+  const w = table();
+  await Promise.all([w.mail(SEND), w.mail({ ...SEND, paper: "otto-answer", to: "Miri", at: "Weissbruck", from: "Altdorf", sender: "Otto Weiss" })]);
+  assert.equal(w.journals["DM Helper"].flags.dmHelperMail.list.length, 2);
 });
 
 test("a Do line tells the DM the day it comes, and a title with odd words is no failure", () => {

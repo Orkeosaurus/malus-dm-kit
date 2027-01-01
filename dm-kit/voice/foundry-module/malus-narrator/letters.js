@@ -5,7 +5,7 @@
 // shows any of this. A PC who cannot write (no Read/Write, Core p. 142) has someone set it down, and the DM hears who.
 // What is typed is kept in this window until the letter is made, so a closed form or a bridge that is off loses nothing.
 // Campaign-neutral. In Foundry: dm-kit/build-test/slow-mail/test-mail.mjs.
-import { askTable } from "./handouts.js";
+import { askTable, literateOf } from "./handouts.js";
 import { canSend, first, writesIn } from "./papers-view.js";
 import { pcOf } from "./party.js";
 import { commonTongue } from "./common-tongue.js";
@@ -17,15 +17,12 @@ const MAX = 3000;          // the bridge's own limit (handouts.py LETTER_MAX)
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const claude = () => game.user.name === "Claude";
 
-function languages(actor) {
-  let literate = null;
-  try { literate = game.polyglot?.provider?.getUserLanguages?.(actor)?.[1] ?? null; } catch { /* no Polyglot */ }
-  return writesIn({ literate, languages: game.polyglot?.provider?.languages ?? {}, common: commonTongue() });
-}
+const languages = (actor) => writesIn({ literate: literateOf(actor), languages: game.polyglot?.provider?.languages ?? {}, common: commonTongue() });
+const why = (r) => String(r?.why ?? r?.text ?? "no answer").replace(/\.$/, "");
 
 // ---------- the form ----------
 let draft = { to: "", at: "", text: "", penned: "", language: "" }, form = null;
-const html = (pc, langs, why) => `<div class="mdm-letter">${why ? `<p class="mdm-letter-why">${esc(why)}</p>` : ""}
+const html = (pc, langs, said) => `<div class="mdm-letter">${said ? `<p class="mdm-letter-why">${esc(said)}</p>` : ""}
   <label>To whom <input type="text" name="to" maxlength="60" value="${esc(draft.to)}" autofocus></label>
   <label>Where they are <input type="text" name="at" maxlength="60" value="${esc(draft.at)}"></label>
   ${langs && !langs.length ? `<label>${esc(pc)} cannot write. Who sets it down? <input type="text" name="penned" maxlength="60" value="${esc(draft.penned)}"></label>` : ""}
@@ -34,12 +31,12 @@ const html = (pc, langs, why) => `<div class="mdm-letter">${why ? `<p class="mdm
 const read = (el) => { for (const k of Object.keys(draft)) { const f = el?.querySelector?.(`.mdm-letter [name="${k}"]`); if (f) draft[k] = f.value; } };
 
 // Opens the form in this window. Answers when it is closed.
-export async function open({ why = "" } = {}) {
+export async function open({ why: said = "" } = {}) {
   const actor = pcOf(game.user);
   if (claude() || !actor) { if (!claude()) ui.notifications.warn("This login plays no character, so it writes no letters."); return null; }
   if (form?.rendered) { form.bringToFront?.(); return null; }
   const pc = first(actor.name), langs = languages(actor);
-  const mine = form = new foundry.applications.api.DialogV2({ window: { title: `${pc} writes a letter` }, position: { width: 460 }, content: html(pc, langs, why),
+  const mine = form = new foundry.applications.api.DialogV2({ window: { title: `${pc} writes a letter` }, position: { width: 460 }, content: html(pc, langs, said),
     buttons: [{ action: "write", label: "Write it", icon: "fas fa-feather", default: true, callback: (ev, btn, dialog) => { read(dialog?.element ?? btn?.form); form = null; write(pc, langs); } },
       { action: "keep", label: "Not now", callback: (ev, btn, dialog) => { read(dialog?.element ?? btn?.form); } }] });
   mine.addEventListener?.("close", () => { if (form === mine) form = null; }, { once: true });
@@ -53,11 +50,11 @@ export async function open({ why = "" } = {}) {
 export async function write(pc, langs = null) {
   const cannot = langs && !langs.length;
   const lang = langs?.length ? draft.language || langs[0].key : "";
-  const again = (why) => { open({ why }); return { ok: false, why }; };
+  const again = (said) => { open({ why: said }); return { ok: false, why: said }; };
   if (!draft.to.trim() || !draft.at.trim() || !draft.text.trim()) return again("A letter needs someone to go to, where they are, and words.");
   if (cannot && !draft.penned.trim()) return again(`${pc} cannot write, so someone must set it down for them.`);
   const r = await askTable("letter", { op: "write", to: draft.to, at: draft.at, text: draft.text, penned: cannot ? draft.penned : "", language: lang && lang !== commonTongue() ? lang : "" });
-  if (!r?.ok) return again(`The letter was not written: ${r?.why ?? r?.text ?? "no answer"}. Your words are still here.`);
+  if (!r?.ok) return again(`The letter was not written: ${why(r)}. Your words are still here.`);
   draft = { to: "", at: "", text: "", penned: "", language: "" };
   ui.notifications.info("The letter is in your hands. Send it with the button on it, or say so in play.");
   for (let i = 0; i < 20; i++) {
@@ -88,7 +85,7 @@ export async function send(entry, { sure = false } = {}) {
     content: `<p>To ${esc(f.letter?.to)}, in ${esc(f.letter?.at)}. The DM hears of it with the table's next line, and how it goes and what it costs is settled in play.</p>` }).catch(() => false))) return null;
   const r = await askTable("letter", { op: "send", id: f.id });
   if (r?.ok) ui.notifications.info("The DM will hear that you want to send it.");
-  else ui.notifications.warn(`Not sent: ${r?.why ?? r?.text ?? "no answer"}.`);
+  else ui.notifications.warn(`Not sent: ${why(r)}.`);
   return r;
 }
 

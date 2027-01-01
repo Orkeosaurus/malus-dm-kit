@@ -126,6 +126,13 @@ def is_all(h):
     return any(ALL_FOR.match(str(n).strip()) for n in (h.get("for") or []))
 
 
+def _stamp(where, now=None):
+    """When and where a paper changed hands: real time, and the in-world date and scene the GM window last reported."""
+    out = {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now or time.time()))}
+    out.update({k: str(where[k]) for k in ("date", "scene") if (where or {}).get(k)})
+    return out
+
+
 def title_of(h, hid):
     return str((h or {}).get("title") or hid)
 
@@ -163,10 +170,7 @@ def carry_out(state, line, files, pcs=None, present=None, where=None, allowed=No
         return known.get(f.lower())
 
     title = title_of(h, hid)
-    stamp = {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now or time.time()))}
-    for k in ("date", "scene"):
-        if (where or {}).get(k):
-            stamp[k] = str(where[k])
+    stamp = _stamp(where, now)
     facts = []
 
     if line["op"] == "gone":
@@ -266,10 +270,7 @@ def move(state, hid, op, by, to, files, pcs=None, player=None, where=None, now=N
         return False, "a paper is given to one PC"
     if p is None:
         p = state["papers"].setdefault(hid, {"holder": holder, "held": True, "gone": None, "readers": {}})
-    stamp = {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now or time.time()))}
-    for k in ("date", "scene"):
-        if (where or {}).get(k):
-            stamp[k] = str(where[k])
+    stamp = _stamp(where, now)
     by_name = first(holder)
     how = ("given by " if op == "give" else "shown by ") + by_name
     for n in names:
@@ -340,12 +341,6 @@ def letter_id(pc, taken):
     who = re.sub(r"[^a-z0-9]+", "-", first(pc).lower()).strip("-") or "pc"
     nums = [int(m.group(1)) for m in (re.fullmatch(rf"letter-{re.escape(who)}-(\d+)", str(t)) for t in taken) if m]
     return f"letter-{who}-{max(nums, default=0) + 1}"
-
-
-def _stamp(where, now):
-    out = {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now or time.time()))}
-    out.update({k: str(where[k]) for k in ("date", "scene") if (where or {}).get(k)})
-    return out
 
 
 def _wrote_down(letter, pc):
@@ -431,10 +426,7 @@ def read_pinned(state, hid, pc, files, player=None, where=None, now=None):
     p = state["papers"].setdefault(hid, {"holder": None, "held": False, "gone": None, "readers": {}})
     if any(first(k).lower() == name.lower() for k in p["readers"]):
         return []
-    stamp = {"at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now or time.time()))}
-    for k in ("date", "scene"):
-        if (where or {}).get(k):
-            stamp[k] = str(where[k])
+    stamp = _stamp(where, now)
     scene = (h.get("pin") or {}).get("scene") or "a map"
     p["readers"][name] = {"n": 1, "t": 0, "how": f"read it where it was pinned on \"{scene}\"", "self": True, **stamp}
     p.setdefault("log", []).append({**stamp, "what": f"read by {name} where it was pinned"})

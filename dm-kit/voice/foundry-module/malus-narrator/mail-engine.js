@@ -93,13 +93,13 @@ export function late(b, id, days, why, clock) {
   return { rec: r };
 }
 
-export function lost(b, id, why, clock) {
+export function lost(b, id, why) {
   const { r, error } = find(b, id);
   if (error) return { error };
   if (over(r)) return { error: `${r.id} has arrived already` };
   if (r.state === "lost") return { error: `${r.id} is lost already` };
   if (!one(why)) return { error: "lost takes a why" };
-  Object.assign(r, { state: "lost", lostWhy: one(why), lostOn: clock.dayOf(clock.now) });
+  Object.assign(r, { state: "lost", lostWhy: one(why) });
   delete r.waits;
   return { rec: r };
 }
@@ -116,16 +116,26 @@ export function opened(b, id, { by, why, copied, changed } = {}) {
   return { rec: r };
 }
 
+// A letter the DM has put in a PC's hand by themselves, before code said it came, is delivered: nothing more is said of it.
+// inHand: (paper id) => has the party that paper. Returns whether any was.
+export function delivered(b, inHand) {
+  const now = b.list.filter((r) => r.pc && (r.state === "way" || r.waits) && inHand(r.paper));
+  for (const r of now) { r.state = "arrived"; delete r.waits; }
+  return now.length > 0;
+}
+
 // Time passed to clock.now: the letters that come now, in order: [{rec, d, t?, kind}]. kind: "npc" (it reached someone who
-// is no PC), "pc" (its PC is there, or nobody knows), "waits" (its PC is not), "here" (its PC came to where it waited).
+// is no PC), "pc" (its PC is there), "unsure" (where its PC is is not known), "waits" (its PC is not there), "here" (its PC
+// came to where it waited).
 export function pass(b, clock, there) {
   const out = [], today = clock.dayOf(clock.now);
   for (const r of b.list) {
     if (r.state === "arrived" && r.waits && there(r) === true) { delete r.waits; out.push({ rec: r, d: today, kind: "here" }); }
     if (r.state !== "way" || (r.dueAt != null ? clock.now < r.dueAt : today < r.due)) continue;
     r.state = "arrived";
-    if (r.pc && there(r) === false) r.waits = true;
-    out.push({ rec: r, d: r.due, ...(r.dueAt != null ? { t: r.dueAt } : {}), kind: !r.pc ? "npc" : r.waits ? "waits" : "pc" });
+    const near = r.pc ? there(r) : null;
+    if (near === false) r.waits = true;
+    out.push({ rec: r, d: r.due, ...(r.dueAt != null ? { t: r.dueAt } : {}), kind: !r.pc ? "npc" : near ? "pc" : r.waits ? "waits" : "unsure" });
   }
   return out.sort((x, y) => x.d - y.d);
 }

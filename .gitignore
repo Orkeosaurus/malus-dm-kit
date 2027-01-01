@@ -81,7 +81,9 @@ dm-kit/sandbox/world/wc2-*.md
 dm-kit/sandbox/world/wc3-*.md
 dm-kit/sandbox/handouts/test-paper-*.json
 dm-kit/sandbox/handouts/test-read-*.json
+# Slow mail (#183): its build test's papers, and the letters players write in the sandbox, gone at its next reset
 dm-kit/sandbox/handouts/test-mail-*.json
+dm-kit/sandbox/handouts/letter-*.json
 dm-kit/handouts/papers.json.tmp
 dm-kit/sandbox/handouts/papers.json.tmp
 # While the guided tutorial runs, the bridge keeps its cards and papers out of git with these two (sandbox_reset;

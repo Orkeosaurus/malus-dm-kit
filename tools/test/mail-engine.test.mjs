@@ -64,10 +64,10 @@ test("late: the days move, with a why; the same again adds up", () => {
 
 test("lost: it never arrives, until the DM has it turn up", () => {
   const { box } = sent();
-  assert.match(E.lost(box, "m1", "", clock(11)).error, /why/);
-  assert.ok(E.lost(box, "m1", "the coach was robbed", clock(11)).rec);
+  assert.match(E.lost(box, "m1", "").error, /why/);
+  assert.ok(E.lost(box, "m1", "the coach was robbed").rec);
   assert.deepEqual(E.pass(box, clock(400), nowhere), []);
-  assert.match(E.lost(box, "m1", "again", clock(11)).error, /lost already/);
+  assert.match(E.lost(box, "m1", "again").error, /lost already/);
   const back = E.late(box, "m1", 4, "a boy found the bag", clock(30));
   assert.deepEqual([back.rec.state, back.rec.due], ["way", 34], "the days run from the day it turned up");
   assert.equal(E.pass(box, clock(34), nowhere).length, 1);
@@ -82,8 +82,8 @@ test("opened: by whom and why, copied and changed kept; not once it has arrived"
   E.pass(box, clock(20), nowhere);
   assert.match(E.opened(box, "m1", { by: "x", why: "y" }).error, /arrived/);
   assert.match(E.late(box, "m1", 1, "y", clock(20)).error, /arrived/);
-  assert.match(E.lost(box, "m1", "y", clock(20)).error, /arrived/);
-  assert.match(E.lost(box, "m9", "y", clock(20)).error, /no letter "m9"; there is: m1/);
+  assert.match(E.lost(box, "m1", "y").error, /arrived/);
+  assert.match(E.lost(box, "m9", "y").error, /no letter "m9"; there is: m1/);
 });
 
 test("to a PC who is there: the DM is told once. To one who moved on: it waits, and is told when they come back", () => {
@@ -98,13 +98,27 @@ test("to a PC who is there: the DM is told once. To one who moved on: it waits, 
   const b = sent({ to: "Gundrik", pc: "Gundrik" }).box;
   assert.equal(E.pass(b, clock(13), there)[0].kind, "pc");
   const c = sent({ to: "Gundrik", pc: "Gundrik" }).box;
-  assert.equal(E.pass(c, clock(13), nowhere)[0].kind, "pc", "where they are is not set: the DM judges");
+  assert.equal(E.pass(c, clock(13), nowhere)[0].kind, "unsure", "where they are is not set: the DM judges, and is told so");
+});
+
+test("a letter the DM has handed over by themselves is delivered, and never told of again", () => {
+  const has = (...ids) => (id) => ids.includes(id), here = () => true;
+  const { box, rec } = sent({ paper: "otto-answer", to: "Gundrik", pc: "Gundrik", sender: "Otto Weiss", senderPC: false });
+  assert.equal(E.delivered(box, has("another")), false);
+  assert.equal(E.delivered(box, has("otto-answer")), true);
+  assert.equal(rec.state, "arrived");
+  assert.deepEqual(E.pass(box, clock(30), here), []);
+  const w = sent({ paper: "otto-answer", to: "Gundrik", pc: "Gundrik", sender: "Otto Weiss", senderPC: false });
+  E.pass(w.box, clock(13), () => false);
+  assert.equal(E.delivered(w.box, has("otto-answer")), true, "one that waited too");
+  assert.deepEqual(E.pass(w.box, clock(30), here), []);
+  assert.equal(E.delivered(sent({}).box, has("letter-miri-1")), false, "a letter to someone who is no PC is not handed to one");
 });
 
 test("one paper travels once at a time", () => {
   const { box } = sent();
   assert.match(E.send(box, letter(), clock(11)).error, /on the way already \(m1\)/);
-  E.lost(box, "m1", "robbed", clock(11));
+  E.lost(box, "m1", "robbed");
   assert.match(E.send(box, letter(), clock(11)).error, /lost.*late/s);
   E.late(box, "m1", 1, "found", clock(11));
   E.pass(box, clock(12), nowhere);

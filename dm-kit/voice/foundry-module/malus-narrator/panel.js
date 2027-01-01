@@ -1195,8 +1195,8 @@ function build() {
   bugBtn.onclick = () => { if (privateOn) setPrivate(false); if (rulesOn) setRules(false); setBug(!bugOn); ta.focus(); };
   const tastesBtn = el.querySelector(".mdm-tastesbtn");   // what each player enjoys (tastes.js, #77)
   if (tastesBtn) tastesBtn.onclick = () => globalThis.MalusTastes?.open();
+  el.querySelector(".mdm-papersbtn").onclick = () => { globalThis.MalusPapers?.papers()?.catch?.(() => {}); };   // /papers, and "Write a letter" (#183)
   // Map (2026-11-20, region travel): /map on this screen only; a second press is /map back (map-command.js)
-  el.querySelector(".mdm-papersbtn").onclick = () => { globalThis.MalusPapers?.papers()?.catch?.(() => {}); };   // and "Write a letter" (#183)
   el.querySelector(".mdm-mapbtn").onclick = () => { globalThis.MalusMap?.toggle?.()?.catch?.(() => {}); };
   // who is typing (typing.js, #57): this login's PC, never what it types; the Claude login and a login with no PC in
   // this mode send nothing. Over the relay the table GM's window puts the socket's sender in user_id.

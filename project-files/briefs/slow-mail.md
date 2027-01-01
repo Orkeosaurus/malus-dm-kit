@@ -52,7 +52,7 @@ look-up line. Shared, one build at a time: `dm-helper.js`, `do.json`, `panel.js`
 - **A messenger is a rider, 42 miles a day**: a horse's Movement is 7 in the books (Core p. 316, Up in Arms), 6 hours a day. The post goes
   with the coaches, 36.
 - **Where a book gives the time** it is for `messenger` only, since that is whom the book gives it for.
-- **Up to 3 miles is the same town**: the letter is there an hour later.
+- **Up to 3 miles is the same town**: the letter is there an hour later, by `pass`; when a hand moves the clock, with the next day.
 - **Where the maps lack a place**, the DM gives `miles`, or `days` with a `why`; `via` names towns the road passes.
 - **Someone else's letter** to a PC needs `from` and `sender`; the DM may send one unasked, not only an answer.
 - **The DM hears of a letter as it is written** too (no turn, without its words), since a player may send it by saying so in play,
@@ -63,4 +63,11 @@ look-up line. Shared, one build at a time: `dm-helper.js`, `do.json`, `panel.js`
 - **A letter that waits** tells the DM once that it waits, and once more when that PC is within 5 miles of the place.
 - **A PC without Read/Write** names who set it down for them; the DM hears who. One who writes more than the common tongue picks the tongue.
 - **The "Papers" button** is beside "Map" on the DM window; "Write a letter" is in the window it opens.
+- **A letter the DM hands over before its day** (or while it waits) is delivered: code looks at the paper's journal and says no more.
+- **Where its PC is is not known** (not set, or the maps lack the place): the line says so, and the DM judges whether it waits.
+- **A player's own letter changed on the way** is never edited, since its writer can still open it: the DM hears that its reader reads
+  it as changed.
+- **A mail line that fails twice** is not quoted on the Gamemaster's windows, only that there was one.
+- **The player's words** keep the marks every paper has: `*x*` is slanted and `**x**` bold; dice and links in them are made harmless.
+- **A paper read before** shows no broken seal when it is opened on the way; the DM is told to say it in their own words.
 - **PC to PC is refused**: players pass papers themselves (Out of scope, above).

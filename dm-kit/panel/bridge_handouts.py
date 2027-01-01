@@ -229,41 +229,53 @@ def handout_letter(data):
     {op: "send", id, pc, player}: their Send button, told to the DM once; nothing travels until the DM's mail line.
     The DM hears of both on its next prompt and takes no turn for it. (status, body)"""
     pc, player = str(data.get("pc") or ""), str(data.get("player") or "") or None
+    todo = {"write": B._write_letter, "send": B._ask_letter}.get(data.get("op"))
+    if not todo:
+        return 400, {"ok": False, "why": "op is write or send"}
     if not HO.first(pc):
         return 200, {"ok": False, "why": "that login plays no character"}
-    try:
-        if data.get("op") == "write":
-            mode, hid = ("tutorial" if data.get("mode") == "tutorial" else "campaign"), None
-            folder, files = (B.SANDBOX_HANDOUT_DIR if mode == "tutorial" else B.HANDOUT_DIR), {}
-        elif data.get("op") == "send":
-            mode, hid, folder, files = B._paper_files(data.get("id"))
-        else:
-            return 400, {"ok": False, "why": "op is write or send"}
-    except Exception as e:
-        return 200, {"ok": False, "why": f"the papers could not be read ({e})"}
-    with HO.LOCK:
-        state = HO.load(folder)
-        if hid is None:
-            h, why = HO.letter_file(pc, data.get("to"), data.get("at"), data.get("text"), data.get("penned"), data.get("language"))
-            if why:
-                return 200, {"ok": False, "why": why}
-            os.makedirs(folder, exist_ok=True)
-            hid = HO.letter_id(pc, list(state["papers"]) + [os.path.splitext(f)[0] for f in os.listdir(folder)])
-            facts = HO.add_letter(state, hid, h, pc, player, where=B.PAPER_WHERE.get(mode))
-            HO.save(folder, state)                    # before the file: a paper with no holder yet would look prepared
-            with open(os.path.join(folder, hid + ".json"), "w", encoding="utf-8") as f:
-                json.dump(h, f, indent=1, ensure_ascii=False)
-                f.write("\n")
-        else:
-            ok, facts = HO.ask_send(state, hid, pc, files, player)
-            if not ok:
-                return 200, {"ok": False, "why": facts}
-            HO.save(folder, state)
-    B.log(f"handouts ({mode}): {pc} {'wrote' if data.get('op') == 'write' else 'asks to send'} {hid}")
+    mode, hid, facts, why = todo(data, pc, player)
+    if why:
+        return 200, {"ok": False, "why": why}
+    B.log(f"handouts ({mode}): {pc}'s letter {hid}: {data['op']}")
     d = B.dm_for(mode)
     with d.lock:
         d.do_facts.extend(facts)
     return 200, {"ok": True, "id": (B.SANDBOX_PREFIX if mode == "tutorial" else "") + hid, "facts": facts}
+
+
+def _write_letter(data, pc, player):
+    """handout_letter's write: (mode, paper id, facts, why not)."""
+    mode = "tutorial" if data.get("mode") == "tutorial" else "campaign"
+    folder = B.SANDBOX_HANDOUT_DIR if mode == "tutorial" else B.HANDOUT_DIR
+    h, why = HO.letter_file(pc, data.get("to"), data.get("at"), data.get("text"), data.get("penned"), data.get("language"))
+    if why:
+        return mode, None, [], why
+    with HO.LOCK:
+        state = HO.load(folder)
+        os.makedirs(folder, exist_ok=True)
+        hid = HO.letter_id(pc, list(state["papers"]) + [os.path.splitext(f)[0] for f in os.listdir(folder)])
+        facts = HO.add_letter(state, hid, h, pc, player, where=B.PAPER_WHERE.get(mode))
+        HO.save(folder, state)                        # before the file: a paper with no holder yet would look prepared
+        with open(os.path.join(folder, hid + ".json"), "w", encoding="utf-8") as f:
+            json.dump(h, f, indent=1, ensure_ascii=False)
+            f.write("\n")
+    return mode, hid, facts, None
+
+
+def _ask_letter(data, pc, player):
+    """handout_letter's send: (mode, paper id, facts, why not)."""
+    try:
+        mode, hid, folder, files = B._paper_files(data.get("id"))
+    except Exception as e:
+        return None, None, [], f"the papers could not be read ({e})"
+    with HO.LOCK:
+        state = HO.load(folder)
+        ok, out = HO.ask_send(state, hid, pc, files, player)
+        if not ok:
+            return mode, hid, [], out
+        HO.save(folder, state)
+    return mode, hid, out, None
 
 
 def handout_mail(data):

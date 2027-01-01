@@ -992,12 +992,14 @@ function hirelingActors(j) {
   return (j?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed")
     .map(h => (h.actorId && game.actors.get(h.actorId)) || findActor(h.name)).filter(Boolean);
 }
-// food and water (issue #80): who food.js counts in this space, and the calendar's day
-// slow mail (issue #183): the letters on the way live on this space's journal (flag world.dmHelperMail); mail.js moves them
+// slow mail (issue #183): the letters on the way live on this space's journal (flag world.dmHelperMail); mail.js moves them.
+// handed: has the party that paper in hand already (its journal, which a paper still to come has not got; handouts.js)
 function mailCtx(j, now = game.time.worldTime) {
-  return { sandbox: SANDBOX, bridgeJSON, now, hour: DAYS.sph, dayOf, dateText, travel: globalThis.MalusTravel,
+  const handed = paper => { const f = game.journal.find(x => x.getFlag("world", "handout")?.id === `${SANDBOX ? "sandbox-" : ""}${paper}`)?.getFlag("world", "handout"); return !!f && !f.gone; };
+  return { sandbox: SANDBOX, bridgeJSON, now, hour: DAYS.sph, dayOf, dateText, travel: globalThis.MalusTravel, handed,
     load: () => foundry.utils.deepClone(j?.getFlag?.("world", "dmHelperMail") ?? null), save: box => j.update({ "flags.world.dmHelperMail": box }) };
 }
+// food and water (issue #80): who food.js counts in this space, and the calendar's day
 function foodCtx(j) {
   const ledger = (j?.getFlag("world", "dmHelperLedger") ?? []).filter(h => h.status === "employed");
   const hirelings = ledger.map(h => ({ actor: (h.actorId && game.actors.get(h.actorId)) || findActor(h.name), employer: h.employer ? findCharacter(h.employer) : null }))
@@ -1974,7 +1976,7 @@ switch (act) {
     const t = timeOf(j), now = today();
     if (!Number.isFinite(t?.lastDay)) { await setTime(j, now); return food.join("\n"); }
     if (now === t.lastDay) return food.join("\n");
-    if (now < t.lastDay) { await setTime(j, now); return `Time moved back to ${dateText(now)}: nothing offstage or in the wage ledger was undone.`; }
+    if (now < t.lastDay) { await setTime(j, now); return [`Time moved back to ${dateText(now)}: nothing offstage or in the wage ledger was undone.`, ...food].join("\n"); }
     if (now - t.lastDay > 400) {
       // the world timeline still catches up, as one summary (brief, Design section 4)
       const wl = await worldDays(t.lastDay, now);
