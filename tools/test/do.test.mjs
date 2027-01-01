@@ -233,6 +233,19 @@ test("area (#178): the line goes to magic's areas with the players' map; not loa
   assert.match(await run(w, "area", { op: "end", who: "Cult Magus" }), /^failed: magic by code is not loaded/);
 });
 
+test("drink (#182): a token on the players' map first, a sheet with no token next; one name wrong and nobody drinks", async () => {
+  const w = world(), asked = [];
+  w.env.drunk = { line: (a, o) => { asked.push([a.what ?? a.op, o.actors.map((x) => x.name)]); return "ok: owed"; } };
+  assert.equal(await run(w, "drink", { who: ["Miri", "Innkeeper"], what: "ale", strength: null }), "ok: owed");
+  assert.deepEqual(asked, [["ale", [w.miri.name, w.keeper.name]]]);
+  assert.match(await run(w, "drink", { who: ["Miri", "Nobody"], what: "ale" }), /^failed: no actor/);
+  assert.match(await run(w, "drink", { who: [], what: "ale" }), /^failed: the line names nobody/);
+  assert.equal(asked.length, 1, "nothing was poured for either");
+  assert.equal(await run(w, "drink", { who: ["Miri"], op: "sober" }), "ok: owed");
+  w.env.drunk = null;
+  assert.match(await run(w, "drink", { who: ["Miri"], what: "ale" }), /^failed: drinking is not loaded/);
+});
+
 test("corruption (#92): the line goes to Corruption's code with the players' scene and the space; not loaded says so", async () => {
   const w = world();
   const asked = [];

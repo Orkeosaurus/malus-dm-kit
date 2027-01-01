@@ -79,6 +79,7 @@ export function allowance(f = {}) {
     if (move === "normal" || move === "half") move = "flee";
     notes.push("Broken: its Move and Action must be used to run away and hide (p. 168)");
   }
+  if (f.wobble && action && move !== "none") notes.push("Stinking Drunk: a Move or an Action this Turn, not both (p. 121)");
   return { walk, run, fly, move, action, crawl, notes };
 }
 

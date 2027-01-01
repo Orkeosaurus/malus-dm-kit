@@ -27,6 +27,7 @@ import { tableGM, onStart } from "./table.js";   // which window acts as the tab
 import { isPC, playsNameOf, playersOf, summonOf, isLent } from "./party.js";
 import { skips } from "./group-turn.js";   // a spell's creatures act on one turn (#176)
 import * as R from "./npc-rules.js";
+import { FLAG as DRUNK, wobbles, turnNote } from "./drunk-engine.js";   // Stinking Drunk: a Move or an Action, not both (#182)
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 import { sceneSpace, helperJournalName } from "./space.js";
 import { dueNow } from "./oops-engine.js";   // what an Oops! costs a fighter (#199)
@@ -158,7 +159,7 @@ export function actorFacts(actor) {
     advantage: num(s.status?.advantage?.value), size: s.details?.size?.value ?? "avg",
     traits: traits.map(tname), stride: !!trait(/^stride\b/i), flight: flight ? rating(flight) : 0,
     ethereal: !!trait(/^ethereal\b/i), swarm: !!trait(/^swarm\b/i), relentless: rel ? num(rel.system?.advances?.value, 1) : 0,
-    conditions,
+    conditions, wobble: wobbles(actor?.getFlag?.("world", DRUNK)),
   };
 }
 export const allowanceOf = (actor) => { const f = actorFacts(actor); return R.allowance(f); };
@@ -505,7 +506,11 @@ export function sheetsFor(combat, opts = {}) {
     const cb = turns[(start + s) % n];
     const td = cb?.token;
     if (!td || cb.isDefeated || cb.defeated || past[(start + s) % n] || summonOf(td)?.hold === "swarm") continue;   // (a swarm's turn is code's)
-    if (isPCToken(td) || isLent(td)) { if (s > 0 || !opts.includeCurrent) break; continue; }
+    if (isPCToken(td) || isLent(td)) {
+      if (isPCToken(td) && wobbles(td.actor?.getFlag?.("world", DRUNK))) out.push(turnNote(pcName(td)));
+      if (s > 0 || !opts.includeCurrent) break;
+      continue;
+    }
     if (side(td) !== HOSTILE) continue;
     try { out.push(turnSheet(td, opts)); } catch (e) { console.warn("Malus NPC | turn sheet", td.name, e); }
   }

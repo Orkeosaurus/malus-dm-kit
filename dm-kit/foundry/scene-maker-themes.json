@@ -5602,8 +5602,93 @@
    }
   ]
  },
+ "holds": {
+  "_note": "Who lives in an old Dwarf hold now, when the DM does not say (make {age} with no `now`): a table code rolls, by where in the Old World the hold is (Dustin, 2027-01-01: \"it depends on the location in the world\", \"a table code rolls\"). No owned book has such a table: WHO lives where is the books' (each `from`), HOW OFTEN, out of 100, is our own, so change the numbers here. `at` is [x, y, radius] in pixels of the world sheet (world-sheets.json; 5 pixels are about a mile), read off the places it knows, so the ranges are rough. `alone`: a name that counts only when it is all `where` says. `lost` are holds the books name, which beat the table: what each `says` is from the Dwarf Player's Guide, Lost Holds and Mines and the holds' own pages, Karak Kazarak's from Middenheim: City of the White Wolf; `in` is the range round it. Undead are in the lists of the lands the Dwarf Player's Guide's Tunnel Conditions covers, since it names them for an occupied tunnel. Signs only, never tokens.",
+  "makers": ["dwarf"],
+  "ranges": {
+   "the northern Worlds Edge Mountains": {
+    "names": ["northern worlds edge", "worlds edge mountains north", "worlds edge north", "north worlds edge", "peak pass"],
+    "at": [[18500, 4600, 900], [18200, 5600, 900], [17700, 6800, 900], [17350, 7900, 800], [17280, 8740, 700]],
+    "who": { "nobody": 30, "goblin": 30, "orc": 15, "skaven": 15, "cult": 5, "undead": 5 },
+    "from": "Dwarf Player's Guide, Lost Holds and Mines (Night Goblins in Karak Ungor, servants of Chaos in Karak Dum) and Tunnel Conditions (Goblins, Skaven or Undead in an occupied tunnel)"
+   },
+   "the Worlds Edge Mountains": {
+    "names": ["worlds edge", "world edge mountains", "black water", "silver road", "mad dog pass"],
+    "at": [[16900, 9500, 800], [17300, 10000, 600], [16850, 10880, 750]],
+    "who": { "nobody": 30, "goblin": 25, "orc": 20, "skaven": 20, "undead": 5 },
+    "from": "Dwarf Player's Guide, Lost Holds and Mines (Orcs and Skaven in Karak Varn, Orcs in Mount Silverspear, Night Goblins once in Mount Gunbad) and Tunnel Conditions"
+   },
+   "the southern Worlds Edge Mountains": {
+    "names": ["southern worlds edge", "worlds edge mountains south", "worlds edge south", "south worlds edge", "death pass", "dread warrens"],
+    "at": [[17500, 12000, 850], [17300, 13000, 800], [16900, 13700, 800]],
+    "who": { "nobody": 20, "goblin": 30, "orc": 25, "skaven": 20, "undead": 5 },
+    "from": "Dwarf Player's Guide, Tunnel Conditions (the southern half is one of the Dread Warrens, lost to Goblins, Skaven and worse) and Lost Holds and Mines; Tribes & Tribulations (the Crooked Moon and the Red Fangs)"
+   },
+   "the Badlands": {
+    "names": ["badlands", "dragonback mountains", "dragonback"],
+    "at": [[14750, 14500, 1200], [15600, 13600, 700]],
+    "who": { "nobody": 25, "goblin": 40, "orc": 30, "skaven": 5 },
+    "from": "Tribes & Tribulations (Orcs and Goblins are most common here and in the Dark Lands, and even here there are more Goblins than Orcs); Dwarf Player's Guide (many Orcs about Ekrund, Skaven among the Dwarfs' foes as far as the Badlands)"
+   },
+   "the Border Princes": {
+    "names": ["border princes"],
+    "at": [[14550, 11750, 900], [15400, 11800, 600]],
+    "who": { "nobody": 35, "goblin": 30, "orc": 20, "skaven": 10, "undead": 5 },
+    "from": "Tribes & Tribulations (Orc and Goblin tribes beside the Human states); Dwarf Player's Guide, Tunnel Conditions"
+   },
+   "the Black Mountains": {
+    "names": ["black mountains", "black fire pass"],
+    "at": [[14600, 10400, 500], [15400, 10450, 500]],
+    "who": { "nobody": 45, "orc": 30, "goblin": 10, "skaven": 10, "undead": 5 },
+    "from": "Imperial Zoo (the Dwarfs cleared most of the Goblin caves, and Skaven keep away from Karak Hirn); Tribes & Tribulations (the Orcs of the Black Mountains); Dwarf Player's Guide, Tunnel Conditions"
+   },
+   "the Grey Mountains": {
+    "names": ["grey mountains", "gray mountains"],
+    "at": [[13500, 9900, 450], [13200, 9400, 650], [12500, 9600, 650], [12800, 8750, 400]],
+    "who": { "nobody": 35, "skaven": 25, "goblin": 20, "orc": 15, "undead": 5 },
+    "from": "Core Rulebook, The Grey Mountains (Orcs, Goblins, Trolls and Skaven overran the tunnels); Dwarf Player's Guide (old parts of the Under-Empire, mines lost to Skaven; Tunnel Conditions)"
+   },
+   "the Vaults": {
+    "alone": ["vaults"], "names": ["holds in the vaults", "vaults mountains", "apuccini", "appuccini", "appucini", "irrana"],
+    "at": [[12700, 10700, 550], [13500, 10950, 550]],
+    "who": { "nobody": 30, "skaven": 35, "goblin": 20, "orc": 10, "undead": 5 },
+    "from": "Imperial Zoo (Skaven riddle the Vaults); Dwarf Player's Guide, Holds in the Vaults (Skaven and Night Goblins) and Tunnel Conditions; Tribes & Tribulations (Orcs and Goblins)"
+   },
+   "the Middle Mountains": {
+    "names": ["middle mountains"],
+    "at": [[14700, 6450, 350]],
+    "who": { "nobody": 40, "orc": 20, "goblin": 20, "cult": 10, "skaven": 10 },
+    "from": "Middenheim: City of the White Wolf (Orcs with Night Goblins in Karak Kazarak, Chaos in Brass Keep); Horned Rat Companion (lost holds sealed and empty)"
+   },
+   "Norsca": {
+    "names": ["norsca"],
+    "at": [[14150, 3500, 2000], [16600, 2600, 1200]],
+    "who": { "nobody": 40, "skaven": 20, "human": 20, "beastmen": 15, "undead": 5 },
+    "from": "Sea of Claws, Norse Dwarfs (spared the Goblin Wars; their foes are Norscan tribes, Chaos beasts and the Skaven of Clan Moulder); Dwarf Player's Guide, Tunnel Conditions"
+   }
+  },
+  "elsewhere": {
+   "name": "the rest of the Old World",
+   "who": { "nobody": 45, "goblin": 25, "skaven": 20, "orc": 10 },
+   "from": "Tribes & Tribulations (Orcs are rarer than Goblins in the Old World and keep to the mountains); Core Rulebook, Skaven (the Under-Empire's tunnels run between every city of the Old World)"
+  },
+  "lost": {
+   "Karak Ungor": { "names": ["red eye mountain"], "in": "the northern Worlds Edge Mountains", "who": { "goblin": 100 }, "says": "Night Goblins hold it and call it Red Eye Mountain" },
+   "Karak Varn": { "names": ["cragmere"], "in": "the Worlds Edge Mountains", "who": { "orc": 50, "skaven": 50 }, "says": "half drowned, with Orcs, Skaven and worse in its deeps and a Dwarf enclave in its Upper Deep" },
+   "Mount Gunbad": { "names": ["karaz gunbad", "gunbad"], "in": "the Worlds Edge Mountains", "who": { "nobody": 50, "goblin": 50 }, "says": "Night Goblins overran it; the Dwarfs won it back once and gave it up, and who is there since is not told" },
+   "Mount Silverspear": { "names": ["karaz agrilwutraz", "silverspear", "mount grimfang"], "in": "the Worlds Edge Mountains", "who": { "orc": 100 }, "says": "Orcs took it and call it Mount Grimfang" },
+   "Ekrund": { "in": "the Badlands", "who": { "nobody": 40, "orc": 60 }, "says": "long abandoned, with many Orcs in the land about it" },
+   "Karak Azgal": { "in": "the southern Worlds Edge Mountains", "who": { "orc": 35, "goblin": 35, "skaven": 30 }, "says": "its deeps are full of foul creatures, with treasure hunters at the gate" },
+   "Karak Drazh": { "names": ["black crag"], "in": "the southern Worlds Edge Mountains", "who": { "orc": 100 }, "says": "the Red Fang Orcs hold it and call it Black Crag" },
+   "Karak Eight Peaks": { "names": ["eight peaks"], "in": "the southern Worlds Edge Mountains", "who": { "goblin": 50, "skaven": 50 }, "says": "fought over by the Crooked Moon Night Goblins, the Skaven of Clan Mors and a few Dwarfs" },
+   "Karak Dum": { "in": "the northern Worlds Edge Mountains", "who": { "cult": 100 }, "says": "servants of Chaos hold it" },
+   "Karak Vlag": { "in": "the northern Worlds Edge Mountains", "who": { "nobody": 100 }, "says": "it vanished when the Chaos Wastes passed over it, and no trace was ever found" },
+   "Kraka Drak": { "in": "Norsca", "who": { "nobody": 50, "cult": 50 }, "says": "it fell to a host of Chaos; Dwarfs are back at its gate and clear the Upper Deep" },
+   "Karak Kazarak": { "names": ["karak khazarak"], "in": "the Middle Mountains", "who": { "orc": 50, "goblin": 50 }, "says": "Orcs hold it, with Night Goblins as allies" }
+  }
+ },
  "squat": {
-  "_note": "Squatters (make {now: maker}): only the traces of someone living in a place they did not build, over the builders' broken things, in the way in, the hub and the rooms nearest the way in. NEVER tokens: who is there is the DM's to establish and cast (Dustin, 2026-11-18).",
+  "_note": "Squatters (make {now: maker}): only the traces of someone living in a place they did not build, over the builders' broken things, in the way in, the hub and the rooms nearest the way in. NEVER tokens: whom to cast is the DM's (Dustin, 2026-11-18). Who it is: the DM's `now`, or the table in `holds` for an old Dwarf place.",
   "looks": {
    "orc": "orcs have moved in: bedrolls and a big fire in the main room, bones and loot, a barricade at the way in",
    "goblin": "goblins have moved in: heaps of rags, small fires, bones and filth, a barricade of junk at the way in",
@@ -5996,6 +6081,31 @@
      }
     ]
    }
+  }
+ },
+ "ages": {
+  "_note": "What the years do to a place nobody lives in (make {age}), one row each for decades, centuries, millennia. wood goes by the true age; stone by the age the stone looks, a step younger for the makers in younger (Dustin, 2027-01-01). dust, web, rubble, moss: more dressing, as in a maker's dressing. rot: share of the doors. gone: share of wooden and cloth things. falls: fallen passages, floods: flooded rooms, [least, most]; waist: chance a flood is waist-deep. roots: patches along the walls. fill: share of the rooms filled in, or of a ruin's shells gone to mounds. down: share of a ruin's standing pieces fallen; saplings: young trees in a shell. Looks only: no owned book gives a rate of decay.",
+  "younger": { "dwarf": 1 },
+  "stoneDoors": ["dwarf", "tombkings"],
+  "wood": [
+    { "dust": 0.7, "web": 0.35, "rot": 0.35, "gone": 0.35 },
+    { "dust": 1.2, "web": 0.55, "rot": 0.7, "gone": 0.65 },
+    { "dust": 1.6, "web": 0.75, "rot": 1, "gone": 1 }
+  ],
+  "stone": [
+    { "rubble": 0.1, "rot": 0.35, "down": 0.12 },
+    { "rubble": 0.3, "rot": 0.7, "falls": [1, 2], "floods": [1, 2], "waist": 0.35, "moss": 0.35, "roots": 0.5, "down": 0.35, "saplings": [1, 2] },
+    { "rubble": 0.6, "rot": 1, "falls": [2, 3], "floods": [1, 2], "waist": 0.6, "moss": 0.6, "roots": 0.9, "down": 0.6, "saplings": [2, 4], "fill": [0.33, 0.5] }
+  ],
+  "look": {
+    "roots": [
+      "fa:assets/fa-free/Underdark/!Wilderness/Textures/Biological/Mycelial_Roots_01.jpg",
+      "fa:assets/fa-free/Underdark/!Wilderness/Textures/Biological/Mycelial_Roots_02.jpg"
+    ],
+    "rootsAlpha": 0.7,
+    "water": ["fa:assets/fa-free/Aquatic/!Wilderness/Textures/Water/Water_Still_Overlay_A_01.webp"],
+    "waterColor": "#22383c",
+    "earth": "rgba(92,74,52,0.55)"
   }
  },
  "outdoorBase": {
@@ -6910,6 +7020,17 @@
   ],
   "cage": [
    "fa:assets/fa-free/!Core_Settlements/Decor/Restraints_and_Torture/Cages/Cage_Metal_Gray_A1_2x2.webp"
+  ],
+  "bit:moss": [
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Rocks/Stones/Stone_Mossy_B1_1x1.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Rocks/Stones/Stone_Mossy_B7_1x1.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Rocks/Stones/Stone_Mossy_B12_1x1.webp",
+   "fa:assets/fa-free/Woodlands/!Wilderness/Decor/Rocks/Stones/Stone_Mossy_B22_1x1.webp"
+  ],
+  "rottenDoor": [
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Wood/Splinters_Wood_Dark_A1_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Wood/Splinters_Wood_Ashen_A1_2x2.webp",
+   "fa:assets/fa-free/!Core_Settlements/Structures/Rubble/Rubble_Piles/Wood/Debris_Pile_Wood_Dark_A10_1x2.webp"
   ],
   "bit:stalagmite": [
    "fa:assets/fa-free/Mountain/!Wilderness/Decor/Rocks/Stalagmites/Stalagmite_Rock_Earthy_A10_1x1.webp",

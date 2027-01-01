@@ -150,6 +150,8 @@ Hooks.once("ready", async () => {
   try { (await import("./sick.js")).initSick(); } catch (e) { console.error("Malus DM | disease and healing failed to load", e); }
   // scars that show (#181): a lost part or a mutation in the open owes a new picture, and the tool that puts it on
   try { (await import("./scars.js")).initScars(); } catch (e) { console.error("Malus DM | scars that show failed to load", e); }
+  // being drunk (#182): after the test engine; the sway and the slur on each player's own screen start here too
+  try { (await import("./drunk.js")).initDrunk(); } catch (e) { console.error("Malus DM | drinking failed to load", e); }
   try { (await import("./total-dark.js")).initTotalDark(); } catch (e) { console.error("Malus DM | Night Vision in total darkness failed to load", e); }
   try { (await import("./world.js")).initWorld(); } catch (e) { console.error("Malus DM | the world timeline failed to load", e); }
   try { (await import("./shop.js")).initShop(); } catch (e) { console.error("Malus DM | shopping failed to load", e); }

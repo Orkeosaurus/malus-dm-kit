@@ -1172,6 +1172,7 @@ async function audit() {
   check(a1.c?.mod === base - 20, `a1. Fatigued and Prone attack at -20, not -30 (${a1.c?.mod} against ${base})`, a1.c);
   check(/do not stack \(Core p\. 167\) \(\+10/.test(a1.c?.mods ?? ""), "a1. the card's list names the +10 put back", a1.c?.mods);
   check(/do not stack: only the highest penalty counts, \+10 put back/.test(a1.r.line ?? ""), "a1. and so does the line to the DM", a1.r.line);
+  await fresh(X);   // (that blow hit: its Advantage would add its +10 to the Dodge, PC run of 2027-01-01)
   const skill = await inPage(async (u) => { const a = fromUuidSync(u), t = await a.setupSkill(game.i18n.localize("NAME.Dodge"), { skipDialog: true, skipTargets: true, fields: { rollMode: "gmroll" } });
     if (!t) return { error: "no test" };
     t.preData.roll = 50; await t.roll();
@@ -1235,19 +1236,26 @@ async function audit() {
   await deflected();
 }
 
-// a6. Critical Deflection on the sandbox copy (Core p. 299): the armour loses its AP before the Wounds are counted
+// a6. Critical Deflection on the sandbox copy (Core p. 299): the armour loses its AP before the Wounds are counted. A copy
+// with no armour wears a Core Mail Coat (2 AP) for it, and starts at all its Wounds, so that the blow does not floor it
 async function deflected() {
   const P = { uuid: setup.pc.uuid, name: setup.pc.token }, Bd = { uuid: setup.foe.uuid, id: setup.foe.token, name: setup.foe.name };
+  const first = await inPage((u) => { const a = fromUuidSync(u); return { wounds: window.__ft.W(a), items: a.items.map((i) => i.id),
+    bare: !(a.physicalNonDamagedArmourAtLocation?.("body") ?? []).length }; }, P.uuid);
+  const coat = first.bare ? await giveIn(P, { type: "armour", name: "Mail Coat", fresh: true }) : null;
+  if (coat?.error) { fail("a6. set-up: a Mail Coat for the copy", coat.error); return; }
+  await inPage(async ({ u, id }) => { const a = fromUuidSync(u); if (id) await a.items.get(id).update({ "system.equipped.value": true });
+    await a.update({ "system.status.wounds.value": Number(a.system.status.wounds.max) }); await window.__ft.sleep(800); return true; }, { u: P.uuid, id: coat?.id ?? null });
   const was = await inPage((u) => { const a = fromUuidSync(u);
     const at = ["head", "lArm", "rArm", "body", "lLeg", "rLeg"].find((k) => (a.physicalNonDamagedArmourAtLocation?.(k) ?? []).length);
     return { at: at ?? null, ap: at ? Number(a.system.status.armour?.[at]?.value ?? 0) : 0, tb: Number(a.system.characteristics.t.bonus), wounds: window.__ft.W(a),
       damage: a.itemTypes.armour.map((i) => ({ id: i.id, was: foundry.utils.deepClone(i._source.system.APdamage ?? null) })) }; }, P.uuid);
-  if (!was.at) { info(`a6. ${P.name} wears no armour: the deflection is not tried here (give a copy armour and run --only a)`); return; }
   const loc = { head: 5, lArm: 15, rArm: 35, body: 50, lLeg: 85, rLeg: 95 }[was.at];
   try {
-    await setChar(Bd, "ws", 60); await fresh(Bd);
+    if (!was.at) { fail("a6. set-up: the copy wears armour", { coat, was }); return; }
+    await setChar(Bd, "ws", 40); await fresh(Bd);
     check(await cond(P, "surprised"), "a6. set-up: the copy is Surprised, so it does not defend");
-    const { at, t0 } = await npcLine(`> Attack: ${Bd.name} on ${P.name}`, [{ roll: 22, hitloc: loc }]);
+    const { at, t0 } = await npcLine(`> Attack: ${Bd.name} on ${P.name}, extra`, [{ roll: 22, hitloc: loc }]);   // (extra: its turn may not have come, #203)
     let h = null;
     for (let i = 0; i < 30 && !(h?.state === "pending" && h.results); i++) { await sleep(500); h = at?.messageId ? await inPage((aid) => window.__ft.handlerFor(aid), at.messageId) : null; }
     if (!(h?.state === "pending" && h.results)) { fail("a6. a Critical Hit on armour waits for the copy's player", { at, h, lines: await lines(t0) }); return; }
@@ -1260,7 +1268,10 @@ async function deflected() {
     check(was.wounds - now.wounds === Math.max(1, h.damage - was.tb - now.ap), "a6. the Wounds are counted against the AP that is left (Core p. 299)", { h, was, now });
   } finally {
     await ev(`MalusFight.ask("dropHolds")`, 15000).catch(() => {});
-    await inPage(async ({ u, w, list }) => { const a = fromUuidSync(u); for (const x of list) await a.items.get(x.id)?.update({ "system.APdamage": x.was }); await a.update({ "system.status.wounds.value": w }); return true; }, { u: P.uuid, w: was.wounds, list: was.damage });
+    await inPage(async ({ u, w, had, list }) => { const a = fromUuidSync(u); for (const x of list) await a.items.get(x.id)?.update({ "system.APdamage": x.was });
+      const added = a.items.map((i) => i.id).filter((id) => !had.includes(id));   // only what this part gave it: the coat, a Critical Wound
+      if (added.length) await a.deleteEmbeddedDocuments("Item", added);
+      await a.update({ "system.status.wounds.value": w }); return true; }, { u: P.uuid, w: first.wounds, had: first.items, list: was.damage });
     await cond(P, "surprised", false);
     await revive(Bd);
   }

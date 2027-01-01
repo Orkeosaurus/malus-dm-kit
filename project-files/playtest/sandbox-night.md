@@ -47,6 +47,12 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
       "I walk up to Udo". Look for: the book also opens from the sheet and only for you; a Cool test
       opens in your window when you meet him; the DM says what the test means and leaves what you do
       to you.
+- [ ] **Too much ale** (#182). Say "I drink an ale", roll the Consume Alcohol test that opens, and order
+      another until you have failed as many as your Toughness Bonus; then press the button on your
+      note. Look for: the map sways slowly (enough to feel, not enough to make you ill) and is steady
+      while you drag or aim; what you say aloud reads slurred but can still be read; the DM answers
+      what you meant and never plays you drunk. Then press "Stop the sway and the slur" on the note:
+      both stop at once. Say "reset" before the next stop, or you carry the hangover along.
 - [ ] **How people talk** (#114). Talk to Marta, Udo and Wilma in turn. Look for: each has their own
       way of speaking and keeps it, and the narrator voices each line.
 - [ ] **A stranger with a rolled character** (#96). Ask "who else is in the common room?" and talk
@@ -112,8 +118,8 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
       Core p. 160, and "act last next Round" or "lose your next Action" is kept when the next Round comes.
 - [ ] **Resolve on a wound** (#99). If you take a Critical Wound, look for a private note with a
       Resolve button that lasts the round.
-- [ ] **A shot from close by, and your roll's modifiers** (#155, #156, #157; once the rules slips are
-      live). Say "I stand right in front of the archer and let him shoot". Look for: Defend buttons
+- [ ] **A shot from close by, and your roll's modifiers** (#155, #156, #157; live since
+      1 January). Say "I stand right in front of the archer and let him shoot". Look for: Defend buttons
       for the shot, Dodge among them. Then attack while you are Prone and Fatigued. Look for: the
       roll's card says the two do not stack, and the number is only 20 lower.
 - [ ] **Leaping and falling.** Climb to the archer's rock and jump down. Look for: an Athletics test
@@ -227,7 +233,7 @@ night" is ticked.
   too quiet, or loop badly. The far horn has no sound yet, and the "battle" sound is drum music.
   In the inn, sit a few minutes: talk, laughter, a burp or a hiccup should come now and then, under the music. Say
   if the talk is words you can follow, or if any of it is too much.
-- **Sounds from a spot on the map** (#174, Build 3): after its PC test, on the made camp, inn or riverbank. Walk your
+- **Sounds from a spot on the map** (#174, Build 3, live since 2027-01-01): on the made camp, inn or riverbank. Walk your
   token up to the fire, then behind a wall: louder as you come near, duller through the wall. Put the light out and it
   should stop. Say whether the fire sounds like a fire: the listening model only half hears it as one.
 
@@ -262,6 +268,15 @@ night" is ticked.
   are yours: drag the ones you want, target a foe, press the button that makes all in reach strike. Say whether a turn with
   ten of them is quick enough, and whether you could tell which were yours. Then let the caster go down: they should all
   fall at once.
+- **Ruins that show their age** (#190): after its PC test, at any sandbox night. Ask the DM to take you into a crypt that
+  has stood empty for centuries, and after it a Dwarf hold of the same age. The crypt should have rotten doors, webs, roots, a
+  fallen passage and perhaps a flooded room; the Dwarf hold should look far better kept, with most of its wood gone. The DM should tell
+  you how deep the water is. Say if it looks old or only dirty, and if the water reads as water. Ask for the hold in two
+  different mountain ranges without saying who lives there: code rolls Goblins, Orcs, Skaven or nobody, and you see their signs.
+
+- **Holy days** (#191, on your PC since 1-1): at any sandbox night. Say "make it the day before Mitterfruhl, and we sleep till
+  morning", then go among people. Somebody should bring the day up by themselves, in passing, and say what they do on it. Say if it
+  comes up too often or reads like a lesson, and whether anyone told you what your own character believes: nobody should.
 
 ## Not yours
 

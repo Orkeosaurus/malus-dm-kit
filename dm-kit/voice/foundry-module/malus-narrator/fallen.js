@@ -77,7 +77,8 @@ function sayDM(line, mode, urgent = false) {
   return null;
 }
 // also Corruption's private line (corruption.js, #92): the same players, the same way
-export async function whisperPlayers(actor, text, alias = "Mutations", more = {}) {
+// o: {html: more of the note, in the module's own mark-up (buttons); flags: the note's own} (drunk.js, #182)
+export async function whisperPlayers(actor, text, alias = "Mutations", { html = "", flags = {} } = {}) {
   const to = [...playersOf(actor).map((u) => u.id)];
   const base = isTutorialCopy(actor) ? game.actors.get(actor.getFlag("world", "tutorialOf")) : actor;
   if (base && base.id === gmPC()?.id && !playersOf(base).some((p) => p.active) && gmUser()) to.push(gmUser().id);
@@ -85,7 +86,7 @@ export async function whisperPlayers(actor, text, alias = "Mutations", more = {}
   if (claim) to.push(claim);
   const ids = [...new Set(to)];
   if (!ids.length) return false;
-  try { await ChatMessage.create({ content: `<p>${esc(text)}</p>`, speaker: { alias }, whisper: ids, flags: { [MOD]: { ...MACHINE[MOD], ...more } } }); return true; }
+  try { await ChatMessage.create({ content: `<p>${esc(text)}</p>${html}`, speaker: { alias }, whisper: ids, flags: { [MOD]: { ...MACHINE[MOD], ...flags } } }); return true; }
   catch (e) { console.warn("Malus fallen | whisper", e); return false; }
 }
 const say = async (content, alias) => { try { await ChatMessage.create({ content, speaker: { alias }, flags: MACHINE }); } catch (e) { console.warn("Malus fallen | chat", e); } };
@@ -335,7 +336,7 @@ function onMutation(item) {
     try {
       const c = E.countsOf(actor);
       const bare = !item.getFlag?.("world", "mutationCard") && ofBody(item);   // no card to ask "does it show?" on (#181)
-      await whisperPlayers(actor, E.warnLine(actor.name, c, { you: true }), "Mutations", bare ? { mutationShows: { actor: actor.id, item: item.id } } : {});
+      await whisperPlayers(actor, E.warnLine(actor.name, c, { you: true }), "Mutations", bare ? { flags: { mutationShows: { actor: actor.id, item: item.id } } } : {});
       // a mutation the card put on is told to the DM with the card's own line; any other is told here
       if (!item.getFlag?.("world", "mutationCard")) sayDM(`[Mutation, from the DM Helper.] ${actor.name} gained ${item.name} (not by the card). ${E.warnLine(actor.name, c)}`, modeOf(actor));
     } catch (e) { console.warn("Malus fallen | warning", e); }

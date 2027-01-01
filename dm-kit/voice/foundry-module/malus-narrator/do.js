@@ -67,6 +67,10 @@
 //   corruption {strength, skill, who, source}    Corruption (issue #92): each PC named (everyone: each PC's token on the
 //                                                players' map) gets the system's own Corruption test in their player's
 //                                                window, owed until rolled (corruption.js MalusCorruption.line); NPCs refused
+//   drink {who, what, strength} | {who, op: sober}   a drink, on the player's word (drunk mode #182, drunk.js
+//                                                MalusDrunk.line): each one named (a token on the players' map, else a sheet)
+//                                                owes a Consume Alcohol Test in their player's window, an NPC's is rolled;
+//                                                sober: what is left of it comes off, a mistake put right
 //   grudge {op: meet, actor, culprit, difficulty} | {op: tonight} | {op: legacy, actor, heir}   a dwarf's Book of Grudges
 //                                                (grudges.js MalusGrudges.line): the Cool Test on meeting a culprit, owed in
 //                                                the player's window; "Tonight's Grudges" opened for each keeper; the XP a
@@ -627,6 +631,22 @@ export async function runLine(line, env) {
       who[key] = f.hit;
     }
     return String((await k.line(a, { ...who, space })) ?? "failed: no answer");
+  }
+
+  if (form === "drink") {                                 // a drink and what it does (drunk.js, #182)
+    const k = env.drunk === undefined ? globalThis.MalusDrunk : env.drunk;
+    if (!k?.line) return "failed: drinking is not loaded in the table's window (press F5 there)";
+    const actors = [];
+    for (const name of a.who ?? []) {
+      let f = tokenNamed(name, false);                    // the one in the room first: an NPC's token may share its sheet
+      if (f.hit) f = f.hit.actor ? { hit: f.hit.actor } : { error: `"${f.hit.name}" has no sheet` };
+      else if (/^no token/.test(f.error ?? "")) f = actorIn(name);
+      if (f.refused) return `refused: ${f.refused}`;
+      if (f.error) return `failed: ${f.error}`;
+      if (!actors.includes(f.hit)) actors.push(f.hit);
+    }
+    if (!actors.length) return "failed: the line names nobody";
+    return String((await k.line(a, { actors })) ?? "failed: no answer");
   }
 
   if (form === "disease") {                               // catching, treating and ending an illness (sick.js, #94 Build 2)

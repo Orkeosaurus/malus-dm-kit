@@ -144,6 +144,39 @@ test("alternatives: the event it stands in for exists, a book says so, one each,
   has(faults(data([ev("e-2512-a", { y: 2512 }, { leans: [lean("e-2512-b")] }), ev("e-2512-b", { y: 2512 }, { instead: "e-2512-a" })])), /a loop: e-2512-a -> e-2512-b -> e-2512-a/);
 });
 
+// the holy days (#191; brief project-files/briefs/holy-days.md)
+const holy = (id, more = {}) => ({ id, name: "Bell Day", when: { m: 9, d: 20 }, who: ["baker"], done: "bells are rung", src: [{ book: "Made-up Book", ref: "p. 1" }], ...more });
+const feasts = (...holyDays) => ({ ...data([ev("e-2512-a", { y: 2512 })], [{ id: "p-x", name: "A made-up lord", kind: "person", stat: null }]), holyFolk: { baker: "Bakers" }, holyDays });
+
+test("holy days: a clean made-up set passes, and is counted", () => {
+  const { errors, counts } = lint(feasts(holy("h-a"), holy("h-b", { when: { fest: "hexensnacht" }, days: 3, join: "many others", where: { name: "Old Aldorf" }, miles: 12, needs: ["p-x"] }),
+    holy("h-c", { where: { region: "The March" } })));
+  assert.deepEqual(errors, []);
+  assert.equal(counts.holyDays, 3);
+});
+
+test("holy days: each fault is named", () => {
+  const one = (more) => faults(feasts(holy("h-a", more)));
+  has(faults(feasts(holy("h-a"), holy("h-a"))), /holy day h-a: id used twice/);
+  has(faults(feasts(holy("bell"))), /holy day bell: id is not h-<words>/);
+  has(one({ name: "" }), /h-a: no name/);
+  has(one({ done: " " }), /h-a: no done/);
+  has(one({ why: "x" }), /h-a: unknown field why/);
+  for (const when of [{ m: 9 }, { y: 2512, m: 9, d: 2 }, { season: "spring" }, undefined]) has(one({ when }), /h-a: when is not \{m, d\} or \{fest\}/);
+  has(one({ when: { m: 9, d: 34 } }), /h-a: when.d 34 is not a day of month 9/);
+  has(one({ when: { fest: "no such day" } }), /h-a: when does not read/);
+  for (const days of [0, 1, 2.5]) has(one({ days }), /h-a: days is not a whole number above 1/);
+  has(one({ who: [] }), /h-a: who is not a list/);
+  has(one({ who: ["smith"] }), /h-a: who names smith, which is not in holyFolk/);
+  has(one({ where: { name: "Nowhere" } }), /h-a: where is not a place or a region/);
+  has(one({ where: { region: "No March" } }), /h-a: where is not a place or a region/);
+  has(one({ miles: "far" }), /h-a: miles is not a number/);
+  has(one({ where: { name: "Old Aldorf" } }), /h-a: a named place needs miles/);
+  has(one({ needs: ["p-nobody"] }), /h-a: needs is not a list of pillars/);
+  has(one({ src: [] }), /h-a: no source with book and ref/);
+  has(one({ done: "x".repeat(200) }), /h-a: its line does not fit in 240 characters/);
+});
+
 test("the real timeline passes the lint", () => {
   const { errors, counts } = lint(REAL);
   assert.deepEqual(errors, []);
