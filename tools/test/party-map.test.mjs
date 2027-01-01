@@ -110,14 +110,17 @@ test("a drop on a place that is only on the party's map", () => {
   assert.equal(E.falseAt(r.wrong, [0, 0], 20), null);
 });
 
-test("grades: the map of a region beats the map of everywhere; a better map stays unless replaced", () => {
+test("grades: the best map that shows a spot counts; a better map stays unless replaced", () => {
   const pm = E.clean(null, { seed: "x" });
   assert.equal(pm.base, "common");
   const holds = (id, w) => id === "west" && w[0] < 2000;
   assert.equal(E.gradeAt(pm, [100, 100], holds), "common");
   assert.equal(E.setGrade(pm, { region: "west", grade: "scratch" }).grade, "scratch");
-  assert.equal(E.gradeAt(pm, [100, 100], holds), "scratch");
+  assert.equal(E.gradeAt(pm, [100, 100], holds), "common");      // a worse map of one region does not spoil the map of everywhere
+  E.setGrade(pm, { region: "west", grade: "good" });
+  assert.equal(E.gradeAt(pm, [100, 100], holds), "good");
   assert.equal(E.gradeAt(pm, [3000, 100], holds), "common");
+  E.setGrade(pm, { region: "west", grade: "scratch", replace: true });
   const up = E.setGrade(pm, { region: "west", grade: "good" });
   assert.equal(up.grade, "good");
   const down = E.setGrade(pm, { region: "west", grade: "scratch" });
@@ -135,7 +138,7 @@ test("the DM's words name what is wrong", () => {
   assert.match(s, /not as drawn: /);
   assert.match(s, /and \d+ more/);
   assert.equal(E.sayWrong({ wrong: [], roads: [] }), "");
-  assert.match(E.sayWrong(at("none")), /399|400 small places not on any map/);
+  assert.match(E.sayWrong(at("none")), /(399|400) small places not on any map/);
 });
 
 test("the data file: cities are named, looks are numbers", () => {
@@ -143,4 +146,11 @@ test("the data file: cities are named, looks are numbers", () => {
   const L = DATA.look.default;
   for (const k of ["w", "h", "dx", "dy"]) assert.equal(typeof L[k], "number", k);
   assert.ok(Array.isArray(L.layers) && L.layers.every((x) => x.length === 2));
+});
+
+test("a moved place stands clear of the true one on a big map (minMiles)", () => {
+  const r = E.mistakes(small(), { seed: "s1", grade: () => "scratch", mpp: MPP, all: NAMES, minMiles: 40 });
+  const moved = r.wrong.filter((m) => m.kind === "moved");
+  assert.ok(moved.length > 0);
+  for (const m of moved) assert.ok(Math.hypot(m.to[0] - m.w[0], m.to[1] - m.w[1]) * MPP >= 39.5, `${m.name} is ${m.miles} miles off`);
 });

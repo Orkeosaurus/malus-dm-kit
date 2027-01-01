@@ -20,7 +20,7 @@ import { registerFightSettings } from "./fight.js";   // fights by code: its on/
 import { registerEffectSettings } from "./effects.js";   // fight effects on the map: its switches are made at init
 import { registerSummonSettings } from "./summon.js";   // summoned creatures (#176): their records are a world setting
 import { registerBedsSettings } from "./beds.js";   // background sounds (#174): its world switch is made at init
-import { registerPartyMapSettings } from "./party-map.js";   // the party's own map (#188): its world switch is made at init
+import { registerPartyMapSettings } from "./party-map-setting.js";   // the party's own map (#188): its world switch is made at init
 import { registerChatSettings } from "./chat-lines.js";   // "Play through": Foundry's chat or the old panel (#25 Build 2)
 import { initMadeBy } from "./made-by.js";   // every chat message says whether a person typed it (#103): its hooks before any other chat hook
 initMadeBy();

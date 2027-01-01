@@ -108,10 +108,13 @@ if (!process.argv.includes("--no-reload")) {     // the hidden login loads the p
 
 // ---------- in-page parts ----------
 const SMcall = async (args) => String(await game.macros.getName("Scene Maker").execute({ args: { space: "campaign", ...args } }));
+// before anything is changed: how things stand, and who is in the game
+function before() {
+  return { was: { on: game.settings.get("malus-narrator", "partyMapWrong"), active: game.scenes.active?.id ?? null, viewed: canvas?.scene?.id ?? null },
+    players: game.users.filter((u) => u.active && !u.isGM).map((u) => u.name) };
+}
 async function setup({ run, prefix, sm, map }) {
   const SM = eval(sm), T = globalThis.MalusTravel, PM = globalThis.MalusPartyMap, out = {};
-  out.was = { on: game.settings.get("malus-narrator", "partyMapWrong"), active: game.scenes.active?.id ?? null, viewed: canvas?.scene?.id ?? null };
-  out.players = game.users.filter((u) => u.active && !u.isGM).map((u) => u.name);
   out.build = PM.build;
   T.testRun({ id: run, prefix, minutes: 60 });
   if (globalThis.DMHelperWatch?.travel && !globalThis.__mapTestTap) {
@@ -235,10 +238,12 @@ async function finish({ was }) {
 
 // ---------- the checks ----------
 const sm = SMcall.toString();
-const s0 = await P(setup, { run: RUN, prefix: PREFIX, sm, map: MAP }, 240000);
+const b0 = await P(before);
+if (b0.players.length) stop(`no player in the game (${b0.players.join(", ")})`);       // nothing is changed yet
 let shots = [];
 try {
-  if (s0.players.length) stop(`no player in the game (${s0.players.join(", ")})`);
+  // from here on the switch and the test run are put back whatever happens (finally)
+  const s0 = await P(setup, { run: RUN, prefix: PREFIX, sm, map: MAP }, 240000);
   check(!s0.data.missing && s0.data.big > 10, "0. party-map.json is in the world's dm-helper folder (the deploy)", s0.data);
   check(!!s0.scene?.test, `0. the test's own Reikland scene was made ("${s0.scene?.name}")`, s0);
   check(s0.coversOff === 0 && !/party's map/.test(s0.off), "0. with the switch off nothing is covered and journey show says nothing of the party's map", { covers: s0.coversOff, said: s0.off });
@@ -288,7 +293,7 @@ try {
     const moved = plan.find((m) => m.kind === "moved"), miss = plan.find((m) => m.kind === "missing");
     if (moved) {
       const d = await P(drop, { map: MAP, w: moved.to });
-      check(new RegExp(`the party's map shows "${moved.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}" here; there is nothing`).test(d.at ?? ""), `4. a drop on a village that is only on the party's map says so ("${moved.name}")`, d);
+      check(new RegExp(`the party's map shows "${moved.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}" here; there is (nothing|no such place here)`).test(d.at ?? ""), `4. a drop on a village that is only on the party's map says so ("${moved.name}")`, d);
     } else info("4. no place is moved on the scratch map of this run: the false-village drop was not tried");
     if (miss) {
       const d = await P(drop, { map: MAP, w: miss.w });
@@ -309,10 +314,12 @@ try {
     if (pc.jpeg) { fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, "map-piece.jpg"), Buffer.from(pc.jpeg, "base64")); shots.push(path.join(SHOTS, "map-piece.jpg")); }
     check(pc.painted > 0, `7. a map piece cut round "${pc.round}" takes the same covers (left: as printed, right: the party's)`, { ...pc, jpeg: undefined });
   }
+} catch (e) {
+  fail("the test ran to its end", String(e?.stack ?? e?.message ?? e));
 } finally {
   await P(unlook).catch(() => {});
-  const F = await P(finish, { was: s0.was }, 120000).catch((e) => ({ error: String(e?.message ?? e) }));
-  check(F.on === s0.was.on && !F.testing, `9. the switch is back as it was (${s0.was.on ? "on" : "off"}) and the test run is closed`, F);
+  const F = await P(finish, { was: b0.was }, 120000).catch((e) => ({ error: String(e?.message ?? e) }));
+  check(F.on === b0.was.on && !F.testing, `9. the switch is back as it was (${b0.was.on ? "on" : "off"}) and the test run is closed`, F);
   info(`test scenes left for looking (bin them with --cleanup after Dustin's OK): ${(F.scenes ?? []).join(", ")}`);
 }
 info(`pictures, LOOK AT THEM:\n${shots.join("\n")}`);

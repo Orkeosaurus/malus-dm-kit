@@ -43,12 +43,13 @@ export function clean(pm, { base = "common", seed = null } = {}) {
   for (const [id, r] of Object.entries(p.regions ?? {})) { const g = gradeOf(r?.grade); if (g) regions[id] = { grade: g, t: r.t ?? 0 }; }
   return { seed: p.seed ?? seed, base: gradeOf(p.base) ?? base, regions, right: Array.isArray(p.right) ? [...new Set(p.right.map(fold))] : [], told: !!p.told };
 }
-// The grade of the party's map at a world point: the best map they have of a region that holds it, else the one they
-// have of everywhere. holds(mapId, w) says whether that travel map holds the point.
+// The grade of the party's map at a world point: the best of the maps they hold that show it, the map of everywhere
+// among them (a worse map of one region never spoils a better map of everywhere). holds(mapId, w) says whether that
+// travel map holds the point.
 export function gradeAt(pm, w, holds) {
-  let g = null;
-  for (const [id, r] of Object.entries(pm.regions ?? {})) if (holds(id, w)) g = g ? better(g, r.grade) : r.grade;
-  return g ?? pm.base ?? "common";
+  let g = pm.base ?? "common";
+  for (const [id, r] of Object.entries(pm.regions ?? {})) if (holds(id, w)) g = better(g, r.grade);
+  return g;
 }
 // Set a grade. A better map of the same stretch stays (the party keeps it) unless replace is said.
 export function setGrade(pm, { region = null, grade, replace = false, now = 0 }) {
@@ -82,9 +83,11 @@ const span = ([a, b], u) => a + (b - a) * u;
 // What is wrong on the party's map among these small places.
 //   seed: the map's dice; grade(place): the party's grade there; mpp: miles per world px; ok(w): may a drawn thing
 //   stand at this world point (on the map, in no inset); labels: false when the map's picture prints no names (a
-//   moved name can then not be drawn: the place is missing instead); all: every printed name, for a false road's far end.
+//   moved name can then not be drawn: the place is missing instead); all: the settlements a false road may end at;
+//   minMiles: the least a moved place is off on THIS map (a big map's token reaches further than a few miles: a false
+//   spot must stand clear of the true one, or a drop cannot tell them apart).
 // Answers {wrong: [{key, name, w, kind: "missing" | "moved", to?, miles?, grade}], roads: [{key, from, to, a, b}]}
-export function mistakes(places, { seed, grade, mpp = null, ok = () => true, labels = true, all = null } = {}) {
+export function mistakes(places, { seed, grade, mpp = null, ok = () => true, labels = true, all = null, minMiles = 0 } = {}) {
   const wrong = [], roads = [];
   const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
   for (const p of places ?? []) {
@@ -92,7 +95,7 @@ export function mistakes(places, { seed, grade, mpp = null, ok = () => true, lab
     if (!(roll(seed, p.key, "wrong") < share)) continue;
     const m = { key: p.key, name: p.name, w: p.w, kind: "missing", grade: g };
     if (g !== "none" && labels && mpp && roll(seed, p.key, "kind") < MOVED) {
-      const miles = span(MOVED_MILES, roll(seed, p.key, "miles")), deg0 = roll(seed, p.key, "way") * 360;
+      const miles = Math.max(MOVED_MILES[0], minMiles) + span([0, MOVED_MILES[1] - MOVED_MILES[0]], roll(seed, p.key, "miles")), deg0 = roll(seed, p.key, "way") * 360;
       for (let k = 0; k < 8; k++) {
         const [dx, dy] = unit(deg0 + k * 45), to = [Math.round(p.w[0] + dx * miles / mpp), Math.round(p.w[1] + dy * miles / mpp)];
         if (!ok(to)) continue;

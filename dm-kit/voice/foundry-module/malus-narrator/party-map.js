@@ -16,6 +16,7 @@
 import * as E from "./party-map-engine.js";
 import * as G from "./travel-geo.js";
 import { readState, changeState, tf, loadChain, travelScenes, worldToScene, rectOf, onLevel, spaceOf } from "./travel.js";
+import { tableGM } from "./table.js";   // which window acts as the table (#135)
 
 const MOD = "malus-narrator", KEY = "partyMapWrong";
 const g = () => globalThis.game;
@@ -56,7 +57,10 @@ function planOf(map, st, ch, data, pm) {
   const known = new Set([...(st.places ?? []).map((p) => E.fold(p.name)), ...pm.right]);
   const holds = (id, w) => { const m = ch.maps.find((x) => x.id === id); return !!m && G.holds(m, w); };
   const places = E.smallPlaces(names, { big, never: data.never, known });
-  const r = E.mistakes(places, { seed: pm.seed, grade: (p) => E.gradeAt(pm, p.w, holds), mpp: ch.mpp ?? null, ok: (w) => G.holds(map, w), labels: !e?.art, all: names });
+  // how far a token reaches on this map, as travel.js counts it: a moved name stands well clear of that
+  const mpp = ch.mpp ?? null, [ww, wh] = G.worldSize(map.m), reach = Math.max(mpp ? 2 / mpp : 0, Math.min(ww, wh) * 0.015);
+  const r = E.mistakes(places, { seed: pm.seed, grade: (p) => E.gradeAt(pm, p.w, holds), mpp, ok: (w) => G.holds(map, w), labels: !e?.art,
+    all: E.smallPlaces(names, { never: data.never }), minMiles: mpp ? 2.5 * reach * mpp : 0 });
   return { ...r, names: names.length, small: places.length };
 }
 export async function plan(mapId, space, opts = {}) {
@@ -86,7 +90,7 @@ function pictureOf(src) {
   return pictures.get(src);
 }
 // the middle colour of a ring round a box (u: per cent of the picture, [cx, cy, w, h] with w and h in per cent of its WIDTH)
-export function ringColour(pic, [cx, cy, w, h], fallback) {
+export function ringColour(pic, [cx, cy, w, h], fallback = null) {
   if (!pic) return fallback;
   try {
     const X = cx / 100 * pic.w, Y = cy / 100 * pic.h, hw = Math.max(2, w / 100 * pic.w / 2), hh = Math.max(2, h / 100 * pic.w / 2);
@@ -110,6 +114,7 @@ export function wanted(scene, p, look) {
   const r = rectOf(scene), unit = r.w / 100, out = [];
   const at = (w) => { const q = worldToScene(scene, w); return q?.inside ? q : null; };
   const base = { strokeWidth: 0, strokeAlpha: 0, elevation: 0, sort: -100, hidden: false, locked: true, text: "", textAlpha: 0 };
+  const ink = { ...base, sort: -99 };            // names, dots and roads lie over every patch
   for (const m of p.wrong) {
     const q = at(m.w);
     if (!q) continue;
@@ -124,8 +129,8 @@ export function wanted(scene, p, look) {
     const f = at(m.to);
     if (!f) continue;
     const fs = Math.max(12, Math.round(look.fontPct * unit)), tw = Math.round(Math.max(4, m.name.length) * fs * 0.6 + fs), th = Math.round(fs * 1.4), dot = Math.max(4, Math.round(fs * 0.35));
-    out.push({ id: `d:${m.key}`, data: { ...base, x: Math.round(f.x - dot / 2), y: Math.round(f.y - dot / 2), shape: { type: "e", width: dot, height: dot }, fillType: SOLID(), fillColor: look.ink, fillAlpha: 0.85 } });
-    out.push({ id: `n:${m.key}`, data: { ...base, x: Math.round(f.x + dot), y: Math.round(f.y - th / 2), shape: { type: "r", width: tw, height: th }, fillType: NONE(), fillAlpha: 0,
+    out.push({ id: `d:${m.key}`, data: { ...ink, x: Math.round(f.x - dot / 2), y: Math.round(f.y - dot / 2), shape: { type: "e", width: dot, height: dot }, fillType: SOLID(), fillColor: look.ink, fillAlpha: 0.85 } });
+    out.push({ id: `n:${m.key}`, data: { ...ink, x: Math.round(f.x + dot), y: Math.round(f.y - th / 2), shape: { type: "r", width: tw, height: th }, fillType: NONE(), fillAlpha: 0,
       text: m.name, fontFamily: look.font, fontSize: fs, textColor: look.ink, textAlpha: 0.9 } });
   }
   for (const road of p.roads) {
@@ -134,17 +139,24 @@ export function wanted(scene, p, look) {
     const line = E.roadLine([a.x, a.y], [b.x, b.y], road.bend);
     if (line.some(([x, y]) => G.inHole(p.map, [(x - r.x) / r.w * 100, (y - r.y) / r.h * 100]))) continue;     // not across an inset
     const x0 = Math.min(...line.map((v) => v[0])), y0 = Math.min(...line.map((v) => v[1])), x1 = Math.max(...line.map((v) => v[0])), y1 = Math.max(...line.map((v) => v[1]));
-    out.push({ id: `r:${road.key}`, data: { ...base, x: Math.round(x0), y: Math.round(y0), bezierFactor: 0.4,
+    out.push({ id: `r:${road.key}`, data: { ...ink, x: Math.round(x0), y: Math.round(y0), bezierFactor: 0.4,
       shape: { type: "p", width: Math.max(1, Math.round(x1 - x0)), height: Math.max(1, Math.round(y1 - y0)), points: line.flatMap(([x, y]) => [Math.round(x - x0), Math.round(y - y0)]) },
       fillType: NONE(), fillAlpha: 0, strokeColor: look.ink, strokeWidth: Math.max(2, Math.round(look.road * unit)), strokeAlpha: look.roadAlpha } });
   }
   return out;
 }
 // Lay, move and put away the covers of one travel scene (the table's Gamemaster window; travel.js sync calls it).
-export async function syncCovers(scene) {
+// One at a time: two runs side by side would each lay the same covers, and the spare ones would never be put away.
+let coverQueue = Promise.resolve();
+export function syncCovers(scene) {
+  const run = coverQueue.then(() => syncCoversNow(scene));
+  coverQueue = run.catch(() => {});
+  return run;
+}
+async function syncCoversNow(scene) {
   if (!scene || !g().user.isGM || !Array.isArray(tf(scene)?.m)) return null;
-  const have = new Map();
-  for (const d of scene.drawings) { const t = tagOf(d); if (t?.id) have.set(t.id, d); }
+  const have = new Map(), spare = [];
+  for (const d of scene.drawings) { const t = tagOf(d); if (!t?.id) continue; if (have.has(t.id)) spare.push(d); else have.set(t.id, d); }
   const space = spaceOf(scene);
   let want = [], look = null;
   if (on()) {
@@ -152,20 +164,25 @@ export async function syncCovers(scene) {
     if (p) { look = lookOf(await loadData(), p.map.id); want = wanted(scene, p, look); }
   }
   if (!want.length && !have.size) return { covers: 0 };
-  // the paper's colour, read off the picture once for each new patch and kept on it
-  const fresh = want.filter((x) => x.colourAt && !tagOf(have.get(x.id))?.col);
+  // the paper's colour, read off the picture once for each patch and kept on it with the spot it was read at (a
+  // patch moved by a new look is read again; a picture that could not be read is tried again the next time)
+  const kept = (x) => { const t = tagOf(have.get(x.id)); return t?.col && t.colAt === x.colourAt.join(",") ? t.col : null; };
+  const fresh = want.filter((x) => x.colourAt && !kept(x));
   const pic = fresh.length ? await pictureOf(bgOf(scene)) : null;
   const creates = [], updates = [], ids = new Set(want.map((x) => x.id));
   for (const x of want) {
     const d = have.get(x.id);
-    if (x.colourAt) x.data.fillColor = tagOf(d)?.col ?? ringColour(pic, x.colourAt, look.paper);
+    let col = null;
+    if (x.colourAt) { col = kept(x) ?? ringColour(pic, x.colourAt); x.data.fillColor = col ?? look.paper; }
     const sig = JSON.stringify(x.data);
-    const flags = { world: { travel: { cover: { id: x.id, sig, ...(x.colourAt ? { col: x.data.fillColor } : {}) } } } };
+    const flags = { world: { travel: { cover: { id: x.id, sig, ...(col ? { col, colAt: x.colourAt.join(",") } : {}) } } } };
     if (!d) creates.push(onLevel(scene, { ...x.data, flags }));
     else if (tagOf(d).sig !== sig) updates.push({ _id: d.id, ...x.data, flags });
   }
-  for (const [id, d] of have) if (!ids.has(id) && tagOf(d).sig !== "off")
-    updates.push({ _id: d.id, hidden: true, fillAlpha: 0, strokeAlpha: 0, textAlpha: 0, flags: { world: { travel: { cover: { id, sig: "off" } } } } });
+  // put away (hidden, never deleted): a cover no longer wanted, and a second drawing of one cover
+  const away = (d, id) => updates.push({ _id: d.id, hidden: true, flags: { world: { travel: { cover: { id, sig: "off" } } } } });
+  for (const [id, d] of have) if (!ids.has(id) && tagOf(d).sig !== "off") away(d, id);
+  for (const d of spare) if (tagOf(d).sig !== "off" || !d.hidden) away(d, `${tagOf(d).id}:spare`);
   if (creates.length) await scene.createEmbeddedDocuments("Drawing", creates, { malusTravel: true });
   if (updates.length) await scene.updateEmbeddedDocuments("Drawing", updates, { malusTravel: true });
   return { covers: want.length, made: creates.length, changed: updates.length };
@@ -263,10 +280,11 @@ export const dropPlan = async (scene) => (on() && Array.isArray(tf(scene)?.m) ? 
 export function dropWords(p, w, pw, reach) {
   if (!p) return pw.words;
   let words = pw.words;
-  const covered = pw.at && !pw.at.known && p.wrong.some((m) => m.key === E.fold(pw.at.name));
+  const f = E.falseAt(p.wrong, w, reach), own = !!f && !!pw.at && E.fold(pw.at.name) === f.key;
+  const covered = pw.at && !pw.at.known && !own && p.wrong.some((m) => m.key === E.fold(pw.at.name));
   if (covered) words = words.replace("(printed on the map, not pinned)", "(a real place that is NOT on the party's map: to the player it was a drop on empty country)");
-  const f = E.falseAt(p.wrong, w, reach);
-  if (f && !pw.at) words += `; the party's map shows "${f.name}" here; there is nothing`;
+  if (own) words += `; the party's map draws "${f.name}" about ${f.miles} miles off, and the drop was on the drawn spot`;
+  else if (f) words += `; the party's map shows "${f.name}" here; there is ${pw.at ? "no such place here" : "nothing"}`;
   return words;
 }
 
@@ -287,7 +305,7 @@ export async function paintPiece(ctx, { mapId, space, toPx, scale, stage }) {
       if (!q) continue;
       const cx = q[0] + look.dx * scale, cy = q[1] + look.dy * scale, w = look.w * scale, h = look.h * scale;
       const col = ringColour(pic, [cx / pic.w * 100, cy / pic.h * 100, w / pic.w * 100, h / pic.w * 100], look.paper);
-      for (const [s, a] of look.layers) {
+      for (const [s, a] of m.grade === "none" ? [[1, 0.95]] : look.layers) {
         ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(cx, cy, w * s / 2, h * s / 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       }
       n++;
@@ -314,17 +332,14 @@ export async function paintPiece(ctx, { mapId, space, toPx, scale, stage }) {
 }
 
 // ---------- start ----------
-export function registerPartyMapSettings() {
-  g().settings.register(MOD, KEY, {
-    name: "The party's map can be wrong",
-    hint: "The travel maps show what the party's own map says: a cheap one has small places missing, a village drawn miles from where it is, a road that is not there. A better map is wrong less often, a visit puts a spot right, and only the DM has the true map. Off: every travel map shows as printed.",
-    scope: "world", config: true, type: Boolean, default: false,
-    onChange: () => { if (globalThis.MalusTravel && g().user.isGM) for (const space of ["campaign", "sandbox"]) syncAllCovers(space).catch((e) => console.error("Malus DM | party map", e)); },
-  });
+// the switch was turned (party-map-setting.js): the table's window lays the covers or puts them away
+function switched() {
+  if (!globalThis.MalusTravel || !g().user.isGM || !tableGM()) return;
+  for (const space of ["campaign", "sandbox"]) syncAllCovers(space).catch((e) => console.error("Malus DM | party map", e));
 }
 export function initPartyMap() {
   globalThis.MalusPartyMap = {
-    build: E.BUILD, engine: E, on, plan, setMap, correct, report, arrived, describe, dropWords, dropPlan, syncCovers, paintPiece, loadData, wanted, ringColour,
+    build: E.BUILD, engine: E, on, switched, plan, setMap, correct, report, arrived, describe, dropWords, dropPlan, syncCovers, paintPiece, loadData, wanted, ringColour,
     // the build test: draw the covers in this Gamemaster window as a player's window does (true), or not (false)
     asPlayers(v) { asPlayers = !!v; redraw(); return asPlayers; },
   };
