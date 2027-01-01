@@ -142,3 +142,18 @@ runs to its end shows an Oops! kept into the next Round.
 - **#196 is right but its cause is still not seen.** The Bomb killed the Bandit and caught the Thug beside it, and spared the copy whose player was
   away. Each token's drawn place was its saved one before and after, so the covered window of that night was not recreated. The issue
   stays open for the next practice night, with #201, #202 and #204.
+
+## After the third practice night (2027-01-01)
+
+Played on his card 4:37 AM ET; what it showed is in `practice-fight-night.md`, "The third night". #196 is closed. #201, #202 and #204 each have a
+part left, with its cause known, and go back to the cloud:
+
+| Issue | What is left | The fix |
+| --- | --- | --- |
+| #201 | A reply told the result of a roll that had just been rerolled | `overtaken.py`: such a reply is held back when it names the one who rolled and tells an outcome |
+| #201 | The guard hid the DM's correction because its own fight had begun | A reply that answers an asked roll passes, unless it starts the fight again |
+| #201 | A player was asked for his turn just after his attack | A reply that asks a fighter for their turn is held back when their attack came in meanwhile |
+| #202 | "The table waits for the result" | A Fortune reroll of a blow that is not settled no longer wakes the DM; the sentence is cut if it comes another way |
+| #204 | The Dual Wield button, for the stand-ins | The result card's attacker says whose button it is |
+| #204 | The judge reads no whispers | A stand-in's whisper and the DM's private answer are in its text, marked as private |
+| #204 | Two checks that fail for nothing | The order changing for one who acts last is no passed turn; the Run check measures from the saved place |
