@@ -740,6 +740,14 @@
    "tool": []
   },
   {
+   "file": "guide/fights/areas.md",
+   "when": "a creature breathes, vomits, howls or bites beside its Action, a gun's shot spreads, someone uses Whirlwind of Death, or Corrosive Blood sprays (code brings this with the first such line).",
+   "event": [
+    "area_attack"
+   ],
+   "tool": []
+  },
+  {
    "file": "guide/fights/engaged-advantage.md",
    "when": "a fight runs: the \"Combat started ... Initiative order\" message, or a fight handed back to you still on (code brings this).",
    "event": [

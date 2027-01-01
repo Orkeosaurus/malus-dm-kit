@@ -21,7 +21,7 @@ import { tokenNamed } from "./fight.js";
 import { pick } from "./map-point.js";
 import { onStart } from "./table.js";   // when this window becomes the table (#135)
 
-export const BUILD = "areas 2026-12-31 #178 B3 r3";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "areas 2026-12-31 #178 B2 r2 (creatures and guns) after B3 r3 (the pictures)";   // change it with every push: the PC test reloads a login that runs another
 const { G, F, lc, sideOf, perYard, centreOf, byId, heightOf } = O;
 const TOUCH_YARDS = 2;        // a circle inscribed at arm's length
 const ARC_YARDS = 2;          // Lore of Heavens (Core p. 248)

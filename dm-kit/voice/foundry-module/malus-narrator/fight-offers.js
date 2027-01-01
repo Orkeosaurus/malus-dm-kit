@@ -3,6 +3,7 @@
 import { fireWords } from "./blast-engine.js";   // scatter #120, Blast #121
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { pcOf, claimUserOf, isPlayCopy } from "./party.js";
+import { defencesTo, isSpewed } from "./fight-area.js";   // a Breath is dodged, never parried (#178)
 import { defenceOptions, rollDefence } from "./fight-attack.js";
 import { holdSay } from "./fight-luck.js";
 import { howAt } from "./fight-odds.js";
@@ -101,9 +102,9 @@ export function seeHandler(m) {
   const actor = drive?.token.actor ?? t.actor;
   if (!mine(actor)) return;
   const how = howAt(A, A.context?.speaker?.token ?? null, t);
-  if (!drive && !defencesAgainst(defenceOptions(t.actor), how).length || t.actor.hasCondition?.("surprised") || t.actor.hasCondition?.("unconscious")) return;   // the engine resolves it unopposed
+  if (!drive && !defencesTo(A, defenceOptions(t.actor), how).length || t.actor.hasCondition?.("surprised") || t.actor.hasCondition?.("unconscious")) return;   // the engine resolves it unopposed
   if (offers.has(m.id)) return;
-  offers.set(m.id, { kind: "defend", handlerId: m.id, actor, how, ...(drive ? { opts: [drive.opt], vehicle: t.name } : {}), from: A.context?.speaker?.alias ?? nameOf(A.actor), weapon: A.item?.name ?? "" });
+  offers.set(m.id, { kind: "defend", handlerId: m.id, actor, how, ...(drive ? { opts: [drive.opt], vehicle: t.name } : isSpewed(A) ? { opts: defencesTo(A, defenceOptions(actor)) } : {}), from: A.context?.speaker?.alias ?? nameOf(A.actor), weapon: A.item?.name ?? "" });
   try { globalThis.ui?.notifications?.info(`${A.context?.speaker?.alias ?? nameOf(A.actor)} attacks ${t.name}: choose your defence in the Talk to the DM panel, or roll it from your sheet.`); } catch {}
   changed();
 }

@@ -343,3 +343,9 @@ test("syncLoops: each window starts a ring's loop once for its own user, moves i
   regions.length = 0;
   assert.equal(E.syncLoops().end.length, 1, "the ring is gone");
 });
+test("every blow the fight's own code sends (fight-area.js areaBlow, #178 Build 2) has a picture", () => {
+  // as it sends them: a Breath's type in its own words, a Howl and a Spread with no point, the blood's yards from its skin
+  const hit = [who("A", 900, 500), who("B", 1000, 600)];
+  for (const o of [{ type: "fire" }, { type: "cold" }, { type: "corrosion" }, { type: "electricity" }, { type: "poison" }, { type: "smoke" }, { type: null }, { kind: "vomit", type: null }, { kind: "howl", to: undefined, r: 40, type: null },
+    { kind: "spread", r: undefined, type: null }, { kind: "whirlwind", to: undefined, r: undefined, type: null }, { kind: "blood", to: undefined, type: null }]) assert.ok(blow({ targets: hit, ...o }).length > 0, JSON.stringify(o));
+});

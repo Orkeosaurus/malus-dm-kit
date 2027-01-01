@@ -241,6 +241,16 @@ class TestParseShort(unittest.TestCase):
         for bad in ("area", "area end", "area move Cult Magus, Flock of Doom", "area stop Cult Magus"):
             self.assertIn("area move <caster>", self.p(bad)["error"], bad)
 
+    def test_whirlwind(self):   # who opposes a player's Whirlwind of Death (#178 Build 2)
+        self.assertEqual(self.p("whirlwind the Orc 2."), {"form": "whirlwind", "args": {"who": "Orc 2"}})
+        for bad in ("whirlwind", "whirlwind Orc 1, Orc 2"):
+            self.assertIn("whirlwind <foe>", self.p(bad)["error"], bad)
+
+    def test_breath(self):   # what sort of Breath a player's spell is (#178 Build 2)
+        self.assertEqual(self.p("breath Lambert, Fire."), {"form": "breath", "args": {"who": "Lambert", "type": "fire"}})
+        for bad in ("breath", "breath Lambert", "breath Lambert, bad", "breath Lambert, Miri, fire"):
+            self.assertIn("breath <PC>, fire", self.p(bad)["error"], bad)
+
     def test_fear_and_terror(self):
         self.assertEqual(self.p("fear 2, Troll"), {"form": "fear", "args": {"op": "start", "kind": "fear", "rating": 2, "source": "Troll",
                          "on": None, "difficulty": "challenging", "modifier": 0, "reason": ""}})

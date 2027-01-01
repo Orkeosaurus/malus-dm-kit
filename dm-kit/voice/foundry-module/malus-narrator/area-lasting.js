@@ -15,10 +15,10 @@ import { outline } from "./map-point.js";
 import { effectText } from "./magic-engine.js";
 import { noteActed, noteOwn } from "./fight.js";
 import * as O from "./area-ops.js";
+import { MOD, G, F, lc, isTable, perYard, centreOf, byId, takenIn } from "./area-ops.js";   // by name, never unpacked at the top: the fights import this file in a ring (fight-smoke.js)
 import { counterOf } from "./rounds-engine.js";
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 
-const { MOD, G, F, lc, isTable, perYard, centreOf, byId, takenIn } = O;
 const FLAG = "area";                  // on the Region (our record, as text) and on every effect it put on (its Region's id)
 const BRIDGE = "http://127.0.0.1:30777";
 const MOVE_MS = 120;                  // moves that come together are looked at once
@@ -44,7 +44,7 @@ async function save(region, rec, more = {}) {
   try { await region.update({ ...more, flags: { [MOD]: { [FLAG]: JSON.stringify(rec) } } }); } catch (e) { O.wait(e, "an area's record"); }
 }
 export const keep = save;
-const rowOf = (rec) => R.ROWS[rec.key] ?? {};
+const rowOf = (rec) => R.rowAt(rec.key);
 const inTurn = (fn) => (L.chain = L.chain.then(fn).catch((e) => console.error("Malus areas | a standing area", e)));
 const combatOn = (scene) => O.api.fightOf?.(scene) ?? null;
 const roundNow = (scene) => Number(combatOn(scene)?.round) || null;

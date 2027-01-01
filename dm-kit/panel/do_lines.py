@@ -269,7 +269,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, grudge, advantage, fate, yards, luck, influence, sound, casting, praying, interrupt, vent, dispel, area, summon, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, grudge, advantage, fate, yards, luck, influence, sound, casting, praying, interrupt, vent, dispel, area, breath, whirlwind, summon, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -1059,6 +1059,23 @@ def _area(rest):
     return {"form": "area", "args": {**args, "who": name, **({"spell": spell} if spell else {})}}
 
 
+def _breath(rest):
+    """What sort of Breath a player's Breath spell is, the GM's to say (issue #178 Build 2): "breath Lambert, fire" (magic-pc.js)."""
+    who, _, kind = re.sub(r"[*_`]", "", rest).strip().rstrip(".").rpartition(",")
+    name, kind = clean_name(who), kind.strip().lower()
+    if not name or "," in who or kind not in ("fire", "cold", "corrosion", "electricity", "poison", "smoke"):
+        return _err('write it as "breath <PC>, fire" (or cold, corrosion, electricity, poison, smoke): what sort of Breath their spell is')
+    return {"form": "breath", "args": {"who": name, "type": kind}}
+
+
+def _whirlwind(rest):
+    """Which of those Engaged opposes a player's Whirlwind of Death (issue #178 Build 2): "whirlwind Orc 2" (fight-whirl.js)."""
+    name = clean_name(re.sub(r"[*_`]", "", rest).strip().rstrip("."))
+    if not name or "," in name:
+        return _err('write it as "whirlwind <foe>": the one of those Engaged with the PC who opposes its Whirlwind of Death')
+    return {"form": "whirlwind", "args": {"who": name}}
+
+
 def _summon(rest):
     """What a spell called up (issue #176; summon.js): "summon end Cult Magus, Raise Dead" (", dispelled"), "summon animal
     Otto, Wolf", "summon done|order <token>", "summon bodies 6 skeletons at the crypt", "summon rites|raise <name>",
@@ -1100,7 +1117,7 @@ def _summon(rest):
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
          "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "grudge": _grudge, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "fate": _fate, "yards": _yards, "influence": _influence, "sound": _sound, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
-         "casting": _standing("casting"), "praying": _standing("praying"), "interrupt": _interrupt, "vent": _vent, "dispel": _dispel, "area": _area, "summon": _summon}
+         "casting": _standing("casting"), "praying": _standing("praying"), "interrupt": _interrupt, "vent": _vent, "dispel": _dispel, "area": _area, "breath": _breath, "whirlwind": _whirlwind, "summon": _summon}
 
 
 # ---------- what came back ----------

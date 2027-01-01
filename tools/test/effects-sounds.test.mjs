@@ -270,3 +270,26 @@ test("writeSwitches: this login's sound switch goes on its user's flag", async (
   assert.deepEqual(f.me.flags["malus-narrator"].effects, { off: false, noShake: false, noSound: true });
   assert.equal(await E.writeSwitches(), false, "written once");
 });
+
+// ---------- a weapon's blow at several (#178 Build 2) ----------
+const GUN = weapon("Blunderbuss", "blackpowder", true);
+test("an attack at several: the shot is heard once, as it goes out, and each one it takes in has its own hit", () => {
+  const out = F.addBlowSound([{ part: "flash", at: "from" }], GUN, { hand: E.pickAttack(GUN), random: () => 0 });
+  assert.deepEqual(out.map((p) => [p.part, p.kind, p.at]), [["sound", "gun", "from"], ["flash", undefined, "from"]]);
+  assert.deepEqual(kinds(F.addBlowSound([{ part: "sweep" }], SWORD, { hand: E.pickAttack(SWORD) })), ["swing"]);
+  assert.deepEqual(kinds(F.addBlowSound([{ part: "breath" }], undefined)), [], "a breath has none yet");
+  assert.deepEqual(F.addBlowSound([], GUN, { hand: E.pickAttack(GUN) }), [], "nobody to see it, nothing to hear");
+  const shot = { item: GUN, defence: "", guard: null, area: true };
+  assert.deepEqual(kinds(planOf(info(shot))), ["hit"]);
+  assert.deepEqual(kinds(planOf(miss({ ...shot, defence: "dodge" }))), ["dodge"]);
+  assert.deepEqual(kinds(planOf(miss({ ...shot, misfire: true }))), ["misfire"]);
+});
+test("a Spread gun's area goes to every screen with its shot, by this world's sound switch", async () => {
+  const f = foundry({});
+  const r = E.onBlow({ kind: "spread", sceneId: "s1", from: "A", targets: ["B"], item: "Blunderbuss", weapon: GUN });
+  assert.equal(r.here, "played");
+  assert.deepEqual(f.sent[0].effectsShow.sounds, f.sent[0].effectsShow.users);
+  await wait(20);
+  assert.equal(f.started.length, 1);
+  assert.match(f.started[0].src, /gun-/);
+});

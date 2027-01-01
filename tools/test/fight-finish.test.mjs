@@ -254,5 +254,5 @@ test("the dice kill with no vote: one line of the engine asks the MAGI, and only
   const dir = new URL("../../dm-kit/voice/foundry-module/malus-narrator/", import.meta.url);
   const with_ = (re) => readdirSync(dir).filter((f) => f.endsWith(".js") && re.test(readFileSync(new URL(f, dir), "utf8")));
   assert.deepEqual(with_(/\/magi`/), ["fight-finish.js"]);
-  assert.deepEqual(with_(/blowAtFallen\(/), ["fight-attack.js", "fight-finish.js"]);
+  assert.deepEqual(with_(/blowAtFallen\(/), ["fight-attack.js", "fight-finish.js", "fight-whirl.js"]);   // (a foe's written Whirlwind, #178)
 });

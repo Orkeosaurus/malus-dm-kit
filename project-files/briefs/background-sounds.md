@@ -343,6 +343,8 @@ in `effects-sounds.js`. `python3 tools/wfrp-sounds/measure.py <files>` prints a 
   are the loudest, for under a second. Whether the voice stays clear over them is for his ears.
 - **A plain miss with a blade is its swing alone**, and a bullet that misses is the shot alone. An arrow, a bolt, a stone or
   a thrown knife that misses thumps down behind.
+- **A Spread gun's shot and a Whirlwind of Death** (#178 Build 2) sound once, as they go out (`addBlowSound`); each one they hit
+  then has its own hit.
 - **No sound yet for a breath, a howl or another area** (#178 Build 3 gave them their pictures, `onBlow` and `onLands` in
   effects.js), a spit, a web or a net. The pack has a breath (`trait_breath_1`, heard as frying). A spell that lands on an area
   sounds once, with its circle; the landing after it is silent. A catapult has the sling's whoosh.

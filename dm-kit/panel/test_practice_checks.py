@@ -353,6 +353,12 @@ class TodaysFights(unittest.TestCase):
     def test_every_line_kind_has_a_shape(self):
         self.assertEqual(sorted(PC.SHAPE), sorted(k.lower() for k in PC.LINE_KINDS))
 
+    def test_a_howl_names_nobody_and_is_a_whole_attack_line(self):   # (#178 Build 2)
+        for ok in ("Banshee, Ghostly Howl", "Banshee howls", "Red Dragon, Breath on Hero"):
+            self.assertTrue(PC.SHAPE["attack"].match(ok), ok)
+        for bad in ("Goblin 2", "Howling Wolf", "Goblin 2, Spear"):
+            self.assertFalse(PC.SHAPE["attack"].match(bad), bad)
+
     # Engaged is put on and taken off by code (#85), with no line of the DM's
     def test_engaged_by_code_is_no_slip(self):
         self.gm(T0 + 500, "condition", actor="Runner (Tutorial)", pc=True, cond="engaged", on=True)

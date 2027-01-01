@@ -635,7 +635,7 @@ test("settledInfo: plain facts only, the brief's shape, with the right side for 
     item: sword, winner: "attacker", defence: "dodge", wounds: 4,
     crits: [{ side: "defender", on: "Bandit", death: false, name: "Gash" }, { side: "attacker", on: "Bandit", death: true },
       { side: "defender", on: "Bandit", deflected: "Mail Shirt" }], fumble: false, down: true });
-  assert.deepEqual(i, { handlerId: "h1", messageId: null, sceneId: "s1", attacker: { tokenId: "a", hidden: false }, defender: { tokenId: "d", hidden: true },
+  assert.deepEqual(i, { handlerId: "h1", area: false, messageId: null, sceneId: "s1", attacker: { tokenId: "a", hidden: false }, defender: { tokenId: "d", hidden: true },
     item: { name: "Hand Weapon", type: "weapon", group: "basic", ranged: false }, winner: "attacker", defence: "dodge", wounds: 4,
     crits: [{ on: "defender", death: false }, { on: "attacker", death: true }], fumble: false, down: true, landed: null, struckOn: "", guard: null, misfire: false }, "a Critical Wound turned by armour is none");
   const shot = F.settledInfo({ messageId: "m1", sceneId: "s1", attacker: { tokenId: "a" }, defender: { tokenId: "d" },

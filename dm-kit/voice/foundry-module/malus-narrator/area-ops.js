@@ -10,6 +10,7 @@ import { harmWords } from "./magic-engine.js";
 import { gridSize, perYard, centreOf, wallAt, reachable } from "./fight.js";
 import { backOff, keepInside } from "./blast-engine.js";
 import { condsOf, raised } from "./round-end-engine.js";
+import { sceneSpace } from "./space.js";
 
 export const MOD = "malus-narrator";
 export const ASKER = "area-test";                    // the test engine's handler name for a PC's owed Test in an area
@@ -34,9 +35,11 @@ export const heightOf = (t) => num(t?._source?.elevation ?? t?.elevation);
 export const measured = (scene) => /^\s*(?:yd|yds|yard|yards)\b/i.test(String(scene?.grid?.units ?? "")) && num(scene?.grid?.distance) > 0;
 export const mapRect = (scene) => { const d = scene?.dimensions ?? {}; return d.sceneRect ?? { x: num(d.sceneX), y: num(d.sceneY), width: num(d.sceneWidth), height: num(d.sceneHeight) }; };
 // who a rule takes in there: those everybody sees (the caster, hidden or not), nearest first, and the names of the hidden
+// and of those behind a wall from its middle
 export function takenIn(scene, shape, from, rule) {
-  const all = inShape(scene, shape).hit.map((h) => byId(scene, h.id)).filter((t) => t?.actor && takesIn(t, from, rule)), unseen = (t) => t.hidden && t.id !== from.id;
-  return { tokens: all.filter((t) => !unseen(t)), hidden: all.filter(unseen).map((t) => t.name) };
+  const found = inShape(scene, shape), who = (list) => list.map((h) => byId(scene, h.id)).filter((t) => t?.actor && takesIn(t, from, rule));
+  const all = who(found.hit), unseen = (t) => t.hidden && t.id !== from.id;
+  return { tokens: all.filter((t) => !unseen(t)), hidden: all.filter(unseen).map((t) => t.name), sheltered: who(found.sheltered).filter((t) => !unseen(t)).map((t) => t.name) };
 }
 export const inShape = (scene, shape) => E.inside({ shape, tokens: reachable(scene), pxPerYard: perYard(scene), blocked: (a, b) => !!wallAt(scene, a, b) });
 
@@ -173,7 +176,10 @@ export async function runOps(ops, path, tok, x, last = null) {
       } else if (op.push !== undefined) {
         out.push(...await push(tok, Math.round(R.amountOf(op.push, x.c, t)), x, op.way ?? null, op.into ?? null));
       } else if (op.mark) { await x.mark?.(tok.id); }
-      else if (op.say) out.push(typeof op.say === "function" ? op.say(x.c, t) : op.say);
+      else if (op.sick) {   // caught: on the sheet, by the disease code's own line (sick.js, #94)
+        const said = String((await globalThis.MalusSick?.diseaseLine?.({ actor: tok.name, disease: op.sick, op: "add" }, { space: sceneSpace(tok.parent) })) ?? "");
+        out.push(/^ok\b/i.test(said) ? `catches ${op.sick}` : /already has/i.test(said) ? `has ${op.sick} already` : `catches ${op.sick}, which code could not put on the sheet: write "> Do: disease ${tok.name}, ${op.sick}"`);
+      } else if (op.say) out.push(typeof op.say === "function" ? op.say(x.c, t) : op.say);
       else if (op.zero) {
         if (!(num(last?.before) > 0 && num(last?.after, 1) <= 0)) continue;
         const d = await dice("1d10", `${x.c.spell}: at 0 Wounds`, tok.name);
@@ -192,8 +198,9 @@ async function giveOp(op, path, tok, x) {
   const T = globalThis.MalusTests, label = testLabel(op.test);
   if (!T?.giveTest) return [`${label} not given (the test engine is not loaded): ask for it yourself`];
   const r = await T.giveTest(tok.actor, { ...op.test, why: `against ${x.c.spell}`, asker: ASKER, turn: true, data: { ...keep(x), path, tokenUuid: tok.uuid ?? null } });
-  if (r.state === "owed") return [`a ${label} is owed in their player's window: what it does comes when they roll`];
-  if (r.state === "away") return [`a ${label} is theirs, but their player is away: rule it when they are back`];
+  const a = /^[aeiou]/i.test(label) ? "an" : "a";
+  if (r.state === "owed") return [`${a} ${label} is owed in their player's window: what it does comes when they roll`];
+  if (r.state === "away") return [`${a} ${label} is theirs, but their player is away: rule it when they are back`];
   if (r.state !== "rolled") return [`${label} not rolled (${r.why ?? r.state}): ask for it yourself`];
   const more = await runOps(r.result.ok ? op.pass : op.fail, `${path}.${r.result.ok ? "pass" : "fail"}`, tok, x);
   return [`${label}: ${rolledWords(r.result)}, ${r.result.ok ? "passed" : "failed"}${more.length ? `: ${more.join(", ")}` : ""}`];
@@ -204,7 +211,7 @@ export async function revive(k) {
   const test = cardTest(k.cardId);
   let item = test?.item ?? null;
   if (!item && k.itemUuid) { try { item = await globalThis.fromUuid(k.itemUuid); } catch { item = null; } }
-  return { ...k, row: R.ROWS[k.key] ?? {}, test, item };
+  return { ...k, row: R.rowAt(k.key), test, item };
 }
 // a PC's owed Test in an area, rolled in their window (tests.js onResult) -> the words the DM's line ends with
 export async function onAreaTest({ entry, result }, { marks = null } = {}) {
