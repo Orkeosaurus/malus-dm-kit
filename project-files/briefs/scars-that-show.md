@@ -1,6 +1,6 @@
 # Brief: scars that show (a lost eye, a hand, a mutation on the portrait and token)
 
-Status: **READY TO BUILD.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+Status: **CODED 2027-01-01, NOT YET TESTED IN FOUNDRY** (branch `claude/project-thread-7xz1yz`; "As built" below). Before that: READY TO BUILD. Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
 One build, the sixth of the eight; the order is in `holy-days.md`.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issue: #181.
@@ -45,3 +45,22 @@ of the PC line changes `sick.js`: merge main before the PC test.
 
 - Cloud: which injuries owe a scar, the swap and its undo over several scenes, a hidden mutation told to no one.
 - PC, sandbox: a sandbox copy loses an eye; a stand-in picture goes on everywhere and comes off with the reset; the real characters' pictures are the same before and after.
+
+## As built (2027-01-01, thread "Build scars that show", on Opus 5.6)
+
+How a later thread uses it: `docs/agents/scar-pictures.md`. The PC tool is `dm-kit/build-test/scars/scar-pictures.mjs`, the PC test
+`test-scars.mjs` beside it. What the brief left open, and how it was read:
+
+- **`sick.js` is not changed.** `scars.js` reads the items on the sheet when one comes, goes or changes, so the system's own Critical, the DM
+  and an undo are all seen the same way.
+- **A foot is not in the list** (an eye, ear, nose, arm, hand or leg), so a lost foot owes nothing.
+- **The side** comes off the sheet. An eye or ear lost to a blow on the head has none there: the prompt then says to ask the player.
+- **Inhuman Beauty**: the lost part is still gone in the picture, and the prompt asks for smooth skin with no scar.
+- **The two buttons** are for a mutation of the body. One of the mind has nothing to show. Only the character's own player sees them, so
+  nobody learns there is something hidden. Until they press, no scar is owed.
+- **There was no Conditions strip**, so the line is a small one of its own under the food line, on that player's screen only, and goes once
+  the picture is there.
+- **A wound undone** puts on the kept picture that fits the scars still there: the one before it, or the first. A picture taken off with
+  `undo` is never put back by itself.
+- **A player character with nothing to show** is refused by `wear`: nothing would ever take that picture off again.
+- A mutation the DM gives without the card has no buttons, so it stays off the picture.

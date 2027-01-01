@@ -33,5 +33,8 @@ where the break is.
   take off what its own entry says. Either way code gives the patient an Average (+20) Endurance Test against a
   Minor Infection: a PC's is owed.
 
+**How they look.** A lost eye or hand, or a mutation its player shows, changes the portrait and token only once a new
+picture is drawn. Until then tell what people see, and never describe a picture that is not there yet.
+
 **Not by code:** taking a Critical Wound or its Condition off, the long operation for trouble inside the body, hooks
 and peg legs, a major torn muscle's second stretch. Rule them from the book and say what you ruled.

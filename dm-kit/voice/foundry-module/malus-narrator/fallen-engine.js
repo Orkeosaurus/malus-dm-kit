@@ -146,6 +146,17 @@ export function cardHtml(state, { name = "", resilience = 0 } = {}) {
   return `<div class="malus-mutation" data-stage="${esc(s.stage ?? "")}">${head}${body}</div>`;
 }
 
+// Under a mutation of the body that was taken (#181): does it show? Drawn only in its own player's window, so no other
+// player learns that there is anything to hide. on: true, false, or null while the player has not said.
+export function showsHtml(mutation, on) {
+  const m = esc(mutation), btn = (yes, label, title) => `<button type="button" data-malus-shows="${yes ? "yes" : "no"}"${on === yes ? " disabled" : ""} title="${esc(title)}">${label}</button>`;
+  const now = on === true ? `<b>${m} shows.</b> Anyone who looks can see it, and your picture changes once a new one is drawn.`
+    : on === false ? `<b>You hide ${m}.</b> Nobody is told but the DM.`
+    : `<b>Does ${m} show?</b> Until you say, your picture stays as it is.`;
+  return `<div class="mm-shows"><p>${now}</p><p>${btn(true, "It shows", "People can see it: your portrait and token are to change")} ${btn(false, "I hide it", "Nobody is told but the DM, and your picture stays")}</p>` +
+    `<p><i>Only you see this. You can change it here at any time.</i></p></div>`;
+}
+
 // What the DM is told at each step of the card (one line for its digest; the falling one also trips an alert).
 export function dmLine(name, state, c = null) {
   const who = String(name ?? "A PC"), s = state ?? {}, r = s.result?.name ?? "the mutation";

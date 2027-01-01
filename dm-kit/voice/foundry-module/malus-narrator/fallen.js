@@ -29,6 +29,7 @@ import * as E from "./fallen-engine.js";
 import { isPC, isFallen, playersOf, isTutorialCopy, gmPC, gmUser, pcOf, sandboxPCOf } from "./party.js";
 import { sceneSpace, isSandboxActor, modeOfSpace, helperJournalName } from "./space.js";
 import { myPC } from "./options.js";
+import { SHOWS } from "./scars-engine.js";   // "it shows" / "I hide it" on a mutation of the body (#181, scars.js)
 
 const MOD = "malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
@@ -251,6 +252,31 @@ export async function press(actor, act) {
   } finally { S.busy.delete(actor.id); }
 }
 
+// "It shows" / "I hide it" (#181): the player's own word on the mutation of the body this card put on, and changed as often
+// as they like, on an old card too. It is kept on the mutation's item; scars.js reads it there.
+const shownBy = (actor, card) => actor?.items?.find((i) => i.getFlag?.("world", "mutationCard") === card && i.getFlag("world", "mutation") === E.BODY) ?? null;
+export async function show(actor, card, on) {
+  if (!mayPress(actor)) return `refused: only ${E.firstName(actor?.name) || "the character"}'s own player says whether it shows`;
+  const item = shownBy(actor, card);
+  if (!item) return "failed: that mutation is not on the sheet any more";
+  await item.update({ [`flags.world.${SHOWS}`]: !!on });
+  return `ok: ${item.name} ${on ? "shows" : "is hidden"}`;
+}
+function drawShows(msg, el, root, actor, card, s) {
+  const item = mayPress(actor) && !(s?.id === card && s.fell) ? shownBy(actor, card) : null;
+  if (!item) return;
+  const box = document.createElement("div");
+  box.className = "malus-mutation";
+  box.innerHTML = E.showsHtml(item.name, item.getFlag("world", SHOWS) ?? null);
+  for (const b of box.querySelectorAll("button[data-malus-shows]")) b.addEventListener("click", async (ev) => {
+    ev.preventDefault();
+    b.disabled = true;
+    const r = await show(actor, card, b.dataset.malusShows === "yes").catch((e) => `failed: ${e?.message ?? e}`);
+    if (!/^ok/.test(r)) { ui.notifications?.warn(r.replace(/^\w+: /, "")); b.disabled = false; } else draw(msg, el);
+  });
+  root.append(box);
+}
+
 // ---------------------------------------------------------------- the card: drawing it, on every window
 function draw(msg, el) {
   const f = msg?.flags?.[MOD]?.mutationCard;
@@ -258,6 +284,10 @@ function draw(msg, el) {
   const root = el?.querySelector?.(".message-content") ?? el;
   if (!root) return;
   const actor = game.actors.get(f.actor), s = cardOf(actor);
+  drawCard(f, root, actor, s);
+  drawShows(msg, el, root, actor, f.card, s);
+}
+function drawCard(f, root, actor, s) {
   if (!actor || !s || s.id !== f.card) { root.innerHTML = `<div class="malus-mutation"><p><i>This mutation card is closed.</i></p></div>`; return; }
   const view = { ...s, result: s.result ? { ...s.result, link: s.result.uuid
     ? `<a class="content-link" draggable="true" data-link data-uuid="${esc(s.result.uuid)}">${esc(s.result.name)}</a>` : null } : null };
@@ -834,7 +864,7 @@ export function initFallen() {
   if (globalThis.MalusFallen) return;
   const byName = (n) => game.actors.get(n) ?? game.actors.getName(n) ?? null;
   globalThis.MalusFallen = {
-    build: "fallen to Chaos #82 Build 2",
+    build: "fallen to Chaos #82 Build 2, it shows or I hide it #181",
     counts: (a) => E.countsOf(typeof a === "string" ? byName(a) : a), dueText, list, reminders, fallenList, action,
     open, press: (a, act) => press(typeof a === "string" ? byName(a) : a, act), mayPress: (a) => mayPress(typeof a === "string" ? byName(a) : a),
     fall, undo, refusal, card: (a) => cardOf(typeof a === "string" ? byName(a) : a),
@@ -844,14 +874,14 @@ export function initFallen() {
       ? mutateFallen(actor, { kind: E.kindWord(a.kind), choice: a.choice ?? null })
       : open(actor, { cause: a.other ? "other" : "corruption", forced: E.kindWord(a.kind), choice: a.choice ?? null })),
     hasPC, clockTie, clockError: E.clockError, lastHeld: (c, space) => E.lastHeld(c, hasPC(c?.lastWaitsFor, space)), heldWords: E.heldWords,
-    takeover, untake,
+    takeover, untake, show,
     // the PC step's test switch: lets a GM login press the card for a sandbox-flagged copy only, in this window only
     get testSwitch() { return S.test; },
     set testSwitch(v) { S.test = !!v; },
   };
   const css = document.createElement("style");
   css.textContent = `.malus-mutation{border-left:3px solid #6b1f1f;padding-left:8px}.malus-mutation button{width:auto;margin:2px 4px 2px 0;line-height:1.4}` +
-    `.malus-mutation .mm-none{font-style:italic;opacity:.8;margin-right:6px}`;
+    `.malus-mutation .mm-none{font-style:italic;opacity:.8;margin-right:6px}.malus-mutation .mm-shows{margin-top:6px}`;
   document.head.appendChild(css);
   Hooks.on("renderChatMessageHTML", (msg, el) => { try { draw(msg, el); } catch (e) { console.warn("Malus fallen | card", e); } });
   Hooks.on("wfrp4e:rollTest", onRollTest);
@@ -865,6 +895,7 @@ export function initFallen() {
     } catch (e) { console.warn("Malus fallen | actor change", e); }
   });
   Hooks.on("createItem", (item) => { try { if (tableGM()) onMutation(item); } catch (e) { console.warn("Malus fallen | item", e); } });
+  Hooks.on("updateItem", (item, changes) => { try { if (SHOWS in (changes?.flags?.world ?? {}) && item.parent) redraw(item.parent); } catch (e) { console.warn("Malus fallen | shown or hidden", e); } });
   Hooks.on("createActor", (actor) => { try { setTimeout(() => onNewOwner(actor), 1500); } catch {} });
   console.log("Malus DM | fallen to Chaos ready");
 }
