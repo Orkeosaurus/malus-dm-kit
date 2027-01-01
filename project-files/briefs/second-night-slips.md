@@ -3,7 +3,8 @@
 Written 2026-12-31 in the cloud on Dustin's "start the things that havent been started" (thread "Fix what the second practice
 night broke"), on branch `claude/project-thread-r6xktb`. The issues are the spec: each holds what was seen, the code's reason and
 what is wanted. This page holds the causes found since, the readings the issues left open, what is touched, and the PC step.
-Dustin placed the build at the END of the queue (12-30 10:01 PM ET); its PC test waits for his yes and its turn.
+Dustin placed the build at the END of the queue (12-30 10:01 PM ET). **LIVE, PASSED on the PC 2027-01-01 4:12 AM ET** (his card 2:59 AM ET,
+"Yes, at its turn in the line"): see "What the PC showed" at the end.
 
 **Goal.** Nothing the second practice night showed goes wrong again: no turn fails or is passed over, a Blast and an Oops! do what
 the book says, a fighter gets one Action a Round, the DM never tells what is no longer so, and the next practice night's
@@ -128,3 +129,16 @@ The practice nights' transcript of 2026-12-30 that `test_working_notes.py` reads
 
 **Owed to a practice night** (his yes for it is a question of its own; five fights of 30 turns need `--cap 150`): #201, #202, #204, and whether a fight that
 runs to its end shows an Oops! kept into the next Round.
+
+## What the PC showed (2027-01-01, ac3c722; the test scripts as of 7dab1d9)
+
+- The build's own test passes: six of its ten parts in the first run, the other four in the second. The world's Oops! table has its rows by the
+  book's numbers. No game file had to be mended.
+- The eight Foundry tests beside it pass (`test-fight.mjs` was added to the list above), and the panel's 2,591 Python tests.
+- Eleven checks failed at first, all through the tests. Five were this test's own set-up: a third weapon in a copy's hands, which the system
+  refuses, and a foe left Engaged by the part before, whom code then takes for a sheet attack at no target. Six came from two tests that
+  still expected the old behaviour: a foe that strikes out of turn (`test-die-another-day.mjs`, now refused by #203 5), and a second copy
+  nobody plays inside a Breath (`test-area-attacks.mjs`, now left out by #203 9 unless it is on the tracker).
+- **#196 is right but its cause is still not seen.** The Bomb killed the Bandit and caught the Thug beside it, and spared the copy whose player was
+  away. Each token's drawn place was its saved one before and after, so the covered window of that night was not recreated. The issue
+  stays open for the next practice night, with #201, #202 and #204.

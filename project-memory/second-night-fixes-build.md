@@ -1,0 +1,43 @@
+---
+name: second-night-fixes-build
+description: Fixes for the second practice night, #194 to #204: LIVE, PASSED 1-1; his #200 answer, what is owed, traps
+metadata:
+  type: project
+---
+
+Thread "Fix what the second practice night broke" `cmsg_01KARzM13gEMfH6PzGapfBBV7SWbYY4qtSxLViEshAP6bN` (Dustin 12-31 "start the
+things that havent been started"; ran on Opus 5.6, not Fable). One build, all eleven issues. Brief:
+`project-files/briefs/second-night-slips.md` (causes, decisions, how it meets #176, #178 and #179, "What the PC showed").
+
+**LIVE, PASSED on the PC 1-1 4:12 AM ET** (main ac3c722, no game file mended after it; test scripts d1ed96e, 944c9bd, 7dab1d9; his
+yes on a card 2:59 AM ET, "Yes, at its turn in the line"). Closed: #194, #195, #197 to #200, #203. The world's Oops! table is put right.
+
+**His answer (card 12-31 1:32 AM ET, don't re-ask), #200:** a player's second attack in one turn: **"Stop it before the dice"**.
+
+**What it does:** a foe's attack works again after a misfire (#194); the turn waits for a Dual Wielder's second strike (#195); a Blast
+catches the others though its target falls (#196); a foe out of reach walks up first or is refused (#197); the Oops! table by the book
+(#198); an Oops! that reaches into the next Round is kept by code (#199); the DM waits for a roll or a fight's start that is on its way
+(#201, `bridge_overtaken.py`); its notes to itself are cut (#202); small slips (#203); the practice night lets go of what is open between
+runs, five fights of 30 turns need `--cap 150` (#204).
+
+**STILL OPEN, a third practice night proves them (his own yes, asked on a card 1-1 about 4:20 AM ET):** #196, #201, #202, #204.
+#196's cause is INFERRED: a covered table window draws a token late (`td.x`) against its saved place (`_source.x`). The Blast is right on
+the PC, but both places were equal there, so the covered window was not recreated.
+**OWED:** his own look, `project-files/playtest/sandbox-night.md`, stop 2.
+**Limit:** #203 part 6 (prose about Bleeding that is not on the sheet) has nothing built, only noted in the brief.
+
+**Causes worth keeping:** #198: the Core module's own Oops! table has its first three rows misplaced; ours is a world copy, so a module
+update does not undo the fix, a new import of the Core module would.
+
+**Traps:**
+- A foe's `> Attack:` before its turn is refused, naming whose turn comes first: a PC test that lets a foe strike out of turn writes `, extra`.
+- A PC whose player is not in the game is left out of a Blast, Breath, Vomit and spreading shot unless on the tracker.
+- A sheet attack at no target goes to the one foe its fighter is Engaged with before those in reach count: a test clears the combat's
+  world flag `malusEngaged` first.
+- A player's copy holds no more weapons than hands: put its own away before giving one; the secondary hand goes in its own update.
+- `malus-world-change` keeps only the newest 5 backups: later tests' own backups push a world change's out the same night.
+- The fight_start pack (tracker, attacks, engaged-advantage, npc-turns, round-end) stands at exactly its 8,192 bytes: a word added there
+  needs one taken out. A PC build test imports the fight engine through `fight.js`, never a part (`fight-parts.test.mjs`).
+- A DM's `> Attack:` lines run through `onceARound`; a test reaches that with `MalusFight.ask("run", ...)`, not `ask("attack")`.
+
+Related: [[practice-fight-night-build]], [[fight-slips-build]], [[die-another-day-build]], [[build-queue]]
