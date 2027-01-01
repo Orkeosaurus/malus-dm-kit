@@ -5,6 +5,7 @@ Build 1; brief project-files/briefs/world-timeline.md, section 2 "Making the dat
     python3 tools/timeline/build-timeline.py --cands C.jsonl [--records 'out/*.json'] \\
         --fixes fixes.py [--places tools/timeline/places.json] [--out dm-kit/foundry/timeline.json] \\
         [--add] [--check]
+    python3 tools/timeline/build-timeline.py --holy
 
   --cands    the candidates file find-dates.py wrote (BOOK TEXT: it stays in the session's scratch
              folder and is read here only for the sources, the order and the copy check)
@@ -22,6 +23,8 @@ Build 1; brief project-files/briefs/world-timeline.md, section 2 "Making the dat
   --places   the gazetteer: places, regions, far lands (ours, rough; copied into the output)
   --add      keep the events and pillars already in --out and add the new ones (Builds 2 and 3)
   --check    write nothing: report what would stop the build, and the counts
+  --holy     put tools/timeline/holy-days.json (the dated festivals, #191, brief project-files/briefs/holy-days.md)
+             into the file already at --out and change nothing else; a full build takes them in by itself
 
 The build stops (exit 1) on a record whose spot it cannot place, on a field over its length, on a lean
 that names no passage, and on a run of words shared with its source (five words in a row with three or more content words, or
@@ -45,6 +48,7 @@ CALENDAR = [{"name": n, "days": d, **({"fest": True} if d == 1 else {})} for n, 
     ("Sommerzeit", 33), ("Sonnstill", 1), ("Vorgeheim", 33), ("Geheimnistag", 1), ("Nachgeheim", 32), ("Erntezeit", 33),
     ("Mittherbst", 1), ("Brauzeit", 33), ("Kaldezeit", 33), ("Ulriczeit", 33), ("Mondstille", 1), ("Vorhexen", 33)]]
 WHAT_MAX, SAY_MAX, SIGNS_MAX, BECAUSE_MAX = 300, 160, 200, 120
+HOLY = os.path.join(ROOT, "tools", "timeline", "holy-days.json")
 LINKS = ("needs", "leans", "instead")                  # what a fix may change on an event already in the file
 STOP = set("the a an of and to in on at by for with from as is was were be been his her their its that this "
            "he she they it who which into but or not are has had have".split())
@@ -93,6 +97,20 @@ def slug(s, words=3):
 def read_json(path):
     with open(path, encoding="utf-8") as f:
         return json.load(f)
+
+
+def write_json(path, data):
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        json.dump(data, fh, ensure_ascii=False, indent=1)
+        fh.write("\n")
+
+
+def with_holy(timeline):
+    """The timeline with the holy days of their own file in it, before the pillars and the events."""
+    holy = read_json(HOLY)
+    rest = {k: v for k, v in timeline.items() if k not in ("holyFolk", "holyDays")}
+    tail = {k: rest.pop(k) for k in ("pillars", "events") if k in rest}
+    return {**rest, "holyFolk": holy["folk"], "holyDays": holy["days"], **tail}
 
 
 def load_fixes(path):
@@ -230,14 +248,23 @@ def settle_leans(leans, cands, own=()):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--cands", required=True)
+    ap.add_argument("--cands")
     ap.add_argument("--records", default=[], nargs="+")
     ap.add_argument("--fixes")
     ap.add_argument("--places", default=os.path.join(ROOT, "tools", "timeline", "places.json"))
     ap.add_argument("--out", default=os.path.join(ROOT, "dm-kit", "foundry", "timeline.json"))
     ap.add_argument("--add", action="store_true")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--holy", action="store_true")
     a = ap.parse_args(argv)
+    if a.holy:
+        out = with_holy(read_json(a.out))
+        if not a.check:
+            write_json(a.out, out)
+        print(f"{'would write' if a.check else 'wrote'} {os.path.relpath(a.out, ROOT)}: {len(out['holyDays'])} holy days")
+        return 0
+    if not a.cands:
+        ap.error("--cands is needed (or --holy)")
 
     cands, order = {}, {}
     with open(a.cands, encoding="utf-8") as fh:
@@ -438,7 +465,8 @@ def main(argv=None):
                   "each checked against its source; state durations and the one end record's place in the chain are ours. The "
                   "branching timeline (brief project-files/briefs/branching-timeline.md): leans, with their strengths and "
                   "effects, are ours, read from the sources they name; instead marks what a book itself says happens when "
-                  "another event does not."),
+                  "another event does not. holyDays (#191, brief project-files/briefs/holy-days.md) are the books' dated "
+                  "festivals and holyFolk who keeps them, both from tools/timeline/holy-days.json."),
         "version": 1,
         "calendar": {"seasons": {"spring": "Mitterfruhl", "summer": "Sonnstill", "autumn": "Mittherbst", "winter": "Mondstille"},
                      "months": CALENDAR},
@@ -451,9 +479,7 @@ def main(argv=None):
         "pillars": pillars,
         "events": sorted(events + new, key=lambda e: (e["when"]["y"], e["order"])),
     }
-    with open(a.out, "w", encoding="utf-8", newline="\n") as fh:
-        json.dump(out, fh, ensure_ascii=False, indent=1)
-        fh.write("\n")
+    write_json(a.out, with_holy(out))
     print(f"wrote {os.path.relpath(a.out, ROOT)}: {len(out['events'])} events")
     return 0
 

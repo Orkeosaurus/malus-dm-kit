@@ -81,6 +81,7 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 **Background sounds #174 (12-27 "lets add background sounds"; "recc" 12-30; three builds):**
 - B1 nature and weather beds, door sounds, the DM's sound lines, with the WFRP4e Sounds pack: PASSED 12-30 about 11:05 AM ET (92028ec, test fixes a8264cd; his "looks good send it" after its video); switched ON; #174 stays open for B2 and B3 ([[background-sounds-build]]).
 - B2 fight and spell sounds: PASSED 12-31 about 3:15 AM ET (91d3668, first run; his card "Yes, when it's free" after its video); four gun and cannon files wait for his yes to the download ([[fight-sounds-build]]).
+- B3 spot sounds on made maps: PASSED 1-1 about 5:36 AM ET (123c4ff, no game file mended after it, test fix de6503a; his card "Yes, at its turn in the line" after its video, his typed "yes to the download"); #174 stays open for B2's four files ([[spot-sounds-build]]).
 
 **Spell effects by Wind and by spell #180 (12-30 "file as a future issue", "recc" to six; his card "Good, test it when its turn comes"):** PASSED 12-30 about 10:40 PM ET (86289bc0, fixes e78b6ebe, 3f9d824b); closed ([[spell-looks-design]]).
 
@@ -91,3 +92,5 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 **One window as a player #168 (outage item 10; "recc" to all eight 12-29: one build at the END; his "swarm it", "go"):** PASSED 12-31 about 2:25 AM ET (f372aa8, test scripts 7dde313, bc48a3d); closed ([[one-window-player-build]]).
 
 **Summoning spells by code #176, both builds in one test (12-30 "recc", at the END; started 12-31 on "start the things that havent been started"; his card "Yes, at its turn in the line"):** PASSED 12-31 about 5:10 AM ET (8b25145, PC fixes 2ca7114 to 33c006f; on the way a Fear once overcome is remembered for the encounter, #91's fault, fad9a0b); closed ([[summoning-build]]).
+
+**The rules audit's slips #153 to #160 (12-29 "swarm it"; PC test on his "unpause and swarm it", 1-1 2:52 AM ET):** PASSED 1-1 5:13 AM ET (1fe29f37, no game file mended after it; test fixes 9d0b826c, 53ea59bb, 433ddc92); all closed ([[rules-slips-build]]).

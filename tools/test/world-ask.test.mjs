@@ -50,7 +50,7 @@ test("dates in words: a month day, and a festival day by its name", () => {
 
 test("a new world: a seed, the day it started and the data's version", () => {
   const st = W.newWorld({ seed: "abc", start: D0, version: 3 });
-  assert.deepEqual(st, { v: 3, seed: "abc", start: D0, averted: {}, gone: {}, delayed: {}, weakened: {}, done: [], told: [], heard: [], warned: [], ended: null, tests: [] });
+  assert.deepEqual(st, { v: 3, seed: "abc", start: D0, averted: {}, gone: {}, delayed: {}, weakened: {}, done: [], told: [], heard: [], warned: [], holy: [], ended: null, tests: [] });
 });
 
 test("ask news: what is known at the party's spot from the last 90 days, with which the party has heard", () => {

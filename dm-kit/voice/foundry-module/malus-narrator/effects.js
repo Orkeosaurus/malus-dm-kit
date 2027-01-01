@@ -38,6 +38,7 @@ import { areasOn } from "./area-lasting.js";   // the rings on a map, as every w
 import { centreOf, gridSize, itemFacts, normName, perYard, tokenNamed } from "./fight.js";   // the item as the fight's hook carries it (the preloader); a token by name; the map's measures
 import { FILES as SOUNDS, addBlowSound, addFightSounds, addMagicSounds, loadSound, startSound } from "./effects-sounds.js";   // what a fight and a spell sound like (#174)
 import { ownSeat } from "./party.js";
+import { registerDrunkSetting } from "./drunk-view.js";   // "Sway and slur when my character is drunk" (#182), shown under the shake
 
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
@@ -478,6 +479,7 @@ export function registerEffectSettings() {
     hint: "Off: the effects still play, but your view never shakes.",
     scope: "client", config: true, type: Boolean, default: true, onChange: () => writeSwitches(),
   });
+  registerDrunkSetting();
   settings.register(MOD, "fightSounds", {
     name: "Fight sounds",
     hint: "The sound of every swing, shot, hit, parry, spell and prayer, with its effect on the map (the files of the WFRP4e - Sounds pack), on each player's own Environment slider. Off: silent for everyone; the pictures still play.",

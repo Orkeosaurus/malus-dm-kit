@@ -133,3 +133,16 @@ test("a scene put back first loses the areas code left on it, quietly, and no ot
   assert.match(await restoreScene(scene), /^Hub: /);
   assert.deepEqual(calls, [["Region", ["r1"], { malusReset: true }]]);
 });
+
+test("a copy of a drunk or hungover PC starts sober: no state, no drink effects, without the hangover's one Fatigued (#182)", async () => {
+  const i = SRC.indexOf("async function makeCopy"), body = SRC.slice(i, SRC.indexOf("async function matchReal"));
+  const copyOf = (flags, effects) => new Function("foundry", "folder", "firstWord", "Actor", `${body}\nreturn makeCopy;`)(
+    { utils: { randomID: () => "new" } }, async () => ({ id: "f" }), (n) => n.split(" ")[0], { create: async (d) => d })(
+    { id: "real", name: "Ada Brandt", toObject: () => clone({ flags: { world: flags }, effects }) });
+  const tired = (value) => ({ name: "Fatigued", statuses: ["fatigued"], system: { condition: { value } } }), drunk = { statuses: ["consumealcohol2"] }, other = { statuses: ["prone"] };
+  const a = await copyOf({ malusDrunk: { fails: 2, hang: null } }, [drunk, { statuses: ["stinkingdrunk1"] }, tired(1), other]);
+  assert.equal(a.flags.world.malusDrunk, undefined); assert.deepEqual(a.effects, [tired(1), other], "tired for another reason: it stays");
+  assert.deepEqual((await copyOf({ malusDrunk: { hang: 9000 } }, [tired(1), other])).effects, [other]);
+  assert.deepEqual((await copyOf({ malusDrunk: { hang: 9000 } }, [tired(3)])).effects, [tired(2)]);
+  assert.deepEqual((await copyOf({}, [tired(1)])).effects, [tired(1)]);
+});

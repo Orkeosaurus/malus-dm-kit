@@ -247,11 +247,15 @@ class TheTriggers(unittest.TestCase):
     def test_world_lines_as_the_world_engine_writes_them(self):
         js = source("voice", "foundry-module", "malus-narrator", "world-engine.js")
         for frag in ("`World news (${e.id}, ", "`World, coming in ${k} day", "`World, today, here (${e.id}): `",
-                     "`On this day in ${e.when.y}: `"):
+                     "`On this day in ${e.when.y}: `", "`Holy day, ${when}: ",
+                     "`Holy days gone by in these ${to - from} days: "):
             self.assertIn(frag, js, "world-engine.js changed: update pages.TRIGGERS")
         for line in ('- World news (e-12, 9 days old, from 140 miles north): People say: "..."',
                      "- World, coming in 2 days, 12 miles north-east at Ubersreik (e-3): ...",
-                     "- World, today, here (e-4): ...", "- On this day in 2502: ..."):
+                     "- World, today, here (e-4): ...", "- On this day in 2502: ...",
+                     "- Holy day, in 3 days: Pie Week (1 to 8 Erntezeit; Halflings, many humans join in): baking and eating. [2e p. 174]",
+                     "Holy day, today: Keg End, Grungni's day (33 Vorhexen; Dwarfs): ...",
+                     "Holy days gone by in these 50 days: Pie Week."):
             self.assertEqual(P.events_in([line]), ["world_news"], line)
 
     def test_fear_lines_as_psych_writes_them(self):
@@ -283,6 +287,15 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(P.events_in(["[Book of Grudges, from the DM Helper: Gundrik's player wrote a new Grudge: against Otto, \"x\"."]), ["grudge"])
         self.assertEqual(P.events_in(["Combat: none.\nBook of Grudges (yours alone): Gundrik bears 1: against Otto, \"x\"."]), ["grudge"])
         self.assertEqual(P.events_in(["He opens his Book of Grudges (yours alone): and writes."]), [])
+
+    def test_drinking_lines_as_drunk_writes_them(self):
+        """Drunk mode (#182): drunk.js's line to the DM, and do_lines' fact for "> Do: drink"."""
+        js = source("voice", "foundry-module", "malus-narrator", "drunk.js")
+        self.assertIn("`[Drinking, from the DM Helper: ${text}", js, "drunk.js changed: update pages.TRIGGERS")
+        for line in ("[Drinking, from the DM Helper: Gundrik, ale: Consume Alcohol 88 against 40, -4 SL, failed. Nobody typed this.]",
+                     '- Your line "> Do: drink Gundrik, ale": Consume Alcohol Test for Gundrik (ale, Challenging (+0)), owed.'):
+            self.assertEqual(P.events_in([line]), ["drinking"], line)
+        self.assertEqual(P.events_in(["Miri says [Drinking, from the DM Helper: is not hers to write"]), [])
 
     def test_infection_and_sickness_lines_as_sick_writes_them(self):
         """sick-engine.js fightEndText and sick.js's dawn lines (#94 B2; tools/test/sick-*.test.mjs hold the words)."""

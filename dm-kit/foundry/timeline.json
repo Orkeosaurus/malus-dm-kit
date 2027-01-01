@@ -973,6 +973,599 @@
    ]
   }
  },
+ "holyFolk": {
+  "everyone": "everyone",
+  "dwarf": "Dwarfs",
+  "halfling": "Halflings",
+  "Manann": "sailors for Manann",
+  "Manhavok": "a few followers of Manhavok",
+  "Morr": "priests of Morr",
+  "Rhya": "farmers for Rhya",
+  "Sigmar": "Sigmar's faithful",
+  "Taal": "hunters for Taal",
+  "Ulric": "soldiers for Ulric",
+  "Verena": "scholars and lawyers for Verena"
+ },
+ "holyDays": [
+  {
+   "id": "h-hexenstag",
+   "name": "Hexenstag, New Year's Day",
+   "when": {
+    "fest": "hexenstag"
+   },
+   "who": [
+    "everyone"
+   ],
+   "done": "the year turns, the morning after the night of both moons",
+   "src": [
+    {
+     "book": "2e",
+     "ref": "p. 173"
+    }
+   ]
+  },
+  {
+   "id": "h-smednir",
+   "name": "Smednir's day",
+   "when": {
+    "fest": "hexenstag"
+   },
+   "who": [
+    "dwarf"
+   ],
+   "done": "no work; local Dwarfs gather, and priests tell the old tales of the smith god",
+   "src": [
+    {
+     "book": "Dwarf module",
+     "ref": "page Smednir"
+    }
+   ]
+  },
+  {
+   "id": "h-year-blessing",
+   "name": "Year Blessing",
+   "when": {
+    "m": 1,
+    "d": 1
+   },
+   "who": [
+    "Verena"
+   ],
+   "done": "Verena is asked for a year of learning and fair dealing",
+   "src": [
+    {
+     "book": "Core",
+     "ref": "p. 214"
+    },
+    {
+     "book": "2e",
+     "ref": "p. 173"
+    }
+   ]
+  },
+  {
+   "id": "h-jahrsegen",
+   "name": "Jahrsegen in Middenheim",
+   "when": {
+    "m": 1,
+    "d": 1
+   },
+   "who": [
+    "Verena",
+    "everyone"
+   ],
+   "where": {
+    "name": "Middenheim"
+   },
+   "miles": 12,
+   "done": "before dawn her priests bring calves in by the West Gate to the temple; the poor get the meat",
+   "src": [
+    {
+     "book": "Middenheim",
+     "ref": "p. 104"
+    }
+   ]
+  },
+  {
+   "id": "h-mitterfruhl",
+   "name": "Mitterfruhl, spring equinox",
+   "when": {
+    "fest": "mitterfruhl"
+   },
+   "who": [
+    "Manann",
+    "Taal",
+    "Rhya",
+    "Ulric"
+   ],
+   "done": "boats made ready, winter gear stowed, the war season opens",
+   "src": [
+    {
+     "book": "Core",
+     "ref": "pp. 205-213"
+    },
+    {
+     "book": "2e",
+     "ref": "p. 173"
+    }
+   ]
+  },
+  {
+   "id": "h-materfran",
+   "name": "Materfran, Valaya's day",
+   "when": {
+    "fest": "mitterfruhl"
+   },
+   "who": [
+    "dwarf"
+   ],
+   "done": "no work; local Dwarfs gather, and priests tell the old tales of Valaya",
+   "src": [
+    {
+     "book": "Dwarf module",
+     "ref": "page Valaya"
+    }
+   ]
+  },
+  {
+   "id": "h-kampagnenstart",
+   "name": "Kampagnenstart in Middenheim",
+   "when": {
+    "fest": "mitterfruhl"
+   },
+   "who": [
+    "Ulric",
+    "everyone"
+   ],
+   "where": {
+    "name": "Middenheim"
+   },
+   "miles": 12,
+   "done": "an army parade in the Square of Martials, then the knights ride out to hunt Greenskins",
+   "src": [
+    {
+     "book": "Middenheim",
+     "ref": "p. 104"
+    }
+   ]
+  },
+  {
+   "id": "h-manhavok",
+   "name": "Manhavok's plays in Stirland",
+   "when": {
+    "fest": "mitterfruhl"
+   },
+   "who": [
+    "Manhavok"
+   ],
+   "where": {
+    "region": "Stirland"
+   },
+   "done": "mummers in the villages throw soil on the god's favoured, water on wrongdoers",
+   "src": [
+    {
+     "book": "Sea of Claws",
+     "ref": "page Zealots and Oddities"
+    }
+   ]
+  },
+  {
+   "id": "h-barrel-making",
+   "name": "Barrel Making, Grungni's day",
+   "when": {
+    "m": 3,
+    "d": 33
+   },
+   "who": [
+    "dwarf"
+   ],
+   "done": "no work; the new year's first beer is tried (2e calls this day First Quaff)",
+   "src": [
+    {
+     "book": "Dwarf module",
+     "ref": "page Grungni"
+    },
+    {
+     "book": "2e",
+     "ref": "p. 173"
+    }
+   ]
+  },
+  {
+   "id": "h-annexation",
+   "name": "Annexation Day in Middenheim",
+   "when": {
+    "m": 4,
+    "d": 1
+   },
+   "who": [
+    "everyone"
+   ],
+   "where": {
+    "name": "Middenheim"
+   },
+   "miles": 12,
+   "done": "the taking of Middenland in 1152 remembered: knights joust in the Great Park, melees in the stadium",
+   "src": [
+    {
+     "book": "Middenheim",
+     "ref": "p. 104"
+    }
+   ]
+  },
+  {
+   "id": "h-sigmarday",
+   "name": "Sigmarday",
+   "when": {
+    "m": 4,
+    "d": 28
+   },
+   "who": [
+    "Sigmar"
+   ],
+   "done": "Sigmar's rise to godhood, kept with feasts and songs (2e puts it on 18 Sigmarzeit)",
+   "src": [
+    {
+     "book": "Core",
+     "ref": "p. 211"
+    },
+    {
+     "book": "2e",
+     "ref": "p. 173"
+    }
+   ]
+  },
+  {
+   "id": "h-sigmartag",
+   "name": "Sigmartag in Middenheim",
+   "when": {
+    "m": 4,
+    "d": 28
+   },
+   "who": [
+    "Sigmar"
+   ],
+   "where": {
+    "name": "Middenheim"
+   },
+   "miles": 12,
+   "done": "a procession through the Freiburg, then sermons against Chaos all night (the book gives both 18 and 28)",
+   "src": [
+    {
+     "book": "Middenheim",
+     "ref": "p. 104"
+    }
+   ]
+  },
+  {
+   "id": "h-sonnstill",
+   "name": "Sonnstill, summer solstice",
+   "when": {
+    "fest": "sonnstill"
+   },
+   "who": [
+    "Taal",
+    "Rhya"
+   ],
+   "done": "dancing and drink; now and then Elves are seen at their own gods' rites",
+   "src": [
+    {
+     "book": "Core",
+     "ref": "p. 209"
+    },
+    {
+     "book": "2e",
+     "ref": "p. 174"
+    }
+   ]
+  },
+  {
+   "id": "h-zhomerstikul",
+   "name": "Zhomerstikul, Morgrim's day",
+   "when": {
+    "fest": "sonnstill"
+   },
+   "who": [
+    "dwarf"
+   ],
+   "done": "no work; local Dwarfs gather, and priests tell the old tales of the first engineer",
+   "src": [
+    {
+     "book": "Dwarf module",
+     "ref": "page Morgrim"
+    }
+   ]
+  },
+  {
+   "id": "h-arturtag",
+   "name": "Arturtag in Middenheim",
+   "when": {
+    "fest": "sonnstill"
+   },
+   "who": [
+    "Ulric",
+    "everyone"
+   ],
+   "where": {
+    "name": "Middenheim"
+   },
+   "miles": 12,
+   "done": "the city's founding: new knights made in Ulric's temple, alms for the poor",
+   "src": [
+    {
+     "book": "Middenheim",
+     "ref": "p. 104"
+    }
+   ]
+  },
+  {
+   "id": "h-geheimnisnacht",
+   "name": "Geheimnisnacht, Night of Mystery",
+   "when": {
+    "fest": "geheimnisnacht"
+   },
+   "who": [
+    "everyone",
+    "Morr"
+   ],
+   "done": "both moons full and the dead near, so folk stay in after dark; some seek foretellings",
+   "src": [
+    {
+     "book": "Core",
+     "ref": "p. 206"
+    },
+    {
+     "book": "2e",
+     "ref": "p. 174"
+    }
+   ]
+  },
+  {
+   "id": "h-first-quaff",
+   "name": "First Quaff, Grungni's day",
+   "when": {
+    "m": 6,
+    "d": 33
+   },
+   "who": [
+    "dwarf"
+   ],
+   "done": "no work; beer, and tales of Slayers and old battles (2e calls this day Saga)",
+   "src": [
+    {
+     "book": "Dwarf module",
+     "ref": "page Grungni"
+    },
+    {
+     "book": "2e",
+     "ref": "p. 174"
+    }
+   ]
+  },
+  {
+   "id": "h-konigezeit",
+   "name": "Königezeit, Graf Boris's birthday, in Middenheim",
+   "when": {
+    "m": 7,
+    "d": 25
+   },
+   "days": 3,
+   "who": [
+    "everyone"
+   ],
+   "where": {
+    "name": "Middenheim"
+   },
+   "miles": 12,
+   "needs": [
+    "p-boris-todbringer"
+   ],
+   "done": "military shows, parties, concerts at the music college",
+   "src": [
+    {
+     "book": "Middenheim",
+     "ref": "p. 104"
+    }
+   ]
+  },
+  {
+   "id": "h-pie-week",
+   "name": "Pie Week",
+   "when": {
+    "m": 8,
+    "d": 1
+   },
+   "days": 8,
+   "who": [
+    "halfling"
+   ],
+   "join": "many humans join in",
+   "done": "baking and eating",
+   "src": [
+    {
+     "book": "2e",
+     "ref": "p. 174"
+    },
+    {
+     "book": "Core",
+     "ref": "p. 154"
+    }
+   ]
+  },
+  {
+   "id": "h-mittherbst",
+   "name": "Mittherbst, autumn equinox",
+   "when": {
+    "fest": "mittherbst"
+   },
+   "who": [
+    "Rhya",
+    "Taal",
+    "Ulric",
+    "Manann"
+   ],
+   "done": "great harvest fires for Rhya; Ulric's winter nears",
+   "src": [
+    {
+     "book": "Core",
+     "ref": "pp. 205-213"
+    },
+    {
+     "book": "2e",
+     "ref": "p. 174"
+    }
+   ]
+  },
+  {
+   "id": "h-materhazt",
+   "name": "Materhazt, Valaya's day",
+   "when": {
+    "fest": "mittherbst"
+   },
+   "who": [
+    "dwarf"
+   ],
+   "done": "no work; local Dwarfs gather, and priests tell the old tales of Valaya",
+   "src": [
+    {
+     "book": "Dwarf module",
+     "ref": "page Valaya"
+    }
+   ]
+  },
+  {
+   "id": "h-endeder-kampagne",
+   "name": "Endeder Kampagne in Middenheim",
+   "when": {
+    "fest": "mittherbst"
+   },
+   "who": [
+    "Ulric",
+    "everyone"
+   ],
+   "where": {
+    "name": "Middenheim"
+   },
+   "miles": 12,
+   "done": "rites to close the war season, and at night a huge bonfire in the Great Park",
+   "src": [
+    {
+     "book": "Middenheim",
+     "ref": "p. 104"
+    }
+   ]
+  },
+  {
+   "id": "h-second-breech",
+   "name": "Second Breech, Grungni's day",
+   "when": {
+    "m": 9,
+    "d": 33
+   },
+   "who": [
+    "dwarf"
+   ],
+   "done": "no work; the kegs are tried again, over tales of heroes and tunnel wars",
+   "src": [
+    {
+     "book": "Dwarf module",
+     "ref": "page Grungni"
+    },
+    {
+     "book": "2e",
+     "ref": "p. 174"
+    }
+   ]
+  },
+  {
+   "id": "h-mondstille",
+   "name": "Mondstille, winter solstice",
+   "when": {
+    "fest": "mondstille"
+   },
+   "who": [
+    "Ulric",
+    "Taal",
+    "Rhya"
+   ],
+   "done": "Ulric's high day; country folk burn fires to call Taal and Rhya home",
+   "src": [
+    {
+     "book": "Core",
+     "ref": "p. 213"
+    },
+    {
+     "book": "2e",
+     "ref": "p. 174"
+    }
+   ]
+  },
+  {
+   "id": "h-hochwinter",
+   "name": "Hochwinter in Middenheim",
+   "when": {
+    "fest": "mondstille"
+   },
+   "who": [
+    "Ulric"
+   ],
+   "where": {
+    "name": "Middenheim"
+   },
+   "miles": 12,
+   "done": "prayers in the High Temple for a safe winter and a strong new year",
+   "src": [
+    {
+     "book": "Middenheim",
+     "ref": "p. 104"
+    }
+   ]
+  },
+  {
+   "id": "h-hexensnacht",
+   "name": "Hexensnacht, Witching Night",
+   "when": {
+    "fest": "hexensnacht"
+   },
+   "who": [
+    "everyone",
+    "Morr"
+   ],
+   "done": "both moons full and the dead said to walk, so folk stay in after dark; Morr's priests hold rites",
+   "src": [
+    {
+     "book": "Core",
+     "ref": "p. 206"
+    },
+    {
+     "book": "2e",
+     "ref": "p. 173"
+    }
+   ]
+  },
+  {
+   "id": "h-keg-end",
+   "name": "Keg End, Grungni's day",
+   "when": {
+    "m": 12,
+    "d": 33
+   },
+   "who": [
+    "dwarf"
+   ],
+   "done": "no work; every family drinks its barrels dry, and a spilled drop is a year of bad luck",
+   "src": [
+    {
+     "book": "Dwarf module",
+     "ref": "page Grungni"
+    },
+    {
+     "book": "2e",
+     "ref": "p. 174"
+    }
+   ]
+  }
+ ],
  "pillars": [
   {
    "id": "p-archaon",

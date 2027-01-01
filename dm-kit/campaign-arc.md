@@ -88,8 +88,10 @@ Temple." It shows a good likeness. Copies are spreading along the roads.
 - **The cult's goal from here:** perform the binding properly and gain the shrine's power for
   the cult. If the PCs destroy the shrine's statue tonight, the cult needs another site: they
   move to Frohnbach's old plague-crypt under the temple, Fell's own ground, on
-  Geheimnisnacht (the night of mysteries at the end of Brauzeit, about three weeks away;
-  check the Core calendar), when the Winds blow strongest.
+  Geheimnisnacht, when the Winds blow strongest. (By the books' calendar that night lies between
+  Vorgeheim and Nachgeheim, so this year's is past. The next night with both moons full is
+  Hexensnacht, the last of the year, about four months off; Morrslieb alone is full at no set
+  pattern. Which night it is, the DM settles: 2e pp. 173-174, Core p. 206.)
 
 ## NPCs
 - **Witch Hunter Ansgar Rauch** (m, 40s), Cult of Sigmar. Burned Ottilie Haase. Grey coat,

@@ -50,6 +50,7 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
    - door_failed: do_lines.fail_line for a "> Do: door", "light", "hide" or "show" line that did not happen (Build 4).
    - surprise: someone is Surprised (issue #124): do_lines' fact for the DM's "> Do: condition <token>, Surprised" (do.js),
      a foe's turn sheet (npc-rules.js allowance), or the digest's line for the Condition set by another hand (watch.py).
+   - drinking: drunk.js's line for a Consume Alcohol Test or the Stinking Drunk die, or do_lines' fact for "> Do: drink" (#182).
    - grudge: a Dwarf's Book of Grudges: grudges.js's line (one inked, settled or passed on, a culprit in sight) or the DM
      Helper's status of what is open.
    - at_sea, sea_chase, big_ship: the voyage's line, a chase's, or a crewed ship's own (ship-lines.js), from sail.js
@@ -83,7 +84,7 @@ MAX_PART_BYTES = 3072        # the brief's 3 KB: the cap test fails a bigger par
 EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news", "fear",
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
-          "magic_cast", "pc_cast", "pc_pray", "dispel", "area", "area_attack", "summon", "ritual", "tainted", "infection", "sickness", "carrying", "rolled", "mount", "mount_fight",
+          "magic_cast", "pc_cast", "pc_pray", "dispel", "area", "area_attack", "summon", "ritual", "tainted", "infection", "sickness", "drinking", "carrying", "rolled", "mount", "mount_fight",
           "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "air_journey", "air_fight", "vehicle", "wreck", "vehicle_blow",
           "boat", "boat_trouble",
           "world_card", "scene_seam",
@@ -102,7 +103,7 @@ TRIGGERS = {
     "light_low": re.compile(r" began to gutter at .+ left now; the flame flickers low on the map\."),
     "light_out": re.compile(r" (?:burnt out|ran dry|faded) at .+; (?:the token is dark|its light is gone)\."),
     "payday": re.compile(r"^(?:- )?Wages: (?:payday tomorrow\.|.+ is owed .+ today, |.+ was not paid on )", re.M),
-    "world_news": re.compile(r"^(?:- )?(?:World news \(|World, coming in |World, today, here \(|On this day in \d)", re.M),
+    "world_news": re.compile(r"^(?:- )?(?:World news \(|World, coming in |World, today, here \(|On this day in \d|Holy day, |Holy days gone by in these )", re.M),
     "fear": re.compile(r"Fear and Terror, (?:started by code:|from the DM Helper:)|\b(?:Fear|Terror) \d+, [^:\n]+: [^\n]*"
                        r"(?:tests? Cool|not tested \(|nobody to test)"),
     # fight.js deathblowNote, strayText, groupText, fallText (#108)
@@ -249,6 +250,8 @@ TRIGGERS = {
     # world_cards.REMIND and REMIND_LONG: a seam passed with no scene summary (#114)
     "scene_seam": re.compile(r"^\[Scene summary, from the DM Helper: ", re.M),
     "sickness": re.compile(r"^(?:- )?Sickness and injuries(?: at dawn)?[ :(]|^- Your line \"\s*>\s*Do:\s*disease\b", re.M | re.I),
+    # drunk.js tell (a Test's result, Stinking Drunk's die, a clock moved by hand), and do_lines' fact for "> Do: drink" (#182)
+    "drinking": re.compile(r"^\[Drinking, from the DM Helper: |^- Your line \"\s*>\s*Do:\s*drink\b", re.M | re.I),
 }
 PREFIX_EVENTS = ("fight_back", "desk_report")   # read on the blocks waiting for the top of a prompt (bridge._fight_events)
 DIFFICULTY = re.compile(r"\b(Very Easy|Easy|Average|Challenging|Difficult|Very Hard|Hard)\b", re.I)
