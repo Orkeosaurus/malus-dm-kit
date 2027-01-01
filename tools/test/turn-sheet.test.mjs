@@ -4,7 +4,7 @@
 // (dm-kit/build-test/engaged/test-turn-sheet.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { W, actor, said, world } from "./small-fight.mjs";
+import { F, W, actor, said, world } from "./small-fight.mjs";
 const N = await import("../../dm-kit/voice/foundry-module/malus-narrator/npc.js");
 
 // a wall as Foundry 14's own movement test sees it (clockwise-sweep.mjs, read on the PC 2026-12-25): one whose line the walk
@@ -43,6 +43,20 @@ test("the result that carries a blow names who the foe is Engaged with, and so d
   assert.match(s, /\nBandit: .*Engaged with: Gundrik\. Reaches: Gundrik 0 yd \(in reach\)\./);
   Object.assign(W.combat, { round: 3 });
   assert.match(sheet(), /Engaged with: Gundrik\./, "the Round after still counts (Core p. 159)");
+});
+
+test("Stinking Drunk, everything wobbling (#182): a foe's sheet and the PC's own Turn say a Move or an Action, not both", () => {
+  const { g, b } = meet([3, 0]), flag = { fails: 3, stink: { owed: false, die: 5, key: "wobble" } };
+  const drunk = (x, f) => { const was = x.getFlag; x.getFlag = (s, k) => (k === "malusDrunk" ? f : was?.call(x, s, k)); };
+  drunk(b, flag);
+  assert.match(sheet(), /Stinking Drunk: a Move or an Action this Turn, not both \(p\. 121\)\./);
+  assert.deepEqual(N.sheetsFor(W.combat, { from: 0 }), [], "a sober PC's Turn has no line");
+  drunk(g, flag);
+  const own = N.sheetsFor(W.combat, { from: 0 });
+  assert.equal(own.length, 1); assert.match(own[0], /^Gundrik is Stinking Drunk: a Move or an Action on their Turn, not both/);
+  assert.match(N.sheetsFor(W.combat, { from: 1 }).at(-1), /^Gundrik is Stinking Drunk/, "with the foes' sheets, as their Turn is next");
+  drunk(b, { ...flag, stink: { owed: false, die: 1, key: "courage" } });
+  assert.doesNotMatch(sheet(), /Stinking Drunk/);
 });
 
 test("a record that is never answered does not keep the result from the DM", async () => {
@@ -128,4 +142,41 @@ test("a PC who walks out of the foe's reach is told to the DM at that move, in a
     assert.equal(told.length, 1);
     assert.match(told[0], /Gundrik.* moved out of Bandit's reach while Engaged with it/);
   } finally { delete globalThis.DMHelperWatch; }
+});
+
+// ---- a foe's melee attack goes only as far as it reaches (#197, the second practice night: a goblin 9.5 yards short hit twice)
+const foeLine = async (line) => { const n = said().length; const r = await F.npcAttack(F.parseAttackLine(line), "tutorial"); for (let i = 0; i < 60 && said().length === n && !r?.preData; i++) await new Promise((q) => setTimeout(q, 50)); return said().slice(n).join("\n"); };
+const rolled = () => W.game.messages.contents.filter((m) => m.type === "test").length;
+
+test("a foe's melee attack out of reach is refused with the yards and what it can still move; nothing is rolled, no turn taken, no Action spent (#197)", async () => {
+  const { b } = meet([8, 0]);                                    // six squares off: 12 yards, 10 of them between
+  await W.combat.nextTurn();                                     // the bandit's own Turn
+  b.system.details.move = { value: 4 };
+  await N.addMoved(W.tok("Bandit"), 6, "run");
+  const s = await foeLine("> Attack: Bandit on Gundrik, charge");
+  assert.match(s, /"> Attack: Bandit on Gundrik" did nothing: Gundrik is 12 yards off, out of reach of a melee attack\. Bandit has moved 6 yards this Turn and can still go 10 yards \(2 yards at a Walk\): "> Move:" it up to them/);
+  assert.deepEqual([rolled(), b.system.status.advantage.value, F.secondAction(F.parseAttackLine("> Attack: Bandit on Gundrik"), W.scene)], [0, 0, null]);
+  await N.addMoved(W.tok("Bandit"), 10, "run");
+  assert.match(await foeLine("> Attack: Bandit on Gundrik"), /can go no further this Turn: it does not reach them now, so tell no blow\./);
+  // by the stored place: a covered window still draws it where it began
+  Object.assign(W.tok("Bandit"), { _source: { x: 300, y: 0, width: 1, height: 1, elevation: 0 } });
+  await foeLine("> Attack: Bandit on Gundrik");
+  assert.equal(rolled(), 1, "beside him it strikes");
+});
+
+test("a shot, a free attack and a blow the DM says goes over what stands between are not held to it (#197)", async () => {
+  meet([8, 0]);
+  await foeLine("> Attack: Bandit on Gundrik, free");            // at one who left its reach (Core p. 165)
+  assert.equal(rolled(), 1);
+  meet([3, 0]);
+  walls([300, -50, 300, 150]);
+  assert.match(await foeLine("> Attack: Bandit on Gundrik"), /a wall, a gate or a shut door stands between Bandit and Gundrik: no melee attack through it\. If the blow can go over or through it, write the line again with ", over"\./);
+  assert.equal(rolled(), 0);
+  await foeLine("> Attack: Bandit on Gundrik, over the fence");
+  assert.equal(rolled(), 1);
+  meet([8, 0]);
+  assert.match(await foeLine("> Attack: Bandit on Gundrik, over"), /12 yards off/, "the word bridges no distance");
+  meet([3, 0]);
+  W.tok("Bandit").elevation = 4;
+  assert.match(await foeLine("> Attack: Bandit on Gundrik"), /one of Bandit and Gundrik is in the air and the other is not/);
 });

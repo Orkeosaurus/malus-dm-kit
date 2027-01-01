@@ -15,17 +15,19 @@ const F = await import(MOD("fight.js"));
 // ---------- the DM's lines ----------
 test("parseAttackLine: attacker, target, weapon, modifier with its reason, free and charge", () => {
   assert.deepEqual(F.parseAttackLine("> Attack: Bandit 2 on Gundrik"),
-    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, furious: false, byMove: false, extra: false, moving: null, called: null, part: null, ram: false });
+    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, furious: false, byMove: false, extra: false, moving: null, called: null, part: null, ram: false, over: false });
   const a = F.parseAttackLine("> **Attack:** Bandit Leader on Miri, Crossbow, -10 long range, +20 aimed, charge");
   assert.equal(a.attacker, "Bandit Leader");
   assert.equal(a.target, "Miri");
   assert.equal(a.weapon, "Crossbow");
   assert.equal(a.modifier, 10);
+  assert.equal(a.minus, -10, "its penalties apart, for the book's limit");
   assert.deepEqual(a.notes, ["long range", "aimed"]);
   assert.equal(a.charge, true);
   assert.equal(F.parseAttackLine("> Attack: Wolf on the Hooded man, with its Bite, free").weapon, "Bite");
   assert.equal(F.parseAttackLine("> Attack: Wolf on Lambert, free").free, true);
   for (const w of ["extra", "an extra attack", "one more attack"]) assert.deepEqual([w, F.parseAttackLine(`> Attack: Wolf on Lambert, Bite, ${w}`)].map((x) => x.extra ?? x), [w, true]);
+  for (const w of ["over", "over the fence", "through the bars", "reaches over it"]) assert.deepEqual([w, F.parseAttackLine(`> Attack: Wolf on Lambert, Bite, ${w}`)].map((x) => x.over ?? x), [w, true]);
   assert.equal(F.parseAttackLine("> Attack: Orc on Lambert, Hand Weapon (Axe), −20 darkness").modifier, -20, "a typographic minus");
   assert.equal(F.parseAttackLine("> Attack: Orc on Lambert, Hand Weapon (Axe, old)").weapon, "Hand Weapon (Axe, old)", "a comma inside brackets");
   assert.equal(F.parseAttackLine("> Test for Gundrik: Attack on Bandit"), null);
@@ -1062,6 +1064,8 @@ test("closeShot and defencesAgainst: a shot at the foe the shooter is Engaged wi
   assert.deepEqual(F.defencesAgainst(opts).map((o) => o.id), ["dodge", "w1", "tr"], "a blow: anything");
   assert.equal(F.defenceChoice(opts, { ranged: true, close: true }).id, "w1", "the better Melee target, though Dodge is higher");
   assert.equal(F.defenceChoice([opts[0]], { ranged: true, close: true }), null, "nothing in hand: undefended");
+  assert.deepEqual(F.defencesAgainst([...opts, { id: "dr", kind: "drive" }], { ranged: true, pointBlank: true }).map((o) => o.id), ["dodge", "w1", "tr"], "at Point Blank any Melee skill, and Dodge too (Core p. 160)");
+  assert.equal(F.defenceChoice(opts, { ranged: true, pointBlank: true }).id, "dodge");
   delete globalThis.MalusNPC;
 });
 

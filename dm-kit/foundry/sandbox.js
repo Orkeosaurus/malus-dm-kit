@@ -199,16 +199,26 @@ async function makeCopy(real, keepId = null) {
   delete d.flags.world.malusLight;          // the real PC's carried light burns on the campaign's clock: a copy starts with none
   delete d.flags.world.malusFood;           // food and water (#80): a copy starts fed, its days counted in the sandbox only
   delete d.flags.world.malusFoodRolled;
+  const hung = d.flags.world.malusDrunk?.hang;
+  delete d.flags.world.malusDrunk;          // a copy starts sober (#182): its hours are the sandbox's
+  d.effects = (d.effects ?? []).filter(e => !(e.statuses ?? []).some(s => /^(consumealcohol|stinkingdrunk)\d$/.test(s)));
+  if (Number.isFinite(hung ?? NaN)) {       // and without the hangover's one Fatigued, whose end is the campaign's too
+    const tired = d.effects.find(e => (e.statuses ?? []).includes("fatigued")), v = Number(tired?.system?.condition?.value ?? 1) - 1;
+    if (tired && v > 0) tired.system.condition.value = v; else d.effects = d.effects.filter(e => e !== tired);
+  }
   delete d.flags.world.buildBin;            // a copy is never in the bin
+  if (d.system?.status?.advantage) d.system.status.advantage.value = 0;   // Advantage is a fight's: a copy starts with none
   return Actor.create(d, { keepId: true });
 }
 async function matchReal(copy) {
   const real = realOf(copy);
   if (!real) return `${copy.name}: its real PC is gone; left as it is`;
   const id = copy.id;
+  const S = globalThis.MalusScars, wore = S?.wears?.(copy);   // its tokens stay, in the old copy's picture: a scar of its own, or the real one's since (#181)
   await copy.delete();
-  await makeCopy(real, id);
-  return `${firstWord(real.name)}'s copy matches the real sheet again`;
+  const made = await makeCopy(real, id);
+  const left = wore ? await S.redress(made, wore) : "";
+  return `${firstWord(real.name)}'s copy matches the real sheet again${left ? `. ${left}` : ""}`;
 }
 
 // ---------- the date ----------
@@ -564,6 +574,7 @@ async function restoreActor(x) {
   const st = x.getFlag("world", "sandboxStartSheet");
   if (!st) return false;
   try {
+    if (x.flags?.world?.malusDrunk !== undefined) await x.unsetFlag("world", "malusDrunk");   // drunk (#182): before its effects go, or drunk.js holds a hangover's Fatigued
     const ch = foundry.utils.diffObject(x.toObject().system, st.system);
     // skipCorruption: a count put back is no exposure: no test for mutation, no player told (Corruption #92)
     if (!foundry.utils.isEmpty(ch)) await withTimeout(x.update({ system: ch }, { skipCorruption: true, ...PUT_BACK }), `updating ${x.name}'s sheet`);

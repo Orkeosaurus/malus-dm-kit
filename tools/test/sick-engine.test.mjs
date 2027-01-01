@@ -130,6 +130,8 @@ test("the Lingering test by the book (Core p. 189)", () => {
   assert.deepEqual(E.lingering({ ok: false, sl: -2 }), { end: true, add: "Festering Wound" });
   assert.deepEqual(E.lingering({ ok: false, sl: -5 }), { end: true, add: "Festering Wound" });
   assert.deepEqual(E.lingering({ ok: false, sl: -6 }), { end: true, add: "Blood Rot" });
+  assert.deepEqual(E.lingering({ ok: false, sl: -1, roll: 55 }), { end: true, add: "Blood Rot" }, "a Fumble is an Astounding Failure (table rule 11-28)");
+  assert.deepEqual(E.lingering({ ok: false, sl: 0, roll: 99 }), { end: true, add: "Blood Rot" });
 });
 
 // ---------- the Heal skill ----------
@@ -149,7 +151,7 @@ test("what a Heal roll does: Intelligence Bonus plus SL, a cost below 0, one rol
   const bad = E.healOutcome({ ok: false, sl: -6 }, { ib: 3 });
   assert.equal(bad.cost, 3);
   assert.equal(bad.infection, true);
-  assert.equal(E.healOutcome({ ok: false, sl: -1, fumble: true }, { ib: 3 }).infection, true);
+  assert.equal(E.healOutcome({ ok: false, sl: -1, roll: 55 }, { ib: 3 }).infection, true);
   assert.match(E.healOutcome({ ok: true, sl: 2 }, { ib: 3, had: true }).refused, /one Heal roll/);
   assert.equal(E.healOutcome({ ok: true, sl: 2 }, { ib: 3, mode: "staunch", bleeding: 5 }).bleedOff, 3);
   assert.equal(E.healOutcome({ ok: true, sl: 4 }, { ib: 3, mode: "staunch", bleeding: 2 }).bleedOff, 2);

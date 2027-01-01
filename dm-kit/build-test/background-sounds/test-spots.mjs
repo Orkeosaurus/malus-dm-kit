@@ -134,13 +134,14 @@ try {
   }
 
   // ---------- 3. rebuild ----------
-  const same = async (n, what) => { const now = await look(n); check(JSON.stringify(now?.count) === JSON.stringify(had[n]?.count) && now?.id === had[n]?.id, `3. ${what}`, { before: had[n]?.count, after: now?.count }); };
+  const sorted = (count) => JSON.stringify(Object.entries(count ?? {}).sort());     // a sound made again may come in another order
+  const same = async (n, what) => { const now = await look(n); check(sorted(now?.count) === sorted(had[n]?.count) && now?.id === had[n]?.id, what, { before: had[n]?.count, after: now?.count }); };
   const strip = (n) => inPage(async (x) => { const s = game.scenes.getName(x); await s.deleteEmbeddedDocuments("AmbientSound", s.sounds.map((d) => d.id)); return s.sounds.size; }, n);
   for (const n of ["zz Spots test bank", "zz Spots test inn"].filter((x) => had[x])) {
     await strip(n); await sm({ action: "rebuild", scene: n });
-    await same(n, `${n}: a rebuild puts its sounds back from its start`);
+    await same(n, `3. ${n}: a rebuild puts its sounds back from its start`);
     await strip(n); await sm({ action: "rebuild", scene: n, keep: true }); await sm({ action: "rebuild", scene: n });   // now its start is one from before this build
-    await same(n, `${n}: a start with no sounds, as an old map's, gets them on a rebuild`);
+    await same(n, `3. ${n}: a start with no sounds, as an old map's, gets them on a rebuild`);
   }
 
   // ---------- 4. by ear, in this window alone: near the hearth, behind the wall, the fire out and lit ----------
@@ -156,9 +157,17 @@ try {
     const [t] = await s.createEmbeddedDocuments("Token", [{ name: "zz spots test ear", width: 1, height: 1, x: h.x + size, y: h.y, sight: { enabled: true, range: 30 }, hidden: true, flags: { world: { spotsTest: true } } }]);
     try {
       const hear = async (ms = 2500) => { await wait(ms); return { playing: !!p.sound?.playing, volume: Math.round((p.sound?.volume ?? 0) * 100) / 100, muffled: muffled.at(-1) ?? null }; };
-      const go = async (dx, dy) => { await t.update({ x: Math.round(h.x + dx * size - size / 2), y: Math.round(h.y + dy * size - size / 2) }, { animate: false }); return hear(); };
+      // a plain update({x, y}) stops at the first wall (Foundry 14 runs it as a walk), so the ear is put there through walls
+      const go = async (dx, dy) => {
+        const x = Math.round(h.x + dx * size - size / 2), y = Math.round(h.y + dy * size - size / 2);
+        await t.move([{ x, y }], { method: "api", autoRotate: false, showRuler: false, animate: false, constrainOptions: { ignoreWalls: true, ignoreCost: true } });
+        return { ...(await hear()), there: Math.hypot(t.x - x, t.y - y) <= 2, yards: Math.round(Math.hypot(dx, dy) * s.grid.distance * 10) / 10 };
+      };
+      // a place with a wall between it and the hearth: which side that is depends on where the room has its hearth
+      const walled = ([dx, dy]) => CONFIG.Canvas.polygonBackends.sound.testCollision({ x: h.x + dx * size, y: h.y + dy * size }, { x: h.x, y: h.y }, { type: "sound", mode: "any" });
+      const behind = [[-2.5, 0.5], [0.5, -2.5], [2.5, 0.5], [0.5, 2.5]].find(walled);
       t.object.control({ releaseOthers: true });
-      out.near = await go(1.5, 0.5); out.far = await go(4, 1.5); out.wall = await go(-2.5, 0.5);
+      out.near = await go(1.5, 0.5); out.far = await go(4, 1.5); out.wall = behind ? await go(...behind) : { error: "no wall within 2.5 squares of the hearth" };
       out.covered = MalusBeds.engine.plan({ bed: "camp", hour: 12, covered: MalusSpots.engine.covered([{ kind: "hearth", x: h.x, y: h.y }], s.lights, { spots: { hearth: { bed: "campfire" } } }, { listening: MalusSpots.state().listening, size }) }, { layers: { campfire: { file: "x", level: 1 } }, beds: { camp: { layers: ["campfire"] } } }).covered;
       await go(1.5, 0.5);
       await l.update({ hidden: true }); out.doused = await hear();
@@ -175,7 +184,8 @@ try {
   if (ear.error) check(false, "4. the inn is heard by a token", ear.error);
   else {
     check(ear.near.playing && ear.near.volume > ear.far.volume && ear.far.volume > 0, "4. the hearth plays, louder near it than across the room", [ear.near, ear.far]);
-    check(ear.near.muffled === false && ear.wall.playing && ear.wall.muffled === true, "4. a wall between the token and the hearth muffles it, and does not silence it", [ear.near, ear.wall]);
+    check(ear.near.there && ear.far.there && ear.wall.there, "4. the token stood where each of these was heard", [ear.near, ear.far, ear.wall]);
+    check(ear.near.muffled === false && ear.wall.playing && ear.wall.volume > 0 && ear.wall.muffled === true, "4. a wall between the token and the hearth muffles it, and does not silence it", [ear.near, ear.wall]);
     check(ear.covered.join() === "campfire", "4. with a token to hear by, a bed leaves its own fire out", ear.covered);
     check(!ear.doused.playing && ear.lit.playing, "4. put out, the fire falls silent; lit again, it is heard", [ear.doused, ear.lit]);
     check(!ear.off.playing, '4. with "Background sounds" off nothing of ours plays', ear.off);

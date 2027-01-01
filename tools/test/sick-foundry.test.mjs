@@ -182,7 +182,7 @@ test("Foundry: a PC's last day with Lingering: pass stops at that dawn, the test
   assert.match(text(lines), /Ada: Minor Infection is on its last day: the Lingering test, Endurance Easy \(\+40\): owed/);
   assert.match((await w.K.plan("campaign", dawnAt(2), dawnAt(3), w.ctx(), {})).refuse, /^Refused: Ada's Endurance test \(Lingering \(Minor Infection\)\) is still owed/);
   assert.equal((await w.K.plan("campaign", dawnAt(2), dawnAt(2) + 5 * H, w.ctx(), {})).refuse, undefined, "a pass before the next dawn is fine");
-  T.forced.push({ roll: 99, sl: -3 });                  // fails by 2 to 5: a Festering Wound, the infection itself over
+  T.forced.push({ roll: 92, sl: -3 });                  // fails by 2 to 5: a Festering Wound, the infection itself over
   const said = await T.land(T.list[0]);
   assert.match(said, /Minor Infection is over, and it turns into Festering Wound \(added to the sheet, already active\)\. Time can pass again\.$/);
   assert.equal(itemOf(w.ada, "Minor Infection"), undefined);

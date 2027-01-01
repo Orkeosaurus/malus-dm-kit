@@ -7,7 +7,7 @@
 import * as E from "./area-engine.js";
 import * as R from "./area-rules.js";
 import { harmWords } from "./magic-engine.js";
-import { gridSize, perYard, centreOf, wallAt, reachable } from "./fight.js";
+import { gridSize, perYard, centreOf, standsAt, wallAt, reachable } from "./fight.js";
 import { backOff, keepInside } from "./blast-engine.js";
 import { condsOf, raised } from "./round-end-engine.js";
 import { sceneSpace } from "./space.js";
@@ -124,7 +124,8 @@ async function push(tok, yards, x, way, into = null) {
   if (body) { at = E.shifted(from, d, body.yards, per); struck = body.name; }
   at = keepInside(at, mapRect(scene), size / 2);
   const went = E.yardsApart(from, at, per);
-  await tok.update({ x: Math.round(num(tok.x) + at.x - from.x), y: Math.round(num(tok.y) + at.y - from.y) }, { ...OURS, animate: true });
+  const stood = standsAt(tok);
+  await tok.update({ x: Math.round(stood.x + at.x - from.x), y: Math.round(stood.y + at.y - from.y) }, { ...OURS, animate: true });
   const out = [`pushed ${Math.round(went)} yards${d.words ? ` ${d.words}` : ""}`];
   const hurt = into ?? Math.round(went);
   if (struck && hurt > 0) out.push(`into ${struck}`, ...harmWords(tok.name, await F().harm(tok, hurt, { loc: "body" })));

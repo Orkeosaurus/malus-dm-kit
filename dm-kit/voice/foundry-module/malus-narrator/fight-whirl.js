@@ -11,7 +11,8 @@ import { spellHarm } from "./fight-harm.js";
 import { tokenNamed } from "./fight-lines.js";
 import { afterSetup } from "./fight-odds.js";
 import { MOMENT_MS } from "./fight-rules.js";
-import { G, MOD, engagedTokens, engineOn, forced, fortuneOf, isOut, isPCActor, isTableGM, modeOf, noteActed, rollerToken, roundAndNext, takeTurn, targetFor, tellDM, want } from "./fight-table.js";
+import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off a roll (#156)
+import { G, MOD, engagedTokens, engineOn, forced, fortuneOf, isOut, isPCActor, isTableGM, modeOf, noteActed, noteOwn, rollerToken, roundAndNext, takeTurn, targetFor, tellDM, want } from "./fight-table.js";
 import { refusedLine, whirlLine } from "./fight-words.js";
 
 const TALENT = /^whirlwind of death\b/i, NAME = "Whirlwind of Death";
@@ -43,17 +44,26 @@ export async function onWhirl(msg) {
   const td = rollerToken(test), mode = modeOf(td?.parent);
   if (!td) return;
   stopWait(td.id);              // a Fortune point: the new roll stands in the old one's place
-  const foes = engagedTokens(td), f = { who: td.name, roll: test.result };
+  const foes = engagedTokens(td), f = { who: td.name, roll: test.result, held: limitWords(test) };
   if (!foes.length) return tellDM(mode, whirlLine({ ...f, ...roundAndNext(td.parent, td.id) }));
   const w = { id: msg.id, td, foes, timer: null };
   if (foes.length === 1) return meet(w, foes[0]);
   waits.set(td.id, w);
+  noteOwn(td.parent, td.id);     // their Action is made while the DM picks: no second attack meanwhile (#200)
   w.timer = setTimeout(() => { waits.delete(td.id); meet(w, nearest(td, foes)).catch((e) => console.error("Malus fight | Whirlwind", e)); }, MOMENT_MS);
   await msg.setFlag(MOD, "whirlAsked", Date.now());
   return tellDM(mode, whirlLine({ ...f, foes: foes.map((t) => t.name), seconds: MOMENT_MS / 1000, round: roundAndNext(td.parent, td.id).round }));
 }
 // the DM was asked and has not picked: the table stays in this window (fight.js)
 export const whirlWaits = () => waits.size > 0;
+// ... for this fighter's own: their turn is not over till it has landed (fight-chain.js strikeToCome)
+export const whirlOpen = (tokenId) => waits.has(tokenId);
+// the table is cleared for another fight (fight-settle.js letAllGo, #204) -> how many
+export function whirlsLetGo(mode) {
+  let n = 0;
+  for (const [id, w] of [...waits]) if (modeOf(w.td.parent) === mode) { stopWait(id); n++; }
+  return n;
+}
 // a table's window loaded anew in the middle of that: the roll is still there, and asks again
 export async function whirlSwept() {
   if (!isTableGM()) return;
@@ -115,7 +125,7 @@ export async function npcWhirlwind({ a, at, tt, scene, mode, what }) {
   if (fortune) await actor.update({ "system.status.fortune.value": fortune - 1 });
   want(at.name, tt.name, {});
   const test = await actor.setupWeapon(item, { skipDialog: true, targets: [targetFor(tt)], appendTitle: ` - ${NAME}`, whirlwind: true, malusArea: mark,
-    malusWords: { outnumber: a.outnumber ?? null, vehicle: {} }, fields: { modifier: a.modifier, rollMode: "publicroll" } });
+    malusWords: { outnumber: a.outnumber ?? null, vehicle: {} }, ...(a.minus ? { malusMinus: a.minus } : {}), fields: { modifier: a.modifier, rollMode: "publicroll" } });
   if (!test) {
     if (fortune) await actor.update({ "system.status.fortune.value": fortune });      // never made: the point goes back
     return refuse(`the system made no roll for ${at.name}'s ${item.name}.`);

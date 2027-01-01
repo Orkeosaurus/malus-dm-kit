@@ -132,6 +132,8 @@ if (!globalThis.MalusFallen) { try { (await import("/modules/malus-narrator/fall
 if (!globalThis.MalusTests) { try { (await import("/modules/malus-narrator/tests.js")).initTests(); } catch (e) { /* module not installed */ } }
 // disease, injuries and healing (issue #94, brief briefs/disease-and-healing.md): malus-narrator's sick.js, after the test engine
 if (!globalThis.MalusSick) { try { (await import("/modules/malus-narrator/sick.js")).initSick(); } catch (e) { /* module not installed */ } }
+// being drunk (issue #182, brief briefs/drunk-mode.md): malus-narrator's drunk.js, after the test engine
+if (!globalThis.MalusDrunk) { try { (await import("/modules/malus-narrator/drunk.js")).initDrunk(); } catch (e) { /* module not installed */ } }
 if (!globalThis.MalusWorld) { try { (await import("/modules/malus-narrator/world.js")).initWorld(); } catch (e) { /* module not installed */ } }
 // shopping and coin (issue #95, brief briefs/shopping.md): malus-narrator's shop.js, the same way
 if (!globalThis.MalusShop) { try { (await import("/modules/malus-narrator/shop.js")).initShop(); } catch (e) { /* module not installed */ } }
@@ -970,6 +972,8 @@ function dueParts(actor, j, { basic = true } = {}) {
   try { const fd = globalThis.MalusFood?.dueText?.(actor); if (fd) out.push(fd); } catch (e) { /* food and water not loaded */ }
   // Wounds the book holds back, a rest roll offered, a day's care given (#94; sick.js)
   try { const sk = globalThis.MalusSick?.dueText?.(actor); if (sk) out.push(sk); } catch (e) { /* sick.js not loaded */ }
+  // failed drinking Tests, Stinking Drunk, when it wears off, a hangover (#182; drunk.js)
+  try { const dr = globalThis.MalusDrunk?.dueText?.(actor); if (dr) out.push(dr); } catch (e) { /* drunk.js not loaded */ }
   // mutations against the two limits, and a PC whose player took the one that breaks a limit (#82; fallen.js)
   try { const mt = globalThis.MalusFallen?.dueText?.(actor); if (mt) out.push(mt); } catch (e) { /* fallen.js not loaded */ }
   const now = today();
@@ -1908,7 +1912,12 @@ switch (act) {
     let sick = [];
     try { if (SK?.days && secs > 0) sick = (await SK.days(SPACE, from, from + secs, foodCtx(j), a)).map(x => ({ d: dayOf(x.t), t: x.t, line: x.line, light: true })); }
     catch (e) { sick = [{ d: toDay, t: from + secs, line: `Sickness, injuries and rest: not counted for this stretch (${e.message}); due shows where each stands.`, light: true }]; }
-    const lines = [...dayLines, ...lit, ...food, ...sick].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
+    // drinking (issue #182): each Test at its own hour, the penalties and the hangover off at theirs. Nothing here stops a
+    // pass: a Test a player still owes lands by its own hour however late it is rolled. (A hand on the calendar: drunk.js)
+    let drunk = [];
+    try { if (globalThis.MalusDrunk?.days && secs > 0) drunk = (await globalThis.MalusDrunk.days(SPACE, from + secs)).map(x => ({ d: dayOf(x.t), t: x.t, line: x.line, light: true })); }
+    catch (e) { drunk = [{ d: toDay, t: from + secs, line: `Drinking: not counted for this stretch (${e.message}); due shows where each stands.`, light: true }]; }
+    const lines = [...dayLines, ...lit, ...food, ...sick, ...drunk].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
     await setTime(j, toDay);              // before the clock moves, so upkeep.js finds nothing left to report
     await game.time.advance(secs);
     const dawn = (() => {                       // did the move cross 06:00 (or start the day exactly at it)?

@@ -47,6 +47,12 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
       "I walk up to Udo". Look for: the book also opens from the sheet and only for you; a Cool test
       opens in your window when you meet him; the DM says what the test means and leaves what you do
       to you.
+- [ ] **Too much ale** (#182). Say "I drink an ale", roll the Consume Alcohol test that opens, and order
+      another until you have failed as many as your Toughness Bonus; then press the button on your
+      note. Look for: the map sways slowly (enough to feel, not enough to make you ill) and is steady
+      while you drag or aim; what you say aloud reads slurred but can still be read; the DM answers
+      what you meant and never plays you drunk. Then press "Stop the sway and the slur" on the note:
+      both stop at once. Say "reset" before the next stop, or you carry the hangover along.
 - [ ] **How people talk** (#114). Talk to Marta, Udo and Wilma in turn. Look for: each has their own
       way of speaking and keeps it, and the narrator voices each line.
 - [ ] **A stranger with a rolled character** (#96). Ask "who else is in the common room?" and talk
@@ -107,8 +113,15 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
 - [ ] **Fortune on a miss, and an attack at nobody** (#169, #170). When you miss, reroll with Fortune within 15 seconds:
       it is fought again. Then roll an attack from your sheet with no target, and click a goblin with T after it. Look for:
       the same roll becomes the attack on that goblin, with no second roll.
+- [ ] **One attack a turn, and an Oops!** (#200, #198, #199). After your attack, roll a second one from your sheet in the same
+      turn. Look for: it stops before the dice, with one line that says why. If anybody fumbles, look for: the Oops! reads as on
+      Core p. 160, and "act last next Round" or "lose your next Action" is kept when the next Round comes.
 - [ ] **Resolve on a wound** (#99). If you take a Critical Wound, look for a private note with a
       Resolve button that lasts the round.
+- [ ] **A shot from close by, and your roll's modifiers** (#155, #156, #157; live since
+      1 January). Say "I stand right in front of the archer and let him shoot". Look for: Defend buttons
+      for the shot, Dodge among them. Then attack while you are Prone and Fatigued. Look for: the
+      roll's card says the two do not stack, and the number is only 20 lower.
 - [ ] **Leaping and falling.** Climb to the archer's rock and jump down. Look for: an Athletics test
       first, then the fall rolled in the open, and Prone only if the Wounds lost beat your Toughness
       Bonus.
@@ -170,6 +183,10 @@ blessing on any copy, and the look is at the windows, so a poor chance on the ro
 - [ ] **A Dark Deal at the limit** (#92). Fail a roll, right-click its card and take a Dark Deal
       when one more point takes you over. Look for: the reroll, +1 Corruption on the sheet, and the
       mutation test opening in your window by itself.
+- [ ] **A mutation that shows** (#181). "Give me a mutation of the body", roll it and take it. Look for: under the card,
+      in your window only, "It shows" and "I hide it". Press "It shows": a line at the top of your own screen names it and
+      says your picture changes once the new one is drawn. Press "I hide it": the line goes. Nobody at the table should
+      speak of a hidden one. (A lost eye, hand or leg gets the same line by itself, with "Lost:".)
 - [ ] **Falling to Chaos** (#82). "Corrupt me until I fall." Look for: a warning before the choice;
       a card where you roll the mutation and choose "I Deny You!" or "Take it"; you tell your last
       moment and nobody tells it for you; then the token is the DM's. Known and harmless: the card
@@ -220,7 +237,7 @@ night" is ticked.
   too quiet, or loop badly. The far horn has no sound yet, and the "battle" sound is drum music.
   In the inn, sit a few minutes: talk, laughter, a burp or a hiccup should come now and then, under the music. Say
   if the talk is words you can follow, or if any of it is too much.
-- **Sounds from a spot on the map** (#174, Build 3): after its PC test, on the made camp, inn or riverbank. Walk your
+- **Sounds from a spot on the map** (#174, Build 3, live since 2027-01-01): on the made camp, inn or riverbank. Walk your
   token up to the fire, then behind a wall: louder as you come near, duller through the wall. Put the light out and it
   should stop. Say whether the fire sounds like a fire: the listening model only half hears it as one.
 
@@ -236,10 +253,10 @@ night" is ticked.
   click lands it, right click goes back to the button. Say if the circle is hard to place or the names are in the way.
   Then ask for a fight with an enemy wizard who casts Great Fires of U'Zhul: the ring should stay where everyone sees
   it, burn whoever is in it at the end of each Round, and go by itself.
-- **Creatures and guns that hit several** (#178, Build 2, once its PC test has passed): ask for a fight with something that
+- **Creatures and guns that hit several** (#178, Build 2, on your PC since 1-1): ask for a fight with something that
   breathes fire, two of you standing close together. Each of you should get a Dodge button of your own at the same moment, and
-  the story should wait for both rolls, then tell it once. If you own a blunderbuss, shoot it at two foes side by side: the
-  roll's window should name the second one before you roll. Say if the wait feels long.
+  the story should wait for both rolls, then tell it once. If your character is trained in blackpowder guns and has a blunderbuss, shoot it at two foes side
+  by side: the roll's window should name the second one before you roll. Say if the wait feels long.
 - **Pictures the size of the area** (#178, Build 3, on your PC since 12-31): on the same night. The burst should reach the ring and
   no further, and a ring that stays should have a faint loop you can still see the tokens through. Say if a loop is too strong,
   too weak or tiring to look at for a whole fight, and whether your screen slows down with two or three rings at once.
@@ -255,6 +272,15 @@ night" is ticked.
   are yours: drag the ones you want, target a foe, press the button that makes all in reach strike. Say whether a turn with
   ten of them is quick enough, and whether you could tell which were yours. Then let the caster go down: they should all
   fall at once.
+- **Ruins that show their age** (#190): after its PC test, at any sandbox night. Ask the DM to take you into a crypt that
+  has stood empty for centuries, and after it a Dwarf hold of the same age. The crypt should have rotten doors, webs, roots, a
+  fallen passage and perhaps a flooded room; the Dwarf hold should look far better kept, with most of its wood gone. The DM should tell
+  you how deep the water is. Say if it looks old or only dirty, and if the water reads as water. Ask for the hold in two
+  different mountain ranges without saying who lives there: code rolls Goblins, Orcs, Skaven or nobody, and you see their signs.
+
+- **Holy days** (#191, on your PC since 1-1): at any sandbox night. Say "make it the day before Mitterfruhl, and we sleep till
+  morning", then go among people. Somebody should bring the day up by themselves, in passing, and say what they do on it. Say if it
+  comes up too often or reads like a lesson, and whether anyone told you what your own character believes: nobody should.
 
 - **Something that whispers** (#187, once its PC test has passed): ask the DM to put your sheet at half the Corruption you can
   bear, then play on for half an hour or so. At a quiet moment a dark note should come in your chat, from nobody, in one or two

@@ -190,7 +190,7 @@ test("the tracker's facts from Foundry's combat: whose turn, a player's or not, 
     cb("Otto", pc("o"))] };
   const f = T.factsOf(c, { isPC: (a) => a?.type === "character", playersAt: (a) => (a.id === "y" ? [{ name: "Kim" }] : []) });
   assert.equal(f.key, "c1:2:1");
-  assert.deepEqual(f.turns[1], { name: "Ysolde", pc: true, players: ["Kim"], out: false, hidden: false, acted: false });
+  assert.deepEqual(f.turns[1], { name: "Ysolde", pc: true, players: ["Kim"], out: false, hidden: false, acted: false, oops: "" });
   assert.deepEqual(T.report(f), { round: 2, turn: "Ysolde", pc: true, hidden: false, acted: false, next: "Otto", nextPC: true });
   const struck = T.factsOf({ ...c, turn: 0, turns: c.turns.map((t, i) => ({ ...t, tokenId: `t${i}` })) }, { isPC: (a) => a?.type === "character", playersAt: () => [], acted: () => true });
   assert.equal(T.report(struck).acted, true, "a foe that has had its Action this Round");

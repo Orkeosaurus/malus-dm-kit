@@ -8,7 +8,7 @@
 //   - run    miles at a Run: the driver's Test each mile, 10 harder each time, to the first failure; then each animal's
 //            Endurance in the open (Enemy in Shadows, "Vehicle Speeds").
 // A PC's Test is owed in their player's window and its result comes back to onStage and onRun in the table GM's window; an
-// NPC's is rolled now. At -6 SL the Vehicle Mishap table is rolled in the open and what stays broken goes on the vehicle's
+// NPC's is rolled now. On an Astounding Failure the Vehicle Mishap table is rolled in the open and what stays broken goes on the vehicle's
 // sheet; the Wounds and the falls it names are the DM's lines (Build 2 takes them over). Nobody is put aboard by a journey:
 // who rides is who sat on it last, or who the DM names after their players said so. Campaign-neutral.
 import * as V from "./vehicle-drive.js";
@@ -17,7 +17,7 @@ import * as Aboard from "./aboard.js";
 import * as Land from "./vehicle.js";
 import * as Wreck from "./vehicle-wreck.js";
 import { openTable, strip } from "./fight.js";
-import { difficultyKey, difficultyText } from "./tests-engine.js";
+import { astounding, difficultyKey, difficultyText, failWords } from "./tests-engine.js";
 
 const G = () => globalThis.game;
 const S = V.S;
@@ -128,8 +128,7 @@ export async function stage(by, { road = "good", weather = "", difficulty = "cha
 async function stageSays(r, why, result) {
   const { name } = r, who = named(r.driver);
   if (result?.ok) return `${who}'s Drive Test (${why}) holds: ${name} keeps the road.`;
-  const sl = num(result?.sl);
-  return `${who} failed the Drive Test (${why}, ${sl} SL): it costs ${name} time, and you say how (a wheel in a ditch, an hour lost).${sl <= -6 ? ` ${await mishap(r, false)}` : ""}`;
+  return `${who} failed the Drive Test (${why}, ${failWords(result)}): it costs ${name} time, and you say how (a wheel in a ditch, an hour lost).${astounding(result) ? ` ${await mishap(r, false)}` : ""}`;
 }
 const onStage = async ({ entry, actor, result }) => { const d = entry?.data ?? {}, a = vehicleBy(d.vehicle); return stageSays({ a, name: a?.name ?? "the vehicle", driver: actor, aboard: d.aboard }, d.why, result); };
 
@@ -171,16 +170,16 @@ async function runFrom(r, from, of) {
 }
 async function mileSays({ a, name, driver, aboard, team, mile, of, result }) {
   if (result?.ok) return [mile >= of ? `Mile ${mile} of ${of} is run: ${name} has done it all at a Run.` : `Mile ${mile} of ${of} is run.`];
-  const sl = num(result?.sl), lines = [`${named(driver)} failed the Drive Test in mile ${mile} of ${of} (${sl} SL): the team drops to a Walk, and the Run is over.`];
+  const lines = [`${named(driver)} failed the Drive Test in mile ${mile} of ${of} (${failWords(result)}): the team drops to a Walk, and the Run is over.`];
   for (const beast of team) lines.push(await winded(beast));
-  if (sl <= -6) lines.push(await mishap({ a, name, driver, aboard }, true));
+  if (astounding(result)) lines.push(await mishap({ a, name, driver, aboard }, true));
   return lines;
 }
-// an animal's Challenging (+0) Endurance after the Run failed: Fatigued, once more at -4 SL, and at -6 1d10 less its TB
+// an animal's Challenging (+0) Endurance after the Run failed: Fatigued, once more at -4 SL, and on an Astounding Failure 1d10 less its TB
 export async function winded(beast) {
   const got = await tests()?.rollNPC?.(beast, { skill: "Endurance", difficulty: "challenging", why: "run in harness (Enemy in Shadows)" });
   if (got?.state !== "rolled") return `${beast.name}'s Endurance Test could not be rolled (${got?.why ?? "no test engine"}): roll it yourself (Fatigued on a failure).`;
-  const e = V.runEndurance({ passed: !!got.result.ok, sl: num(got.result.sl) });
+  const e = V.runEndurance({ passed: !!got.result.ok, sl: num(got.result.sl), roll: got.result.roll });
   if (!e.fatigued) return `${beast.name} keeps its wind (Endurance passed).`;
   for (let i = 0; i < e.fatigued; i++) { try { await beast.addCondition("fatigued"); } catch (err) { console.warn("Malus vehicle | Fatigued", err); } }
   let hurt = "";

@@ -88,7 +88,7 @@ class SetUp(unittest.TestCase):
             sc = SCEN[sid]
             self.assertTrue(sc["say"] and sc["expect"], sid)
             self.assertTrue(sc.get("dice"), sid)
-        self.assertEqual(sum(SCEN[s]["ends"]["dm_turns"] for s in ("misfire", "off-hand", "surprise", "ambushed")), 52)    # the second go; scatter was played whole
+            self.assertEqual(sc["ends"]["dm_turns"], 30, sid)      # a whole fight each: cut at 12 to 14, none showed a rule's next Round (#204)
         # a misfire is a Fumble that is even (Core p. 160), 100 first: no target and no melee turns it into a hit. The first throw
         # is the miss that is to scatter (a hit might end the fight): neither a double nor, on a Dangerous bomb, a 9
         shots = SCEN["misfire"]["dice"]["pc1"][0]["rolls"]
@@ -270,6 +270,7 @@ class Night(NightBase):
         self.assertEqual((r["kit"], r["dice"], r["first"]["lines"][0]), ({}, {}, CARDS["melee"]["say"]))
 
     def test_a_run_that_stands_still_ends_and_the_next_one_plays(self):
+        self.cfg["dm_turns"] = 90
         self.night.begin(pcs=PCS, only=["melee", "surprise"])
         self.night.run_start(seed=1)
         self.clock.t += 5 * 60
@@ -299,6 +300,36 @@ class Night(NightBase):
         self.assertEqual(self.night.tick(), {"go": True})
         self.dm(1)
         self.assertIn("cap of 30", self.night.tick()["stop"])
+
+    def test_a_fight_starts_only_with_the_turns_for_all_of_it(self):
+        # 2026-12-30: four of the five fights were cut at 7 to 14 turns (#204)
+        self.cfg["dm_turns"] = 80
+        self.night.begin(pcs=PCS, only=["melee", "melee", "misfire", "surprise"])
+        self.assertEqual(self.night.run_start(seed=1)["scenario"], "melee")
+        self.dm(40)
+        self.night.run_end({}, why="the fight is over")
+        self.assertEqual(self.night.run_start(seed=1)["scenario"], "misfire")          # 40 left: the second melee may take 45
+        self.dm(20)
+        self.night.run_end({}, why="the fight is over")
+        self.assertEqual(self.night.run_start(seed=1), {"ok": True, "done": "20 DM turns left of the night's 80, too few for a whole fight"})
+        n2 = self.make()                                                              # a cap under one fight still plays one
+        self.cfg["dm_turns"] = 10
+        n2.begin(pcs=PCS, only=["melee"])
+        self.assertEqual(n2.run_start(seed=1)["scenario"], "melee")
+
+    def test_what_a_run_left_open_is_news_to_nobody(self):
+        self.assertFalse(self.night.setting_up())
+        self.night.begin(pcs=PCS, only=["melee"])
+        self.assertTrue(self.night.setting_up())
+        self.assertFalse(self.night.run_open()["ok"])
+        self.night.run_start(seed=1)
+        self.assertTrue(self.night.setting_up())                                      # the reset, the seats, the windows
+        self.assertEqual(self.night.run_open(), {"ok": True})
+        self.assertFalse(self.night.setting_up())
+        self.night.run_end({}, why="the fight is over")
+        self.assertTrue(self.night.setting_up())
+        self.night.end()
+        self.assertFalse(self.night.setting_up())
 
     def test_stops(self):
         self.night.begin(pcs=PCS, only=["melee"])

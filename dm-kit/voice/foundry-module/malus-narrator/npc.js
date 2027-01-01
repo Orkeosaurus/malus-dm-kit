@@ -27,13 +27,15 @@ import { tableGM, onStart } from "./table.js";   // which window acts as the tab
 import { isPC, playsNameOf, playersOf, summonOf, isLent } from "./party.js";
 import { skips } from "./group-turn.js";   // a spell's creatures act on one turn (#176)
 import * as R from "./npc-rules.js";
+import { FLAG as DRUNK, wobbles, turnNote } from "./drunk-engine.js";   // Stinking Drunk: a Move or an Action, not both (#182)
 import { isFight } from "./rounds-engine.js";   // the round counter (#75 Build 2) is no fight
 import { sceneSpace, helperJournalName } from "./space.js";
+import { dueNow } from "./oops-engine.js";   // what an Oops! costs a fighter (#199)
 import { FLAG as MOVE_FLAG, bonusOf as moveBonus, paidOf, PAID_WHY } from "./move-limit-engine.js";   // yards the DM gave a PC this Round (#115); a Move given away (#179)
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
 
-export const BUILD = "npc-state 2026-12-31 b, what a spell called up follows its caster, moves as one group and is never moved for its player #176, no Move after one paid for a Furious Assault (#179), what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
+export const BUILD = "npc-state 2026-12-31 e, what a spell called up follows its caster, moves as one group and is never moved for its player #176, no Move after one paid for a Furious Assault (#179), what an Oops! costs a fighter this Round #199, what keeps a foe out of reach and how far it can still go #197, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
@@ -122,6 +124,12 @@ export const inReach = (a, b) => upOf(a) === upOf(b) && R.inReach(box(a), box(b)
 // How far one token is from another as the table is told it: {reach, yards}. The yards run between the nearest squares of
 // the two, so what is said of a Large foe is no more than a token's walk to it (#138)
 export const apart = (a, b) => ({ reach: inReach(a, b), yards: R.squareYards(box(a), box(b), scaleOf(a.parent)) });
+// What keeps two tokens out of reach of each other (#197): null when they are in reach, else {yards, why: "far", "wall" (a
+// wall, gate or shut door stands between two who are side by side) or "air" (one flies, the other stands)}
+export function reachGap(a, b) {
+  if (inReach(a, b)) return null;
+  return { yards: R.squareYards(box(a), box(b), scaleOf(a.parent)), why: upOf(a) !== upOf(b) ? "air" : R.yardsToReach(box(a), box(b), scaleOf(a.parent)) <= 0.05 ? "wall" : "far" };
+}
 // Foes by disposition: hostile against friendly and PCs. Neutral tokens are nobody's foe (section 5).
 const HOSTILE = -1, FRIENDLY = 1;
 const side = (td) => (isPCToken(td) ? FRIENDLY : num(td.disposition, 0));
@@ -151,10 +159,20 @@ export function actorFacts(actor) {
     advantage: num(s.status?.advantage?.value), size: s.details?.size?.value ?? "avg",
     traits: traits.map(tname), stride: !!trait(/^stride\b/i), flight: flight ? rating(flight) : 0,
     ethereal: !!trait(/^ethereal\b/i), swarm: !!trait(/^swarm\b/i), relentless: rel ? num(rel.system?.advances?.value, 1) : 0,
-    conditions,
+    conditions, wobble: wobbles(actor?.getFlag?.("world", DRUNK)),
   };
 }
 export const allowanceOf = (actor) => { const f = actorFacts(actor); return R.allowance(f); };
+// the same for a token in a fight, with what an Oops! costs it this Round (Core p. 160, #199); actor: a rider's mount goes for them
+function oopsNow(td) {
+  const c = fightOn(td?.parent);
+  return c ? dueNow([...(c.combatants ?? [])].find((x) => (x.tokenId ?? x.token?.id) === td.id), c.round || 1) : null;
+}
+export const allowanceFor = (td, actor = td?.actor) => R.allowance({ ...actorFacts(actor), oops: oopsNow(td) });
+// what is left of a Turn's allowance once `used` yards of it are walked
+const leftOf = (a, used) => ({ ...a, walk: Math.max(0, a.walk - used), run: Math.max(0, a.run - used), fly: Math.max(0, a.fly - used) });
+// how far this NPC can still go this Turn: {moved, walk, run, fly, move, action, ...} (npc-rules.js allowance)
+export const moveLeft = (td) => { const moved = num(tally(td).moved); return { ...leftOf(allowanceFor(td), moved), moved }; };
 
 // ---------------------------------------------------------------- the clock, the helper's journal, hirelings (Build 2)
 // The world time, the seconds since midnight and the seconds in a day, from the calendar (Calendaria, else Foundry's own)
@@ -273,7 +291,7 @@ export function planMove(td, rt, a = {}) {
     return { ok: true, path: rt.path, yards: num(rt.yards), doors: rt.doors ?? [], short: 0, as, speed: R.paceSpeed(as, rt.yards, sq), notes };
   }
   if (paidOf(td.flags?.world?.[MOVE_FLAG], c.id)) return { ok: false, why: `it cannot move this Turn: ${PAID_WHY}` };
-  const f = actorFacts(td.actor), al = R.allowance(f), used = num(tally(td).moved);
+  const f = actorFacts(td.actor), al = allowanceFor(td), used = num(tally(td).moved);
   const m = R.measureMove({ yards: rt.yards, allowance: al, used, how: pace });
   if (num(rt.yards) > 0 && m.allowed <= 0) {
     if (m.as === "none") return { ok: false, why: `it cannot move this Turn: ${al.notes.join("; ")}` };
@@ -440,10 +458,10 @@ export const freshScene = (scene, now = Date.now()) => now - num(shownAt.get(sce
 const pcName = (td) => String(td?.name ?? "").split(/\s*\(/)[0].trim() || td?.name;
 export function sheetFacts(td, { routeYards = null } = {}) {
   const f = actorFacts(td.actor);
-  const a = R.allowance(f);
+  const a = allowanceFor(td);
   const eng = engagedWith(td).filter((o) => foes(td, o));
   const used = num(tally(td).moved);
-  const left = { ...a, walk: Math.max(0, a.walk - used), run: Math.max(0, a.run - used), fly: Math.max(0, a.fly - used) };
+  const left = leftOf(a, used);
   const reach = pcTokens(td.parent).filter((p) => foes(td, p) && !isOut(p)).map((p) => {
     // one measure with Engaged: "in reach" on the sheet is inReach's answer (#133)
     const near = inReach(td, p), r = near ? 0 : routeYards?.(td, p);
@@ -488,7 +506,11 @@ export function sheetsFor(combat, opts = {}) {
     const cb = turns[(start + s) % n];
     const td = cb?.token;
     if (!td || cb.isDefeated || cb.defeated || past[(start + s) % n] || summonOf(td)?.hold === "swarm") continue;   // (a swarm's turn is code's)
-    if (isPCToken(td) || isLent(td)) { if (s > 0 || !opts.includeCurrent) break; continue; }
+    if (isPCToken(td) || isLent(td)) {
+      if (isPCToken(td) && wobbles(td.actor?.getFlag?.("world", DRUNK))) out.push(turnNote(pcName(td)));
+      if (s > 0 || !opts.includeCurrent) break;
+      continue;
+    }
     if (side(td) !== HOSTILE) continue;
     try { out.push(turnSheet(td, opts)); } catch (e) { console.warn("Malus NPC | turn sheet", td.name, e); }
   }
@@ -812,8 +834,8 @@ async function onMelee(info) {
 export function initNPC() {
   globalThis.MalusNPC = {
     BUILD, rules: R, stateOf, setState, noteMelee, engagedWith, chargedThisTurn, tally, addMoved, turnSheet, sheetsFor,
-    sheetFacts, actorFacts, allowanceOf, runLine, ran, markRan, rosterOf, rosterSoon, noteBy, isPCToken, npcTokens, foes,
-    inReach, apart, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone, fightOn, isDown, isOut, engagedRecord,
+    sheetFacts, actorFacts, allowanceOf, allowanceFor, runLine, ran, markRan, rosterOf, rosterSoon, noteBy, isPCToken, npcTokens, foes,
+    inReach, apart, reachGap, moveLeft, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone, fightOn, isDown, isOut, engagedRecord,
     // Build 2: routines, hirelings, people who left, the walks' notes
     writeState, clockNow, helperJournal, hirelingOf, employerToken, routineOf, rememberLeaving, cameBack, personLine, personKey,
     noteWalk, walks, pcTokens, distYards, playersSceneNow,

@@ -57,6 +57,9 @@ export function allowance(f = {}) {
     move = "none"; action = false; walk = run = fly = 0;
     notes.push("Surprised: no Move and no Action this Turn (p. 169)");
   }
+  if (f.oops?.action) { action = false; notes.push("An Oops!: its Action this Round is lost (p. 160)"); }
+  else if (f.oops?.minus) notes.push("An Oops!: its Action this Round is at -10 (p. 160), which code takes off an attack");
+  if (f.oops?.move) { move = "none"; walk = run = fly = 0; notes.unshift("An Oops!: its Move this Round is lost (p. 160)"); }
   if (cond.has("entangled")) {
     move = "none"; walk = run = fly = 0;
     notes.push("Entangled: it may not Move; its Action may try to break free, an Opposed Strength Test (p. 168)");
@@ -76,6 +79,7 @@ export function allowance(f = {}) {
     if (move === "normal" || move === "half") move = "flee";
     notes.push("Broken: its Move and Action must be used to run away and hide (p. 168)");
   }
+  if (f.wobble && action && move !== "none") notes.push("Stinking Drunk: a Move or an Action this Turn, not both (p. 121)");
   return { walk, run, fly, move, action, crawl, notes };
 }
 

@@ -132,6 +132,13 @@ test("Opposed: the other side's difficulty, hidden to the Claude login, a bare n
   assert.equal(SENT[3].src, "opposed");
 });
 
+test("a skill the other side lacks: its value comes back from the roll's target, less what the -30 limit left in it (Core p. 162)", async () => {
+  const { T, miri } = await world();
+  game.wfrp4e = { config: { difficultyModifiers: { challenging: 0, vhard: -30 } } };
+  await T.opposed(rolled(miri), offer({ against: { who: "Orc Boss", test: "Charm" }, them: { difficulty: "vhard", modifier: -20 } }), { text: "x", fields: { skill: "Cool" } });
+  assert.match(SENT[0].text, /on the higher Charm \(71 against 44\)/, "41 was rolled at -30, not at -50");
+});
+
 test("Opposed Strength: Size steps decide (Core p. 341)", async () => {
   const { T, miri } = await world();
   await T.opposed({ ...rolled(miri, { sl: 4 }), context: { title: "Strength Test" } }, offer({ at: 9, against: { who: "Orc Boss", test: "Strength" } }),

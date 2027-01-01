@@ -6,10 +6,13 @@ import { weaponFacts, offhandFix, heldModifier } from "./two-weapon-engine.js"; 
 import { aimAtAll, isSpewed, spreadWords } from "./fight-area.js";   // a Breath, a Spread weapon (#178)
 import { DUAL_FLAG, thisTurn, dualName } from "./fight-chain.js";
 import { firstName, attackTarget } from "./fight-lines.js";
+import { bandAt } from "./ranges-engine.js";
+import { HELD_ADVANTAGE, LOW_LINE } from "./limits-engine.js";   // taken back, it is no penalty for the -30 limit (#156)
 import { attackWeapon, groupBonus, MELEE_SHOT } from "./fight-rules.js";
 import { blowOdds, shotOdds } from "./fight-vehicle.js";
 import { isRanged, hasPistol, engagedOn, engagedTokens, tokenOf, isPCActor, playersScene, isDown, MACHINE, localized, MOD, advOf, config, G, tokenDoc,
   engineRunning, isVehicle, isOut } from "./fight-table.js";
+import { oopsOdds } from "./fight-oops.js";
 import { shotRefusal, refusedLine, outNoPart } from "./fight-words.js";
 
 // May this fighter not shoot this weapon now? -> the names it is Engaged with (an empty list when only the status
@@ -21,6 +24,15 @@ export function shotBlocked(td, item, actor = td?.actor) {
   const names = engagedOn() && td ? engagedTokens(td).map((o) => o.name) : [];
   return names.length || has ? names : null;
 }
+// May this foe not strike that one from where it stands (#197)? -> null when it may, else {yards, why, left} (npc.js
+// reachGap, moveLeft). over: the DM's word that the blow goes over or through what stands between them
+export function outOfReach(at, tt, item, { over = false } = {}) {
+  if (isRanged(item)) return null;
+  try {
+    const N = globalThis.MalusNPC, gap = N?.reachGap?.(at, tt) ?? null;
+    return !gap || (over && gap.why !== "far") ? null : { ...gap, left: N.moveLeft(at) };
+  } catch (e) { console.warn("Malus fight | reach", e); return null; }
+}
 // the same for a PC's actor on the players' map (panel.js: no gold button, no roll)
 export const shotBlockedFor = (actor, item) => shotBlocked(tokenOf(actor), item, actor);
 // A shot at a foe the shooter is Engaged with (a Pistol's, Core p. 161): the target may oppose it with a Melee skill
@@ -28,6 +40,23 @@ export function closeShot(item, shooterTokenId, td) {
   if (!isRanged(item) || !shooterTokenId || !td || !engagedOn()) return false;
   return engagedTokens(td).some((o) => o.id === shooterTokenId);
 }
+// Was it shot at Point Blank (Range / 10, Core p. 297)? The system's dialog says which band a weapon's shot at its target
+// was in. Where it found none (a Ranged trait, whose yards are in its name; a shot rolled from the sheet at nobody), the
+// yards between the two are read (#155).
+export function pointBlank(test, shooterTokenId, td) {
+  const item = test?.item, band = test?.preData?.options?.rangeBand;
+  if (!isRanged(item)) return false;
+  if (band) return band === "pb";
+  const by = td?.parent?.tokens?.get?.(shooterTokenId);
+  if (!by) return false;
+  try {
+    const yards = globalThis.MalusNPC?.apart?.(by, td)?.yards;
+    if (item.type === "trait") return yards <= Number(String(item.name ?? "").match(/^ranged\b.*\((\d+)\)/i)?.[1]) / 10;
+    return bandAt(item.system?.range?.bands, yards) === "pb";
+  } catch (e) { console.warn("Malus fight | Point Blank", e); return false; }
+}
+// how an attack came at this token, for what may oppose it (fight-rules.js defencesAgainst)
+export const howAt = (test, attackerTokenId, td) => ({ ranged: isRanged(test?.item), close: closeShot(test?.item, attackerTokenId, td), pointBlank: pointBlank(test, attackerTokenId, td) });
 // "> Test for <PC>: Attack on <token>" for a PC who may not shoot: the line to the DM, or null. Nothing is offered in
 // the player's window (panel.js reads shotBlockedFor there).
 export function testShotRefusal(line) {
@@ -85,6 +114,10 @@ export function strayCard(test, first, engaged) {
   if (!b || !was) return;
   for (const k of ["modifier", "modifiersBreakdown", "difficulty", "characteristic"]) if (k in was) b[k] = was[k];
   unsayEngaged(test, engaged);
+  const held = first?.preData?.options?.malusLimits;   // the -30 limit's own line is for the shot with the -20 in it (#156)
+  if (!held?.low || held.low === held.lowAstray) return;
+  unsayLine(test, LOW_LINE, held.lowAstray);
+  if (held.lowAstray) sayModifier(test, held.lowAstray, LOW_LINE);
 }
 // A line of the system's taken off the card's list of modifiers ("<label> (N Modifier)"), its N off the card's figure
 export function unsayLine(test, label, m) {
@@ -139,7 +172,7 @@ export function heldOdds(test) {
     o.malusHeld = n;
     if (!n) return 0;
     test.preData.testModifier = (Number(test.preData.testModifier) || 0) + n;
-    sayModifier(test, n, `${dualName()}: the first strike's Advantage, only if both hit (Core p. 136)`);
+    sayModifier(test, n, `${dualName()}: ${HELD_ADVANTAGE}`);
     return n;
   } catch (e) { console.warn("Malus fight | Dual Wielder's held Advantage", e); return 0; }
 }
@@ -249,6 +282,7 @@ export const straying = new Set();   // weapon uuids whose stray shot is being s
 // vehicle: the DM's words on a vehicle attacked, {moving, called, part} (fight-lines.js).
 export function afterSetup(test, { group = null, outnumber = null, vehicle = {} } = {}) {
   offhandOdds(test);   // the off-hand -20 the system leaves off an attack (#122): in every window, the engine on or not
+  oopsOdds(test);      // the -10 of an Oops! last Round (#199)
   heldOdds(test);      // a second strike's roll without the first strike's Advantage (#122)
   rangedLabel(test);   // a shot with no skill for it says Ballistic Skill on its card, as it is rolled (#118)
   aimAtAll(test);      // an attack at several was set up at one of them: the others come in (#178)

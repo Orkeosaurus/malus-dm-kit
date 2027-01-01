@@ -41,6 +41,10 @@ shopping.md): malus-narrator/shop.js adds it by the system's own credit and whis
 an illness (issue #94 Build 2, brief project-files/briefs/disease-and-healing.md): malus-narrator/sick.js adds the owned
 compendium's disease item (at once, or on a failed test that a PC's player rolls), changes its days or ends it.
 
+"> Do: drink <PC>[ and <PC>], <drink>[, strong | weak | <difficulty>]" is a drink, on the player's word, and "drink <PC>,
+sober" puts a mistake right (drunk mode, issue #182, brief project-files/briefs/drunk-mode.md): malus-narrator/drunk.js
+owes that player the Consume Alcohol Test and does the rest by the book (Core p. 121).
+
 "> Do: grudge <PC>, <culprit>[, <difficulty>]", "grudge tonight" and "grudge legacy <dead PC>, for <new PC>" are a dwarf's
 Book of Grudges (brief project-files/briefs/book-of-grudges.md): malus-narrator/grudges.js opens the Cool Test on meeting a
 culprit, asks each keeper what goes in ink, and works out what a dead dwarf leaves; it never writes a Grudge.
@@ -269,7 +273,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, grudge, advantage, fate, yards, luck, influence, sound, casting, praying, interrupt, vent, dispel, area, breath, whirlwind, summon, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, drink, grudge, advantage, fate, yards, luck, influence, sound, casting, praying, interrupt, vent, dispel, area, breath, whirlwind, summon, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -646,6 +650,35 @@ def _corruption(rest):
             return _err('"everyone" stands alone: each PC on the players\' map, or name them')
         return {"form": "corruption", "args": {"strength": strength, "skill": skill, "who": "everyone", "source": source}}
     return {"form": "corruption", "args": {"strength": strength, "skill": skill, "who": names, "source": source}}
+
+
+DRINK_FORM = ('write it as "drink <PC>[ and <PC>], <the drink>[, strong | weak | <difficulty>]" when a player says their PC drinks, '
+              'or "drink <PC>, sober" to take all of it back')
+DRINK_STRENGTHS = ("strong", "weak")
+
+
+def _drink(rest):
+    """Drunk mode (issue #182): "drink Gundrik, ale", "drink Gundrik and Miri, dwarf spirits, strong" or "drink Gundrik,
+    ale, hard" owes each of them a Consume Alcohol Test (Core p. 121; malus-narrator/drunk.js); "drink Gundrik, sober" takes
+    the penalties, the hangover and an owed Test off. Who may drink (a token or a sheet of this space) is Foundry's to say."""
+    parts = [re.sub(r"[*_`\"“”]", "", x).strip().rstrip(".").strip() for x in rest.split(",")]
+    strength = None
+    if len(parts) > 2:
+        low = re.sub(r"\s*\([+-]?\d+\)\s*$", "", parts[-1]).strip().lower()
+        if low in DRINK_STRENGTHS or low in FEAR_DIFFICULTY:
+            strength = low if low in DRINK_STRENGTHS else FEAR_DIFFICULTY[low]
+            parts = parts[:-1]
+    names = [clean_name(x) for part in parts[:-1] for x in re.split(r"\s+and\s+|\s*&\s*", part, flags=re.I)]
+    what = re.sub(r"\s+", " ", parts[-1])
+    if not names or not all(names) or not what:
+        return _err(DRINK_FORM)
+    if any(n.lower() == "everyone" for n in names):
+        return _err('"everyone" does not drink by a line: name each PC whose player said so (Rule Zero)')
+    if what.lower() == "sober":
+        return {"form": "drink", "args": {"who": names, "op": "sober"}}
+    if what.lower() in DRINK_STRENGTHS or what.lower() in FEAR_DIFFICULTY:
+        return _err(DRINK_FORM)
+    return {"form": "drink", "args": {"who": names, "what": what, "strength": strength}}
 
 
 GRUDGE_FORM = ('write it as "grudge <PC>, <the culprit>[, <difficulty>]" (they meet: a Cool Test), "grudge tonight" (the night ends: '
@@ -1116,7 +1149,7 @@ def _summon(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "grudge": _grudge, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "fate": _fate, "yards": _yards, "influence": _influence, "sound": _sound, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "drink": _drink, "grudge": _grudge, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "fate": _fate, "yards": _yards, "influence": _influence, "sound": _sound, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
          "casting": _standing("casting"), "praying": _standing("praying"), "interrupt": _interrupt, "vent": _vent, "dispel": _dispel, "area": _area, "breath": _breath, "whirlwind": _whirlwind, "summon": _summon}
 
 

@@ -72,7 +72,7 @@ function mergeDeep(a, b) {
   }
   return o;
 }
-function themeOf(themes, req) {
+function themeOf(themes, req, ages) {
   const notes = [];
   const kinds = themes.kinds ?? {}, makers = themes.makers ?? {}, lands = themes.lands ?? {};
   const kind = lc(req.kind) || "cave";
@@ -83,11 +83,15 @@ function themeOf(themes, req) {
   let land = lc(req.land) || lc(themes.defaultLand) || "reikland";
   if (!lands[land]) { notes.push(`no land "${req.land}", used ${themes.defaultLand || "reikland"}`); land = lc(themes.defaultLand) || "reikland"; }
   // squatters: someone else lives here now. Only their traces are drawn (bedding, fires, loot,
-  // barricades), never tokens: who is here is the DM's to establish and cast.
-  let now = lc(req.now) || null;
+  // barricades), never tokens: whom to cast is the DM's. Who it is: `now`, or for an old Dwarf place a roll (tenantsOf).
+  const told = lc(req.now), nobody = ["nobody", "none", "empty"].includes(told);
+  let now = nobody ? null : told || null;
   if (now && !makers[now]) { notes.push(`no look for "${req.now}" (now), makers: ${Object.keys(makers).join(", ")}`); now = null; }
   if (now === by) now = null;
-  const state = now ? "abandoned" : (lc(req.state) || K.state || (by === "natural" ? "abandoned" : "in use"));
+  const age = ageOf(themes, req, ages, by, notes, !now && lc(req.state) && lc(req.state) !== "abandoned" ? `age shows only where nobody lives: drawn "${lc(req.state)}"` : null);
+  const tenants = !told && age?.wood ? tenantsOf(themes, req, by, seedOf(req, kind, by), notes) : null;
+  if (tenants && tenants.who !== "nobody") now = tenants.who;
+  const state = now || age ? "abandoned" : (lc(req.state) || K.state || (by === "natural" ? "abandoned" : "in use"));
   let t = mergeDeep(themes.base ?? {}, K);
   if (makers[by].like && makers[makers[by].like]) t = mergeDeep(t, makers[makers[by].like]);   // a maker can start from another
   t = mergeDeep(t, makers[by]);
@@ -112,7 +116,166 @@ function themeOf(themes, req) {
     squat = { by: now, light: S.light ?? null, dressing: S.dressing ?? {}, bits: S.bits, looks: S.squatLooks ?? SQ.looks?.[now] ?? `signs that ${now} live here now`,
       recipes: mergeDeep(SQ.default ?? {}, SQ.byMaker?.[now] ?? {}) };
   }
-  return { ...t, kind, by, landName: land, state, notes, purposeName, programme, allRoles, furnish: themes.furnish ?? {}, squat, art: mergeDeep(themes.art ?? {}, t.art ?? {}), artFit: mergeDeep(themes.artFit ?? {}, t.artFit ?? {}) };
+  return { ...t, kind, by, landName: land, state, age: age?.wood ? age : null, notes, purposeName, programme, allRoles, furnish: themes.furnish ?? {}, squat, tenants, art: mergeDeep(themes.art ?? {}, t.art ?? {}), artFit: mergeDeep(themes.artFit ?? {}, t.artFit ?? {}) };
+}
+
+// ---------- the years (#190; brief project-files/briefs/places-that-age.md) ----------
+// `age` says how long a place has stood empty. The ladder of ages is the Malus Narrator module's ages.js, handed in by
+// scene-maker.js; what each age does is the themes file's "ages", one row each for decades, centuries and millennia.
+// Wood, rope and cloth go by the true age, stone, roofs and water by the age the stone looks: Dwarf stone is a step
+// younger (Dustin, 2027-01-01). The years fall on the same place the seed gives without them, each from dice of its
+// own, so the same seed is nearly always the same place, older (a layout that no longer holds is drawn again, as ever),
+// and a place with no age is drawn as it always was.
+// -> { rung, wood, stone: steps past the years (0 to 3), looks: the stone's own rung, w, s: the row for each } | null; why
+// not is added to the notes
+function ageOf(themes, req, ages, by, notes, refuse) {
+  if (req.age == null || req.age === "") return null;
+  if (!ages) { notes.push("ages.js did not load (Malus Narrator module), so the age is not drawn: F5 and make it again under another name"); return null; }
+  const rung = ages.rungOf(req.age), T = themes.ages ?? {};
+  if (!rung) { notes.push(`no age "${req.age}": decades, centuries, millennia or a number of years`); return null; }
+  if (refuse) { notes.push(refuse); return null; }
+  const looks = ages.younger(rung, T.younger?.[by] ?? 0), wood = ages.pastYears(rung), stone = ages.pastYears(looks);
+  if (!wood) notes.push(`${req.age}: age shows only from decades on, so it is an ordinary abandoned place`);
+  return { rung, wood, stone, looks, w: T.wood?.[wood - 1] ?? {}, s: T.stone?.[stone - 1] ?? {}, stoneDoors: (T.stoneDoors ?? []).includes(by), look: T.look ?? {} };
+}
+// ---------- who lives in an old hold now ----------
+// The DM's `now` says it. With none, a table is rolled for an old place of a maker the themes file's "holds" lists: for a
+// lost hold the books name, when `where` or the place's own name says it is there; else for the range `where` names or the
+// travel maps put it in (out of every range: the rest of the Old World); with no `where` they know, for the range the party
+// is in. req.sheet: { where, party }, points on the world sheet that scene-maker.js took from the travel maps. The roll has
+// dice of its own from the place's seed: the same place, the same people.
+const plain = s => lc(s).normalize("NFKD").replace(/[\u0300-\u036f'’]/g, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/^(?:(?:in|inside|under|beneath|the) )+/, "");
+const NEAR = /\b(near|by|close|miles?|days?|hours?|(north|south|east|west) of|above|outside|beyond|between|towards?|from|past)\b/;
+// the longest name in `list` that the text holds (an s after it too: "Karak Ungor's gate") -> [name, row, is it only near it] | null
+function namedIn(list, text, aliases = true) {
+  const t = plain(text); let best = null, len = 0;
+  for (const [name, row] of Object.entries(list ?? {})) {
+    if (row.alone?.includes(t)) return [name, row, false];
+    for (const n of [...(row.alone ? [] : [name]), ...(aliases ? row.names ?? [] : [])].map(plain)) {
+      const at = n.length > len ? ` ${t} `.search(new RegExp(` ${n}s? `)) : -1;
+      if (at >= 0) { best = [name, row, NEAR.test(t.slice(0, at))]; len = n.length; }
+    }
+  }
+  return best;
+}
+// the range a point on the world sheet lies in, the one it is deepest in where two meet | null
+function rangeAt(ranges, at) {
+  let best = null, edge = 0;
+  for (const [name, row] of Object.entries(ranges ?? {})) for (const [x, y, r] of row.at) { const d = Math.hypot(at[0] - x, at[1] - y) - r; if (d <= edge) { best = [name, row]; edge = d; } }
+  return best;
+}
+// -> { who: a maker or "nobody", name, says: what the books say of a hold they name, d: the d100, bands: [[who, from, to]] } | null
+function tenantsOf(themes, req, by, seed, notes) {
+  const H = themes.holds; if (!H?.makers?.includes(by)) return null;
+  const { where: spot, party } = req.sheet ?? {}, asked = typeof req.where === "string" ? req.where : "", rest = [H.elsewhere.name, H.elsewhere];
+  const byWhere = namedIn(H.lost, asked), lost = byWhere ?? namedIn(H.lost, req.place, false), round = l => l?.[2] ? [l[1].in, H.ranges[l[1].in]] : null;   // near a lost hold is not in it
+  const told = round(byWhere) ?? namedIn(H.ranges, asked) ?? (spot ? rangeAt(H.ranges, spot) ?? rest : null) ?? round(lost), here = party ? rangeAt(H.ranges, party) : null;
+  const [name, row] = (lost && !lost[2] ? lost : null) ?? told ?? here ?? rest;
+  if (req.where && !lost && !told) notes.push(`no "${asked || JSON.stringify(req.where)}" among the ranges, or as one place on the travel maps, so who lives here was rolled for ${name}${here ? ", where the party is" : ""}`);
+  const d = rng(hash(`who lives here|${seed}`)).int(1, 100), bands = []; let top = 0;
+  for (const [who, n] of Object.entries(row.who)) { bands.push([who, top + 1, top + n]); top += n; }
+  return { who: bands.find(([, , to]) => d <= to)[0], name, says: row.says ?? null, d, bands };
+}
+const tenantsLine = ({ who, name, says, d, bands }) => {
+  const odds = bands.map(([w, a, b]) => `${w} ${a}-${b}`).join(", "), rolled = bands.length > 1 ? `rolled ${d}: ${who} (${odds})` : who;
+  return `Who lives here now: ${says ? `${name} (the books: ${says}), ${rolled}` : `the table for ${name}, ${rolled}`}.${who === "nobody" ? " No signs of anyone." : ""}`;
+};
+// how many of n, as [least, most] shares: "a third to half"
+const shareOf = ([a, b], n, r) => r.int(Math.ceil(a * n), Math.max(Math.ceil(a * n), Math.floor(b * n)));
+
+// What the years do to the plan, before anything is dug: rooms filled in, passages that led on once. A filled room is
+// taken out of the plan (its passage ends in a choked stump), so every later step, the path check too, sees only what
+// can still be walked.
+function agePlan(plan, theme, req, r) {
+  const S = theme.age.s, { rooms } = plan, lit = [].concat(Array.isArray(req.lit) ? req.lit : []).map(lc);
+  plan.ageSeed = Math.floor(r() * 2 ** 32); plan.stumps = []; plan.filled = [];
+  if (S.fill) {
+    const gone = new Set(), want = shareOf(S.fill, rooms.length, r);
+    const leadsOn = o => rooms.some(q => !gone.has(q.i) && q.annex && q.parent === o.i) || plan.links.some(l => l.tree && l.a === o.i && !gone.has(l.b));
+    while (gone.size < want) {   // from the ends inwards, so nothing that is left was behind it
+      const can = rooms.filter(o => o.i !== 0 && !gone.has(o.i) && !o.asked && !lit.includes(lc(o.name)) && !leadsOn(o) && !plan.exits.some(x => x.asked && x.from === o.i));
+      if (!can.length) break;
+      gone.add(r.pick(can).i);
+    }
+    const keptBy = o => { let p = rooms[o.parent]; while (gone.has(p.i)) p = rooms[p.parent]; return p; };
+    plan.filled = rooms.filter(o => gone.has(o.i)).map(o => ({ name: o.name, cx: o.cx, cy: o.cy, w: o.w, h: o.h, off: keptBy(o).name }));
+    for (const l of plan.links) if (gone.has(l.a) !== gone.has(l.b)) plan.stumps.push(gone.has(l.b) ? { from: l.a, side: l.side, w: l.w, len: 1.4, choked: true } : { from: l.b, side: OPP[l.side], w: l.w, len: 1.4, choked: true });
+    for (const a of rooms) if (a.annex && gone.has(a.i) && !gone.has(a.parent)) plan.stumps.push({ from: a.parent, side: a.side, at: SIDES[a.side][0] ? a.cy : a.cx, w: 1.5, len: 1, choked: true });
+    const at = new Map(); plan.rooms = rooms.filter(o => !gone.has(o.i)); plan.rooms.forEach((o, i) => at.set(o.i, i));
+    plan.links = plan.links.filter(l => at.has(l.a) && at.has(l.b)).map(l => ({ ...l, a: at.get(l.a), b: at.get(l.b) }));
+    plan.exits = plan.exits.filter(x => x.from < 0 || at.has(x.from)); plan.dead = plan.dead.filter(d => at.has(d.from));
+    for (const e of [...plan.exits, ...plan.dead, ...plan.stumps]) if (e.from >= 0) e.from = at.get(e.from);
+    plan.rooms.forEach((o, i) => { o.i = i; if (o.parent >= 0) o.parent = at.get(o.parent); });
+  }
+  if (S.falls && ![].concat(req.features ?? []).map(lc).includes("no collapse")) {
+    plan.falls = r.int(...S.falls);
+    // what may fall is never the only way through; where the place has too few such passages, one more once led on from here
+    const spare = plan.links.filter(l => !l.tree).length + plan.exits.filter(x => x.from >= 0 && !x.asked).length + plan.dead.length;
+    for (let n = spare; n < plan.falls; n++) { const s = lostWay(plan, r); if (!s) break; plan.stumps.push(s); }
+  }
+}
+// a side of a room with nothing on it and enough rock beyond for a passage that once led on
+function lostWay(plan, r) {
+  const { rooms } = plan, key = (x, y) => `${x},${y}`, used = new Set(["0s"]), full = new Set(), take = (i, s) => {
+    used.add(i + s); const o = rooms[i]; if (o.slot) full.add(key(o.slot[0] + SIDES[s][0], o.slot[1] + SIDES[s][1])); };
+  for (const o of rooms) { if (o.slot) full.add(key(...o.slot)); if (o.annex) take(o.parent, o.side); }
+  for (const l of plan.links) { take(l.a, l.side); take(l.b, OPP[l.side]); }
+  for (const e of [...plan.exits, ...plan.dead, ...plan.stumps]) if (e.from >= 0) take(e.from, e.side);
+  const boxes = rooms.map(o => [o.cx - o.w / 2, o.cy - o.h / 2, o.cx + o.w / 2, o.cy + o.h / 2]);
+  for (const x of plan.exits) if (x.from >= 0) { const o = rooms[x.from], [dx, dy] = x.d; boxes.push([dx < 0 ? -MARGIN : o.cx, dy < 0 ? -MARGIN : o.cy, dx > 0 ? plan.W + MARGIN : o.cx, dy > 0 ? plan.H : o.cy]); }
+  const can = [];
+  for (const o of rooms) if (o.slot) for (const [side, [dx, dy]] of Object.entries(SIDES)) {
+    if (used.has(o.i + side) || full.has(key(o.slot[0] + dx, o.slot[1] + dy))) continue;
+    const rock = (dx > 0 ? plan.W + MARGIN - o.cx - o.w / 2 : dx < 0 ? o.cx - o.w / 2 + MARGIN : dy > 0 ? plan.H - o.cy - o.h / 2 : o.cy - o.h / 2 + MARGIN) - 1.8, len = Math.min(4, rock);
+    if (len < 2.4) continue;
+    const ex = o.cx + dx * (o.w / 2 + len), ey = o.cy + dy * (o.h / 2 + len), pad = 2, wx = o.cx + dx * o.w / 2, wy = o.cy + dy * o.h / 2;
+    const b = [Math.min(wx, ex) - (dx ? 0 : pad), Math.min(wy, ey) - (dy ? 0 : pad), Math.max(wx, ex) + (dx ? 0 : pad), Math.max(wy, ey) + (dy ? 0 : pad)];
+    if (!boxes.some((q, i) => i !== o.i && q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1])) can.push({ from: o.i, side, len });
+  }
+  return can.length ? r.pick(can) : null;
+}
+// would these falls cut a room off? Walked on the mask, each fall as solid as rock
+function cutsOff(L, walls) {
+  const { nx, ny, ox, oy } = L.fd, floor = Uint8Array.from(L.floor), c = v => Math.floor(v * CELL);
+  for (const w of walls) {
+    const [x1, y1, x2, y2] = w.c.map(v => v / PX), n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) * CELL * 2);
+    for (let k = 0; k <= n; k++) { const i = c(lerp(x1, x2, k / n)), j = c(lerp(y1, y2, k / n)); for (const [a, b] of [[i, j], [i + 1, j], [i, j + 1]]) if (a >= 0 && b >= 0 && a < nx && b < ny) floor[b * nx + a] = 0; }
+  }
+  const seen = reachable(floor, nx, ny, nearestFloor(floor, nx, ny, [c(L.wayIn[0]), c(L.wayIn[1])]));
+  return L.plan.rooms.some(o => !seen[nearestFloor(floor, nx, ny, [c(o.cx + ox), c(o.cy + oy)])]);
+}
+// Doors that have rotten off their hinges, or Dwarf stone ones that have fallen in: no door any more, a gap anyone walks
+// through. One the DM asked to be locked still holds, and a secret one is still secret. Always the same ones first.
+function rotDoors(doors, L, theme, r) {
+  const age = theme.age, share = (age.stoneDoors ? age.s : age.w).rot ?? 0;
+  const can = doors.filter(d => d.door === 1 && !(d.ds === 2 && L.plan.rooms.find(o => o.name === d.room)?.asked)).map(d => [r(), d]).sort((a, b) => a[0] - b[0]).map(a => a[1]);
+  const gone = new Set(can.slice(0, Math.ceil(share * can.length)));
+  return { doors: doors.filter(d => !gone.has(d)), rotten: [...gone].map(d => ({ c: d.c, room: d.room, stone: age.stoneDoors, seed: Math.floor(r() * 1e9) })) };
+}
+// what rots away: wood, rope, cloth and straw. Stone, metal and bone stay; a chest stays, open and empty
+const ROTS = new Set(["bed", "bunk", "pallet", "bedroll", "heap", "barrel", "barrels", "crates", "sacks", "shelf", "rack", "woodpile", "longtable", "table", "workbench", "coffin", "cart", "vat", "rug", "totem", "latrine", "straw", "tools", "banner", "barricade", "desk", "winch", "props"]);
+const rotAway = (things, theme, r) => things.filter(t => { const u = r(); return t.squat || (t.t !== "loot" && !(ROTS.has(t.t) && u < (theme.age.w.gone ?? 0))); });
+function ageThings(things, plan, theme, r) {   // the squatters' own things are not old
+  const left = rotAway(things, theme, r);
+  for (const t of left) if (t.t === "chest" && !t.squat) t.open = true;
+  for (const o of plan.rooms) o.things = [...new Set(left.filter(t => t.room === o.name && !t.squat).map(t => t.t))].slice(0, 5).map(t => t === "chest" ? "chests, open and empty" : PIECES[t].label);
+  return left;
+}
+// water standing in a room or two: never the way in, a lit room or one somebody lives in
+function floodsOf(L, theme, lights, r) {
+  const S = theme.age.s; if (!S.floods) return [];
+  const order = L.plan.rooms.map(o => [r(), r(), o]).sort((a, b) => a[0] - b[0]), n = r.int(...S.floods);
+  const wet = order.filter(([, , o]) => o.i !== 0 && o.type !== "pool" && !o.squatted && !lights.some(l => l.room === o.name)).slice(0, n);
+  return wet.map(([, u, o]) => { o.flooded = u < S.waist ? "to the waist" : "to the ankle";
+    return { room: o.name, depth: o.flooded, deep: u < S.waist, x: (o.cx + L.fd.ox) * PX, y: (o.cy + L.fd.oy) * PX, w: o.w * PX, h: o.h * PX }; });
+}
+// where roots come through: patches along the walls, drawn only from the packs' art (scene-maker-themes.json, ages.look)
+function rootsOf(L, theme, r) {
+  const { nx, ny } = L.fd, cells = [], out = []; if (!theme.age.s.roots) return out;
+  for (let k = 0; k < nx * ny; k++) if (L.seen[k] && L.D[k] >= 1 && L.D[k] <= 3) cells.push(k);
+  const n = Math.round(theme.age.s.roots * cells.length / (CELL * CELL) / 3);
+  for (let t = 0; t < n; t++) { const k = cells[Math.floor(r() * cells.length)]; out.push({ x: (k % nx + 0.5) / CELL * PX, y: (((k / nx) | 0) + 0.5) / CELL * PX, r: r.range(0.8, 1.9) * PX }); }
+  return out;
 }
 
 // ---------- the programme: what the place is for, which rooms it needs ----------
@@ -141,7 +304,9 @@ function typeOf(name) {
 const SIZE = { tiny: [3, 3], small: [4, 4], medium: [7, 6], large: [10, 8], huge: [13, 10], vast: [18, 12] };
 const FOLK = { few: 4, band: 12, many: 30 };
 const SIDES = { e: [1, 0], w: [-1, 0], n: [0, -1], s: [0, 1] };
+const COMPASS = { e: "east", w: "west", n: "north", s: "south" };
 const DIRS = [[0, -1], [1, 0], [-1, 0], [0, 1]];     // north first (away from the way in, which is south)
+const OPP = { e: "w", w: "e", n: "s", s: "n" };
 const sideOf = (dx, dy) => dx > 0 ? "e" : dx < 0 ? "w" : dy < 0 ? "n" : "s";
 
 function roleFor(name, roles) {
@@ -166,7 +331,7 @@ function programmeOf(req, theme) {
   const uniq = base => { let n = base, k = 2; while (named.has(lc(n))) n = `${base} ${k++}`; named.add(lc(n)); return n; };
   given.forEach((g, i) => {
     const R = i === 0 && !theme.outdoor ? entry : ((g.role && byRole[lc(g.role)]) || roleFor(g.name, roles.filter(R => !R.entry)));
-    list.push({ name: uniq(String(g.name ?? `${theme.roomWord ?? "room"} ${i + 1}`).trim()), R, g, added: false });
+    list.push({ name: uniq(String(g.name ?? `${theme.roomWord ?? "room"} ${i + 1}`).trim()), R, g, added: false, asked: true });
   });
   if (!list.length && !theme.outdoor) list.push({ name: uniq(entry.name ?? theme.wayWord ?? "way in"), R: entry, g: {}, added: true });
   if (!req.only && roles.length) {
@@ -184,13 +349,13 @@ function programmeOf(req, theme) {
     for (let k = 1; k < n; k++) list.push({ name: uniq(`${theme.roomWord ?? "room"} ${k}`), R: null, g: {}, added: false });
   }
   const exits = req.only ? [] : (prog.exits ?? []).filter(x => (x.need ?? 1) <= level).flatMap(x => Array.from({ length: x.count ?? 1 }, (_, k) => ({ ...x, name: (x.count ?? 1) > 1 ? `${x.name} ${k + 1}` : x.name })));
-  for (const w of [].concat(req.ways_out ?? [])) exits.push({ name: String(w), from: [] });
+  for (const w of [].concat(req.ways_out ?? [])) exits.push({ name: String(w), from: [], asked: true });
   return { list, exits, folk, folkN, purpose: theme.purposeName ?? null, loops: prog.loops, prog };
 }
 function roomsOf(pg, theme, r) {
   const rooms = pg.list.map((x, i) => {
     const R = x.R ?? {}, g = x.g ?? {};
-    const o = { name: x.name, i, role: R.role ?? "room", use: g.use ?? R.use ?? null, added: x.added, depth: R.depth ?? 0.5,
+    const o = { name: x.name, i, role: R.role ?? "room", use: g.use ?? R.use ?? null, added: x.added, asked: !!x.asked, depth: R.depth ?? 0.5,
       annexRole: R.annex ?? null, ofRole: R.of ?? null, hub: !!R.hub, far: R.far ?? [], dir: R.dir ?? null,
       offName: g.off ?? null, sideRoom: g.side === true || g.annex === true,
       locked: g.locked ?? R.locked ?? /\blocked\b/.test(lc(x.name)), secret: g.secret ?? R.secret ?? /\b(secret|hidden)\b/.test(lc(x.name)), furnish: R.furnish ?? R.role ?? null };
@@ -382,7 +547,7 @@ function tryPlan(rooms, theme, r, pg) {
         ![...at.keys()].some(k => { const [x, y] = k.split(",").map(Number); return dx ? (y === sy && Math.sign(x - sx) === dx) : (x === sx && Math.sign(y - sy) === dy); }));
       if (!free.length) continue;
       const [s, d] = r.pick(free);
-      used.get(o.i).add(s); exits.push({ name: x.name, from: o.i, side: s, d, use: x.use ?? null }); done = true; break;
+      used.get(o.i).add(s); exits.push({ name: x.name, from: o.i, side: s, d, use: x.use ?? null, asked: !!x.asked }); done = true; break;
     }
     if (!done && x.name) exits.push({ name: x.name, from: -1, failed: true });
   }
@@ -481,7 +646,6 @@ function passages(plan, theme, r, nz) {
   const edgeMouth = (R, s, at, w, extra = {}) => s === "e" || s === "w"
     ? { room: R.i, axis: "v", x: R.cx + (s === "e" ? 1 : -1) * R.w / 2, y: at, w, ...extra }
     : { room: R.i, axis: "h", x: at, y: R.cy + (s === "s" ? 1 : -1) * R.h / 2, w, ...extra };
-  const opp = { e: "w", w: "e", n: "s", s: "n" };
   plan.links.forEach((l, i) => {
     tag = "link"; li = i;
     const A = plan.rooms[l.a], B = plan.rooms[l.b];
@@ -489,7 +653,7 @@ function passages(plan, theme, r, nz) {
       const w = l.w ?? Math.round(width(r()) * 2) / 2;
       const horiz = l.side === "e" || l.side === "w";
       const c = built(A, B, w, horiz);
-      mouths.push(edgeMouth(A, l.side, c.a, w, { kind: l.kind, near: true }), edgeMouth(B, opp[l.side], c.b, w, { kind: l.kind }));
+      mouths.push(edgeMouth(A, l.side, c.a, w, { kind: l.kind, near: true }), edgeMouth(B, OPP[l.side], c.b, w, { kind: l.kind }));
     } else organic([A.cx, A.cy], [B.cx, B.cy], l.w && l.kind !== "side" ? l.w : null);
   });
   li = -1; tag = "annex";
@@ -541,6 +705,15 @@ function passages(plan, theme, r, nz) {
     organic([plan.way.x, plan.way.y0], [ex, plan.way.y1 + 2], w0);
     alcoves.push({ cx: ex, cy: plan.way.y1 - 2.2, r: 1.9 });   // a wider mouth where the party arrives
   }
+  // the years: ways choked where a room was filled in, and ways that once led on. Dug last, with dice of their own
+  if (plan.stumps?.length) r = rng(plan.ageSeed);
+  (plan.stumps ?? []).forEach((s, i) => {
+    const A = plan.rooms[s.from], [dx, dy] = SIDES[s.side], at = s.at ?? (dx ? A.cy : A.cx), w = s.w ?? wmin;
+    const ex = dx ? A.cx + dx * (A.w / 2 + s.len) : at, ey = dy ? A.cy + dy * (A.h / 2 + s.len) : at;
+    tag = s.choked ? "choked" : "lost"; li = i;
+    if (straight) { box(dx ? A.cx : at, dy ? A.cy : at, ex - dx * w / 2, ey - dy * w / 2, w); mouths.push(edgeMouth(A, s.side, at, w, { near: !!s.choked })); }
+    else organic([A.cx, A.cy], [ex, ey], Math.max(1.25, w), 0.3);
+  });
   return { segs, mouths, alcoves };
 }
 
@@ -792,6 +965,7 @@ function loopArea(l) { let s = 0; for (let k = 0; k < l.length; k++) { const p =
 function layout(req, theme, seed) {
   const plan = planOf(req, theme, seed);
   if (plan.error) return plan;
+  if (theme.age) agePlan(plan, theme, req, rng(seed ^ 0xa9e5));
   const fd = fieldOf(plan, theme, seed);
   const { nx, ny, ox, oy } = fd;
   const toCell = (x, y) => [Math.floor((x + ox) * CELL), Math.floor((y + oy) * CELL)];
@@ -863,7 +1037,7 @@ function inAnyRoom(L, x, y, pad = 0) {
 }
 function featuresOf(L, theme, req, r) {
   const { nx, ny } = L.fd, runs = runsOf(L);
-  const out = { runs, wet: null, busy: null, channels: [], bridges: [], rails: [], props: [], collapse: null, walls: [] };
+  const out = { runs, wet: null, busy: null, channels: [], bridges: [], rails: [], props: [], falls: [], choked: [], walls: [] };
   const band = (u, half, m) => {   // mark the cells within half a width of a run
     for (let k = 1; k < u.pts.length; k++) {
       const [x1, y1] = u.pts[k - 1], [x2, y2] = u.pts[k];
@@ -907,36 +1081,57 @@ function featuresOf(L, theme, req, r) {
   // timber sets: a beam across the passage every few squares, where it runs through rock
   if (theme.props) {
     const every = theme.props.every ?? 3;
-    for (const u of runs.filter(u => u.tag !== "annex")) for (let d = every / 2; d < u.len; d += every) {
+    for (const u of runs.filter(u => u.tag !== "annex" && u.tag !== "choked")) for (let d = every / 2; d < u.len; d += every) {
       const a = along(u, d); if (!a || inAnyRoom(L, a.x, a.y, 0.3)) continue;
       out.props.push({ x: a.x, y: a.y, th: Math.atan2(a.dy, a.dx), len: a.w + 0.8 });
     }
   }
   // an abandoned place may have a fallen roof across a passage that is not the only way through:
-  // a loop, else another way out, else a blind passage
-  const want = [].concat(req.features ?? []).map(lc);
-  if (!want.includes("no collapse") && (want.includes("collapse") || (theme.state === "abandoned" && r.chance(theme.collapseChance ?? 0.6)))) {
-    const loopIds = new Set(L.plan.links.map((l, i) => l.tree ? -1 : i).filter(i => i >= 0));
-    const pickFrom = [runs.filter(u => u.tag === "link" && loopIds.has(u.li)), runs.filter(u => u.tag === "exit"), runs.filter(u => u.tag === "dead")];
+  // a loop, else another way out, else a blind passage. Centuries bring down up to three (agePlan says how many)
+  const want = [].concat(req.features ?? []).map(lc), old = L.plan.falls != null;
+  const n = want.includes("no collapse") ? 0 : old ? L.plan.falls : want.includes("collapse") || (theme.state === "abandoned" && r.chance(theme.collapseChance ?? 0.6)) ? 1 : 0;
+  if (n) {
+    const loopIds = new Set(L.plan.links.map((l, i) => l.tree ? -1 : i).filter(i => i >= 0)), ways = L.plan.exits.filter(x => x.from >= 0);
+    const pickFrom = [runs.filter(u => u.tag === "link" && loopIds.has(u.li)), runs.filter(u => u.tag === "exit" && !(old && ways[u.li].asked)), runs.filter(u => u.tag === "dead"), runs.filter(u => u.tag === "lost")];
     for (const list of pickFrom) {
       const cands = [];
-      for (const u of list) { const ok = []; for (let d = 0.5; d < u.len; d += 0.5) { const a = along(u, d); if (a && !inAnyRoom(L, a.x, a.y, 1.2) && a.x > 2 && a.y > 2 && a.x < L.fd.Wsq - 2 && a.y < L.fd.Hsq - 2) ok.push(a); } if (ok.length >= 2) cands.push({ u, a: ok[Math.floor(ok.length / 2)] }); }
-      if (!cands.length) continue;
-      const { u, a } = r.pick(cands);
-      const nxv = -a.dy, nyv = a.dx, h = a.w / 2 + 1.2;
-      out.walls.push({ c: [a.x - nxv * h, a.y - nyv * h, a.x + nxv * h, a.y + nyv * h].map(v => Math.round(v * PX)), move: MOVE, sight: SENSE, light: SENSE, sound: SENSE });
-      const l = u.tag === "link" ? L.plan.links[u.li] : null;
-      const near = L.plan.rooms.slice().sort((p, q) => Math.hypot(p.cx + L.fd.ox - a.x, p.cy + L.fd.oy - a.y) - Math.hypot(q.cx + L.fd.ox - a.x, q.cy + L.fd.oy - a.y))[0];
-      const ex = u.tag === "exit" ? L.plan.exits.filter(x => x.from >= 0)[u.li] : null;
-      out.collapse = { x: a.x, y: a.y, w: a.w, th: Math.atan2(a.dy, a.dx), what: l ? `the passage between the ${L.plan.rooms[l.a].name} and the ${L.plan.rooms[l.b].name}` : ex ? `the ${ex.name} from the ${L.plan.rooms[ex.from].name}` : `the blind passage off the ${near.name}`, exit: !!ex };
-      break;
+      for (const u of list) { const ok = []; for (let d = 0.5; d < u.len; d += 0.5) { const a = along(u, d); if (a && !inAnyRoom(L, a.x, a.y, 1.2) && a.x > 2 && a.y > 2 && a.x < L.fd.Wsq - 2 && a.y < L.fd.Hsq - 2) ok.push(a); } if (ok.length >= 2) cands.push({ u, a: ok[Math.floor(ok.length / 2)] }); else if (u.tag === "lost") cands.push({ u, a: along(u, u.len) }); }
+      while (cands.length && out.falls.length < n) {
+        const { u, a } = cands.splice(cands.indexOf(r.pick(cands)), 1)[0];
+        const nxv = -a.dy, nyv = a.dx, h = a.w / 2 + 1.2;
+        const wall = { c: [a.x - nxv * h, a.y - nyv * h, a.x + nxv * h, a.y + nyv * h].map(v => Math.round(v * PX)), move: MOVE, sight: SENSE, light: SENSE, sound: SENSE };
+        if (old && cutsOff(L, [...out.walls, wall])) continue;
+        out.walls.push(wall);
+        const l = u.tag === "link" ? L.plan.links[u.li] : null, lost = u.tag === "lost" ? L.plan.stumps[u.li] : null;
+        const near = L.plan.rooms.slice().sort((p, q) => Math.hypot(p.cx + L.fd.ox - a.x, p.cy + L.fd.oy - a.y) - Math.hypot(q.cx + L.fd.ox - a.x, q.cy + L.fd.oy - a.y))[0];
+        const ex = u.tag === "exit" ? ways[u.li] : null;
+        out.falls.push({ x: a.x, y: a.y, w: a.w, th: Math.atan2(a.dy, a.dx), what: l ? `the passage between the ${L.plan.rooms[l.a].name} and the ${L.plan.rooms[l.b].name}` : ex ? `the ${ex.name} from the ${L.plan.rooms[ex.from].name}`
+          : lost ? `the passage that once led on ${COMPASS[lost.side]} from the ${L.plan.rooms[lost.from].name}` : `the blind passage off the ${near.name}`, exit: !!ex });
+      }
     }
   }
+  for (const u of runs.filter(u => u.tag === "choked")) { const a = along(u, u.len); out.choked.push({ x: a.x, y: a.y, w: a.w, th: Math.atan2(a.dy, a.dx) }); }
   return out;
 }
 
 // ---------- walls, doors, spots and lights as Foundry data (pixels from the picture's top-left) ----------
 const SENSE = 20, MOVE = 20;
+// A door's end that hangs in the open, where a wide doorway runs into a corner of the room, is drawn out: straight on to
+// the next wall, or to the nearest one beyond it. Else one walks round the closed door (found on the PC, 2027-01-01).
+function shutTo(walls, c) {
+  const REACH = 260, L = Math.hypot(c[2] - c[0], c[3] - c[1]), ux = (c[2] - c[0]) / L, uy = (c[3] - c[1]) / L;
+  for (const [k, way] of [[0, -1], [2, 1]]) {
+    const x = c[k], y = c[k + 1], dx = ux * way, dy = uy * way; let on = REACH, near = REACH, at = null, any = 1e9;
+    for (const { c: [x1, y1, x2, y2] } of walls) {
+      const ex = x2 - x1, ey = y2 - y1, t = clamp(((x - x1) * ex + (y - y1) * ey) / (ex * ex + ey * ey || 1), 0, 1), p = [x1 + ex * t, y1 + ey * t], d = Math.hypot(p[0] - x, p[1] - y);
+      any = Math.min(any, d); if (d < near && (p[0] - x) * dx + (p[1] - y) * dy > 0) { near = d; at = p; }
+      const det = dx * ey - dy * ex; if (!det) continue;
+      const far = ((x1 - x) * ey - (y1 - y) * ex) / det, u = ((x1 - x) * dy - (y1 - y) * dx) / det; if (far > 0 && far < on && u >= 0 && u <= 1) on = far;
+    }
+    if (any <= 30) continue;
+    if (on < REACH) { c[k] = x + dx * on; c[k + 1] = y + dy * on; } else if (at) [c[k], c[k + 1]] = at;
+  }
+}
 function wallsOf(L, theme, r) {
   const toPx = c => Math.round(c / CELL * PX);
   const walls = [];
@@ -957,6 +1152,7 @@ function wallsOf(L, theme, r) {
       const k = `${Math.round(m.x * 2)},${Math.round(m.y * 2)}`; if (seenAt.has(k)) continue; seenAt.add(k);
       const half = m.w / 2 + 0.12, X = (m.x + ox) * PX, Y = (m.y + oy) * PX;
       const c = m.axis === "v" ? [X, Y - half * PX, X, Y + half * PX] : [X - half * PX, Y, X + half * PX, Y];
+      shutTo(walls, c);
       const locked = o.locked === true, secret = o.secret === true;
       doors.push({ c: c.map(Math.round), move: MOVE, sight: SENSE, light: SENSE, sound: SENSE, door: secret ? 2 : 1, ds: locked ? 2 : 0, room: o.name, axis: m.axis });
     }
@@ -1042,7 +1238,7 @@ function dressingOf(L, theme, r) {
   for (const [kind, density] of Object.entries(theme.dressing ?? {})) {
     if (!density) continue;
     const n = Math.round(density * cells.length / (CELL * CELL) / 12);
-    const [a, b] = { rubble: [1, 3], bones: [2, 12], filth: [1, 20], scrap: [1, 4], puddle: [3, 30], stalagmite: [1, 3], fungus: [1, 3], web: [1, 2], dust: [2, 40] }[kind] ?? [1, 40];
+    const [a, b] = { rubble: [1, 3], bones: [2, 12], filth: [1, 20], scrap: [1, 4], puddle: [3, 30], stalagmite: [1, 3], fungus: [1, 3], web: [1, 2], dust: [2, 40], moss: [1, 3] }[kind] ?? [1, 40];
     for (let t = 0, made = 0; t < n * 20 && made < n; t++) {
       const k = cells[Math.floor(r() * cells.length)];
       if (!near(k, a, b) || !clearOfWay(k)) continue;
@@ -1313,6 +1509,9 @@ function artNames(made) {
   for (const t of made.trees ?? []) keys.add(t.kind === "pine" ? "pine" : (th.snow || th.bare) ? "bare" : "leafy");
   for (const f of made.fences ?? []) { keys.add(f.kind); if (f.kind === "palisade") keys.add("palisadePost"); }
   if (made.ruins?.length) for (const k of ["ruinWall", "ruinEnd", "rubble"]) keys.add(k);
+  if (made.rotten?.some(d => !d.stone)) keys.add("rottenDoor");
+  if (made.heaps?.length) keys.add("rubble");
+  if (made.filled?.length) keys.add("bit:rubble");
   if (made.river && made.road?.length) keys.add("bridge");
   for (const b of made.buildings ?? []) { if (b.open) keys.add("awning"); else if (b.form === "tent" || b.form === "hut") keys.add(b.form); }
   if (made.terrain) { keys.add("bit:rubble"); for (const run of made.terrain.runs) keys.add(run.cliff ? "cliff" : "slope"); }
@@ -1329,7 +1528,7 @@ function drawThing(g, d, theme) {
   g.save(); g.translate(d.x * PX, d.y * PX); g.rotate(d.th);
   if (d.broken) g.globalAlpha = 0.85;
   const overArt = theme.artFit?.[d.t]?.over;
-  if (!overArt && drawThingArt(g, d, theme, W, H)) { g.restore(); return; }
+  if (!overArt && !d.open && drawThingArt(g, d, theme, W, H)) { g.restore(); return; }
   const shadow = (fn) => { if (P.flat) return; g.save(); g.translate(7, 9); g.fillStyle = "rgba(0,0,0,0.45)"; fn(true); g.restore(); };
   const rect = (x, y, w, h, fill, stroke) => { g.fillStyle = fill; g.fillRect(x, y, w, h); if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3); } };
   const circ = (x, y, rad, fill, stroke) => { g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fillStyle = fill; g.fill(); if (stroke) { g.strokeStyle = stroke; g.lineWidth = 3; g.stroke(); } };
@@ -1366,7 +1565,10 @@ function drawThing(g, d, theme) {
       if (d.t === "bones" && r.chance(0.7)) { circ(0, 0, 12, col.bone); g.fillStyle = "rgba(0,0,0,0.6)"; g.beginPath(); g.arc(-4, -2, 2.5, 0, 7); g.arc(4, -2, 2.5, 0, 7); g.fill(); }
       break;
     }
-    case "chest": { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); planks(-W / 2, -H / 2, W, H, 2, "#7a5432", "#2a1a0e"); g.fillStyle = col.metal; g.fillRect(-W / 2 + W * 0.2, -H / 2, 6, H); g.fillRect(W / 2 - W * 0.2 - 6, -H / 2, 6, H); circ(0, H / 2 - 8, 5, col.gold); break; }
+    case "chest": if (d.open) {   // no pack has an open chest: the lid thrown back, nothing inside
+      shadow(() => g.fillRect(-W / 2, -H * 0.85, W, H * 1.35)); planks(-W / 2, -H * 0.85, W, H * 0.4, 2, "#6a4729", "#2a1a0e"); rect(-W / 2, -H / 2, W, H, "#7a5432", "#2a1a0e");
+      g.fillStyle = "#140d07"; g.fillRect(-W / 2 + 9, -H / 2 + 9, W - 18, H - 18); g.fillStyle = "rgba(190,170,130,0.10)"; g.fillRect(-W / 2 + 9, H / 2 - 20, W - 18, 11); break;
+    } else { shadow(() => g.fillRect(-W / 2, -H / 2, W, H)); planks(-W / 2, -H / 2, W, H, 2, "#7a5432", "#2a1a0e"); g.fillStyle = col.metal; g.fillRect(-W / 2 + W * 0.2, -H / 2, 6, H); g.fillRect(W / 2 - W * 0.2 - 6, -H / 2, 6, H); circ(0, H / 2 - 8, 5, col.gold); break; }
     case "barrel": shadow(() => { g.beginPath(); g.arc(0, 0, W / 2, 0, 7); g.fill(); }); barrel(0, 0, W / 2); break;
     case "barrels": { const n = r.int(2, 4); for (let k = 0; k < n; k++) { const x = -W / 2 + 40 + (k % 2) * 70 + r.range(-5, 5), y = -H / 2 + 40 + Math.floor(k / 2) * 70; shadow(() => { g.beginPath(); g.arc(x, y, 36, 0, 7); g.fill(); }); barrel(x, y, 36); } break; }
     case "crates": { const n = r.int(2, 4); for (let k = 0; k < n; k++) { const x = -W / 2 + 42 + (k % 2) * 80 + r.range(-6, 6), y = -H / 2 + 42 + Math.floor(k / 2) * 76; g.save(); g.translate(x, y); g.rotate(r.range(-0.15, 0.15)); shadow(() => g.fillRect(-38, -38, 76, 76)); crate(0, 0, 76); g.restore(); } break; }
@@ -1463,13 +1665,16 @@ function compass(dx, dy) {
   const a = (Math.atan2(-dy, dx) * 180 / Math.PI + 360) % 360;
   return ["east", "north-east", "north", "north-west", "west", "south-west", "south", "south-east"][Math.round(a / 45) % 8];
 }
+const ageWords = theme => theme.age ? ` for ${theme.age.rung}${theme.age.stone < theme.age.wood ? ` (${theme.by[0].toUpperCase() + theme.by.slice(1)} stone: it looks ${theme.age.looks} old, its wood and cloth do not)` : ""}` : "";
+// what the picture shows of the years; roots and moss only when the painter had the packs' art for them
+const ageLooks = (made, theme) => ["thick dust and old webs", theme.age.s.rubble ? "fallen stone" : null, ...(made.grown ?? [])].filter(Boolean).join(", ");
 function describe(made, theme, req) {
   if (made.outdoor) return describeOutdoor(made, theme, req);
   const { plan, spots, way, walls, doors, lights, W, H, secs } = made, openings = made.openings ?? [];
-  const cx = W / 2, cy = H / 2, SW = { e: "east", w: "west", n: "north", s: "south" };
+  const cx = W / 2, cy = H / 2;
   const room = s => {
     const o = plan.rooms.find(o => o.name === s.name);
-    const where = o.annex ? `off the ${plan.rooms[o.parent].name}, ${SW[o.side]}` : compass((s.at[0] - cx) / PX, (s.at[1] - cy) / PX);
+    const where = o.annex ? `off the ${plan.rooms[o.parent].name}, ${COMPASS[o.side]}` : compass((s.at[0] - cx) / PX, (s.at[1] - cy) / PX);
     const bits = [where];
     const deg = plan.links.filter(l => l.a === o.i || l.b === o.i).length + (o.i === 0 ? 1 : 0) + plan.rooms.filter(a => a.annex && a.parent === o.i).length;
     if (!o.annex && deg === 1 && o.i !== 0) bits.push("dead end");
@@ -1477,6 +1682,7 @@ function describe(made, theme, req) {
     if (lights.some(l => l.room === o.name && !l.squat)) bits.push(theme.light?.word ?? "lit");
     else if (lights.some(l => l.room === o.name)) bits.push(theme.squat?.light?.word ?? "lit");
     for (const op of openings.filter(op => op.room === o.name)) bits.push(op.what);
+    if (o.flooded) bits.push(`flooded ${o.flooded}`);
     if (o.secret) bits.push("secret door");
     else if (o.locked && doors.some(d => d.room === o.name)) bits.push("locked");
     if (o.things?.length) bits.push(o.things.join(", "));
@@ -1484,13 +1690,16 @@ function describe(made, theme, req) {
     return `- ${s.name}${o.added && named ? " (added)" : ""}: ${o.use ?? (o.type === "room" ? "a room" : o.type)}; ${bits.join("; ")}`;
   };
   const added = plan.rooms.filter(o => o.added).length, named = [].concat(req.rooms ?? []).length > 0;
-  const outs = (plan.exits ?? []).filter(x => x.from >= 0).map(x => `${x.name} (${SW[x.side]}, from the ${plan.rooms[x.from].name})`);
+  const outs = (plan.exits ?? []).filter(x => x.from >= 0).map(x => `${x.name} (${COMPASS[x.side]}, from the ${plan.rooms[x.from].name})`);
   const lines = [
-    `Made "${req.place}" (${theme.purposeName ? theme.purposeName + ", " : ""}${theme.by === "natural" ? `natural ${theme.kind}` : `${theme.kind} made by ${theme.by}`}, ${theme.state}${theme.squat ? `, now ${theme.squat.by}` : ""}${theme.landName !== "reikland" ? `, ${theme.landName}` : ""}). ${plan.rooms.length} room${plan.rooms.length === 1 ? "" : "s"}${added && named ? ` (${added} added)` : ""}, ${Math.round(W / PX)} x ${Math.round(H / PX)} squares${secs != null ? `, ${secs.toFixed(1)} s` : ""}.`,
+    `Made "${req.place}" (${theme.purposeName ? theme.purposeName + ", " : ""}${theme.by === "natural" ? `natural ${theme.kind}` : `${theme.kind} made by ${theme.by}`}, ${theme.state}${ageWords(theme)}${theme.squat ? `, now ${theme.squat.by}` : ""}${theme.landName !== "reikland" ? `, ${theme.landName}` : ""}). ${plan.rooms.length} room${plan.rooms.length === 1 ? "" : "s"}${added && named ? ` (${added} added)` : ""}, ${Math.round(W / PX)} x ${Math.round(H / PX)} squares${secs != null ? `, ${secs.toFixed(1)} s` : ""}.`,
     `Way in: ${spots[0]?.name ?? way.name} (south).${outs.length ? ` Other ways out: ${outs.join(", ")}.` : ""}`,
     `Rooms:`, ...spots.map(room), ...(plan.left?.length ? [`Left out for room on the map: ${plan.left.join(", ")}.`] : []),
-    ...(made.features?.collapse ? [`A fallen roof blocks ${made.features.collapse.what}.`] : []),
-    `Looks: ${theme.looks ?? theme.kind}.`,
+    ...(made.features?.falls ?? []).map(f => `A fallen roof blocks ${f.what}.`),
+    ...(made.rotten?.length ? [`${made.rotten[0].stone ? "Fallen stone doors" : "Rotten doors"}, each a gap anyone walks and sees through (no door on the map): ${[...new Set(made.rotten.map(d => d.room))].join(", ")}.`] : []),
+    ...(plan.filled?.length ? [`Filled in with earth and fallen stone, not on the map: ${plan.filled.map(o => `${o.name} (off the ${o.off})`).join(", ")}. Rubble chokes the way to each.`] : []),
+    `Looks: ${theme.looks ?? theme.kind}${theme.age ? `; ${ageLooks(made, theme)}` : ""}.`,
+    ...(theme.tenants ? [tenantsLine(theme.tenants)] : []),
     ...(theme.squat ? [`Now: ${theme.squat.looks}. Nobody is placed: cast only those the story has put here.`] : []),
     `${walls.length} walls${doors.length ? `, ${doors.length} doors (closed${doors.some(d => d.ds === 2) ? ", some locked" : ""}${doors.some(d => d.door === 2) ? ", some secret" : ""})` : ""}${lights.length ? `, ${lights.length} lights` : ", no lights"}. Dark: players see only their own light${openings.length ? ` and the sky's${openings.length === 1 ? "" : ` at ${openings.length} openings`}` : ""}. Ask who carries a light, then \`light\`.`,
     ...(openings.length ? [`Open to the sky: ${openings.map(op => `${op.room ?? "the way in"} (${op.what})`).join("; ")}. A pale light there by day and under moon or stars; on a moonless night or a covered grate put it out with \`> Do: light <id>, off\`.`] : [])
@@ -1499,23 +1708,28 @@ function describe(made, theme, req) {
   return lines.join("\n");
 }
 
+const seedOf = (req, kind, by) => req.seed != null ? (Number(req.seed) >>> 0) : hash(`${lc(req.place)}|${kind}|${by}`);
+
 // ---------- everything but the picture ----------
-function make(themes, req) {
+// ages: the Malus Narrator module's ages.js, for a place with an `age`
+function make(themes, req, ages) {
   const K0 = (themes.kinds ?? {})[lc(req.kind) || "cave"];
-  if (K0?.outdoor) return makeOutdoor(themes, req, K0, lc(req.kind));
-  const theme = themeOf(themes, req);
+  if (K0?.outdoor) return makeOutdoor(themes, req, K0, lc(req.kind), ages);
+  const theme = themeOf(themes, req, ages);
   if (theme.error) return { error: theme.error };
-  const seed = req.seed != null ? (Number(req.seed) >>> 0) : hash(`${lc(req.place)}|${theme.kind}|${theme.by}`);
+  const seed = seedOf(req, theme.kind, theme.by);
   const L = layoutWithRetry(req, theme, seed);
   if (L.error) return { error: /\.$/.test(L.error) ? L.error : `${L.error}. Play it in words, or try other rooms.` };
   const r = rng(L.seed ^ 0xabcdef);
   const F = featuresOf(L, theme, req, rng(L.seed ^ 0xfea7));
-  const { walls, doors } = wallsOf(L, theme, r);
+  const { walls, doors: hung } = wallsOf(L, theme, r), ageDice = n => rng(L.seed ^ n);
+  const { doors, rotten } = theme.age ? rotDoors(hung, L, theme, ageDice(0xd00e)) : { doors: hung, rotten: [] };
   walls.push(...F.walls);
   const spots = spotsOf(L, F.wet);
   const lights = lightsOf(L, theme, req, r, spots);
   const openings = openingsOf(L, theme, req, rng(L.seed ^ 0x5c1e));
-  const { things, tracks } = furnishOf(L, theme, req, rng(L.seed ^ 0x5eed), spots, F);
+  const { things: put, tracks } = furnishOf(L, theme, req, rng(L.seed ^ 0x5eed), spots, F);
+  const things = theme.age ? ageThings(put, L.plan, theme, ageDice(0x0707)) : put;
   // a room's light hangs over its fire when it has one; every other burning fire gets a small light
   // of its own, and in a place nobody lights the fires are drawn cold
   const lit = req.lit ?? theme.lit ?? "none";
@@ -1534,12 +1748,21 @@ function make(themes, req) {
   }
   let dressing = dressingOf(L, theme, r);
   if (theme.squat) dressing.push(...dressingOf(L, { dressing: Object.fromEntries(Object.entries(theme.squat.dressing).map(([k, v]) => [k, v * 0.5])) }, r));
+  const floods = theme.age ? floodsOf(L, theme, lights, ageDice(0xf100d)) : [], inFlood = d => floods.some(f => Math.abs(d.x - f.x) <= f.w / 2 && Math.abs(d.y - f.y) <= f.h / 2);
+  const growth = theme.age ? rootsOf(L, theme, ageDice(0x6007)) : [];
+  if (theme.age) {   // no dust on a wet floor, a drain's or a flooded room's
+    const { w, s } = theme.age;
+    dressing.push(...dressingOf(L, { dressing: { dust: theme.channel ? 0 : w.dust, web: w.web, rubble: s.rubble, moss: s.moss } }, ageDice(0xd057)));
+    dressing = dressing.filter(d => d.kind !== "dust" || !inFlood(d));
+  }
   if (F.wet) { const { nx } = L.fd; dressing = dressing.filter(d => !F.wet[Math.floor(d.y / PX * CELL) * nx + Math.floor(d.x / PX * CELL)]); }
-  if (F.collapse) {   // the fallen roof: a heap of broken stone right across the passage
-    const c = F.collapse, cs = Math.cos(c.th), sn = Math.sin(c.th), cr = rng(L.seed ^ 0xc011);
+  const cr = rng(L.seed ^ 0xc011);
+  for (const c of [...F.falls, ...F.choked]) {   // the fallen roof: a heap of broken stone right across the passage
+    const cs = Math.cos(c.th), sn = Math.sin(c.th);
     for (let k = 0; k < 16; k++) { const u = cr.range(-1.3, 1.3), v = cr.range(-1, 1) * (c.w / 2 + 0.5);
       dressing.push({ kind: "rubble", x: (c.x + u * cs - v * sn) * PX, y: (c.y + u * sn + v * cs) * PX, s: cr.range(1.2, 2), a: cr() * 7, seed: Math.floor(cr() * 1e9) }); }
   }
+  const heaps = [...F.falls, ...F.choked].map(c => ({ x: c.x * PX, y: c.y * PX, w: c.w * PX, th: c.th, seed: Math.floor(cr() * 1e9) }));   // drawn under those stones: a way that is shut must look shut
   const W = L.fd.Wsq * PX, H = L.fd.Hsq * PX;
   // big maps get fewer pixels a square so the picture stays about 4800 x 3600 px; everything here is
   // in 100 px a square, and k scales it to the picture and the scene
@@ -1585,8 +1808,9 @@ function make(themes, req) {
   animateFires(lights, things, theme);
   const P2 = p => [p[0] * PX, p[1] * PX];
   const runPx = u => ({ pts: u.pts.map(P2), ws: u.ws.map(w => w * PX), tag: u.tag });
-  const features = { niches, channels: F.channels.map(runPx), sumps: (F.sumps ?? []).map(P2), bridges: F.bridges, rails: F.rails.map(runPx), props: F.props, collapse: F.collapse };
-  return { theme, seed: L.seed, tries: L.tries, plan: L.plan, W, H, k, pps, things, tracks, features, loops: loopsPx, walls, doors, spots, way, lights, openings, dressing: dressing2, holes, rooms, stub, water,
+  const features = { niches, channels: F.channels.map(runPx), sumps: (F.sumps ?? []).map(P2), bridges: F.bridges, rails: F.rails.map(runPx), props: F.props, falls: F.falls };
+  return { theme, seed: L.seed, tries: L.tries, plan: L.plan, W, H, k, pps, things, tracks, features, heaps, loops: loopsPx, walls, doors, spots, way, lights, openings, dressing: dressing2, holes, rooms, stub, water, rotten, floods, growth,
+    filled: (L.plan.filled ?? []).map(o => ({ name: o.name, x: (o.cx + L.fd.ox) * PX, y: (o.cy + L.fd.oy) * PX, w: o.w * PX, h: o.h * PX, seed: hash(o.name) ^ L.seed })),
     mask: { floor: L.floor, nx: L.fd.nx, ny: L.fd.ny, cell: PX / CELL } };
 }
 
@@ -1612,7 +1836,7 @@ function lineDist(px, py, pts) { let d = 1e9; for (let k = 1; k < pts.length; k+
 function polyAt(pts, d) { const u = { pts, ws: pts.map(() => 0) }; return along(u, d); }
 function polyLen(pts) { let s = 0; for (let k = 1; k < pts.length; k++) s += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]); return s; }
 
-function outdoorTheme(themes, req, K, kind) {
+function outdoorTheme(themes, req, K, kind, ages) {
   const notes = [], lands = themes.lands ?? {};
   let land = lc(req.land) || lc(K.land) || lc(themes.defaultLand) || "reikland";
   if (!lands[land]) { const al = Object.keys(lands).find(n => (lands[n].aliases ?? []).includes(land)); if (al) land = al; }
@@ -1631,7 +1855,8 @@ function outdoorTheme(themes, req, K, kind) {
   t = mergeDeep(t, BYrow);
   if (K.byLand?.[land]) t = mergeDeep(t, K.byLand[land]);
   if (snow) t = mergeDeep(t, LND.snowLook ?? themes.snowLook ?? {});
-  const state = lc(req.state) || K.state || "in use";
+  const age = ageOf(themes, req, ages, by, notes, K.ruinWalls ? null : `age shows in a ruin and in an abandoned place below ground, not in a ${kind}`);
+  const state = age?.wood ? "abandoned" : lc(req.state) || K.state || "in use";
   if (t.states?.[state]) t = mergeDeep(t, t.states[state]);
   t.looks = [BYrow.huts ? null : K.kindLooks, (K.camp || K.houses === false || BYrow.huts) ? (LND.outdoor?.groundLooks ?? LND.outdoor?.landLooks) : LND.outdoor?.landLooks, BYrow.makerLooks].filter(Boolean).join("; ");
   const P = themes.purposes ?? {};
@@ -1640,7 +1865,7 @@ function outdoorTheme(themes, req, K, kind) {
   if (purposeName && !P[purposeName]) { notes.push(`no purpose "${req.purpose}"`); purposeName = lc(K.purpose) || null; }
   const programme = purposeName ? P[purposeName] : null;
   const allRoles = Object.values(P).filter(p => p && p.roles).flatMap(p => p.roles).filter(R => !R.entry);
-  return { ...t, outdoor: true, kind, by, landName: land, season, snow, state, notes, purposeName, programme, allRoles, furnish: themes.furnish ?? {}, squat: null, art: mergeDeep(themes.art ?? {}, t.art ?? {}), artFit: mergeDeep(themes.artFit ?? {}, t.artFit ?? {}) };
+  return { ...t, outdoor: true, kind, by, landName: land, season, snow, state, age: age?.wood ? age : null, notes, purposeName, programme, allRoles, furnish: themes.furnish ?? {}, squat: null, art: mergeDeep(themes.art ?? {}, t.art ?? {}), artFit: mergeDeep(themes.artFit ?? {}, t.artFit ?? {}) };
 }
 
 // ---- the lie of the land: height levels with cliffs and slopes (plains, hills, passes, mountainsides, the wastes) ----
@@ -1817,9 +2042,32 @@ function terrainOf(theme, ctx) {
   return { L, gx, gy, G, maxL, base, runs, named, unreached: unreached.length, pits: pits.length, chasm: !!chasm };
 }
 
-function makeOutdoor(themes, req, K, kind) {
-  const theme = outdoorTheme(themes, req, K, kind);
-  const seed = req.seed != null ? (Number(req.seed) >>> 0) : hash(`${lc(req.place)}|${kind}|${theme.by}`);
+// The years on a ruin: more of its walls are down, each fallen piece a spill of stone, moss on what is left and young
+// trees in the shells; after millennia a third to half of the shells nobody named are only mounds.
+// -> { ruins: what still stands, bits, saplings }, and each shell's `mound`
+function ageRuin(ruins, shells, theme, r) {
+  const S = theme.age.s, roll = new Map(ruins.map(s => [s, r()])), bits = [], saplings = [], bare = theme.snow;
+  if (S.fill) { const can = shells.filter(o => !o.asked), n = shareOf(S.fill, shells.length, r); while (can.length && shells.filter(o => o.mound).length < n) can.splice(Math.floor(r() * can.length), 1)[0].mound = true; }
+  const bit = (kind, x, y, big) => bits.push({ kind, x: x * PX, y: y * PX, s: r.range(0.7, 1.3) * big, a: r() * 7, seed: Math.floor(r() * 1e9) });
+  const stand = new Set();
+  for (const o of shells) {
+    const mine = ruins.filter(s => s.of === o).sort((a, b) => roll.get(b) - roll.get(a));
+    if (!o.mound) mine.forEach((s, k) => { if (k < 2 || roll.get(s) >= (S.down ?? 0)) stand.add(s); });   // a shell keeps two pieces at least
+    for (const s of mine) {
+      const x = (s.a[0] + s.b[0]) / 2, y = (s.a[1] + s.b[1]) / 2;
+      if (!stand.has(s)) for (let k = 0; k < 2; k++) bit("rubble", x + r.range(-0.7, 0.7), y + r.range(-0.7, 0.7), o.mound ? 1 : 1.5);
+      if (!bare && r.chance(S.moss ?? 0)) bit("moss", x + r.range(-0.6, 0.6), y + r.range(-0.6, 0.6), 1);
+    }
+    for (let k = S.saplings ? r.int(...S.saplings) : 0; k > 0 && (theme.trees?.density ?? 0.3) > 0; k--) {
+      const u = r.range(-0.32, 0.32) * o.w, v = r.range(-0.32, 0.32) * o.h;
+      saplings.push({ x: o.cx + u * Math.cos(o.th) - v * Math.sin(o.th), y: o.cy + u * Math.sin(o.th) + v * Math.cos(o.th), r: r.range(0.6, 1), kind: r.chance(theme.trees?.pine ?? 0) ? "pine" : "broad", seed: Math.floor(r() * 1e9) });
+    }
+  }
+  return { ruins: ruins.filter(s => stand.has(s)), bits, saplings };
+}
+function makeOutdoor(themes, req, K, kind, ages) {
+  const theme = outdoorTheme(themes, req, K, kind, ages);
+  const seed = seedOf(req, kind, theme.by);
   const r = rng(seed), nz = noise2(seed ^ 0x6b);
   const sizeWord = lc(req.size) || "medium";
   const SZ = theme.sizes?.[kind] ?? OUT_SIZE[kind] ?? OUT_SIZE.clearing;   // a maker may need more room for its kind of place
@@ -1832,7 +2080,7 @@ function makeOutdoor(themes, req, K, kind) {
     const sz = Array.isArray(g.size) ? g.size : (theme.buildingSizes?.[R.role] ?? R.bsize ?? theme.buildingSizes?.[typeOf(`${g.use ?? ""} ${x.name}`)] ?? theme.buildingSizes?.house ?? [5, 4]);
     let furnish = R.furnish ?? R.role ?? null;
     if (!x.R && theme.allRoles) { const m = roleFor(`${g.use ?? ""} ${x.name}`, theme.allRoles.filter(R2 => theme.furnish[R2.furnish ?? R2.role])); if (m) furnish = m.furnish ?? m.role; }
-    return { name: x.name, use: g.use ?? R.use ?? null, role: R.role ?? "building", form: g.form ?? (R.form === "ruin" ? "ruin" : theme.huts ? "hut" : theme.camp ? "tent" : (R.form && R.form !== "open" ? R.form : "building")), added: x.added,
+    return { name: x.name, use: g.use ?? R.use ?? null, role: R.role ?? "building", form: g.form ?? (R.form === "ruin" ? "ruin" : theme.huts ? "hut" : theme.camp ? "tent" : (R.form && R.form !== "open" ? R.form : "building")), added: x.added, asked: !!x.asked,
       w: sz[0] * r.range(0.9, 1.15), h: sz[1] * r.range(0.9, 1.15), furnish, locked: g.locked ?? R.locked ?? false, open: R.form === "open" || g.form === "open", square: !!R.square };
   });
   const rooms = items.filter(o => !o.square);
@@ -2032,7 +2280,7 @@ function makeOutdoor(themes, req, K, kind) {
     const cells = cellsOf(b, 0.8); if (cells.some(k => occ[k])) continue;
     for (const k of cells) occ[k] = 5; fields.push({ ...b, crop: r.pick(theme.fields.crops ?? ["plough", "crop", "stubble"]) }); n++;
   }
-  const ruins = [];
+  let ruins = [], aged = null;
   if (theme.ruinWalls) {
     // the shells of old buildings: broken wall runs with gaps, rubble along them
     for (const o of placed.filter(o => o.form === "ruin")) {
@@ -2040,7 +2288,7 @@ function makeOutdoor(themes, req, K, kind) {
         const N = 14, ring = []; o.round = true;
         for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, x = Math.cos(a) * o.w / 2, y = Math.sin(a) * o.w / 2; ring.push([o.cx + x, o.cy + y]); }
         const gate = r.int(0, N - 1);
-        for (let k = 0; k < N; k++) { if (k === gate || (k !== (gate + 1) % N && r.chance((theme.ruinWalls.gaps ?? 0.35) * 0.6))) continue; const p = ring[k], q = ring[(k + 1) % N]; ruins.push({ a: p, b: q, h: 1, round: true }); walls.push(ws([p[0], p[1], q[0], q[1]])); }
+        for (let k = 0; k < N; k++) { if (k === gate || (k !== (gate + 1) % N && r.chance((theme.ruinWalls.gaps ?? 0.35) * 0.6))) continue; const p = ring[k], q = ring[(k + 1) % N]; ruins.push({ a: p, b: q, h: 1, round: true, of: o }); }
         continue;
       }
       const cs = obbCorners(o);
@@ -2049,10 +2297,12 @@ function makeOutdoor(themes, req, K, kind) {
         for (let s = 0; s < n; s++) {
           if (r.chance(theme.ruinWalls.gaps ?? 0.35)) continue;
           const p = [lerp(a[0], b[0], s / n), lerp(a[1], b[1], s / n)], q = [lerp(a[0], b[0], (s + 1) / n), lerp(a[1], b[1], (s + 1) / n)];
-          ruins.push({ a: p, b: q, h: r.range(0.4, 1) }); walls.push(ws([p[0], p[1], q[0], q[1]]));
+          ruins.push({ a: p, b: q, h: r.range(0.4, 1), of: o });
         }
       }
     }
+    if (theme.age) { aged = ageRuin(ruins, placed.filter(o => o.form === "ruin"), theme, rng(seed ^ 0xa9e5)); ruins = aged.ruins; }
+    for (const s of ruins) walls.push(ws([...s.a, ...s.b]));
   }
   // ---- trees: woods round the edges, clumps between, none on roads, water or buildings ----
   const trees = [];
@@ -2073,6 +2323,7 @@ function makeOutdoor(themes, req, K, kind) {
     trees.push({ x, y, r: rad, kind: r.chance(td.pine ?? 0) ? "pine" : "broad", seed: Math.floor(r() * 1e9) });
     for (let dj = -Math.ceil(rad * G); dj <= Math.ceil(rad * G); dj++) for (let di = -Math.ceil(rad * G); di <= Math.ceil(rad * G); di++) { const ii = i + di, jj = j + dj; if (ii < 0 || jj < 0 || ii >= gx || jj >= gy || Math.hypot(di, dj) / G > rad * 0.85) continue; if (!occ[jj * gx + ii]) occ[jj * gx + ii] = 10; }
   }
+  if (aged) trees.push(...aged.saplings);
   // ---- things outside each building, by its use; the camp fire; the square's well ----
   const things = [];
   const putNear = (t, x, y, th, tries = 40, spread = 2.5, inSquare = false) => {
@@ -2111,6 +2362,10 @@ function makeOutdoor(themes, req, K, kind) {
   if (theme.terrain?.longGrass) { const n = r.int(theme.terrain.longGrass[0], theme.terrain.longGrass[1]);
     for (let c = 0, tries = 0; c < n && tries < 80; tries++) { const x = r.range(3, Wsq - 3), y = r.range(3, Hsq - 3), rad = r.range(2, 4.5); if (road.length && lineDist(x, y, road) < roadW / 2 + rad * 0.6) continue; if (grass.some(o => Math.hypot(o.x - x, o.y - y) < o.r + rad)) continue; grass.push({ x, y, r: rad, seed: Math.floor(r() * 1e9) }); c++; } }
   for (const it of theme.scatterThings ?? []) { if (it.chance != null && !r.chance(it.chance)) continue; const n = Array.isArray(it.n) ? r.int(it.n[0], it.n[1]) : (it.n ?? 1); for (let c = 0; c < n; c++) putNear(it.t, r.range(3, Wsq - 3), r.range(3, Hsq - 4), null, 30, 1); }
+  if (theme.age) {   // the wood that lay about a ruin has rotted
+    things.splice(0, things.length, ...rotAway(things, theme, rng(seed ^ 0x0707)));
+    for (const o of placed) o.things = o.things.filter(w => things.some(t => t.room === o.name && PIECES[t.t].label === w));
+  }
   // ---- lights: fires burn when the place is in use ----
   const lights = [];
   const fl = theme.fireLight ?? { dim: 12, bright: 4, color: "#ff9a40", alpha: 0.5, animation: "torch" };
@@ -2146,14 +2401,14 @@ function makeOutdoor(themes, req, K, kind) {
   animateFires(lights, things, theme);
   return {
     outdoor: true, theme, seed, tries: 1, plan, W, H, k, pps, walls, doors, lights, spots, way, outs, things, square,
-    buildings: placed.map(o => ({ name: o.name, role: o.role, form: o.form, open: !!o.open, round: !!o.round, wheel: o.wheel ? { c: P2(o.wheel.c), th: o.wheel.th } : null, cx: o.cx * PX, cy: o.cy * PX, w: o.w * PX, h: o.h * PX, th: o.th, front: o.front, seed: hash(o.name) ^ seed, door: o.door ? { m: P2(o.door.m), n: o.door.n, ...(o.door.flap ? { a: P2(o.door.a), b: P2(o.door.b), flap: true } : {}) } : null, ...(o.ring ? { ring: o.ring.map(P2) } : {}) })),
+    buildings: placed.map(o => ({ name: o.name, role: o.role, form: o.form, open: !!o.open, round: !!o.round, mound: !!o.mound, wheel: o.wheel ? { c: P2(o.wheel.c), th: o.wheel.th } : null, cx: o.cx * PX, cy: o.cy * PX, w: o.w * PX, h: o.h * PX, th: o.th, front: o.front, seed: hash(o.name) ^ seed, door: o.door ? { m: P2(o.door.m), n: o.door.n, ...(o.door.flap ? { a: P2(o.door.a), b: P2(o.door.b), flap: true } : {}) } : null, ...(o.ring ? { ring: o.ring.map(P2) } : {}) })),
     road: road.map(P2), roadW: roadW * PX, lanes: lanes.map(l => ({ pts: l.pts.map(P2), w: l.w * PX })), paths: paths.map(p => ({ pts: p.pts.map(P2), w: p.w * PX })),
     river: river ? { pts: river.pts.map(P2), w: river.w * PX } : null, trees: trees.map(t => ({ ...t, x: t.x * PX, y: t.y * PX, r: t.r * PX })),
     fences: fences.map(f => ({ kind: f.kind, segs: f.segs.map(([a, b]) => [P2(a), P2(b)]) })), fields: fields.map(f => ({ ...f, cx: f.cx * PX, cy: f.cy * PX, w: f.w * PX, h: f.h * PX })),
     ruins: ruins.map(s => ({ a: P2(s.a), b: P2(s.b), h: s.h, round: !!s.round })), squareDraw: square ? { x: square.x * PX, y: square.y * PX, r: square.r * PX } : null,
     terrain: terrain ? { L: terrain.L, gx: terrain.gx, gy: terrain.gy, G: terrain.G, maxL: terrain.maxL, base: terrain.base, runs: terrain.runs.map(run => ({ ...run, pts: run.pts.map(P2) })) } : null, ground,
     grass: grass.map(o => ({ x: o.x * PX, y: o.y * PX, r: o.r * PX, seed: o.seed })),
-    features: {}, dressing: [], holes: [], rooms: [], water: []
+    features: {}, dressing: aged?.bits ?? [], saplings: aged?.saplings.length ?? 0, holes: [], rooms: [], water: []
   };
 }
 
@@ -2178,7 +2433,7 @@ function describeOutdoor(made, theme, req) {
     const where = compass((s.at[0] - cx) / PX, (s.at[1] - cy) / PX);
     const facing = o.door ? (Math.abs(o.door.n[0]) > Math.abs(o.door.n[1]) ? (o.door.n[0] > 0 ? "east" : "west") : (o.door.n[1] > 0 ? "south" : "north")) : null;
     const bits = [where];
-    if (o.open) bits.push("open-sided"); else if (o.form === "ruin") bits.push(o.round ? "a round stump of wall, open to the sky" : "broken walls, open to the sky");
+    if (o.open) bits.push("open-sided"); else if (o.mound) bits.push("only a mound now, nothing standing"); else if (o.form === "ruin") bits.push(o.round ? "a round stump of wall, open to the sky" : "broken walls, open to the sky");
     if (o.wheel) bits.push("on the bank, a water wheel in the river");
     if (o.open || o.form === "ruin") { /* no door */ } else if (o.form === "hut" && facing) bits.push(`hide flap on the ${facing} side`); else if (facing) bits.push(`door on the ${facing} side`);
     if (o.locked) bits.push("locked");
@@ -2191,13 +2446,13 @@ function describeOutdoor(made, theme, req) {
   const word = theme.hutWord ?? (theme.camp ? "tent" : "building");
   const n = plan.rooms.length;
   const lines = [
-    `Made "${req.place}" (${theme.purposeName && theme.purposeName !== theme.kind ? theme.purposeName + ", " : ""}${theme.kind}, ${theme.landName}, ${theme.season}${theme.snow ? ", snow" : ""}${theme.state !== "in use" ? `, ${theme.state}` : ""}). ${n ? `${n} ${word}${n === 1 ? "" : "s"}, ` : ""}${Math.round(W / PX)} x ${Math.round(H / PX)} squares${secs != null ? `, ${secs.toFixed(1)} s` : ""}.`,
+    `Made "${req.place}" (${theme.purposeName && theme.purposeName !== theme.kind ? theme.purposeName + ", " : ""}${theme.kind}, ${theme.landName}, ${theme.season}${theme.snow ? ", snow" : ""}${theme.state !== "in use" ? `, ${theme.state}${ageWords(theme)}` : ""}). ${n ? `${n} ${word}${n === 1 ? "" : "s"}, ` : ""}${Math.round(W / PX)} x ${Math.round(H / PX)} squares${secs != null ? `, ${secs.toFixed(1)} s` : ""}.`,
     `Way in: ${made.way.name} (${theme.roadAcross ? "west" : "south"}).${made.outs?.length ? ` Other ways out: ${made.outs.join(", ")}.` : ""}`,
     ...(n ? [`${theme.hutWord ? theme.hutWord[0].toUpperCase() + theme.hutWord.slice(1) + "s" : theme.camp ? "Tents" : "Buildings"} (insides are words, or \`build\` in a break):`] : []), ...plan.rooms.map(bld),
     ...(sq ? [`- ${sq.name}: ${sq.use}${sq.things?.length ? `; ${sq.things.join(", ")}` : ""}`] : []),
     ...(plan.left?.length ? [`Left out for room on the map: ${plan.left.join(", ")}.`] : []),
     ...(made.ground ? [groundWords(made.ground)] : []),
-    `Looks: ${theme.looks ?? theme.kind}${theme.snow && theme.snowWords ? `; ${theme.snowWords}` : ""}.`,
+    `Looks: ${theme.looks ?? theme.kind}${theme.age ? [theme.age.stone ? "fallen stone" : null, made.saplings ? "young trees inside the shells" : null, ...(made.grown ?? [])].filter(Boolean).map((w, i) => (i ? ", " : "; ") + w).join("") : ""}${theme.snow && theme.snowWords ? `; ${theme.snowWords}` : ""}.`,
     `${walls.length ? `${walls.length} walls` : "No walls"}${doors.length ? `, ${doors.length} doors (closed)` : ""}${lights.length ? `, ${lights.length} fire${lights.length === 1 ? "" : "s"} lit` : ""}. Trees, water and fields are drawn only. Daylight follows the hour. Nobody is placed: cast only those the story has put here.`
   ];
   if (theme.notes?.length) lines.push(`Notes: ${theme.notes.join("; ")}`);
@@ -2378,6 +2633,10 @@ function paintOutdoor(made, tex) {
   if (made.squareDraw) { const s = made.squareDraw; g.save(); g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fillStyle = "rgba(0,0,0,0.10)"; g.fill(); g.beginPath(); g.arc(s.x, s.y, s.r - 20, 0, 7); g.fillStyle = pattern(g, tex(theme.squareFloor ?? theme.path), "#6a5a40"); g.fill(); g.restore(); }
   // things on the ground (flat first), then fires' soot
   for (const t of (made.things ?? []).slice().sort((a, b) => (PIECES[b.t]?.flat ? 1 : 0) - (PIECES[a.t]?.flat ? 1 : 0))) drawThing(g, t, theme);
+  // what the years made of a ruin: mounds where shells stood, spills of stone, moss
+  for (const o of made.buildings ?? []) if (o.mound) drawMound(g, o, theme, tex);
+  for (const d of made.dressing ?? []) drawBit(g, d, theme);
+  made.grown = paintRoots(g, made, c, k, tex);
   // ruined walls
   for (const s of made.ruins ?? []) {
     const rw = artPick(theme, "ruinWall", hash(`${s.a}`));
@@ -2392,6 +2651,7 @@ function paintOutdoor(made, tex) {
     strokePts([s.a, s.b], 44, pattern(g, tex(theme.ruinStone ?? ["code:dressed-wall"]), "#7a746a"), "butt");
     for (let q = 0; q < 3; q++) drawBit(g, { kind: "rubble", x: lerp(s.a[0], s.b[0], r()) + r.range(-40, 40), y: lerp(s.a[1], s.b[1], r()) + r.range(-40, 40), s: r.range(0.8, 1.4), a: r() * 7, seed: Math.floor(r() * 1e9) }, theme);
   }
+  if (theme.age?.s.moss) for (const s of made.ruins ?? []) drawMossOn(g, s.a, s.b, theme);
   // fences and palisades
   for (const f of made.fences ?? []) for (const [a, b] of f.segs) {
     const fa = artPick(theme, f.kind, hash(`${a}${b}`));
@@ -2579,7 +2839,8 @@ function paintOutdoor(made, tex) {
 }
 // every texture a theme may draw with, for the loader
 function textureNames(theme) {
-  if (!theme.outdoor) return [theme.rock, theme.floor, theme.floor2, theme.rim?.texture, theme.pillar?.texture].filter(Boolean);
+  const years = theme.age ? [theme.age.s.floods && theme.age.look.water, theme.age.s.roots && theme.age.look.roots] : [];
+  if (!theme.outdoor) return [theme.rock, theme.floor, theme.floor2, theme.rim?.texture, theme.pillar?.texture, ...years].filter(Boolean);
   return [theme.ground, theme.ground2, theme.path, theme.squareFloor, theme.water, theme.terrain?.upperGround, theme.terrain?.pitGround, theme.terrain?.grassTexture, ...Object.values(theme.fieldTextures ?? {}), theme.ruinStone ?? ["code:dressed-wall"], ...(theme.roofs ?? []).map(r => r.texture)].filter(Boolean);
 }
 
@@ -2662,6 +2923,7 @@ function paint(made, tex) {
   // rock
   g.fillStyle = pattern(g, tex(theme.rock), theme.rockColor ?? "#2b2724"); g.fillRect(0, 0, W, H);
   g.fillStyle = `rgba(0,0,0,${theme.rockDarken ?? 0.35})`; g.fillRect(0, 0, W, H);
+  paintFilled(g, made, c, k);
   // the rim along every wall (only its outer half shows once the floor is drawn)
   const rim = theme.rim ?? {};
   if (rim.width) {
@@ -2761,12 +3023,18 @@ function paint(made, tex) {
     const R = Math.max(t.w, t.h) * PX * 1.1, gr = g.createRadialGradient(t.x * PX, t.y * PX, 0, t.x * PX, t.y * PX, R);
     gr.addColorStop(0, "rgba(10,8,6,0.55)"); gr.addColorStop(1, "rgba(10,8,6,0)"); g.fillStyle = gr; g.fillRect(t.x * PX - R, t.y * PX - R, 2 * R, 2 * R);
   }
+  made.grown = paintRoots(g, made, c, k, tex);
   // dressing
+  for (const h of made.heaps ?? []) drawHeap(g, h, theme);
   for (const d of made.dressing) drawBit(g, d, theme);
+  paintFloods(g, made, c, k, tex, false);
   // water
   for (const w of made.water ?? []) drawWater(g, w, theme);
   // furniture: flat things (rugs, painted circles) first
-  for (const t of (made.things ?? []).slice().sort((a, b) => (PIECES[b.t]?.flat ? 1 : 0) - (PIECES[a.t]?.flat ? 1 : 0))) drawThing(g, t, theme);
+  const put = (made.things ?? []).slice().sort((a, b) => (PIECES[b.t]?.flat ? 1 : 0) - (PIECES[a.t]?.flat ? 1 : 0));
+  paintOld(g, c, k, theme, put.filter(t => theme.age && !t.squat));   // the squatters' own things are clean, and lie on top
+  for (const t of put) if (!theme.age || t.squat) drawThing(g, t, theme);
+  paintFloods(g, made, c, k, tex, true);
   // mine rails: sleepers, then two iron rails
   if (fe.rails?.length) {
     g.save(); g.lineCap = "butt"; g.lineJoin = "round";
@@ -2819,6 +3087,7 @@ function paint(made, tex) {
     g.restore();
     g.strokeStyle = "rgba(0,0,0,0.35)"; g.lineWidth = 10; g.beginPath(); g.moveTo(x1 + ux * 18, y1 + uy * 18); g.lineTo(x2 - ux * 18, y2 - uy * 18); g.stroke();
   }
+  for (const d of made.rotten ?? []) drawRottenDoor(g, d, theme);
   // tint over everything
   if (theme.tint) { g.globalCompositeOperation = "multiply"; g.fillStyle = theme.tint; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "source-over"; }
   if (theme.glow) for (const l of made.lights) {   // a soft glow baked under each light
@@ -2834,6 +3103,150 @@ function paint(made, tex) {
   }
   void rr;
   return c;
+}
+// ---- the years in the picture ----
+// a texture laid through a soft mask the same size as the picture; the mask is drawn in the place's own units
+function layMasked(g, c, k, made, fill, alpha, drawMask) {
+  const { W, H } = made, small = 10, m = makeCanvas(Math.ceil(W / small), Math.ceil(H / small)), mg = m.getContext("2d");
+  mg.setTransform(1 / small, 0, 0, 1 / small, 0, 0); drawMask(mg);
+  const layer = makeCanvas(c.width, c.height), lg = layer.getContext("2d");
+  lg.setTransform(k, 0, 0, k, 0, 0); lg.fillStyle = fill(lg); lg.fillRect(0, 0, W, H);
+  lg.globalCompositeOperation = "destination-in"; lg.imageSmoothingEnabled = true; lg.drawImage(m, 0, 0, W, H);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = alpha; g.drawImage(layer, 0, 0); g.restore();
+}
+const soft = (mg, x, y, rad, edge = 0.35) => { const gr = mg.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, "#000"); gr.addColorStop(edge, "rgba(0,0,0,0.85)"); gr.addColorStop(1, "rgba(0,0,0,0)"); mg.fillStyle = gr; mg.fillRect(x - rad, y - rad, 2 * rad, 2 * rad); };
+// -> the words for what grew: roots only when the packs' art could draw them
+function paintRoots(g, made, c, k, tex) {
+  const look = made.theme.age?.look, t = made.growth?.length && look?.roots ? tex(look.roots) : null, words = [];
+  if (t?.img) { layMasked(g, c, k, made, lg => pattern(lg, t, "#000"), look.rootsAlpha ?? 0.7, mg => { for (const p of made.growth) soft(mg, p.x, p.y, p.r, 0.3); }); words.push("roots through the walls"); }
+  const moss = made.theme.age ? (made.dressing ?? []).filter(d => d.kind === "moss") : [];
+  if (moss.length) {   // a green skin on the stone, the mossy stones on top of it
+    if (!made.outdoor) layMasked(g, c, k, made, () => look.mossColor ?? "#45572a", 0.6, mg => { for (const d of moss) { const r = rng(d.seed ^ 0x9055); for (let q = 0; q < 5; q++) soft(mg, d.x + r.range(-75, 75), d.y + r.range(-75, 75), r.range(28, 72), 0.25); } });
+    words.push("moss on the stones");
+  }
+  return words;
+}
+// moss along the top of a broken wall
+function drawMossOn(g, a, b, theme) {
+  const r = rng(hash(`moss|${a}|${b}`)), L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  g.save(); g.fillStyle = theme.age.look.mossColor ?? "#45572a";
+  for (let q = Math.round(L / 9); q > 0; q--) { const u = r(), x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u), rad = r.range(5, 17); g.globalAlpha = r.range(0.25, 0.6); g.beginPath(); g.ellipse(x + r.range(-24, 24), y + r.range(-24, 24), rad, rad * r.range(0.5, 1), r() * 3, 0, 7); g.fill(); }
+  g.restore();
+}
+// standing water in a flooded room: under the furniture to the ankle, over it to the waist. Rings and a pale edge, so it
+// reads as water where the pack's own surface did not load
+function paintFloods(g, made, c, k, tex, deep) {
+  const list = (made.floods ?? []).filter(f => f.deep === deep); if (!list.length) return;
+  const look = made.theme.age.look, t = look.water ? tex(look.water) : null;
+  const mask = mg => { for (const f of list) { mg.save(); mg.shadowColor = "#000"; mg.shadowBlur = 5; mg.fillStyle = "#000"; mg.fillRect(f.x - f.w / 2 - 30, f.y - f.h / 2 - 30, f.w + 60, f.h + 60); mg.restore(); } };
+  layMasked(g, c, k, made, () => look.waterColor ?? "#22383c", deep ? 0.72 : 0.46, mask);
+  if (t?.img) layMasked(g, c, k, made, lg => pattern(lg, t, "#000"), deep ? 0.9 : 0.8, mask);
+  g.save(); g.lineCap = "round";
+  for (const f of list) {
+    const r = rng(hash(`rings|${Math.round(f.x)}|${Math.round(f.y)}`));
+    g.strokeStyle = `rgba(205,230,232,${deep ? 0.2 : 0.26})`;
+    for (let q = Math.max(3, Math.round(f.w * f.h / PX / PX / 3)); q > 0; q--) {
+      const x = f.x + r.range(-0.42, 0.42) * f.w, y = f.y + r.range(-0.42, 0.42) * f.h, R = r.range(14, 46), a = r() * 7;
+      for (let n = r.int(1, 3); n > 0; n--) { g.lineWidth = r.range(1.5, 3); g.beginPath(); g.ellipse(x, y, R * n / 2 + 8, (R * n / 2 + 8) * 0.72, 0, a, a + r.range(2.2, 5)); g.stroke(); }
+    }
+    g.strokeStyle = "rgba(190,220,222,0.16)"; g.lineWidth = 7; g.strokeRect(f.x - f.w / 2 + 9, f.y - f.h / 2 + 9, f.w - 18, f.h - 18);
+  }
+  g.restore();
+}
+// rooms the years have filled in: where the room was, and the way to it, the rock is loose earth and broken stone. Soft at
+// the edges, and under the rim, so it is ground and not a floor.
+function paintFilled(g, made, c, k) {
+  const rooms = made.filled ?? []; if (!rooms.length) return;
+  // a heap leads on to the room that lies straight ahead of it, if one does
+  const ahead = (h, o) => { const c = Math.abs(Math.cos(h.th)), s = Math.abs(Math.sin(h.th)), dx = Math.abs(o.x - h.x), dy = Math.abs(o.y - h.y); return dx * s + dy * c < (o.w * s + o.h * c) / 2 && dx * c + dy * s < (o.w * c + o.h * s) / 2 + 5 * PX; };
+  const ways = (made.heaps ?? []).flatMap(h => { const o = rooms.find(o => ahead(h, o)); return o ? [[h, o]] : []; });
+  const look = made.theme.age.look, blobs = mg => {
+    for (const o of rooms) { const r = rng(o.seed), nx = Math.max(2, Math.round(o.w / 75)), ny = Math.max(2, Math.round(o.h / 75)); for (let q = 0; q < nx * ny; q++) soft(mg, o.x + ((q % nx + r.range(0.3, 0.7)) / nx - 0.5) * o.w * 0.94, o.y + ((Math.floor(q / nx) + r.range(0.3, 0.7)) / ny - 0.5) * o.h * 0.94, r.range(65, 105), 0.2); }
+    for (const [h, o] of ways) for (let u = 0; u <= 1; u += 0.06) soft(mg, lerp(h.x, o.x, u), lerp(h.y, o.y, u), Math.max(60, h.w * 0.5), 0.2);
+  };
+  layMasked(g, c, k, made, () => look.earth ?? "#4b3f31", 0.62, blobs);
+  for (const o of rooms) { const r = rng(o.seed ^ 0x57), n = Math.round(o.w * o.h / PX / PX * 3.2); for (let q = 0; q < n; q++) stoneBit(g, o.x + r.range(-0.46, 0.46) * o.w, o.y + r.range(-0.46, 0.46) * o.h, r.range(7, 26), r, 0.5); }
+  for (const [h, o] of ways) { const r = rng(h.seed ^ 0x57), n = Math.round(Math.hypot(o.x - h.x, o.y - h.y) / 14); for (let q = 0; q < n; q++) { const u = r(); stoneBit(g, lerp(h.x, o.x, u) + r.range(-0.4, 0.4) * h.w, lerp(h.y, o.y, u) + r.range(-0.4, 0.4) * h.w, r.range(7, 24), r, 0.5); } }
+}
+// one broken stone: its shadow, its body, its lit top; light: 1 in the open, less in the rock
+function stoneBit(g, x, y, rad, r, light = 1) {
+  const v = r.int(84, 124) * light; g.fillStyle = "rgba(0,0,0,0.45)"; poly(g, x + rad * 0.16, y + rad * 0.22, rad, r); g.fill();
+  g.fillStyle = `rgb(${Math.round(v + 5)},${Math.round(v)},${Math.round(v - 9 * light)})`; poly(g, x, y, rad, r); g.fill();
+  g.fillStyle = `rgba(255,248,230,${0.15 * light})`; poly(g, x - rad * 0.2, y - rad * 0.24, rad * 0.55, r); g.fill();
+}
+// a fallen roof: broken stone from wall to wall and higher in the middle, so the way reads as shut
+function drawHeap(g, h, theme) {
+  const r = rng(h.seed), half = h.w / 2 + 45;
+  g.save(); g.translate(h.x, h.y); g.rotate(h.th);   // x along the passage, y across it
+  g.save(); g.scale(1, half / 130); const gr = g.createRadialGradient(0, 0, 60, 0, 0, 185); gr.addColorStop(0, "rgba(16,12,8,0.85)"); gr.addColorStop(0.6, "rgba(16,12,8,0.6)"); gr.addColorStop(1, "rgba(16,12,8,0)"); g.fillStyle = gr; g.fillRect(-190, -190, 380, 380); g.restore();
+  for (let q = Math.round(half * 2 / 8); q > 0; q--) stoneBit(g, r.range(-130, 130), r.range(-1, 1) * half, r.range(9, 24), r);
+  if (artList(theme, "rubble").length && artPick(theme, "rubble", 0)) for (let n = Math.ceil(half * 2 / 120), q = 0; q < n; q++) {   // the packs' boulder piles, side by side
+    const a = artPick(theme, "rubble", Math.floor(r() * 1e9)); g.save(); g.translate(r.range(-22, 22), lerp(-half + 45, half - 45, n > 1 ? q / (n - 1) : 0.5)); g.rotate(r() * 7); drawArt(g, a.img, 230, 230); g.restore();
+  } else for (let q = Math.round(half * 2 / 11); q > 0; q--) { const y = r.range(-1, 1) * half, x = (r() + r() - 1) * 85; stoneBit(g, x, y, r.range(20, 46) * (1 - Math.abs(x) / 190), r); }
+  g.restore();
+}
+// a shell of millennia ago: a grown-over hump, lit from the upper left like the trees, with a stone or two through the turf
+function drawMound(g, o, theme, tex) {
+  const r = rng(o.seed ^ 0x40d), N = 30, ring = k => Array.from({ length: N }, (_, q) => { const a = q / N * Math.PI * 2, e = k * (1 + 0.07 * Math.sin(a * 3 + o.seed % 7) + 0.05 * Math.sin(a * 5 + o.seed % 5)); return [Math.cos(a) * o.w / 2 * e, Math.sin(a) * o.h / 2 * e]; });
+  const R = Math.max(o.w, o.h) / 2, path = k => smoothPath([ring(k)], true), snow = theme.snow;
+  g.save(); g.translate(o.cx, o.cy); g.rotate(o.th);
+  const c = Math.cos(-o.th), s = Math.sin(-o.th), lx = (-0.7 * c + 0.7 * s) * R, ly = (-0.7 * s - 0.7 * c) * R;   // towards the light, in the mound's own turn
+  g.save(); g.translate(-lx * 0.13, -ly * 0.13); for (let q = 5; q > 0; q--) { g.fillStyle = "rgba(10,14,4,0.11)"; g.fill(path(1 + q * 0.035)); } g.restore();
+  g.fillStyle = pattern(g, tex(theme.ground), theme.groundColor ?? "#5a6a3a"); g.fill(path(1));
+  const gr = g.createLinearGradient(lx, ly, -lx, -ly); gr.addColorStop(0, snow ? "rgba(255,255,255,0.5)" : "rgba(214,214,128,0.42)"); gr.addColorStop(0.42, "rgba(150,150,80,0.08)"); gr.addColorStop(0.62, "rgba(20,26,6,0.16)"); gr.addColorStop(1, "rgba(8,12,2,0.62)");
+  g.fillStyle = gr; g.fill(path(1));
+  g.save(); g.translate(lx * 0.05, ly * 0.05); g.fillStyle = pattern(g, tex(theme.ground), theme.groundColor ?? "#5a6a3a"); g.globalAlpha = 0.75; g.fill(path(0.55)); g.fillStyle = snow ? "rgba(255,255,255,0.3)" : "rgba(214,214,128,0.16)"; g.globalAlpha = 1; g.fill(path(0.55)); g.restore();
+  g.lineCap = "round";
+  for (let q = Math.round((o.w + o.h) / 9); q > 0; q--) {   // the slope: short strokes down from the top to the foot
+    const a = r() * Math.PI * 2, e = r.range(0.6, 0.95), x = Math.cos(a) * o.w / 2, y = Math.sin(a) * o.h / 2, dark = (x * lx + y * ly) < 0;
+    g.strokeStyle = dark ? "rgba(14,20,4,0.42)" : "rgba(226,226,150,0.22)"; g.lineWidth = r.range(2, 4.5); g.beginPath(); g.moveTo(x * e, y * e); g.lineTo(x * (e + r.range(0.05, 0.12)), y * (e + r.range(0.05, 0.12))); g.stroke();
+  }
+  for (let q = r.int(3, 6); q > 0; q--) { const a = r() * 7, e = r.range(0.2, 0.9); stoneBit(g, Math.cos(a) * o.w / 2 * e, Math.sin(a) * o.h / 2 * e, r.range(12, 26), r); }
+  g.restore();
+}
+// the years on wood and cloth: a grey-brown wash over what is there, and nothing beside it
+const oldWood = theme => theme.age.look.oldWood?.[theme.age.wood - 1] ?? "rgba(86,76,62,0.5)";
+function washed(img, colour) {
+  const [w, h] = artSize(img), c = makeCanvas(w, h), g = c.getContext("2d");
+  g.drawImage(img, 0, 0, w, h); g.globalCompositeOperation = "source-atop"; g.fillStyle = colour; g.fillRect(0, 0, w, h); return c;
+}
+function paintOld(g, c, k, theme, things) {
+  if (!things.length) return;
+  const layer = makeCanvas(c.width, c.height), lg = layer.getContext("2d");
+  lg.setTransform(k, 0, 0, k, 0, 0); for (const t of things) drawThing(lg, t, theme);
+  lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = "source-atop"; lg.globalAlpha = 0.6; lg.fillStyle = oldWood(theme); lg.fillRect(0, 0, c.width, c.height);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(layer, 0, 0); g.restore();
+}
+// a door rotten off its hinges: broken planks, the packs' splinters over them. A stone one: its slabs lie flat on the floor,
+// cracked across. Either way in the gap, with nothing in the way, so nothing that looks like a heap
+function drawRottenDoor(g, d, theme) {
+  const [x1, y1, x2, y2] = d.c, L = Math.hypot(x2 - x1, y2 - y1) || 1, r = rng(d.seed), side = r.chance(0.5) ? 1 : -1;
+  const jamb = theme.jamb ?? { color: "#2a2520", size: 26 }, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+  g.fillStyle = jamb.color; for (const [px, py] of [[x1 + ux * 6, y1 + uy * 6], [x2 - ux * 6, y2 - uy * 6]]) g.fillRect(px - jamb.size / 2, py - jamb.size / 2, jamb.size, jamb.size);
+  g.save(); g.translate((x1 + x2) / 2, (y1 + y2) / 2); g.rotate(Math.atan2(uy, ux));
+  if (d.stone) {
+    const leaves = L > 240 ? 2 : 1, w = (L - 50) / leaves * 0.86, h = Math.min(190, Math.max(110, w * 0.7));
+    for (let n = 0; n < leaves; n++) { g.save(); g.translate((n - (leaves - 1) / 2) * (L - 50) / leaves, side * (h / 2 + 12) * (leaves > 1 && r.chance(0.3) ? -1 : 1)); g.rotate(r.range(-0.14, 0.14)); drawSlab(g, w, h, theme, r); g.restore(); }
+  } else {
+    g.translate(0, side * 34); g.rotate(r.range(-0.35, 0.35));
+    for (let q = 0; q < 4; q++) { const w = L * r.range(0.45, 0.8), h = r.range(11, 17); g.save(); g.translate(r.range(-0.12, 0.12) * L, -28 + q * 18); g.rotate(r.range(-0.3, 0.3)); g.fillStyle = "rgba(0,0,0,0.4)"; g.fillRect(-w / 2 + 4, -h / 2 + 5, w, h); g.fillStyle = r.pick(["#5b3f26", "#4a331f", "#684a2e"]); g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = oldWood(theme); g.fillRect(-w / 2, -h / 2, w, h); g.restore(); }
+    const a = artPick(theme, "rottenDoor", d.seed); if (a) drawArt(g, washed(a.img, oldWood(theme)), L * 0.95, L * 0.95);
+  }
+  g.restore();
+}
+// one leaf of a stone door, flat on the floor in two or three pieces: thin shadow, a cut border, a crack between them
+function drawSlab(g, w, h, theme, r) {
+  const cuts = [-w / 2, ...(w > 170 ? [r.range(-0.24, -0.1) * w, r.range(0.12, 0.26) * w] : [r.range(-0.12, 0.12) * w]), w / 2], lean = r.range(-0.12, 0.12) * w;
+  for (let q = 0; q + 1 < cuts.length; q++) {
+    const a = cuts[q], b = cuts[q + 1], la = q ? lean : 0, lb = q + 2 < cuts.length ? lean : 0, P = [[a + la, -h / 2], [b + lb, -h / 2], [b - lb, h / 2], [a - la, h / 2]], trace = () => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+    g.save(); g.translate((a + b) * 0.03, r.range(-7, 7)); g.rotate(r.range(-0.05, 0.05));
+    g.save(); g.translate(5, 7); g.fillStyle = "rgba(0,0,0,0.5)"; trace(); g.fill(); g.restore();
+    const v = r.range(0.94, 1.06), [cr, cg, cb] = hexRgb(theme.pillar?.color ?? theme.rim?.color ?? "#7d766b"); g.fillStyle = `rgb(${Math.round(cr * v)},${Math.round(cg * v)},${Math.round(cb * v)})`; trace(); g.fill();
+    g.save(); trace(); g.clip(); g.strokeStyle = "rgba(0,0,0,0.3)"; g.lineWidth = 5; g.strokeRect(-w / 2 + 17, -h / 2 + 17, w - 34, h - 34); g.strokeStyle = "rgba(255,250,235,0.14)"; g.lineWidth = 3; g.strokeRect(-w / 2 + 21, -h / 2 + 21, w - 42, h - 42); g.restore();
+    g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 3; trace(); g.stroke();
+    g.restore();
+  }
+  for (let q = 0; q < 6; q++) stoneBit(g, r.range(-0.55, 0.55) * w, r.range(-0.6, 0.6) * h, r.range(4, 10), r);
 }
 function drawBit(g, d, theme) {
   const r = rng(d.seed), s = d.s * (theme.bitScale ?? 1.6);

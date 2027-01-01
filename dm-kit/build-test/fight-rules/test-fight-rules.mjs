@@ -36,6 +36,11 @@
 //   g  Ranged Weapon Groups (p. 297, #118): an NPC's Bow with no Ranged (Bow) refused on its line; with it, shot on the
 //      skill; a Crossbow with no skill shot on Ballistic Skill; a Pistol by Ranged (Engineering) as by Ranged (Blackpowder).
 //      An NPC given a ranged weapon in the other parts gets its Ranged skill (give).
+//   a  the rules audit's slips (#153 to #158, 2026-12-30): different Conditions do not stack (p. 167) and the -30 and +60
+//      limit with Advantage on top (p. 162), on a blow and on a skill's roll; a shot at Point Blank opposed (p. 160); a
+//      blackpowder weapon's target and a fleer hit test their nerve (pp. 297, 165), the system's own button for it gone;
+//      a deflected Critical on the sandbox copy costs its Wound (p. 299). #159's Fumbles outside a fight are rolled by
+//      ../disease-and-healing, ../vehicles and ../mounts: their tests run beside this one, and ../magic/test-pc-casting.mjs.
 // Prints PASS / FAIL / GAP / INFO. GAP: a book rule nothing in the kit does yet, known from the system's code before the
 // run (each goes to its own fix issue, which Dustin places). FAIL: something built that does not do what it should.
 // Exit 1 on any FAIL.
@@ -46,7 +51,7 @@ import { F } from "../fight-engine/fight-lib.mjs";
 
 const KEEP = process.argv.includes("--keep");
 const END_COUNTER = process.argv.includes("--end-counter");
-const ONLY = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "motsdrfg";
+const ONLY = process.argv.includes("--only") ? String(process.argv[process.argv.indexOf("--only") + 1] ?? "").toLowerCase() : "motsdrfga";
 const want = (k) => ONLY.includes(k);
 let gaps = 0;
 const gap = (what, got) => { gaps++; console.log(`GAP ${what}${got !== undefined ? `\n     got: ${typeof got === "string" ? got : JSON.stringify(got)}` : ""}`); };
@@ -1136,10 +1141,146 @@ async function groups() {
   check(!!g5.c?.qualities.length && g5.c.qualities.sort().join() === g6.c?.qualities.sort().join(), "g5. and it keeps the Pistol's Qualities (Core p. 297: without penalty)", { g5: g5.c?.qualities, g6: g6.c?.qualities });
 }
 
+// ---------- a. the rules audit's slips (#153 to #158) ----------
+async function audit() {
+  const b = await room("a.", 12, 2); if (!b) return;
+  const cs = await castAll("a.", [["Test Striker", sq(b, 0, 0), 40], ["Test Target", sq(b, 1, 0), 60]]); if (!cs) return;
+  const [X, T] = cs;
+  const kit = await inPage(() => ({ held: !!game.wfrp4e?.rolls?.TestWFRP?.prototype?.rollDices?.malusLimits, shock: !!game.wfrp4e?.config?.propertyEffects?.blackpowder,
+    word: game.i18n.localize("Modifier"), psych: typeof globalThis.MalusPsych?.nerve }));
+  check(kit.held, "a0. every roll goes through limits.js in this window", kit);
+  check(!kit.shock, "a0. the system's own Blackpowder Shock is off: code gives the Cool Test", kit);
+  check(kit.psych === "function", "a0. psych.js takes the nerve tests", kit);
+  const mw = await give(X, { type: "weapon", name: "Hand Weapon" });
+  if (mw.error) { fail("a. set-up: a Hand Weapon", mw.error); return; }
+  await setChar(X, "ws", 60); await unengage(); await fresh(X);
+  const blow = async (label, extra = "", dice = [{ roll: 5, hitloc: 50 }, { roll: 94 }]) => {
+    await unengage();
+    const { at, t0 } = await npcLine(`> Attack: ${X.name} on ${T.name}, ${mw.name}${extra}`, dice);
+    const c = at?.messageId ? await card(at.messageId) : null, r = await told(at?.messageId, t0);
+    say(label, r);
+    info(`${label}: target ${c?.target}, modifier ${c?.mod}; ${c?.mods || "(no modifier list)"}`);
+    await revive(T, 60);
+    return { c, r };
+  };
+
+  // a1. Fatigued and Prone (Core p. 167: "you would suffer a -20 penalty"), on a blow and on a skill's roll
+  const base = (await blow("a1. nothing on it")).c?.mod ?? 0;
+  for (const k of ["fatigued", "prone"]) check(await cond(X, k), `a1. set-up: ${X.name} is ${k}`);
+  await fresh(X);
+  const a1 = await blow("a1. Fatigued and Prone");
+  check(a1.c?.mod === base - 20, `a1. Fatigued and Prone attack at -20, not -30 (${a1.c?.mod} against ${base})`, a1.c);
+  check(/do not stack \(Core p\. 167\) \(\+10/.test(a1.c?.mods ?? ""), "a1. the card's list names the +10 put back", a1.c?.mods);
+  check(/do not stack: only the highest penalty counts, \+10 put back/.test(a1.r.line ?? ""), "a1. and so does the line to the DM", a1.r.line);
+  await fresh(X);   // (that blow hit: its Advantage would add its +10 to the Dodge, PC run of 2027-01-01)
+  const skill = await inPage(async (u) => { const a = fromUuidSync(u), t = await a.setupSkill(game.i18n.localize("NAME.Dodge"), { skipDialog: true, skipTargets: true, fields: { rollMode: "gmroll" } });
+    if (!t) return { error: "no test" };
+    t.preData.roll = 50; await t.roll();
+    return { mod: Number(t.preData.testModifier), say: t.preData.options?.malusLimits?.say ?? null }; }, X.uuid);
+  check(skill.mod === -20 && /do not stack/.test(skill.say ?? ""), "a1. a Dodge rolled by itself is at -20 too", skill);
+  await revive(X, 40);
+
+  // a2. the limit (Core p. 162), Advantage on top (Dustin, 2026-12-29)
+  const low = await blow("a2. -20 and -20", ", -20 darkness, -20 fog");
+  check(low.c?.mod === -30, `a2. -40 by the line is held at -30 (${low.c?.mod})`, low.c);
+  check(/penalties together are held at -30, \+10 \(Core p\. 162\)/.test(low.r.line ?? ""), "a2. the line says so", low.r.line);
+  const two = await blow("a2. a free attack's +20 beside -20 and -20", ", free, -20 darkness, -20 fog"), freeAdv = Number(/Advantage \(\+(\d+)/.exec(two.c?.mods ?? "")?.[1] ?? 0);
+  check(two.c?.mod === -10 + freeAdv, `a2. the +20 counts beside penalties held at -30, not inside them (${two.c?.mod}, Advantage +${freeAdv})`, two.c);
+  await fresh(X);
+  await inPage(async (u) => { await fromUuidSync(u).setAdvantage(2); await window.__ft.sleep(600); return true; }, X.uuid);
+  const high = await blow("a2. +40 and +40 with 2 Advantage", ", +40 aiming, +40 from behind");
+  const advLine = Number(/Advantage \(\+(\d+)/.exec(high.c?.mods ?? "")?.[1] ?? 0);
+  check(advLine > 0 && high.c?.mod === 60 + advLine, `a2. +80 is held at +60 and the Advantage's +${advLine} goes on top (${high.c?.mod})`, high.c);
+  await fresh(X);
+
+  // a3. a shot at Point Blank may be opposed, one from farther off not (Core p. 160; Range / 10, p. 297)
+  const xb = await give(X, { type: "weapon", name: "Crossbow" });
+  if (xb.error) fail("a3. set-up: a Crossbow", xb.error);
+  else {
+    const shot = async (label, col, item) => {
+      await moveTo(T, b, col, 0); await unengage(); await fresh(X); await load(X, item.id);
+      const { at, t0 } = await npcLine(`> Attack: ${X.name} on ${T.name}, ${item.name}`, [{ roll: 5, hitloc: 50 }, { roll: 94 }, { roll: 94 }, { roll: 94 }]);
+      const r = await told(at?.messageId, t0);
+      say(label, r);
+      await revive(T, 60);
+      return { at, r };
+    };
+    info(`a3. the Crossbow's Range ${xb.range}`);
+    const near = await shot("a3. 4 yards", 2, xb), far = await shot("a3. 22 yards", 11, xb);
+    check(new RegExp(`${T.name} defended with`).test(near.r.line ?? ""), "a3. shot at from 4 yards, Point Blank: the target defends", near.r.line);
+    check(/did not defend \(no defence against a shot without a shield\)/.test(far.r.line ?? ""), "a3. from 22 yards: no defence", far.r.line);
+    check(!/nerve breaks/.test(near.r.line ?? ""), "a3. a crossbow tests nobody's nerve", near.r.line);
+
+    // a4. a blackpowder weapon aimed at somebody: an Average (+20) Cool Test, a fail is Broken (Core p. 297)
+    const gun = await give(X, { type: "weapon", name: "Pistol" });
+    if (gun.error) fail("a4. set-up: a Pistol", gun.error);
+    else {
+      await setChar(T, "wp", 5);   // so that a nerve test fails, whatever is rolled above 25
+      const t4 = Date.now() - 500, hit = await shot("a4. a Pistol from 8 yards", 4, gun);
+      info(`a4. the target's nerve: ${/nerve breaks[^.]*\./.exec(hit.r.line ?? "")?.[0] ?? "held (nothing is said of a passed test)"}`);
+      const button = await inPage((aid) => /blackpowder|shock/i.test(document.querySelector(`[data-message-id="${aid}"]`)?.querySelector("button, a.apply-target, .card-buttons")?.parentElement?.textContent ?? ""), hit.at?.messageId ?? "");
+      check(!button, "a4. the gun's card has no Blackpowder Shock button", button);
+      const asked = await chatSince(t4, /Cool/);
+      check(asked.length > 0, "a4. a Cool Test was rolled in the open for the one aimed at", asked);
+    }
+  }
+
+  // a5. one who flees, hit by the free attack: a Challenging (+0) Cool Test, a fail is Broken and one more a SL below 0 (Core p. 165)
+  await moveTo(T, b, 1, 0);
+  await setChar(T, "wp", 5);
+  const t5 = Date.now() - 500, flee = await blow("a5. a free attack", ", free");
+  const cool = await chatSince(t5, /Cool/);
+  check(cool.length > 0, "a5. the fleer who was hit tested Cool in the open", { cool, line: flee.r.line });
+  info(`a5. ${/nerve breaks[^.]*\./.exec(flee.r.line ?? "")?.[0] ?? "the nerve held"}`);
+  await revive(T, 60);
+  await deflected();
+}
+
+// a6. Critical Deflection on the sandbox copy (Core p. 299): the armour loses its AP before the Wounds are counted. A copy
+// with no armour wears a Core Mail Coat (2 AP) for it, and starts at all its Wounds, so that the blow does not floor it
+async function deflected() {
+  const P = { uuid: setup.pc.uuid, name: setup.pc.token }, Bd = { uuid: setup.foe.uuid, id: setup.foe.token, name: setup.foe.name };
+  const first = await inPage((u) => { const a = fromUuidSync(u); return { wounds: window.__ft.W(a), items: a.items.map((i) => i.id),
+    bare: !(a.physicalNonDamagedArmourAtLocation?.("body") ?? []).length }; }, P.uuid);
+  const coat = first.bare ? await giveIn(P, { type: "armour", name: "Mail Coat", fresh: true }) : null;
+  if (coat?.error) { fail("a6. set-up: a Mail Coat for the copy", coat.error); return; }
+  await inPage(async ({ u, id }) => { const a = fromUuidSync(u); if (id) await a.items.get(id).update({ "system.equipped.value": true });
+    await a.update({ "system.status.wounds.value": Number(a.system.status.wounds.max) }); await window.__ft.sleep(800); return true; }, { u: P.uuid, id: coat?.id ?? null });
+  const was = await inPage((u) => { const a = fromUuidSync(u);
+    const at = ["head", "lArm", "rArm", "body", "lLeg", "rLeg"].find((k) => (a.physicalNonDamagedArmourAtLocation?.(k) ?? []).length);
+    return { at: at ?? null, ap: at ? Number(a.system.status.armour?.[at]?.value ?? 0) : 0, tb: Number(a.system.characteristics.t.bonus), wounds: window.__ft.W(a),
+      damage: a.itemTypes.armour.map((i) => ({ id: i.id, was: foundry.utils.deepClone(i._source.system.APdamage ?? null) })) }; }, P.uuid);
+  const loc = { head: 5, lArm: 15, rArm: 35, body: 50, lLeg: 85, rLeg: 95 }[was.at];
+  try {
+    if (!was.at) { fail("a6. set-up: the copy wears armour", { coat, was }); return; }
+    await setChar(Bd, "ws", 40); await fresh(Bd);
+    check(await cond(P, "surprised"), "a6. set-up: the copy is Surprised, so it does not defend");
+    const { at, t0 } = await npcLine(`> Attack: ${Bd.name} on ${P.name}, extra`, [{ roll: 22, hitloc: loc }]);   // (extra: its turn may not have come, #203)
+    let h = null;
+    for (let i = 0; i < 30 && !(h?.state === "pending" && h.results); i++) { await sleep(500); h = at?.messageId ? await inPage((aid) => window.__ft.handlerFor(aid), at.messageId) : null; }
+    if (!(h?.state === "pending" && h.results)) { fail("a6. a Critical Hit on armour waits for the copy's player", { at, h, lines: await lines(t0) }); return; }
+    await ev(`MalusFight.choose(${JSON.stringify(h.id)}, "deflect")`);
+    const r = await told(null, t0, { want: /Critical Deflection/ });
+    say("a6. deflected", r);
+    const now = await inPage(({ u, k }) => { const a = fromUuidSync(u); return { wounds: window.__ft.W(a), ap: Number(a.system.status.armour?.[k]?.value ?? 0) }; }, { u: P.uuid, k: was.at });
+    info(`a6. ${was.at}: damage ${h.damage}, Toughness Bonus ${was.tb}, AP ${was.ap} then ${now.ap}; Wounds ${was.wounds} then ${now.wounds}`);
+    check(now.ap === was.ap - 1, "a6. the armour there lost 1 AP", now);
+    check(was.wounds - now.wounds === Math.max(1, h.damage - was.tb - now.ap), "a6. the Wounds are counted against the AP that is left (Core p. 299)", { h, was, now });
+  } finally {
+    await ev(`MalusFight.ask("dropHolds")`, 15000).catch(() => {});
+    await inPage(async ({ u, w, had, list }) => { const a = fromUuidSync(u); for (const x of list) await a.items.get(x.id)?.update({ "system.APdamage": x.was });
+      const added = a.items.map((i) => i.id).filter((id) => !had.includes(id));   // only what this part gave it: the coat, a Critical Wound
+      if (added.length) await a.deleteEmbeddedDocuments("Item", added);
+      await a.update({ "system.status.wounds.value": w }); return true; }, { u: P.uuid, w: first.wounds, had: first.items, list: was.damage });
+    await cond(P, "surprised", false);
+    await revive(Bd);
+  }
+}
+
 await quietAll();
 try {
   for (const [k, part, name] of [["m", misfires, "misfires"], ["o", offhand, "off-hand"], ["t", thrown, "thrown weapons"], ["s", surprise, "Surprise"],
-    ["d", deathblows, "Deathblow"], ["r", shooting, "Shooting into Melee"], ["f", falls, "falls"], ["g", groups, "Ranged Weapon Groups"]]) {
+    ["d", deathblows, "Deathblow"], ["r", shooting, "Shooting into Melee"], ["f", falls, "falls"], ["g", groups, "Ranged Weapon Groups"], ["a", audit, "the rules audit's slips"]]) {
     if (!want(k)) continue;
     console.log(`---------- ${k}. ${name} ----------`);
     try { await part(); } catch (e) { fail(`${k}. the ${name} checks ran to their end`, e?.message ?? String(e)); }

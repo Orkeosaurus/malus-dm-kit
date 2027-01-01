@@ -11,7 +11,8 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const text = (f) => readFileSync(path.join(ROOT, "dm-kit/foundry", f), "utf8");
-const SRC = text("scene-maker.js"), BOX = text("sandbox.js");
+const AGES = pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/ages.js")).href;
+const SRC = text("scene-maker.js").replace('"/modules/malus-narrator/ages.js"', JSON.stringify(AGES)), BOX = text("sandbox.js");
 const E = await import(pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/spots-engine.js")).href);
 const D = createRequire(import.meta.url)(path.join(ROOT, "dm-kit/foundry/scene-maker-dungeon.js"));
 const DATA = JSON.parse(text("sound-beds.json"));
@@ -87,6 +88,20 @@ test("make: a camp's burning fires sound from their lights, flagged as ours; a c
   assert.equal(cold.sounds.filter((d) => d.flags.world.sceneMaker.fire).length, 0);
 }));
 
+test("make: an old place below ground loads the packs' roots and still water before it is painted; a new one does not", quiet(async () => {
+  const asked = async (req) => {
+    world(); const files = []; let tex = null;
+    globalThis.Image = class { set src(f) { files.push(f); } async decode() {} };
+    globalThis.SceneMakerDungeon.paint = (_m, t) => { tex = t; return { convertToBlob: async () => new Blob(["x"]) }; };
+    try { await make({ place: "The Old Cellar", kind: "crypt", seed: 3, ...req }); } finally { delete globalThis.Image; }
+    return { files: files.join(" "), tex };
+  };
+  const old = await asked({ age: "millennia" }), plain = await asked({});
+  for (const want of [/Roots/, /Water_Still/]) { assert.match(old.files, want); assert.doesNotMatch(plain.files, want); }
+  const look = JSON.parse(text("scene-maker-themes.json")).ages.look;
+  for (const k of ["roots", "water"]) assert.ok(old.tex(look[k])?.img, `the painter is given the ${k}`);
+}));
+
 test("make: a riverbank sounds along its water, never off the map, and at its mill's wheel; a smithy's forge, a village's well and a hold's hearths sound too", quiet(async () => {
   world();
   const bank = await make({ place: "The Bank", kind: "riverbank", seed: 11 });
@@ -105,6 +120,40 @@ test("make: a riverbank sounds along its water, never off the map, and at its mi
   assert.equal(await again(), hearths);
   await hold.deleteEmbeddedDocuments("AmbientLight", hold.lights.map((l) => l.id));
   assert.equal(await again(), 0);
+}));
+
+test("make with an age (#190): the age is kept with the seed, so the remake is the same old place; with no ladder nothing is made", quiet(async () => {
+  world();
+  const old = await make({ place: "The Lost Hold", kind: "dungeon", by: "dwarf", now: "orc", age: "millennia", seed: 4 });
+  const f = old.flags.world.sceneMaker, fires = count(spots(old));
+  assert.equal(f.make.asked.age, "millennia");
+  assert.ok(Object.keys(fires).length, "the squatters' fire sounds");
+  Object.assign(f.rec.marks, { solid: [], furniture: false });                 // as a map from before furniture was marked
+  await old.deleteEmbeddedDocuments("AmbientSound", old.sounds.map((d) => d.id));
+  await SM({ action: "spot-sounds", place: "The Lost Hold" });
+  assert.deepEqual(count(spots(old)), fires, "the remake has the same walls");
+  const noLadder = new AsyncFunction("args", "scope", text("scene-maker.js"));   // no Foundry here to serve /modules
+  assert.match(await noLadder({ space: "campaign", action: "make", go: false, place: "Nowhere", kind: "dungeon", age: "decades" }, {}), /ages\.js did not load, so nothing was made/);
+  assert.equal(game.scenes.getName("Nowhere"), undefined);
+}));
+
+test("an old Dwarf hold (#190): who lives there is rolled by where the travel maps say it is, and kept, so a remake rolls nothing", quiet(async () => {
+  world();
+  const asked = [], spot = { Ubersreik: [13365, 8830], party: [16780, 13380] };
+  globalThis.MalusTravel = { resolvePoint: async (space, at) => { asked.push([space, at]); return spot[at] ? { w: spot[at] } : { error: `no place called "${at}"` }; } };
+  try {
+    const say = async (args) => { const r = await SM({ action: "make", go: false, kind: "dungeon", by: "dwarf", age: "centuries", ...args }); return { r, make: game.scenes.getName(args.place).flags.world.sceneMaker.make }; };
+    const near = await say({ place: "A hold by the town", where: "Ubersreik" }), party = await say({ place: "A hold on the way" });
+    assert.match(near.r, /Who lives here now: the table for the Grey Mountains, rolled/);
+    assert.match(party.r, /Who lives here now: the table for the southern Worlds Edge Mountains, rolled/);
+    for (const { r, make } of [near, party]) assert.ok(r.includes(`: ${make.now} (`), `${make.now} is not what the answer says`);
+    for (let i = 0, none = null; !none; i++) { const h = await say({ place: `Hold ${i}` }); if (/No signs of anyone/.test(h.r)) { none = h; assert.equal(h.make.now, "nobody"); } }
+    asked.length = 0; await say({ place: "Told", now: "goblin" });
+    assert.deepEqual(asked, [], "the DM said who: nothing to look up");
+    for (const now of ["dwarf", "ogre"]) assert.equal((await say({ place: `Told ${now}`, now })).make.now, "nobody", "a remake would roll");
+    globalThis.MalusTravel.resolvePoint = async () => { throw new Error("no maps"); };
+    assert.match((await say({ place: "No maps" })).r, /the table for the rest of the Old World/);
+  } finally { delete globalThis.MalusTravel; }
 }));
 
 test("rebuild: a map made before its sounds gets them, the river too; a second rebuild does not double them; undo has the map as it was", quiet(async () => {

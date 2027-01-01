@@ -22,13 +22,15 @@ import { tokenNamed, openTable, locationName, isOut, outWhy, takeTurn, noteActed
 import { askType, breathOfSpell, breathSpell } from "./fight-area-engine.js";   // the spells that are a Breath attack (#178)
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { RUN_WAIT_MS } from "./blows-engine.js";
+import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off a roll (#156)
 import * as PC from "./magic-pc.js";
+import { cardTest } from "./card-test.js";
 import * as D from "./magic-dispel.js";
 import * as A from "./area.js";   // everyone inside a spell's area (#178)
 import * as Summon from "./summon.js";   // creatures a spell calls up (#176)
 import { rowOf as summonRow } from "./summon-engine.js";
 
-export const BUILD = "magic 2027-01-01 #178 B2 r2 (Breath and Stream of Corruption are attacks) after #176 B2 r2 (summoning) after #178 B1 r4 (areas) after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2027-01-01 c the -30 and +60 limit held at the roll, Advantage on top (#156), after #178 B2 r2 (Breath and Stream of Corruption are attacks) after #176 B2 r3 (summoning) after #178 B1 r5 (areas; a touch names itself to the second-attack stop #200), a card that cannot be read #194, after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -343,18 +345,16 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes, are
   if (p.modifier) mods.push(`${p.modifier > 0 ? "+" : ""}${p.modifier} by the line`);
   if (p.sl) mods.push(`${p.sl > 0 ? "+" : ""}${p.sl} SL by the line`);
   // the standing modifiers on this caster and their place (Build 2a): added as a player's are, inside the book's limits
-  let modifier = p.modifier;
+  let modifier = p.modifier, minus = p.minus ?? 0;   // minus: the penalties in it (limits.js holds each side to the book, #156)
   const own = spellLoresOf(actor, item);
   const st = PC.standingFor(actor, scene, p.kind === "pray" ? "praying" : "casting", own, windsOf(own));
   if (st.none) return refuse(mode, what, `${ct.name} cannot ${p.kind === "pray" ? "pray" : "cast or channel"} now: ${E.standingWords(st.none)} (a standing modifier; "> Do: ${st.none.kind} ${st.none.on === "here" ? "here" : ct.name}, off" takes it off).`);
   if (st.count) {
-    const add = E.withinLimits({ base: modifier, add: st.tens });
-    modifier += add; slBonus += st.sl;
+    modifier += st.tens; minus += st.minus; slBonus += st.sl;
     for (const w of st.words) mods.push(`${w} (a standing modifier)`);
-    if (add !== st.tens) mods.push(`the standing modifiers' ${st.tens} cut to ${add} by the book's limits (Core p. 153)`);
   }
   const same = p.kind === "cast" ? sameLore(scene, targets, actor, item) : null;
-  if (same) { modifier += E.withinLimits({ base: modifier, add: same.tens }); mods.push(same.note); }
+  if (same) mods.push(same.note);
   const flag = influenceOf(scene);
   const influenced = p.kind !== "pray" && E.ticksInfluence({ flag, lores, winds });
   if (influenced) mods.push(E.influenceWords(flag));
@@ -362,6 +362,7 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes, are
   const heldBefore = Number(item.system?.cn?.SL ?? 0);
   const ctx = { skipDialog: true, targets: targets.filter((t) => t !== ct).map((t) => t.object ?? t),
     malusLine: true,   // magic-pc.js leaves a line's roll alone (it fills a player's dialog)
+    ...(minus ? { malusMinus: minus } : {}),
     fields: { modifier, slBonus, rollMode: "publicroll", ...(influenced ? { malignantInfluence: true } : {}) } };
   const setup = p.kind === "pray" ? "setupPrayer" : p.kind === "channel" ? "setupChannell" : "setupCast";
   if (typeof actor[setup] !== "function") return refuse(mode, what, `the system has no ${setup} for ${ct.name}.`);
@@ -373,7 +374,9 @@ async function cast({ p, what, mode, scene, ct, actor, item, targets, notes, are
   const sinOf = () => { const s = actor.system?.status?.sin; const n = Number(typeof s === "object" ? s?.value : s); return Number.isFinite(n) ? n : null; };
   const sinBefore = p.kind === "pray" ? sinOf() : null;
   forcedDie(test);
+  PC.addAdvantage(test, same?.tens);
   await test.roll();
+  mods.push(limitWords(test));
   const r = test.result ?? {};
   note({ what, roll: r.roll, sl: r.SL, outcome: r.castOutcome ?? r.outcome, critical: !!r.critical });
   f.test = { roll: r.roll, target: r.target, sl: Number(String(r.SL ?? 0).replace(/^\+/, "")) || 0 };
@@ -446,7 +449,7 @@ async function dispelled(c, before = null) {
 // this window reloaded while PCs were asked: the cast as its card's flag keeps it
 async function goOn(msg, d) {
   const k = d.keep, scene = G().scenes?.get?.(d.sceneId) ?? G().scenes?.active, by = (id) => tokensOf(scene).find((t) => t.id === id) ?? null;
-  const ct = by(k.casterId), test = msg.system?.test, item = test?.item ?? ct?.actor?.items?.get?.(k.itemId);
+  const ct = by(k.casterId), test = cardTest(msg), item = test?.item ?? ct?.actor?.items?.get?.(k.itemId);
   if (!ct || !test || !item) {
     await D.closeOffers(msg, d);
     return say(d.mode, `${E.refusedLine(k.what, "the Gamemaster window reloaded while it waited, and its card or its caster is gone now: apply it by the spell's text, or let it go.")}`);

@@ -11,7 +11,7 @@ import { first, overlap } from "./aboard-engine.js";
 import { hasTrait, touching, trainedOf } from "./mount-engine.js";
 import { byPeople, headingOf, inWay, turned, wholeOf } from "./vehicle-drive.js";
 
-export const BUILD = "vehicles #131 B3 2026-12-30 n";
+export const BUILD = "vehicles #131 B3 2026-12-30 o";
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const list = (names) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
@@ -220,7 +220,7 @@ export const L = {
   nobodySteers: (v) => `Nobody able has the reins of ${v}, hurt as it moved.`,
   mishap: (roll, name) => `Vehicle Mishap (rolled ${roll}): ${name}.`,
   mishapUnread: (got) => (got ? `Vehicle Mishap (rolled ${got.roll}): ${got.text}. Read it and run it.` : `A Vehicle Mishap is due, and the table could not be rolled: DM Helper, table {name: "Vehicle Mishaps"}.`),
-  runLost: (who, v, sl, same = true) => `${who} failed the Drive Test for a Run (${sl} SL): the team drops to a Walk${same ? `, and ${v} goes no further this Round` : ""}.`,
+  runLost: (who, v, how, same = true) => `${who} failed the Drive Test for a Run (${how}): the team drops to a Walk${same ? `, and ${v} goes no further this Round` : ""}.`,
   // the team
   frightFire: (a) => `${a} is struck by fire and Broken (Core p. 338, Bestial).`,
   frightHalf: (a) => `${a} has lost more than half its Wounds and wants only to run (Core p. 338, Bestial).`,

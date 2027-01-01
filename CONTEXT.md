@@ -330,6 +330,11 @@ button, the DM is told who owes it, and it never times out: code never rolls it 
 _Avoid_: pending test (that is a test the DM's reply asked for), forced roll, owed fight (a
 sandbox test card line)
 
+**Scar that shows**:
+A lost eye, ear, nose, arm, hand or leg, or a mutation of the body its player has said is out in the open (#181). The
+character owes a picture for it until Dustin has drawn one; till then nothing on the token changes.
+_Avoid_: injury (that is the item on the sheet), look (that is an NPC token's)
+
 **Owed cast**:
 A spell a player has cast that still waits for what only they can choose: an overcast, a Critical
 Casting's boon, a target, the roll of a spell that is a Breath attack (once the DM has said which
@@ -487,3 +492,9 @@ _Avoid_: grudge list, enemies, perpetrator (the Dwarf module's field name)
 In pencil: a note in the Book of Grudges that costs nothing, is told to nobody and can be rubbed out. In ink: a Grudge by the
 book's rules, which leaves only by being settled.
 _Avoid_: draft, pending
+
+**Drunk** and **Stinking Drunk**:
+Drunk: one or more failed Consume Alcohol Tests still counting (Core p. 121; `malus-narrator/drunk.js`, 2027-01-01). Stinking
+Drunk: as many as the Toughness Bonus, with a result from its table, rolled by the player. The **sway** is the map's slow
+movement on the drunk player's own screen, the **slur** how their spoken lines look in the chat; what is stored is as typed.
+_Avoid_: intoxicated, wasted, drunk mode (the build's name, not the state's)

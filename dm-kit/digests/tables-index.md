@@ -23,11 +23,11 @@ A table not in this file is for making characters or belongs to one spell or ite
 
 ## Core Rulebook and the GM Screen booklet
 - A new PC, or ties in session zero: "How Do I Know You Again?" (an offer to the players only).
-- A PC is Stinking Drunk (Core p. 121): "Stinking Drunk", the player's die.
+- A PC is Stinking Drunk (Core p. 121): "Stinking Drunk": by code, the player's own die (`> Do: drink`, `guide/rules/drinking.md`).
 
 ## Enemy in Shadows
 - Travel: a mount pushed past its day fails its Endurance Test: "Riding Mishaps". A driver's
-  Drive Test at -6 SL or worse: "Vehicle Mishaps" (`procedures/travel.md`).
+  Drive Test at -6 SL or worse, or a Fumble: "Vehicle Mishaps" (`procedures/travel.md`).
 - You make a mutant NPC (journal "Creating Mutants": one mutation as a rule, rarely more than
   four): "Expanded Physical Mutations - <Power>" or "Expanded Mental Mutations - <Power>"
   (Khorne, Nurgle, Slaanesh, Tzeentch, Undivided), with "Beast Head - <Power>" (Khorne, Nurgle,
