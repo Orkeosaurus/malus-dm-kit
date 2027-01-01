@@ -17,7 +17,7 @@
 // runs moves on. Rule Zero: a drink is the DM's line on the player's word; code never makes a PC drink, roll or act.
 // Campaign-neutral. Tests: tools/test/drunk.test.mjs; in Foundry dm-kit/build-test/drunk-mode/test-drunk.mjs.
 import * as E from "./drunk-engine.js";
-import { V, initDrunkView, noteHtml, throwDie, viewOn, look, rollDie, resting } from "./drunk-view.js";
+import { V, flagOf, isDead, initDrunkView, noteHtml, throwDie, viewOn, rollDie } from "./drunk-view.js";
 import { DAWN_HOUR, dawnsIn } from "./food-engine.js";
 import { whisperPlayers } from "./fallen.js";
 import { rerolled } from "./late-spend.js";
@@ -41,7 +41,6 @@ const isPlayers = (a) => a?.type === "character" && !!isPC(a);
 const nameOf = (a) => (isPlayers(a) ? E.first(a.name) : one(a?.token?.name ?? a?.name).replace(/\s*\(Tutorial\)$/i, "") || "Someone");
 const spaceOf = (a) => (isSandboxActor(a) ? "sandbox" : "campaign");
 const tbOf = (a) => Number(a?.system?.characteristics?.t?.bonus ?? 0);
-const isDead = (a) => !!a?.statuses?.has?.("dead") || !!a?.hasCondition?.("dead");
 const rid = () => Math.random().toString(36).slice(2, 10);
 
 // every read-change-write of a state runs one at a time
@@ -56,7 +55,6 @@ function clockFacts() {
 const when = (t, c = clockFacts()) => E.whenText(t, c);
 
 // ---------------------------------------------------------------- the state and the sheet
-const flagOf = (a) => a?.getFlag?.("world", E.FLAG) ?? null;
 const stateOf = (a) => E.norm(flagOf(a));
 const ours = new Set();              // actors whose effects code itself is changing now
 async function change(a, fn) {
@@ -92,25 +90,29 @@ async function note(a, text, { buttons = false, roll = false } = {}) {
 
 // ---------------------------------------------------------------- a Test's result
 const rolledText = (r) => `${r.roll} against ${r.target}, ${r.sl >= 0 && r.ok ? "+" : ""}${r.sl} SL, ${r.ok ? "passed" : "failed"}`;
-const undo = new Map();              // actor uuid -> the last Test that landed, for a Fortune reroll of it
+const undo = new Map();              // actor uuid -> the Tests that landed, oldest first, for a Fortune reroll of one
 const AGAINST = { drink: (n) => n.what, sober: () => "an hour without a drink", hangover: () => "the morning after", dawn: () => "How Did I Get Here?" };
+// A failed drink is on the sheet: the player's note, the table's die if it brought it. -> the words for the DM
+async function failed(a, st, stinking) {
+  const gone = `${E.failsText(st.fails)}, ${E.penaltyText(st.fails)}`;
+  await note(a, `${gone}: already on your sheet, until it wears off.${stinking ? " That is as many as your Toughness Bonus: you are Stinking Drunk. The roll is yours." : ""} ` +
+    "1 Resolve puts the penalties aside until the end of the next round: tell the DM.", { buttons: true, roll: stinking });
+  const now = `${gone}, on the sheet by code.`;
+  if (!stinking) return now;
+  if (isPlayers(a)) return `${now} As many as their Toughness Bonus: Stinking Drunk. Its 1d10 is their player's roll, by a button (owed: never roll it, never tell a result before it comes).`;
+  return `${now} ${await landDie(a, await throwDie(a, nameOf(a)))}`;
+}
 // n: {kind, at, what?}; st0: the state without that Test. Changes the state and the sheet, notes it to the player;
 // -> the words for the DM
 async function land(a, n, r, st0) {
-  const c = clockFacts(), who = nameOf(a), pc = isPlayers(a), head = `${who}, ${AGAINST[n.kind]?.(n) ?? ""}: ${E.SKILL} ${rolledText(r)}`;
-  const mark = (more = {}) => undo.set(a.uuid, { kind: n.kind, at: n.at, ok: r.ok, sl: r.sl, landed: Date.now(), ...more });
+  const c = clockFacts(), who = nameOf(a), head = `${who}, ${AGAINST[n.kind]?.(n) ?? ""}: ${E.SKILL} ${rolledText(r)}`;
+  const mark = (more = {}) => undo.set(a.uuid, [...(undo.get(a.uuid) ?? []), { kind: n.kind, at: n.at, what: n.what ?? null, ok: r.ok, sl: r.sl, landed: Date.now(), ...more }].slice(-12));
   if (n.kind === "drink") {
     const { st, stinking } = E.landDrink(st0, r.ok, tbOf(a), n.at);
-    mark({ opened: stinking });
+    mark();
     await save(a, st);
     if (r.ok) return `${head}: ${st.fails ? `still at ${E.failsText(st.fails)}, ${E.penaltyText(st.fails)}` : "not drunk"}.`;
-    const gone = `${E.failsText(st.fails)}, ${E.penaltyText(st.fails)}`;
-    await note(a, `${gone}: already on your sheet, until it wears off.${stinking ? " That is as many as your Toughness Bonus: you are Stinking Drunk. The roll is yours." : ""} ` +
-      "1 Resolve puts the penalties aside until the end of the next round: tell the DM.", { buttons: true, roll: stinking });
-    const now = `${head}: ${gone}, on the sheet by code.`;
-    if (!stinking) return now;
-    if (pc) return `${now} As many as their Toughness Bonus: Stinking Drunk. Its 1d10 is their player's roll, by a button (owed: never roll it, never tell a result before it comes).`;
-    return `${now} ${await landDie(a, await throwDie(a, who))}`;
+    return `${head}: ${await failed(a, st, stinking)}`;
   }
   if (n.kind === "sober") {
     const st = E.landSober(st0, r.sl, n.at, c.sph);
@@ -149,7 +151,7 @@ async function landDie(a, die) {
 
 // ---------------------------------------------------------------- what falls due
 // an NPC the players can see now is rolled for in the open; one who is elsewhere to the hidden Claude login alone
-function unseen(a) {
+function outOfSight(a) {
   if (isPlayers(a)) return false;
   return ![...(G().scenes?.active?.tokens ?? [])].some((t) => t.actor?.uuid === a.uuid && !t.hidden);
 }
@@ -182,8 +184,8 @@ async function advance(a, now = clockFacts().now) {
       out.push(`${who}'s hangover has passed at ${when(n.at, c)}: its Fatigued is off the sheet.`);
       continue;
     }
-    const spec = { skill: E.SKILL, difficulty: n.difficulty ?? "challenging", why: E.whyText(n), asker: ASK, hidden: n.kind !== "drink" && unseen(a),
-      data: { kind: n.kind, at: n.at, what: n.what ?? null, g: n.g ?? null } };
+    const spec = { skill: E.SKILL, difficulty: n.difficulty ?? "challenging", why: E.whyText(n), asker: ASK, hidden: n.kind !== "drink" && outOfSight(a),
+      data: { kind: n.kind, at: n.at, what: n.what ?? null, round: n.round ?? null } };
     let r;
     try { r = (await T?.giveTest?.(a, spec)) ?? { state: "refused", why: "the test engine is not loaded" }; }
     catch (e) { r = { state: "refused", why: String(e?.message ?? e).slice(0, 120) }; }
@@ -208,7 +210,7 @@ async function onRolled({ entry, actor, result }) {
     return [...words, ...await advance(actor)].join(" ");
   });
   // one turn of the DM for a round of drinks: the line waits in the next prompt while another of that line still owes
-  const others = n.g ? (tests()?.owed?.({ asker: ASK }) ?? []).some((e) => e.data?.g === n.g) : false;
+  const others = n.round ? (tests()?.owed?.({ asker: ASK }) ?? []).some((e) => e.data?.round === n.round) : false;
   await tell(text, actor, (n.kind === "drink" || n.kind === "dawn") && !others);
   return { quiet: true };
 }
@@ -222,13 +224,15 @@ async function onDie(m) {
 async function onAgain(m) {
   const a = globalThis.fromUuidSync?.(m?.actorUuid);
   const text = !a ? "" : await serial(async () => {
-    const was = undo.get(a.uuid), r = m.result ?? {};
+    const was = E.sameTest(undo.get(a.uuid), { kind: m.kind, ...m.was }), r = m.result ?? {};
     if (!was || Date.now() - was.landed > AGAIN_MS) return "";
-    const st0 = stateOf(a), c = clockFacts(), st = E.again(st0, was, r, c), head = `${nameOf(a)}'s Test (${AGAINST[was.kind]?.(was) ?? "a drink"}) rolled again with Fortune: ${rolledText(r)}`;
+    const st0 = stateOf(a), c = clockFacts(), st = E.again(st0, was, r, { ...c, tb: tbOf(a) }), head = `${nameOf(a)}'s Test (${AGAINST[was.kind](was)}) rolled again with Fortune: ${rolledText(r)}`;
     if (!st) return `${head}. Too late to change anything: its time has passed.`;
     if (st.hang !== null && st.hang <= c.now) st.hang = null;
-    undo.set(a.uuid, { ...was, ok: r.ok, sl: r.sl, until: st.hang, opened: was.opened && !r.ok });
+    Object.assign(was, { ok: r.ok, sl: r.sl, until: st.hang });
+    if (st0.owe && !st.owe) await tests()?.dropOwed?.({ id: st0.owe.id });
     await save(a, st);
+    if (st.fails > st0.fails) return `${head}. Put right by code: ${await failed(a, st, !!st.stink?.owed && !st0.stink)}`;
     if (was.kind === "dawn" && !was.ok && r.ok) await a.removeCondition("poisoned");
     const stands = E.dueText(st, { sph: c.sph, when: (t) => when(t, c) });
     return [`${head}. Put right by code: ${stands || "not drunk"}.`, ...await advance(a)].join(" ");
@@ -239,9 +243,12 @@ async function onAgain(m) {
 function onRollTest(test) {
   try {
     const a = test?.actor;
-    if (!a || !rerolled(test) || !E.isOurs(test.context?.title)) return;
-    const r = test.result ?? {}, sl = Number(String(r.SL ?? 0).replace(/^\+/, ""));
-    press("drunkAgain", { actorUuid: a.uuid, result: { ok: !!(test.succeeded ?? r.outcome === "success"), sl: Number.isFinite(sl) ? sl : 0, roll: Number(r.roll), target: Number(r.target) } }, { what: "your roll" });
+    const kind = a && rerolled(test) ? E.kindOf(test.context?.title) : null;
+    if (!kind) return;
+    const slOf = (x) => { const sl = Number(String(x?.SL ?? 0).replace(/^\+/, "")); return Number.isFinite(sl) ? sl : 0; };
+    const r = test.result ?? {}, was = test.context.previousResult ?? {};       // (the system keeps the first result, without its d100)
+    press("drunkAgain", { actorUuid: a.uuid, kind, was: { ok: was.outcome === "success", sl: slOf(was) },
+      result: { ok: !!(test.succeeded ?? r.outcome === "success"), sl: slOf(r), roll: Number(r.roll), target: Number(r.target) } }, { what: "your roll" });
   } catch (e) { console.warn("Malus drunk | a reroll", e); }
 }
 
@@ -256,12 +263,12 @@ export async function line(a = {}, { actors = [] } = {}) {
   }
   const d = E.readDrink(a);
   if (d.error) return `failed: ${d.error}`;
-  const g = rid(), open = [], away = [], said = [], dead = [];
+  const round = rid(), open = [], away = [], said = [], dead = [];
   for (const x of actors) {
     if (isDead(x)) { dead.push(nameOf(x)); continue; }
     if (tests().playerAway?.(x)) { away.push(nameOf(x)); continue; }
     await serial(async () => {
-      const r = E.drink(stateOf(x), d, clockFacts().now, g);
+      const r = E.drink(stateOf(x), d, clockFacts().now, round);
       if (r.drop) await tests().dropOwed?.({ id: r.drop });
       await save(x, r.st);
       const lines = await advance(x);
@@ -346,8 +353,16 @@ function onClock() {
   soon = setTimeout(() => { soon = null; if (globalThis.MalusSpace?.jumping) onClock(); else catchUp(() => true, "the clock"); }, CLOCK_MS);
 }
 
+// a sheet taken away (the sandbox makes its copies anew, with the same id): what it owed goes with it
+function onDeleteActor(a) {
+  if (!tableGM()) return;
+  undo.delete(a.uuid);
+  tests()?.dropOwed?.({ actor: a, asker: ASK })?.catch?.((e) => console.warn("Malus drunk | a sheet gone", e));
+}
+
 // ---------------------------------------------------------------- start
 export function initDrunk() {
+  if (globalThis.MalusDrunk) return;             // the DM Helper loads it too
   initDrunkView();
   tests()?.onResult?.(ASK, onRolled);
   onPress("drunkDie", onDie);
@@ -357,10 +372,11 @@ export function initDrunk() {
   H.on("preUpdateActiveEffect", onPreUpdate);
   H.on("preDeleteActiveEffect", onPreDelete);
   H.on("deleteActiveEffect", onDelete);
+  H.on("deleteActor", onDeleteActor);
   H.on("userConnected", onUserConnected);
   H.on("updateWorldTime", onClock);
-  globalThis.MalusDrunk = { build: BUILD, line, days, dueText, state: (a) => flagOf(a), wobbles: (a) => E.wobbles(flagOf(a)),
+  globalThis.MalusDrunk = { build: BUILD, line, days, dueText, state: (a) => flagOf(a),
     // the PC step (dm-kit/build-test/drunk-mode)
-    lines: () => D.lines, quiet: (on) => { D.quiet = !!on; return D.quiet; }, view: V, viewOn, look, rollDie, resting, settled: () => chain };
+    lines: () => D.lines, quiet: (on) => { D.quiet = !!on; return D.quiet; }, view: V, viewOn, rollDie, settled: () => chain };
   console.log(`Malus drunk | ready (${BUILD})`);
 }

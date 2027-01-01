@@ -111,9 +111,9 @@ test("How Did I Get Here: the Test at the next dawn, in its place among the hour
 
 test("a Fortune reroll takes the first result back: a drink's failure, the table it opened, the hours", () => {
   const one = E.landDrink(E.norm({ fails: 2, last: T0 }), false, 3);
-  const back = E.again(one.st, { kind: "drink", ok: false, sl: -1, opened: true }, { ok: true, sl: 1 }, { sph: H });
+  const back = E.again(one.st, { kind: "drink", ok: false, sl: -1 }, { ok: true, sl: 1 }, { sph: H, tb: 3 });
   assert.equal(back.fails, 2); assert.equal(back.stink, null);
-  const same = E.again(one.st, { kind: "drink", ok: false, sl: -4, opened: true }, { ok: false, sl: -1 }, { sph: H });
+  const same = E.again(one.st, { kind: "drink", ok: false, sl: -4 }, { ok: false, sl: -1 }, { sph: H, tb: 3 });
   assert.deepEqual(same, one.st, "failed again: nothing changes");
   const sober = E.landSober(E.norm({ fails: 1, last: T0 }), -2, T0 + H, H);
   assert.equal(E.again(sober, { kind: "sober", ok: false, sl: -2, at: T0 + H }, { ok: true, sl: 3 }, { sph: H }).off, T0 + 8 * H);
@@ -121,6 +121,19 @@ test("a Fortune reroll takes the first result back: a drink's failure, the table
   assert.equal(E.again(gone, { kind: "sober", ok: false, sl: -2, at: T0 + H }, { ok: true, sl: 3 }, { sph: H }), null, "too late: it has worn off since");
   const hung = E.landHangover(E.wearOff(sober, T0 + 9 * H), -1, T0 + 9 * H, H).st;
   assert.equal(E.again(hung, { kind: "hangover", ok: false, sl: -1, at: T0 + 9 * H, until: hung.hang }, { ok: true, sl: 2 }, { sph: H }).hang, T0 + 12 * H);
+});
+
+test("rolled again: which Test it was, a pass that fails after all, and nobody left to sober up", () => {
+  const list = [{ kind: "drink", ok: false, sl: -3, at: 1 }, { kind: "drink", ok: true, sl: 1, at: 2 }, { kind: "sober", ok: false, sl: -3, at: 3 }];
+  assert.equal(E.sameTest(list, { kind: "drink", ok: false, sl: -3 }).at, 1, "not the newest: the one with that result");
+  assert.equal(E.sameTest(list, { kind: "drink", ok: false, sl: -1 }), null); assert.equal(E.sameTest(undefined, { kind: "drink" }), null);
+  const worse = E.again(E.norm({ fails: 2, last: T0 }), { kind: "drink", ok: true, sl: 0, at: T0 }, { ok: false, sl: -2 }, { sph: H, tb: 3 });
+  assert.equal(worse.fails, 3); assert.deepEqual(worse.stink, { owed: true, die: null, key: null });
+  const never = E.again(E.norm({ fails: 1, last: T0, owe: { kind: "sober", id: "x", at: T0 + H } }), { kind: "drink", ok: false, sl: -1, at: T0 }, { ok: true, sl: 1 }, { sph: H, tb: 3 });
+  assert.equal(E.isEmpty(never), true, "never drunk: no sobering Test, no hangover");
+  assert.equal(E.kindOf("Consume Alcohol Test - A drink: ale"), "drink"); assert.equal(E.kindOf("Consume Alcohol Test - The morning after"), "hangover");
+  assert.equal(E.kindOf("Consume Alcohol Test"), null); assert.equal(E.kindOf(undefined), null);
+  for (const kind of ["drink", "sober", "hangover", "dawn"]) assert.equal(E.kindOf(`Consume Alcohol Test - ${E.whyText({ kind, what: "ale" })}`), kind);
 });
 
 test("the slur: by degree, the same every time, names and numbers whole", () => {

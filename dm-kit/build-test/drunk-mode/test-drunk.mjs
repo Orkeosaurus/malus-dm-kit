@@ -140,6 +140,8 @@ try {
   check(note?.to.includes(A.player) && !note.to.includes(B.player), `1. the note is ${A.player}'s alone`, note);
 
   // ---------- 2. the 1d10 ----------
+  // logged out and in again first: the note was in the chat before the game's code started, and its button must still work
+  await P.close(); await P.open(A.player);
   const how = await P.run(async (uuid) => {
     MalusDrunk.view.dice = [5];
     const b = [...document.querySelectorAll('button[data-malus-drunk="roll"]')].find((x) => !x.disabled);

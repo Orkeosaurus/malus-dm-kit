@@ -1,5 +1,5 @@
 // Malus Narrator: being drunk, as it looks (issue #182, brief project-files/briefs/drunk-mode.md). Every login runs this;
-// the rules are drunk.js (the table's window) and drunk-engine.js (pure). Nothing here changes the world:
+// the rules are drunk.js (the table's window) and drunk-engine.js (pure). Nothing here changes a sheet or the map:
 //   - the sway: while the character played in THIS window is drunk, this window's map turns and drifts a little, slowly,
 //     more with each failed Test and most when Stinking Drunk. Only the picture: no token moves, the map still works the
 //     same under the mouse (Foundry reads a click through the turned map), chat and sheets stand still. It rests while the
@@ -21,8 +21,8 @@ const SOFT_MS = 2500;      // this long to sway a degree more, so the first drin
 const FRAME_MS = 30;       // about 33 pictures a second are enough for so slow a turn
 const G = () => globalThis.game;
 const clock = () => globalThis.performance?.now?.() ?? Date.now();
-const flagOf = (a) => a?.getFlag?.("world", E.FLAG) ?? a?.flags?.world?.[E.FLAG] ?? null;
-const isDead = (a) => !!a?.statuses?.has?.("dead") || !!a?.hasCondition?.("dead");
+export const flagOf = (a) => a?.getFlag?.("world", E.FLAG) ?? a?.flags?.world?.[E.FLAG] ?? null;
+export const isDead = (a) => !!a?.statuses?.has?.("dead") || !!a?.hasCondition?.("dead");
 const windowOf = (a) => globalThis.MalusTests?.windowOf?.(a) ?? null;
 
 // what the PC step reads: degree (the character's here), on (the map is swaying now), soft (how far it has grown), dice
@@ -191,12 +191,15 @@ export async function rollDie(a) {
   press("drunkDie", { actorUuid: a.uuid, die }, { what: "your Stinking Drunk roll", once: true });
   return die;
 }
-// the switch was changed, or the 1d10 rolled: the last notes and drunk lines in the chat are drawn again
+const draw = (msg, el) => { try { drawLine(msg, el); drawNote(msg, el); } catch (e) { console.warn("Malus drunk | a message", e); } };
+// the notes (of one character, or all) and the drunk lines that this window has in its chat: [[message, its element]]
+function drawnHere(only = null) {
+  return [...(G()?.messages ?? [])].filter((m) => { const f = m.flags?.[MOD]; return only ? f?.drunkNote?.actor === only : f?.drunkNote || f?.drunk; })
+    .flatMap((m) => [...(globalThis.document?.querySelectorAll?.(`[data-message-id="${m.id}"]`) ?? [])].map((node) => [m, node]));
+}
+// the switch was changed, or the 1d10 rolled: they are drawn again (one that is not in the log would be put at its end)
 export function redraw(only = null) {
-  for (const m of [...(G()?.messages ?? [])].slice(-100)) {
-    const f = m.flags?.[MOD];
-    if (only ? f?.drunkNote?.actor === only : f?.drunkNote || f?.drunk) { try { globalThis.ui?.chat?.updateMessage?.(m); } catch { /* not drawn here */ } }
-  }
+  for (const m of new Set(drawnHere(only).map(([x]) => x))) { try { globalThis.ui?.chat?.updateMessage?.(m); } catch { /* not drawn here */ } }
 }
 
 // ---------------------------------------------------------------- start (every login)
@@ -204,7 +207,7 @@ export function initDrunkView() {
   const H = globalThis.Hooks;
   hands();
   H.on("preCreateChatMessage", onPreCreate);
-  H.on("renderChatMessageHTML", (msg, el) => { try { drawLine(msg, el); drawNote(msg, el); } catch (e) { console.warn("Malus drunk | a message", e); } });
+  H.on("renderChatMessageHTML", draw);
   H.on("canvasReady", look);
   H.on("canvasTearDown", stop);
   H.on("updateActor", (a, change) => {
@@ -214,5 +217,6 @@ export function initDrunkView() {
   });
   for (const k of ["createToken", "deleteToken", "updateUser", "userConnected"]) H.on(k, () => look());
   for (const k of ["createActiveEffect", "deleteActiveEffect"]) H.on(k, (e) => { if (e?.statuses?.has?.("dead")) look(); });
+  for (const [m, node] of drawnHere()) draw(m, node);      // the log was drawn before this file started (after an F5)
   look();
 }

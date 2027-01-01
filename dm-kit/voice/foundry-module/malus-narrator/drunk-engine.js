@@ -8,16 +8,17 @@
 // step harder on its own Difficulty table, or the difficulty the DM names.
 // A state (the actor's flag malusDrunk; times are world time in seconds):
 //   fails   failed Tests since last sober          last   the last drink
-//   queue   [{what, difficulty, g}] drinks still to be tested (one window at a time; Bugman's is four)
-//   owe     {kind, id, at, what, g} the Test that is out now: nothing moves on until it is rolled
+//   queue   [{what, difficulty, round}] drinks still to be tested (one window at a time; Bugman's is four); round: the id
+//           of the DM's line they came with, so a round of drinks is told in one go
+//   owe     {kind, id, at, what, round} the Test that is out now: nothing moves on until it is rolled
 //   stink   null | {owed: the 1d10 is still to roll, die, key}
 //   off     when it wears off (the sobering Test rolled)     over   when it wore off: the hangover's Test is due
 //   hang    hungover until                                    blank  when "How Did I Get Here?" was rolled: a Test at dawn
-// Tests: tools/test/drunk-engine.test.mjs.
+// Campaign-neutral: no scene, actor or plot name in this file. Tests: tools/test/drunk-engine.test.mjs.
+import { DIFF_TEXT } from "./sick-engine.js";
+export { DIFF_TEXT };
 export const FLAG = "malusDrunk";
 export const SKILL = "Consume Alcohol";
-export const DIFF_TEXT = { veasy: "Very Easy (+60)", easy: "Easy (+40)", average: "Average (+20)", challenging: "Challenging (+0)",
-  difficult: "Difficult (-10)", hard: "Hard (-20)", vhard: "Very Hard (-30)" };
 const DIFFICULTY = { "very easy": "veasy", easy: "easy", average: "average", challenging: "challenging", difficult: "difficult", hard: "hard", "very hard": "vhard",
   veasy: "veasy", vhard: "vhard", weak: "average", strong: "difficult" };
 const num = (v, d = 0) => { const n = Number(v); return v === null || v === undefined || v === "" || !Number.isFinite(n) ? d : n; };
@@ -39,7 +40,7 @@ export function readDrink({ what, strength } = {}) {
 export function norm(f) {
   const s = f ?? {}, t = (v) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
   // what is an object here always has all its keys: Foundry writes a flag into the old one, and a key left out would stay
-  const owe = s.owe ? { kind: s.owe.kind, id: s.owe.id ?? null, at: t(s.owe.at), what: s.owe.what ?? null, g: s.owe.g ?? null } : null;
+  const owe = s.owe ? { kind: s.owe.kind, id: s.owe.id ?? null, at: t(s.owe.at), what: s.owe.what ?? null, round: s.owe.round ?? null } : null;
   const stink = s.stink ? { owed: !!s.stink.owed, die: t(s.stink.die), key: s.stink.key ?? null } : null;
   return { fails: Math.max(0, num(s.fails)), last: t(s.last), queue: Array.isArray(s.queue) ? clone(s.queue) : [], owe, stink, off: t(s.off), over: t(s.over), hang: t(s.hang), blank: t(s.blank) };
 }
@@ -55,11 +56,11 @@ export const wobbles = (f) => { const s = norm(f); return !!s.fails && s.stink?.
 
 // ---------------------------------------------------------------- the steps
 // Someone drinks: -> {st, drop: the id of a sobering Test that is no longer due, or null}
-export function drink(f, d, t, g = null) {
+export function drink(f, d, t, round = null) {
   const st = norm(f), sober = st.owe?.kind === "sober";
   const drop = sober ? st.owe.id ?? null : null;
   if (sober) st.owe = null;
-  for (let i = 0; i < Math.max(1, num(d.tests, 1)); i++) st.queue.push({ what: d.what, difficulty: d.difficulty, ...(g ? { g } : {}) });
+  for (let i = 0; i < Math.max(1, num(d.tests, 1)); i++) st.queue.push({ what: d.what, difficulty: d.difficulty, ...(round ? { round } : {}) });
   st.last = Math.max(num(t), st.last ?? num(t));
   st.off = null;
   return { st, drop };
@@ -100,15 +101,20 @@ export function landHangover(f, sl, at, sph = 3600) {
 export const hangEnd = (f) => ({ ...norm(f), hang: null });
 export const landDawn = (f) => ({ ...norm(f), blank: null });
 
-// A Fortune reroll (or +1 SL) of a Test that has landed. was: {kind, ok, sl, at, opened: it brought the table, until};
-// now: {ok, sl}. -> the state as it stands then, or null when that Test's moment has passed
-export function again(f, was, now, { sph = 3600 } = {}) {
+// Which of the Tests that have landed is rolled again: the newest of that kind with the result it had. (Two drinks that
+// failed alike are one and the same here: only how many failed counts.)
+export const sameTest = (list, { kind, ok, sl }) => (list ?? []).findLast((w) => w.kind === kind && !!w.ok === !!ok && num(w.sl) === num(sl)) ?? null;
+// A Fortune reroll (or +1 SL) of a Test that has landed. was: {kind, ok, sl, at, until}; now: {ok, sl}; tb: their Toughness
+// Bonus. -> the state as it stands then, or null when that Test's moment has passed
+export function again(f, was, now, { sph = 3600, tb = 1 } = {}) {
   const st = norm(f);
   if (was.kind === "drink") {
     if (!!was.ok === !!now.ok) return st;
-    if (!st.fails && was.ok === false) return null;
-    st.fails = Math.max(0, st.fails + (now.ok ? -1 : 1));
-    if (now.ok && was.opened) { if (st.stink?.key === "blank") st.blank = null; st.stink = null; }
+    if (!now.ok) return landDrink(st, false, tb, was.at).st;
+    if (!st.fails) return null;
+    st.fails -= 1;
+    if (st.fails < Math.max(1, num(tb))) { if (st.stink?.key === "blank") st.blank = null; st.stink = null; }
+    if (!st.fails) { st.off = null; if (st.owe?.kind === "sober") st.owe = null; }      // never drunk: nothing to sleep off
     return st;
   }
   if (was.kind === "sober") return st.off === null ? null : landSober(st, now.sl, was.at, sph);
@@ -144,8 +150,10 @@ export function whenText(t, { now = 0, into = 0, day = 86400 } = {}) {
 const s = (n) => (n === 1 ? "" : "s");
 export const penaltyText = (fails) => `-${10 * Math.min(3, fails)} to WS, BS, Ag, Dex and Int`;
 export const failsText = (fails) => `${fails} failed Consume Alcohol Test${s(fails)}`;
-export const whyText = (n) => ({ drink: `A drink: ${n.what}`, sober: "An hour without a drink", hangover: "The morning after", dawn: "How Did I Get Here?" })[n.kind] ?? "";
-export const isOurs = (title) => / - (?:A drink: |An hour without a drink|The morning after|How Did I Get Here\?)/.test(String(title ?? ""));
+// why each kind of Test is given: the test engine puts it in the window's title, "Consume Alcohol Test - A drink: ale"
+const WHY = { drink: "A drink: ", sober: "An hour without a drink", hangover: "The morning after", dawn: "How Did I Get Here?" };
+export const whyText = (n) => `${WHY[n.kind] ?? ""}${n.kind === "drink" ? n.what : ""}`;
+export const kindOf = (title) => Object.keys(WHY).find((k) => String(title ?? "").includes(` - ${WHY[k]}`)) ?? null;   // null: none of ours
 export const turnNote = (name) => `${name} is Stinking Drunk: a Move or an Action on their Turn, not both (Core p. 121); their player has been told.`;
 export function dueText(f, { sph = 3600, when = String } = {}) {
   const st = norm(f), out = [];

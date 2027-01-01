@@ -1,10 +1,10 @@
 # Brief: drunk mode (the book's drinking by code, and a map that sways)
 
-Status: **READY TO BUILD.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+Status: **CODED, NOT TESTED ON THE PC.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
 One build, the second of the eight; the order is in `holy-days.md`.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issue: #182.
-**Coded in the cloud 2027-01-01** on branch `claude/project-thread-d7bscr`, not on `main` yet: its PC test
+Coded in the cloud 2027-01-01 on branch `claude/project-thread-d7bscr`, not on `main` yet: its PC test
 (`dm-kit/build-test/drunk-mode/test-drunk.mjs`) waits for its place in the PC line and Dustin's yes.
 
 ## Goal
@@ -70,3 +70,5 @@ New `drunk.js`, `drunk-engine.js`; `do.js`, `do_lines.py`, `do.json`, `dm-helper
 - **A mistake** is put right with `> Do: drink <PC>, sober`; a potion or spell that takes the system's own effect off
   leaves them sober.
 - **The switch** also decides how others' slurred lines look on that screen: off, every line reads as typed.
+- **A Fortune reroll** of a drinking Test is put right by code, an earlier drink's too: the failure it gave goes, with the
+  Stinking Drunk it brought.

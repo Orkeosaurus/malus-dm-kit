@@ -11,6 +11,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const MOD = (f) => pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator", f)).href;
+const E = await import(MOD("drunk-engine.js"));
 const H = 3600, NOON = 40 * 86400 + 12 * H, FLAG = "malusDrunk";
 class Coll extends Array { get(id) { return this.find((x) => x.id === id); } get contents() { return [...this]; } get activeGM() { return this.find((u) => u.isGM && u.active) ?? null; } }
 const tick = (ms = 2) => new Promise((r) => setTimeout(r, ms));
@@ -88,6 +89,7 @@ async function world({ me = "uC", table = me === "uC" || me === "uG" } = {}) {
   const TB = await import(MOD("table.js"));
   TB.onStart?.(() => {});
   await tick();
+  delete globalThis.MalusDrunk;
   K.initDrunk();
   const roll = async (a, ok, sl, r = ok ? 11 : 88) => { const e = OWED.find((x) => x.actorId === a.id); OWED = OWED.filter((x) => x !== e); return HANDLERS.drunk({ entry: e, actor: a, result: { ok, sl, roll: r, target: 40 } }); };
   return { K, V, D: globalThis.MalusDrunk, TB, miri, gun, lam, smith, scene, yard, stage, hud, roll, users, set,
@@ -148,12 +150,12 @@ test("Stinking Drunk: the 1d10 is the player's, by the note's button; its result
   const onDie = (die) => w.TB.press("drunkDie", { actorUuid: w.miri.uuid, die });     // as the player's window sends it
   onDie(6); await tick(20);
   assert.deepEqual(w.D.state(w.miri).stink, { owed: false, die: 6, key: "wobble" });
-  assert.equal(w.D.wobbles(w.miri), true);
+  assert.equal(E.wobbles(w.D.state(w.miri)), true);
   assert.match(last().text, /Miri is Stinking Drunk, 6: Why's Everything Wobbling! on their Turn either a Move or an Action, not both\. What they do with it is the player's\./);
   assert.match(notes("uS").at(-1), /^Stinking Drunk, 6: .* on your Turn either a Move or an Action, not both\./);
   const sent = SENT.length;
   onDie(1); await tick(20);
-  assert.equal(SENT.length, sent, "a second die changes nothing"); assert.equal(w.D.wobbles(w.miri), true);
+  assert.equal(SENT.length, sent, "a second die changes nothing"); assert.equal(E.wobbles(w.D.state(w.miri)), true);
 });
 
 test("a round of drinks is one turn of the DM; an away player's drink does not count; the dead drink nothing", async () => {
@@ -230,7 +232,7 @@ test("a Fortune reroll puts right what the first roll did", async () => {
   await w.K.line({ what: "ale" }, { actors: [w.miri] }); await w.roll(w.miri, false, -1);
   await w.K.line({ what: "ale" }, { actors: [w.miri] }); await w.roll(w.miri, false, -1);
   assert.equal(w.D.state(w.miri).stink.owed, true);
-  await run("wfrp4e:rollTest", { actor: w.miri, context: { title: "Consume Alcohol Test - A drink: ale", fortuneUsedReroll: true }, succeeded: true, result: { SL: "+1", roll: 20, target: 40 } });
+  await run("wfrp4e:rollTest", { actor: w.miri, context: { title: "Consume Alcohol Test - A drink: ale", fortuneUsedReroll: true, previousResult: { SL: "-1", outcome: "failure" } }, succeeded: true, result: { SL: "+1", roll: 20, target: 40 } });
   await tick(20);
   assert.equal(w.D.state(w.miri).fails, 1); assert.equal(w.D.state(w.miri).stink, null); assert.deepEqual(w.miri.keys(), ["consumealcohol1"]);
   assert.match(last().text, /rolled again with Fortune: 20 against 40, \+1 SL, passed\. Put right by code: Drunk: 1 failed/);
@@ -238,6 +240,26 @@ test("a Fortune reroll puts right what the first roll did", async () => {
   await run("wfrp4e:rollTest", { actor: w.miri, context: { title: "Consume Alcohol Test", fortuneUsedReroll: true }, succeeded: false, result: { SL: "-1", roll: 90, target: 40 } });
   await tick(20);
   assert.equal(SENT.length, sent, "a Test of their own is none of code's");
+});
+
+test("the reroll of an earlier drink, and of the only one once the hour is up, puts that one right", async () => {
+  const w = await world(), again = (was) => run("wfrp4e:rollTest", { actor: w.gun, context: { title: "Consume Alcohol Test - A drink: ale", fortuneUsedReroll: true, previousResult: was }, succeeded: true, result: { SL: "+2", roll: 20, target: 40 } });
+  await w.K.line({ what: "ale" }, { actors: [w.gun] }); await w.K.line({ what: "ale" }, { actors: [w.gun] });
+  await w.roll(w.gun, false, -3); await w.roll(w.gun, true, 1);
+  await again({ SL: "-3", outcome: "failure" }); await tick(20); await w.D.settled();
+  assert.equal(w.D.state(w.gun), null, "the first drink's failure is gone, though the second landed after it"); assert.deepEqual(w.gun.keys(), []);
+  await w.K.line({ what: "ale" }, { actors: [w.gun] }); await w.roll(w.gun, false, -3);
+  await w.K.days("campaign", NOON + H); assert.equal(OWED.length, 1, "the sobering Test is out");
+  await again({ SL: "-3", outcome: "failure" }); await tick(20); await w.D.settled();
+  assert.equal(w.D.state(w.gun), null); assert.equal(OWED.length, 0, "and it is called off: they were never drunk");
+});
+
+test("the sandbox makes a sheet anew: what the old one owed goes with it; started twice, it listens once", async () => {
+  const w = await world();
+  await w.K.line({ what: "ale" }, { actors: [w.gun] }); assert.equal(OWED.length, 1);
+  await run("deleteActor", w.gun); await tick();
+  assert.equal(OWED.length, 0);
+  const n = HOOKS.deleteActor.length; w.K.initDrunk(); assert.equal(HOOKS.deleteActor.length, n);
 });
 
 test("the sway: only in the window that plays the drunk one, back to where the map stood when it ends", async () => {
@@ -318,4 +340,21 @@ test("the note's buttons: the 1d10 for its player alone and once; the switch for
   w.V.dice.push(9); roll.click(); await tick(20);
   assert.equal(roll.disabled, true); assert.match(ROLLS[0], /How Did I Get Here/); assert.match(JSON.stringify(sent), /"drunkDie".*"die":9|"die":9/);
   view.click(); await tick(); assert.equal(w.D.viewOn(), false); assert.equal((await draw(w))[1].textContent, "Sway and slur on my screen again");
+});
+
+test("after an F5: a note and a drunk line already in the log get their buttons and their slur", async () => {
+  const w = await world({ me: "uS" });
+  await w.miri.setFlag("world", FLAG, { fails: 2, last: NOON, stink: { owed: true } });
+  const roll = { dataset: { malusDrunk: "roll" }, addEventListener(_, f) { this.click = f; } };
+  const t = { nodeType: 3, textContent: "This is the best ale I have tasted" }, body = { dataset: {}, childNodes: [t], textContent: t.textContent };
+  const nodes = { n1: { querySelector: () => null, querySelectorAll: () => [roll] }, l1: { querySelector: () => body, querySelectorAll: () => [] } };
+  game.messages.push({ id: "n1", flags: { "malus-narrator": { drunkNote: { actor: w.miri.uuid } } } }, { id: "l1", flags: { "malus-narrator": { drunk: 4 } } }, { id: "gone", flags: { "malus-narrator": { drunk: 4 } } });
+  globalThis.document = { querySelectorAll: (q) => Object.entries(nodes).filter(([id]) => q.includes(`"${id}"`)).map(([, n]) => n) };
+  const again = []; globalThis.ui.chat.updateMessage = (m) => again.push(m.id);
+  try {
+    const VIEW = await import(MOD("drunk-view.js"));
+    VIEW.initDrunkView();
+    assert.equal(typeof roll.click, "function"); assert.notEqual(t.textContent, "This is the best ale I have tasted");
+    VIEW.redraw(); assert.deepEqual(again, ["n1", "l1"], "a message the log does not show is not put at its end");
+  } finally { delete globalThis.document; }
 });

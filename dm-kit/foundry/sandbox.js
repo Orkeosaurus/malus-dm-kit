@@ -199,8 +199,13 @@ async function makeCopy(real, keepId = null) {
   delete d.flags.world.malusLight;          // the real PC's carried light burns on the campaign's clock: a copy starts with none
   delete d.flags.world.malusFood;           // food and water (#80): a copy starts fed, its days counted in the sandbox only
   delete d.flags.world.malusFoodRolled;
+  const hung = d.flags.world.malusDrunk?.hang;
   delete d.flags.world.malusDrunk;          // a copy starts sober (#182): its hours are the sandbox's
   d.effects = (d.effects ?? []).filter(e => !(e.statuses ?? []).some(s => /^(consumealcohol|stinkingdrunk)\d$/.test(s)));
+  if (Number.isFinite(hung ?? NaN)) {       // and without the hangover's one Fatigued, whose end is the campaign's too
+    const tired = d.effects.find(e => (e.statuses ?? []).includes("fatigued")), v = Number(tired?.system?.condition?.value ?? 1) - 1;
+    if (tired && v > 0) tired.system.condition.value = v; else d.effects = d.effects.filter(e => e !== tired);
+  }
   delete d.flags.world.buildBin;            // a copy is never in the bin
   return Actor.create(d, { keepId: true });
 }
