@@ -94,3 +94,7 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 **Summoning spells by code #176, both builds in one test (12-30 "recc", at the END; started 12-31 on "start the things that havent been started"; his card "Yes, at its turn in the line"):** PASSED 12-31 about 5:10 AM ET (8b25145, PC fixes 2ca7114 to 33c006f; on the way a Fear once overcome is remembered for the encounter, #91's fault, fad9a0b); closed ([[summoning-build]]).
 
 **The rules audit's slips #153 to #160 (12-29 "swarm it"; PC test on his "unpause and swarm it", 1-1 2:52 AM ET):** PASSED 1-1 5:13 AM ET (1fe29f37, no game file mended after it; test fixes 9d0b826c, 53ea59bb, 433ddc92); all closed ([[rules-slips-build]]).
+
+**The 12-30 ideas, eight builds at the END (1-1 3:35 AM ET, "recc" to all 14 questions):**
+- 1 Holy days #191: PASSED 1-1, third run (d0028df, aa3250a, PC fix 08f6342, on main as 2e166d7; his card "Yes, at its turn in the line"); closed ([[holy-days-build]]).
+- 2 Drunk mode #182: PASSED 1-1 about 5:48 AM ET (81897e9, bc82b96, on main since 1ead341, no game file mended after it; test fixes 7e1cefe, 87150fa, 1615f9d; his card "Yes, at its turn in the line"); closed ([[drunk-mode-build]]).
