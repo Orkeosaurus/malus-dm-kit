@@ -19,7 +19,7 @@ PC test: seventh of the eight ideas builds, ON DUSTIN'S YES (asked on a card in 
   `world.noDarkVoice`. The answer goes back by POST /dark-voice {op: answer}, to the DM's own prompt (a fight desk uses up `do_facts` lines).
 - Count: `panel/state-dark-voice.json`, no words in it. Off for everybody: `"dark_voice": false` in watch-config.json.
 
-**Before the PC test:** merge main. On 1-1 it clashed in two places only: bridge.py (import block, docstring) and hand.js (BUILD line); line 12 (cfm96h)
+**Before the PC test:** merge main. On 1-1 it clashed in two places only: bridge.py (the DM class's list of parts: keep both) and hand.js (BUILD line); line 12 (cfm96h)
 also touches rule_zero.py. Then the full cloud checks, push to main, the PC step: `node dm-kit/build-test/dark-voice/test-dark-voice.mjs` (sandbox only,
 port 9364, one or two real DM turns, about 6 minutes, a guess). hand.js, corruption.js and the bridge change: reload the Gamemaster window, restart the bridge.
 `test-corruption.mjs` once more is worth it (corruption.js's BUILD is now 2027-01-01).
