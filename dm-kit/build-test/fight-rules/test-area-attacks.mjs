@@ -13,7 +13,7 @@
 // test-pc-casting.mjs, test-pc-praying.mjs, test-summoning.mjs (#176) and ../sandbox/test-check.mjs.
 // In the sandbox only, on a free block of the hub: the set-up of ../fight-engine, the Core "Human" cast as "Test Bandit" (it
 // is given each creature's trait in turn) and four more with 60 Wounds each, one sandbox copy with its player in the game
-// from a headless Edge, and a second copy played by this login. Every die is set. Everything made is taken off at the end and
+// from a headless Edge, and a second copy played by this login (on the tracker where it takes part). Every die is set. Everything made is taken off at the end and
 // the copies are put back as they were. No DM turn is spent (every line is kept quiet).
 //   0. the build in this login, the table's window and the player's
 //   b. a Dragon's Breath over two PCs and an NPC: 2 Advantage gone, one roll, a Dodge button alone for the player, one line
@@ -205,7 +205,8 @@ try {
     if (fire.error) throw new Error(fire.error);
     await stand("b.", { [FOE]: [0, 2], [ALLY]: [3, 2], [PC]: [6, 2], ...(PC2 ? { [PC2]: [6, 3] } : {}), [TARGET]: [7, 2], [LURKER]: [6, 1], [FRIEND]: [6, 0] }, [LURKER]);
     await whole();
-    await startFight([FOE, TARGET, ALLY]);
+    // the second copy is on the tracker: a PC whose player is not in the game is left out of a Breath unless the DM put them there (#203)
+    await startFight([FOE, TARGET, ALLY, PC2].filter(Boolean));
     await setAdv(FOE, 1);
     let r = await attack(`> Attack: ${FOE}, Breath on ${PC}`, [], { ms: 20000 });
     info(`b. with 1 Advantage: ${r.text}`);
