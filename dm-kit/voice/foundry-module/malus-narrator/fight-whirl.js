@@ -11,7 +11,7 @@ import { spellHarm } from "./fight-harm.js";
 import { tokenNamed } from "./fight-lines.js";
 import { afterSetup } from "./fight-odds.js";
 import { MOMENT_MS } from "./fight-rules.js";
-import { G, MOD, engagedTokens, engineOn, forced, fortuneOf, isOut, isPCActor, isTableGM, modeOf, noteActed, rollerToken, roundAndNext, takeTurn, targetFor, tellDM, want } from "./fight-table.js";
+import { G, MOD, engagedTokens, engineOn, forced, fortuneOf, isOut, isPCActor, isTableGM, modeOf, noteActed, noteOwn, rollerToken, roundAndNext, takeTurn, targetFor, tellDM, want } from "./fight-table.js";
 import { refusedLine, whirlLine } from "./fight-words.js";
 
 const TALENT = /^whirlwind of death\b/i, NAME = "Whirlwind of Death";
@@ -48,12 +48,21 @@ export async function onWhirl(msg) {
   const w = { id: msg.id, td, foes, timer: null };
   if (foes.length === 1) return meet(w, foes[0]);
   waits.set(td.id, w);
+  noteOwn(td.parent, td.id);     // their Action is made while the DM picks: no second attack meanwhile (#200)
   w.timer = setTimeout(() => { waits.delete(td.id); meet(w, nearest(td, foes)).catch((e) => console.error("Malus fight | Whirlwind", e)); }, MOMENT_MS);
   await msg.setFlag(MOD, "whirlAsked", Date.now());
   return tellDM(mode, whirlLine({ ...f, foes: foes.map((t) => t.name), seconds: MOMENT_MS / 1000, round: roundAndNext(td.parent, td.id).round }));
 }
 // the DM was asked and has not picked: the table stays in this window (fight.js)
 export const whirlWaits = () => waits.size > 0;
+// ... for this fighter's own: their turn is not over till it has landed (fight-chain.js strikeToCome)
+export const whirlOpen = (tokenId) => waits.has(tokenId);
+// the table is cleared for another fight (fight-settle.js letAllGo, #204) -> how many
+export function whirlsLetGo(mode) {
+  let n = 0;
+  for (const [id, w] of [...waits]) if (modeOf(w.td.parent) === mode) { stopWait(id); n++; }
+  return n;
+}
 // a table's window loaded anew in the middle of that: the roll is still there, and asks again
 export async function whirlSwept() {
   if (!isTableGM()) return;

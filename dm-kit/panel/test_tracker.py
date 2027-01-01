@@ -30,6 +30,12 @@ class Pure(unittest.TestCase):
         self.assertIn("Brakka's turn (a player character, their Action this Round made, so offer no other but a Deathblow, a second strike or a Furious Assault code has told you of: only their player ends it)",
                       TR.line(state(dict(FIGHT, acted=True))))
 
+    def test_what_an_oops_costs_this_round_is_on_the_line(self):   # (#199)
+        costs = "By an Oops! (Core p. 160): they act last this Round"
+        self.assertIn(f"then Goblin 1. {costs}. The table sees this:", TR.line(state(TR.clean(dict(FIGHT, oops=costs)))))
+        self.assertNotIn("oops", TR.clean(dict(FIGHT, oops=" ")))
+        self.assertNotIn("oops", TR.clean(dict(FIGHT, oops=["x"])))
+
     def test_no_fight_or_an_old_report_says_nothing(self):
         for st in (None, {}, state(None), state(ago=TR.SECONDS + 1), {"t": time.time()}):
             self.assertEqual(TR.line(st), "")

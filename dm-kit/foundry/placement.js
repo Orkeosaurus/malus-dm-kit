@@ -109,9 +109,10 @@ function shrinkPoly(poly, k) {
   const cx = poly.reduce((s, p) => s + p.x, 0) / poly.length, cy = poly.reduce((s, p) => s + p.y, 0) / poly.length;
   return poly.map(p => ({ x: cx + (p.x - cx) * k, y: cy + (p.y - cy) * k }));
 }
+const DIRS = ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"];
 function compass(from, to) {     // y grows southward
   const a = Math.atan2(to.y - from.y, to.x - from.x) * 180 / Math.PI;
-  return ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][((Math.round(a / 45) % 8) + 8) % 8];
+  return DIRS[((Math.round(a / 45) % 8) + 8) % 8];
 }
 // a seeded shuffle, so a spread is the same every time for the same request
 function shuffled(list, seed) {
@@ -987,6 +988,8 @@ function prepare(map) {
       if (at.near) {
         // by its id too (a routine's follow names its target by id, NPC movement Build 2)
         const t = tokens.find(x => x.id === at.near) ?? tokens.find(x => lc(x.name) === lc(at.near)) ?? tokens.find(x => lc(x.name).startsWith(lc(at.near)));
+        const off = Number(at.yards);
+        if (t && off > 0) return { type: "off", p: { x: t.x, y: t.y }, yards: off, side: DIRS.includes(lc(at.side ?? "")) ? lc(at.side) : null, who: t.name, name: `${off} yards from ${t.name}`, around: t.id };
         if (t) return { type: "point", p: { x: t.x, y: t.y }, name: `near ${t.name}`, around: t.id };
         return { error: `no token called "${at.near}" on this map` };
       }
@@ -1059,6 +1062,33 @@ function prepare(map) {
       "high-ground": "high ground", "stall-front": "a market stall", stove: "the kitchen fire", corner: "a corner", biggest: "the biggest room",
       trough: "a trough", centre: "the centre" }[w] ?? w;
   };
+  // n points about so many yards from somebody, side by side, on ground they see with no wall and no fence between: a fight set up
+  // "eight yards off" landed in the pen beyond the fence, 12 yards away and out of sight (second practice night, #203).
+  // side: "east" of them. -> {pts, note}
+  function pointsOff(t, n, size, o) {
+    const want = t.yards / YD * S, seen = new Set(), all = [];
+    for (const k of reach(startCell(t.p), Math.round((t.yards / YD + 4) * 4)).order) {
+      const c = snap(centre(k), size), key = `${Math.round(c.x)},${Math.round(c.y)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (dist(c, t.p) < S * 0.9 || crossesFeet(t.p, c) || !clearSight(t.p, c)) continue;
+      all.push({ ...c, miss: Math.abs(dist(c, t.p) - want) });
+    }
+    const about = t.side ? all.filter((c) => { const a = Math.atan2(c.y - t.p.y, c.x - t.p.x) - DIRS.indexOf(t.side) * Math.PI / 4; return Math.cos(a) > 0.6; }) : all;
+    const pts = [], taken = [...(o.taken ?? [])];
+    for (const list of [about, ...(about.length < all.length ? [all] : [])]) {
+      while (pts.length < n) {
+        const cost = (c) => c.miss + (pts.length ? 0.5 * Math.min(...pts.map((q) => dist(q, c))) : 0);
+        const c = list.filter((x) => !pts.includes(x)).sort((a, b) => cost(a) - cost(b)).find((x) => !free(x, size, { ...o, taken }).length);
+        if (!c) break;
+        c.r = size * S / 2;
+        pts.push(c); taken.push(c);
+      }
+    }
+    const is = (c) => Math.round(dist(c, t.p) / S * YD), short = pts.filter((c) => c.miss > S * 1.25 || !about.includes(c));
+    return { pts: pts.map((c) => ({ x: c.x, y: c.y, r: c.r })), note: !short.length ? ""
+      : `no open ground ${t.yards} yards ${t.side ? `${t.side} of` : "from"} ${t.who}, in their sight and with nothing between: ${[...new Set(short.map((c) => `${is(c)} yards ${compass(t.p, c)}`))].join(", ")} instead` };
+  }
   // points for one want, given what is placed so far; null when the map has no such thing at all
   function wantPoints(w, k, size, o) {
     const [kind, word] = String(w).includes(":") ? String(w).split(":") : [null, String(w)];
@@ -1166,6 +1196,10 @@ function prepare(map) {
         if (miss && pts.length < n) notes.push(`asked for ${wantWords(miss.w)} in ${target.name}: ${miss.none ? "there is none" : shortWords(miss.w, size)}`);
       }
       if (pts.length < n) pts.push(...nearestFree(target.p, n - pts.length, size, { ...base, taken: [...base.taken, ...pts], avoid: spread ? pts : [], region: target.region, poly: target.poly, spread, maxSq: 80 }));
+    } else if (target && target.type === "off") {
+      const got = pointsOff(target, n, size, base);
+      pts = got.pts;
+      if (got.note) notes.push(got.note);
     } else if (target && target.type === "door") {
       pts = doorPoints(target.door, n, size, base);
     } else if (target && target.type === "unseen") {
@@ -1202,7 +1236,8 @@ function prepare(map) {
       }
       pts = onSq;
     }
-    const points = pts.slice(0, n).map(p => ({ x: Math.round(p.x), y: Math.round(p.y), words: describe(p) }));
+    const away = p => (target?.type === "off" ? `, ${Math.round(dist(p, target.p) / S * YD)} yards ${compass(target.p, p)} of ${target.who}` : "");
+    const points = pts.slice(0, n).map(p => ({ x: Math.round(p.x), y: Math.round(p.y), words: describe(p) + away(p) }));
     if (points.length < n) notes.push(`room for only ${points.length} of ${n}`);
     if (!P.marked) notes.push("this map is not marked: furniture is not known");
     return { points, note: notes.join("; "), name: target?.name ?? (role ? role.key : null) };

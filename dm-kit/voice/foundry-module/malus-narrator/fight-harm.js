@@ -2,10 +2,12 @@
 // fight.js holds the map of the parts and passes on what other files import.
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
+import { wordsFor } from "./oops-engine.js";               // the Oops! table by the book (#198)
 import { playersOf } from "./party.js";
 import { take as takeWindow } from "./taken.js";            // one mark per test window, shared with round-end.js (#75)
 import { lc, strip, locationName, fallCount, fallProne, parseDamageLine, tokenNamed } from "./fight-lines.js";
 import { advantageAfterLoss, parseApplied, locOfTable, heldHit } from "./fight-rules.js";
+import { keepOops } from "./fight-oops.js";
 import { fightSettled, settledInfo } from "./fight-settle.js";
 import { critAtZero, vehicleCritical, vehicleAtZero, airAtZero } from "./fight-vehicle.js";
 import { advOf, gained, G, CHANNEL, sleep, isPCActor, rollerOf, nameOf, config, until, MACHINE, wounds, fightOn, tellDM, tbOf, afterCrits, playersScene, recs,
@@ -157,11 +159,14 @@ export async function reload(actor, item) {
   }
 }
 
-export async function oops(actor) {
+// An Oops! (Core p. 160): rolled in the open, its result by the number (oops-engine.js, #198). What it costs in a Round to
+// come is kept on the tracker (fight-oops.js, #199). td: the fumbler's token; acted: the fumbled roll was their Action
+export async function oops(actor, { td = null, acted = false } = {}) {
   try {
-    const r = await openTable(G().wfrp4e.tables, "oops");
-    if (r?.result) await globalThis.ChatMessage.create({ content: `<p><b>Oops!</b> ${r.result}</p>`, speaker: { alias: nameOf(actor) }, flags: MACHINE });
-    return { who: nameOf(actor), roll: r?.roll ?? "?", text: strip(r?.result ?? r?.text ?? "") };
+    const r = await openTable(G().wfrp4e.tables, "oops"), w = wordsFor(r?.roll, r?.result ?? r?.text ?? "");
+    const kept = w.id && td ? await keepOops(td, w.id, { acted }) : null;
+    if (w.text) await globalThis.ChatMessage.create({ content: `<p><b>Oops!</b> ${w.text}</p>${kept ? `<p><em>${kept.words}.</em></p>` : ""}`, speaker: { alias: nameOf(actor) }, flags: MACHINE });
+    return { who: nameOf(actor), roll: r?.roll ?? "?", id: w.id, text: strip(w.text), ...(kept ? { kept: kept.words } : {}) };
   } catch (e) { return { who: nameOf(actor), roll: "?", text: `not rolled (${e?.message ?? e}): roll it from the card` }; }
 }
 

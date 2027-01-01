@@ -272,7 +272,7 @@ function scene({ tokens = [], type = 1, rect = { x: 0, y: 0, width: 1000, height
 }
 function tok(id, col, row, { type = "npc", lose = 5, wounds = 12, hidden = false, dead = false, ablazeErr = null } = {}) {
   const calls = [], conditions = [];
-  const actor = { type, name: id, uuid: `Actor.${id}`, getFlag: () => null, hasCondition: (k) => (k === "dead" ? dead : false),
+  const actor = { id: `a-${id}`, type, name: id, uuid: `Actor.${id}`, getFlag: () => null, hasCondition: (k) => (k === "dead" ? dead : false),
     system: { status: { wounds: { value: wounds, max: wounds }, advantage: { value: 0 }, fortune: { value: 0 } }, details: { hitLocationTable: { value: "hitloc" } } },
     async addCondition(k, n) { if (ablazeErr) throw new Error(ablazeErr); conditions.push([k, n]); },
     async applyDamage(n, o) { calls.push({ n, loc: o.loc, item: o.sourceItem?.name }); this.system.status.wounds.value -= lose; return applied(lose); } };
@@ -368,6 +368,37 @@ test("blastAt on a hit: the one struck is not hit twice, the rest take the attac
   assert.equal(s2b.calls.length, 1, "the rest are still caught");
   const noDmg = await F.blastAt(scene({ tokens: [tok("x", 2, 1)] }), { x: 250, y: 150 }, { test: attack(bomb(), { sl: 1, loc: 50 }), rating: 5 });
   assert.equal(noDmg.amount, 13, "no damage on the test: the weapon's Damage + SL");
+});
+
+test("a PC whose player is not in the game takes no part: a Blast spares them and says so, unless they are on the tracker (#203)", async () => {
+  const setup = (active, on = false) => {
+    const miri = tok("Miri", 3, 1, { type: "character" }), foe = tok("foe", 2, 1);
+    miri.actor.id = "miri"; miri.actor.testUserPermission = (u) => u.id === "p1";
+    const s = scene({ tokens: [miri, foe] });
+    table();
+    game.users.push({ id: "p1", isGM: false, active });
+    game.actors = Object.assign([miri.actor], { get: () => null });
+    game.combats = [{ started: true, scene: s, combatants: on ? [{ tokenId: "Miri" }] : [{ tokenId: "foe" }], turns: [] }];
+    return { s, miri, go: () => F.blastAt(s, { x: 250, y: 150 }, { test: attack(bomb(), { sl: 1, damage: 13 }), rating: 5 }) };
+  };
+  const out = setup(false), b = await out.go();
+  assert.deepEqual([b.hit.map((v) => v.name), b.away, out.miri.calls], [["foe"], ["Miri"], []]);
+  assert.match(F.blastText(b), /Within it, but not hit, for their player is not in the game and they take no part: Miri\. Tell no harm to them\.$/);
+  assert.deepEqual((await setup(true).go()).hit.map((v) => v.name).sort(), ["Miri", "foe"]);
+  assert.deepEqual((await setup(false, true).go()).hit.map((v) => v.name).sort(), ["Miri", "foe"], "the DM put them in the fight by name");
+});
+
+test("a Blast is measured from where its tokens stand, not from where a covered window last drew them (#196)", async () => {
+  // the night of 12-30: the one struck had walked up beside two others, and the table's window still drew it eight squares off
+  const drawnAt = (t, col, row) => Object.assign(t, { _source: { x: t.x, y: t.y, width: 1, height: 1 }, x: col * 100, y: row * 100 });
+  const post = drawnAt(tok("post", 2, 1), 10, 9), near = tok("near", 3, 1), late = drawnAt(tok("late", 1, 1), 9, 8), far = tok("far", 10, 9);
+  const s = scene({ tokens: [post, near, late, far] });
+  table();
+  const A = { ...attack(bomb(), { sl: 2, damage: 15, loc: 50 }), context: { messageId: "stands", speaker: { alias: "Thrower" } }, result: { SL: 2, damage: 15, outcome: "success" } };
+  const b = await F.strikeBlast({ A, scene: s, struck: post, won: true });
+  assert.deepEqual(b.hit.map((v) => [v.name, v.yards]), [["late", 2], ["near", 2]]);
+  assert.deepEqual([near.calls.length, late.calls.length, far.calls.length], [1, 1, 0]);
+  assert.deepEqual(F.centreOf(post), { x: 250, y: 150 });
 });
 
 test("blastAt with an Incendiary: no damage of its own, 1+SL Ablaze on everyone it reaches, the one struck too; 1 after a scatter", async () => {

@@ -62,7 +62,7 @@
  },
  "ends": {
   "fight": true,
-  "dm_turns": 14
+  "dm_turns": 30
  },
  "checks": [
   "lines",

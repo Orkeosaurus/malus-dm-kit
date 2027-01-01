@@ -29,7 +29,7 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { FIGHT, turnCame, bannerNote } from "./banner.mjs";
-import { goesOn, handsNow } from "./pace.mjs";
+import { goesOn, handsNow, hurried } from "./pace.mjs";
 import { kitFn, diceFn, diceUsedFn } from "./kit.mjs";
 import { notNow, notYet, foreign, soundWindows } from "./who.mjs";
 
@@ -40,7 +40,7 @@ const FOUNDRY = "http://localhost:30000";
 const CLAUDE_PORT = 9333;
 const FIRST_PORT = 9351;
 const EDGE = "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe";
-const BUILD = "practice 2026-12-31 the owner's seat (#168), an empty pistol's reload test";   // practice-engine.js BUILD: the hidden login must run this
+const BUILD = "practice 2026-12-31 c the owner's seat (#168), an empty pistol's reload test, what a run leaves open is let go (#204), a stopped second attack is said so (#200)";   // practice-engine.js BUILD: the hidden login must run this
 // The logins file lives in J:\Malus\MalusPractice (off C: since 2026-12-25), not under AppData: the Claude desktop app is a packaged app,
 // and Windows hands its processes a private copy of AppData, so a file made from inside the app is unseen by a bridge
 // started outside it (PC step pass 6). Older copies are still found: the plain AppData one, then the app's own.
@@ -258,6 +258,18 @@ async function resetFn() {
   return String(await m.execute({ args: { action: "reset" } }) ?? "reset");
 }
 
+// Everybody starts a run with no Advantage: a blow of the run before that came in after the reset once gave it to a fresh copy (#204)
+async function levelFn(ids) {
+  const out = [];
+  for (const id of ids) {
+    const a = game.actors.get(id), n = Number(a?.system?.status?.advantage?.value ?? 0);
+    if (!a?.getFlag("world", "tutorialCopy") || !n) continue;
+    await a.update({ "system.status.advantage.value": 0 });
+    out.push(`${a.name} had ${n}`);
+  }
+  return out;
+}
+
 async function sceneFn(id) {
   const s = game.scenes.get(id);
   if (!s) return `no scene ${id}`;
@@ -338,6 +350,19 @@ async function main() {
     if (out === "stop") break;
   }
   await finish();
+}
+
+// Between two runs: the blows the last one left open are let go in the window that runs the fights (practice.js, #204)
+async function clearTable() {
+  try {
+    await claude("MalusPractice.clear()");
+    for (let i = 0; i < 10; i++) {
+      await sleep(500);
+      const n = await claude("MalusPractice.cleared()");
+      if (n !== null) { if (n) log(`${n} open blow(s) of this run let go`); return; }
+    }
+    log("the window that runs the fights did not say that its open blows are let go (is it on the pushed code? F5)");
+  } catch (e) { log(`clearing the table: ${e.message}`); }
 }
 
 // said to every window with speakers, and the answers of those named (10 seconds at most) -> [{by, practiceVolumes}]
@@ -535,6 +560,8 @@ async function playRun(rs, byName, secret) {
   let fightOver = false, overSince = null, why = "", cut = false, stop = false;
 
   if (!failed) {
+    if (!tut) for (const x of await inClaude(levelFn, night.seats.map((s) => s.copy)).catch(() => [])) log(`Advantage taken off before the first line: ${x}`);
+    await bridge({ op: "run-open" });                                        // from here on the DM hears the table again
     if (rs.quiz) await quiz(hands, rs.quiz).catch((e) => log(`the quiz: ${e.message}`));
     const first = hands.find((h) => h.login === rs.first.login) ?? hands[0];
     for (const line of rs.first.lines) {
@@ -546,7 +573,7 @@ async function playRun(rs, byName, secret) {
     for (const h of hands) {
       const [lo, hi] = rs.delays?.[h.login] ?? rs.pace ?? [8, 40];
       h.lo = lo; h.hi = hi; h.seen = []; h.note = ""; h.busy = false; h.lastNew = t0;
-      h.next = null; h.notBefore = 0; h.fight = null; h.hands = 0;
+      h.next = null; h.notBefore = 0; h.fight = null; h.hands = 0; h.buttons = [];
     }
     let lastTick = 0;
     for (;;) {
@@ -554,13 +581,14 @@ async function playRun(rs, byName, secret) {
       // what each window saw since the last look
       for (const h of hands) {
         if (h.busy) continue;
-        const look = await inWindow(h.w, `({ got: MalusPractice.take(), fight: ${FIGHT} })`, 10000).catch(() => null);
+        const look = await inWindow(h.w, `({ got: MalusPractice.take(), fight: ${FIGHT}, buttons: MalusPractice.buttons() })`, 10000).catch(() => null);
         if (!look?.got) { failed = failed ?? `${h.login}'s window stopped answering`; continue; }
-        const got = look.got, mine = turnCame(h.fight, look.fight);
-        h.fight = look.fight;
+        const got = look.got, mine = turnCame(h.fight, look.fight), hurry = hurried(got, look.buttons, h.buttons);
+        h.fight = look.fight; h.buttons = look.buttons ?? [];
         if (mine) { got.push(mine); h.notBefore = 0; }          // their turn ends a wait they asked for
         if (got.length) { h.seen.push(...got); h.lastNew = now; if (h.next === null) h.next = Math.max(now + h.lo + Math.random() * (h.hi - h.lo), h.notBefore); }
-        else if (h.next === null && now - h.lastNew > IDLE_S && now >= h.notBefore) { h.note = `${h.note} Nothing new for ${Math.round(now - h.lastNew)} seconds.`.trim(); h.next = now; }
+        if (hurry) { h.next = now; h.notBefore = 0; }           // a hit that lands in seconds: no time to be slow in
+        else if (!got.length && h.next === null && now - h.lastNew > IDLE_S && now >= h.notBefore) { h.note = `${h.note} Nothing new for ${Math.round(now - h.lastNew)} seconds.`.trim(); h.next = now; }
       }
       if (failed) break;
       for (const h of hands) if (!h.busy && h.next !== null && now >= h.next) turn(h);
@@ -584,6 +612,7 @@ async function playRun(rs, byName, secret) {
     }
     for (let k = 0; k < 30 && hands.some((h) => h.busy); k++) await sleep(1000);
   }
+  if (!tut) await clearTable();
   const last = await claude("MalusPractice.record.take(false)", 10000).catch(() => null);
   if (last) events.push(...last.events);
   const dice = [];

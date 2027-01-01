@@ -1,13 +1,17 @@
-// Fights by code (fight.js), a part: A second blow in the same Turn: Deathblow (Core p. 160) and Dual Wielder's second strike (Core p. 136),
-// with one weapon that bears a Rune of Fury too (#179). Furious Assault's extra attack: fight-furious.js.
+// Fights by code (fight.js), a part: A second blow in the same Turn: Deathblow (Core p. 160), Dual Wielder's second strike (Core p. 136),
+// with one weapon that bears a Rune of Fury too (#179), and a player's that no rule gives, stopped before its dice (#200).
+// Furious Assault's extra attack: fight-furious.js.
 // fight.js holds the map of the parts and passes on what other files import.
 import { secondRoll, secondOpen, secondNote, secondAfter, advantageBack, furyRune } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
 import { paysItsWay } from "./fight-area.js";
-import { furiousTest } from "./fight-furious.js";
+import { furiousPays, furiousTest } from "./fight-furious.js";
 import { normName, tokenNamed } from "./fight-lines.js";
 import { deathblowWhy, deathblowStep } from "./fight-rules.js";
-import { wounds, isPCActor, fightOn, spentAction, sizeNum, hasTrait, WANT_MS, G, localized, MOD, advOf } from "./fight-table.js";
-import { deathblowNote } from "./fight-words.js";
+import { wounds, isPCActor, fightOn, spentAction, sizeNum, hasTrait, WANT_MS, G, localized, MOD, advOf, engineRunning, openHandler, tokenOf, playersScene,
+  isRanged, lineOf, lostAction, markOwn, ownMark, modeOf, F } from "./fight-table.js";
+import { deathblowNote, ownSecondText, ownSecondLine, unloaded } from "./fight-words.js";
+import { whirlOpen } from "./fight-whirl.js";
+import { press } from "./table.js";   // a player's window tells the table's (#135)
 
 // -------- Deathblow: each melee attack in a fight is a step of its attacker's Turn (deathblowStep), kept here on the table
 // GM by the fight's Round and Turn. -> the line's words, or ""
@@ -26,6 +30,7 @@ export function deathblow({ scene, atk, def, f, attackerTokenId, defenderTokenId
   const wsb = Number(atk.system?.characteristics?.ws?.bonus ?? 0);
   const step = deathblowStep(chains.get(key) ?? null, { wsb, defender: defenderTokenId ?? null, why, paid });
   chains.set(key, step.chain);
+  if (isPCActor(atk)) markOwn(c, attackerTokenId, "deathblow", step.chain.started && !step.chain.ended && step.chain.left > 0 ? c.round || 1 : null);
   if (paid && !why && step.chain.started && !step.chain.ended && step.left > 0) return `${f.attacker}'s Deathblow is still open: ${step.left} of ${wsb} left this Turn.`;
   return deathblowNote({ attacker: f.attacker, defender: f.defender, pc: isPCActor(atk), wsb, step });
 }
@@ -41,6 +46,36 @@ export function secondAction(a, scene) {
   if (!td?.actor || isPCActor(td.actor) || !spentAction(c, td.id) || paysItsWay(a, td.actor)) return null;
   const chain = chains.get(`${c.id}|${c.round}|${c.combatant?.id ?? c.turn}|${td.id}`), open = chain?.started && !chain.ended && chain.left > 0;
   return open && !chain.struck.includes(tokenNamed(toks, a.target)?.id) ? null : td.name;   // (a Deathblow never takes the same one twice)
+}
+
+// A player character's second attack in one Round is stopped before its dice (#200; Dustin, 2026-12-31: "Stop it before the dice"):
+// in the second practice night a shot misfired, and the unarmed attack rolled after it was fought in full. panel.js asks here, in
+// the window that rolls, before the system sets the attack up. Through goes what a rule gives: the DM's "free" or "extra" on the
+// line that offers it, Dual Wielder's second strike, a Deathblow still open, a touch that belongs to a spell, a defence. A
+// Fortune reroll never comes this way, nor does a click on an empty weapon, which is its reload. A Furious Assault goes by its
+// own button or the DM's line, where it is paid for (fight-furious.js, #179). Whether a Frenzy is on, code does not know: with
+// it on the sheet a melee attack is let through.
+// The hidden Claude login plays nobody: its build tests roll a player's attacks one after another (F.stopHere: the test of this).
+// offer: the DM's line it answers; second: Dual Wielder's second strike or a Furious Assault. -> null, or {player, dm: the words for each, key: one a Round, tokenId}
+export function ownSecond(actor, item, { offer = null, second = false, touch = false } = {}) {
+  if (!engineRunning() || !isPCActor(actor) || offer?.free || offer?.extra || second || touch || unloaded(item)) return null;
+  if (G().user?.name === "Claude" && !F.stopHere) return null;
+  if (openHandler(actor.flags?.oppose?.opposeMessageId)) return null;   // it is their defence
+  const td = tokenOf(actor, globalThis.canvas?.scene ?? playersScene()), c = td ? fightOn(td.parent) : null;
+  if (!c || !spentAction(c, td.id)) return null;
+  const round = c.round || 1, lost = lostAction(c, td.id), melee = !isRanged(item);
+  if (!lost && ownMark(c, td.id, "deathblow") === round) return null;
+  const own = [...(actor.itemTypes?.talent ?? []), ...(actor.itemTypes?.trait ?? []), ...(actor.itemTypes?.psychology ?? [])];
+  if (!lost && melee && own.some((i) => /^frenzy\b/i.test(String(i.name ?? "")))) return null;
+  return { player: ownSecondText(td.name, { lost, furious: furiousPays(actor, td).length > 0 }), dm: ownSecondLine(td.name, item?.name, { lost }), key: `${c.id}:${round}:${td.id}`, tokenId: td.id };
+}
+// ... and the DM is told, on its next prompt, by the table's window: once a Round, however often they press
+const stoppedSaid = new Set();
+export function tellStopped(no, scene = null) { press("malusStopped", { line: no.dm, key: no.key, mode: modeOf(scene) }, { what: "word of it" }); }
+export function onStopped({ line, key, mode }) {
+  if (stoppedSaid.has(key)) return;
+  stoppedSaid.add(key);
+  globalThis.DMHelperWatch?.say?.(line, mode);
 }
 
 // -------- Dual Wielder (Core p. 136, #122; pure parts in two-weapon-engine.js): a hit that opens a second strike is kept
@@ -65,6 +100,14 @@ export function thisTurn(d) {
   return !!c && turnKey(c) === d.turn;
 }
 export const dualLive = (d) => thisTurn(d) && !d.used;
+// Has the one whose turn it is a blow still to come that their hit opened? Then the turn stays theirs (hands.js turnOver, #195)
+// -> "second" (Dual Wielder's), "furious" (#179), "whirl" (a Whirlwind of Death that waits for the DM's pick, #178) or null
+export function strikeToCome(c, tokenId) {
+  const d = duals.get(tokenId), cb = lineOf(c, tokenId);
+  if (d?.turn && d.turn === turnKey(c) && !d.used) return "second";
+  if (whirlOpen(tokenId)) return "whirl";
+  return cb?.actor && furiousPays(cb.actor, cb.token).length ? "furious" : null;
+}
 export const dualName = () => localized("NAME.DualWielder", "Dual Wielder");
 // the weapon in hand that bears a Rune of Fury (#179): it counts as two, one in each hand
 export const runedOf = (actor) => (actor?.itemTypes?.weapon ?? []).filter((w) => w.system?.isEquipped && furyRune(w));

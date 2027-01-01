@@ -6,8 +6,9 @@ import { secondAction } from "./fight-chain.js";
 import { namedDamage } from "./fight-harm.js";
 import { firstName, normName, fightPart, attackTarget, tokenNamed, parseAttackLine, parseDamageLine } from "./fight-lines.js";
 import { testShotRefusal } from "./fight-odds.js";
-import { playersScene, want, tellDM, BRIDGE, isTableGM, engineOn, until, fightOn, sleep, RUN, stopAt, halted, wake } from "./fight-table.js";
-import { refusedLine, offLine, secondActionLine, haltedLine, shortWalk, fellShort } from "./fight-words.js";
+import { playersScene, want, tellDM, BRIDGE, isTableGM, engineOn, until, fightOn, lostAction, sleep, RUN, stopAt, halted, wake, beforeIt, isPCActor } from "./fight-table.js";
+import { refusedLine, offLine, secondActionLine, beforeTurnLine, haltedLine, shortWalk, fellShort } from "./fight-words.js";
+import { isLent, summonOf } from "./party.js";   // a spell's creatures (#176)
 import { bookmark, repliesPath, newReplies } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 
 // "> Test for <PC>: Attack on <token>, ..., defend: <skill> | free | charge": remember the words for that attack
@@ -48,11 +49,24 @@ async function healLine(line, mode) {
   return null;
 }
 
-// a foe's second Action in one Round: refused, and the DM hears so (#141) -> whether it was
+// a foe's second Action in one Round: refused, and the DM hears so (#141); so is one before its turn has come (#203) -> whether it was
 async function onceARound(a, line, mode) {
-  const who = secondAction(a, playersScene());
-  if (who) await tellDM(mode, secondActionLine(line.trim().replace(/\*+/g, ""), who));
-  return !!who;
+  const scene = playersScene(), td = scene ? tokenNamed(scene.tokens.contents ?? [...scene.tokens], a.attacker) : null, who = secondAction(a, scene);
+  if (who) await tellDM(mode, secondActionLine(line.trim().replace(/\*+/g, ""), who, { lost: lostAction(fightOn(scene), td?.id) }));
+  return !!who || await beforeItsTurn(a, td, line, mode);
+}
+// "the Skeletons of <caster>": one of those a line names together (summon-fight.js, #176), whose one turn is all of theirs
+function firstOf(scene, who) {
+  const rec = globalThis.MalusSummon?.fight?.named?.(scene, who), cb = rec ? (fightOn(scene)?.turns ?? []).find((t) => summonOf(t)?.id === rec.id) : null;
+  return cb ? cb.token ?? scene.tokens.get(cb.tokenId) : null;
+}
+async function beforeItsTurn(a, td, line, mode) {
+  if (a.free || a.second || a.furious || a.extra || a.ram) return false;
+  const scene = td?.parent ?? playersScene(), one = td ?? firstOf(scene, a.attacker);
+  if (!one?.actor || isPCActor(one.actor) || isLent(one) || summonOf(one)?.hold === "swarm") return false;   // (a player's creatures and a swarm: never by the DM's line)
+  const it = await beforeIt(scene, one.id);
+  if (it) await tellDM(mode, beforeTurnLine(line.trim().replace(/\*+/g, ""), td?.name ?? a.attacker, it));
+  return !!it;
 }
 
 // how far the table has come in each mode's replies: the next table's window goes on from there (#135)

@@ -233,6 +233,15 @@ test("the prompt's note names whose turn it is, and only the one whose turn it i
   assert.match(B.bannerNote({ round: "Round 1", now: "Hero · your turn", mine: true }), /waits for you.*"end": true/);
 });
 
+test("#204: a hit that lands in seconds hurries the one it lands on, once", () => {
+  const button = "Hit, left leg: take it now";
+  assert.ok(PACE.hurried(["(private to you) DM Helper: A hit is about to land on Hero: 9 damage before armour and Toughness, to the body. It lands in 15 seconds or when you take it."]));
+  assert.ok(PACE.hurried([], ["Defend with Dodge (30)", button], []));
+  assert.equal(PACE.hurried([], [button], [button]), false, "the same button once");
+  assert.equal(PACE.hurried(["DM: The orc swings at you."], ["Defend with Dodge (30)"], []), false);
+  assert.equal(PACE.hurried(undefined, undefined, undefined), false);
+});
+
 test("#138: a stand-in that only used its hands goes on at its own pace; words, dice and a wait wait for the table", () => {
   for (const a of [{ move: { to: "Troll" } }, { target: "Troll" }, { look: true }, { sheet: true }, { open: "notice" }, { door: "barn" }])
     assert.equal(PACE.goesOn(a, 0), true, JSON.stringify(a));

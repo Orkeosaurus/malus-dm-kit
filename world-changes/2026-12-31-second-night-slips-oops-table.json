@@ -1,0 +1,35 @@
+{
+  "build": "second-night-slips",
+  "thread": "Fix what the second practice night broke",
+  "why": "Foundry's Oops! table has its first three results in the wrong places: give each the numbers of Core p. 160 (#198)",
+  "worldCli": "1.4.0",
+  "pcs": [],
+  "steps": [
+    { "id": "table", "read": "table.get", "params": { "tableId": { "$id": { "table": "Oops! Table" } } } },
+    {
+      "id": "wound",
+      "command": "table.result.update",
+      "params": { "tableId": { "$id": { "table": "Oops! Table" } }, "resultId": "1jOPzHrNU3ImBVBc", "patch": { "range": [1, 20] } },
+      "note": "the lost Wound: 1 to 20 (it stood at 21 to 40)"
+    },
+    {
+      "id": "last",
+      "command": "table.result.update",
+      "params": { "tableId": { "$id": { "table": "Oops! Table" } }, "resultId": "uw8pJgvtgQdPBPkc", "patch": { "range": [21, 40] } },
+      "note": "the weapon damaged, acting last: 21 to 40 (it stood at 41 to 60)"
+    },
+    {
+      "id": "minus",
+      "command": "table.result.update",
+      "params": { "tableId": { "$id": { "table": "Oops! Table" } }, "resultId": "t8bu11EmsaQ86Z1e", "patch": { "range": [41, 60] } },
+      "note": "-10 on the next Round's Action: 41 to 60 (it stood at 1 to 20)"
+    }
+  ],
+  "check": [
+    { "read": "table.result.get", "params": { "tableId": { "$id": { "table": "Oops! Table" } }, "resultId": "1jOPzHrNU3ImBVBc" }, "expect": { "equals": { "result.range.0": 1, "result.range.1": 20 } } },
+    { "read": "table.result.get", "params": { "tableId": { "$id": { "table": "Oops! Table" } }, "resultId": "uw8pJgvtgQdPBPkc" }, "expect": { "equals": { "result.range.0": 21, "result.range.1": 40 } } },
+    { "read": "table.result.get", "params": { "tableId": { "$id": { "table": "Oops! Table" } }, "resultId": "t8bu11EmsaQ86Z1e" }, "expect": { "equals": { "result.range.0": 41, "result.range.1": 60 } } },
+    { "read": "table.result.list", "params": { "tableId": { "$id": { "table": "Oops! Table" } } }, "expect": { "count": 7 } }
+  ],
+  "notes": "The three result ids were read from the world on 2026-12-31 (Foundry MCP get-roll-table, read only): World CLI has no lookup by name for a table's result. An id that is gone stops the run before any write. Code goes by the number rolled whatever the table says (oops-engine.js); this file puts right the table a player or the DM rolls by hand. A fresh import of the Core module's tables would bring the old order back."
+}

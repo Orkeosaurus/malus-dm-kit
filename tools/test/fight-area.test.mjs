@@ -505,3 +505,48 @@ test("a Bite between the two strikes of a Dual Wielder leaves the second one ope
   assert.match(await next("> Attack: Gor, Bite on Guard"), /Gor may strike again with the Sword/);
   assert.match(await next("> Attack: Gor on Boy, second strike"), /Gor attacked Boy \(Sword\): 42 against/);
 });
+
+// ---------------------------------------------------------------- with the second practice night's fixes (#197, #199, #200, #203, #204)
+test("a foe's reach: a Bite goes at one beside it, a Breath and a Tongue as far as their own rule says", async () => {
+  lair({ bandit: [3, 0], miri: [6, 9] });
+  assert.match(await strike("> Attack: Red Dragon, Bite on Lambert"), /did nothing: Lambert is \d+ yards off, out of reach of a melee attack/);
+  lair({ bandit: [3, 0], miri: [6, 9] });
+  assert.match(await strike("> Attack: Red Dragon, Breath on Bandit"), /breathed fire at Bandit/);
+  const toad = (at) => { map([actor("Toad", { advantage: 2, traits: [{ name: "Weapon", damage: 5 }, { name: "Tongue Attack +5 (12)", damage: 5 }] }), actor("Hen", { wounds: 30 })], { at: { Toad: [0, 0], Hen: [at, 0] }, foes: ["Toad"], dice: [20, 90] }); return strike("> Attack: Toad, Tongue on Hen"); };
+  assert.match(await toad(5), /Toad attacked Hen/, "10 yards, and its tongue reaches 12");
+  assert.match(await toad(9), /did nothing: Hen is \d+ yards away, and its tongue reaches 12/);
+});
+
+test("an Oops! of last Round takes 10 from the Action's attack alone, not from a Bite paid for beside it", async () => {
+  const bear = actor("Bear", { ws: 50, advantage: 2, traits: [{ name: "Weapon", damage: 7 }, { name: "Bite", damage: 9 }] }), hunter = actor("Hunter", { wounds: 60 });
+  map([bear, hunter], { at: { Bear: [0, 0], Hunter: [1, 0] }, foes: ["Bear"], dice: [20, 90, 20, 90] });
+  await W.combat.turns[0].setFlag("malus-narrator", "oops", { minus: W.combat.round });
+  await strike("> Attack: Bear, Bite on Hunter");
+  const marks = () => [...W.game.messages].filter((m) => m.attack?.item?.name && m.attack.actor?.name === "Bear").map((m) => [m.attack.item.name, m.attack.preData.options.malusOops ?? 0]);
+  await attack("> Attack: Bear on Hunter");
+  assert.ok(await until(() => said().length > 1));
+  assert.deepEqual(Object.fromEntries(marks()), { Bite: 0, Sword: -10 });
+});
+
+test("a player's Whirlwind that waits for the DM's pick: their Action is made, and the turn stays theirs", async () => {
+  const { g } = storm();
+  await globalThis.MalusFight.letAllGo("campaign");   // (what the tests before this one left)
+  await whirl(g, 21);
+  assert.ok(await until(() => said().length));
+  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Gundrik"), "whirl");
+  assert.ok(F.ownSecond(g, g.itemTypes.weapon[0]), "no second attack while it waits");
+  assert.equal(await globalThis.MalusFight.letAllGo("campaign"), 1, "a practice night lets it go between two runs");
+  assert.equal(globalThis.MalusFight.strikeToCome(W.combat, "t-Gundrik"), null);
+});
+
+test("a character whose player is away stands in a Breath: nobody is asked to dodge for them, the line comes, and the DM is told", async () => {
+  const { miri, bandit } = lair({ bandit: [6, 0], miri: [6, 1] });
+  W.tok("Lambert").x = 5000;
+  W.game.users.find((u) => u.id === "p2").active = false;
+  W.combat.combatants.delete("cb-t-Miri"); W.combat.turns = W.combat.turns.filter((t) => t.name !== "Miri");
+  const s = await strike("> Attack: Red Dragon, Breath on Bandit");
+  assert.match(s, /In it, but left out, for their player is not in the game and they take no part: Miri\. Tell no harm to them\./);
+  assert.ok(lost(bandit) > 0);
+  assert.equal(lost(miri), 0);
+  assert.ok(!miri.isOpposing);
+});
