@@ -371,10 +371,10 @@ def guess_who(para, pcs):
     return found[0] if len(found) == 1 else ""
 
 
-def test_lines(raw, pcs=()):
+def test_lines(raw, pcs=(), every=False):
     """The DM's test lines in a reply, in order: [{line, who, skill, names, everyone}]. "Attack on <token>" lines are
-    the fight engine's, never the desk's, and are left out, and so are Opposed and Extended Tests (the DM's). An unnamed
-    line goes to the one PC its paragraph names."""
+    the fight engine's, never the desk's, and are left out, and so are Opposed and Extended Tests (the DM's; every: those
+    too). An unnamed line goes to the one PC its paragraph names."""
     text = str(raw or "")
     lines = text.splitlines()
     out = []
@@ -386,7 +386,7 @@ def test_lines(raw, pcs=()):
         skill = parts[0].strip()
         if re.search(r"\battack\b|\s+on\s+\S", skill, re.I):
             continue                     # "Attack on Bandit 2", "Sword on Bandit 2": fights by code
-        if any(dm_end(p) for p in parts[1:]):
+        if not every and any(dm_end(p) for p in parts[1:]):
             continue                     # "Cool, against the Orc's Intimidate", "Pick Lock, extended 5": the DM's
         everyone, names = names_in(m.group(1))
         if not everyone and not names:

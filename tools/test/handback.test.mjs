@@ -95,6 +95,38 @@ test("the turn over: the roll is nobody's for good, and takes no point either", 
   assert.equal(spendShut(game.messages.get("m1")), "nobody");
 });
 
+test("the turn over: its player and the DM are told that nothing came of it, once (second practice night, #203)", async () => {
+  const w = world(), said = [];
+  globalThis.DMHelperWatch = { say: (line) => said.push(line) };
+  const t = w.roll("m9");
+  t.result = { roll: 100, fumble: "Fumble" };
+  await F.sheetRoll(t);
+  H.turnPassed(w.combat);
+  assert.deepEqual([w.told, said], [[], []], "the turn still stands");
+  w.combat.turn = 1; w.combat.combatant = { id: "cbB", tokenId: "b1" };
+  H.turnPassed(w.combat);
+  assert.deepEqual(w.told, ["Your Axe roll of 100 had no target, and Gundrik's turn is over: nothing came of it."]);
+  assert.deepEqual(said, [], "a player's window tells the DM nothing");
+  game.user = game.users[1];
+  for (let i = 0; i < 2; i++) H.turnPassed(w.combat);
+  assert.equal(said.length, 0, "this process has heard it already");
+  // the table's own window: another roll, its player elsewhere
+  Object.assign(w.combat, { turn: 0, combatant: { id: "cbG", tokenId: "g" } });
+  const t2 = w.roll("m10");
+  t2.result = { roll: 100, fumble: "Fumble" };
+  game.user = game.users[0];
+  await F.sheetRoll(t2);
+  game.user = game.users[1];
+  game.users.activeGM = game.users[1];
+  w.told.length = 0;
+  for (let i = 0; i < 2; i++) H.turnPassed(w.combat, { over: true });
+  assert.equal(said.length, 1);
+  assert.match(said[0], /Gundrik's Axe roll of 100 on their turn was at nobody, and the turn is over: nothing came of it.*The dice were a Fumble/);
+  assert.deepEqual(w.told, []);
+  assert.equal(w.nobody("m10").told, true);
+  assert.equal(spendShut(game.messages.get("m10")), "nobody");
+});
+
 test("sheetCase: a Reroll of a handed-back roll with a target set is the attack on it; of any other roll it stays a reroll", async () => {
   const w = world();
   await F.sheetRoll(w.roll("m1"));

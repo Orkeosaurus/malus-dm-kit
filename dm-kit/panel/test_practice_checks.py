@@ -581,6 +581,12 @@ class RuleZeroSlips(unittest.TestCase):
     def test_own_roll_asked_again_by_a_test_line(self):
         self.assertEqual(self.own("Let's do that properly.\n> Test for Runner: Perception, Hard"), [])
 
+    def test_own_roll_asked_for_by_the_reply_that_ran_beside_it(self):
+        # 2026-12-30, 21:42:23: rolled at the other player's word, two seconds before the DM's line for both (#204)
+        self.assertEqual(self.own("Nothing stirs but the cart.\n> Test for Hero and Runner: Perception, Challenging, hidden"), [])
+        self.r = clean_run()
+        self.assertEqual(len(self.own("You spot him at once, 3 SL.\n> Test for Hero: Perception. Runner sees it already.")), 1)
+
     def test_a_gold_button_for_another_pc_does_not_set_it_aside(self):
         self.assertEqual(len(self.own("You spot the archer at once. Hero, press the button for your Melee.")), 1)
         self.r = clean_run()

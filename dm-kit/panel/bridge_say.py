@@ -176,6 +176,9 @@ class SayPart:
         text = (text or "").strip()
         if not text:
             return
+        if kind == "roll" and self.mode == "tutorial" and B.practice_setting_up():
+            B.log(f"practice: not told, it is of a run that is over: {text[:120]}")     # a blow or a roll that came in after the clean-up (#204)
+            return
         if kind == "chat" and machine:
             # a post no person typed (a module's weather, a system result card): never screened, never a turn,
             # not table activity; it rides in the next digest as "Table: <speaker>: <text>"
@@ -284,7 +287,8 @@ class SayPart:
             if PG.unasked_event(roll, text):               # no test of the DM's open, or set at another difficulty:
                 with self.lock:                            # the prompt that carries it brings its look-up (#108)
                     self.page_events.add("unasked_roll")
-            if not self._roll_take(item, roll, user_id):   # the roll desk's way (roll_desk.py), else today's
+            # the roll desk's way (roll_desk.py), a moment's wait for the others its test names (overtaken.py), else today's
+            if not self._roll_take(item, roll, user_id) and not self._ask_hold(item, roll):
                 self._roll_to_dm(item)
             if isinstance(blow, dict):
                 return "dm"

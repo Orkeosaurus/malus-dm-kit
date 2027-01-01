@@ -75,8 +75,10 @@ export const waitedLine = (line, minutes) => `${HEAD} "${String(line).trim()}" h
 // before the tracker came to it (#138).
 export function wakeLine({ told = true, moved = false, round = null, turn = "", acted = false } = {}) {
   return `${HEAD}${told ? ` Code told the blows since your last turn (the block above has each)${moved ? " and moved the tracker on" : ""}.` : ""}`
+    // one Blast was told in two replies running, the second to a line that only named the next turn (#203)
     + `${round ? ` Round ${round}.` : ""} `
-    + (acted ? `It is ${turn}'s turn, and its Action this Round is made: no second one. End the turn with "> Combat: next" once it is done.` : `It is ${turn}'s turn: play it.`);
+    + (acted ? `It is ${turn}'s turn, and its Action this Round is made: no second one. End the turn with "> Combat: next" once it is done.` : `It is ${turn}'s turn: play it.`)
+    + " Tell only what happens now: a blow, shot or Blast already told is not told again.";
 }
 
 // Put a note into a line before its turn sheets (they stay last: private.js cuts from their head on).

@@ -172,6 +172,7 @@ class RollsPart:
             B.log(f"roll desk ({self.mode}): the waiting results could not go on: {e!r}")
         with self.lock:
             self.roll_tests, self.roll_old, self.roll_told, self.roll_last_dm = [], [], [], None
+            self.asked, self.asked_news, self.held_back = [], [], False
 
     def _take_roll_briefs(self, text):
         """Cut [roll brief] blocks out of a piece of a reply: never shown or spoken. The raw reply keeps them for
@@ -429,16 +430,18 @@ class RollsPart:
             due = [t for t in self.roll_tests if t["first"] is not None and t["by"] is None]
         for t in due:
             self._roll_release(t, why)
+        self._ask_flush(why)
 
     def _roll_waiting(self):
         return any(t["first"] is not None and t["by"] is None for t in self.roll_tests)
 
     def _held(self):
         """Lines or rolls are held: a hold for typing (gather.py), or a test waiting for its rollers."""
-        return self.gather.open() or self._roll_waiting()
+        return self.gather.open() or self._roll_waiting() or self._ask_waiting()
 
     def _roll_tick(self, now):
         """Twice a second (tick): a test that has waited wait_seconds goes on with the results it has."""
+        self._ask_tick(now)
         if not self._roll_waiting():
             return
         try:

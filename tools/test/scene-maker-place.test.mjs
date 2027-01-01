@@ -106,6 +106,17 @@ test("cast by role puts the innkeeper behind the bar and says so", async () => {
   assert.match(bad, /no spot, room or way in called "the cellar".*Nothing placed/);
 });
 
+test("cast: so many yards from somebody, and a place no player's character sees is said to be one (second practice night, #203)", async () => {
+  const scene = makeScene(); world(scene);
+  await tok(scene, "Miri", 500, 600, { actorId: "pcA" });
+  const near = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", at: { near: "Miri", yards: 6 } }] });
+  assert.match(near, /Innkeeper \[[^\]]+\] .*, [567] yards [a-z-]+ of Miri/, near);
+  assert.doesNotMatch(near, /OUT OF SIGHT/);
+  const store = await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", at: "store room" }] });
+  assert.match(store, /OUT OF SIGHT: no clear line from any player's character there/, store);
+  assert.doesNotMatch(await SM({ action: "cast", place: "The Bell", who: [{ name: "Innkeeper", at: "out of sight" }] }), /OUT OF SIGHT/, "asked for");
+});
+
 test("cast: a vehicle fresh from its book starts whole, and so does an older sheet at 0 that play never touches; a linked one, a wreck by then, is not mended (#129's PC steps)", async () => {
   const scene = makeScene(); world(scene);
   const mended = [];

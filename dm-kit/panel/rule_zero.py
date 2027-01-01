@@ -827,6 +827,11 @@ OPEN = re.compile(r"^(?:no|nobody|nothing|none)\b|^not\b(?![^,]*,)|\bbeing resol
                   r"^(?:to|before)\b[^,]*,.*\b(?:has|have|needs?) to\b|\b(?:has|have|needs?) to \w+\b.*\bfirst$", re.I)
 RULED = re.compile(r"\b(?:is|are) (?:still |now |both )*(?:Surprised|Prone|Stunned|Engaged|Entangled|Unconscious|Broken|Fatigued|"
                    r"Bleeding|Blinded)\b|\b(?:drops|falls|goes|lands) Prone\b")
+# what an Oops! or a Condition costs a PC in a Round, told by the rules (Core p. 160): nobody chose it ("acting last" was cut
+# out of the second practice night, #203). "Marten goes last through the door" is a deed
+COSTS = re.compile(r"\b(?:acts?|acting) last\b|\b(?:goes|go|going) last(?=$|[,;]| (?:in )?(?:the|this|next) (?:next )?round\b)|"
+                   r"\b(?:loses?|losing|lost) (?:his|her|their|your|the|this round's|next round's|an?) "
+                   r"(?:next |whole |following )?(?:Action|Move|turn)\b|\bslow(?:er)? to (?:recover|act|react)\b", re.I)
 MELEE = re.compile(r"\b(?:is|are|stands?(?! up)|stays?|remains?|(?:that|this|it) leaves)\s+(?:[\w'-]+\s+){0,4}?"
                    r"(?:(?:in|out of) (?:the |a )?melee|(?:engaged|locked) (?:in|with)|toe to toe|face to face)\b|"
                    r"\b(?:is|are) (?:(?:still|now|both|already|busy) )*fighting (?:with )?(?:the|an?|two|three|both|(?-i:[A-Z])[\w'-]+)\b"
@@ -864,9 +869,9 @@ def _could(s):
 
 def _still_open(s):
     """What nobody has done: what a PC could do or has not done ("no target named"), whose turn it is, a Condition on the
-    sheet, who is in melee with whom, a test or an answer still owed, what a player has yet to decide. Giving up a turn is
-    a deed, and so is closing to melee, or a choice told."""
-    return bool(_could(s) or any(x.search(s) for x in (OPEN, RULED, MELEE, OWED, DECIDES)))
+    sheet, what the rules cost them in a Round, who is in melee with whom, a test or an answer still owed, what a player has
+    yet to decide. Giving up a turn is a deed, and so is closing to melee, or a choice told."""
+    return bool(_could(s) or any(x.search(s) for x in (OPEN, RULED, COSTS, MELEE, OWED, DECIDES)))
 
 
 class Row:

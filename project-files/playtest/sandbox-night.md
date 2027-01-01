@@ -107,6 +107,9 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
 - [ ] **Fortune on a miss, and an attack at nobody** (#169, #170). When you miss, reroll with Fortune within 15 seconds:
       it is fought again. Then roll an attack from your sheet with no target, and click a goblin with T after it. Look for:
       the same roll becomes the attack on that goblin, with no second roll.
+- [ ] **One attack a turn, and an Oops!** (#200, #198, #199). After your attack, roll a second one from your sheet in the same
+      turn. Look for: it stops before the dice, with one line that says why. If anybody fumbles, look for: the Oops! reads as on
+      Core p. 160, and "act last next Round" or "lose your next Action" is kept when the next Round comes.
 - [ ] **Resolve on a wound** (#99). If you take a Critical Wound, look for a private note with a
       Resolve button that lasts the round.
 - [ ] **Leaping and falling.** Climb to the archer's rock and jump down. Look for: an Athletics test
@@ -236,10 +239,10 @@ night" is ticked.
   click lands it, right click goes back to the button. Say if the circle is hard to place or the names are in the way.
   Then ask for a fight with an enemy wizard who casts Great Fires of U'Zhul: the ring should stay where everyone sees
   it, burn whoever is in it at the end of each Round, and go by itself.
-- **Creatures and guns that hit several** (#178, Build 2, once its PC test has passed): ask for a fight with something that
+- **Creatures and guns that hit several** (#178, Build 2, on your PC since 1-1): ask for a fight with something that
   breathes fire, two of you standing close together. Each of you should get a Dodge button of your own at the same moment, and
-  the story should wait for both rolls, then tell it once. If you own a blunderbuss, shoot it at two foes side by side: the
-  roll's window should name the second one before you roll. Say if the wait feels long.
+  the story should wait for both rolls, then tell it once. If your character is trained in blackpowder guns and has a blunderbuss, shoot it at two foes side
+  by side: the roll's window should name the second one before you roll. Say if the wait feels long.
 - **Pictures the size of the area** (#178, Build 3, on your PC since 12-31): on the same night. The burst should reach the ring and
   no further, and a ring that stays should have a faint loop you can still see the tokens through. Say if a loop is too strong,
   too weak or tiring to look at for a whole fight, and whether your screen slows down with two or three rings at once.

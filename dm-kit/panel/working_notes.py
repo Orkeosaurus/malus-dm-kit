@@ -6,11 +6,15 @@ while the tools run (bridge_reader.py _early_beat), and those notes went out as 
 at a time:
   - in what the DM wrote before a tool call, any sentence that is about the DM's own work;
   - in the rest of the reply only one about a glitch of the machinery ("A glitch had put two of them on top of the
-    party ..."): there the DM talks to the table, and "I'll set the map" or an answer about Foundry is said to them.
-Never read: a "> " line (code's, or out of character), an NPC's tagged or quoted speech, a [block] (a whisper, a note for
-the records, a brief), a question, and a sentence that speaks to a player about the machinery ("your token").
+    party ...", "Combat didn't start last time, so I'm starting it again."): there the DM talks to the table, and "I'll set
+    the map" or an answer about Foundry is said to them;
+  - on a "> " line of its own words (never a line code plays) the workings of the game: an error's text, a tool's name, a
+    tracker that did not start (#202). The line goes; one that speaks to a player loses only those sentences.
+Never read: a line code plays, an NPC's tagged or quoted speech, a [block] (a whisper, a note for the records, a brief), a
+question, and a sentence that speaks to a player about the machinery ("your token").
 The fight desk and the roll desk have a check of their own (fight_desk.py self_talk). What was cut is in bridge.log.
-Pure: test_working_notes.py runs with no Claude, on the lines of the practice fight night of 2026-12-29 and on its story.
+Pure: test_working_notes.py runs with no Claude, on the lines and the story of the practice fight nights of 2026-12-29 and
+2026-12-30.
 """
 import re
 
@@ -20,7 +24,15 @@ WORDS = re.compile(r"[\w'’-]+")
 # what only the DM's side of the screen has. (never a word a story uses by itself: "the guide" may be a man who knows the
 # pass, "the map" one of parchment, a sheet lies on a bed; and "make a Dodge roll in Foundry" is said to a player)
 MACHINE = re.compile(r"\b(?:DM Helper|Scene Maker|macros?|compendium|stat ?blocks?|tool calls?|(?:actor|token|scene|macro) ?ids?)\b", re.I)
-GLITCH = re.compile(r"\bglitch(?:ed|es|y)?\b", re.I)
+# what went wrong or did not change in the machinery, said to the table
+GLITCH = re.compile(r"\bglitch(?:ed|es|y)?\b"
+                    r"|^(?:the )?(?:combat|fight|tracker|combat tracker) (?:didn['’]t|did not|never|hasn['’]t|has not) (?:start|began|begin|open|take)\w*\b.*\bI(?:['’]m| am|['’]ll| will)\b"
+                    r"|^nothing (?:has |['’]s )?changed(?: (?:here|yet))?[:,.;]? (?:and )?(?:it['’]s|it is) still round \d+\b", re.I)
+# the workings of the game on a "> " line: an error as Foundry words it, a tool by its name, a tracker that did not start
+WORKINGS = re.compile(r"\bcannot (?:read|set) propert(?:y|ies)\b|\bis not (?:defined|a function|iterable)\b|\bundefined\b|\b(?:Type|Reference|Range)Error\b"
+                      r"|\bFoundry (?:has |had )?(?:errored|threw|crashed|failed)\b|`(?:status|refresh|tokens?|say)`"
+                      r"|\btracker (?:never|did not|didn['’]t|hasn['’]t|has not) start", re.I)
+PLAYED = re.compile(r"^\s*>\s*\**\s*(?:Combat|Attack|Test\b[^:]*|Roll for\b[^:]*|Damage|Heal|Do|Move|NPC|Cast|Channel|Pray|Table|XP|Stakes)\s*\**\s*:", re.I)
 # the things the DM works on, said as such
 THINGS = r"(?:maps?|tokens?|scenes?|fight|combat|tracker|encounter|ambush|sheets?|foes?|actors?)"
 STAGE = r"(?:the|a|an|this|that|its|their|both|all|two|three|four|\d+)?\s*(?:\w+\s+){0,2}?" + THINGS + r"\b"
@@ -49,6 +61,15 @@ NOTES = [re.compile(p, re.I) for p in (
     r"^(?:nothing|none of (?:it|them)|not all of (?:it|them)) (?:was|were|has been|have been) (?:added|created|updated)\s*[.:!…]*$",
     r"^(?:the|that|this) (?:tool|script|look-?up|request) (?:failed|errored|timed out|did not (?:work|answer)|didn['’]t (?:work|answer)|returned)\b",
     r"^(?:the|that|this) (?:add|call|command|update) (?:errored|timed out|failed)\s*(?:[.:!…]*$|[,;:]\s*(?:so |and )?(?:I|re-?trying|trying)\b)",
+    # "Placing the goblins went wrong on the first try, so I'm checking where they landed this time.", "Still placing them."
+    r"^(?:placing|moving|putting|setting up|adding|spawning) [^,]{1,60}\b(?:went wrong|failed|(?:didn['’]t|did not) (?:work|take))\b",
+    r"^still (?:placing|moving|putting|setting up|loading|adding|creating) [^,]{1,50}$",
+    # "The coordinates aren't taking, so I'm moving them to the named spots instead."
+    r"^(?:the|those|my) coordinates?\b.*\b(?:n['’]t|not|wrong|off)\b",
+    r"\bI(?:['’]m| am) (?:checking|placing|moving|putting|trying|starting) (?:them|it|that|this|where|again)\b.*\b(?:instead|again|this time|landed)\b",
+    # "Checking where the goblins actually stand, since the helper still shows them behind a wall."
+    r"^" + FIRST + TELLS + r"(?:re-?)?checking (?:where|whether|if|how far|what) [^,]*(?:, (?:since|because|as|so|before|then)\b.*)?$",
+    r"\bthe helper (?:still |now )?(?:shows|says|reports|puts|lists|refuses|answers)\b",
     # "Per the guide, a generic foe is ..."
     r"^(?:as )?per the (?:guide|kit|instructions|brief)\b",
 )]
@@ -72,6 +93,20 @@ def is_note(s, before_tool):
     if TO_A_PLAYER.search(s):
         return bool(before_tool) and any(p.search(s) for p in PLANS)
     return bool(GLITCH.search(s)) or bool(before_tool) and bool(MACHINE.search(s) or any(p.search(s) for p in NOTES + PLANS))
+
+
+def _workings(line):
+    """What a "> " line of the DM's own words keeps when it tells the workings of the game: (the line or "", [what goes])."""
+    if not WORKINGS.search(line) or not line.lstrip().startswith(">") or PLAYED.match(line):
+        return line, []
+    m = re.match(r"\s*>\s*(?:\([^)\n]{1,20}\)\s*)?", line)
+    head, body = line[:m.end()], line[m.end():]
+    spans = RZ._sentences(body)
+    if not TO_A_PLAYER.search(body) and "?" not in body:
+        return "", [body.strip()]
+    gone = [(x, y) for x, y in spans if WORKINGS.search(body[x:y])]
+    left = " ".join(body[x:y] for x, y in spans if (x, y) not in gone)
+    return (head + left + "\n" * line.endswith("\n") if left else ""), [body[x:y] for x, y in gone]
 
 
 def _blocks(text):
@@ -103,8 +138,11 @@ def take(text, before_tool=True):
     at = 0
     for line in text.splitlines(keepends=True):
         a, at = at, at + len(line)
-        if not line.strip() or SPEECH.match(line) or any(x < at and a < y for x, y in blocks):
-            keep.append(line)
+        inside = any(x < at and a < y for x, y in blocks)
+        if not line.strip() or SPEECH.match(line) or inside:
+            line, gone = (line, []) if inside else _workings(line)
+            cut += gone
+            keep += [line] * bool(line)
             continue
         spans = RZ._sentences(line)
         gone = [(x, y) for x, y in spans if is_note(line[x:y], before_tool)]

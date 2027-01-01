@@ -10,10 +10,11 @@
 //          felBonus(actorName) -> Fellowship Bonus or null, traitText(tableId, resultId) -> the entry's words }
 // The helper's own hooks use the rest: tie (offstage add with nemesis:), reached (a tied clock's step), tell (the
 // bridge's copy, which hands the DM his line when a prompt names him: panel/nemeses.py).
+import { cardTest } from "./card-test.js";
 import * as E from "./nemesis-engine.js";
 import { helperJournalName, sceneSpace } from "./space.js";
 
-export const BUILD = "nemesis 2026-12-28 B2";
+export const BUILD = "nemesis 2026-12-31 B2 (a card that cannot be read, #194)";
 export const FLAG = "dmHelperNemeses";
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const mode = (ctx) => (ctx.sandbox ? "tutorial" : "campaign");
@@ -235,7 +236,7 @@ export function fortuneNames(space) { try { return E.fortuneNames(listOf(space),
 function latestTest(td) {
   const all = game.messages?.contents ?? [];
   for (let i = all.length - 1; i >= 0 && i >= all.length - 60; i--) {
-    const m = all[i], t = m?.system?.test;
+    const m = all[i], t = cardTest(m);
     if (!t || m.type === "opposed" || m.type === "handler") continue;
     const sp = t.context?.speaker ?? m.speaker ?? {};
     if (sp.token === td.id && (!sp.scene || sp.scene === td.parent?.id)) return { m, t };

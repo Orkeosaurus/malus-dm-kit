@@ -6,8 +6,9 @@ import { tellPlayer } from "./options.js";                    // the spend remin
 import { spellHarm } from "./fight-harm.js";
 import { locationName, LOC_NAMES } from "./fight-lines.js";
 import { holdEnd } from "./fight-luck.js";
-import { fortuneOf, nameOf, isOut, isPCActor, playerName, MACHINE, G, blasted } from "./fight-table.js";
+import { fortuneOf, nameOf, isOut, isPCActor, playerName, MACHINE, G, blasted, fightOn } from "./fight-table.js";
 import { misfireHoldFor, misfireHoldLine, scatterHoldLine, fmtYd } from "./fight-words.js";
+import { inGame, isPC } from "./party.js";
 
 // -------- a misfire (the rule and the pure parts: fight-rules.js): the hit on the shooter, the weapon off the sheet, a PC's wait
 // A: the attack's test; who: the name the line uses; m: misfireOf(A); item: the weapon, read before anything takes it off
@@ -76,8 +77,11 @@ export function misfireRerolled(m) {
 // -------- a missed throw's scatter and a Blast (#120, #121; the rules in fight-words.js above scatterText, the geometry blast-engine.js)
 export const gridSize = (scene) => Number(scene?.grid?.size) || 100;   // px a square
 export const perYard = (scene) => gridSize(scene) / (Number(scene?.grid?.distance) || 2);   // px a yard
-export const centreOf = (td) => { const s = gridSize(td?.parent);
-  return { x: Number(td?.x ?? 0) + ((Number(td?.width) || 1) * s) / 2, y: Number(td?.y ?? 0) + ((Number(td?.height) || 1) * s) / 2 }; };
+// where a token stands, by its stored place: in the table's covered window td.x stays one move behind (#131), and a Blast
+// centred there caught nobody round the one it struck (#196)
+export const standsAt = (td) => { const at = (k) => Number(td?._source?.[k] ?? td?.[k]) || 0;
+  return { x: at("x"), y: at("y"), w: at("width") || 1, h: at("height") || 1 }; };
+export const centreOf = (td) => { const s = gridSize(td?.parent), p = standsAt(td); return { x: p.x + (p.w * s) / 2, y: p.y + (p.h * s) / 2 }; };
 // a wall that stops movement between two points, when this window has that scene drawn (as npc.js reads it): mode "any"
 // -> true or null, "closest" -> the point it meets, or null
 export function wallAt(scene, a, b, mode = "any") {
@@ -92,7 +96,7 @@ const isGoneTok = (t) => { try { return !!globalThis.MalusNPC?.isGone?.(t); } ca
 export function reachable(scene) {
   const size = gridSize(scene);
   return [...(scene?.tokens ?? [])].filter((t) => t?.actor && !t.actor.hasCondition?.("dead") && !isGoneTok(t) && !isOut(t))
-    .map((t) => ({ id: t.id, name: t.name, x: Number(t.x), y: Number(t.y), w: Number(t.width) || 1, h: Number(t.height) || 1, size,
+    .map((t) => ({ id: t.id, name: t.name, ...standsAt(t), size,
       elevation: Number(t._source?.elevation ?? t.elevation) || 0, hidden: !!t.hidden }));
 }
 const damageOf = (item) => Number(item?.system?.Damage ?? item?.Damage) || 0;
@@ -167,6 +171,11 @@ async function giveAblaze(actor, n) {
   catch (e) { console.warn("Malus fight | Ablaze", e); return 0; }
 }
 const ablazeFact = (n, want) => (n ? { ablaze: n } : { ablaze: 0, ablazeFailed: want });
+// A PC whose player is not in the game takes no part (procedures/whos-at-the-table.md), so no Blast finds them (#203), nor a Breath, a Vomit or a shot that spreads aimed at another, unless the DM
+// put them on the tracker by name
+export function absent(td, scene = td?.parent) {
+  try { return isPC(td.actor) && !inGame(td.actor) && !(fightOn(scene)?.combatants ?? []).some((cb) => cb.tokenId === td.id); } catch { return false; }
+}
 // A Blast at a point (Core p. 297). test: the attack's (its SL and damage, the weapon); rating: its yards (0: none, e.g.
 // unused, the Blast an untrained thrower's weapon lost, Core p. 294); struck: {id, defended} the one the attack was at,
 // on a hit or a defended throw (none after a scatter); noSL: a hit only the bonus for a group made (+0 SL, Core p. 162);
@@ -174,7 +183,7 @@ const ablazeFact = (n, want) => (n ? { ablaze: n } : { ablaze: 0, ablazeFailed: 
 // -> blastText's record; never throws
 export async function blastAt(scene, point, { test = null, item = test?.item ?? null, rating = 0, unused = 0, scattered = false, struck = null, noSL = false, reached = new Set(), elevation = 0, where = "where it landed" } = {}) {
   const cardSL = Math.trunc(Number(test?.result?.SL ?? 0)) || 0, sl = scattered || noSL ? 0 : cardSL;
-  const out = { weapon: item?.name ?? "weapon", rating, unused, where, scattered, sl, incendiary: isIncendiary(item), damage: hasDamage(item), amount: 0, ablaze: 0, hit: [], sheltered: [], hidden: [] };
+  const out = { weapon: item?.name ?? "weapon", rating, unused, where, scattered, sl, incendiary: isIncendiary(item), damage: hasDamage(item), amount: 0, ablaze: 0, hit: [], sheltered: [], hidden: [], away: [] };
   try {
     out.ablaze = out.incendiary ? ablazeOf({ sl, scattered }) : 0;
     // the attack's own damage as the system worked it out for its roll (Damage + SL, Impact's units die); after a scatter
@@ -198,6 +207,7 @@ export async function blastAt(scene, point, { test = null, item = test?.item ?? 
       const td = x.id === struck?.id || reached.has(x.id) ? null : scene.tokens.get(x.id);
       if (!td?.actor) continue;
       if (td.hidden) { out.hidden.push(td.name); continue; }
+      if (absent(td, scene)) { out.away.push(td.name); continue; }
       reached.add(x.id);
       const v = { name: td.name, yards: x.yards, pc: isPCActor(td.actor) };
       const deck = await deckDodge(td, test, rating, out.amount);   // on an airship's deck each may dodge it first (#148 Build 2)
