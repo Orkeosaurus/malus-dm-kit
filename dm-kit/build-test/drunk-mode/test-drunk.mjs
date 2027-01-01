@@ -211,6 +211,8 @@ try {
   check(theirs.text === seen.text && seen.title.includes(typed), "4. the same on the other player's, the typed words under the mouse", { theirs, seen });
   await P.run(async () => { ui.sidebar?.changeTab?.("chat", "primary"); return true; }).catch(() => {});
   await sleep(500); await picture(P, "slur");
+  // (the player's dry run does not hold table talk: the table's window sends that on by itself, so it is held there)
+  await ev(`(window.__drunkFetch ??= window.fetch, window.fetch = (u, o) => (/\\/say$/.test(String(u)) ? Promise.resolve(new Response("{}", { headers: { "Content-Type": "application/json" } })) : window.__drunkFetch(u, o)), true)`);
   const own = await P.run(async () => { await ui.chat.processMessage("/ooc I had 3 of those myself, the best ale since summer"); await new Promise((r) => setTimeout(r, 1500)); return game.messages.contents.at(-1).flags?.["malus-narrator"]?.drunk ?? null; });
   check(own === null, "4. table talk is left alone", own);
   await P.run(() => { MalusChatLines.dry(false); return true; });
@@ -263,6 +265,7 @@ try {
   fail("the test ran to its end", String(e?.stack ?? e));
 } finally {
   await P.close(); await Q.close();
+  await ev("(window.__drunkFetch && (window.fetch = window.__drunkFetch), delete window.__drunkFetch, true)").catch(() => {});
   info(`sober at the end: ${J(await allSober().catch((e) => e.message))}`);
   await ev("(MalusDrunk.quiet(false), MalusDrunk.view.dice = [], MalusTests.forced = [], true)").catch(() => {});
   await ev(`MalusTests.ask("quiet", false)`, 30000).catch(() => {});
