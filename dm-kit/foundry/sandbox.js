@@ -480,6 +480,10 @@ async function restoreScene(scene) {
   const no = await restoreType(scene, "Note", scene.notes, st.notes);
   const upd = { "environment.darknessLevel": st.darkness };
   if (st.sm) upd["flags.world.sceneMaker"] = st.sm;
+  // what the fights left (battlefields that remember, #189): the Tiles went with restoreType; the record and its bodies go here
+  const mn = scene.flags?.["malus-narrator"] ?? {};
+  if (mn.marks) upd["flags.malus-narrator.-=marks"] = null;
+  if ((mn.bodies ?? []).some(b => b.mark)) upd["flags.malus-narrator.bodies"] = mn.bodies.filter(b => !b.mark);
   await scene.update(upd);
   const mute = await restoreSounds(scene, st);
   try { if (scene.getFlag("fxmaster", "effects") || scene.getFlag("fxmaster", "presets")) await DT({ action: "fx", scene: scene.name, preset: "off" }); } catch (e) { /* no FX module */ }

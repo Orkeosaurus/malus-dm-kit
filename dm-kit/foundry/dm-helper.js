@@ -1952,6 +1952,9 @@ switch (act) {
     // disease and healing (issue #94): the same dawns; a hand move carries no rest word, so nobody heals and it says so
     try { if (globalThis.MalusSick?.days) food.push(...(await globalThis.MalusSick.days(SPACE, null, game.time.worldTime, foodCtx(j), { hand: true })).map(x => x.line)); }
     catch (e) { food.push(`Sickness, injuries and rest: not counted for the time that passed (${e.message}).`); }
+    // what a fight left on the map that is up has aged with the time that passed (battlefields that remember, #189)
+    try { const sc = game.scenes.active, m = sc && inSpace(sc) ? await globalThis.MalusMarks?.returned?.(sc) : ""; if (m) food.push(m); }
+    catch (e) { console.warn("DM Helper | marks", e); }
     const t = timeOf(j), now = today();
     if (!Number.isFinite(t?.lastDay)) { await setTime(j, now); return food.join("\n"); }
     if (now === t.lastDay) return food.join("\n");
