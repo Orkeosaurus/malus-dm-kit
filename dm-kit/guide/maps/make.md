@@ -8,10 +8,4 @@ When: a place no book scene and no ready map fits: before calling `make`.
   `off: "<another room>"` (`side: true` makes it a small side room). Add `only: true` so the
   tool adds nothing of its own. Furniture follows the use you gave.
 - Rooms named in the answer work with `cast {at: "<room>"}`, `dress` and `where`.
-- `age`: how long the place has stood empty: "decades", "centuries", "millennia" or a number of years. It is for the kinds
-  below ground and for `ruin`, and it makes the place abandoned (`now:` still draws who lives there since). Decades: dust,
-  webs, rotten doors, chests open and empty. Centuries: also fallen passages, a flooded room or two, roots and moss.
-  Millennia: also a third to half of the rooms filled in, never one you named or one on the way to it; of a ruin, mounds.
-  Dwarf stone looks a step younger than its years, its wood and cloth do not. The same name is the same place, older.
-  The answer says which doors are rotten (gaps, no door on the map), what has fallen or is filled in, and how deep each
-  flooded room is ("to the ankle", "to the waist"): say these in words. They are looks with no rule of their own.
+- `age`: how long it has stood empty ("decades", "centuries", "millennia" or years): `guide/maps/old-places.md`.
