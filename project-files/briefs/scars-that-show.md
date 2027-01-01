@@ -1,6 +1,6 @@
 # Brief: scars that show (a lost eye, a hand, a mutation on the portrait and token)
 
-Status: **CODED 2027-01-01, NOT YET TESTED IN FOUNDRY** (branch `claude/project-thread-7xz1yz`; "As built" below). Before that: READY TO BUILD. Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+Status: **LIVE, PASSED on the PC 2027-01-01 about 6:11 AM ET** (19 checks, 0 failed; "As built" below). Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
 One build, the sixth of the eight; the order is in `holy-days.md`.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issue: #181.
@@ -70,3 +70,16 @@ How a later thread uses it: `docs/agents/scar-pictures.md`. The PC tool is `dm-k
   hidden would be shown.
 - **The pictures reach the PC by his own download there**, as the ship pictures did: a thread has no way to carry them over.
 - **The sandbox's reset** also gives a copy's tokens the real character's new pictures, and a map the Scene Maker makes again has no old face.
+
+## The PC test (2027-01-01, on Dustin's card "Yes, at its turn in the line")
+
+On main as 5af043d; no game file was mended after it. The first run stopped at check 2: the system's "Left Eye or Right Eye?" window had
+nobody to answer it on the hidden login. The test answers it now (7d70ba0), and the second run passed all 19 checks: a real Critical Wound
+(Devastated Eye) put the lost eye on a sandbox copy with its side and its cause, the stand-in went on the sheet, the prototype token and 38
+tokens, came off again by hand and by the reset, and no other actor's picture changed. The mutation it hid and showed was the first in the
+list, not one that is plain to see on a body; code treats every mutation of the body the same.
+
+**Not seen in Foundry:** the player's own line and the two buttons, which need a player's window (`project-files/playtest/sandbox-night.md`, stop 5
+beside Corruption), and a real picture from ChatGPT.
+**Found on the way, not this build's:** the same window opens on the hidden login when code puts such a wound on an NPC, or on a character whose
+player is not in, and waits there unanswered. Filed as #207.
