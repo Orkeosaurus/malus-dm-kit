@@ -1,7 +1,6 @@
 # Handoff: holy days (#191)
 
-Brief: `holy-days.md`. **Coded and checked in the cloud 2027-01-01, on branch `claude/project-thread-uobct9`, not on `main`.**
-Its PC test needs Dustin's own yes and its turn in the line (`project-memory/build-queue.md`). Built on Opus 5.6 (the rule
+Brief: `holy-days.md`. **On `main` and PASSED in Foundry 2027-01-01 (2e166d7), on Dustin's yes** (card, 4:37 AM ET). Built on Opus 5.6 (the rule
 says Fable at medium effort; the thread started on Opus and only Dustin's word changes a thread's model).
 
 ## What it does
@@ -51,3 +50,9 @@ The same two failed: beside the innkeeper, two turns on the day, and nobody spok
 that conversation, turns before, and comes only once. So the engine now says it with the lines themselves, in one line of its own
 (`HOLY_PLAY` in `world-engine.js`): in the next scene with people, one of them brings the day up unasked. This is more than the brief
 asked for ("the guide part says how"); the part stays, with the rest of it.
+
+## Third PC run, 2027-01-01: PASSED
+
+All 20 checks, and the world timeline's own 35. In her first words of the day the innkeeper spoke of Mitterfruhl, unasked, and nobody
+said what the player's character believes. It is one turn with the new line: it shows that it works, not how often the DM will do it. That
+is the look owed on the sandbox night's page.
