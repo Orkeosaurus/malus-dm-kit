@@ -42,13 +42,15 @@ for owned horses and coaches; slow mail #183; drunk mode #182; Scene Maker inn m
 (`dm-kit/sandbox/start/world/the-old-toll-inn.md`) is in debt to a moneylender: the test bed. #184 (a home that
 fills up) waited on buying property. Prices that move #215 touches `downtime event` too.
 
-**Round 1 asked 1-2 3:40 AM ET (seven, each with a recc). Answers: none yet.** 1 code keeps the books, printed on
+**Round 1 asked 1-2 3:40 AM ET (seven, each with a recc). ALL ANSWERED "recc" 3:46 AM ET: don't re-ask.** 1 code keeps the books, printed on
 the sheet's public page, interest on a pay card; 2 Creditor = NPC card, code counts missed payments, the DM plays
 each step; 3 code applies only the sums of an Event; 4 things with rules (horse, wagon, coach, blunderbuss) become
 real, staff get a card when they first matter; 5 far away: interest always due, earning needs being there, news by
 slow mail; 6 its own map as Build 2 (#184 later on top); 7 the Old Toll Inn for sale in the sandbox.
 
-Brief (draft until he answers): repo `project-files/briefs/businesses.md`. No spec issue yet. The build goes at the
-END of the queue unless he places it.
+**Brief READY 1-2** (main da5d64d): repo `project-files/briefs/businesses.md`, spec #228. Two builds at the END of
+the queue after #217's: 1 the books (DM Helper `business`), 2 the business's map. Nothing built. #184 is NOT part
+of it and still waits on his word; Build 2's map is what it could sit on. By the book's numbers a business on
+credit loses money until the Debt is paid (told to him 1-2; on the brief's watch list).
 
 Related: [[archives-rnhd-build]], [[ideas-filed-2026-12-30]], [[economics-survey]], [[build-queue]]
