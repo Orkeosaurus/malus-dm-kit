@@ -21,8 +21,8 @@ mood: village
 
 ```json
 {"action": "cast", "who": [
- {"name": "Krezok Soulflayer (One Shots of the Reikland)", "count": 1, "at": "tavern", "hidden": false, "side": "hostile", "card": "krezok-soulflayer", "as": "Beastman shaman with a skull staff"},
- {"name": "Gor (One Shots of the Reikland)", "count": 7, "at": "tavern", "hidden": false, "side": "hostile", "label": "Huge armoured beastman"}
+ {"name": "Krezok Soulflayer (One Shots of the Reikland)", "count": 1, "at": "square", "hidden": false, "side": "hostile", "card": "krezok-soulflayer", "as": "Beastman shaman with a skull staff"},
+ {"name": "Gor (One Shots of the Reikland)", "count": 7, "at": "square", "hidden": false, "side": "hostile", "label": "Huge armoured beastman"}
 ]}
 ```
 

@@ -8,8 +8,8 @@ mood: village
 ---
 ## What is here
 
-- A fortress of a farm: broad, tall buildings of dark stone inside a high wall with gates; fields and a fine dairy herd around it. So far from help, farmers must guard themselves (p. 32).
-- `yard`: dogs, cats and chickens loose; children at play (p. 32).
+- A fortress of a farm: tall buildings of dark stone inside a high wall with gates; fields and a fine dairy herd around it (p. 32). The map's wall stops tokens but is not drawn: tell it.
+- The yard: dogs, cats and chickens loose; children at play (p. 32).
 - `farmhouse`: the main hall with its hearth, the kitchen, a gallery; upstairs the best bedroom, which the guest has taken, and outside its door the room the couple now use (pp. 32-33).
 - `smithy`: the eldest sleeps above it (p. 33).
 - `bunkhouse`, round the back: the party's beds (p. 32).
