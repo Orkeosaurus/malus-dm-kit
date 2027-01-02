@@ -303,3 +303,16 @@ test("words that come after the rule's own test was rolled make no button either
   assert.equal(O.rolledAlready({ ...prose, name: "Cool" }, rolls, LAMBERT), false);
   assert.deepEqual(O.ruleRoll([], "Lambert rolled Endurance Test: 70 against 35, -4 SL.", T0), []);      // a plain test, by no rule
 });
+
+// 2027-01-02 08:04:06 (#235): "> Roll for Lambert: 1d3, which ally the misfire catches", and the DM's next lines came a second later
+test("keepRolls: a die the DM gave me stands until it is rolled, another comes for me, or half an hour is gone", () => {
+  const roll = (who, seen, label = "x") => ({ who, formula: "1d3", label, seen });
+  const mine = [roll("Lambert", 1000), roll("Gundrik", 1000)], o = { me: "Lambert (Tutorial)", now: 2000 };
+  assert.deepEqual(O.keepRolls(mine, [], o), [mine[0]]);
+  const other = roll("Gundrik", 2000), again = roll("Lambert", 2000, "the road's luck");
+  assert.deepEqual(O.keepRolls(mine, [other], o), [mine[0], other]);
+  assert.deepEqual(O.keepRolls(mine, [again], o), [again]);
+  assert.deepEqual(O.keepRolls(mine, [again], { ...o, follows: true }), [...mine, again], "the rest of the same reply adds to it");
+  assert.deepEqual(O.keepRolls(mine, [], { ...o, now: 1001 + O.KEEP_MS }), []);
+  assert.deepEqual(O.keepRolls(mine, [], { me: null, now: 2000 }), []);
+});

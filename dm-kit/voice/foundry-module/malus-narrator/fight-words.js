@@ -85,9 +85,17 @@ const roundText = (f) => turnWords(f) || "No fight on the combat tracker.";
 // winner, diff, hit: {loc, damage, wounds, before, after, ward, unknown, ablazeOnly (an Incendiary's, #121), none: why it does no harm (#131)}, crits, oops, notes, advantage, round, next}
 // kept: what code keeps of it for a Round to come (fight-oops.js, #199); the rest of an Oops! is the DM's to play
 // A Torn Muscle costs no Wound of itself (Core p. 160): told of "Wounds it costs" the DM took one (#211)
-const COSTS_WOUNDS = new Set(["hurt", "ally"]);
+const COSTS_WOUNDS = new Set(["hurt"]);
+// One of their own hit (Core p. 160): sl: the units die of the roll that fumbled, damage: the weapon's. Left at "play it" it was lost (#235)
+const allyText = (o) => {
+  const harm = (who) => `"> Damage: ${who}, ${o.damage ? o.damage + o.sl : `<the weapon's Damage + ${o.sl}>`}"`;
+  return `(not applied: play it in your next reply, before anything else. Who is hit is a die's to say, a player's best: "> Roll for <PC>: 1d2, who it hits", with who is which, of those of ${o.who}'s own side in range. `
+    + `The hit is at +${o.sl} SL: ${harm("<who>")}. Nobody in range: ${harm(o.who)} and "> Do: condition ${o.who}, Stunned").`;
+};
+// a reroll stands in a Fumble's place (fight-oops.js takeBackOops, #235); kept: what code kept of it and has taken back
+export const oopsBack = ({ who, roll, kept }) => `${who}'s Fumble no longer stands, and its Oops! (rolled ${roll}) with it: ${kept ? `code has taken back "${kept}". Take back what else you told or noted of it.` : "take back what you told or noted of it."}`;
 const oopsText = (o) => `${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} ${o.kept ? `(${o.kept}: code keeps that, so tell it and do nothing for it${o.id === "last" ? "; the weapon's 1 Damage is yours to note" : ""}).`
-  : `(not applied: play it; ${o.id && !COSTS_WOUNDS.has(o.id) ? `it costs no Wounds, so no "> Damage:" line for it${o.id === "muscle" ? ": the torn muscle is all it gives" : ""}` : 'Wounds it costs are a "> Damage:" line'}).`}`;
+  : o.id === "ally" ? allyText(o) : `(not applied: play it; ${o.id && !COSTS_WOUNDS.has(o.id) ? `it costs no Wounds, so no "> Damage:" line for it${o.id === "muscle" ? ": the torn muscle is all it gives" : ""}` : 'Wounds it costs are a "> Damage:" line'}).`}`;
 // what came of it for the one attacked: their defence, the hit, what it did to them -> its sentences
 function whatCame(f) {
   const out = [];

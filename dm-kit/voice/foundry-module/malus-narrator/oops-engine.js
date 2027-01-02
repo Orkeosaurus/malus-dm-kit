@@ -53,6 +53,13 @@ export function dueRound(id, { round = 1, place = "past", acted = false, moved =
 }
 export const keepDue = (was, id, round) => ({ ...(was ?? {}), [id]: Math.max(num(was?.[id]), num(round)) });
 
+// ... and taken back again, a reroll having put another roll in the Fumble's place (#235). had: what was due of this kind before it.
+// null: nothing to take back (something else is due by now, its Round is over, or the order is put already)
+export function unkeepDue(now, id, due, { had = null, round = 1 } = {}) {
+  if (!now || num(now[id]) !== num(due) || num(round, 1) > num(due) || (id === "last" && num(now.at) === num(due))) return null;
+  return { ...now, [id]: had };
+}
+
 // for the Oops! line and its card: "Round 3: <fighter> acts last"
 export function keptWords(id, round, who) {
   return { last: `Round ${round}: ${who} acts last`, minus: `Round ${round}: ${who}'s Action is at -10`, move: `Round ${round}: ${who} has no Move`,

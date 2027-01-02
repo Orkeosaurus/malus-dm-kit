@@ -9,7 +9,7 @@ import { pickFor } from "./pick.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer, keptLine } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
-import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT, asksTest, keepOpen, dropStale, asPCs, waitsFor, ruleRoll, rolledAlready } from "./offers.js";
+import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT, asksTest, keepOpen, keepRolls, dropStale, asPCs, waitsFor, ruleRoll, rolledAlready } from "./offers.js";
 // Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
 import { machinePost } from "./chat-kind.js";
 // What the speaker's PC can see, for the DM's "In view" block (issue #25 Build 3, view.js)
@@ -903,7 +903,8 @@ function trackPending(e) {
     // #116: a reply that calls no test for this window's PC leaves its open one standing (the DM may answer another
     // player first); one that calls a test for it replaces it (offers.js keepOpen)
     pending = keepOpen(pending, t, { me: pc()?.name, follows: !!e.follows });
-    worldRolls = e.follows ? [...worldRolls, ...w] : w;
+    for (const x of w) x.seen = msOf(e.t) ?? Date.now();
+    worldRolls = keepRolls(worldRolls, w, { me: pc()?.name, follows: !!e.follows });
   }
   else if (e.role === "roll") {
     ruleRolls = ruleRoll(ruleRolls, e.text, msOf(e.t) ?? Date.now());

@@ -145,3 +145,52 @@ test("what is the DM's stays the DM's: a Wound, a Torn Muscle, an ally hit; and 
   assert.equal(E.dueOf(W.combat.combatant), null);
   assert.equal(E.dueWords({ last: 3 }, 2), "");
 });
+
+// ---------- a Fumble that Fortune takes back (fifth practice night, #235: his -10 stayed though the reroll was no Fumble)
+const again = async (roll, how, ...dice) => {
+  const n = said().length;
+  W.dice.push(...dice);
+  await roll.useFortune(how);
+  for (let i = 0; i < 60 && said().length === n; i++) await new Promise((r) => setTimeout(r, 50));
+  return said().at(-1);
+};
+const attackBy = async (who, at) => {
+  const n = said().length, roll = await who.setupWeapon(who.itemTypes.weapon[0], { targets: [W.tok(at)] });
+  await roll.roll();
+  for (let i = 0; i < 60 && said().length === n; i++) await new Promise((r) => setTimeout(r, 50));
+  return roll;
+};
+const fighter = (name) => W.combat.turns.find((t) => t.name === name);
+
+test("a reroll takes back what code kept for the Fumble, and the line says so (#235)", async () => {
+  const { g } = yard([99, 90, 49]);
+  const roll = await attackBy(g, "Bandit");
+  assert.equal(E.isDue(E.dueOf(fighter("Gundrik")), "minus", 3), true);
+  const s = await again(roll, "reroll", 40, 90);
+  assert.doesNotMatch(s, /fumbled/);
+  assert.match(s, /Gundrik's Fumble no longer stands, and its Oops! \(rolled 49\) with it: code has taken back "Round 3: Gundrik's Action is at -10"\./);
+  assert.equal(E.isDue(E.dueOf(fighter("Gundrik")), "minus", 3), false);
+  assert.ok(W.cards.some((c) => /The Oops! no longer stands.*Round 3: Gundrik's Action is at -10/.test(c)), "the table sees it");
+});
+test("what the DM was to play of it is for the DM to take back; a reroll that fumbles too has its own Oops!", async () => {
+  const { g } = yard([99, 90, 12]);
+  let s = await again(await attackBy(g, "Bandit"), "reroll", 40, 90);
+  assert.match(s, /its Oops! \(rolled 12\) with it: take back what you told or noted of it\./);
+  const two = yard([99, 90, 49]);
+  s = await again(await attackBy(two.g, "Bandit"), "reroll", 88, 90, 75);
+  assert.match(s, /Oops!, rolled 75:/);
+  assert.match(s, /its Oops! \(rolled 49\) with it/);
+  const due = E.dueOf(fighter("Gundrik"));
+  assert.deepEqual([E.isDue(due, "minus", 3), E.isDue(due, "action", 3)], [false, true]);
+});
+test("a Fumble told once is not rolled for again: +1 SL keeps the dice, and the other side's reroll is not its own (#235)", async () => {
+  const { g } = yard([99, 90, 49, 90]);
+  const s = await again(await attackBy(g, "Bandit"), "addSL");
+  assert.doesNotMatch(s, /Oops!/);
+  assert.equal(E.isDue(E.dueOf(fighter("Gundrik")), "minus", 3), true);
+});
+test("an ally hit comes with its numbers and the line that gives its die to a player (#235)", async () => {
+  const { g } = yard([99, 90, 95]);
+  const s = await attackBy(g, "Bandit").then(() => said().at(-1));
+  assert.match(s, /Oops!, rolled 95: .*\(not applied: play it in your next reply, before anything else\. Who is hit is a die's to say, a player's best: "> Roll for <PC>: 1d2, who it hits", with who is which, of those of Gundrik's own side in range\. The hit is at \+9 SL: "> Damage: <who>, 16"\. Nobody in range: "> Damage: Gundrik, 16" and "> Do: condition Gundrik, Stunned"\)\./);
+});

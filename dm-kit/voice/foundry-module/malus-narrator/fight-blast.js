@@ -99,7 +99,7 @@ export function reachable(scene) {
     .map((t) => ({ id: t.id, name: t.name, ...standsAt(t), size,
       elevation: Number(t._source?.elevation ?? t.elevation) || 0, hidden: !!t.hidden }));
 }
-const damageOf = (item) => Number(item?.system?.Damage ?? item?.Damage) || 0;
+export const damageOf = (item) => Number(item?.system?.Damage ?? item?.Damage) || 0;
 // the scatter's dice: the PC step's scripted fight sets them on the test (forced: {scatter: [d10, 2d10]}), else rolled
 // now, the Roll kept for the card (Dice So Nice shows it)
 async function scatterDice(A) {

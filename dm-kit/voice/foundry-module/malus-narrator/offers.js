@@ -159,6 +159,14 @@ export function keepOpen(old, fresh, { me, now = Date.now(), keepMs = KEEP_MS, f
   return [...mine, ...list];
 }
 
+// The dice the DM hands a player ("> Roll for <PC>: 1d3, who it hits"), the same way: mine stands until it is rolled, a reply
+// gives me another, or KEEP_MS is over. One was gone a second after it came, with the DM's next lines (#235).
+export function keepRolls(old, fresh, { me, now = Date.now(), keepMs = KEEP_MS, follows = false } = {}) {
+  const list = fresh ?? [], mine = (w) => !!me && nameMatches(w.who, me);
+  if (follows) return [...(old ?? []), ...list];
+  return list.some(mine) ? list : [...(old ?? []).filter((w) => mine(w) && now - w.seen <= keepMs), ...list];
+}
+
 // The open tests less the carried ones whose reply is more than keepMs old at `now`: a carried test ends after 30
 // minutes even when no new reply comes to end it (panel.js checks at each poll).
 export function dropStale(list, now = Date.now(), keepMs = KEEP_MS) {

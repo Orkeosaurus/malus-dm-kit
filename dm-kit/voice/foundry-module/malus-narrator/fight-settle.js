@@ -13,7 +13,8 @@ import { clearStaleOppose, strayHit } from "./fight-attack.js";
 import { strikeBlast, applyMisfire, misfireHolds, misfireWait, scatterShot, blastAt } from "./fight-blast.js";
 import { deathblow, dualStrike, movedOn } from "./fight-chain.js";
 import { furiousStep, furiousTest } from "./fight-furious.js";
-import { moveAdvantage, undoAdvantage, critical, deaths, oops, atZero, failed } from "./fight-harm.js";
+import { moveAdvantage, undoAdvantage, critical, deaths, oopsOnce, atZero, failed } from "./fight-harm.js";
+import { takeBackOops } from "./fight-oops.js";
 import { locationName, lc } from "./fight-lines.js";
 import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off a roll (#156)
 import { luckHold, poolsOf, lateBack, turnBack, holdSay, lateSkill, holdEnd, waitEnd } from "./fight-luck.js";
@@ -230,6 +231,7 @@ export async function settle(hid) {
       || isOut(G().messages.get(hid)?.system?.opposedHandler?.target)) return await dropBlow(r);
     const scene = sceneOf(D.context?.speaker) ?? sceneOf(A.context?.speaker) ?? playersScene();
     const f = factsOf(ot);
+    f.notes.push(...(await Promise.all([A, f.def ? D : null].map(takeBackOops))).filter(Boolean));   // a reroll in a Fumble's place (#235)
     if (vehicle) {
       if (f.def) f.def.how = `${f.defender}'s ${f.def.how}`;
       f.defender = vehicle.name;
@@ -345,8 +347,8 @@ export async function settle(hid) {
       woundedAtk = true;
       await atZero(atk, before, f.notes, scene);
     }
-    if (A.result?.fumble && onceForAll(r, "fumble")) f.oops.push(await oops(atk, { td: rollerToken(A), acted: !r.free && !besideAction(A) }));
-    if (f.def && fumbled(D)) f.oops.push(await oops(opp, { td: rollerToken(D) }));
+    if (A.result?.fumble && onceForAll(r, "fumble")) f.oops.push(...await oopsOnce(A, atk, { td: rollerToken(A), acted: !r.free && !besideAction(A) }));
+    if (f.def && fumbled(D)) f.oops.push(...await oopsOnce(D, opp, { td: rollerToken(D) }));
     f.notes.push(...deaths(f.crits));
     if (!r.stray) {   // Surprise ends after the first attack on them, a free attack too (Core pp. 157, 169); a stray shot was not at them
       const n = await endSurprise(def, f.defender);
@@ -525,6 +527,7 @@ export async function onFailedShot(msg) {
     }
   }
   goesOut(A, scene0, { misfired: !!mis });
+  let back = await takeBackOops(A);   // a reroll in a Fumble's place (#235)
   for (const sp of A.context?.targets ?? []) {
     const td = G().scenes.get(sp.scene)?.tokens?.get(sp.token);
     if (!td?.actor) continue;
@@ -533,6 +536,7 @@ export async function onFailedShot(msg) {
     const f = { attacker: who, defender: td.name, weapon: item?.name, ranged: true,
       atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), crit: !!A.result?.critical, fumble: !!A.result?.fumble, held: limitWords(A) },
       failedShot: true, winner: "defender", crits: [], oops: [], notes: [], advantage: {} };
+    if (back) { f.notes.push(back); back = null; }   // told on the first line only
     if (o.malusGroup) f.notes.push(groupText(o.malusGroup));
     try { await dualStrike({ adv: [] }, { A, atk: A.actor, f, scene: td.parent }); } catch (e) { console.warn("Malus fight | Dual Wielder", e); }   // Dual Wielder's second strike, missed with a pistol (#195)
     // a missed shot is an attempt to attack them too: a Surprised target's Surprise ends (Core p. 169, #123)
@@ -548,7 +552,7 @@ export async function onFailedShot(msg) {
     if (strays && await strayHit(A, td, f, aimedAt.join(" "))) continue;
     const caught = strays || misfire || scatter ? "" : await coverCaught(A, td);   // their cover aboard a wagon takes it (#131)
     if (caught) f.notes.push(caught);
-    if (A.result?.fumble) f.oops.push(await oops(A.actor, { td: me, acted: true }));
+    if (A.result?.fumble) f.oops.push(...await oopsOnce(A, A.actor, { td: me, acted: true }));
     if (misfire) { f.misfire = misfire; misfire = null; }   // told on the first line only
     const landed = misfire || f.misfire ? null : scatter?.at ?? null;
     if (scatter) { f.scatter = scatter; f.blast = blast; scatter = blast = null; }   // so is a scatter, and its Blast
@@ -572,7 +576,7 @@ export async function onFailedShot(msg) {
   }
   // its target gone from the map while it waited: the misfire still lands, and is told by itself
   if (misfire) {
-    await tellDM(modeOf(scene0), misfireAloneLine({ who, weapon: item?.name, misfire, oops: A.result?.fumble ? [await oops(A.actor, { td: me, acted: true })] : [],
+    await tellDM(modeOf(scene0), misfireAloneLine({ who, weapon: item?.name, misfire, oops: A.result?.fumble ? await oopsOnce(A, A.actor, { td: me, acted: true }) : [],
       atk: { roll: A.result?.roll, target: A.result?.target, sl: Number(A.result?.SL ?? 0), fumble: !!A.result?.fumble } }));
   }
 }
