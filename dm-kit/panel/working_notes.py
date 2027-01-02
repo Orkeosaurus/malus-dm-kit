@@ -7,7 +7,8 @@ at a time:
   - in what the DM wrote before a tool call, any sentence that is about the DM's own work;
   - anywhere in it, a sentence that says the table waits for a roll or a blow's result (#202): code tells that result itself;
   - anywhere in it, a "> " line too, what code says to the DM alone while a hit, a shot or a spell waits on its player, said
-    on to the table ("Nothing is told until it comes."): the sentence, or only the end of one;
+    on to the table ("Nothing is told until it comes."): the sentence, or only the end of one; and the DM's books on a blow
+    ("Lambert's blow has been told already.");
   - in the rest of the reply only one about a glitch of the machinery ("A glitch had put two of them on top of the
     party ...", "Combat didn't start last time, so I'm starting it again."): there the DM talks to the table, and "I'll set
     the map" or an answer about Foundry is said to them;
@@ -17,7 +18,7 @@ Never read: a line code plays, an NPC's tagged or quoted speech, a [block] (a wh
 question, and a sentence that speaks to a player about the machinery ("your token").
 The fight desk and the roll desk have a check of their own (fight_desk.py self_talk). What was cut is in bridge.log.
 Pure: test_working_notes.py runs with no Claude, on the lines and the story of the practice fight nights of 2026-12-29 and
-2026-12-30 and of 2027-01-01.
+2026-12-30, of 2027-01-01 and of 2027-01-02.
 """
 import re
 
@@ -41,7 +42,12 @@ WORKINGS = re.compile(r"\bcannot (?:read|set) propert(?:y|ies)\b|\bis not (?:def
 # code's word to the DM alone, said on: a sentence of it, the end of one, and "..., once it lands" after a word that something waits
 ALONE = re.compile(r"\bnothing (?:more |else |further )?(?:is|will be|gets) told\b(?! of (?!it\b))(?=.*\b(?:until|till|yet|once)\b)|\b(?:until|till|once)\b.*\bnothing (?:more |else |further )?(?:is|will be|gets) told\b"
                    r"|^tell nothing\b|\bI(?:['’]m| am|['’]ll| will) (?:be )?(?:say|tell)(?:ing)? nothing\b.*\b(?:yet|until|till)\b"
-                   r"|^code (?:will |then )?(?:tells?|lands?|rolls?|applies|apply) ", re.I)
+                   r"|^code (?:will |then )?(?:tells?|lands?|rolls?|applies|apply) "
+                   # its books on a blow (the fifth night, 2027-01-02): what it has told, what code holds back, what it leaves as it is
+                   r"|\b(?:blows?|hits?|shots?|rolls?|results?|attacks?|wounds?|damage) (?:has|have|was|were) (?:already (?:been )?told|(?:been )?told already)[.!…]*$"
+                   r"|\b(?:wounds?|damage)\b.*\b(?:never|did not|didn['’]t|has not|hasn['’]t) (?:land(?:ed)?|appl(?:y|ied)|go (?:in|on|through)|gone (?:in|on|through))\b.*\b(?:is|are|was|were) (?:still )?held\b"
+                   r"|, so I(?:['’]m| am) (?:leaving|letting) (?:it|that|this)(?: (?:be|alone|stand|there|as it (?:is|stands)))?[.!…]*$"
+                   r"|\bround counter (?:is|stays|stands|was) (?:still |only )?(?:open|on|up|running|there)\b", re.I)
 TAIL = re.compile(r",? (?:and|so|but) (?:nothing (?:more |else |further )?(?:is|will be) told\b|I(?:['’]m| am) (?:saying|telling) nothing\b"
                   r"|(?:that|the|its|his|her|their) (?:results?|rolls?|dice) (?:is|are) still to come\b).*$", re.I)
 WAITS = re.compile(r"(?=.*\b(?:results?|(?:re-?)?rolls?|dice|Fortune)\b).*(?:\bstill (?:to come|open|coming)\b|\b(?:waits?|waiting) (?:on|for)\b)", re.I)
@@ -88,7 +94,9 @@ NOTES = [re.compile(p, re.I) for p in (
     r"^" + FIRST + r"(?:setting (?:up|out)|placing|putting|moving|adding|starting|loading|casting|building) [^:,.!?]{1,60}: .*"
     r"\b(?:tools?|tokens?|tracker|(?:first|last|second) (?:cast|try) (?:put|set|missed|failed|did)|starting (?:the )?(?:combat|fight)|(?:is|are) placed)\b",
     r"\bI(?:['’]m| am) (?:checking|placing|moving|putting) (?:them|it|that|this|where|both|the)\b.*\b(?:tokens?|so (?:that )?I can|(?:to|at|on) the (?:\w+ )?spots?)\b",
-    r"\bI(?:['’]m| am) starting (?:the )?(?:combat|fight|tracker)\b",
+    r"\bI(?:['’]m| am) (?:\w+ing\b[^:?!]* and then )?starting (?:the )?(?:combat|fight|tracker)\b",
+    # "Goblins are cast hidden; reveal them, then start combat."
+    r"\b(?:is|are) (?:now )?(?:cast|spawned) hidden\b|; (?:now |then )?(?:reveal|unhide) (?:them|him|her|it)\b",
     r"\bas the brief (?:has|says|asks|wants|puts)\b",
     # "Per the guide, a generic foe is ..."
     r"^(?:as )?per the (?:guide|kit|instructions|brief)\b",

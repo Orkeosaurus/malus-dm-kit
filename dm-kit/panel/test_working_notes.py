@@ -49,6 +49,15 @@ WORK4 = ("Setting up the fight now: the two Goblins are placed in the yard, and 
 CUT4 = ["Until it lands, nothing more is told of it.", WORK4[0], "Tell nothing else until it comes.", "Nothing is told until it comes.",
         "and nothing more is told until Bo says which.", WORK4[1], "and that result is still to come.", "The ambush springs once it lands.",
         WORK4[2], "Code will tell where it lands, so I'm saying nothing about it yet.", WORK4[3], WORK4[4]]
+# the fifth night (2027-01-02, `2027-01-02_0757`): said before a tool call, and its books on a blow
+NIGHT5 = NIGHT.replace("2026-12-29", "2027-01-02")
+WORK5 = ("I'm straightening Goblin 3 into line with the others and then starting the fight.",
+         "Goblins are cast hidden; reveal them, then start combat.")
+BOOKS5 = ("Lambert's blow has been told already.",
+          "The extra Wound from the misfire never landed, because Gundrik's fate is held for Bo.",
+          "It changes nothing while he is at 0 Wounds, so I'm leaving it.")
+COUNTER5 = "The round counter is open only because Gundrik is Stunned, and it does nothing until I move it."
+CUT5 = [*WORK5, *BOOKS5, COUNTER5, "The map is up and two road thieves are cast hidden, and I'm calling the Stealth test now.", "The Stunned round counter is open."]
 HAZE = ("Midday haze lies over the pass. The road runs east between walls of rock and ledges, and scree and boulders "
         "crowd the edges of the muddy ruts.")
 
@@ -150,6 +159,24 @@ class Take(unittest.TestCase):
 
     def test_every_other_line_of_the_fourth_night_stays(self):
         self.assertEqual(self.cut_of(NIGHT4, 140), " ".join(CUT4))
+
+    def test_the_fifth_nights_notes_go(self):                           # #202
+        for note in WORK5:
+            self.assertEqual(WN.take(note), ("", [note]))
+            self.assertEqual(WN.take(note, before_tool=False), (note, []))
+        for before in (True, False):
+            for note in BOOKS5:
+                self.assertEqual(WN.take(f"{note} {HAZE}", before), (HAZE, [note]))
+            self.assertEqual(WN.take(f"> The fight has already ended. {COUNTER5}\n\n{HAZE}", before), (f"> The fight has already ended.\n\n{HAZE}", [COUNTER5]))
+        for text in ("The tale of that blow has been told already, in every tavern from here to Nuln.", "The wound never closed, for the blade was cursed.",
+                     "The lamp is cast aside. Nothing is hidden here.", "The shot never landed: the ball is in the gatepost.",
+                     "Bo, the choice is hard, so I'm leaving it to you.", "> Rules: the damage did not go through his armour.",
+                     "> The round counter moves on when the last of you has acted.", "He is holding the gate, and then starting for the yard."):
+            for before in (True, False):
+                self.assertEqual(WN.take(text, before), (text, []), text)
+
+    def test_every_other_line_of_the_fifth_night_stays(self):
+        self.assertEqual(self.cut_of(NIGHT5, 120), " ".join(CUT5))
 
     def test_the_workings_go_from_an_aside(self):                       # #202
         for line in WORKINGS:
