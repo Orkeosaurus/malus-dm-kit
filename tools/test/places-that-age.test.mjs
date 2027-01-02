@@ -154,6 +154,7 @@ test("what a room is told by is in the picture: a hold's kitchen has its hearth,
     for (const o of rooms) {
       assert.ok(m.things.some((t) => t.t === thing && t.room === o.name), `${o.use}, seed ${seed}, ${JSON.stringify(req)}`);
       assert.ok(o.things.includes(D.PIECES[thing].label), "and the answer names it");
+      if (req.by === "dwarf") for (const t of m.things) if (t.t === "hearth" || t.t === "forge") assert.ok(Math.abs(Math.sin(2 * t.th)) < 1e-6, "what is built into a straight wall stays square to it, however old");
     }
     assert.ok(rooms.length, `seed ${seed}: there is a ${role}`);
   }

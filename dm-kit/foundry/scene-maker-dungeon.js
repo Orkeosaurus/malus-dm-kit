@@ -1259,10 +1259,10 @@ const PIECES = {
   bedroll: { w: 0.8, h: 1.7, label: "bedrolls" }, heap: { w: 2.4, h: 2.2, label: "nest heaps", round: true },
   chest: { w: 1.1, h: 0.7, label: "chests" }, barrel: { w: 0.8, h: 0.8, label: "barrels", round: true }, barrels: { w: 2.2, h: 1.6, label: "barrels" },
   crates: { w: 1.8, h: 1.6, label: "crates" }, sacks: { w: 1.6, h: 1, label: "sacks" }, shelf: { w: 2.6, h: 0.6, label: "shelves" },
-  rack: { w: 2.2, h: 0.5, label: "weapon racks" }, hearth: { w: 2.2, h: 1.1, label: "hearth", fire: true }, firepit: { w: 1.7, h: 1.7, label: "fire pit", round: true, fire: true },
+  rack: { w: 2.2, h: 0.5, label: "weapon racks" }, hearth: { w: 2.2, h: 1.1, label: "hearth", fire: true, built: true }, firepit: { w: 1.7, h: 1.7, label: "fire pit", round: true, fire: true },
   brazier: { w: 0.9, h: 0.9, label: "braziers", round: true, fire: true }, woodpile: { w: 1.4, h: 0.7, label: "woodpile" },
   longtable: { w: 4.2, h: 2.2, label: "long tables with benches" }, table: { w: 2.2, h: 2.2, label: "table and stools" },
-  anvil: { w: 1, h: 0.6, label: "anvil" }, forge: { w: 2.2, h: 1.6, label: "forge hearth", fire: true }, workbench: { w: 2.6, h: 0.9, label: "workbenches" },
+  anvil: { w: 1, h: 0.6, label: "anvil" }, forge: { w: 2.2, h: 1.6, label: "forge hearth", fire: true, built: true }, workbench: { w: 2.6, h: 0.9, label: "workbenches" },
   cauldron: { w: 1.2, h: 1.2, label: "cooking pot", round: true }, altar: { w: 2, h: 1, label: "altar" }, statue: { w: 1.3, h: 1.3, label: "statues" },
   sarcophagus: { w: 1.3, h: 2.6, label: "sarcophagus" }, coffin: { w: 0.9, h: 2.1, label: "coffins" }, urns: { w: 1.4, h: 0.7, label: "urns" },
   cage: { w: 1.8, h: 1.8, label: "cages" }, ore: { w: 1.8, h: 1.6, label: "ore heaps", round: true }, cart: { w: 1.2, h: 2.2, label: "ore cart" },
@@ -1359,7 +1359,8 @@ function furnishOf(L, theme, req, r, spots, F) {
       if (!ok) continue;
       for (const kk of under) occ[kk] = 1;
       mark(x, y, Math.min(P.w, P.h) / 2 + 0.3);   // a little room round it
-      return { t: key, x, y, th, w: P.w, h: P.h, room: o.name, seed: Math.floor(r() * 1e9) };
+      const gap = P.built && at === "wall" ? Math.max(0, (D[k] - 0.5) / CELL - P.h / 2) : 0;   // a built one touches its wall
+      return { t: key, x: x + Math.sin(th) * gap, y: y - Math.cos(th) * gap, th, w: P.w, h: P.h, room: o.name, seed: Math.floor(r() * 1e9) };
     }
     return null;
   };
@@ -1418,7 +1419,7 @@ function furnishOf(L, theme, req, r, spots, F) {
         if (abandoned && !P.fire && r.chance(o.squatted ? 0.6 : 0.3)) continue;   // carried off, smashed or burned
         const p = stands.get(o)?.get(it.t) ?? ((it.t === "cart" && F?.rails?.length && onRail(o, P)) || tryPlace(o, P, it.at ?? "wall", it.t) || (it.sure && trySure(o, it)));
         if (!p) break;
-        if (abandoned) { p.broken = true; p.th += r.range(-0.6, 0.6); }
+        if (abandoned) { p.broken = true; const turn = r.range(-0.6, 0.6); if (!P.built) p.th += turn; }   // what is built into the wall stays square to it
         out.push(p); got.push(it.t);
       }
     }
@@ -1591,7 +1592,11 @@ function drawThing(g, d, theme) {
       shadow(() => g.fillRect(-W / 2, -H / 2, W, H));
       rect(-W / 2, -H / 2, W, H, d.t === "forge" ? "#5a3a30" : col.stone2, "#2a2520");
       g.fillStyle = "#1a1512"; g.fillRect(-W / 2 + 18, -H / 2 + 14, W - 36, H - 26);
-      if (!d.broken && !d.cold) fire(0, d.t === "forge" ? 0 : 8, Math.min(W, H) * 0.42); else { g.fillStyle = "#3a3632"; g.fillRect(-W / 4, -4, W / 2, 12); }
+      if (!d.broken && !d.cold) fire(0, d.t === "forge" ? 0 : 8, Math.min(W, H) * 0.42); else {   // gone cold: ash, charred ends, and the soot on the floor before it
+        const gr = g.createRadialGradient(0, H / 2, 0, 0, H / 2, W * 0.55); gr.addColorStop(0, "rgba(8,6,5,0.6)"); gr.addColorStop(1, "rgba(8,6,5,0)"); g.fillStyle = gr; g.fillRect(-W * 0.55, H / 2, W * 1.1, W * 0.55);
+        g.fillStyle = "#7f796e"; g.beginPath(); g.ellipse(0, 3, W * 0.28, H * 0.2, 0, 0, 7); g.fill(); g.fillStyle = "#aaa497"; g.beginPath(); g.ellipse(-W * 0.05, 2, W * 0.15, H * 0.1, 0.2, 0, 7); g.fill();
+        g.strokeStyle = "#0f0c0a"; g.lineWidth = Math.max(5, H * 0.1); g.lineCap = "round"; for (const [a, b, e] of [[-0.2, 0.06, 0.16], [0.02, 0.2, -0.14]]) { g.beginPath(); g.moveTo(W * a, H * e); g.lineTo(W * b, -H * e); g.stroke(); }
+      }
       if (d.t === "forge") { g.fillStyle = "#4a3828"; g.beginPath(); g.ellipse(W / 2 - 10, H / 2 + 14, 26, 16, 0.3, 0, 7); g.fill(); }
       break;
     }
@@ -3142,11 +3147,11 @@ function paintRoots(g, made, c, k, tex) {
 // roots out of the nearest wall: three or four that taper, turn and fork
 function drawRoots(g, p, walls) {
   const r = rng(hash(`root|${Math.round(p.x)}|${Math.round(p.y)}`)); let at = null, near = 260;
-  for (const { c: [x1, y1, x2, y2] } of walls) { const ex = x2 - x1, ey = y2 - y1, u = clamp(((p.x - x1) * ex + (p.y - y1) * ey) / (ex * ex + ey * ey || 1), 0, 1), q = [x1 + ex * u, y1 + ey * u], d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d < near) { near = d; at = { q, e: [ex, ey] }; } }
+  for (const { c: [x1, y1, x2, y2] } of walls) { const ex = x2 - x1, ey = y2 - y1, u = clamp(((p.x - x1) * ex + (p.y - y1) * ey) / (ex * ex + ey * ey || 1), 0, 1), q = [x1 + ex * u, y1 + ey * u], d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d < near) { near = d; at = { q, e: [ex, ey], u }; } }
   if (!at) return;
   const L = Math.hypot(...at.e) || 1, a0 = Math.atan2(p.y - at.q[1], p.x - at.q[0]), lines = [];
   const grow = (x, y, a, len, w, fork) => { const P = [[x, y, w]]; for (let d = 0; d < len; d += 13) { a += r.range(-0.34, 0.34); x += Math.cos(a) * 13; y += Math.sin(a) * 13; const e = w * (1 - d / len); P.push([x, y, Math.max(1.5, e)]); if (fork && d > 20 && r.chance(0.2)) grow(x, y, a + r.pick([-1, 1]) * r.range(0.5, 1), (len - d) * r.range(0.4, 0.8), e * 0.7, fork - 1); } lines.push(P); };
-  for (let q = r.int(3, 4); q > 0; q--) { const o = r.range(-45, 45); grow(at.q[0] + at.e[0] / L * o, at.q[1] + at.e[1] / L * o, a0 + r.range(-0.6, 0.6), p.r * r.range(0.7, 1.25), r.range(7, 13), 2); }
+  for (let q = r.int(3, 4); q > 0; q--) { const o = clamp(r.range(-45, 45), -at.u * L, (1 - at.u) * L); grow(at.q[0] + at.e[0] / L * o, at.q[1] + at.e[1] / L * o, a0 + r.range(-0.6, 0.6), p.r * r.range(0.7, 1.25), r.range(7, 13), 2); }
   g.save(); g.lineCap = "round";
   for (const [dx, dy, add, colour] of [[4, 5, 2, "rgba(0,0,0,0.4)"], [0, 0, 1.5, "#22160c"], [0, 0, -1, "#5a4029"], [-1, -1.5, -5, "#80603f"]]) {
     g.strokeStyle = colour; for (const P of lines) for (let i = 1; i < P.length; i++) { const w = P[i][2] + add; if (w <= 0.5) continue; g.lineWidth = w; g.beginPath(); g.moveTo(P[i - 1][0] + dx, P[i - 1][1] + dy); g.lineTo(P[i][0] + dx, P[i][1] + dy); g.stroke(); }
@@ -3211,7 +3216,7 @@ function paintBreaks(g, made, c, k) {
   layMasked(g, c, k, made, () => made.theme.age.look.earth ?? "#4b3f31", 0.9, mg => { for (const w of ways) for (let d = 75; d <= 165; d += 18) for (const e of [-0.3, -0.1, 0.1, 0.3]) soft(mg, ...on(w, d, e * w[0].w), 46, 0.35); });
   for (const w of ways) { const r = rng(w[0].seed ^ 0xb4), n = Math.round(w[0].w / 6); for (let q = 0; q < n; q++) stoneBit(g, ...on(w, r.range(80, 165), r.range(-0.42, 0.42) * w[0].w), r.range(9, 30), r, 1, made.theme); const [x, y] = on(w, 72, 0); drawHeap(g, { ...w[0], x, y, w: w[0].w - 84 }, made.theme); }   // its own heap in the breach: the way stays shut
 }
-const IN_ROCK = 0.5, rockStones = new WeakMap();   // the light on a stone in the rock; a pack's stone with its dark wash, made once and not for every stone
+const IN_ROCK = 0.6, rockStones = new WeakMap();   // the light on a stone in the rock; a pack's stone with its dark wash, made once and not for every stone
 const rockStone = img => { if (!rockStones.has(img)) rockStones.set(img, washed(img, `rgba(14,11,8,${1 - IN_ROCK})`)); return rockStones.get(img); };
 // one broken stone: the packs' where given its theme; else its shadow, its body with an edge, its lit top. light: 1 in the open, IN_ROCK in the rock
 function stoneBit(g, x, y, rad, r, light = 1, theme = null) {
