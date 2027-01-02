@@ -8,10 +8,10 @@
       "path": "modules/wfrp4e-archives1/assets/handouts/grand-tour.webp",
       "name": null,
       "where": "linked from A Guide to the Grand County of the Mootland > The Mootland",
-      "kind": "picture",
-      "written": false,
-      "language": "",
-      "about": "not yet looked at: shown as it is"
+      "kind": "sign",
+      "written": true,
+      "language": "Reikspiel",
+      "about": "a fairground poster calling for brave folk to join a hunt in the Mootland, with a list of attractions"
     },
     {
       "id": "archives1-isabella1",
@@ -20,10 +20,10 @@
       "path": "modules/wfrp4e-archives1/assets/handouts/isabella1.webp",
       "name": null,
       "where": null,
-      "kind": "picture",
-      "written": false,
-      "language": "",
-      "about": "not yet looked at: shown as it is"
+      "kind": "note",
+      "written": true,
+      "language": "Reikspiel",
+      "about": "first page of a foreword by a noblewoman kept in a hospice, on why she gathers scholars' writings"
     },
     {
       "id": "archives1-isabella2",
@@ -32,10 +32,10 @@
       "path": "modules/wfrp4e-archives1/assets/handouts/isabella2.webp",
       "name": null,
       "where": null,
-      "kind": "picture",
-      "written": false,
-      "language": "",
-      "about": "not yet looked at: shown as it is"
+      "kind": "note",
+      "written": true,
+      "language": "Reikspiel",
+      "about": "second page of the same foreword, signed and dated, with a nurse's doubting note pasted below"
     },
     {
       "id": "archives1-isabella3",
@@ -44,10 +44,10 @@
       "path": "modules/wfrp4e-archives1/assets/handouts/isabella3.webp",
       "name": null,
       "where": null,
-      "kind": "picture",
-      "written": false,
-      "language": "",
-      "about": "not yet looked at: shown as it is"
+      "kind": "letter",
+      "written": true,
+      "language": "Reikspiel",
+      "about": "a short, fond letter to a friend about a dream, a night at the opera and a plea to visit"
     },
     {
       "id": "archives1-isabella4",
@@ -56,10 +56,10 @@
       "path": "modules/wfrp4e-archives1/assets/handouts/isabella4.webp",
       "name": null,
       "where": "linked from A Guide to the Laurelorn > The Laurelorn",
-      "kind": "picture",
-      "written": false,
-      "language": "",
-      "about": "not yet looked at: shown as it is"
+      "kind": "note",
+      "written": true,
+      "language": "Reikspiel",
+      "about": "a signed recollection of Elf envoys at court and a dream of a great forest"
     },
     {
       "id": "archives1-isabella5",
@@ -68,10 +68,10 @@
       "path": "modules/wfrp4e-archives1/assets/handouts/isabella5.webp",
       "name": null,
       "where": "linked from A Guide to the Laurelorn > Ward of the Sun",
-      "kind": "picture",
-      "written": false,
-      "language": "",
-      "about": "not yet looked at: shown as it is"
+      "kind": "note",
+      "written": true,
+      "language": "Reikspiel",
+      "about": "a signed account of a dream: Elves asleep by standing stones, a waterfall, a silver bridge"
     },
     {
       "id": "eis-handout-1",

@@ -967,7 +967,7 @@ and never changes a stat block.
   damage rules on river boats too; the river handling rules are in the Death on the Reik Companion
   text. Enemy in Shadows links to
   Altdorf: City of Sigmar and Death on the Reik, which are NOT installed; don't invent them.
-  Those nine are the only premium modules installed. Power Behind the
+  Those nine and, since 2027-01-02, Archives of the Empire I, II and III and Rough Nights & Hard Days (digests and what is OFF: `digests/library-index.md`) are the only premium modules installed. Power Behind the
   Throne is NOT installed: where the Middenheim module points to it (Graf Todbringer's court and
   plots), do NOT improvise or invent that material (Dustin). Use only what is actually
   in his books and modules, such as the PBtT Companion text in `books/`. If that isn't enough,
