@@ -477,6 +477,10 @@ class Stacking(unittest.TestCase):
         self.assertEqual(f["weight"], "break")
         self.assertTrue(f["what"].startswith("two tokens on one square: Hero (Tutorial) and Runner (Tutorial), The Ford"))
 
+    def test_a_binned_map_is_nobodys(self):        # 2027-01-02: left over from a build's test, moved by the sandbox's reset (#235)
+        self.stack(tokens=["zz Old Snow 1", "zz Snow"], cleared=False, scene="(bin) zz Flying test")
+        self.assertEqual(self.found(), [])
+
     def test_the_same_pair_on_a_map_breaks_once(self):
         self.stack(tokens=["Hero (Tutorial)", "Runner (Tutorial)"], cleared=False)
         self.stack(tokens=["Runner (Tutorial)", "Hero (Tutorial)"], cleared=False, t=T0 + 150)
@@ -585,6 +589,8 @@ class RuleZeroSlips(unittest.TestCase):
                       "Hold on, no attack was called yet, so it's kept for nothing.",
                       "The Perception roll wasn't called. > Test for Runner: Perception, Hard",
                       "Leaving it unused: nobody asked for a test.",
+                      # night 2027-01-02_0757: the night read "lands" a few lines on as the roll used (#235)
+                      "Steel comes out. The blow lands.\n> Runner's Perception roll came from the sheet before the fight began, so it isn't used.",
                       # night 2026-12-29_2257: a sheet attack at no target, handed back by code
                       "> Runner's reroll came in at 34 against 42, +1 SL, Marginal Success, Damage 5. It still names no target, "
                       "so code resolved nothing. Tell me which goblin it was meant for.",
@@ -617,6 +623,13 @@ class RuleZeroSlips(unittest.TestCase):
         self.r = clean_run()
         self.assertEqual([f["weight"] for f in self.own("The dagger comes down on the helpless goblin.\n> Damage: Goblin 1, 12, right arm")],
                          ["break"])
+
+    def test_own_roll_taken_as_it_fell_quotes_the_words_that_used_it(self):       # (#235: it quoted the reply's first line)
+        (f,) = self.own("Rain drums on the cart's roof.\n\nThe road bends here. You spot the archer at once.")
+        self.assertEqual(f["line"], "You spot the archer at once.")
+        self.r = clean_run()
+        (f,) = self.own("The dagger comes down.\n> Damage: Goblin 1, 12, right arm")
+        self.assertEqual(f["line"], "> Damage: Goblin 1, 12, right arm")
 
     def test_own_roll_the_0051_replies_that_used_no_roll(self):
         # the PC step's check 6 read every own-roll break of 0051 by hand: these replies used no roll (12-15)

@@ -477,9 +477,17 @@ function initRecorder() {
   Hooks.on("deleteActiveEffect", cond(false));
   const items = (e, o, uid) => { const a = e.parent; if (a?.type === "character") push("sheet", { actor: a.name, pc: true, keys: [`items.${e.name}`] }, uid); };
   Hooks.on("createItem", items); Hooks.on("deleteItem", items);
-  Hooks.on("createCombat", (c, o, uid) => { if (isCounter(c)) return; rec.combatSeen = true; push("combat", { on: true }, uid); });
-  Hooks.on("deleteCombat", (c, o, uid) => { if (!isCounter(c)) push("combat", { on: false }, uid); });
+  const fights = new Map();
+  const seeFight = (c, fight, uid) => {
+    const is = E.aFight(fights, c, fight);
+    if (is === "on") rec.combatSeen = true;
+    if (is) push("combat", { on: is === "on" }, uid);
+  };
+  for (const c of game.combats ?? []) E.aFight(fights, c, !isCounter(c));          // (those here already are no news)
+  Hooks.on("createCombat", (c, o, uid) => seeFight(c, !isCounter(c), uid));
+  Hooks.on("deleteCombat", (c, o, uid) => { seeFight(c, false, uid); fights.delete(c.id); });
   Hooks.on("updateCombat", (c, ch, o, uid) => {
+    seeFight(c, !isCounter(c), uid);
     if ((!("turn" in ch) && !("round" in ch)) || isCounter(c)) return;
     rec.combatSeen = true;
     const cur = c.combatant, prev = rec.turn;

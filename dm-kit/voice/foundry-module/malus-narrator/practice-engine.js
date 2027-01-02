@@ -2,7 +2,7 @@
 // project-files/briefs/practice-players.md, section 3). No Foundry: practice.js passes everything in.
 // Test: tools/test/practice.test.mjs.
 
-export const BUILD = "practice 2027-01-01 a second strike's button is its striker's (#204), the owner's seat (#168), an empty pistol's reload test, what a run leaves open is let go (#204), a stopped second attack is said so (#200)";
+export const BUILD = "practice 2027-01-02 a fight out of an open round counter is seen (#235), a second strike's button is its striker's (#204), the owner's seat (#168), an empty pistol's reload test, what a run leaves open is let go (#204), a stopped second attack is said so (#200)";
 
 // html -> one line of plain text
 export function plain(html, n = 500) {
@@ -181,3 +181,12 @@ export const SPEND = {
   sl: /fortune.*(\+1 ?sl|add.*sl)|(\+1 ?sl|add.*sl).*fortune/i,
   "dark deal": /dark deal/i,
 };
+
+// Does this encounter become a fight, or stop being one? seen: combat id -> was it a fight; fight: is it one now (no round counter).
+// A "> Combat: start" on an open round counter makes the counter's own encounter the fight, and nothing is made or deleted: the
+// fifth practice night saw no fight there and checked nothing of it (#235). -> "on" | "off" | null
+export function aFight(seen, c, fight) {
+  const was = !!seen.get(c.id);
+  seen.set(c.id, !!fight);
+  return was === !!fight ? null : fight ? "on" : "off";
+}

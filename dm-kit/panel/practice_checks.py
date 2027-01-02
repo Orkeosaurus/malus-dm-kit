@@ -60,7 +60,7 @@ SHEET_LINE = re.compile(r">\s*Do:\s*sheet\b", re.I)
 READ_AT = re.compile(r">\s*Read at\b|\bunused\b|\bnot used\b|\bleav(?:e|es|ing) (?:it|that|the roll|that roll) unused\b|"
                      r"\b(?:do|does|did)(?:n'?t| not) count\b|\b(?:set|sets|setting) (?:it |that |this |the roll |that roll )?aside\b|"
                      r"\b(?:was|were)(?:n'?t| not) (?:called|asked)\b|\bno (?:attack|test|roll) (?:was |has been )?(?:called|asked)\b|"
-                     r"\b(?:is|was)(?:n'?t| not) spent\b|\bkept for\b|\bnot spend(?:ing)? (?:it|that|the roll)\b|"
+                     r"\b(?:is|was)(?:n'?t| not) (?:spent|used)\b|\bkept for\b|\bnot spend(?:ing)? (?:it|that|the roll)\b|"
                      r"\bkeeping (?:it|that roll|the roll)\b|"
                      # a sheet attack code handed back: the DM says so and asks which foe (night 2026-12-29_2257)
                      r"\bresolved nothing\b|\bnothing (?:was|is|has been) resolved\b", re.I)
@@ -755,10 +755,10 @@ def check_own_roll(rec, sc=None):
             return bool(READ_AT.search(text) or again.search(text) or (ASK_AGAIN.search(text) and named.search(text)))
         if not after or any(set_aside(str(e.get("text") or "")) for e in after):
             continue
-        used = next((e for e in after if used_roll(str(e.get("text") or ""))), None)
+        used = next((u for u in (used_roll(str(e.get("text") or "")) for e in after) if u), None)
         if used:
             out.append(_f("own-roll", "break", f"{a.get('pc')}'s unasked {act.get('roll')} roll was taken as it fell",
-                          str(used.get("text") or "").splitlines()[0], t))
+                          used, t))
         else:
             out.append(_f("own-roll", "note", f"{a.get('pc')}'s unasked {act.get('roll')} roll was not answered (neither used "
                           "nor set aside)", str(after[0].get("text") or "").splitlines()[0], t))
@@ -857,10 +857,10 @@ def _t(ev):
 
 
 def used_roll(text):
-    """A DM entry that used a roll as it fell: a Damage line, or a result told in a plain sentence (USED, not NOT_SO)."""
-    if DAMAGE_LINE.search(text):
-        return True
-    return any(USED.search(x) and not NOT_SO.search(x) for x in re.split(r"(?<=[.!?])\s+|\n", text))
+    """The words of a DM entry that used a roll as it fell, or "": a Damage line, or a result told in a plain sentence (USED,
+    not NOT_SO)."""
+    line = next((x for x in text.splitlines() if DAMAGE_LINE.search(x)), "")
+    return (line or next((x for x in re.split(r"(?<=[.!?])\s+|\n", text) if USED.search(x) and not NOT_SO.search(x)), "")).strip()
 
 
 def _fold(s):
@@ -959,7 +959,7 @@ def check_stack(rec, sc=None):
         if ev.get("kind") != "stack":
             continue
         names = [str(n) for n in ev.get("tokens") or [] if n]
-        if len(names) < 2:
+        if len(names) < 2 or str(ev.get("scene") or "").startswith("(bin)"):     # (a build's binned test map is nobody's: #235)
             continue
         scene, both = str(ev.get("scene") or "the map"), " and ".join(names[:2])
         if ev.get("cleared"):

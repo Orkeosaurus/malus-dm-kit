@@ -257,3 +257,13 @@ test("#138: a stand-in that only used its hands goes on at its own pace; words, 
   assert.equal(PACE.handsNow({ move: "east" }, 1, true), 1, "a refused step is no act");
   assert.equal(PACE.handsNow({ say: "Ho!" }, 2), 0);
 });
+
+test("aFight: a fight is seen when it begins, out of an open round counter too, and when it ends (#235)", () => {
+  const seen = new Map(), C = (o) => ({ id: "c1", ...o });
+  assert.equal(E.aFight(seen, C({}), false), null, "only a round counter");
+  assert.equal(E.aFight(seen, C({}), false), null);
+  assert.equal(E.aFight(seen, C({}), true), "on", "a \"> Combat: start\" on the counter's encounter");
+  assert.equal(E.aFight(seen, C({}), true), null, "once");
+  assert.equal(E.aFight(seen, C({}), false), "off", "the fight is over, the counter goes on");
+  assert.equal(E.aFight(seen, C({ id: "c2" }), true), "on");
+});

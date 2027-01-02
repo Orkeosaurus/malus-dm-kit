@@ -29,7 +29,7 @@
 // Checks, from the night's own records (dm-kit/panel/logs/practice/<night>/run-*.json):
 //   1. a whole fight: the tracker began and went off again, after the DM's "> Combat: start" and "> Combat: end" (or
 //      the run ended because code ended the fight); which lines the DM wrote is INFO;
-//   2. the DM ran it, not the desk, and a DM turn had all five fight parts brought (tracker, attacks, engaged and
+//   2. the DM ran it, not the desk, and a conversation of its had all five fight parts brought (tracker, attacks, engaged and
 //      Advantage, NPC turns, the round's end): how many times, in how many conversations (INFO);
 //   3. no wrong tracker line (a malformed "> Combat:" line, a round skipped or run back: practice_checks "lines",
 //      "rounds");
@@ -54,6 +54,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { key, same } from "./names.mjs";
+import { errorText, whenAllCame } from "./night-read.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BRIDGE = "http://127.0.0.1:30777";
@@ -81,7 +82,7 @@ const RECORDER = `(() => {
   if (globalThis.__fightNightMoves) return "kept";
   const rec = globalThis.__fightNightMoves = { moves: [], errors: [], at: new Map() };
   const err = (e) => { const x = e?.reason ?? e?.error ?? e;                                // 8: this window's own errors
-    rec.errors.push(String(x?.stack ?? x?.message ?? x).split("\\n").slice(0, 3).join(" | ").slice(0, 400)); };
+    rec.errors.push(Date.now() + " " + String(x?.stack ?? x?.message ?? x).split("\\n").slice(0, 8).join(" | ").slice(0, 900)); };
   window.addEventListener("error", err); window.addEventListener("unhandledrejection", err);
   // the saved place: while a token walks on the screen its own x and y are where it is on the way (22 yards read for a Run of 16)
   const spot = (t) => [t._source?.x ?? t.x, t._source?.y ?? t.y];
@@ -130,7 +131,7 @@ async function post(where, body) {
 // ---------- the night ----------
 let night = RECORDS;
 let moves = null, gaps = 0;                 // check 5: the hidden login's record; how often it had to be put on again
-const pageErrors = new Map();               // check 8: that window's errors, and how often each came
+const pageErrors = new Map();               // check 8: that window's errors, when each first came and how often: {n, at}
 const began = new Date();
 if (!night) {
   const { findGamePage, evaluate } = await import(pathToFileURL(path.resolve("tools/claude-login.mjs")).href);
@@ -143,7 +144,10 @@ if (!night) {
       if (was === "on" && moves !== null) gaps++;
       const got = await evaluate(page, "({ moves: globalThis.__fightNightMoves.moves.splice(0), errors: globalThis.__fightNightMoves.errors.splice(0) })", 15000);
       moves = [...(moves ?? []), ...(got?.moves ?? [])];
-      for (const e of got?.errors ?? []) pageErrors.set(e, (pageErrors.get(e) ?? 0) + 1);
+      for (const e of got?.errors ?? []) {
+        const [, at, text] = e.match(/^(\d+) ([^]*)$/) ?? [null, 0, e], was = pageErrors.get(text);
+        pageErrors.set(text, { n: (was?.n ?? 0) + 1, at: was?.at ?? Number(at) });
+      }
     } catch { page = null; }
   };
   const st0 = await post("practice", { op: "status" }).catch((e) => ({ error: String(e) }));
@@ -251,8 +255,8 @@ for (const r of fought) {
     DESK ? "--desk: the desk took it" : "the hold did not take");
   const use = (rec.usage ?? []).filter((u) => u.mode === "tutorial" && Array.isArray(u.parts_brought));
   const has = (u, f) => u.parts_brought.some((p) => (typeof p === "string" ? p : p?.file) === f);
-  const whole = use.filter((u) => FIGHT_PARTS.every((f) => has(u, f)));
-  check(whole.length >= 1, `2. ${label}: a DM turn had all five fight parts brought (${FIGHT_PARTS.map((f) => path.basename(f, ".md")).join(", ")})`,
+  const whole = whenAllCame(use, FIGHT_PARTS);
+  check(whole.length >= 1, `2. ${label}: a conversation had all five fight parts brought (${FIGHT_PARTS.map((f) => path.basename(f, ".md")).join(", ")})`,
     use.filter((u) => u.parts_brought.length).map((u) => u.parts_brought).slice(0, 8));
   const convs = new Set(use.map((u) => u.session).filter(Boolean));
   const counter = use.filter((u) => has(u, "guide/fights/round-counter.md")).length;
@@ -353,8 +357,8 @@ for (const r of runs) {
 info(`8. never came up, so not proved: ${came.filter(([, r]) => !r.length).map(([k]) => k).join("; ") || "nothing"}`);
 if (!RECORDS) {
   const ours = [...pageErrors].filter(([e]) => /malus-narrator/.test(e)), other = [...pageErrors].filter(([e]) => !/malus-narrator/.test(e));
-  check(ours.length === 0, "8. no error from a narrator module file in the hidden Claude login's window", ours.map(([e, n]) => `${n}x ${e}`));
-  if (other.length) info(`8. other errors in that window: ${other.map(([e, n]) => `${n}x ${e.slice(0, 200)}`).join(" || ")}`);
+  check(ours.length === 0, "8. no error from a narrator module file in the hidden Claude login's window", ours.map(errorText));
+  if (other.length) info(`8. other errors in that window: ${other.map(errorText).join(" || ")}`);
   const logged = bridgeErrors(began), slow = logged.filter((l) => / practice: .+ gave no action \(/.test(l));
   if (slow.length) info(`8. a stand-in gave no action ${slow.length} time(s) (a late or lost answer of its own, not the table's code)`);
   const bad = logged.filter((l) => !slow.includes(l));
