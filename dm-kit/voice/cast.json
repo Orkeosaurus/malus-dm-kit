@@ -1,5 +1,5 @@
 {
-  "_how": "NPC voices for the narrator. The DM tags speech as {Name} \"words\". Add a character by copying an entry. Voices: Dustin lists them with  python voice.py --voices  (the DM has no shell: it picks one an entry here already uses). pitch is in Hz (negative = deeper), rate in % (negative = slower). Names match case-insensitively on the full name, any alias, or the first word. With ElevenLabs on, \"eleven\" names the ElevenLabs voice (a voice name in your ElevenLabs account, or a voice id); \"eleven_settings\" can set stability (lower = more dramatic), style and speed. Use original voices only, not copies of real people.",
+  "_how": "NPC voices for the narrator. The DM tags speech as {Name} \"words\". Add a character by copying an entry. Voices: voices.txt beside this file lists them (made with  python voice.py --voices  on 2027-01-02). pitch is in Hz (negative = deeper), rate in % (negative = slower). Names match case-insensitively on the full name, any alias, or the first word. With ElevenLabs on, \"eleven\" names the ElevenLabs voice (a voice name in your ElevenLabs account, or a voice id); \"eleven_settings\" can set stability (lower = more dramatic), style and speed. Use original voices only, not copies of real people.",
   "narrator": {
     "voice": "en-GB-RyanNeural",
     "rate": "-5%",

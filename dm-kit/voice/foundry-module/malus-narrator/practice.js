@@ -387,7 +387,7 @@ async function act(a) {
       if (!t) return `refused: no skill "${a.roll}"`;
       await t.roll();
       return `rolled ${a.roll} from the sheet`;
-    } catch (e) { return `refused: ${e.message ?? e}`; }
+    } catch (e) { return `refused: ${(ownTurnOf(actor) ? E.noSuchWeapon(a.roll, equippedWeapons(actor)) : null) ?? e.message ?? e}`; }
   }
   if (a.defend || a.hit) {
     const els = buttonEls(), labels = els.map((b) => b.textContent.trim());

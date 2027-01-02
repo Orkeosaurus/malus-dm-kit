@@ -171,6 +171,7 @@ never load it whole).
   use the Falling rule (Core p. 166): a `> Damage: <token>, fall of N yards` line, and code
   rolls it and gives the Prone the rule gives ("Leaping and falling" under "Rules: how we
   resolve things", where what a roll does in a fight is too).
+  And call somebody *bleeding* only when their sheet has that Condition (blood may run): a player spends a turn on it.
 - Before a test for information (Gossip, a search, Lore, Track, reading a scene), say what a
   success buys and what each SL adds. Default, as Gossip in the Core: one answer or find, plus
   one per SL. The player asks that many questions; with none in mind they get that many finds
@@ -1309,7 +1310,7 @@ too, so keep them short and readable.
 - Voices live in `voice\cast.json` (name, aliases, voice, pitch, rate). Use the name or an
   alias from there. For a new recurring NPC, add an entry to cast.json when you introduce
   them, choosing a voice that suits them and differs from the others in the scene
-  (one another entry in cast.json already uses; pitch -20Hz to -40Hz for brutes and
+  (`voice/voices.txt` lists them; pitch -20Hz to -40Hz for brutes and
   monsters). A one-off NPC can just be tagged with a gender hint, `{Ulla/f}` or `{Bruno/m}`
   (once the party knows that name), and gets a consistent voice automatically.
 - ElevenLabs, once set up: `guide/voice/elevenlabs.md`.

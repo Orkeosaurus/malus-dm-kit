@@ -435,6 +435,14 @@ class TestAnswer(unittest.TestCase):
         self.assertEqual(len(Z.check(t, PARTY, (), says("1 | Ysolde | gets"), again, need=1)["cuts"]), 1)
         self.assertEqual(again.prompts, [])
 
+    def test_who_lies_at_0_wounds_went_down_then(self):
+        t, a = "Ysolde goes down under the blow. The rain falls.", "1 | Ysolde | gets"
+        blow = {"role": "code", "text": "In the fight: Hit, body: 11 after armour. Ysolde Wounds 6 -> 0. Ysolde is at 0 Wounds: Prone (Core p. 172)."}
+        told, word = {"role": "dm", "text": "The blow lands. Fate can save her."}, typed("Ysolde", "Kim", "Die Another Day.")
+        up = {"role": "code", "text": "In the fight: Ysolde Wounds 0 -> 4."}
+        for lines, cut in (([blow, told, word], 0), ([told, word], 1), ([blow, told, up, told, word], 1)):   # (#223)
+            self.assertEqual(len(run(t, a, entries=lines)["cuts"]), cut, lines)
+
     def test_quoted_words_their_player_never_typed(self):
         t = '"I shall pay you double for it," Marten says. The rain falls.'
         a = '1 | Marten | given: Lee "I pay"'

@@ -92,22 +92,43 @@ class OvertakenPart:
 
     # ---------- the reply that was overtaken ----------
     def _news(self):
-        """(a fight has begun, [results of asked tests], {PCs whose attack is told}) of what waits for the DM's next turn."""
+        """(a fight has begun, [results of asked tests], {PCs whose attack is in, or whose turn is over}) of what waits for the
+        DM's next turn."""
         with self.inbox.mutex:
             waiting = [it for x in self.inbox.queue for it in GA.expand(x)]
         said = [str(it[1]) for it in waiting if it[0] == "roll"]
         return any(SC.FIGHT_STARTED.match(t) for t in said), [t for t in said if t in self.asked_news], OV.strikers(said, self._pc_names())
 
+    def _may_overtake(self, text):
+        """A whisper's answer, the fight desk's words and "> (quiet)" always go on as they are."""
+        return bool(str(text or "").strip() and self.turn_desk is None and not self.turn_whisper
+                    and self.turn_kind in ("player", "raw", "roll") and not W.is_quiet_reply(text))
+
     def _overtaken(self, text):
-        """Why these words of the running turn must not be shown any more, or None. A whisper's answer, the fight desk's
-        and "> (quiet)" always go on, and so does the reply after one that was held back."""
-        if (not str(text or "").strip() or self.turn_desk is not None or self.turn_whisper or self.held_back
-                or self.turn_kind not in ("player", "raw", "roll") or W.is_quiet_reply(text)):
+        """Why these words of the running turn must not be shown any more, or None. The reply after one that was held back
+        is shown, less what is wrong in it (_trimmed)."""
+        if self.held_back or not self._may_overtake(text):
             return None
         start, results, blows = self._news()
         if start and self._briefed(text):
             start = False                                    # the fight desk's fight: its brief must arrive
         return OV.wrong_now(text, start, results, self.turn_asked, blows, RF.starts_fight(text))
+
+    def _trimmed(self, text):
+        """These words without the sentences that the news makes wrong: what the guard above let through after a reply it held
+        back, and a turn asked for whose shot waits on Fortune (the digest's news: no turn of the DM's comes of it)."""
+        if not self._may_overtake(text):
+            return text
+        _, results, blows = self._news()
+        with self.ev_lock:
+            holds = [e.get("line") for e in self.events if isinstance(e, dict) and e.get("kind") == "hold" and e.get("line")]
+        pcs = self._pc_names()
+        left, cut = OV.trim(text, results, blows | OV.strikers(holds, pcs), pcs)
+        if cut:
+            B.log(f"overtaken ({self.mode}): not shown of the reply: " + " ".join(cut)[:300])
+            if left:
+                self.prefix.append(OV.trim_note(cut))
+        return left
 
     def _briefed(self, text):
         return bool(self.turn_brief or FD.take_brief(str(text or ""))[1])

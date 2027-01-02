@@ -1151,7 +1151,15 @@ class Facts:
         owner = re.search(r"['’]s\b|^your\b", head)
         if head and not LIMB.search(head) and not PRONOUN.match(head) and not (self.named(head) == 0 and not owner):
             return None
-        return [line for line in [*self.rolls, *filter(HURT.search, self.code)] if pcs & _pcs_in(line, self.party)]
+        gave = [line for line in [*self.rolls, *filter(HURT.search, self.code)] if pcs & _pcs_in(line, self.party)]
+        return gave or self.lies(pcs)
+
+    def lies(self, pcs):
+        """The last line of a fight that told of a hurt of theirs left them at 0 Wounds, Prone: they went down then, and a reply
+        after the next may still tell it ("Lambert goes down under the blow", once his player spent Fate; #223)."""
+        last = next((t for e in reversed(self.entries) if e.get("role") == "code" for t in [str(e.get("text") or "")]
+                     if HURT.search(t) and pcs & _pcs_in(t, self.party)), "")
+        return [s for s in re.split(r"(?<=[.!?])\s+", last) if "is at 0 Wounds" in s and pcs & _pcs_in(s, self.party)]
 
     def misquoted(self, words, who):
         """Words in quotation marks that a PC says here and that no player ever typed: less than half of them stand together

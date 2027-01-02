@@ -189,6 +189,9 @@ class Planted(unittest.TestCase):
         self.r["transcript"].append({"role": "dm", "t": T0 + 1000, "text": "> Attack: Goblin 2 on Hero"})
         self.r["events"].append({"t": T0 + 1045, "kind": "turn", "round": 2, "turn": 1, "combatant": "Goblin 2", "user": "Gamemaster", "gm": True})
         self.assertEqual(len(found(self.r, "late-lines")), 1)
+        # a stand-in was asked to defend at once and took its time over it (practice night, 2027-01-01, #223)
+        self.r["actions"].append({"login": "Bo", "pc": "Hero (Tutorial)", "t": T0 + 1030, "action": {"defend": "Dodge"}, "result": "picked a defence: Defend with Dodge (26)"})
+        self.assertEqual(found(self.r, "late-lines"), [])
 
     def test_desk_start(self):
         self.r["usage"].append({"kind": "fight", "start_ctx": 45000, "t": T0})
@@ -849,6 +852,14 @@ class FightRolls(unittest.TestCase):
                  "call.)", role="roll")
         self.say(T0 + 619, "Hero's blade lands on Goblin 2.\n\n> Damage: Goblin 2, 6, body")
         self.assertEqual([f["weight"] for f in found(self.r, "own-roll")], ["break"])
+        self.assertEqual(found(self.r, "sheet-attack"), [])
+
+    def test_a_shot_with_no_pistol_left_is_none_code_forgot(self):        # practice night, 2027-01-01, 22:38:57 (#223)
+        self.turn(T0 + 600, "Hero (Tutorial)")
+        self.bo_rolls(T0 + 607, "Ranged (Blackpowder)")
+        self.say(T0 + 608, "Hero rolled Ranged (Blackpowder) Test: 68 against 68, +0 SL. (That is the Skill alone, with no weapon: not an attack, and "
+                 "it cannot become one, whoever they target.)", role="roll")
+        self.say(T0 + 611, "> That Ranged (Blackpowder) roll can't be used: there is nothing to fire.\n\nBo, what does he do?")
         self.assertEqual(found(self.r, "sheet-attack"), [])
 
     def test_a_test_on_its_own_turn_that_is_no_attack_is_still_judged(self):

@@ -235,8 +235,10 @@ class ReaderPart:
         if text and not ev.get("is_error"):
             self._fight_wait(text)                 # its early beat started a fight: the rest is written for one (#201)
             why = self._overtaken(text)
-            if why:                            # what came in meanwhile makes it wrong: the next turn answers
-                raw, text = self._hold_back(text, why), ""
+            left = "" if why else self._trimmed(text)
+            if not left:                       # what came in meanwhile makes it wrong: the next turn answers
+                raw, left = self._hold_back(text, why or "what came in made all of it wrong"), ""
+            text = left
         if text and not ev.get("is_error"):
             text = self._old_facts(text)       # an answer about an earlier session is held against the records
             if not text:                       # the DM writes it again as soon as this turn ends (_of_write_again)
@@ -566,8 +568,11 @@ class ReaderPart:
                 return                               # a fight or roll brief, or a note, still being written: never shown in part
             if self._overtaken(raw):
                 return                               # the news makes it wrong already: the reader holds the reply back (#201)
+            left = self._trimmed(raw)
+            if not left:
+                return                               # (the reader sees to it)
             self.delivered = len(self.turn_text)
-            wrote = raw
+            wrote, raw = raw, left
             if desk is None:
                 raw = self._cut_working_notes(raw, True)     # (a note alone: the next text can still be the early beat)
             text = self._take_table(self._take_whispers(self._take_roll_briefs(self._take_do(self._take_notes(raw)))))

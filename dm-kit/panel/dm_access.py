@@ -39,6 +39,13 @@ FOUNDRY_TOOLS = (
     "create-roll-table", "create-quest-journal", "update-quest-journal",
 )
 
+# Foundry tools its guide does not name but it has used in play, mostly on a player's test order in the sandbox (the PC's
+# usage log, read 2027-01-02: 29, 27, 25 and 10 calls, the last on January 1). None deletes, rolls a die or runs a fight.
+# Left refused on purpose, though it had called them: roll-dice (a die is the DM Helper's `roll`), get-combat,
+# list-combats, change-combat-turn, end-combat (the guide: never foundry-mcp's own combat tools), find-path (the Scene
+# Maker's `move` walks), delete-tokens, and nine others called once each.
+USED_TOOLS = ("wfrp4e-add-items", "search-character-items", "update-token", "get-token-details")
+
 # The files it may change, from its own folder ("/x" is <its folder>/x: Claude Code's rule for a path given on the
 # command line). Its records and nothing else: anything not here is refused by the mode.
 WRITES = (
@@ -65,7 +72,7 @@ SHELLS = ("Bash", "PowerShell")         # denied by name as well: gone even if a
 
 def own_tools():
     """The full names of the Foundry tools it may call."""
-    return [FOUNDRY + t for t in FOUNDRY_TOOLS]
+    return [FOUNDRY + t for t in (*FOUNDRY_TOOLS, *USED_TOOLS)]
 
 
 def denied_tools(offered):

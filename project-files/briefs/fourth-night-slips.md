@@ -34,9 +34,33 @@ practice.js, practice-engine.js; guide/helper/opposed.md, guide/rules/unasked-ro
 
 1. Take the push in, deploy, `reload-gm.mjs --if-stale` (docs/agents/pc-step.md); both sound switches off if they are on; restart the bridge
    (`node dm-kit/build-test/resume-rule/restart-bridge.mjs`), since its Python changed.
-2. `node dm-kit/build-test/fourth-night/test-fourth-night.mjs`: all of it passes. One part again: `--only <part>`.
-3. What is shared still holds: `node dm-kit/build-test/third-night/test-third-night.mjs`, `node dm-kit/build-test/second-night/test-second-night.mjs`,
-   `node dm-kit/build-test/tests-by-code/test-tests-b2.mjs`, `node dm-kit/build-test/blows/test-blows.mjs`.
-4. `python -m unittest discover -s dm-kit/panel -p "test_*.py"`; the sound switches on again when it is the line's last test.
+2. Dustin's own sandbox fights of 2027-01-02 stand there: `node dm-kit/build-test/fights-without-players/as-it-was.mjs --save`, then `--aside`. No sandbox reset
+   until he says so, so `--keep` on every test here. After a FAIL that a hurt copy may explain: `--back`, `--save`, `--aside`, and the part again.
+3. `node dm-kit/build-test/fourth-night/test-fourth-night.mjs --keep`: all of it passes. One part again: `--only <part> --keep`.
+4. What is shared still holds: `node dm-kit/build-test/third-night/test-third-night.mjs --keep`, `node dm-kit/build-test/second-night/test-second-night.mjs --keep`,
+   `node dm-kit/build-test/tests-by-code/test-tests-b2.mjs --keep`, `node dm-kit/build-test/blows/test-blows.mjs --keep`.
+5. `node dm-kit/build-test/fights-without-players/as-it-was.mjs --back`.
+6. `python -m unittest discover -s dm-kit/panel -p "test_*.py"`; the sound switches on again when it is the line's last test.
 
-**Owed to a practice night** (a question of its own): #201, #202, #219 and #222 with the DM in the loop.
+**Then the fifth practice night** (his card 2027-01-01 11:19 PM ET; `practice-fight-night.md` has the steps). It clears the sandbox, his two stopped fights too: his
+card 2027-01-02 3:44 AM ET, "Yes, clear them", the world copied first. Not before the night: the PC test leaves them be.
+
+**Owed to that practice night**: #201, #202, #219 and #222 with the DM in the loop.
+It is also the proof in play of "Close the DM's shell access" (the coordinator, 2027-01-02, if that build has passed by then): do the DM's look-ups of books and
+old records still work, and was it refused anything? Tell that thread (`cmsg_01KARzM13gEMfH6PzGapfBBV98fDo4n1Yo1i1uCo2QARL7`).
+
+### What the PC showed (2027-01-02, 7:33 to 7:53 AM ET, commit 2d76a5b2)
+
+**PASSED.** The fourth night's test 19 of 19; the third night's 26 of 26; the blows 31 of 31 on clean ground; 2,807 unit tests OK; no error line in bridge.log since the restart;
+his sandbox put back with both stopped fights (20 of 20). No game file mended after it. An old result whose message is gone throws "Cannot read properties of undefined (reading
+'actor')" when it is read: the cause #201 reasoned for the lost roll.
+
+Three FAILs came from older test scripts, mended in the cloud the same morning:
+- second night, `dual` (2): its set dice kill the only foe in reach with the first strike, and since #221 no second strike is offered then. The part now has the Thug beside it, and
+  runs after `before`, since `reach` wants the Bandit's turn to come next.
+- tests by code 2, "the owed list" (1): its clean-up dropped every roll its copy owed, one of Gundrik's from the flying test too. Both tests-by-code scripts now drop only what came since.
+
+The blows test's 13 FAILs of the first run all passed after a put-back: the Bandit it took over stood marked defeated from the test before.
+
+**Traps:** the unit tests are run as one suite, never in groups at once: a test cut off that way wrote its made-up ruling (the wet rope) into the live `sandbox/sandbox-log.md`.
+The scribe takes a PC test's fights down in the sandbox's notes of the day, and `as-it-was.mjs` does not put that file back. The sandbox reset before the fifth night clears both.

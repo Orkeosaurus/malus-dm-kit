@@ -31,6 +31,24 @@ WORKINGS = ('> Fight check: the combat tracker never started (`status` shows "Co
             "> Failure found: Goblin 2's attack on Lambert did nothing, because Foundry errored with \"Cannot read properties of "
             "undefined (reading 'system')\". Earlier goblin attacks also failed (\"skill is not defined\"). The goblin tokens are "
             "probably missing a weapon or skill item. `/bug` it so it gets saved. No Wounds changed.")
+# the fourth night (2027-01-01, `2027-01-01_2145`): what code had told the DM to keep to itself, as it said it
+NIGHT4 = NIGHT.replace("2026-12-29", "2027-01-01")
+TOLD4 = (("Until it lands, nothing more is told of it.", ""),
+         ("> Goblin 1's blow on Gundrik is waiting on Bo's defence. Tell nothing else until it comes.",
+          "> Goblin 1's blow on Gundrik is waiting on Bo's defence."),
+         ("> Goblin 1's blow on Gundrik is waiting on Bo's word. Nothing is told until it comes.", "> Goblin 1's blow on Gundrik is waiting on Bo's word."),
+         ("> Gundrik's Fate choice is still open, and nothing more is told until Bo says which.", "> Gundrik's Fate choice is still open."),
+         ("> Lambert has spent a Fortune point on a reroll, and that result is still to come. The ambush springs once it lands.",
+          "> Lambert has spent a Fortune point on a reroll."),
+         ("Lambert's bomb flies wide. Code will tell where it lands, so I'm saying nothing about it yet.", "Lambert's bomb flies wide."))
+WORK4 = ("Setting up the fight now: the two Goblins are placed in the yard, and I'm starting combat.",
+         "Setting out the road and the thieves now: a one-line note first, then the tools.",
+         "Placing the goblins: the first cast put them inside the pen, behind a fence. I'm checking where the tokens stand so I can move them into the open yard.",
+         "Both goblins are at 1 Wound and break, as the brief has it.",
+         "Both goblins landed inside the pen instead of the open yard, so I'm moving them to the spots four yards east of Gundrik.")
+CUT4 = ["Until it lands, nothing more is told of it.", WORK4[0], "Tell nothing else until it comes.", "Nothing is told until it comes.",
+        "and nothing more is told until Bo says which.", WORK4[1], "and that result is still to come.", "The ambush springs once it lands.",
+        WORK4[2], "Code will tell where it lands, so I'm saying nothing about it yet.", WORK4[3], WORK4[4]]
 HAZE = ("Midday haze lies over the pass. The road runs east between walls of rock and ledges, and scree and boulders "
         "crowd the edges of the muddy ruts.")
 
@@ -108,6 +126,30 @@ class Take(unittest.TestCase):
         for said in SAID2:                                              # these two are never news to a table
             for before in (True, False):
                 self.assertEqual(WN.take(said + " " + HAZE, before), (HAZE, [said]))
+
+    def test_what_code_said_to_the_dm_alone_goes(self):                 # #202, 2027-01-01 21:47:50 to 22:28:17
+        ask = "Bo, how does Gundrik meet it?"
+        for said, left in TOLD4:
+            for before in (True, False):
+                self.assertEqual(WN.take(f"{said}\n\n{ask}", before)[0], f"{left}\n\n{ask}".strip(), said)
+        for text in ("Nothing is said for a long breath.", "He tells you nothing until you pay.", "> Nothing is told until you choose.", "Until the rain stops, nothing moves on the road.",
+                     "The code of the pass is simple: nobody draws first.", "The goblin waits for an opening. When it comes, the blow is low and fast.", "Nothing is told of the old king until the third cup.",
+                     "> The boat can be loaded once it lands.",
+                     "> Goblin 1's blow on Gundrik is waiting on Bo's defence.", '{Wilma} "Nothing is told until you pay!"',
+                     "> Test for Lambert: Cool, Average (+20), once it lands"):
+            for before in (True, False):
+                self.assertEqual(WN.take(text, before), (text, []), text)
+
+    def test_the_fourth_nights_notes_go(self):                          # #202
+        for note in WORK4:
+            self.assertEqual((WN.take(note)[0], " ".join(WN.take(note)[1])), ("", note))
+            self.assertEqual(WN.take(note, before_tool=False), (note, []))
+        for text in ("Setting out on the road now: three days of rain, and the mule goes lame.", "Moving the cart: it takes two men and a good rope.",
+                     "I'm checking you heard that right, says his look.", "The goblins stand in the open yard, as the thieves had planned it."):
+            self.assertEqual(WN.take(text), (text, []), text)
+
+    def test_every_other_line_of_the_fourth_night_stays(self):
+        self.assertEqual(self.cut_of(NIGHT4, 140), " ".join(CUT4))
 
     def test_the_workings_go_from_an_aside(self):                       # #202
         for line in WORKINGS:

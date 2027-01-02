@@ -60,8 +60,9 @@ class Flags(unittest.TestCase):
         self.assertEqual([a for a in allow if a.startswith("mcp__")], DA.own_tools())
 
     def test_no_foundry_tool_that_deletes_or_moves_time(self):
-        for t in DA.FOUNDRY_TOOLS:
-            self.assertNotRegex(t, r"delete|remove|clear|purge|destroy|advance-world-time", t)
+        for t in (*DA.FOUNDRY_TOOLS, *DA.USED_TOOLS):
+            self.assertNotRegex(t, r"delete|remove|clear|purge|destroy|advance-world-time|roll-dice|combat", t)
+        self.assertFalse(set(DA.FOUNDRY_TOOLS) & set(DA.USED_TOOLS))
 
     def test_every_foundry_tool_is_one_the_guide_names(self):
         text = "\n".join(guide_text().values())

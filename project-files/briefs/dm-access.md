@@ -39,9 +39,20 @@ the bridge's code, the guide and the live narrator module, and was offered every
    `players/`, `adventures/`, `voice/cast.json`, its handover notes (`panel/handover/`, `sandbox/handover.md`), and the
    sandbox's log, cards, world cards, handouts, scenes and findings. Its code and guide are denied as well
    (`READ_ONLY`), so a later, wider allow rule cannot open them. It reads as before.
-6. **The guide's shell examples are now Grep tool look-ups.** The voice list: the DM picks a voice another entry in
-   `cast.json` already uses (12 in use); a new voice is Dustin's to add. This is the one thing the DM could do before
-   and cannot now.
+6. **The guide's shell examples are now Grep tool look-ups.** The voice list is a file now, `voice/voices.txt` (44
+   voices, read off the PC 2027-01-02).
+7. **Four more Foundry tools, from the PC's usage log** (`USED_TOOLS`, 1-2 after the PC step): `wfrp4e-add-items` (29
+   calls), `search-character-items` (27), `update-token` (25), `get-token-details` (10). Left refused though it had
+   called them: `roll-dice` (6), `get-combat` and `list-combats` (7 each), `change-combat-turn`, `end-combat`,
+   `find-path`, `delete-tokens` and nine called once: the guide forbids or replaces each.
+
+## PC step, 2027-01-02 about 5:10 AM ET: PASSED at f4981f35
+
+No shell in its tool list; its edit of `CLAUDE.md` and its new file in `panel\` refused; its note in
+`sandbox\findings` written; Grep and `get-world-time` answered. Not seen yet, because the test starts its own process
+and no sandbox turn was allowed: the bridge's own closed start in bridge.log, and the other tools hidden
+(`dm-offered-tools.json` is written when the bridge itself starts a DM). The fifth practice night shows both: run
+`node dm-kit/build-test/dm-access/test-dm-access.mjs` once after its first DM turn.
 
 ## Out of scope
 

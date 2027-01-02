@@ -81,16 +81,22 @@ export const waitWords = (attacker, what, late = false) => (late
 export const secondOpen = ({ canDualWield = false, hit = false, free = false, stray = false } = {}) => !!canDualWield && !!hit && !free && !stray;
 
 // The words on a hit that opens a second strike. An NPC's: the DM chooses whether it takes it. A PC's (pc): their player
-// does, by the button on their card, and until then their Turn is not over (#195). rune: the one weapon is both hands'
-export function secondNote({ attacker, weapon, roll = null, crit = false, pc = false, rune = false, late = false } = {}) {
+// does, by the button on their card, and until then their Turn is not over (#195). rune: the one weapon is both hands'.
+// down: the name of the first strike's foe when it fell; foes: the names of those it may go at (#221)
+export function secondNote({ attacker, weapon, roll = null, crit = false, pc = false, rune = false, late = false, down = null, foes = [] } = {}) {
   const by = `Dual Wielder (Core p. 136${rune ? "; a Rune of Fury makes the one weapon count as two" : ""})`;
-  if (pc) return `${by}: ${attacker}'s player may strike again with the ${weapon} at a foe in reach that they pick, by the Dual Wield button on their card. `
+  const at = `${down ? "another" : "a"} foe in reach${pc ? " that they pick" : ""}${down ? ` (${foes.length && foes.length <= 3 ? `${foes.join(", ")}; ` : ""}${down} is down)` : ""}`;
+  if (pc) return `${by}: ${attacker}'s player may strike again with the ${weapon} at ${at}, by the Dual Wield button on their card. `
     + `It is their choice. ${waitWords(attacker, "strike", late)}`;
   const die = roll == null ? "a new roll (the first was a double)" : crit ? `the Critical table's roll, ${roll}` : `the same roll reversed, ${roll}`;
-  return `${by}: ${attacker} may strike again with the ${weapon} at a foe in reach, ${die}, with the off-hand penalty, `
+  return `${by}: ${attacker} may strike again with the ${weapon} at ${at}, ${die}, with the off-hand penalty, `
     + `Opposed anew: "> Attack: ${attacker} on <token>, second strike", this Turn, or leave it. If it does, its defences are at -10 until `
     + "its next Turn, and this hit's Advantage counts only if both strikes hit.";
 }
+// ... and to the player whose button is pressed with one who is down still pointed at: nothing is rolled (#221)
+export const secondDown = (who, foes = []) => `${who} is down, so no dice were rolled and your second strike is still yours. ${foes.length
+  ? `Point at another foe in reach (${foes.join(", ")}): hover over it and press T, then press Dual Wield again.`
+  : "No other foe is in reach."}`;
 // The words on the second strike's own line. tookBack: the Advantage the first strike gave, taken back for a miss
 export function secondAfter({ attacker, hit = false, tookBack = 0 } = {}) {
   const out = [`Dual Wielder's second strike (Core p. 136): ${attacker}'s defences are at -10 until the start of its next Turn.`];
