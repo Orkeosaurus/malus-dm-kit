@@ -41,6 +41,14 @@ function install() {
   rt.sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   rt.hub = () => game.scenes.find((s) => s.getFlag("world", "sandboxFixed") === "hub");
   rt.tok = (name) => rt.hub()?.tokens.find((t) => t.name === name) ?? null;
+  // a token put on a spot, walls or not: Foundry 14 runs a plain change of x and y as a move that walls stop (fight-lib.mjs place)
+  rt.place = async (t, x, y) => {
+    const now = () => rt.hub().tokens.get(t.id), there = () => { const n = now(); return !!n && Math.hypot(n.x - x, n.y - y) <= 2; };
+    try { await now().move([{ x, y }], { method: "api", autoRotate: false, showRuler: false, constrainOptions: { ignoreWalls: true, ignoreCost: true }, animate: false }); } catch {}
+    if (!there()) { try { await now().update({ x, y }, { animate: false, teleport: true }); } catch {} }
+    await rt.sleep(300);
+    return there();
+  };
   rt.strip = (h) => String(h ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
   rt.since = (t) => rt.msgs.filter((m) => m.at >= t);
   rt.errSince = (t) => rt.errors.filter((e) => e.at >= t).map((e) => e.text);
@@ -112,7 +120,8 @@ async function setup(names) {
       for (let k = 0; k < 20 && !(t = rt.tok(n)); k++) await rt.sleep(250);
       if (!t) return { error: `the Scene Maker put no "${n}" on ${hub.name}: ${said.slice(0, 200)}`, prev };
     }
-    await t.update({ x: cx - 600 + (i % 6) * 200, y: y - Math.floor(i / 6) * 200, hidden: false });
+    await rt.place(t, cx - 600 + (i % 6) * 200, y - Math.floor(i / 6) * 200);
+    await t.update({ hidden: false });
   }
   return { prev, hub: { id: hub.id, name: hub.name }, owners: names.map((n) => `${n}: ${rt.ownerOf(rt.tok(n).actor) ?? "?"}`) };
 }
@@ -176,13 +185,13 @@ async function setE1(N) {
 // check 6: the engine's attack, its Advantage; then Prone; then a fresh 2 for the round-end loss
 async function attack(N) {
   const rt = window.__re, by = rt.tok(N.atk), at = rt.tok(N.def), t0 = Date.now();
-  await at.update({ x: by.x + rt.hub().grid.size, y: by.y });   // side by side: a foe's melee attack from further off is refused (#197)
-  await rt.sleep(1500);
+  // side by side: a foe's melee attack from further off is refused (#197)
+  const beside = await rt.place(at, by.x + rt.hub().grid.size, by.y);
   await MalusFight.ask("force", [{ roll: 5 }, { roll: 94 }]);   // the attacker hits, the defender fails
   const r = await MalusFight.attack(`> Attack: ${N.atk} on ${N.def}`, "tutorial");
   await rt.sleep(8000);
   const said = ((await MalusFight.ask("state"))?.lines ?? []).filter((l) => l.at >= t0).map((l) => String(l.text).slice(0, 200));
-  return { r, said, atk: rt.snap(N.atk), def: rt.snap(N.def) };
+  return { r, beside, said, atk: rt.snap(N.atk), def: rt.snap(N.def) };
 }
 async function prone(N) {
   const rt = window.__re, a = rt.tok(N.atk).actor;
@@ -405,7 +414,7 @@ try {
   if (want(6)) {
     const E2 = await inPage(fight, { flag: "E2", names: [N.atk, N.def] }, 60000);
     const at = await inPage(attack, N, 60000);
-    fact("6", `the engine's attack: ${j(at.r)} ${j(at.said)}; RE Attacker Advantage ${at.atk.adv}, RE Defender ${at.def.adv}, Wounds ${at.def.wounds}`);
+    fact("6", `the engine's attack: ${j(at.r)} ${j(at.said)}, side by side ${at.beside}; RE Attacker Advantage ${at.atk.adv}, RE Defender ${at.def.adv}, Wounds ${at.def.wounds}`);
     check(at.atk.adv === 1 && at.def.adv === 0, "6. one won Opposed Test gives the winner +1, not +2, and the loser 0", { atk: at.atk.adv, def: at.def.adv });
     const pr = await inPage(prone, N, 30000);
     check(pr.before.adv > 0 && pr.after.adv === 0 && !!pr.after.conds.prone, `6. Prone given in the fight: Advantage ${pr.before.adv} -> ${pr.after.adv}`, pr);
