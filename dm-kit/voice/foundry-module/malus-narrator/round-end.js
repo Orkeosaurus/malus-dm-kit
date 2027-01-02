@@ -49,7 +49,7 @@ import { endDue, markedFor } from "./resolve-mark.js";
 // the Resolve marks of this use that encounter c's round end takes off (#99 Build 2); a failure is said, never thrown
 const endMarks = (c, round, use) => endDue(markedFor(c), round, use, c).catch((e) => { console.warn("Malus round end | Resolve marks", e); return []; });
 
-export const BUILD = "round-end 2027-01-01 (the next Round's first blow is no Round's end, #211; the end told to every window, #178 B1), round counter, Resolve marks, outnumbered, Swarm and Unstable (#85 B2), Surprised ends with the Round (#123)";
+export const BUILD = "round-end 2027-01-02 (a test whose Condition is gone is shut #232; the next Round's first blow is no Round's end, #211; the end told to every window, #178 B1), round counter, Resolve marks, outnumbered, Swarm and Unstable (#85 B2), Surprised ends with the Round (#123)";
 const CHANNEL = "module.malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 // the times the pass keeps (the node tests shorten them): quiet, ask, press from the engine; cap: a pass ends by then

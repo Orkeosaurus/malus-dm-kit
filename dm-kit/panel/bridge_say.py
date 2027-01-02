@@ -61,7 +61,7 @@ def hand_status():
                         "local_ready": bool(B.ENGINE is not None and B.ENGINE.ready()),
                         "hold_local_seconds": max(0, round(B.STANDIN["hold_local_until"] - now))},
             "table": {m: {"seen_ago": round(now - s["t"], 1), "scene": s.get("scene"), "tokens": len(s.get("tokens") or []),
-                          "score": s.get("score")} for m, s in B.HAND_STATE.items()}}
+                          "score": s.get("score"), "played": s.get("played")} for m, s in B.HAND_STATE.items()}}
 
 
 HAND_TEST_SYSTEM = "You check that a helper program can reach you. Answer with exactly one word: READY."

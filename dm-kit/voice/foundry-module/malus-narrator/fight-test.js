@@ -9,7 +9,7 @@ import { luckPass } from "./fight-luck.js";
 import { meleeOthers } from "./fight-odds.js";
 import { dropBlow } from "./fight-settle.js";
 import { callOffs, noteTestLine, playOrders } from "./fight-run.js";
-import { G, engineOn, ownsCard, wounds, advOf, playersScene, FORCED_MS, RUN, recs, isDown, F, isTableGM, CHANNEL, drawnLate, actedOver } from "./fight-table.js";
+import { G, engineOn, ownsCard, wounds, advOf, playersScene, FORCED_MS, RUN, recs, isDown, F, isTableGM, CHANNEL, drawnLate, actedOver, playedUpTo } from "./fight-table.js";
 
 // ---------------------------------------------------------------- the PC step's test (dm-kit/build-test/fight-engine)
 // It runs in the hidden Claude login and asks the engine, wherever that runs (the table GM's window, or the hidden
@@ -23,14 +23,15 @@ export const TEST_RUNS = {
   note: ({ line }) => noteTestLine(line),
   // a run as a DM reply would bring it (#88): orders [{k, line}], played after any run still going. It answers at
   // once (a run can take minutes); runState says how it stands: {on, done (runs ended since the window loaded), ...}
-  run: ({ orders, mode = "tutorial", beat, wait }) => {
-    RUN.playing = RUN.playing.then(() => playOrders({ orders, text: "", doSeq: null, began: null }, mode, engineOn(), { ...(beat != null ? { beat } : {}), ...(wait != null ? { wait } : {}) }))
+  // t: the time of the reply that brings it, for the played mark (#234)
+  run: ({ orders, mode = "tutorial", beat, wait, t = null }) => {
+    RUN.playing = RUN.playing.then(() => playOrders({ orders, text: "", doSeq: null, began: null, t }, mode, engineOn(), { ...(beat != null ? { beat } : {}), ...(wait != null ? { wait } : {}) }))
       .catch((e) => console.error("Malus fight | run", e)).then(() => { F.runsDone = (F.runsDone ?? 0) + 1; F.lastRun = { n: RUN.n, told: RUN.told, stopped: RUN.stopped, i: RUN.i }; });
     return { started: true, done: F.runsDone ?? 0 };
   },
   // the "called off" lines of a DM reply (#209), before anything else of it
   off: async ({ line, mode = "tutorial" }) => { await callOffs({ text: line, orders: [] }, mode, engineOn()); return true; },
-  runState: () => ({ on: RUN.on, done: F.runsDone ?? 0, last: F.lastRun ?? null, n: RUN.n, told: RUN.told, stopped: RUN.stopped, i: RUN.i }),
+  runState: () => ({ on: RUN.on, done: F.runsDone ?? 0, last: F.lastRun ?? null, n: RUN.n, told: RUN.told, stopped: RUN.stopped, i: RUN.i, played: { ...playedUpTo } }),
   engaged: () => globalThis.MalusNPC?.engagedState?.() ?? null,   // the Engaged pass in this window (#85): its passes, last pass and log
   owns: ({ id }) => ownsCard(G().messages.get(id)),   // would the forwarder keep this card out of the digest? (#103)
   // a PC's misfire waiting on their Fortune (#119): the attack message ids, and one landed now (the test's stand-in for the wait)
