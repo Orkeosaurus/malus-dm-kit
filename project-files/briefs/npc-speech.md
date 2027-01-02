@@ -1,7 +1,7 @@
 # Brief: How each people and trade talks
 
-Status: **DRAFT, waiting on round 2** (Dustin marks the sample lines). Round 1's eight answers are in: "recc", 2027-01-01 10:12 PM ET. Don't re-ask.
-Two builds. Design thread: "Design how each race and profession talks" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
+Status: **READY**. Both rounds are answered (2027-01-01 ET): round 1's eight questions "recc" at 10:12 PM, round 2's 82 sample lines "looks good" at 10:19 PM. Don't re-ask.
+Two builds, in order, at the END of the queue (after #215's). His yes before each PC test. Design thread: "Design how each race and profession talks" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issue: #206. Research: `project-files/research/how-races-talk.md` (don't research it again). Lines: `project-files/research/npc-speech-samples.md`.
 
 ## Goal
@@ -25,7 +25,8 @@ profession, etc", and "you didnt do every race": every people in his books is in
 
 **Settled by Claude, told to him:** all peoples go in at once; High and Wood Elves are two entries; code hands the DM the right entry; the players' own characters are never touched.
 
-**Round 2 (the sample lines):** not in yet. The lines he marks are mended in the samples file first, and the entries are written from it.
+**Round 2 (the sample lines):** "looks good", no line marked, the thin ones pointed out to him by number. So `npc-speech-samples.md` is the measure of the sound: each entry carries its line from there, and what the
+build writes new (to others, in a fight, a second line) has to sound like the same person.
 
 ## The design, Build 1: the words
 
@@ -51,7 +52,7 @@ profession, etc", and "you didnt do every race": every people in his books is in
   this person different. Cards already written keep their voice.
 - **Switch:** `"speech": true` in `watch-config.json`.
 
-## The design, Build 2: the spoken voice (starts when he likes the words)
+## The design, Build 2: the spoken voice (after Build 1 is on main)
 
 - `cast.json` gets a `peoples` block: pitch, pace and a small pool of voices for each, used only for a speaker with no voice of their own. First guess: Orcs slow and deep, Goblins and Skaven quick and high,
   Dwarfs deep and level, Halflings quick, Ogres slowest and deepest, Elves level and a little slow.
@@ -69,7 +70,7 @@ Anything a player's character says. New languages (Polyglot has them). The roll 
 Build 1: new `dm-kit/speech/`, `panel/speech.py`, `test_speech.py`; `view.js`, `watch.js`, `bridge_eyes.py` (the list in the table's state), `bridge_prompt.py` and `bridge_fight.py` (the block), `watch.py` (the switch),
 `npcs/README.md`, one line in `dm-kit/CLAUDE.md` (123,017 of 128,000 bytes used on 2027-01-01). Shared, one build at a time: `bridge_prompt.py`, `dm-kit/CLAUDE.md`, `watch.js`.
 Build 2: `voice/cast.json`, `voice/voice.py`, `bridge_whispers.py` (the voice's job file).
-It goes at the END of the queue unless he places it.
+The builds before it (#214, #215) touch none of Build 1's own files but the guide (#215, a row), so Build 1 can be coded beside them; the PC tests keep the queue's order.
 
 ## How to check it worked
 

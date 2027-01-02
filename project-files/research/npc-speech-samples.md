@@ -1,7 +1,7 @@
 # One bridge, everybody: sample lines for #206
 
-Draft for round 2 of the design (thread "Design how each race and profession talks", 2027-01-01), written on the recommended
-answers of round 1: medium accent for Orcs and Goblins, light for the rest. Made up for this page; no book, novel or game line is copied.
+**Approved by Dustin, 2027-01-01 10:19 PM ET ("looks good", no line marked).** Round 2 of the design (thread "Design how each race and profession
+talks"): medium accent for Orcs and Goblins, light for the rest. Made up for this page; no book, novel or game line is copied. Brief: `briefs/npc-speech.md`.
 The habits behind each line are in `how-races-talk.md`.
 
 **The scene, the same for all:** dusk, a bridge, a toll of two shillings. Three strangers want to cross: a Dwarf, a Wood Elf and a young scholar.
