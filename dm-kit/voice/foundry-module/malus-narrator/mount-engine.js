@@ -14,7 +14,7 @@
 
 import { astounding } from "./tests-engine.js";
 
-export const BUILD = "mounts B2, a Fumble is Astounding #159 2026-12-31, after a spell's steeds #176 B1 r1, after a team in harness, boats #131 B3 2026-12-27 d";
+export const BUILD = "mounts B2, flying mounts #214 2027-01-02, a Fumble is Astounding #159 2026-12-31, after a spell's steeds #176 B1 r1, after a team in harness, boats #131 B3 2026-12-27 d";
 export const FLAG = "malusMount";      // on an owned animal's actor: {owner, state, place, carer, item, space, neglect, made}
 export const STATES = ["ridden", "led", "left", "hitched"];   // hitched: in harness to a vehicle (vehicle-own.js)
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -82,6 +82,15 @@ export function breakIn(data, { war = false } = {}) {
   if (data.system?.excludedTraits) data.system.excludedTraits = data.system.excludedTraits.filter((i) => !mine.some((t) => t._id === i));
   return data;
 }
+// its training in words, as the line tells it: "Trained (Broken, Mount, War)"
+export const trainedWords = (data) => { const t = (data.items ?? []).find((i) => i.type === "trait" && i.name === "Trained"); return t ? `Trained (${t.system?.specification?.value ?? ""})` : "untrained"; };
+// A Core sheet whose Move is not the book's: the Griffon's is 6 (Core p. 321; the Zoo's sheet has it so), its Foundry sheet says 4
+const BOOK_MOVE = { "wfrp4e-core.actors": { griffon: 6 } };
+export function byTheBook(data, sheet = {}) {
+  const move = BOOK_MOVE[sheet.pack]?.[norm(sheet.name)], d = data.system?.details?.move;
+  if (move && d) d.value = move;
+  return data;
+}
 // The Up in Arms "Hit Location - Quadruped" table (the system key `quadruped`) is for an animal on four legs
 export const FOUR_LEGS = /\b(horse|pony|mule|donkey|destrier|warhorse|ox|dog|boar|hog|wolf|demigryph)\b/i;
 export const fourLegged = (name) => FOUR_LEGS.test(String(name ?? ""));
@@ -90,6 +99,14 @@ export const QUADRUPED = "quadruped";
 // ---------------------------------------------------------------- sizes (game.wfrp4e.config.actorSizeNums)
 export const SIZES = ["tiny", "ltl", "sml", "avg", "lrg", "enor", "mnst"];
 export const sizeStep = (key) => { const i = SIZES.indexOf(String(key ?? "avg")); return i < 0 ? 3 : i; };
+// a sheet's data not made an actor yet: its Size trait tells, since the Imperial Zoo's and some of Up in Arms' store "avg"
+// beside it and the system reads the trait only once the actor is there (seen on the PC, 2027-01-01)
+const SIZE_WORDS = { tiny: "tiny", little: "ltl", small: "sml", average: "avg", large: "lrg", enormous: "enor", monstrous: "mnst" };
+export function sizeOfData(data = {}) {
+  const off = new Set(data.system?.excludedTraits ?? []);
+  const t = [...(data.items ?? [])].find((i) => i.type === "trait" && /^size\b/i.test(String(i.name ?? "")) && !off.has(i._id) && i.system?.disabled !== true);
+  return SIZE_WORDS[norm(t?.system?.specification?.value || /\(([^)]*)\)/.exec(t?.name ?? "")?.[1] || "")] ?? String(data.system?.details?.size?.value ?? "avg");
+}
 // a mount must not be smaller than its rider (the system's sheet drop refuses it too)
 export const mayRide = (riderSize, mountSize) => sizeStep(mountSize) >= sizeStep(riderSize);
 // Which Ride a Test on a mount asks for (#214): the speciality that names it (Ride (Pegasus) on a Pegasus), when its rider has
@@ -258,7 +275,7 @@ export const L = {
     "On the way, trouble on the ground is a sight below unless it can fly or shoot that high.",
   flightDay: (d, hours) => `${hours} hour${hours === 1 ? "" : "s"} flown today: ${d.flown} miles${d.left > 0 ? `, ${d.left} still to go` : ", and they are there"}.${d.over ? ` ${d.over} hour${d.over === 1 ? "" : "s"} pushed past ${FLY_HOURS}:` : ""}`,
   flightNot: (names, by) => `${names.join(" and ")} ${names.length === 1 ? "has" : "have"} no flying mount, and a flight is only for those who do. Name who flies ahead: travel {miles, by: "${by}", actors: ["<who flies>"]}; the rest go by road.`,
-  given: ({ pc, animal, sheet, from, war, where, how }) => `${first(pc)}'s ${sheet} is theirs: "${animal}" was made from ${from}, Trained (Broken, Mount${war ? ", War" : ""}), owned by their player${where}. How it came: ${how}.`,
+  given: ({ pc, animal, sheet, from, trained, where, how }) => `${first(pc)}'s ${sheet} is theirs: "${animal}" was made from ${from}, ${trained}, owned by their player${where}. How it came: ${how}.`,
   givenPC: (pc, animal) => `${animal} is yours. Rename it on its sheet if you like. When ${first(pc)} stands beside it on a map outdoors, your panel shows Mount.`,
   givenBack: (pc, animal, token) => `${animal} is no longer ${first(pc)}'s: its sheet is in the Build bin${token ? `, and ${token} stands on its map again as it was` : ""}.`,
   dead: (pc, animal) => `${animal} (${first(pc)}'s) is dead: its sheet is marked dead and ${first(pc)}'s link to it cleared; its packs stay on ${first(pc)}'s sheet.`,

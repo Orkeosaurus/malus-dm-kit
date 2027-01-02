@@ -217,6 +217,27 @@ test("a flying mount: Fly and Land on its rider's panel; the rider goes up and d
   await gundrik.update({ "system.status.mount.mounted": false });
 });
 
+test("a player's own drag of a flier in the air: walls are out of its way outdoors, never on the ground or indoors (#214)", async () => {
+  reset();
+  const seen = [];
+  class Tok { constructor(d) { this.document = d; } _getDragConstrainOptions() { return { ignoreWalls: false, ignoreCost: false }; }
+    constrainMovementPath(path, o) { seen.push(["constrain", path.length, o]); return [path, false]; } findMovementPath(path, o) { seen.push(["find", path.length, o]); return path; } }
+  class WTok extends Tok {}
+  assert.equal(sky.noWallsUp(WTok), true);
+  assert.equal(sky.noWallsUp(WTok), false, "once");
+  const f = scene("Crag"), cave = scene("Cave", { underground: true });
+  const eagle = actor("Eagle", { type: "creature", traits: ["Flight (100)"] }), man = actor("Man", { type: "npc" });
+  const e = token(f, eagle, 0, 0), m = token(f, man, 200, 0), c = token(cave, eagle, 0, 0);
+  const drag = (d) => new WTok(d)._getDragConstrainOptions().ignoreWalls, cut = (d, o) => { new WTok(d).constrainMovementPath([1, 2], o); return seen.at(-1)[2]; };
+  assert.deepEqual([drag(e), cut(e)], [false, undefined], "on the ground");
+  for (const t of [e, m, c]) await t.update({ elevation: 10 });
+  assert.deepEqual([drag(e), cut(e), cut(e, { ignoreCost: false, history: 3 })], [true, { ignoreWalls: true }, { ignoreCost: false, history: 3, ignoreWalls: true }]);
+  assert.equal(new WTok(e).constrainMovementPath([1])[1], false, "its answer is Foundry's own");
+  new WTok(e).findMovementPath([1, 2, 3], {}); assert.deepEqual(seen.at(-1), ["find", 3, { ignoreWalls: true }]);
+  assert.deepEqual([drag(m), cut(m), drag(c), cut(c)], [false, undefined, false, undefined], "somebody who cannot fly; a flier underground");
+  assert.equal(new Tok(e)._getDragConstrainOptions().ignoreWalls, false, "the class above is left as it is");
+});
+
 test("bought: only a Dwarf; paid, the craft is made from the Dwarfs sheet, his, beside him on a map outdoors", async () => {
   reset();
   const src = { toObject: () => ({ name: "Gyrocopter", type: "vehicle", prototypeToken: { width: 1, height: 1 }, flags: {} }) };

@@ -39,7 +39,7 @@ async function fromSheet(name) {
     const near = E.nearSheets(name, index, E.STEED_PACKS);
     return { refused: `no owned book has a creature sheet called "${name}"${near.length ? ` (like it: ${near.join(", ")})` : ""}` };
   }
-  return { sheet, data: (await G().packs.get(sheet.pack).getDocument(sheet.id)).toObject(), from: `the ${sheet.pack === E.ZOO ? "Imperial Zoo" : E.PACK_TITLE[sheet.pack] ?? sheet.pack} sheet` };
+  return { sheet, data: E.byTheBook((await G().packs.get(sheet.pack).getDocument(sheet.id)).toObject(), sheet), from: `the ${sheet.pack === E.ZOO ? "Imperial Zoo" : E.PACK_TITLE[sheet.pack] ?? sheet.pack} sheet` };
 }
 function fromToken(t) {
   const data = t.actor.toObject();
@@ -85,14 +85,14 @@ export async function line(pc, a = {}, { scene = null, isPlayerToken = () => fal
   if (hit?.refused) return `refused: ${hit.refused}`;
   const src = hit ? fromToken(hit.token) : await fromSheet(a.creature);
   if (src.refused) return `refused: ${src.refused}`;
-  const size = String(src.data.system?.details?.size?.value ?? "avg");
-  if (!E.mayRide(K.sizeOf(pc), size)) return `refused: a ${src.sheet.name} is smaller than ${first(pc.name)}: a mount is never smaller than its rider`;
+  if (!E.mayRide(K.sizeOf(pc), E.sizeOfData(src.data))) return `refused: a ${src.sheet.name} is smaller than ${first(pc.name)}: a mount is never smaller than its rider`;
   const how = String(a.how ?? "").trim().slice(0, 200);
-  const { animal } = await K.makeAnimal(pc, { sheet: src.sheet, data: E.breakIn(src.data, { war: !!a.war }), space: K.spaceOf(pc), named: a.name || null,
+  const data = E.breakIn(src.data, { war: !!a.war }), trained = E.trainedWords(data);
+  const { animal } = await K.makeAnimal(pc, { sheet: src.sheet, data, space: K.spaceOf(pc), named: a.name || null,
     more: { how, ...(hit ? { was: { scene: scene.id, token: hit.token.id } } : {}) } });
   const where = await stand(scene, pc, animal, hit?.token ?? null);
   await K.whisper(pc, E.L.givenPC(pc.name, animal.name));
   K.note("steed", { pc: pc.name, animal: animal.name, from: src.from, how });
   K.drawSoon();
-  return `ok: ${E.L.given({ pc: pc.name, animal: animal.name, sheet: src.sheet.name, from: src.from, war: !!a.war, where, how })}`;
+  return `ok: ${E.L.given({ pc: pc.name, animal: animal.name, sheet: src.sheet.name, from: src.from, trained, where, how })}`;
 }

@@ -38,6 +38,15 @@ test("breaking a creature in: one Trained trait, what it had on kept, what nobod
   assert.deepEqual(d.system.excludedTraits, ["other"]);
 });
 
+test("a sheet's own numbers: its size by its Size trait, the Griffon's Move by the book, its training in words", () => {
+  const size = (v, items = [], system = {}) => ME.sizeOfData({ items, system: { details: { size: { value: v } }, ...system } });
+  assert.deepEqual([size("avg", [trait("Size", "Enormous")]), size("avg", [trait("Size (Small)")]), size("lrg"), size("avg", [trait("Size", "Large", { disabled: true })]), ME.sizeOfData({})], ["enor", "sml", "lrg", "avg", "avg"]);
+  assert.equal(size("avg", [trait("Size", "Large")], { excludedTraits: ["SizeLarge"] }), "avg");
+  const move = (pack, name) => ME.byTheBook({ system: { details: { move: { value: 4 } } } }, { pack, name }).system.details.move.value;
+  assert.deepEqual([move("wfrp4e-core.actors", "Griffon"), move("wfrp4e-core.actors", "Wyvern"), move("wfrp4e-zoo.actors", "Griffon"), move(null, "Griffon")], [6, 4, 4, 4]);
+  assert.equal(ME.trainedWords(ME.breakIn({ items: [trait("Trained", "Broken, Mount, Shock Cavalry, War")] })), "Trained (Broken, Mount, Shock Cavalry, War)");
+});
+
 test("from an owned sheet: the player's own, trained, beside them on the map, linked and not mounted; how it came is kept", async () => {
   reset();
   const r = await steed({ creature: "Pegasus", name: "Snow", how: "a gift of the Elector" });

@@ -429,7 +429,7 @@ class TheTriggers(unittest.TestCase):
         for name, bits in (("sky-engine.js", (' is ${yd(yards)} up${alone ? "" : ", its rider with it"}.', " and cannot fly: ${why}. How far it falls is yours",
                                               " falls from ${mount} (${why}), ${yd(yards)} up.", "'s Flight ends within a Round, and ")),
                            ("mount-engine.js", (" bolted ${yd(yards)}${up > 0 ? ` through the air, ", "`By air, ${miles} miles in a straight line (",
-                                                " was made from ${from}, Trained (Broken, Mount")),
+                                                " was made from ${from}, ${trained}, owned")),
                            ("npc-rules.js", ("flies as its Move over obstacles and people",))):
             js = source("voice", "foundry-module", "malus-narrator", name)
             for bit in bits:

@@ -166,7 +166,7 @@ TRIGGERS = {
     # quirks.py TOLD and TOLD_HIRELING: a card code has just rolled a character for (rolled character #96)
     "rolled": re.compile(r"^(?:- )?(?:Rolled by code for .+, true and yours alone|.+'s card \(.+\) now carries the lines their hire rolled)", re.M),
     # mount-engine.js L.paid, L.given (one won in the story, #214) and L.digestLeft: a PC's animal bought, or waiting outside a map indoors (mounts #111)
-    "mount": re.compile(r"^(?:- )?.+ is theirs: \".+\" was made from the (?!Dwarfs sheet|Sea of Claws sheet with).+ sheet\b(?!.*\bboards and takes the reins\b)| is theirs: \".+\" was made from .+, Trained \(Broken, Mount|: .+ went onto a map indoors or underground, where no mount goes\.", re.M),
+    "mount": re.compile(r"^(?:- )?.+ is theirs: \".+\" was made from the (?!Dwarfs sheet|Sea of Claws sheet with).+ sheet\b(?!.*\bboards and takes the reins\b)| is theirs: \".+\" was made from .+, Trained \([^)\n]+\), owned by |: .+ went onto a map indoors or underground, where no mount goes\.", re.M),
     # mount-engine.js F.startPart, F.noLine, F.offTracker, F.thrown, F.bolting, F.castOn: a mounted pair in a fight, or
     # a mounted NPC cast (mounts #111 Build 2)
     "mount_fight": re.compile(r"Ridden mounts take no line of their own: | takes no line on the tracker: | came off the tracker: "

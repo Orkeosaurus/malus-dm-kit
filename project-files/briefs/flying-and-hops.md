@@ -1,6 +1,6 @@
 # Brief: flying mounts that fly right, hop spells that move you, and the Dwarf mine train
 
-Status: **READY.** Dustin answered all eight questions on 2027-01-01 (10:06 to 10:10 PM ET): do not re-ask.
+Status: **Build 1 coded, PC test owed; Build 2 READY.** Dustin answered all eight questions on 2027-01-01 (10:06 to 10:10 PM ET): do not re-ask.
 Asked for by Dustin, 2027-01-01: "are there trains", "what about magical travel", "flying mounts", then "yes" to a look.
 Thread: "Survey flying mounts and magical travel" (design, on Opus 5.6, not Fable: the thread was started on it).
 What the books have and what the code does now: `project-files/research/flying-mounts-and-magic-travel.md`.
@@ -108,6 +108,36 @@ through stone, as written under Hops below; he was told so and said "okay fine" 
 - Only when everyone who travels is on a flier, or the DM names who flies ahead. The slowest sets the pace. It cannot be asked
   for somebody who has no flying mount.
 - On the way, trouble on the ground is a sight below unless it can fly or shoot that high (as `air-journeys.md` says).
+
+### What Foundry showed (the PC's check, 2027-01-01, 10:47 PM ET, `build-test/flying/probe.mjs`)
+
+- The slow flying mount is real: 10 yards up a Pegasus got its ground Run of 48 yards, not its Flight of 100, by the rider's token
+  and by its own. By Foundry's "fly" action it went 100, as read. Going up 10 yards also used 10 of the 48.
+- A wall stopped it in the air as on the ground, by "fly" too. A player's window that asks Foundry to go past walls may.
+- The recorded path keeps each point's height; only the token on the tracker has one, never the mount's.
+- The spell's effect counts in Rounds (`remaining` 1, "1 Round") and takes its Flight trait with it as the next Round begins.
+- The Zoo's sheets store the size "avg" beside a Size trait of Large or Enormous. Core's Griffon sheet says Move 4, its page (321) 6.
+
+### Build 1 as built (thread "Build flying mounts", on Opus 5.6, not Fable)
+
+Readings and small calls, told here, not asked; he may change any:
+
+- It touched two files more than the list below: `scene-maker.js` (the DM's `move` of a flier goes over walls outdoors) and
+  `npc.js` with `npc-rules.js` (an NPC's Turn, its Charge by air). `fight-attack.js` needed nothing: a Charge is told from the move.
+- **Walls:** a drag, its route and the arrow keys of a player, the Gamemaster's own too, are free of walls for whoever is up outdoors
+  and flies (a flier, its rider, a skycraft). It is asked of Foundry's token class once, as the window loads.
+- **A part of a fall** (`falls X, 10 yards`) hurts nobody; the next line counts only its own yards to the ground.
+- **The Ride skill:** the speciality that names the mount, else plain Ride; with several specialities and none of them its own,
+  Ride (Horse).
+- **Jump off** high up needs a second press within 30 seconds, after the fall is told.
+- **Being Dragged** (an Astounding Failure in the saddle) up there is left to the DM's word.
+- **`steed`** puts the new mount beside its PC on a map outdoors. From a token: the creature's own token is put away, never
+  deleted, and `undo` brings it back. Refused for one in a fight, ridden, in the air or dead. Training it had already stays. A Core
+  Griffon gets the book's Move 6.
+- **A flier's hits** are on the two-legged table, as its book sheet has it and as #111 decided.
+- **Journeys:** `actors` names who flies ahead; `hours` is one day's flight. A mishap on a pushed flight is the saddle's own fall (2
+  to 4 yards), never a fall from the sky: the Riding Mishap table was not written for the air.
+- **The DM's guide:** a new part, `guide/mounts/flying.md`, brought by code when somebody flies who is no craft.
 
 ## Build 2: hops and the train
 

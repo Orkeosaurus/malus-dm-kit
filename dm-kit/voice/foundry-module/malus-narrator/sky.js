@@ -83,6 +83,20 @@ export function over(td, { fly = false } = {}) {
 }
 // whose wings carry this token: its mount's, when it rides, else its own
 const wingsOf = (td) => (K.ridesOn(td) ? td.parent?.tokens?.get?.(K.ridesOn(td)) ?? td : td);
+// A player's own drag, or their arrow keys, of whoever is up there: Foundry asks the token on the canvas where walls stop it
+// (Token's drag options, the route a drag finds, the path every move is cut to), and a flier outdoors is told of none. Seen on
+// the PC (2027-01-01): a player's window may ask to go past walls, and Foundry lets it. Nothing else of a move is loosened.
+export function noWallsUp(cls = globalThis.CONFIG?.Token?.objectClass) {
+  const p = cls?.prototype;
+  if (!p || p.malusNoWalls) return false;
+  const free = (o) => { try { return over(o?.document); } catch { return false; } };
+  const wrap = (name, how) => { const was = p[name]; if (typeof was === "function") p[name] = function (...a) { return how.call(this, was, a); }; };
+  wrap("_getDragConstrainOptions", function (was, a) { const o = was.apply(this, a); return free(this) ? { ...o, ignoreWalls: true } : o; });
+  for (const name of ["constrainMovementPath", "findMovementPath"])
+    wrap(name, function (was, [path, o, ...more]) { return was.call(this, path, free(this) ? { ...(o ?? {}), ignoreWalls: true } : o, ...more); });
+  p.malusNoWalls = true;
+  return true;
+}
 // the DM's digest, in the space of whoever the line is about
 // what this window told and did, for the PC step: mount.js's log and the test engine's (read in the table window through
 // MalusTests.ask("state"), since a fight turn can take the digest before the test reads it; nothing written to the world)
@@ -542,6 +556,7 @@ export function initSky(kit) {
   const H = globalThis.Hooks;
   if (!H || initSky.done) return globalThis.MalusSky;
   initSky.done = true;
+  noWallsUp();
   H.on("updateToken", (td, ch) => { onUpdateToken(td, ch); });
   H.on("updateWorldTime", (now) => { coalTick(now).catch((e) => console.warn("Malus sky | coal", e)); });
   H.on("createItem", (item) => { onCritical(item).catch((e) => console.warn("Malus sky | a Critical", e)); });
@@ -550,7 +565,7 @@ export function initSky(kit) {
   try { for (const op of ["takeoff", "land", "burst"]) tests()?.onResult?.(`sky_${op}`, resultHandler(op)); }
   catch (e) { console.warn("Malus sky | test handlers", e); }
   globalThis.MalusSky = {
-    build: E.BUILD, engine: E, OPS, isCraft, flying, up, over, buttonsFor, shotMods, moveLine, sheetFor, isDwarf, paid, falls: Fall.line,
+    build: E.BUILD, engine: E, OPS, isCraft, flying, up, over, noWallsUp, buttonsFor, shotMods, moveLine, sheetFor, isDwarf, paid, falls: Fall.line,
     arm, whole, vehicleNames, critLine, lines: E.S, journey,
     // the PC step (dm-kit/build-test/mounts/test-skycraft.mjs): what this window did
     test: { arms: async (name) => (await armData(name)).map((d) => d.name), coalTick: (now) => coalTick(now) },

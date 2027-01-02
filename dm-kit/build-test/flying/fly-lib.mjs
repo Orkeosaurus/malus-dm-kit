@@ -23,6 +23,12 @@ export async function waitFor(fn, ms = 20000, step = 500) {
   while (Date.now() < end) { try { v = await fn(); if (v) return v; } catch {} await sleep(step); }
   return v;
 }
+// what the DM would be told: the digest's lines (kept), and what the table's window has told and done (its own log)
+export const digest = async () => { try { return String((await post("/digest", { mode: "tutorial", clear: false })).digest ?? "").split("\n"); } catch (e) { return [`error: ${e}`]; } };
+export async function newLine(before, re, ms = 45000) {
+  const had = new Set(before);
+  return waitFor(async () => (await digest()).find((x) => re.test(x) && !had.has(x)) ?? null, ms, 1000);
+}
 const STATE = `(() => ({ world: game.world?.id ?? null, gm: !!game.user?.isGM, players: game.users.filter((u) => u.active && !u.isGM).map((u) => u.name),
   table: (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.name ?? null,
   active: game.scenes.active ? { id: game.scenes.active.id, name: game.scenes.active.name } : null }))()`;

@@ -573,7 +573,7 @@ async function makeAnimal(pc, { item = null, sheet, data, space, named = null, m
   data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), ...(space === "sandbox" ? { sandbox: true } : {}),
     [FLAG]: { owner: pc.id, state: "led", carer: "owner", item, space, made: Date.now(), sheet: sheet.name, from: sheet.pack, ...more } } };
   const animal = await globalThis.Actor.create(data);
-  const rideable = E.mayRide(sizeOf(pc), String(data.system?.details?.size?.value ?? sizeOf(animal)));   // a dog is owned, fed and led, never ridden
+  const rideable = E.mayRide(sizeOf(pc), E.sizeOfData(data));   // a dog is owned, fed and led, never ridden
   if (rideable && (!linkOf(pc).id || !G().actors.get(linkOf(pc).id))) await pc.update({ "system.status.mount.id": animal.id, "system.status.mount.mounted": false, "system.status.mount.isToken": false });
   return { animal, quad };
 }
