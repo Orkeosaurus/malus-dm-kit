@@ -947,8 +947,8 @@ and never changes a stat block.
 
 ## Rules sources (search these, don't rely on memory)
 - `books/` here holds text extracts of Dustin's books (layout-preserved, so two-column
-  pages can interleave; read around a hit). Grep them, e.g.
-  `grep -n -i "advantage" books/wfrp_4theditionrulebook.txt`.
+  pages can interleave; read around a hit). Search them with the Grep tool (you have no shell), e.g.
+  pattern `advantage`, path `books/wfrp_4theditionrulebook.txt`, case ignored.
   Most useful: wfrp_4theditionrulebook.txt (rules, careers, bestiary), wfrp_gmscreen.txt,
   WFRP_Errata_28_Feb.txt (errata overrides the book), upinarms (combat/war),
   roughnightsandharddays / oneshotsofthereikland / nightofblood (ready adventures).
@@ -1310,7 +1310,7 @@ too, so keep them short and readable.
 - Voices live in `voice\cast.json` (name, aliases, voice, pitch, rate). Use the name or an
   alias from there. For a new recurring NPC, add an entry to cast.json when you introduce
   them, choosing a voice that suits them and differs from the others in the scene
-  (`python voice\voice.py --voices` lists them; pitch -20Hz to -40Hz for brutes and
+  (`voice/voices.txt` lists them; pitch -20Hz to -40Hz for brutes and
   monsters). A one-off NPC can just be tagged with a gender hint, `{Ulla/f}` or `{Bruno/m}`
   (once the party knows that name), and gets a consistent voice automatically.
 - ElevenLabs, once set up: `guide/voice/elevenlabs.md`.

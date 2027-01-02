@@ -129,3 +129,6 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 - The flying mounts check before its build (#214 Build 1's probe): RAN 1-1 about 10:48 PM ET; only its test script is on main ([[flying-mounts-build]]).
 - Archives of the Empire I to III and Rough Nights, the modules (his "add them to the game" 1-2 12:30 AM ET): on and imported on the PC 1-2; the DM's notes and the PC checks have their own line in the queue ([[archives-rnhd-build]]).
 - The three adventure packs (outage item 7; his card 1-1 10:37 PM ET "Yes, at the end of the PC line"; "add them to the game" 1-2): PASSED 1-2 about 4:10 AM ET (main d4d88cd, 086436c, 26ac652, d79501e; Rough Nights part 1 rebuilt on his module; on the way a World CLI rerun fault and the Scene Maker's tile places mended; [[adventure-packs-outage-build]]).
+
+**Flying mounts, hops and the mine train #214 (1-1 10:06 PM ET, "recc": two builds at the END):**
+- B1 flying: PASSED 1-2 about 5 AM ET, third run (on main since 55b2523, PC fixes 947af5b, test fixes 3efd7d4, 12faeeb; his card "Yes, at its turn in the line"); #214 stays open for B2 ([[flying-mounts-build]]).

@@ -6,6 +6,7 @@ import json, os, re, subprocess, threading, time
 import voice
 from beats import split_beats
 import blows as BL
+import dm_access as DA
 import events as EV
 import fight_desk as FD
 import notes as NT
@@ -68,16 +69,21 @@ class ReaderPart:
 
     # ---------- Claude Code process ----------
     def _start(self):
+        if self.offered is None:                    # the last tool list a DM process gave, kept between bridge starts
+            self.offered = DA.load_offered(B.LOGDIR)
+        # no shell, its own Foundry tools, its records only: anything else is refused, never asked (dm_access.py)
         cmd = [B.claude_exe(), "-p", "--input-format", "stream-json", "--output-format", "stream-json",
-               "--verbose", "--permission-mode", "acceptEdits",
-               "--allowedTools", "mcp__foundry-mcp,Read,Grep,Glob,Edit,Write",
+               "--verbose", *DA.flags(self.offered),
                "--model", B.DM_MODEL]
+        if not self.offered:
+            B.log(f"{self.mode}: the DM's tool list is not known yet, so it is shown every Foundry tool this once "
+                  "(it can still call only its own)")
         cmd += ["--append-system-prompt", B.SANDBOX_PROMPT if self.mode == "tutorial" else B.CAMPAIGN_PROMPT]
         self.resumed = bool(self.state.get("session_id"))
         if self.resumed:
             cmd += ["--resume", self.state["session_id"]]
         env = dict(os.environ, **B.DM_ENV)          # see DM_ENV: quiet Stop hook, no claude.ai connectors
-        B.log(f"starting ({self.mode}): " + " ".join(f"{k}={v}" for k, v in B.DM_ENV.items()) + " " + " ".join(cmd))
+        B.log(f"starting ({self.mode}): " + " ".join(f"{k}={v}" for k, v in B.DM_ENV.items()) + " " + DA.shown(cmd))
         self.proc = subprocess.Popen(cmd, cwd=B.DM_DIR, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=open(os.path.join(B.LOGDIR, "claude-stderr.log"), "a", encoding="utf-8"),
                                      text=True, encoding="utf-8", bufsize=1, creationflags=0x08000000)
@@ -160,7 +166,13 @@ class ReaderPart:
                     self._tool_errors(ev)
             elif t == "system" and ev.get("subtype") == "init":
                 if desk is None and ev.get("tools"):          # (an MCP server that connects late is in a later one)
-                    self.offered = sorted(set(self.offered or []) | {str(x) for x in ev["tools"]})
+                    was = self.offered
+                    self.offered = sorted(set(was or []) | {str(x) for x in ev["tools"]})
+                    if self.offered != was:                     # kept for the next start (dm_access.load_offered)
+                        try:
+                            DA.save_offered(B.LOGDIR, self.offered)
+                        except OSError as e:
+                            B.log(f"the DM's tool list was not saved: {e!r}")
             elif t == "system" and ev.get("subtype") == "compact_boundary":
                 if desk is None:
                     self._squeezed(ev)
