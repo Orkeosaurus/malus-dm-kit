@@ -1309,7 +1309,7 @@ too, so keep them short and readable.
 - Voices live in `voice\cast.json` (name, aliases, voice, pitch, rate). Use the name or an
   alias from there. For a new recurring NPC, add an entry to cast.json when you introduce
   them, choosing a voice that suits them and differs from the others in the scene
-  (one another entry in cast.json already uses; pitch -20Hz to -40Hz for brutes and
+  (`voice/voices.txt` lists them; pitch -20Hz to -40Hz for brutes and
   monsters). A one-off NPC can just be tagged with a gender hint, `{Ulla/f}` or `{Bruno/m}`
   (once the party knows that name), and gets a consistent voice automatically.
 - ElevenLabs, once set up: `guide/voice/elevenlabs.md`.
