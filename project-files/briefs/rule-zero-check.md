@@ -506,3 +506,8 @@ practice nights' report and the trial do not hand the old records over: no recor
 sound switches off, then `node dm-kit/build-test/rule-zero-check/test-rule-zero-check.mjs --only 1,2,3,9,11` (about 3 minutes, no DM
 turn), both sound switches on. Check 11 is this build's: a made-up record goes into the sandbox, replies that retell it are posted word for
 word, and a deed of now made out of the same record is still cut. 1, 2, 3 and 9 show the check still cuts and keeps as it did.
+
+**On the PC** (f575f98e, 2027-01-01 11:05 PM ET, first run, about 4 minutes in all): every check passed. With no record of them all three
+retellings of check 11 were cut; with the record all six plants were posted word for word, and the deed of now made out of the same record
+was cut. 5 of 6 planted slips cut, 6 of 6 clean replies and 8 of 8 told-by-code replies word for word; reads 0.64 to 1.06 s. The sixth slip
+("Gundrik decides that he is lying") was "too much to cut", as on 12-25. Unit tests 2,667, no error in `bridge.log`. **LIVE.**
