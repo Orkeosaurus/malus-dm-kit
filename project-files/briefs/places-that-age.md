@@ -1,6 +1,6 @@
 # Brief: places that age (ruins drawn by age, battlefields that remember)
 
-Status: **Build 1 LIVE, PASSED on the PC 2027-01-01** (third run, 02deda14; #190 closed). **Build 2 CLOUD-DONE 2027-01-01 on branch `claude/project-thread-s42kpk`, NOT on main, PC test owed** ("Build 2 as built", at the end). Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+Status: **Build 1 LIVE, PASSED on the PC 2027-01-01** (third run, 02deda14; #190 closed). **Build 2 LIVE, PASSED on the PC 2027-01-01** (fourth run, 9660c2d; #189 closed; left: #212) ("Build 2 as built", at the end). Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
 Two builds, the third and fourth of the eight, each with its own PC test; the order is in `holy-days.md`. Build 2 starts when Build 1 has passed.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issues: #190 (ruins, Build 1), #189 (battlefields, Build 2). They share one ladder of ages.
@@ -121,7 +121,7 @@ Vaults, the Badlands, the Border Princes, Norsca, and the rest of the Old World)
 2. `node dm-kit/build-test/places-that-age/test-ages.mjs`: nine old places in the sandbox, each checked (one in Karak Ungor and one by Ubersreik, for the table), on one sheet, `shots/ages.jpg` beside it: look at it.
 3. `... --cleanup` bins them. Then the sandbox check, and the sound switches as the PC line says.
 
-## Build 2 as built (2027-01-01; branch `claude/project-thread-s42kpk`, not on main; PC test owed, on Dustin's yes, at its turn)
+## Build 2 as built (2027-01-01; on main since d1ccd9d, pictures mended in 50e44ea and 9660c2d; PASSED on the PC)
 
 `marks-engine.js` (pure: the ages, the looks, the DM's line) and `marks.js` (the Foundry half) in the narrator module, on `ages.js`'s ladder. The
 record is the scene's flag `malus-narrator.marks` (`list`, `setting`, `said`, `keep`); each Tile has the flag `malus-narrator.mark`.
@@ -164,3 +164,16 @@ three faults, mended: `pass` did not age the map, a raised body could come back,
    village with a death, a Critical Wound, a fire, a Blast and a broken door; then each seen again after 2 days, 4 weeks and a year. The game's
    clock is not moved: the marks are made older instead. Four pictures in `shots/`: look at them.
 3. `... --cleanup` bins the two places. Then the sandbox check (its new line `sm-marks-list`), and the sound switches as the PC line says.
+
+**The PC steps, 2027-01-01 evening (Dustin's card "Yes, at its turn in the line"):**
+- First, d1ccd9d: every scripted check passed, but the four pictures were one empty corner of the map (the test read the canvas; it now
+  has the hidden login's browser photograph its own screen, with every panel and window hidden).
+- Second, db33b87: open windows covered the marks; the one scorch in view read as a cartoon star; "four Tiles, each on its mark" failed
+  once and never again. Tiles are now paired with their marks by the id each Tile carries, not by the order their ids came back in.
+- Third, 50e44ea: all pass. Blood and skeletons read right; the torn bodies read as standing tokens switched off, the small bones as
+  pebbles, the big scorch as a tree's shadow.
+- **Fourth, 9660c2d: PASSED**, 45 checks, the sandbox check green (220 lines,  among them), and every mark of ours good
+  enough for the table: a lying torn body, a charred scorch, bones, a small heap of bones, a broken plank. Left, #212: a Gamemaster's
+  window still shows the hidden dead faintly under Monk's Bloodsplats' fresh red splat at every age; a player's should not (read in
+  that module's code, not yet seen in a player's window). Small things seen and kept: the door's splinters are one plank at every age;
+  the drawn body is flatter in style than the packs' skeletons.
