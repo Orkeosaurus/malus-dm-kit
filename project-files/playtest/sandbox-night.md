@@ -296,7 +296,9 @@ night" is ticked.
   costs. Then let some days go by on the road. Look for: the letter leaves your hands and says where it went; nobody tells you
   where it is; an answer comes days later, and it sounds as if they read what you wrote. Say if the form is a
   bother to write in, whether an answer after days of travel is worth the wait, and whether any paper you open reads well
-  (its buttons now stand in a dark strip above the page).
+  (its buttons now stand in a dark strip above the page). Two things the test pictures showed, no check failed on them: a
+  yellow highlight behind the handwriting (cause not checked), and the title twice at the top of a paper. Say if either
+  bothers you.
 
 - **Holy days** (#191, on your PC since 1-1): at any sandbox night. Say "make it the day before Mitterfruhl, and we sleep till
   morning", then go among people. Somebody should bring the day up by themselves, in passing, and say what they do on it. Say if it
