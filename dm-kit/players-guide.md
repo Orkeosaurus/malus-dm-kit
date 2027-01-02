@@ -120,6 +120,9 @@ hear the DM" at the top of the screen means your browser is holding the sound ba
 | `/ready <why>` | Starts a ready check (the table's own login only) | Everyone |
 
 Looking at a map with `/map` is never an action: your character hasn't done anything.
+A map is only as good as the hand that copied it. When the table plays with maps that can be wrong, the travel map
+shows what your party's own map says: a cheap one may miss a village or put one in the wrong place. A better map is
+wrong less often, and a place you have been to is always right.
 
 ## 4. Rolling dice
 

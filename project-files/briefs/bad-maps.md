@@ -50,3 +50,24 @@ This is the build with the most unknowns: its first step is a trial of the cover
 
 - Cloud: what may be wrong and what never, the same mistakes twice, a visit that puts one right, a drop on a place that is not there.
 - PC, sandbox: the Reikland map at each grade, a picture of each, a throwaway player drags to a false village; the DM's window shows the true map.
+
+## As built (cloud, 2027-01-01, thread "Build maps that can be wrong")
+
+State: coded and checked in the cloud on branch `claude/project-thread-p6pdt2`; NOT on main; nothing tried in Foundry yet. The switch starts OFF.
+
+- **Files**: `malus-narrator/party-map-engine.js` (the rules and the dice, 13 node tests in `tools/test/party-map.test.mjs`), `party-map.js` (the covers, the DM's words, the map
+  piece), `party-map-setting.js` (the switch), `dm-kit/foundry/party-map.json` (cities, names that are no settlement, how a cover looks), guide part `dm-kit/guide/maps/party-map.md`.
+  A few lines each in `travel.js`, `handouts.js`, `narrator.js`, `scene-maker.js` (`journey` ops `map` and `correct`), `hand/do.json`, `tools/deploy-map.json`.
+- **The party's map** is kept with the travel state (`partyMap`: one seed, the grade of the map of everywhere, a grade for each travel map they hold one of, the places put right).
+  The best map held that shows a spot counts there.
+- **Covers** are Foundry drawings flagged `world.travel.cover`: paper patches in a colour read off the map's own picture, a false name with its dot, a false road. Nothing is deleted:
+  a cover no longer wanted is hidden. A Gamemaster window never draws one; the DM gets words (`journey show`, `journey {"op": "map"}`, a drop's line).
+- **Settled by Claude while building** (not Dustin's, easy to change): one set of dice for a space, so a better map is wrong in fewer of the same places and never in new ones; a worse
+  map bought later changes nothing unless `replace: true`; a moved name is 4 to 10 miles off on a small map and further on a big one, so a drop can tell the two spots apart;
+  "told once" is a line that asks the DM to say it, once, plus three lines in the players' guide; the build adds no line to the guide (one row names the new part).
+- **Limits**: a map whose printed names code cannot read (a cut of the world sheet, a map that is a picture only) shows as printed. Code does not know the real roads: a false road may
+  lie where a real one is, and a real road is never taken off. On a map whose picture has no printed names nothing is moved, only missing. The same village may be drawn off in a
+  different spot on two maps of different size. Which names are settlements rests on patterns and a list of cities: the PC test prints the names for a look.
+- **PC step** (after main is merged in; `scene-maker.js` meets the battlefields build there): deploy, `node dm-kit/panel/claude-login.mjs`, then
+  `node dm-kit/build-test/bad-maps/test-bad-maps.mjs --trial` (pictures of the Reikland at each grade in `build-test/bad-maps/shots/`: LOOK at them, tune `party-map.json`), then the
+  same without `--trial` (all checks, a fresh player window, a map piece), then `--cleanup` on Dustin's OK. The test turns the switch on for its own run and puts it back.

@@ -299,6 +299,11 @@ night" is ticked.
   sentences. Say whether it gives you a chill or just gets in the way, whether it ever tells you what your character feels (it
   never should), and whether once or twice an evening is right. If it offers a bargain, take one and refuse one.
 
+- **Maps that can be wrong** (#188, on your PC once its test has passed; its switch "The party's map can be wrong" is OFF until
+  you say yes): turn the switch on in the sandbox, ask the DM for a cheap map of the Reikland and open the travel map. Some
+  villages should be gone and one or two drawn in the wrong spot. Say whether a patch reads as the map's own paper or as a
+  sticker, whether a false name looks like it belongs, and whether you want the switch on for the campaign.
+
 ## Not yours
 
 These are owed, but by practice nights with the stand-ins, not by you: the stand-ins' hands (#138),

@@ -20,6 +20,7 @@ import { registerFightSettings } from "./fight.js";   // fights by code: its on/
 import { registerEffectSettings } from "./effects.js";   // fight effects on the map: its switches are made at init
 import { registerSummonSettings } from "./summon.js";   // summoned creatures (#176): their records are a world setting
 import { registerBedsSettings } from "./beds.js";   // background sounds (#174): its world switch is made at init
+import { registerPartyMapSettings } from "./party-map-setting.js";   // the party's own map (#188): its world switch is made at init
 import { registerChatSettings } from "./chat-lines.js";   // "Play through": Foundry's chat or the old panel (#25 Build 2)
 import { initMadeBy } from "./made-by.js";   // every chat message says whether a person typed it (#103): its hooks before any other chat hook
 initMadeBy();
@@ -39,7 +40,7 @@ globalThis.MalusNarrator = { lastPlayed: null };
 // while the GM login stays open: the GM window keeps running the table but stays quiet, so the
 // voice is heard once. Who that is comes from Foundry (party.js), not from a name in the code.
 const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();
-Hooks.once("init", () => { registerTipsSettings(); registerPartySettings(); registerTestsSettings(); registerCorruptionSettings(); registerDarkVoiceSettings(); registerFightSettings(); registerEngagedSettings(); registerEffectSettings(); registerChatSettings(); registerBedsSettings(); registerSummonSettings(); });
+Hooks.once("init", () => { registerTipsSettings(); registerPartySettings(); registerTestsSettings(); registerCorruptionSettings(); registerDarkVoiceSettings(); registerFightSettings(); registerEngagedSettings(); registerEffectSettings(); registerChatSettings(); registerBedsSettings(); registerSummonSettings(); registerPartyMapSettings(); });
 
 async function readFeed() {
   try {
@@ -92,6 +93,8 @@ Hooks.once("ready", async () => {
   try { (await import("./watch.js")).initWatch(); } catch (e) { console.error("Malus DM | watch failed to load", e); }
   try { (await import("./travel.js")).initTravel(); } catch (e) { console.error("Malus DM | travel maps failed to load", e); }
   try { (await import("./map-command.js")).initMapCommand(); } catch (e) { console.error("Malus DM | /map failed to load", e); }
+  // the party's own map (#188): the covers over what it gets wrong, in every window
+  try { (await import("./party-map.js")).initPartyMap(); } catch (e) { console.error("Malus DM | the party's map failed to load", e); }
   // the guided tutorial's pick of a ready-made character (issue #101)
   try { (await import("./pick.js")).initPick(); } catch (e) { console.error("Malus DM | the tutorial's pick failed to load", e); }
   try { (await import("./upkeep.js")).initUpkeep(); } catch (e) { console.error("Malus DM | upkeep failed to load", e); }

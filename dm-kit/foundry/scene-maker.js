@@ -55,7 +55,8 @@
 //   check     {place?, fix?, all?}                        tokens on walls, furniture, each other, off the map; props across
 //                                                         walls or under tokens. fix: true moves the Scene Maker's own NPCs,
 //                                                         fix: ["<name>"] one it did not place; a player's token is only listed
-//   journey   {op: show | where | set | halt | bring | pin | arrive | maps, map?, who?, at?, to?, why?, name?, note?, visited?, go?}
+//   journey   {op: show | where | set | halt | bring | pin | arrive | maps | map | correct, map?, who?, at?, to?, why?, name?, note?, visited?, go?,
+//              region?, grade?, replace?, place?}   (map, correct: the party's own map and what it gets wrong, #188)
 //             the travel maps (region travel, 2026-11-20): every owned region map tied to one world sheet, each PC's
 //             own token that its player drags, places the party knows as pins. The work is done by the Malus Narrator
 //             module's travel.js (globalThis.MalusTravel); a stand-alone region map (no fit) opens as before.
@@ -2919,7 +2920,13 @@ switch (act) {
     if (op === "trail") return await T.trail(SPACE, { clear: a.clear === true, show: a.show === true });
     if (op === "arrive") return (await T.arrive(SPACE, { place: a.place ?? a.name ?? null, note: a.note ?? null })) ??
       "Nothing marked: where the party is isn't set, or no place name is printed here (give place).";
-    if (op !== "show") return "journey ops: show {map?, go?} | where | set {who, at, why, map?} | halt {who?, at} | bring {who, to} | route {who?, via: [towns]} | trail {clear?, show?} | pin {name, at?, note?, visited?, map?} | arrive {place?, note?} | maps";
+    // the party's own map and what it gets wrong (bad maps #188; malus-narrator/party-map.js)
+    if (op === "map" || op === "correct") {
+      const PM = globalThis.MalusPartyMap;
+      if (!PM) return "The party's map needs the Malus Narrator module in this window: reload Foundry (F5) and try again.";
+      return op === "map" ? await PM.setMap(SPACE, { region: a.region ?? null, grade: a.grade ?? null, replace: a.replace === true }) : await PM.correct(SPACE, { place: a.place ?? a.name ?? null });
+    }
+    if (op !== "show") return "journey ops: show {map?, go?} | where | set {who, at, why, map?} | halt {who?, at} | bring {who, to} | route {who?, via: [towns]} | trail {clear?, show?} | pin {name, at?, note?, visited?, map?} | arrive {place?, note?} | maps | map {region?, grade?, replace?} | correct {place}";
     const r = await T.show(SPACE, { map: a.map ?? null });
     if (r.error === "unset") return `Where the PCs are in the world isn't set yet. Put them where the story has them first: ` +
       `journey {op: "set", who: "party", at: "<a place on the maps>", why: "..."}; or open a map by name: journey {op: "show", map: "${regions.find(e => e.fit)?.id ?? "<id>"}"}.`;
@@ -2935,7 +2942,8 @@ switch (act) {
     const notes = [];
     const mood = (a.mood === null || a.mood === false) ? null : (a.mood ?? (r.made ? rec?.mood : null));
     if (mood) notes.push(`sound: ${String(await dmHelper({ action: "soundscape", op: "set", mood, scene: scene.id })).split("\n")[0]}`);
-    return [`${r.made ? "Made and opened" : "Opened"} "${scene.name}" (scene ${scene.id}): ${says}`, T.describeScene(scene),
+    const wrong = await globalThis.MalusPartyMap?.describe?.(scene, { tell: true }).catch(() => "") ?? "";    // the party's own map (#188)
+    return [`${r.made ? "Made and opened" : "Opened"} "${scene.name}" (scene ${scene.id}): ${says}`, T.describeScene(scene), wrong,
       "Players can open it on their own screen with /map or the panel's Map button.", notes.length ? `Notes: ${notes.join("; ")}` : ""].filter(Boolean).join("\n");
   }
 

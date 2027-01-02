@@ -182,6 +182,12 @@
    ]
   },
   {
+   "file": "guide/maps/party-map.md",
+   "when": "`journey show` says \"The party's map (...)\", or a map is bought, found, stolen, lost or put right.",
+   "event": [],
+   "tool": []
+  },
+  {
    "file": "guide/maps/open.md",
    "when": "after an `open` call (code brings this with its answer), or preparing a place in advance.",
    "event": [],

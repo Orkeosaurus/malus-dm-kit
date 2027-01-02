@@ -15,7 +15,7 @@
 // world backup and survives a rebuild:
 //   {v, pcs: {<actorId>: {w, t, by, map, town?: {map, u: [x%, y%]}}}, legs: [{id, pc, name, from, to, via?, t, by, kind,
 //    halted?}] (last 60), places: [{name, w, visited, page, t}], names: {<mapId>: [[name, wx, wy], ...]},
-//    namesKey: {<mapId>: <hash of its tie>}, journeyStart, trailFrom}
+//    namesKey: {<mapId>: <hash of its tie>}, journeyStart, trailFrom, partyMap (the party's own map, #188: party-map.js)}
 // A travel scene carries flags world.travel {map, title, kind, m, warp, mpp, v}: its map's transform (per cent of its
 // picture to world pixels) and the world's miles per pixel, written when the scene is made or first shown. A town
 // scene carries {map, title, kind: "town", at, reach, enter, v}: its one world point, how far the town reaches (world
@@ -106,7 +106,7 @@ export async function loadChain(force = false) {
 
 // ---------- scenes ----------
 const dims = (s) => s.dimensions ?? s.getDimensions();
-const rectOf = (s) => { const d = dims(s); return { x: d.sceneX, y: d.sceneY, w: d.sceneWidth, h: d.sceneHeight, size: d.size }; };
+export const rectOf = (s) => { const d = dims(s); return { x: d.sceneX, y: d.sceneY, w: d.sceneWidth, h: d.sceneHeight, size: d.size }; };
 export const tf = (s) => s?.flags?.world?.travel ?? null;
 const isTravel = (s) => Array.isArray(tf(s)?.m);
 export const travelScenes = (space) => game.scenes.filter((s) => isTravel(s) && inSpace(s, space) && ours(s));
@@ -122,6 +122,7 @@ function namesTown(scene, map) {
 }
 function levelOf(scene) { try { return scene.initialLevel?.id ?? scene.levels?.contents?.[0]?.id ?? null; } catch (e) { return null; } }
 const L = (scene, o) => { const l = levelOf(scene); return l ? { ...o, level: l } : o; };
+export const onLevel = L;
 export function sceneToWorld(scene, p) {
   const r = rectOf(scene);
   return G.toWorld(tf(scene), [(p.x - r.x) / r.w * 100, (p.y - r.y) / r.h * 100]);   // m and its warp
@@ -168,6 +169,8 @@ async function writeState(space, st) {
 }
 let queue = Promise.resolve();
 function serial(fn) { const p = queue.then(fn, fn); queue = p.catch(() => {}); return p; }
+// one change to the state, in its turn (party-map.js: the party's own map, #188, is kept in partyMap)
+export const changeState = (space, fn) => serial(async () => { const st = readState(space); const r = await fn(st); await writeState(space, st); return r; });
 
 // names for words: the places the party knows (pinned) and the names printed on the maps (the DM's eyes only)
 function namesOf(st) {
@@ -514,6 +517,8 @@ export async function sync(scene, { only = null } = {}) {
   const t = await syncTokens(scene, st, space, { only });
   await syncPins(scene, st, space);
   await syncLegs(scene, st);
+  // the party's own map (#188): covers over what it gets wrong
+  try { await globalThis.MalusPartyMap?.syncCovers?.(scene); } catch (e) { console.warn("Malus Travel | covers of", scene.name, e); }
   return t;
 }
 
@@ -764,6 +769,8 @@ export async function arrive(space, { place = null, note = null } = {}) {
   const rest = G.restingMap(ch.maps, pts), sc = worldScales(ch, rest);
   const grs = G.groups(pts, sc.gap), here = G.centroid(grs[0].map((i) => pts[i]));
   const names = namesOf(st);
+  // standing there shows what the party's map got wrong there (#188)
+  try { await globalThis.MalusPartyMap?.arrived?.(space, pts, sc.reach); } catch (e) { console.warn("Malus Travel | the party's map", e); }
   let name = place ? String(place).trim() : null, w = here;
   const near = G.placeWords(here, names, sc);
   if (name) {
@@ -982,11 +989,13 @@ async function dragged(scene, td, actor, user, space) {
   }
   // a town map shows the PC when the drop brings them into that town, and hides them when it takes them out
   for (const s of townScenes(space)) if (s.tokens.some((x) => x.actorId === actor.id) || inTown(tf(s), w)) await syncTokens(s, st, space, { only: [actor.id] });
-  const ev = dragEvent({ scene, actor, user, st, w, old, sc, space });
+  let bad = null;      // what the party's map gets wrong on this scene (#188), for the drop's words
+  try { bad = await globalThis.MalusPartyMap?.dropPlan?.(scene) ?? null; } catch (e) { bad = null; }
+  const ev = dragEvent({ scene, actor, user, st, w, old, sc, space, bad });
   globalThis.DMHelperWatch?.travel?.(ev);
   return ev;
 }
-function dragEvent({ scene, actor, user, st, w, old, sc, space }) {
+function dragEvent({ scene, actor, user, st, w, old, sc, space, bad = null }) {
   const names = namesOf(st), t = tf(scene);
   const others = party(space).filter((a) => a.id !== actor.id && st.pcs?.[a.id]?.w);
   const pts = others.map((a) => st.pcs[a.id].w);
@@ -996,7 +1005,7 @@ function dragEvent({ scene, actor, user, st, w, old, sc, space }) {
   return { kind: "travel", mode: space === "sandbox" ? "tutorial" : "campaign", scene: scene.name, map: t.title ?? scene.name,
     token: actor.name, pc: first(actor.name), actorId: actor.id, by: user?.name ?? "?", gm: !!user?.isGM,
     asPlayer: !!user?.isGM && gmPC()?.id === actor.id,
-    at: G.placeWords(w, names, sc).words, from: old ? G.shortPlace(old, names, sc) : null,
+    at: bad ? globalThis.MalusPartyMap.dropWords(bad, w, G.placeWords(w, names, sc), sc.reach) : G.placeWords(w, names, sc).words, from: old ? G.shortPlace(old, names, sc) : null,
     // miles by the closest official map with its own scale; mpp is what the digest multiplies the world stretch by
     miles: miles != null ? Math.round(miles * 10) / 10 : null, dir: old ? G.compass(old, w) : null,
     fromW: old, toW: w, mpp: old && miles != null && G.dist(old, w) > 0 ? miles / G.dist(old, w) : sc.mpp, mppSheet: sc.mpp,
