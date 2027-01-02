@@ -10,6 +10,9 @@
 //                   sign-in to Windows), then logs Claude in.
 // Foundry running:  only logs Claude in when it is not in already. It refuses when more than one user is connected,
 //                   since a player may be in (pc-step.md: the login is brought back only with no player in).
+// --check (the sign-in start, tools\sign-in-start.vbs; review 2027-01-02): when the start has ended, PASS or FAIL,
+//                   Check Malus runs too, without its voice line, and opens its page only when a row is red. A PC
+//                   step leaves it out.
 // It never picks a world on the setup screen, never logs in as Dustin's own Gamemaster user and never uses or
 // stores any password. Dustin's own Foundry window opens on his desktop at the join page; it stays his.
 //
@@ -103,6 +106,15 @@ function startOutside(commandLine) {
 
 const launchFoundry = () => startOutside(
   `powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "${path.join(PANEL, "start-malus.ps1")}" -NoCheck`);
+// Check Malus's command line: the windowless Python beside the one check-config.json names, the page only when a row
+// is red, no voice line (nobody asked for a sound at sign-in). configText: check-config.json's text.
+export function checkCommand(configText, panel) {
+  let python = "";
+  try { python = String(JSON.parse(String(configText).replace(/^\uFEFF/, "")).python ?? ""); } catch { /* the default below */ }
+  python = (python || "python.exe").replace(/python(\.exe)?$/i, "pythonw.exe");
+  return `"${python}" "${path.win32.join(panel, "check_malus.py")}" --open-if-problems --no-voice`;
+}
+const startCheck = () => startOutside(checkCommand(fs.readFileSync(path.join(PANEL, "check-config.json"), "utf8"), PANEL));
 const startLogin = () => startOutside(`"${process.execPath}" "${path.join(PANEL, "claude-login.mjs")}"`);
 
 // ---------- the loop ----------
@@ -138,6 +150,15 @@ async function main() {
   }
 }
 
-if (runAsMain(import.meta.url)) {
-  main().then((code) => process.exit(code), (e) => { console.log(`FAIL ${e?.message ?? e}`); process.exit(1); });
+// The start's exit code stands whatever the check does: it only looks, and a check that can't start is one line.
+async function run(argv) {
+  let code = 1;
+  try { code = await main(); } catch (e) { console.log(`FAIL ${e?.message ?? e}`); }
+  if (argv.includes("--check")) {
+    try { say(`INFO Check Malus started, process ${startCheck()}: its page opens only when a row is red`); }
+    catch (e) { say(`INFO Check Malus not started: ${e?.message ?? e}`); }
+  }
+  return code;
 }
+
+if (runAsMain(import.meta.url)) run(process.argv.slice(2)).then((code) => process.exit(code));

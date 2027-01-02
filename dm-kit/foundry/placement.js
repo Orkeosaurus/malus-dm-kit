@@ -1012,7 +1012,11 @@ function prepare(map) {
     const ar2 = findName(areas, s); if (ar2) return { type: "area", poly: ar2.poly, p: polyCentre(ar2.poly), name: ar2.name };
     const dr = doors.find(d => d.name && (lc(d.name) === s || lc(d.name).replace(/^the /, "") === s.replace(/^the /, "")));
     if (dr) return resolveDoor(dr.name, req);
-    const tk = tokens.find(x => lc(x.name) === s);
+    // a token by its name; else "near <name>"; else the one token whose name without its bracket is that ("Gundrik" for
+    // "Gundrik (Tutorial)": 12 of the 18 Moves "to a place the map does not name" in do.log to 2027-01-02). Two that fit: none.
+    const want = s.replace(/^near /, ""), bare = n => lc(n).replace(/\s*\([^)]*\)\s*$/, "");
+    const byBare = tokens.filter(x => bare(x.name) === want);
+    const tk = tokens.find(x => lc(x.name) === s) ?? tokens.find(x => lc(x.name) === want) ?? (byBare.length === 1 ? byBare[0] : null);
     if (tk) return { type: "point", p: { x: tk.x, y: tk.y }, name: `near ${tk.name}`, around: tk.id };
     const cx = B.x + B.w / 2, cy = B.y + B.h / 2, m = S * 1.5;
     const edges = { north: { x: cx, y: B.y + m }, south: { x: cx, y: B.y + B.h - m }, west: { x: B.x + m, y: cy }, east: { x: B.x + B.w - m, y: cy }, centre: { x: cx, y: cy }, center: { x: cx, y: cy } };

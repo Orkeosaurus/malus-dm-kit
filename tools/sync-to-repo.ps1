@@ -9,7 +9,10 @@
 #   5. after a merge, and on later runs while it is still owed: tools\deploy.ps1
 #   6. push when ahead and nothing unmerged is waiting
 #   7. tools\deploy.ps1 -Check: list drift
-#   8. write J:\Malus\MalusRepoSync\status.json (green, yellow, red) and append to sync.log;
+#   8. once a day, a look at when Claude Code's sign-in ends (dm-kit\panel\sign_in_look.py; review 2027-01-02): under
+#      10 days is in the status's message (signed out: yellow), and its warning page opens once a day when no game is
+#      on (-Auto only)
+#   9. write J:\Malus\MalusRepoSync\status.json (green, yellow, red) and append to sync.log;
 #      stuckChecks there counts Git Bash processes of check-commit.sh over 10 minutes old (none expected)
 #
 # Usage:  powershell -NoProfile -ExecutionPolicy Bypass -File tools\sync-to-repo.ps1 [-Commit] [-Push] [-Auto]
@@ -38,12 +41,13 @@ $owedFile   = Join-Path $stateDir "deploy-owed"
 $lockFile   = Join-Path $stateDir "sync.lock"
 $deploy     = Join-Path $PSScriptRoot "deploy.ps1"
 $gitExe     = (Get-Command git.exe).Source
+$python     = "C:\Users\daldr\AppData\Local\Programs\Python\Python310\python.exe"   # where Python is installed (as Start Malus names it)
 $bash       = Join-Path (Split-Path -Parent (Split-Path -Parent $gitExe)) "bin\bash.exe"
 New-Item -ItemType Directory -Force $stateDir | Out-Null
 
 $script:level = 0            # 0 green, 1 yellow, 2 red
 $script:notes = New-Object System.Collections.ArrayList
-$script:info  = [ordered]@{ ahead = 0; behind = 0; waiting = 0; deployOwed = $false; drift = @(); stuckChecks = 0 }
+$script:info  = [ordered]@{ ahead = 0; behind = 0; waiting = 0; deployOwed = $false; drift = @(); stuckChecks = 0; signIn = "" }
 
 function Say($msg, $color = "Gray") {
   if ($Auto) { Add-Content -Path $logFile -Value ("{0}  {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $msg) -Encoding UTF8 }
@@ -88,6 +92,24 @@ function RunDeploy([switch]$Check) {   # returns @{ code; lines }
   $a = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $deploy); if ($Check) { $a += "-Check" }
   $out = & powershell.exe @a 2>&1 | ForEach-Object { "$_" }
   @{ code = $LASTEXITCODE; lines = @($out) }
+}
+function SignInLook {                  # never stops the run: a look that fails is one line in the log
+  try {
+    $look = Join-Path $repo "dm-kit\panel\sign_in_look.py"
+    if (-not (Test-Path $python) -or -not (Test-Path $look)) { return }
+    $ErrorActionPreference = "Continue"
+    $said = (& $python $look 2>$null | Select-Object -Last 1) + ""
+    $code = $LASTEXITCODE
+    # Signed out is yellow. A sign-in that ends soon is in the message only: the status stays green, so a PC step's
+    # sync run still ends "Status green" (docs/agents/pc-step.md) in the days before Dustin has signed in again.
+    if ($said -match '^fail\s+(.+)$') { Note 1 "Claude's sign-in: $($Matches[1]) Fix: open Command Prompt and run claude auth login." }
+    elseif ($said -match '^warn\s+(.+)$') {
+      $m = "Claude's sign-in: $($Matches[1]) Fix: open Command Prompt and run claude auth login."
+      [void]$script:notes.Add($m); Say $m "Yellow"
+    }
+    $script:info.signIn = ($said -split '\s+')[0]
+    if ($code -eq 3 -and $Auto -and (GameState) -eq "off") { & $python $look --show 2>$null | Out-Null; Say "Sign-in warning page opened." }
+  } catch { Say "Sign-in look failed: $($_.Exception.Message)" }
 }
 function WriteStatus {
   $state = @("green", "yellow", "red")[$script:level]
@@ -248,6 +270,7 @@ function Main {
 try { Main } catch {
   Note 2 "Sync error: $($_.Exception.Message)"
 } finally {
+  SignInLook
   try { WriteStatus } catch { Say "Could not write status.json: $($_.Exception.Message)" "Red" }
   if ($Auto -and (Test-Path $logFile)) {   # keep the log short
     $lines = Get-Content $logFile -Encoding UTF8

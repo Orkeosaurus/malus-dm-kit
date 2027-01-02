@@ -28,6 +28,7 @@ class TurnsPart:
             B.log(f"gather: the busy merge failed ({self.mode}): {e!r}")
             group = GA.expand(item)
         held = GA.held_of(item)
+        self._line_arrived(item, held)              # for the wait at the table (usage.py): the next turn takes it
         if len(group) > 1 and self.desk is None and self.desk_pending is None:
             self._together_turn(group, held)
             self._of_write_again()
@@ -93,8 +94,10 @@ class TurnsPart:
             if kind in ("alert", "quiet", "handover", "fix"):
                 B.log(f"{kind} turn held ({self.mode}): the fight desk has the fight")
                 return                          # alerts stay held for the DM's next prompt; a nudge waits
-            if kind in FD.KINDS and self._desk_item(kind, text, whisper_pc, extra, c):
-                return
+            if kind in FD.KINDS:
+                self.turn_lines = GA.lines_in(item)     # for the desk's turn's wait (waits.jsonl); a DM turn sets its own
+                if self._desk_item(kind, text, whisper_pc, extra, c):
+                    return
         if kind == "handover":                  # a refresh (refresh.py): never costs the conversation
             self.turn_error = None
             try:
@@ -116,6 +119,30 @@ class TurnsPart:
         n = GA.lines_in(item)
         self._dm_turn(kind, prompt, whisper_pc, c, lines=n, held_ms=(held or 0) if n else None)
 
+    def _line_arrived(self, item, held):
+        """When the first line of the item the worker took reached the bridge: its arrival in the inbox, less its time in
+        the hold (gather.py). None when the inbox kept no stamp."""
+        try:
+            at = getattr(self.inbox, "arrived", lambda it: None)(item)
+            self.line_at = at - (held or 0) / 1000 if at else None
+        except Exception:
+            self.line_at = None
+
+    def _shown_now(self):
+        """Words of this turn reach the table now: the first time is kept (the wait at the table)."""
+        if not self.turn_shown_at:
+            self.turn_shown_at = time.time()
+
+    def _wait_logged(self, kind, end):
+        """The turn's line in logs\\waits.jsonl (usage.wait_record). Never holds a turn up."""
+        try:
+            rec = U.wait_record(kind, self.mode, self.turn_began, end, self.turn_shown_at, self.turn_line_at,
+                                getattr(self, "turn_lines", 0), getattr(self, "turn_outcome", None))
+            if rec:
+                U.log_line(B.WAIT_LOG, rec)
+        except Exception as e:
+            B.log(f"wait log error: {e!r}")
+
     def _dm_turn(self, kind, prompt, whisper_pc, c, lines=0, held_ms=None):
         """The DM's turn, and a fresh conversation when its own could not be resumed (the same prompt goes again).
         lines, held_ms: how many typed lines and rolls it answers and how long the first waited (usage.jsonl)."""
@@ -125,6 +152,7 @@ class TurnsPart:
         if self.lost:
             try:
                 self.recover_lines = (lines, held_ms)    # the prompt goes again: its lines with it
+                self.line_at = self.turn_line_at         # (and their wait goes on)
                 self._recover(kind, prompt, whisper_pc, c)
             except Exception as e:
                 self._end_quiet_turn()
@@ -155,6 +183,7 @@ class TurnsPart:
             self.turn_seq += 1
         self.busy, self.status, self.turn_text = True, "thinking", []
         self.turn_began = time.time()
+        self.turn_line_at, self.line_at, self.turn_shown_at = self.line_at, None, 0.0
         if self.stop_unheard:                    # a whispered stop: this turn knows of it only when it answers a whisper
             self.stop_unheard = whisper_pc is None
             if self.stop_unheard:
@@ -173,6 +202,7 @@ class TurnsPart:
 
     def _end_turn(self, kind, c):
         end = time.time()
+        self._wait_logged(kind, end)
         if getattr(self, "turn_luck", False) and not getattr(self, "lost", False):
             self.turn_luck = False
             threading.Thread(target=self._luck_pass, daemon=True).start()

@@ -1155,7 +1155,11 @@ SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "
 
 # ---------- what came back ----------
 # A "> Move:" that ended where the mover's Walk or Run ends (npc.js planMove): the token did walk, as far as the rules let it
-SHORT_WALK = re.compile(r"^(?:failed:\s*)?\[Move\]\s*(.+ walked [\d.]+ yards toward .+ and stopped [\d.]+ yards short, .+: its (?:Walk|Run|crawl) is .+)$", re.I | re.S)
+# (Core p. 165). However the token got there: Scene Maker's walkToken says "walked", "walked (finished by a plain move)" when
+# Foundry cut the walk's animation short and the token was put at its end, or "moved". The last two were read as failures
+# until 2027-01-02: 26 of the 72 failed lines in do.log, the top kind, each one a move that went as the rules say.
+PLAIN_MOVE = " (finished by a plain move)"
+SHORT_WALK = re.compile(r"^(?:failed:\s*)?\[Move\]\s*(.+ (?:walked(?: \(finished by a plain move\))?|moved) [\d.]+ yards toward .+ and stopped [\d.]+ yards short, .+: its (?:Walk|Run|crawl) is .+)$", re.I | re.S)
 
 
 def outcome(result):
@@ -1173,6 +1177,47 @@ def outcome(result):
     if r == "ok":
         return "ok"
     return "failed"
+
+
+# The kinds a failed or refused line falls in, for the usage report's list (review 2027-01-02: "104 of 521 Do lines
+# fail", with no word on why). The first pattern found in the result names the kind; none: the result's own words with
+# its names and numbers taken out, so a new kind still groups.
+FAIL_KINDS = (
+    (r"no spot, room or way in called", "a Move to a place the map does not name"),
+    (r"walled off", "a Move to a spot that is walled off"),
+    (r"has already moved", "a Move past this Turn's Walk or Run"),
+    (r"out of every pc's sight", "a Move with nowhere out of sight"),
+    (r"took the change and did not answer", "the table's window did not answer in time"),
+    (r"answered something else", "the table's window answered something else"),
+    (r"\bno (?:npc )?token\b", "a token that is not on the map"),
+    (r"\d+ \w+ answer to", "a name that fits more than one"),
+    (r"is not a do line", "not a Do line"),
+    (r"do lines are switched off", "Do lines switched off"),
+    (r"player is not in the game", "a player who is not in the game"),
+    (r"\bno card\b", "a card that does not exist"),
+    (r"rule zero", "Rule Zero"),
+    (r"a fight runs on", "a change the running fight's own lines make"),
+    (r"stopped [\d.]+ yards short", "a Move that something stopped short"),
+)
+
+
+def fail_kind(result):
+    """The kind of a failed or refused result, for counting (usage_report.py)."""
+    r = " ".join(str(result or "").split())
+    low = r.lower()
+    for pat, kind in FAIL_KINDS:
+        if re.search(pat, low):
+            return kind
+    r = re.sub(r"^(?:failed|refused)\s*:\s*", "", r, flags=re.I)
+    r = re.sub(r"^\[\w+\]\s*", "", r)
+    r = re.sub(r"\"[^\"]*\"|'[^']*'", "...", r)
+    r = re.sub(r"\d+(?:\.\d+)?", "N", r)
+    return clip_words(r, 70) or "no words"
+
+
+def clip_words(text, n):
+    text = str(text).strip()
+    return text if len(text) <= n else text[:n].rsplit(" ", 1)[0].rstrip(" ,;:(") + "..."
 
 
 WALK_SECONDS = 10      # each "> Move:" walks at a pace and its line waits for the walk (NPC movement, #24)
@@ -1219,7 +1264,7 @@ def gm_line(item):
 def fact_line(item):
     said = re.sub(r"\s+", " ", str(item.get("result") or "")).strip()
     walk = SHORT_WALK.match(said)
-    fact = walk.group(1) + " (done: it goes on from there next Turn)" if walk else re.sub(r"^ok\s*:\s*", "", said, flags=re.I)
+    fact = walk.group(1).replace(PLAIN_MOVE, "") + " (done: it goes on from there next Turn)" if walk else re.sub(r"^ok\s*:\s*", "", said, flags=re.I)
     return f'- Your line "{item["text"]}": {fact.rstrip(".")}.'
 
 

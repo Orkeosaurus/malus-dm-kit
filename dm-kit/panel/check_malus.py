@@ -290,28 +290,61 @@ def claude_exe():
     return None
 
 
-def check_claude(c, st):
+SIGN_IN_FIX = "Open Command Prompt and run: claude auth login"
+SIGN_IN_WARN_DAYS = 10      # the sign-in ended once unwarned (2026-12-11: 662 failed tries that night); check-config.json claude_warn_days
+
+
+def sign_in_days(data, now=None):
+    """Whole days until the sign-in ends (loginExpiresAt of `claude auth status --json`), None when it names no end."""
+    try:
+        end = datetime.datetime.fromisoformat(str(data.get("loginExpiresAt")).replace("Z", "+00:00"))
+        if end.tzinfo is None:
+            end = end.replace(tzinfo=datetime.timezone.utc)
+        return (end - (now or datetime.datetime.now(datetime.timezone.utc))).days
+    except Exception:
+        return None
+
+
+def claude_row(data, c, now=None):
+    """The sign-in's row from what `claude auth status --json` said (None: it could not be asked). It warns from
+    claude_warn_days (10) days before the end, naming the day, and is red once signed out or past the end."""
+    if not isinstance(data, dict):
+        return result("claude", "Claude sign-in", "warn", "Couldn't ask Claude Code whether it is signed in.", SIGN_IN_FIX)
+    if not data.get("loggedIn"):
+        return result("claude", "Claude sign-in", "fail", "Claude Code is signed out, so the DM can't think.", SIGN_IN_FIX)
+    left = sign_in_days(data, now)
+    if left is None:
+        return result("claude", "Claude sign-in", "ok", "Signed in.")
+    if left < 0:
+        return result("claude", "Claude sign-in", "fail", "Claude Code's sign-in has run out, so the DM can't think.", SIGN_IN_FIX)
+    try:
+        warn = int((c or {}).get("claude_warn_days", SIGN_IN_WARN_DAYS))
+    except (TypeError, ValueError):
+        warn = SIGN_IN_WARN_DAYS
+    if left < warn:
+        when = "today" if left == 0 else "tomorrow" if left == 1 else f"in {left} days"
+        return result("claude", "Claude sign-in", "warn", f"Signed in, but the sign-in runs out {when}. When it does, the DM stops answering.",
+                      SIGN_IN_FIX)
+    return result("claude", "Claude sign-in", "ok", f"Signed in (good for {left} more days).")
+
+
+def ask_claude():
+    """What `claude auth status --json` says, as a dict; None when it could not be asked; "none" with no Claude Code."""
     exe = claude_exe()
     if not exe:
+        return "none"
+    try:
+        data = json.loads(run([exe, "auth", "status", "--json"], timeout=20).stdout)
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def check_claude(c, st):
+    data = ask_claude()
+    if data == "none":
         return result("claude", "Claude sign-in", "fail", "Claude Code isn't installed on this PC.", "Tell Claude.")
-    try:
-        p = run([exe, "auth", "status", "--json"], timeout=20)
-        data = json.loads(p.stdout)
-    except Exception:
-        return result("claude", "Claude sign-in", "warn", "Couldn't ask Claude Code whether it is signed in.",
-                      "Open Command Prompt and run: claude auth login")
-    if not data.get("loggedIn"):
-        return result("claude", "Claude sign-in", "fail", "Claude Code is signed out, so the DM can't think.",
-                      "Open Command Prompt and run: claude auth login")
-    exp = data.get("loginExpiresAt")
-    try:
-        left = (datetime.datetime.fromisoformat(exp.replace("Z", "+00:00")) - datetime.datetime.now(datetime.timezone.utc)).days
-    except Exception:
-        left = None
-    if left is not None and left < 3:
-        return result("claude", "Claude sign-in", "warn", f"Signed in, but the sign-in runs out in {max(left, 0)} days.",
-                      "Open Command Prompt and run: claude auth login")
-    return result("claude", "Claude sign-in", "ok", "Signed in" + (f" (good for {left} more days)." if left is not None else "."))
+    return claude_row(data, c)
 
 
 def fresh_health(c, st):
@@ -564,6 +597,9 @@ def check_local(c, st):
     s, why = loc.get("state", "off"), loc.get("reason", "")
     if s == "ready":
         return result("local", "Scribe (local model)", "ok", f"Running {why}." if why.startswith("on the ") else "Running.")
+    if s == "off" and why == "on hold":
+        return result("local", "Scribe (local model)", "info", "On hold until the new hard drive is in (local-config.json, on_hold): "
+                      "it is not looked for or started. The table hand keeps the scribe's notes meanwhile.")
     if s in ("off", "starting"):
         return result("local", "Scribe (local model)", "info", "Starts by itself when someone talks to the DM." if s == "off" else "Starting.")
     return result("local", "Scribe (local model)", "info", f"Not available: {why}. The DM plays fine without it.")

@@ -275,6 +275,7 @@ class Report(unittest.TestCase):
               mk(8, state="asked by POST /do", ok=True)]
         ds = UR.do_summary(do)["campaign"]
         self.assertEqual((ds["run"], ds["ok"], ds["failed"], ds["refused"]), (4, 2, 1, 1))
+        self.assertEqual(ds["kinds"], {"no door ...": 1, "refused: time moves with pass": 1})
         self.assertEqual(ds["forms"], {"condition": 1, "door": 1, "unread": 1, "xp": 1})
         self.assertEqual((ds["fix"], ds["state"], ds["state_missed"], ds["by"]), ({"ok": 1}, 1, 1, {"dm": 3, "desk": 1}))
         s = UR.summarize(usage)
@@ -287,6 +288,69 @@ class Report(unittest.TestCase):
         self.assertNotIn("changes by code", UR.render(UR.summarize(usage[:2]), "Night", {}))   # a night with none says nothing
         only = UR.render({}, "Night", UR.do_summary(do[:1]))          # do.log alone still reports
         self.assertIn("changes by code: 1 Do line(s), 1 ok", only)
+
+    def test_failed_lines_by_kind_and_what_is_no_failure(self):
+        """Review 2027-01-02: the failed Do lines by kind, most first; a walk that ended at its Run (however the token got
+        there) and a change held on Dustin's card are no failures."""
+        t0 = time.mktime((2026, 12, 8, 20, 0, 0, 0, 0, -1))
+        mk = lambda n, result: {"t": t0 + n, "mode": "tutorial", "line": "> Move: x", "form": "move", "result": result, "by": "dm"}
+        do = [mk(1, 'failed: [Move] Snotling 1: no spot, room or way in called "Lambert" here. Not moved.'),
+              mk(2, 'failed: [Move] Goblin 2: no spot, room or way in called "the moon" here. Not moved.'),
+              mk(3, "failed: [Move] Test Bandit stays where it is: it is walled off from there."),
+              mk(4, "failed: [Move] Snotling 2 walked (finished by a plain move) 16 yards toward outside and stopped 2 yards "
+                    "short, outside: its Run is 16 yd (Core p. 165)."),
+              mk(5, "held: on Dustin's card (nothing is on the sheet until he approves)"),
+              mk(6, "refused: [Move] Gundrik pilots Gundrik's Gyrocopter: only their player flies it (Rule Zero)"),
+              mk(7, "ok: moved")]
+        ds = UR.do_summary(do)["tutorial"]
+        self.assertEqual((ds["run"], ds["ok"], ds["failed"], ds["refused"], ds["held"]), (7, 2, 3, 1, 1))
+        out = UR.render({}, "Night", UR.do_summary(do))
+        self.assertIn("changes by code: 7 Do line(s), 2 ok, 3 failed, 1 refused", out)
+        self.assertIn("held on Dustin's card: 1 (no failure)", out)
+        self.assertIn("failed and refused by kind: 2 x a Move to a place the map does not name; "
+                      "1 x a Move to a spot that is walled off; 1 x refused: Rule Zero", out)
+
+    def test_the_wait_at_the_table(self):
+        """Review 2027-01-02: each turn is timed from the player's line to the first words shown (usage.wait_record, a line
+        of waits.jsonl), and the night's waits are in the report."""
+        rec = U.wait_record("player", "campaign", began=100.0, end=130.0, shown=112.5, line_at=96.0, lines=2, outcome="spoke")
+        self.assertEqual(rec, {"mode": "campaign", "turn": "player", "lines": 2, "turn_ms": 30000, "first_ms": 12500,
+                               "queued_ms": 4000, "wait_ms": 16500, "outcome": "spoke"})
+        quiet = U.wait_record("roll", "campaign", began=100.0, end=105.0, shown=0.0, line_at=99.0, lines=1, outcome="quiet")
+        self.assertEqual((quiet["queued_ms"], "first_ms" in quiet, "wait_ms" in quiet), (1000, False, False))
+        alert = U.wait_record("alert", "campaign", began=100.0, end=104.0, shown=103.0, line_at=None, lines=0)
+        self.assertEqual(alert, {"mode": "campaign", "turn": "alert", "lines": 0, "turn_ms": 4000, "first_ms": 3000})
+        self.assertIsNone(U.wait_record("player", "campaign", began=0.0, end=5.0))
+        stale = U.wait_record("player", "campaign", began=100.0, end=110.0, shown=90.0, line_at=500.0, lines=1)   # not this turn's
+        self.assertEqual(stale, {"mode": "campaign", "turn": "player", "lines": 1, "turn_ms": 10000})
+        t0 = time.mktime((2027, 1, 2, 20, 0, 0, 0, 0, -1))
+        waits = [{"t": t0 + i, "mode": "campaign", "turn": k, "lines": 1, "turn_ms": 40000, "first_ms": f, "queued_ms": q,
+                  "wait_ms": f + q} for i, (k, f, q) in enumerate([("player", 8000, 0), ("player", 12000, 2000),
+                                                                  ("roll", 5000, 1000), ("player", 20000, 30000)])]
+        waits += [quiet | {"t": t0 + 9}, alert | {"t": t0 + 10}]
+        ws = UR.wait_summary(waits)["campaign"]
+        self.assertEqual((ws["turns"], len(ws["waits"]), ws["silent"]), (5, 4, 1))
+        out = UR.render(UR.summarize([{"t": t0, "mode": "campaign", "kind": "player", "requests": 1, "model": "claude-sonnet-5-5"}]),
+                        "Night", {}, UR.wait_summary(waits))
+        self.assertIn("the wait at the table: from a player's line to the DM's first words, median 11.0 s, "
+                      "9 in 10 within 50.0 s, longest 50.0 s (4 turn(s); 1 more showed nothing)", out)
+        self.assertIn("of that: waiting for its turn, median 1.5 s, the turn's start to its first words, median 10.0 s. "
+                      "By kind, median: player 14.0 s (3); roll 6.0 s (1)", out)
+
+    def test_the_inbox_remembers_when_a_line_arrived(self):
+        box = U.Inbox()
+        a, b = ("player", "hello"), ("roll", "12")
+        before = time.time()
+        box.put(a)
+        box.put(b)
+        got = box.get()
+        self.assertIs(got, a)
+        self.assertTrue(before <= box.arrived(got) <= time.time())
+        self.assertIsNone(box.arrived(got), "once")
+        self.assertIsNone(box.arrived(("alert", "never put")))
+        with box.mutex:                     # gather's riders leave by the queue itself
+            box.queue.clear()
+        self.assertEqual(box.qsize(), 0)
 
     def test_the_minds_by_name(self):
         """The MAGI (spec #112): each line's mind comes from its model (MINDS, one table), the dollars still from the

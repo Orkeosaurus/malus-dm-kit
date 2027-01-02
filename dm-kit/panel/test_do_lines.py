@@ -22,6 +22,20 @@ class TestShortWalk(unittest.TestCase):
         self.assertNotIn("failed", f)
         self.assertEqual(DL.outcome("failed: [Move] Troll walked 2 yards toward Brakka and stopped 5 yards short, by the gate: Troll has no room that way."), "failed")
 
+    def test_a_short_walk_is_done_however_the_token_got_there(self):
+        """do.log's top kind of failure to 2027-01-02 (26 of 72): Foundry cut the walk's animation short, Scene Maker put the
+        token at its end and said so, and the line was read as failed."""
+        r = ("failed: [Move] Snotling 2 walked (finished by a plain move) 16 yards toward outside and stopped 2 yards short, "
+             "outside: its Run is 16 yd (Core p. 165).")
+        self.assertEqual(DL.outcome(r), "fact")
+        f = DL.fact_line({"text": "> Move: Snotling 2 to Gundrik, run", "result": r})
+        self.assertIn("Snotling 2 walked 16 yards toward outside and stopped 2 yards short", f)
+        self.assertNotIn("plain move", f)
+        self.assertEqual(DL.outcome("failed: [Move] Goblin 1 moved 14.5 yards toward the yard and stopped 2 yards short, "
+                                    "stable yard: its Run is 16 yd (Core p. 165)."), "fact")
+        self.assertEqual(DL.outcome("failed: [Move] Troll walked (finished by a plain move) 2 yards toward Brakka and stopped "
+                                    "5 yards short, by the gate: Troll has no room that way."), "failed")
+
 
 class TestTake(unittest.TestCase):
     def test_cuts_each_line_in_order_and_keeps_the_rest(self):
@@ -828,7 +842,9 @@ class TestBridgeCut(BridgeBase):
         ws = bridge._load_whispers()
         self.assertEqual([w["text"] for w in ws], ["You see him palm the key."])
         self.assertTrue(until(lambda: len(self.log_lines()) == 2))
-        self.assertEqual([r["line"] for r in self.log_lines()], ["> Do: show Bandit 2", "> Do: hide Hooded man"])
+        # (the early beat's line and the rest's run as two jobs on threads of their own: which one's log line lands first
+        # is not fixed, and on a busy PC this test failed now and then by asking for one order; review 2027-01-02)
+        self.assertEqual(sorted(r["line"] for r in self.log_lines()), ["> Do: hide Hooded man", "> Do: show Bandit 2"])
 
     def test_a_reply_of_only_lines_and_quiet_shows_nothing(self):
         self.start_hand()

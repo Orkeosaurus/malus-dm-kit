@@ -29,8 +29,14 @@ peak, the failures and the dollars; none of it counts as a DM turn.
 
 Changes by code (2026-11-25, brief project-files/briefs/do-lines.md, issue #56): the DM's "> Do:" lines, read from
 logs/do.log beside usage.jsonl (one line per line run, one per fix turn, one per table state block): lines run,
-ok, failed and refused by form, the fix turns (kind "fix" in usage.jsonl) and their cost, the state blocks handed
+ok, failed and refused by form, the failed and refused ones by kind (do_lines.fail_kind, review 2027-01-02: the top
+kind is the one to mend), the fix turns (kind "fix" in usage.jsonl) and their cost, the state blocks handed
 over, and the requests per player turn, so a night before and a night after read off one report.
+
+The wait at the table (2027-01-02, project review finding 12): logs/waits.jsonl beside usage.jsonl, one line per turn
+(usage.wait_record, written by the bridge at each turn's end). For the turns that answered a typed line or a roll: the
+seconds from the line's arrival to the DM's first words at the table (median, nine in ten, longest), how much of that
+was waiting for its turn, and the medians by kind of turn. Nights before 2027-01-02 have no such lines.
 
 The roll desk (2026-11-25, brief project-files/briefs/haiku-rolls-nudges-alerts.md, issue #54): one line per telling,
 kind "roll:tell" (told to the table) or "roll:back" (handed back or refused: the DM answered it, and that turn is a
@@ -51,6 +57,8 @@ import datetime as dt
 import json
 import os
 import sys
+
+import do_lines as DL
 
 # Dollars per million tokens, API list prices (2026-11-20; Opus 5.6's looked up 2026-12-24). Sonnet 5.5 is the DM's model. The five-minute cache
 # write is the usual 1.25 times input; Claude Code says per request which one it wrote.
@@ -324,13 +332,63 @@ def do_summary(lines):
             d["state" if rec.get("ok") else "state_missed"] += 1
         elif "line" in rec:
             d["run"] += 1
-            r = str(rec.get("result") or "").lower()
-            o = "refused" if r.startswith("refused") else "ok" if r == "ok" or r.startswith("ok:") else "failed"
-            d[o] += 1
+            # do_lines.outcome: a walk that ended at its Run and a change held on Dustin's card are no failures
+            o = {"fact": "ok", "held": "held"}.get(DL.outcome(rec.get("result")), DL.outcome(rec.get("result")))
+            d[o] = d.get(o, 0) + 1
+            if o in ("failed", "refused"):
+                kind = ("refused: " if o == "refused" else "") + DL.fail_kind(rec.get("result"))
+                d.setdefault("kinds", {})[kind] = d.setdefault("kinds", {}).get(kind, 0) + 1
             form = rec.get("form") or "unread"          # a line the reader refused has no form
             d["forms"][form] = d["forms"].get(form, 0) + 1
             by = rec.get("by") or "dm"
             d["by"][by] = d["by"].get(by, 0) + 1
+    return out
+
+
+def wait_summary(lines):
+    """Per mode, from waits.jsonl's lines (usage.wait_record; review 2027-01-02): the waits of the turns that answered a
+    typed line or a roll, in seconds. waits: from the line to the first words shown; queued: of that, until its turn
+    began; first: from the turn's start to its first words; silent: such turns that showed nothing; by: waits by the
+    turn's kind."""
+    out = {}
+    for rec in lines:
+        if not (isinstance(rec.get("lines"), int) and rec["lines"] > 0):
+            continue
+        w = out.setdefault(rec.get("mode") or "?", {"turns": 0, "waits": [], "queued": [], "first": [], "silent": 0, "by": {}})
+        w["turns"] += 1
+        if isinstance(rec.get("wait_ms"), (int, float)):
+            w["waits"].append(rec["wait_ms"] / 1000)
+            w["by"].setdefault(str(rec.get("turn") or "?"), []).append(rec["wait_ms"] / 1000)
+            if isinstance(rec.get("queued_ms"), (int, float)):
+                w["queued"].append(rec["queued_ms"] / 1000)
+            if isinstance(rec.get("first_ms"), (int, float)):
+                w["first"].append(rec["first_ms"] / 1000)
+        elif "first_ms" not in rec:
+            w["silent"] += 1
+    return out
+
+
+def _nine_in_ten(xs):
+    xs = sorted(xs)
+    return xs[min(len(xs) - 1, int(len(xs) * 0.9))]
+
+
+def _wait_lines(w):
+    if not w or not w["turns"]:
+        return []
+    ws = sorted(w["waits"])
+    if not ws:
+        return [f"  the wait at the table: {w['turns']} turn(s) answered a line or a roll; none has a measured wait"]
+    out = [f"  the wait at the table: from a player's line to the DM's first words, median {_median(ws):.1f} s, "
+           f"9 in 10 within {_nine_in_ten(ws):.1f} s, longest {ws[-1]:.1f} s ({len(ws)} turn(s)"
+           + (f"; {w['silent']} more showed nothing" if w["silent"] else "") + ")"]
+    parts = []
+    if w["queued"]:
+        parts.append(f"waiting for its turn, median {_median(sorted(w['queued'])):.1f} s")
+    if w["first"]:
+        parts.append(f"the turn's start to its first words, median {_median(sorted(w['first'])):.1f} s")
+    by = "; ".join(f"{k} {_median(sorted(v)):.1f} s ({len(v)})" for k, v in sorted(w["by"].items(), key=lambda kv: -len(kv[1])))
+    out.append("    of that: " + ", ".join(parts) + (f". By kind, median: {by}" if by else ""))
     return out
 
 
@@ -468,9 +526,9 @@ def _checks_line(s):
             + (f" ({h['unpriced']} call(s) unpriced)" if h["unpriced"] else ""))
 
 
-def render(summary, title, do=None):
+def render(summary, title, do=None, waits=None):
     lines = [title]
-    do = do or {}
+    do, waits = do or {}, waits or {}
     if not summary and not do:
         return title + "\n(no lines: nothing was logged for this night)"
     grand = 0.0
@@ -533,6 +591,12 @@ def render(summary, title, do=None):
             lines.append(f"  changes by code: {d['run']} Do line(s), {d['ok']} ok, {d['failed']} failed, "
                          f"{d['refused']} refused" + (f" ({forms})" if forms else "")
                          + (f", {desk} from the fight desk" if desk else ""))
+            if d.get("held"):
+                lines.append(f"    held on Dustin's card: {d['held']} (no failure)")
+            kinds = sorted((d.get("kinds") or {}).items(), key=lambda kv: (-kv[1], kv[0]))
+            if kinds:
+                lines.append("    failed and refused by kind: " + "; ".join(f"{n} x {k}" for k, n in kinds[:8])
+                             + (f"; and {sum(n for _, n in kinds[8:])} more of {len(kinds) - 8} kind(s)" if len(kinds) > 8 else ""))
             fd = s.get("kind_dollars", {}).get("fix", 0.0)
             hows = ", ".join(f"{k} {v}" for k, v in sorted(d["fix"].items()))
             lines.append(f"    fix turns: {fixes[0] if fixes else 0} ({fixes[1] if fixes else 0} req, ${fd:.2f})"
@@ -546,6 +610,7 @@ def render(summary, title, do=None):
             w = sorted(g["waits"])
             lines.append(f"    held: {len(w)} turn(s)" + (f", longest wait {w[-1]:.1f} s, median {_median(w):.1f} s"
                                                          if w else ""))
+        lines += _wait_lines(waits.get(mode))
         p = s["parts"]
         lines.append(f"  API-equivalent: ${s['dollars']:.2f} (cache read ${p.get('cache read', 0):.2f}, cache write "
                      f"${p.get('cache write', 0):.2f}, input ${p.get('input', 0):.2f}, output ${p.get('output', 0):.2f})")
@@ -652,7 +717,10 @@ def main(argv):
     do = load(os.path.join(os.path.dirname(os.path.abspath(path)), "do.log"))
     if "--all" not in argv:
         do = [r for r in do if date is not None and night_of(r["t"]) == date]
-    print(render(summarize(chosen), title, do_summary(do)))
+    waits = load(os.path.join(os.path.dirname(os.path.abspath(path)), "waits.jsonl"))
+    if "--all" not in argv:
+        waits = [r for r in waits if date is not None and night_of(r["t"]) == date]
+    print(render(summarize(chosen), title, do_summary(do), wait_summary(waits)))
     return 0
 
 

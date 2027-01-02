@@ -2,7 +2,7 @@
 // from what it sees. The real launch and login are proved only in the PC step.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decide, LAUNCH_MS, LOGIN_MS } from "../start-foundry.mjs";
+import { decide, checkCommand, LAUNCH_MS, LOGIN_MS } from "../start-foundry.mjs";
 
 const malus = { active: true, world: "malus", version: "14.370", users: 1 };
 const base = { port: true, status: malus, login: "in", launched: false, sinceLaunch: 0, loginTried: false, sinceLogin: 0 };
@@ -64,4 +64,16 @@ test("login started: wait, then give up after the login limit", () => {
 test("port answers oddly (not refused, not open): wait a little, then fail", () => {
   assert.equal(at({ port: null, status: null, login: "down", launched: true, sinceLaunch: 5_000 }).act, "wait");
   assert.equal(at({ port: null, status: null, login: "down" }).act, "fail");
+});
+
+// The sign-in start's --check (review 2027-01-02): Check Malus with no window, no voice line, its page only on red.
+test("Check Malus's command: the windowless Python the settings name, page only when red, no voice", () => {
+  const cmd = checkCommand('\uFEFF{"python": "C:\\\\Py\\\\python.exe"}', "J:\\kit\\panel");
+  assert.equal(cmd, '"C:\\Py\\pythonw.exe" "J:\\kit\\panel\\check_malus.py" --open-if-problems --no-voice');
+  assert.doesNotMatch(cmd, / --open( |$)/);
+});
+
+test("Check Malus's command with settings that can't be read: pythonw from the path", () => {
+  assert.match(checkCommand("not json", "J:\\kit\\panel"), /^"pythonw\.exe" /);
+  assert.match(checkCommand('{"python": "C:\\\\Py\\\\pythonw.exe"}', "P"), /^"C:\\Py\\pythonw\.exe" /);
 });

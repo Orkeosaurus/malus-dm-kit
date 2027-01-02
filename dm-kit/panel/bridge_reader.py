@@ -486,6 +486,7 @@ class ReaderPart:
         self.add("dm", text, clip=clip, beats=beats, voiced=voiced, began=getattr(self, "turn_began", None) or None,
                  **({"follows": True} if follows else {}),
                  **({"doSeq": seq} if seq is not None else {}), **({"orders": orders} if orders else {}), **(mark or {}))
+        self._shown_now()
         if SC.has_story(text):
             self.story_at = time.time()
             if B.TABLE.get("mode") in (None, self.mode) and SC.new_place(B.TABLE.get("scene")):

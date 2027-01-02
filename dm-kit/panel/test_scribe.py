@@ -12,7 +12,8 @@ except Exception:
     b = types.ModuleType("beats")
     b.split_beats = lambda t: [{"say": t}]
     sys.modules["beats"] = b
-import local_model as L  # noqa: E402
+import local_model as L
+import table_hand as TH  # noqa: E402
 import scribe as S  # noqa: E402
 import watch as W  # noqa: E402
 import world_cards as WC  # noqa: E402
@@ -957,6 +958,41 @@ class Where(unittest.TestCase):
         with open(os.path.join(self.tmp, "local-model.pid"), "w") as f:
             json.dump({"pid": 777, "exe": self.exe}, f)   # a record from before 2026-11-20
         self.assertEqual(self.engine().mode, "gpu")
+
+    def test_on_hold_nothing_is_looked_for_or_started(self):
+        """#104 is on hold: the model is not started, a missing KoboldCpp is not logged at each start of the DM, and the
+        scribe's switch stays on, so the table hand keeps the notes."""
+        os.remove(self.exe)
+        L.set_config(self.cfgp, on_hold=True)
+        e, said = self.engine(), []
+        e.log = said.append
+        for _ in range(3):
+            e.ensure()
+        self.assertEqual(e.status(), {"state": "off", "reason": "on hold", "mode": ""})
+        self.assertEqual(self.launched, [])
+        log = "\n".join(said)
+        self.assertNotIn("not found", log)
+        self.assertEqual(log.count("on hold"), 1, log)
+        c = L.load_config(self.cfgp)
+        self.assertTrue(c["enabled"] and c["scribe"])
+        self.assertTrue(TH.standin_due({"on": True, "scribe_standin": True}, c, 0, 1000))
+
+    def test_put_on_hold_while_it_runs_it_is_stopped(self):
+        e = self.engine()
+        e.ensure()
+        self.assertEqual(len(self.launched), 1)
+        L.set_config(self.cfgp, on_hold=True)
+        e.ensure()
+        self.assertEqual(len(self.killed), 1)
+        self.assertEqual(e.status()["reason"], "on hold")
+        L.set_config(self.cfgp, on_hold=False)
+        e.ensure()
+        self.assertEqual(len(self.launched), 2)
+
+    def test_the_kit_keeps_the_local_model_on_hold(self):
+        """While #104 waits for a hard drive (Dustin 2026-12-23). Take this test out with the switch when it resumes."""
+        c = L.load_config(os.path.join(HERE, "local-config.json"))
+        self.assertTrue(c["on_hold"] and c["enabled"])
 
     def test_stop_clears_the_mode(self):
         e = self.engine()

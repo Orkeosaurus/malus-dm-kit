@@ -267,6 +267,7 @@ CONFIG_LOCK = threading.Lock()
 # Fresh conversations (refresh.py): settings, the token log, the refresh records (logs\refresh-<mode>-<stamp>.json)
 REFRESH_CONFIG = os.path.join(HERE, "refresh-config.json")
 USAGE_LOG = os.path.join(LOGDIR, "usage.jsonl")
+WAIT_LOG = os.path.join(LOGDIR, "waits.jsonl")   # a line per turn: how long the table waited for its first words (usage.py)
 MAGI_FILE = os.path.join(LOGDIR, "magi.json")    # Dustin's MAGI board reads it (magi.py, #112 Build 2)
 # The table hand (table_hand.py): settings, its log, the chores hand.js runs, what hand.js last said of the table
 HAND_CONFIG = os.path.join(HERE, "hand-config.json")
@@ -563,7 +564,7 @@ class DM(SayPart, GatePart, RuleZeroPart, OldFactsPart, TurnsPart, PromptPart, R
         self.mode = mode
         self.state_file = STATE_FILES[mode]
         self.lock = threading.RLock()
-        self.inbox = queue.Queue()
+        self.inbox = U.Inbox()              # it stamps each item's arrival (the wait at the table, usage.py)
         self.gather = self._make_gather()   # the hold and the typing signal (gather.py): every put to the inbox for a
         self.proc = None                    # typed line goes through it
         self.busy = False
@@ -625,6 +626,11 @@ class DM(SayPart, GatePart, RuleZeroPart, OldFactsPart, TurnsPart, PromptPart, R
         "story_at": float,                 # when a reply with story in it last went out (scene.py)
         "told_place": lambda: None,        # the map the table was last told about
         "turn_began": float,
+        # the wait at the table (usage.py): when the line the worker took arrived, the same for the turn that runs, and
+        # when that turn's first words reached the table (0: none yet)
+        "line_at": lambda: None,
+        "turn_line_at": lambda: None,
+        "turn_shown_at": float,
         "stop_at": float,                  # when a player asked to stop, or the DM's break began: fight lines of a reply begun earlier are dropped
         "stop_unheard": bool,              # ... in a whisper the DM has not been given yet
         "stop_stands": float,              # when a player asked to stop, 0 once a later reply plays the fight on: until then no nudge does

@@ -2,7 +2,7 @@
 # Malus world, then run the pre-session check (check_malus.py), which opens its green and red page.
 # Run by the "Start Malus" desktop shortcut, and with -NoCheck by itself after each sign-in to Windows
 # (the task "Malus start at sign-in", tools\sign-in-start.vbs). -NoCheck skips the check (the player
-# shortcut runs its own, which opens the page only when something is red).
+# shortcut and the sign-in start run their own, which opens the page only when something is red).
 param([switch]$NoCheck)
 $ErrorActionPreference = "Continue"
 $here    = Split-Path -Parent $MyInvocation.MyCommand.Path

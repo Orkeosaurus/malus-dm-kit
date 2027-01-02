@@ -32,8 +32,14 @@ BELOW_NORMAL = 0x00004000    # BELOW_NORMAL_PRIORITY_CLASS: on the processor, Fo
 GPU_CHOICES = ("auto", "always", "never")
 RESERVED_PORTS = (5001,)     # Dustin's own Roleplay AI: never used, started or stopped from here
 
+ON_HOLD = "on hold"          # the status's reason while local-config.json says on_hold (Check Malus reads it)
+
 DEFAULTS = {
     "enabled": True,              # the panel's "Scribe" switch; false = every fallback, no process
+    # true = the model is set aside (#104 on hold, Dustin 2026-12-23 "until i get a hard drive"): nothing is looked for
+    # or started, and no "KoboldCpp not found" at every start of the DM. Unlike "enabled": false it leaves the scribe's
+    # notes on, so the table hand keeps them (table_hand.standin_due).
+    "on_hold": False,
     "url": "http://127.0.0.1:5002/v1/chat/completions",
     "model_name": "",             # sent as "model" (Ollama needs it; KoboldCpp ignores it)
     "manage_process": True,       # false = never start or stop anything, just use url
@@ -307,6 +313,11 @@ class Engine:
             if not c["enabled"]:
                 if self.state != "off":
                     self.stop("switched off")
+                return self.status()
+            if c["on_hold"]:
+                if self._owned() or self.state in ("starting", "ready"):
+                    self.stop(ON_HOLD)
+                self._set("off", ON_HOLD)
                 return self.status()
             if self.state in ("starting", "ready") and (self._owned() or not c["manage_process"]):
                 return self.status()

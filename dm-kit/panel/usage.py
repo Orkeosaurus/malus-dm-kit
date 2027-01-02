@@ -19,6 +19,7 @@ Test: python -m unittest test_usage -v   (in the panel folder)
 """
 import json
 import os
+import queue
 import threading
 import time
 
@@ -137,6 +138,53 @@ class TurnMeter:
         if result.get("is_error"):
             rec["error"] = True
         return rec
+
+
+# ---------- the wait a player feels (project review 2027-01-02, finding 12) ----------
+# A DM turn's line in usage.jsonl carries no duration, so the wait at the table was never measured. The bridge's inbox
+# stamps each item as it arrives (Inbox); the turn notes when its first words reached the table; at the turn's end
+# wait_record makes one line of logs\waits.jsonl, and usage_report.py prints the night's waits.
+class Inbox(queue.Queue):
+    """The DM's inbox, which remembers when each item arrived. arrived(item) gives that moment once (None for an item it
+    never saw). Items that leave another way (gather's riders, taken out of .queue) are forgotten after an hour."""
+    KEEP = 3600
+
+    def _init(self, maxsize):
+        super()._init(maxsize)
+        self.at = {}
+
+    def _put(self, item):
+        now = time.time()
+        if len(self.at) > 200:
+            self.at = {k: t for k, t in self.at.items() if now - t < self.KEEP}
+        self.at[id(item)] = now
+        super()._put(item)
+
+    def arrived(self, item):
+        return self.at.pop(id(item), None)
+
+
+def _ms(seconds):
+    return int(round(max(0.0, seconds) * 1000))
+
+
+def wait_record(kind, mode, began, end, shown=0.0, line_at=None, lines=0, outcome=None):
+    """One turn's line for waits.jsonl, or None for a turn that never began. turn_ms: the whole turn. first_ms: from the
+    turn's start to its first words at the table (absent: it showed nothing). For a turn that answers typed lines or
+    rolls (lines > 0) whose arrival is known: queued_ms, from the first line's arrival (the hold included) to the
+    turn's start, and wait_ms, from that arrival to the first words: the wait its player felt."""
+    if not began or end < began:
+        return None
+    rec = {"mode": mode, "turn": kind, "lines": int(lines or 0), "turn_ms": _ms(end - began)}
+    if shown and shown >= began:
+        rec["first_ms"] = _ms(shown - began)
+    if line_at and rec["lines"] > 0 and line_at <= began + 1:
+        rec["queued_ms"] = _ms(began - line_at)
+        if "first_ms" in rec:
+            rec["wait_ms"] = _ms(shown - line_at)
+    if outcome:
+        rec["outcome"] = str(outcome)
+    return rec
 
 
 _WRITING = threading.Lock()      # two of the MAGI vote's minds end at once: on Windows one line landed on the other (#113)

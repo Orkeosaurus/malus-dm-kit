@@ -90,6 +90,11 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   rows under it, which carry the mind's name in front (on the page only: `check-last.json`, which the
   DM reads at a session's start, keeps the plain names and no MAGI row).
   It changes nothing. Page: `panel\logs\check-report.html`; settings: `panel\check-config.json`.
+  After a sign-in to Windows it runs by itself and opens its page only when a row is red.
+- **Claude's sign-in (since 2027-01-02):** the DM runs on Claude Code's sign-in on this PC, which ends some weeks
+  after each `claude auth login`. Check Malus's row warns from 10 days before (`claude_warn_days`), and the repo sync
+  looks once a day (`panel\sign_in_look.py`): under 10 days its status says so and a one-row warning page opens once
+  a day, never while a player is in the game. The fix is always the same: Command Prompt, `claude auth login`.
 - **People you've met** (Journal > Handouts): the DM's NPC cards (`npcs\`), only the part the
   players have learned, for every NPC the party has met. It updates by itself.
 - **Scene music:** a scene can carry a YouTube ambience track (layer 2 of Foundry Tube) that
@@ -114,6 +119,8 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   `usage_report.py 2026-11-20` a given night, `--all` everything. The table hand's calls and the fight
   desk's turns get their own lines under each conversation; Check Malus's own test call to the table
   hand is a "Check Malus" line of its own, not play.
+  Since 2027-01-02 it also gives the wait at the table (from a player's line to the DM's first words, from
+  `panel\logs\waits.jsonl`) and the failed `> Do:` lines by kind, most first.
 - **Table hand (GM only, since 2026-11-21, brief `project-files/briefs/haiku-small-jobs.md`):** small
   chores that cost the DM a whole turn go to a fresh Haiku call instead (about 1,700 tokens each, no
   tools, no connectors, public table text only, one fixed menu of answers). Four of them:

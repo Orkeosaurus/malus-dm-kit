@@ -279,6 +279,12 @@ class Bridge(unittest.TestCase):
             for _ in range(3):                    # idle three looks in a row: inbox.get() comes before busy is set
                 self.until(lambda: not d.busy and d.inbox.empty())
                 time.sleep(0.02)
+        # ... and a DM that is still at something after that wait (a busy PC: #224, three runs in seven failed there with
+        # another test's "[The opening" in a prompt) is cut off from Claude for good: whatever turn it starts from here
+        # on sends nothing, so it can never reach the next test's Popen
+        for d in self.made:
+            d._turn = lambda *a, **k: None
+            d._start = lambda *a, **k: None
         for p in self.procs:
             p.end()
         B.DMS.clear()

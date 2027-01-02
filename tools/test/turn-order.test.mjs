@@ -285,6 +285,18 @@ test("a walk that ends at the foe's Run was made: the run goes on, and the DM he
   yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
   await run("> Move: Troll to Gundrik, run", "> Combat: next", "> Combat: next");
   assert.equal(now(), "Gundrik");
+  // Foundry cut the walk's animation short and the token was put at its end: the same walk (do.log's top failure to 2027-01-02)
+  for (const how of ["walked (finished by a plain move)", "moved"]) {
+    yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
+    globalThis.MalusNPC.runLine = async () => short.replace("walked", how);
+    await run("> Move: Troll to Gundrik, run", "> Combat: next", "> Combat: next");
+    assert.equal(now(), "Gundrik", how);
+    assert.doesNotMatch(said().join("|"), /did nothing|plain move/, how);
+    yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
+    await run("> Move: Troll to Gundrik, run", "> Attack: Troll on Gundrik", "> Combat: next");
+    assert.equal(now(), "Troll", how);
+    assert.match(said()[0], /fell short: Troll (walked|moved) 16 yards.*The run stopped here/s, how);
+  }
   // stopped by a wall: a failure as ever
   yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
   globalThis.MalusNPC.runLine = async () => "failed: [Move] Troll walked 2 yards toward Gundrik and stopped 5 yards short, by the gate: Troll has no room that way.";

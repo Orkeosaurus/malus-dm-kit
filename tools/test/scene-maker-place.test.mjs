@@ -322,6 +322,18 @@ test("point: a place in the map's own words as one point, for an area spell (#17
   assert.equal(scene.tokens.length, 0);
 });
 
+test("a token is found by its name without its bracket, and by \"near <name>\"; two that fit are not guessed at (review 2027-01-02)", async () => {
+  const scene = makeScene(); world(scene);
+  await tok(scene, "Gundrik (Tutorial)", 700, 600);
+  await tok(scene, "Giant Wolf", 300, 300);
+  const ask = async (where) => JSON.parse(await SM({ action: "point", sceneId: scene.id, at: where }));
+  assert.equal((await ask("Gundrik")).name, "near Gundrik (Tutorial)");
+  assert.equal((await ask("gundrik (tutorial)")).name, "near Gundrik (Tutorial)");
+  assert.equal((await ask("near Giant Wolf")).name, "near Giant Wolf");
+  await tok(scene, "Gundrik (Campaign)", 900, 600);
+  assert.match((await ask("Gundrik")).error, /no spot, room or way in called "Gundrik"/);
+});
+
 test("dress hangs a notice board flat on a wall, and refuses one with no wall near", async () => {
   const scene = makeScene(); world(scene);
   const r = await SM({ action: "dress", place: "The Bell", props: [{ kind: "notice-board", at: [2.6, 12] }] });

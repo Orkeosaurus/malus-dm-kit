@@ -1,5 +1,6 @@
 {
  "enabled": true,
+ "on_hold": true,
  "url": "http://127.0.0.1:5002/v1/chat/completions",
  "model_name": "",
  "manage_process": true,

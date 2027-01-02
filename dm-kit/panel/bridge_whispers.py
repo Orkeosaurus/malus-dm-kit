@@ -136,6 +136,7 @@ class WhispersPart:
                 if not body:
                     continue                      # nothing left of it: the DM hears so (_rz_settle)
             w = B.add_whisper(names, body, self.mode)
+            self._shown_now()                     # a private answer is its player's first words
             if names != ["?"]:
                 self.turn_whispers += 1
                 self.note_whisper(dir="out", to=names, text=body)

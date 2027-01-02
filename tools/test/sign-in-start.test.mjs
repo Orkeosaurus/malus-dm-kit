@@ -27,7 +27,7 @@ test("the sign-in task starts at this user's sign-in only, once, and runs what l
   assert.match(vbs, /\\start-foundry\.mjs/);
   // Its log says when it started and how node ended, and adds to that line instead of emptying the file (issue #149).
   assert.match(vbs, /WriteLine Now/);
-  assert.match(vbs, /start-foundry\.mjs"" >> .*echo node ended, code !errorlevel! >> /);
+  assert.match(vbs, /start-foundry\.mjs"" --check >> .*echo node ended, code !errorlevel! >> /);   // --check: Check Malus at its end
   assert.doesNotMatch(vbs, /[^>]> """ & logs/);
   assert.ok(existsSync(path.join(TOOLS, "start-foundry.mjs")));
 });

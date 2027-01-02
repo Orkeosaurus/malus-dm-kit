@@ -206,7 +206,7 @@ export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_
           const said = String((await globalThis.MalusNPC?.runLine?.("move", { text: line }, { scene: playersScene() })) ?? "failed: the NPC state is not loaded in the table's window");
           const walk = shortWalk(said);
           // (its own attack comes before the turn passes: that needs the reach it did not get, so the run stops there as ever)
-          if (walk && strikesNext(orders, i, walk.split(" walked ")[0])) await tellDM(mode, fellShort(line.trim().replace(/\*+/g, ""), walk));
+          if (walk && strikesNext(orders, i, walk.split(/ (?:walked|moved) /)[0])) await tellDM(mode, fellShort(line.trim().replace(/\*+/g, ""), walk));
           else if (walk) notes.push(walk);
           else if (!/^ok\b/i.test(said)) await tellDM(mode, refusedLine(line.trim().replace(/\*+/g, ""), said.replace(/^(?:failed|refused):\s*/i, "")));
           // (a fact a walk that worked gives, a charge's Advantage, is in the attack's own result line: no turn for it)

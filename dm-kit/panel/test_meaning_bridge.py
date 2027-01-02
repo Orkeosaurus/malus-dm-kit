@@ -7,6 +7,7 @@ import json
 import os
 import time
 import unittest
+from unittest import mock
 
 import bridge
 import meaning as MN
@@ -22,6 +23,12 @@ BELL_LINE = "[As Miri, played by Sable] Could someone ring a temple bell to wake
 class MeaningBase(Base):
     def setUp(self):
         super().setUp()
+        # The game's limit is 300 ms a prompt (meaning.DEFAULTS), and these tests met it for real: on a busy machine the
+        # stand-in itself was "slow" and a test failed now and then (review 2027-01-02). Here a prompt may wait 30 s; the
+        # test of the limit sets its own.
+        limit = mock.patch.dict(MN.DEFAULTS, {"max_ms": 30000})
+        limit.start()
+        self.addCleanup(limit.stop)
         self.saved_meaning, self.saved_npc_dir = bridge.MEANING, bridge.NPC_DIR
         bridge.NPC_DIR = os.path.join(self.tmp, "npcs")              # the campaign's: never the kit's own here
         os.makedirs(bridge.NPC_DIR)
@@ -104,16 +111,18 @@ class Prompt(MeaningBase):
                     loader=lambda model, folder: Bag())
         h.start(wait=True)
         bridge.MEANING = h
-        h.matcher.embed = Bag(delay=0.6)                             # slow: this prompt goes without
+        self.set_conf({"threshold": 0.3, "max_ms": 50})              # the limit, and an embedder far slower than it
+        h.matcher.embed = Bag(delay=3.0)                             # slow: this prompt goes without
         self.dm.state["session_id"] = None
         t0 = time.time()
         p = self.prompt(BELL_LINE)
-        self.assertLess(time.time() - t0, 0.55)
+        self.assertLess(time.time() - t0, 2.5)
         self.assertIsNone(self.maybe(p))
         self.assertIn("Could someone ring a temple bell", p)
         with open(bridge.LOG, encoding="utf-8") as f:
             self.assertIn("meaning (tutorial): no line this prompt: slow", f.read())
-        time.sleep(0.8)
+        time.sleep(3.2)                                              # (its work ends in the background)
+        self.set_conf({"threshold": 0.3})
         h.matcher.embed = Bag(fail=True)
         self.assertIsNone(self.maybe(self.prompt(BELL_LINE)))
 
