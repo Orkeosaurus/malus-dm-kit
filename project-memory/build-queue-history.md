@@ -105,6 +105,8 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 
 **The rules audit's slips #153 to #160 (12-29 "swarm it"; PC test on his "unpause and swarm it", 1-1 2:52 AM ET):** PASSED 1-1 5:13 AM ET (1fe29f37, no game file mended after it; test fixes 9d0b826c, 53ea59bb, 433ddc92); all closed ([[rules-slips-build]]).
 
+**Four small bugs the tests found, #207, #208, #212, #213, one build (1-1 10:07 PM ET "start threads for more work"; his card "Yes, at its turn in the line"):** PASSED 1-1 late evening ET (d9c2802, PC fix 9db8eb4, test fix 15c9880); all closed ([[small-bugs-jan2-build]]).
+
 **The 12-30 ideas, eight builds at the END (1-1 3:35 AM ET, "recc" to all 14 questions):**
 - 1 Holy days #191: PASSED 1-1, third run (d0028df, aa3250a, PC fix 08f6342, on main as 2e166d7; his card "Yes, at its turn in the line"); closed ([[holy-days-build]]).
 - 2 Drunk mode #182: PASSED 1-1 about 5:48 AM ET (81897e9, bc82b96, on main since 1ead341, no game file mended after it; test fixes 7e1cefe, 87150fa, 1615f9d; his card "Yes, at its turn in the line"); closed; its speech bubble slurred too PASSED 1-1 about 8:30 PM ET (9ece872; his card "Yes, at the end of the PC line") ([[drunk-mode-build]]).
