@@ -1,0 +1,90 @@
+[
+ {
+  "name": "The sleeper under the house",
+  "goal": "Have the damage to his tomb answered, then sleep",
+  "source": "One Shots of the Reikland, p. 8",
+  "steps": [
+   {
+    "text": "After several days shut in the house, if nobody has gone down to him, he comes up with his dead",
+    "trace": "the floor under the stairs breaking; the dead inside the house",
+    "inDays": 3
+   }
+  ]
+ },
+ {
+  "name": "The hunter's deadline",
+  "goal": "Burn the cultists, or everyone",
+  "source": "One Shots of the Reikland, pp. 11, 15",
+  "steps": [
+   {
+    "text": "At dawn, with nobody handed over, he fires the inn",
+    "trace": "torches at the walls; smoke",
+    "inDays": 1
+   }
+  ],
+  "part": 2
+ },
+ {
+  "name": "The cultists' errand",
+  "goal": "Take the amulet from the wardens' rooms and get away",
+  "source": "One Shots of the Reikland, p. 15",
+  "steps": [
+   {
+    "text": "During the night one climbs for the amulet while the others cover",
+    "trace": "a figure on the roof; a forced door upstairs",
+    "inDays": 0
+   }
+  ],
+  "part": 2
+ },
+ {
+  "name": "The torch",
+  "goal": "One life, or the temple is stormed",
+  "source": "One Shots of the Reikland, pp. 21-22",
+  "steps": [
+   {
+    "text": "When the torch burns out, about an hour on, the seven break down the door",
+    "trace": "the flame guttering; blows on the door",
+    "inDays": 0
+   }
+  ],
+  "part": 3
+ },
+ {
+  "name": "The Graf's army",
+  "goal": "Catch the herd",
+  "source": "One Shots of the Reikland, pp. 20, 22",
+  "steps": [
+   {
+    "text": "If a pigeon got away, the army arrives the next morning",
+    "trace": "horns on the road at dawn",
+    "inDays": 1
+   }
+  ],
+  "part": 3
+ },
+ {
+  "name": "The bust",
+  "goal": "Keep the owner useful until he notices",
+  "source": "One Shots of the Reikland, p. 28",
+  "steps": [
+   {
+    "text": "The owner sees the gnawed bust; the one behind the wall moves to be rid of him",
+    "trace": "the bust's head fallen; the owner missing"
+   }
+  ],
+  "part": 4
+ },
+ {
+  "name": "The callers",
+  "goal": "Bring the wanted man in",
+  "source": "One Shots of the Reikland, pp. 34, 36",
+  "steps": [
+   {
+    "text": "Two bounty hunters reach the farm gate as the guest is confronted",
+    "trace": "strangers at the gate asking after a man of his looks"
+   }
+  ],
+  "part": 5
+ }
+]

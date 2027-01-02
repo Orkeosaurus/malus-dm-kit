@@ -1,0 +1,45 @@
+[
+ {
+  "id": "sheets-not-matched",
+  "kind": "hand",
+  "where": [
+   "Dominique Herveaux",
+   "Bruno Franke",
+   "the-bait"
+  ],
+  "fills": null,
+  "page": 18,
+  "instead": "This pack was written while the PC was off: the sheets are not matched against the owned compendia or made yet (match.mjs and build-change.mjs need a file only the PC has). Until that load step is done, the DM runs each person from the block the cast record cites."
+ },
+ {
+  "id": "inn-plan",
+  "kind": "hand",
+  "where": [
+   "the-inn-at-dusk"
+  ],
+  "fills": null,
+  "page": 10,
+  "instead": "The book's plan of the inn is a picture, so a ready inn stands for it: fourteen numbered rooms for the book's twenty, a back bedroom for the dormitory, a linen room for the landing cupboard. The wall, yard, stables, smithy, outhouse and landing stage are told in words."
+ },
+ {
+  "id": "room-numbers",
+  "kind": "hand",
+  "where": [
+   "bodies-upstairs"
+  ],
+  "fills": null,
+  "page": 13,
+  "instead": "The book books the couple into its room 10 and later calls the scholars' room 10 as well. The notes keep the couple in room 10 and put the scholars in room 11."
+ },
+ {
+  "id": "gnome-base",
+  "kind": "hand",
+  "where": [
+   "Glimbrin Oddsocks",
+   "the-guests-arrive"
+  ],
+  "fills": null,
+  "page": 21,
+  "instead": "The Gnome's species is from this book's own appendix (p. 86 on) and no owned bestiary has a Gnome sheet to build on. His record is based on the Core's Halfling with the book's numbers; his species and his appendix talent are set by hand in Foundry."
+ }
+]

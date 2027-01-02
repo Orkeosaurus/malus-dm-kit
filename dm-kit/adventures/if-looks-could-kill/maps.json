@@ -1,0 +1,68 @@
+[
+ {
+  "scene": "foundering",
+  "needs": [
+   "river",
+   "rocks",
+   "wrecked boat",
+   "bank"
+  ],
+  "choice": "ready",
+  "catalogue": "rapids-wreck",
+  "place": "Wrecked barge on the river",
+  "why": "The ready rapids map's own description has rocks in a river and a boat wrecked on them, with a bank each side: all the wreck and the fight in the water use."
+ },
+ {
+  "scene": "the-camp",
+  "needs": [
+   "large tent",
+   "great wagon",
+   "small tent",
+   "workers' wagons",
+   "building materials"
+  ],
+  "choice": "make",
+  "place": "Work camp by the lake",
+  "why": "No ready map has a work camp with the book's three dwellings and the crew's wagons round stacked materials; a made camp with only those does. The riverbank and the stones beyond are told in words."
+ },
+ {
+  "scene": "the-body",
+  "needs": [
+   "large tent"
+  ],
+  "choice": "make",
+  "place": "Work camp by the lake",
+  "why": "The same camp as the-camp."
+ },
+ {
+  "scene": "back-at-camp",
+  "needs": [
+   "large tent",
+   "great wagon"
+  ],
+  "choice": "make",
+  "place": "Work camp by the lake",
+  "why": "The same camp as the-camp."
+ },
+ {
+  "scene": "the-tarn",
+  "needs": [
+   "pond",
+   "trees"
+  ],
+  "choice": "ready",
+  "catalogue": "forest-pond",
+  "place": "Tarn in the swamp",
+  "why": "The fight needs a pool with trees thinning round it and open ground for a very large creature; the ready forest pond's own description has the pond and the woods. Its lilies are not the book's mud: the mood and the notes carry the swamp."
+ },
+ {
+  "scene": "the-eel-fishers",
+  "needs": [
+   "pond"
+  ],
+  "choice": "ready",
+  "catalogue": "forest-pond",
+  "place": "Tarn in the swamp",
+  "why": "The same tarn as the-tarn."
+ }
+]

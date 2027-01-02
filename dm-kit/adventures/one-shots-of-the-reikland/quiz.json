@@ -1,0 +1,206 @@
+{
+ "questions": [
+  {
+   "n": 1,
+   "q": "In Come Drown With Me, which canal lock do the travellers keep arriving back at?",
+   "a": "The Hartsklein Lock",
+   "page": 4
+  },
+  {
+   "n": 2,
+   "q": "What Swim Test must someone in the canal make each round to avoid being grabbed by a zombie?",
+   "a": "Challenging (+0); failure gives an Entangled condition",
+   "page": 5
+  },
+  {
+   "n": 3,
+   "q": "How far below ground does the stair from the lock house reach before opening into the chieftain's chamber?",
+   "a": "About 70 feet",
+   "page": 8
+  },
+  {
+   "n": 4,
+   "q": "If the party never finds the tomb and Kurgorn comes up to them, how many zombies come with him?",
+   "a": "Eight",
+   "page": 8
+  },
+  {
+   "n": 5,
+   "q": "In The Lock-In, which merchant accuses the old porter of witchcraft?",
+   "a": "Albert Blofeld",
+   "page": 13
+  },
+  {
+   "n": 6,
+   "q": "What creature in one of the caravans gets loose in the coach house?",
+   "a": "A bear (Grumbles)",
+   "page": 14
+  },
+  {
+   "n": 7,
+   "q": "Which spell do the cultists cast from the watchtower roof to call their flying mount?",
+   "a": "Manifest Lesser Daemon",
+   "page": 15
+  },
+  {
+   "n": 8,
+   "q": "If the hunter throws the amulet on the pyre, how many of the mob catch fire?",
+   "a": "1d10 + 5",
+   "page": 15
+  },
+  {
+   "n": 9,
+   "q": "In the Walen temple, how many success levels does the Extended Heal Test to stop Old Hob's bleeding need?",
+   "a": "6",
+   "page": 19
+  },
+  {
+   "n": 10,
+   "q": "How many days before the siege did the council order the Graf's army north?",
+   "a": "Six",
+   "page": 20
+  },
+  {
+   "n": 11,
+   "q": "What item on the Bray-Shaman shows the priest who he is?",
+   "a": "A small silver amulet shaped like a hammer",
+   "page": 22
+  },
+  {
+   "n": 12,
+   "q": "How many Bestigor stay with Krezok when the rest of the herd moves on?",
+   "a": "Seven",
+   "page": 21
+  },
+  {
+   "n": 13,
+   "q": "In Curd Your Enthusiasm, why did the clerk not eat the cheese at his own dinner?",
+   "a": "He is lactose intolerant",
+   "page": 25
+  },
+  {
+   "n": 14,
+   "q": "What illness killed the dockland thieves who burgled the cheesemonger?",
+   "a": "The Bloody Flux",
+   "page": 26
+  },
+  {
+   "n": 15,
+   "q": "What is the dead wife's bust in the cellar shrine carved from?",
+   "a": "Very old, hard Reikland cheese",
+   "page": 28
+  },
+  {
+   "n": 16,
+   "q": "What does Squitshank's amulet do once fed a drop of someone's blood?",
+   "a": "It gives the wearer that person's voice",
+   "page": 29
+  },
+  {
+   "n": 17,
+   "q": "On Limburg's farm, how long ago did the noble guest take his fall from the horse?",
+   "a": "Two months",
+   "page": 31
+  },
+  {
+   "n": 18,
+   "q": "Behind what is the noble's signet ring hidden?",
+   "a": "A painting (in the gallery)",
+   "page": 33
+  },
+  {
+   "n": 19,
+   "q": "What are the names of the two bounty hunters?",
+   "a": "Karl and Hugo",
+   "page": 34
+  },
+  {
+   "n": 20,
+   "q": "What is the guest's real first name?",
+   "a": "Hans",
+   "page": 36
+  }
+ ],
+ "marks": [
+  {
+   "n": 1,
+   "mark": "right"
+  },
+  {
+   "n": 2,
+   "mark": "right"
+  },
+  {
+   "n": 3,
+   "mark": "right"
+  },
+  {
+   "n": 4,
+   "mark": "right"
+  },
+  {
+   "n": 5,
+   "mark": "right"
+  },
+  {
+   "n": 6,
+   "mark": "right"
+  },
+  {
+   "n": 7,
+   "mark": "right"
+  },
+  {
+   "n": 8,
+   "mark": "right"
+  },
+  {
+   "n": 9,
+   "mark": "right"
+  },
+  {
+   "n": 10,
+   "mark": "right"
+  },
+  {
+   "n": 11,
+   "mark": "right"
+  },
+  {
+   "n": 12,
+   "mark": "right"
+  },
+  {
+   "n": 13,
+   "mark": "right"
+  },
+  {
+   "n": 14,
+   "mark": "right"
+  },
+  {
+   "n": 15,
+   "mark": "right"
+  },
+  {
+   "n": 16,
+   "mark": "right"
+  },
+  {
+   "n": 17,
+   "mark": "right"
+  },
+  {
+   "n": 18,
+   "mark": "right"
+  },
+  {
+   "n": 19,
+   "mark": "right"
+  },
+  {
+   "n": 20,
+   "mark": "right"
+  }
+ ]
+}

@@ -1,0 +1,129 @@
+{
+ "version": 1,
+ "slug": "if-looks-could-kill",
+ "title": "If Looks Could Kill",
+ "edition": "4e",
+ "kind": "book",
+ "loader": "1",
+ "source": {
+  "file": "wfrp_iflookscouldkill.txt",
+  "sha256": "8606c8e5a56ed0fe58b95ce64674c0b1b1464d8c2e9811913efc8b239ea1c84b",
+  "lines": 1400,
+  "pages": 30
+ },
+ "parts": [
+  {
+   "n": 1,
+   "title": "If Looks Could Kill",
+   "file": "parts/01-if-looks-could-kill.md",
+   "loaded": true
+  }
+ ],
+ "notUsed": [
+  {
+   "kind": "test",
+   "line": 1357,
+   "why": "the book's reference page restates the Beast's trait rules; the tarn scene's notes carry them"
+  },
+  {
+   "kind": "test",
+   "line": 1369,
+   "why": "the book's reference page restates the Beast's trait rules; the tarn scene's notes carry them"
+  },
+  {
+   "kind": "test",
+   "line": 1375,
+   "why": "the book's reference page restates the Beast's trait rules; the tarn scene's notes carry them"
+  },
+  {
+   "kind": "test",
+   "line": 1379,
+   "why": "the book's reference page restates the Beast's trait rules; the tarn scene's notes carry them"
+  },
+  {
+   "kind": "test",
+   "line": 1384,
+   "why": "the book's reference page restates the Beast's trait rules; the tarn scene's notes carry them"
+  },
+  {
+   "kind": "test",
+   "line": 1386,
+   "why": "the book's reference page restates the Beast's trait rules; the tarn scene's notes carry them"
+  },
+  {
+   "kind": "handout",
+   "line": 51,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1273,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1274,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1275,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1276,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1276,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1291,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  },
+  {
+   "kind": "handout",
+   "line": 1291,
+   "why": "the contents page or the handouts page repeating a handout that is in handouts.json from where the book first gives it"
+  }
+ ],
+ "thread": "Load the unloaded 4e adventures",
+ "loadedAt": "2026-12-28",
+ "files": {
+  "outline.md": "a4597c69cb0b2af164735ab691dcac48b045d7c200e8a7a6379cb649a560ea9d",
+  "parts/01-if-looks-could-kill.md": "891eb0a8f7e1795cb18f52bd5fe509c89033ed29f0a4effa9ab6d6ae722bc4fa",
+  "scenes/01-the-barge.md": "9d08bed2c53d6fbbd4bf03274c56550f410adfc369b8a38eb374404b3a1f2db3",
+  "scenes/02-foundering.md": "6349db7e2f20ead38cd551b4fe42b71a44cc65e1ffc3c55a3b1c9a999bd5bc50",
+  "scenes/03-the-misty-road.md": "001a82aad3199373dfa6c9f40e0429fe48cb78f4ff2febac73741d9b3a756a31",
+  "scenes/04-the-camp.md": "597b813e4c0ac4e83fd4d471a2fbc99f3c1b60f38f0a706dacb34bb7aee45976",
+  "scenes/05-grausee-village.md": "7bfa25efa10b114244962597636b9576177c868822e0f5b3f8481fb224501309",
+  "scenes/06-the-stones.md": "9a415c4601b107d6a20d91b46bd162a03f71ea3505342d36904152672523e7e3",
+  "scenes/07-the-body.md": "004a6a21b5b063e93c42252eee252e14e674ea026c6ebdb0e211fb2d8a75c935",
+  "scenes/08-the-false-trail.md": "d294e13878a249cc5df66d24f32676e42d6f58b239210ced3e588b4c21ad684f",
+  "scenes/09-the-tarn.md": "e910d91e65d45c0dd625e023b98a750c53da28404a64cd7e4bcfb5095d72fe82",
+  "scenes/10-the-eel-fishers.md": "2be4192f4888d6f61d00988d81ce41f30b03439dc7ac677aaedbcf5927228ffb",
+  "scenes/11-back-at-camp.md": "b825a33e708b081e2e270ca0b291143dd16d723cd2b676a8ed391d9fda2d1a0d",
+  "scenes/12-the-chase.md": "cd8927f2f91bbf80d2bd62e158b0f02e877c929f27ebffe76e7c5b1e9a36dbec",
+  "cast.json": "42fd8065f7acf24d7f741a13e6576c6c62d408f98240976e893ba7162c7adef9",
+  "clues.json": "a075b80c4e01b7f2e1f8fe960ded2accc0b68d2cda49d4b7f8fcd79323136dc7",
+  "clocks.json": "b93af1c7b3c6e028082e9c3975936f4c2e0986f1de3758ef041e2375fc3210ea",
+  "maps.json": "1b0db8b2be67df0c624e8041e508cfea4f4e8a1bee4a1f95a81a3f4a7e2d65c4",
+  "prepare-maps.json": "955b874e6e17f14e3e91d5c6810287cfc8ee96e77ca95632089cbac1eeacc019",
+  "handouts.json": "05df803e2cd51eb3a622dc539a3f06000e471bc3d7ecdc40096dd1b9452a0dbd",
+  "gaps.json": "054d90db1a75831a308875c5de71cf118e6a8241e09f27a3df868f93f4c8e03e",
+  "quiz.json": "a9896aec8e1b7d06ee0a85031580b31f2fcdc46c6de98579f19c13dbe186ee17",
+  "report.json": "54b41d1cf736ea99c42c1c932859b9f590ae5b112abf9ac0aeed22d33b83cb3a",
+  "npcs/rutger-reuter.md": "58d89c92aa99c4ac30252920aae545cd2d9469b5f96d5e4358fba4c6569308c6",
+  "npcs/reiko.md": "d1cd7ac9ac885a4392c78459becda30dcd0efb211a9941eb9905122eb882e324",
+  "npcs/vadoma.md": "871afbac2eae32cd8507fc7aa6a2fac2517c2c0b711247a0900f06f12e06f1b9",
+  "npcs/thulgrim.md": "94a8fbc1b5875af1eea6c11f739468945fc66d0c57c83aa245382a33960fdd7a",
+  "npcs/johanna-stiegler.md": "dc487019be33ea50a5248c03a6a37797489682a204711d54730f9c30f2a4e3a0",
+  "npcs/hans-strahnig.md": "200200464eec435156fc8101443a042728be1cf496bbb11b454c65a0647be728",
+  "npcs/gurdt.md": "712757d38f5546dfe81a44da6e9123d5ba585ec3d6dbd47229f3072475055701",
+  "npcs/frederick-hynckel.md": "8c24b4d403981ef4164d97fe3891aefcedcdfd43962375e0ee5e57faba151c05"
+ }
+}

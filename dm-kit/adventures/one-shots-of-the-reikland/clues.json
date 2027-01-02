@@ -1,0 +1,806 @@
+{
+ "conclusions": [
+  {
+   "id": "house-is-cut-off",
+   "what": "The lock house has been pulled out of the world by something buried beneath it",
+   "must": false,
+   "why": "the book forces the meeting if the party finds nothing (p. 8)",
+   "clues": [
+    {
+     "id": "looped-canal",
+     "where": "the canal and towpath",
+     "shows": "every way out leads back to the lock",
+     "page": 5,
+     "lines": [
+      157,
+      207
+     ],
+     "routes": [
+      {
+       "by": "walk, row or run from the lock",
+       "gives": "they arrive where they left"
+      }
+     ]
+    },
+    {
+     "id": "old-tribe-dead",
+     "where": "the dead at the windows",
+     "shows": "the dead are of a very old tribe",
+     "page": 6,
+     "lines": [
+      218,
+      230
+     ],
+     "routes": [
+      {
+       "by": "Perception, Average (+20)",
+       "gives": "how they look and are armed"
+      },
+      {
+       "by": "Lore (History, Theology or Reikland), Difficult (-10)",
+       "gives": "whose work it is"
+      }
+     ]
+    },
+    {
+     "id": "graves-rumour",
+     "where": "the keeper",
+     "shows": "old talk of graves found when the canal was dug",
+     "page": 6,
+     "lines": [
+      218,
+      269
+     ],
+     "routes": [
+      {
+       "by": "ask the keeper what she knows",
+       "gives": "the rumour"
+      }
+     ]
+    },
+    {
+     "id": "wall-writing",
+     "where": "the hallway walls and mirrors",
+     "shows": "threats written in Classical",
+     "page": 8,
+     "lines": [
+      326,
+      332
+     ],
+     "routes": [
+      {
+       "by": "read Classical",
+       "gives": "the threats"
+      },
+      {
+       "by": "ask the keeper, or have a raven wound",
+       "gives": "the same"
+      }
+     ]
+    },
+    {
+     "id": "raven-tales",
+     "where": "the garden",
+     "shows": "the ravens' cries carry the old chief's story",
+     "page": 7,
+     "lines": [
+      283,
+      300
+     ],
+     "routes": [
+      {
+       "by": "lose at least 1 Wound to the ravens, then listen",
+       "gives": "part of the story"
+      }
+     ]
+    },
+    {
+     "id": "battle-song",
+     "where": "the kitchen",
+     "shows": "a song of a far-seeing chief who fought Sigmar, then stood with him",
+     "page": 8,
+     "lines": [
+      306,
+      320
+     ],
+     "routes": [
+      {
+       "by": "Lore (History, Theology or Reikland), Difficult (-10), or a raven wound",
+       "gives": "the song's meaning"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "grave-under-the-stairs",
+   "what": "The way down is under the stairwell, and what lies there wants its rest back",
+   "must": false,
+   "why": "the book forces the meeting if the party does not dig (p. 8)",
+   "clues": [
+    {
+     "id": "moans-stop",
+     "where": "the house, some time after the door is barred",
+     "shows": "the dead outside fall silent and ravens start up",
+     "page": 6,
+     "lines": [
+      247,
+      252
+     ],
+     "routes": [
+      {
+       "by": "Perception, Challenging (+0)",
+       "gives": "the change"
+      }
+     ]
+    },
+    {
+     "id": "garden-vision",
+     "where": "the garden",
+     "shows": "a vision of a man of the old tribe killing a rival against the house wall and crying the chief's name",
+     "page": 8,
+     "lines": [
+      336,
+      345
+     ],
+     "routes": [
+      {
+       "by": "be in the garden when it comes",
+       "gives": "the chief's name"
+      }
+     ]
+    },
+    {
+     "id": "buried-dream",
+     "where": "anyone who sleeps",
+     "shows": "the dreamer sees this house and the grave under it",
+     "page": 8,
+     "lines": [
+      340,
+      358
+     ],
+     "routes": [
+      {
+       "by": "Endurance, Challenging (+0), failed while resting; then Initiative, Average (+20)",
+       "gives": "it is this house; with +2 SL, under the stairwell"
+      }
+     ]
+    },
+    {
+     "id": "tomb-flooded",
+     "where": "the tomb chamber",
+     "shows": "canal water leaks into the tomb; that woke him",
+     "page": 8,
+     "lines": [
+      304,
+      360
+     ],
+     "routes": [
+      {
+       "by": "look at the roof",
+       "gives": "the leak"
+      },
+      {
+       "by": "speak with him",
+       "gives": "what he wants"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "three-cultists",
+   "what": "Three of the guests really are cultists; handing them over could save the rest",
+   "must": false,
+   "why": "the book lets the night end badly without it (p. 15)",
+   "clues": [
+    {
+     "id": "dawn-deadline",
+     "where": "the inn's front door",
+     "shows": "the hunter wants everyone inside to give themselves up to his judgement by dawn, or all burn; he knows of no cultists",
+     "page": 11,
+     "lines": [
+      482,
+      563
+     ],
+     "routes": [
+      {
+       "by": "hear his demand",
+       "gives": "his terms"
+      }
+     ]
+    },
+    {
+     "id": "coachman-tattoos",
+     "where": "the back yard, after the bees",
+     "shows": "one guest's arms carry signs of the Ruinous Powers",
+     "page": 13,
+     "lines": [
+      600,
+      612
+     ],
+     "routes": [
+      {
+       "by": "Perception, Challenging (+0), while treating stings",
+       "gives": "the tattoos"
+      },
+      {
+       "by": "Lore (Magick or Religion) or Secret Signs (Forbidden Cults); the book says Hard and prints -10",
+       "gives": "what they mean"
+      }
+     ]
+    },
+    {
+     "id": "forked-tongue-horse",
+     "where": "the stable",
+     "shows": "one horse has a forked tongue; its stall gives its owner",
+     "page": 14,
+     "lines": [
+      650,
+      660
+     ],
+     "routes": [
+      {
+       "by": "Perception, Difficult (-10), by anyone working with the horses",
+       "gives": "the tongue"
+      },
+      {
+       "by": "ask the stable hands whose stall it is",
+       "gives": "the owner"
+      }
+     ]
+    },
+    {
+     "id": "eye-on-the-arm",
+     "where": "the taproom brawl",
+     "shows": "a torn sleeve shows an eye growing on one guest's arm",
+     "page": 14,
+     "lines": [
+      640,
+      665
+     ],
+     "routes": [
+      {
+       "by": "be at the brawl's end",
+       "gives": "the eye"
+      }
+     ]
+    },
+    {
+     "id": "porter-is-harmless",
+     "where": "the porter",
+     "shows": "the accused porter is no witch",
+     "page": 13,
+     "lines": [
+      574,
+      590
+     ],
+     "routes": [
+      {
+       "by": "talk to him and the merchant",
+       "gives": "nothing behind the charge"
+      }
+     ]
+    },
+    {
+     "id": "amulet-is-wanted",
+     "where": "upstairs",
+     "shows": "the cultists are after an amulet kept in the wardens' rooms",
+     "page": 15,
+     "lines": [
+      676,
+      732
+     ],
+     "routes": [
+      {
+       "by": "catch one of them at it",
+       "gives": "what they want"
+      }
+     ]
+    }
+   ],
+   "part": 2
+  },
+  {
+   "id": "leader-is-the-beadles-son",
+   "what": "The herd's leader is the beadle's abandoned son, and the raid is his revenge",
+   "must": false,
+   "why": "the party may fight or flee without ever learning it (p. 22)",
+   "clues": [
+    {
+     "id": "pigeon-note",
+     "where": "the priest's office",
+     "shows": "the army was drawn north by a feint",
+     "page": 20,
+     "lines": [
+      960,
+      990
+     ],
+     "routes": [
+      {
+       "by": "hear the priest out",
+       "gives": "the note and the patrol reports"
+      }
+     ]
+    },
+    {
+     "id": "hammer-amulet",
+     "where": "the leader, seen from the temple",
+     "shows": "he wears a small silver hammer",
+     "page": 22,
+     "lines": [
+      1050,
+      1060
+     ],
+     "routes": [
+      {
+       "by": "Perception, Challenging (+0)",
+       "gives": "the amulet"
+      }
+     ]
+    },
+    {
+     "id": "priest-knows",
+     "where": "the priest",
+     "shows": "the priest knows that amulet",
+     "page": 22,
+     "lines": [
+      1050,
+      1062
+     ],
+     "routes": [
+      {
+       "by": "fail that test",
+       "gives": "his muttering"
+      },
+      {
+       "by": "ask him",
+       "gives": "he sends for the beadle"
+      }
+     ]
+    },
+    {
+     "id": "beadle-confesses",
+     "where": "the priest's office",
+     "shows": "the beadle left his mutant child in the forest with that amulet",
+     "page": 22,
+     "lines": [
+      1062,
+      1075
+     ],
+     "routes": [
+      {
+       "by": "be there when the priest faces him",
+       "gives": "the confession"
+      }
+     ]
+    },
+    {
+     "id": "torch-hour",
+     "where": "the torch in the street",
+     "shows": "about an hour to decide",
+     "page": 21,
+     "lines": [
+      1035,
+      1045
+     ],
+     "routes": [
+      {
+       "by": "Intelligence, Average (+20)",
+       "gives": "how long it will burn"
+      }
+     ]
+    }
+   ],
+   "part": 3
+  },
+  {
+   "id": "cheese-is-the-cause",
+   "what": "The sickness came from the shop's cheese, and the owner does not know it",
+   "must": false,
+   "why": "the book has an ending where the party never proves it (p. 28)",
+   "clues": [
+    {
+     "id": "only-he-ate-none",
+     "where": "the clerk",
+     "shows": "he alone ate no cheese and alone stayed well",
+     "page": 25,
+     "lines": [
+      1239,
+      1245
+     ],
+     "routes": [
+      {
+       "by": "ask him, or test his claim with milk",
+       "gives": "his reason"
+      }
+     ]
+    },
+    {
+     "id": "magic-suspected",
+     "where": "the apothecary",
+     "shows": "the healer suspects magic",
+     "page": 25,
+     "lines": [
+      1259,
+      1264
+     ],
+     "routes": [
+      {
+       "by": "track her down",
+       "gives": "her one opinion"
+      }
+     ]
+    },
+    {
+     "id": "counter-overreaction",
+     "where": "the shop",
+     "shows": "the owner will let nobody else into the cellar",
+     "page": 26,
+     "lines": [
+      1313,
+      1323
+     ],
+     "routes": [
+      {
+       "by": "Perception, Hard (-20)",
+       "gives": "the exchange"
+      }
+     ]
+    },
+    {
+     "id": "dead-burglars",
+     "where": "the widow",
+     "shows": "burglars of the shop died of the flux a week later",
+     "page": 26,
+     "lines": [
+      1335,
+      1342
+     ],
+     "routes": [
+      {
+       "by": "Charm, Hard (-20), then Charm or Gossip, Average (+20)",
+       "gives": "one fact per SL"
+      }
+     ]
+    },
+    {
+     "id": "reserved-notes",
+     "where": "the cellar shelves",
+     "shows": "cheeses are set aside by name for town officials",
+     "page": 27,
+     "lines": [
+      1375,
+      1378
+     ],
+     "routes": [
+      {
+       "by": "read the labels",
+       "gives": "the names"
+      }
+     ]
+    },
+    {
+     "id": "tainted-cheese",
+     "where": "the cellar shelves",
+     "shows": "some cheeses hold powdered warpstone",
+     "page": 27,
+     "lines": [
+      1380,
+      1389
+     ],
+     "routes": [
+      {
+       "by": "Perception, Hard (-20), with Second Sight",
+       "gives": "the taint"
+      }
+     ]
+    }
+   ],
+   "part": 4
+  },
+  {
+   "id": "voice-in-the-cellar",
+   "what": "A Skaven behind the cellar wall plays the owner's dead wife and picks the victims",
+   "must": false,
+   "why": "the book has an ending where he is never found (p. 28)",
+   "clues": [
+    {
+     "id": "weeping-stopped",
+     "where": "the widow",
+     "shows": "his grieving stopped four months ago",
+     "page": 26,
+     "lines": [
+      1329,
+      1333
+     ],
+     "routes": [
+      {
+       "by": "Charm or Gossip, Average (+20)",
+       "gives": "one fact per SL"
+      }
+     ]
+    },
+    {
+     "id": "sings-in-cellar",
+     "where": "the widow",
+     "shows": "he was heard singing in the cellar after closing",
+     "page": 26,
+     "lines": [
+      1344,
+      1349
+     ],
+     "routes": [
+      {
+       "by": "Charm or Gossip, Average (+20)",
+       "gives": "one fact per SL"
+      }
+     ]
+    },
+    {
+     "id": "four-months-of-nightmares",
+     "where": "the artist",
+     "shows": "nightmares began in the building four months ago",
+     "page": 27,
+     "lines": [
+      1367,
+      1384
+     ],
+     "routes": [
+      {
+       "by": "Charm, Opposed by his Cool",
+       "gives": "lose: bad sleep; win: the dreams and the paintings"
+      }
+     ]
+    },
+    {
+     "id": "gnawed-bust",
+     "where": "the shrine",
+     "shows": "something has been eating the bust from behind",
+     "page": 28,
+     "lines": [
+      1405,
+      1413
+     ],
+     "routes": [
+      {
+       "by": "Perception, Easy (+40)",
+       "gives": "the gnawing"
+      }
+     ]
+    },
+    {
+     "id": "voice-at-the-shrine",
+     "where": "the shrine",
+     "shows": "a woman's voice speaks from behind the altar",
+     "page": 28,
+     "lines": [
+      1405,
+      1408
+     ],
+     "routes": [
+      {
+       "by": "be quiet near the shrine",
+       "gives": "the voice"
+      }
+     ]
+    },
+    {
+     "id": "voice-names-targets",
+     "where": "the shrine",
+     "shows": "the voice names who to sell the special cheese to",
+     "page": 28,
+     "lines": [
+      1410,
+      1418
+     ],
+     "routes": [
+      {
+       "by": "Entertain (Acting), Difficult (-10), or magic",
+       "gives": "it gives itself away"
+      }
+     ]
+    }
+   ],
+   "part": 4
+  },
+  {
+   "id": "guest-is-no-noble",
+   "what": "The guest is a confidence man, not a noble",
+   "must": false,
+   "why": "the party may simply remove him (p. 34)",
+   "clues": [
+    {
+     "id": "tight-shoes",
+     "where": "the farmer's story, then the guest",
+     "shows": "tightly laced shoes on a supposedly bad ankle",
+     "page": 31,
+     "lines": [
+      1578,
+      1588
+     ],
+     "routes": [
+      {
+       "by": "listen to the farmer, or look",
+       "gives": "the shoes"
+      }
+     ]
+    },
+    {
+     "id": "reikland-phrases",
+     "where": "talk with the guest",
+     "shows": "his accent is one province's, his phrases another's",
+     "page": 32,
+     "lines": [
+      1635,
+      1641
+     ],
+     "routes": [
+      {
+       "by": "Lore (Talabecland), Difficult (-10), or Perception, Hard (-20)",
+       "gives": "the slip"
+      }
+     ]
+    },
+    {
+     "id": "tilean-letters",
+     "where": "his room",
+     "shows": "letters of introduction under another name",
+     "page": 33,
+     "lines": [
+      1682,
+      1688
+     ],
+     "routes": [
+      {
+       "by": "Perception, Difficult (-10), one find per SL",
+       "gives": "the letters"
+      }
+     ]
+    },
+    {
+     "id": "province-history",
+     "where": "his room",
+     "shows": "a history of the province he claims as home",
+     "page": 33,
+     "lines": [
+      1682,
+      1690
+     ],
+     "routes": [
+      {
+       "by": "Perception, Difficult (-10), one find per SL",
+       "gives": "the book"
+      }
+     ]
+    },
+    {
+     "id": "farm-map",
+     "where": "his room",
+     "shows": "a map of the farm with marked spots",
+     "page": 33,
+     "lines": [
+      1682,
+      1693
+     ],
+     "routes": [
+      {
+       "by": "Perception, Difficult (-10), one find per SL",
+       "gives": "the map"
+      }
+     ]
+    },
+    {
+     "id": "signet-ring",
+     "where": "the gallery",
+     "shows": "a ring of a family not his own",
+     "page": 33,
+     "lines": [
+      1670,
+      1678
+     ],
+     "routes": [
+      {
+       "by": "look behind the painting; Lore (Heraldry), Challenging (+0)",
+       "gives": "whose ring"
+      }
+     ]
+    },
+    {
+     "id": "clipped-coins",
+     "where": "the aunt",
+     "shows": "coin from all over, some clipped",
+     "page": 34,
+     "lines": [
+      1704,
+      1731
+     ],
+     "routes": [
+      {
+       "by": "do the aunt a favour; then Perception or Evaluate, Challenging (+0), or Lore (Heraldry), Hard (-20)",
+       "gives": "what the coins are"
+      }
+     ]
+    },
+    {
+     "id": "satchel-letters",
+     "where": "the watchtower",
+     "shows": "more letters under two more names",
+     "page": 34,
+     "lines": [
+      1733,
+      1741
+     ],
+     "routes": [
+      {
+       "by": "lift the loose board",
+       "gives": "the satchel"
+      }
+     ]
+    },
+    {
+     "id": "fall-pamphlet",
+     "where": "the watchtower",
+     "shows": "a surgeon's guide to the injuries of a fall from a horse",
+     "page": 34,
+     "lines": [
+      1733,
+      1745
+     ],
+     "routes": [
+      {
+       "by": "lift the loose board; press him on it",
+       "gives": "his front gives way"
+      }
+     ]
+    },
+    {
+     "id": "aliases-match",
+     "where": "the callers",
+     "shows": "the names the callers read out match the hidden letters",
+     "page": 34,
+     "lines": [
+      1725,
+      1730
+     ],
+     "routes": [
+      {
+       "by": "hear them",
+       "gives": "the match"
+      }
+     ]
+    }
+   ],
+   "part": 5
+  },
+  {
+   "id": "prophecy-is-bought",
+   "what": "The aunt's last prophecy was paid for",
+   "must": false,
+   "why": "the book gives a small reward for seeing it and no penalty for missing it (p. 35)",
+   "clues": [
+    {
+     "id": "prophecy-bought",
+     "where": "the aunt",
+     "shows": "she took his money to foretell that he should go free",
+     "page": 34,
+     "lines": [
+      1714,
+      1723
+     ],
+     "routes": [
+      {
+       "by": "notice she is sharper than she acts, and that she will not give him away",
+       "gives": "the bargain"
+      },
+      {
+       "by": "ask her once he is gone",
+       "gives": "she may admit it"
+      }
+     ]
+    }
+   ],
+   "part": 5
+  }
+ ]
+}

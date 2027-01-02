@@ -1,0 +1,895 @@
+[
+ {
+  "name": "Henrietta Garland",
+  "card": "henrietta-garland",
+  "count": 1,
+  "block": {
+   "lines": [
+    423,
+    429
+   ],
+   "page": 9
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Halfling"
+   },
+   "numbers": {
+    "m": 3,
+    "ws": 25,
+    "bs": 45,
+    "s": 28,
+    "t": 31,
+    "i": 34,
+    "ag": 25,
+    "dex": 35,
+    "int": 45,
+    "wp": 35,
+    "fel": 45,
+    "w": 9
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland"
+ },
+ {
+  "name": "Unkindness of Ravens",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    375,
+    383
+   ],
+   "page": 9
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-zoo.actors",
+    "name": "Nightraven Flock"
+   },
+   "numbers": {
+    "m": 2,
+    "ws": 25,
+    "bs": null,
+    "s": 6,
+    "t": 15,
+    "i": 25,
+    "ag": 40,
+    "dex": null,
+    "int": 15,
+    "wp": 20,
+    "fel": 15,
+    "w": 10
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland"
+ },
+ {
+  "name": "Kurgorn Three-Eyes",
+  "card": "kurgorn-three-eyes",
+  "count": 1,
+  "block": {
+   "lines": [
+    412,
+    413
+   ],
+   "page": 9
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-zoo.actors",
+    "name": "Undead Knight (Wight)"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 75,
+    "bs": null,
+    "s": 40,
+    "t": 50,
+    "i": 30,
+    "ag": 30,
+    "dex": 30,
+    "int": 45,
+    "wp": 55,
+    "fel": 25,
+    "w": 19
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "extra": {
+   "lines": [
+    415,
+    429
+   ],
+   "page": 9,
+   "lists": {
+    "traits": [
+     {
+      "printed": "Armour 3",
+      "name": "Armour",
+      "value": "3"
+     },
+     {
+      "printed": "Champion",
+      "name": "Champion"
+     },
+     {
+      "printed": "Dark Vision",
+      "name": "Dark Vision"
+     },
+     {
+      "printed": "Fear 3",
+      "name": "Fear",
+      "value": "3"
+     },
+     {
+      "printed": "Painless",
+      "name": "Painless"
+     },
+     {
+      "printed": "Spellcaster (Arcane, Necromancy)",
+      "name": "Spellcaster",
+      "spec": "Arcane, Necromancy"
+     },
+     {
+      "printed": "Undead",
+      "name": "Undead"
+     },
+     {
+      "printed": "Weapon (Sword) +8",
+      "name": "Weapon",
+      "spec": "Sword",
+      "value": "+8"
+     }
+    ],
+    "trappings": [
+     {
+      "printed": "Band of the Three-Eyed",
+      "name": "Band of the Three-Eyed"
+     }
+    ],
+    "spells": [
+     {
+      "printed": "Reanimate",
+      "name": "Reanimate"
+     },
+     {
+      "printed": "Screaming Skull",
+      "name": "Screaming Skull"
+     },
+     {
+      "printed": "Vanhel’s Call",
+      "name": "Vanhel's Call"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "Zombie",
+  "card": null,
+  "count": 8,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Zombie"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland"
+ },
+ {
+  "name": "Malthus Brunner",
+  "card": "malthus-brunner",
+  "count": 1,
+  "block": {
+   "lines": [
+    764,
+    775
+   ],
+   "page": 16
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 44,
+    "bs": 61,
+    "s": 38,
+    "t": 47,
+    "i": 32,
+    "ag": 31,
+    "dex": 42,
+    "int": 27,
+    "wp": 56,
+    "fel": 47,
+    "w": 16
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Sebastien Lang",
+  "card": "sebastien-lang",
+  "count": 1,
+  "block": {
+   "lines": [
+    778,
+    782
+   ],
+   "page": 16
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 35,
+    "s": 35,
+    "t": 35,
+    "i": 35,
+    "ag": 35,
+    "dex": 35,
+    "int": 35,
+    "wp": 45,
+    "fel": 35,
+    "w": 13
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "actorName": "Cultist of the Pouncing Pegasus (One Shots of the Reikland)",
+  "part": 2
+ },
+ {
+  "name": "Harald",
+  "card": "harald",
+  "count": 1,
+  "block": {
+   "lines": [
+    778,
+    782
+   ],
+   "page": 16
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 35,
+    "s": 35,
+    "t": 35,
+    "i": 35,
+    "ag": 35,
+    "dex": 35,
+    "int": 35,
+    "wp": 45,
+    "fel": 35,
+    "w": 13
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "actorName": "Cultist of the Pouncing Pegasus (One Shots of the Reikland)",
+  "part": 2
+ },
+ {
+  "name": "Maria Bauer",
+  "card": "maria-bauer",
+  "count": 1,
+  "block": {
+   "lines": [
+    778,
+    782
+   ],
+   "page": 16
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 35,
+    "s": 35,
+    "t": 35,
+    "i": 35,
+    "ag": 35,
+    "dex": 35,
+    "int": 35,
+    "wp": 45,
+    "fel": 35,
+    "w": 13
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "actorName": "Cultist of the Pouncing Pegasus (One Shots of the Reikland)",
+  "part": 2
+ },
+ {
+  "name": "Grumbles the Bear",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    785,
+    791
+   ],
+   "page": 16
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Bear"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": null,
+    "s": 55,
+    "t": 45,
+    "i": 20,
+    "ag": 25,
+    "dex": 15,
+    "int": 10,
+    "wp": 15,
+    "fel": null,
+    "w": 56
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Disc of Tzeentch",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    793,
+    796
+   ],
+   "page": 16
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-wom.actors",
+    "name": "Library Disc of Tzeentch"
+   },
+   "numbers": {
+    "m": 1,
+    "ws": 40,
+    "bs": null,
+    "s": 51,
+    "t": 56,
+    "i": 55,
+    "ag": 44,
+    "dex": 25,
+    "int": 44,
+    "wp": 58,
+    "fel": null,
+    "w": 20
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Daemonette of Slaanesh",
+  "card": null,
+  "count": 8,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Daemonette of Slaanesh"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Human",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Felda Gretsch",
+  "card": "felda-gretsch",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Joli Gretsch",
+  "card": "joli-gretsch",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Helga Schauer",
+  "card": "helga-schauer",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Helga Brun",
+  "card": "helga-brun",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Hilde",
+  "card": "hilde",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Old Hamish",
+  "card": "old-hamish",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Ludi",
+  "card": "ludi",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Albert Blofeld",
+  "card": "albert-blofeld",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Hansel Fleischer",
+  "card": "hansel-fleischer",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Gunther Hollendaz",
+  "card": "gunther-hollendaz",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Krezok Soulflayer",
+  "card": "krezok-soulflayer",
+  "count": 1,
+  "block": {
+   "lines": [
+    1145,
+    1156
+   ],
+   "page": 23
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Bray-Shaman"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 40,
+    "bs": null,
+    "s": 34,
+    "t": 45,
+    "i": 40,
+    "ag": 35,
+    "dex": 25,
+    "int": 37,
+    "wp": 50,
+    "fel": 30,
+    "w": 16
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Ungor",
+  "card": null,
+  "count": 8,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Ungor"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Minotaur",
+  "card": null,
+  "count": 8,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Minotaur"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Gor",
+  "card": null,
+  "count": 7,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Gor"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Else Frink",
+  "card": "else-frink",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Father Stihlman",
+  "card": "father-stihlman",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Klaus Bahlk",
+  "card": "klaus-bahlk",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Old Hob",
+  "card": "old-hob",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Artur Tanner",
+  "card": "artur-tanner",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Squitshank",
+  "card": "squitshank",
+  "count": 1,
+  "block": {
+   "lines": [
+    1497,
+    1511
+   ],
+   "page": 29
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Stormvermin"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 65,
+    "bs": null,
+    "s": 51,
+    "t": 56,
+    "i": 55,
+    "ag": 44,
+    "dex": 25,
+    "int": 44,
+    "wp": 58,
+    "fel": null,
+    "w": 20
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4
+ },
+ {
+  "name": "Clanrat",
+  "card": null,
+  "count": 5,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Clanrat"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4
+ },
+ {
+  "name": "Rat Ogre",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Rat Ogre"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4
+ },
+ {
+  "name": "Tomas Grunwel",
+  "card": "tomas-grunwel",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4
+ },
+ {
+  "name": "Herbert Harzert",
+  "card": "herbert-harzert",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4
+ },
+ {
+  "name": "Lise Duschen",
+  "card": "lise-duschen",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4
+ },
+ {
+  "name": "Gustav Klosch",
+  "card": "gustav-klosch",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4
+ },
+ {
+  "name": "Heinrich Cristoff von Trapp",
+  "card": "heinrich-von-trapp",
+  "count": 1,
+  "block": {
+   "lines": [
+    1848,
+    1861
+   ],
+   "page": 36
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 34,
+    "bs": 25,
+    "s": 34,
+    "t": 35,
+    "i": 55,
+    "ag": 45,
+    "dex": 37,
+    "int": 45,
+    "wp": 28,
+    "fel": 56,
+    "w": 11
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5
+ },
+ {
+  "name": "Karl",
+  "card": "karl",
+  "count": 1,
+  "block": {
+   "lines": [
+    1862,
+    1872
+   ],
+   "page": 36
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 42,
+    "bs": 37,
+    "s": 49,
+    "t": 35,
+    "i": 30,
+    "ag": 45,
+    "dex": 34,
+    "int": 33,
+    "wp": 34,
+    "fel": 43,
+    "w": 13
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5
+ },
+ {
+  "name": "Hugo",
+  "card": "hugo",
+  "count": 1,
+  "block": {
+   "lines": [
+    1862,
+    1872
+   ],
+   "page": 36
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 42,
+    "bs": 37,
+    "s": 49,
+    "t": 35,
+    "i": 30,
+    "ag": 45,
+    "dex": 34,
+    "int": 33,
+    "wp": 34,
+    "fel": 43,
+    "w": 13
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5
+ },
+ {
+  "name": "Luther Limburg",
+  "card": "luther-limburg",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5
+ },
+ {
+  "name": "Rita Limburg",
+  "card": "rita-limburg",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5
+ },
+ {
+  "name": "Hari Limburg",
+  "card": "hari-limburg",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5
+ },
+ {
+  "name": "Angie Limburg",
+  "card": "angie-limburg",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5
+ },
+ {
+  "name": "Aunt Mags",
+  "card": "aunt-mags",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5
+ }
+]

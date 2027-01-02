@@ -1,0 +1,176 @@
+[
+ {
+  "scene": "the-lock",
+  "needs": [
+   "water",
+   "bank",
+   "house"
+  ],
+  "choice": "make",
+  "place": "Canal lock in the fog",
+  "why": "No ready map has a canal lock with a keeper's house on the bank; a made riverbank with that one building gives the water, the towpath and the door to run for."
+ },
+ {
+  "scene": "the-lock-house",
+  "needs": [
+   "office",
+   "cell",
+   "sitting room",
+   "storeroom",
+   "garden",
+   "hallway",
+   "parlour",
+   "bedroom",
+   "kitchen"
+  ],
+  "choice": "make",
+  "place": "Lock keeper's house",
+  "why": "The book's plan is in another book, as a picture; no ready map has these named rooms, each of which has its own event. A made house with the book's room list does."
+ },
+ {
+  "scene": "the-rooms",
+  "needs": [
+   "office",
+   "cell",
+   "kitchen"
+  ],
+  "choice": "make",
+  "place": "Lock keeper's house",
+  "why": "The same house as the-lock-house."
+ },
+ {
+  "scene": "the-tomb",
+  "needs": [
+   "winding stair",
+   "tomb chamber"
+  ],
+  "choice": "make",
+  "place": "Tomb under the lock house",
+  "why": "A stair and one chamber with a throne: a made crypt of two rooms is all the book describes."
+ },
+ {
+  "scene": "knock-knock",
+  "needs": [
+   "taproom",
+   "yard",
+   "gate"
+  ],
+  "choice": "ready",
+  "place": "Coaching inn under siege, ground floor",
+  "why": "The ready coaching inn has a taproom, yards and a stable, as the book's inn does.",
+  "catalogue": "coaching-inn"
+ },
+ {
+  "scene": "the-lock-in",
+  "needs": [
+   "taproom",
+   "back yard",
+   "stable",
+   "hall"
+  ],
+  "choice": "ready",
+  "place": "Coaching inn under siege, ground floor",
+  "why": "The same inn as knock-knock.",
+  "catalogue": "coaching-inn"
+ },
+ {
+  "scene": "the-amulet",
+  "needs": [
+   "guest rooms",
+   "dormitory"
+  ],
+  "choice": "ready",
+  "place": "Coaching inn under siege, upstairs",
+  "why": "The ready inn's upper floor has guest rooms and a dormitory to stand for the wardens' rooms.",
+  "catalogue": "coaching-inn"
+ },
+ {
+  "scene": "the-beastmen-are-coming",
+  "needs": [
+   "tavern",
+   "street",
+   "temple"
+  ],
+  "choice": "make",
+  "place": "Village street by the temple",
+  "why": "The fight is in a street between a timber tavern and a stone temple; a made village with only those two buildings gives it."
+ },
+ {
+  "scene": "inside-the-temple",
+  "needs": [
+   "nave",
+   "office",
+   "store"
+  ],
+  "choice": "ready",
+  "place": "Village temple under siege",
+  "why": "The ready monastery is a stone chapel with side rooms and a store: nave, a room for the wounded, an office.",
+  "catalogue": "old-monastery"
+ },
+ {
+  "scene": "sins-of-the-father",
+  "needs": [
+   "street",
+   "temple"
+  ],
+  "choice": "make",
+  "place": "Village street by the temple",
+  "why": "The same street as the-beastmen-are-coming."
+ },
+ {
+  "scene": "the-cheese-shop",
+  "needs": [
+   "shop",
+   "counter",
+   "street"
+  ],
+  "choice": "ready",
+  "place": "Cheesemonger's shop",
+  "why": "The ready shop has a shop floor with counters, a street outside and a cellar below.",
+  "catalogue": "shop"
+ },
+ {
+  "scene": "the-cellar",
+  "needs": [
+   "cellar"
+  ],
+  "choice": "ready",
+  "place": "Cheesemonger's shop",
+  "why": "The same shop as the-cheese-shop; its cellar has a main room and a passage for the far end.",
+  "catalogue": "shop"
+ },
+ {
+  "scene": "the-farm",
+  "needs": [
+   "farmhouse",
+   "smithy",
+   "bunkhouse",
+   "watchtower",
+   "yard",
+   "gate"
+  ],
+  "choice": "make",
+  "place": "Walled farm",
+  "why": "The book's plan is in another book, as a picture; a made farm with the buildings the text names gives the walled yard."
+ },
+ {
+  "scene": "hidden-things",
+  "needs": [
+   "farmhouse",
+   "watchtower"
+  ],
+  "choice": "make",
+  "place": "Walled farm",
+  "why": "The same farm as the-farm."
+ },
+ {
+  "scene": "the-callers",
+  "needs": [
+   "farmhouse",
+   "gate"
+  ],
+  "choice": "make",
+  "place": "Walled farm",
+  "why": "The same farm as the-farm."
+ }
+]

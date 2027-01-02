@@ -1,0 +1,101 @@
+[
+ {
+  "id": "sheets-not-matched",
+  "kind": "hand",
+  "where": [
+   "Henrietta Garland",
+   "Unkindness of Ravens",
+   "Kurgorn Three-Eyes",
+   "the-lock",
+   "the-tomb"
+  ],
+  "fills": null,
+  "page": 9,
+  "instead": "This pack was written while the PC was off: the sheets are not matched against the owned compendia or made yet (match.mjs and build-change.mjs need a file only the PC has), for any of the five parts. Until that load step is done, the DM runs each creature from the block its cast record cites. Two blocks' trait lists have prose run into them (the flock, the bear), and one block's lists are given by hand (extra): check those when matching."
+ },
+ {
+  "id": "house-plan",
+  "kind": "hand",
+  "where": [
+   "the-lock-house",
+   "the-rooms"
+  ],
+  "fills": null,
+  "page": 5,
+  "instead": "The book's plan of this building is a picture in Buildings of the Reikland, which is not in text form, so the map is made from the room list in the text. The DM places anything the map lacks in words."
+ },
+ {
+  "id": "inn-plan",
+  "kind": "hand",
+  "where": [
+   "knock-knock",
+   "the-lock-in",
+   "the-amulet"
+  ],
+  "fills": null,
+  "page": 11,
+  "instead": "The book's plan of this building is a picture in Buildings of the Reikland, which is not in text form, so the map is a ready coaching inn with other room names; the scene notes say which room stands for which. The DM places anything the map lacks in words.",
+  "part": 2
+ },
+ {
+  "id": "temple-plan",
+  "kind": "hand",
+  "where": [
+   "the-beastmen-are-coming",
+   "inside-the-temple"
+  ],
+  "fills": null,
+  "page": 17,
+  "instead": "The book's plan of this building is a picture in Buildings of the Reikland, which is not in text form, so the map is a made street and a ready chapel; the scene notes say which room stands for which. The DM places anything the map lacks in words.",
+  "part": 3
+ },
+ {
+  "id": "bestigor-size",
+  "kind": "hand",
+  "where": [
+   "Gor",
+   "sins-of-the-father"
+  ],
+  "fills": null,
+  "page": 22,
+  "instead": "The book makes the seven guards the Core's Gor with the optional Size (Large) trait. The sheet is the unchanged Gor: the optional trait is switched on by hand in Foundry, or the DM applies Large by the rules.",
+  "part": 3
+ },
+ {
+  "id": "shop-plan",
+  "kind": "hand",
+  "where": [
+   "the-cheese-shop",
+   "the-cellar"
+  ],
+  "fills": null,
+  "page": 24,
+  "instead": "The book's plan of this building is a picture in Buildings of the Reikland, which is not in text form, so the map is a ready shop with a cellar; the upper floors, the shrine and the hole are told in words. The DM places anything the map lacks in words.",
+  "part": 4
+ },
+ {
+  "id": "farm-plan",
+  "kind": "hand",
+  "where": [
+   "the-farm",
+   "hidden-things",
+   "the-callers"
+  ],
+  "fills": null,
+  "page": 30,
+  "instead": "The book's plan of this building is a picture in Buildings of the Reikland, which is not in text form, so the map is made from the buildings the text names. The DM places anything the map lacks in words.",
+  "part": 5
+ },
+ {
+  "id": "heinrichs-map",
+  "kind": "handout",
+  "where": [
+   "heinrichs-map",
+   "hidden-things"
+  ],
+  "fills": null,
+  "page": 33,
+  "instead": "The book describes this map in one line and prints no picture of it, so no paper is made. The DM says which spots are marked.",
+  "part": 5
+ }
+]

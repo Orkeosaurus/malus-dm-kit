@@ -1,0 +1,206 @@
+{
+ "questions": [
+  {
+   "n": 1,
+   "q": "What stake must a challenger put up, at the least, for Bruno to arm-wrestle them on the party's arrival?",
+   "a": "2 shillings",
+   "page": 10
+  },
+  {
+   "n": 2,
+   "q": "Which test lets a Character know of the Countess's famous parties?",
+   "a": "Lore (the Empire), at +20",
+   "page": 10
+  },
+  {
+   "n": 3,
+   "q": "Which card game does Seedling play, and what does a game cost?",
+   "a": "Scarlet Empress, 1 shilling",
+   "page": 10
+  },
+  {
+   "n": 4,
+   "q": "What does it take to get the truth about the 'Schmidts' out of their boatmen (test and difficulty)?",
+   "a": "A Hard (-20) Bribery Test",
+   "page": 12
+  },
+  {
+   "n": 5,
+   "q": "Which room are the pretend priest of Morr and the two initiates given?",
+   "a": "Room 9",
+   "page": 12
+  },
+  {
+   "n": 6,
+   "q": "Which room does Ursula Kopfgeld book?",
+   "a": "Room 18",
+   "page": 12
+  },
+  {
+   "n": 7,
+   "q": "How much money does Ursula stake when she challenges Bruno at arm-wrestling?",
+   "a": "10 silver shillings",
+   "page": 13
+  },
+  {
+   "n": 8,
+   "q": "What poison is in the mug of ale meant for Bruno?",
+   "a": "Heartkill",
+   "page": 13
+  },
+  {
+   "n": 9,
+   "q": "At what time does Rechtshandler come down to the barroom in his nightclothes for a brandy?",
+   "a": "10:40 p.m.",
+   "page": 13
+  },
+  {
+   "n": 10,
+   "q": "Where does Rechtshandler leave the dead cultist if the party's room is not empty?",
+   "a": "In the linen cupboard on the landing",
+   "page": 13
+  },
+  {
+   "n": 11,
+   "q": "How much does 'Schmidt' pay someone to carry a message to Hans Erpresser?",
+   "a": "5 silver shillings",
+   "page": 13
+  },
+  {
+   "n": 12,
+   "q": "What sum does Rechtshandler offer the party to get rid of the blackmailers?",
+   "a": "20 gold crowns",
+   "page": 14
+  },
+  {
+   "n": 13,
+   "q": "How many hired men come with Thomas Prahmhandler when he forces his way into the inn?",
+   "a": "Three",
+   "page": 14
+  },
+  {
+   "n": 14,
+   "q": "When Rechtshandler is found dead around 11:50, how was his door secured?",
+   "a": "Bolted from the inside",
+   "page": 14
+  },
+  {
+   "n": 15,
+   "q": "Where is Bruno's body found, and what weapon is in it?",
+   "a": "In his room (room 4), with a dagger (a PC's) between the shoulders",
+   "page": 14
+  },
+  {
+   "n": 16,
+   "q": "What test must a Character pass to be believed that their dagger went missing in the brawl?",
+   "a": "Hard (-20) Charm",
+   "page": 14
+  },
+  {
+   "n": 17,
+   "q": "At 2:00 am, how does the intruder get into the champion's room?",
+   "a": "Down the chimney",
+   "page": 15
+  },
+  {
+   "n": 18,
+   "q": "What is found in the smugglers' broken-open coffin at dawn?",
+   "a": "A freshly dead, headless body (with leaflets against the Countess of Nuln)",
+   "page": 16
+  },
+  {
+   "n": 19,
+   "q": "How many experience points does actively helping capture Bruno's killer earn?",
+   "a": "30",
+   "page": 16
+  },
+  {
+   "n": 20,
+   "q": "What bonus is the party's new champion promised if the gravin wins in Kemperbad?",
+   "a": "40 gold crowns",
+   "page": 16
+  }
+ ],
+ "marks": [
+  {
+   "n": 1,
+   "mark": "right"
+  },
+  {
+   "n": 2,
+   "mark": "right"
+  },
+  {
+   "n": 3,
+   "mark": "right"
+  },
+  {
+   "n": 4,
+   "mark": "right"
+  },
+  {
+   "n": 5,
+   "mark": "right"
+  },
+  {
+   "n": 6,
+   "mark": "wrong"
+  },
+  {
+   "n": 7,
+   "mark": "right"
+  },
+  {
+   "n": 8,
+   "mark": "right"
+  },
+  {
+   "n": 9,
+   "mark": "right"
+  },
+  {
+   "n": 10,
+   "mark": "right"
+  },
+  {
+   "n": 11,
+   "mark": "right"
+  },
+  {
+   "n": 12,
+   "mark": "right"
+  },
+  {
+   "n": 13,
+   "mark": "right"
+  },
+  {
+   "n": 14,
+   "mark": "right"
+  },
+  {
+   "n": 15,
+   "mark": "right"
+  },
+  {
+   "n": 16,
+   "mark": "right"
+  },
+  {
+   "n": 17,
+   "mark": "right"
+  },
+  {
+   "n": 18,
+   "mark": "right"
+  },
+  {
+   "n": 19,
+   "mark": "right"
+  },
+  {
+   "n": 20,
+   "mark": "right"
+  }
+ ]
+}

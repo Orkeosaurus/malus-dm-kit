@@ -1,0 +1,206 @@
+{
+ "questions": [
+  {
+   "n": 1,
+   "q": "Which river is the hired barge travelling on when the adventure opens?",
+   "a": "The Verfelfluss",
+   "page": 4
+  },
+  {
+   "n": 2,
+   "q": "Which test lets a character learn that the Jungfreud family long resisted development around Grausee, thinking it cursed?",
+   "a": "Lore (History), at Hard (-20)",
+   "page": 4
+  },
+  {
+   "n": 3,
+   "q": "Who is the master of the barge?",
+   "a": "Reiko, a Strigany",
+   "page": 6
+  },
+  {
+   "n": 4,
+   "q": "How many Rounds does the great fish need to get to the old seer and swallow her?",
+   "a": "5 Rounds",
+   "page": 7
+  },
+  {
+   "n": 5,
+   "q": "How many keys does Rutger need to open his strongbox's padlocks, and who holds the other one?",
+   "a": "Two; Johanna Stiegler holds the other",
+   "page": 8
+  },
+  {
+   "n": 6,
+   "q": "What roll gets the Strigany talking on the walk to camp if the party did not save Vadoma?",
+   "a": "Gossip, at Hard (-20)",
+   "page": 10
+  },
+  {
+   "n": 7,
+   "q": "On a successful haggle with Stiegler on arrival, what is the most she pays each character?",
+   "a": "1 gold crown",
+   "page": 12
+  },
+  {
+   "n": 8,
+   "q": "What happens to a character who fails the Cool test on the first night?",
+   "a": "Gains a Fatigued Condition and remembers the nightmare",
+   "page": 13
+  },
+  {
+   "n": 9,
+   "q": "How much does Thulgrim offer each character for every standing stone taken down?",
+   "a": "A shilling",
+   "page": 14
+  },
+  {
+   "n": 10,
+   "q": "How many golden torcs lie in the witch's grave?",
+   "a": "Six",
+   "page": 16
+  },
+  {
+   "n": 11,
+   "q": "Within how far of the standing central stone do thinking creatures suffer bad dreams?",
+   "a": "2 miles",
+   "page": 17
+  },
+  {
+   "n": 12,
+   "q": "Which part of Reuter's body is missing?",
+   "a": "His right arm",
+   "page": 17
+  },
+  {
+   "n": 13,
+   "q": "What reward does Stiegler put on the killer's head?",
+   "a": "Ten gold crowns",
+   "page": 18
+  },
+  {
+   "n": 14,
+   "q": "How many toes do the real Basilisk's feet have, against the false trail?",
+   "a": "Four (the trail has three)",
+   "page": 21
+  },
+  {
+   "n": 15,
+   "q": "How many Wounds does Frederick Hynckel have left when the party meets the three men?",
+   "a": "5",
+   "page": 19
+  },
+  {
+   "n": 16,
+   "q": "At how many Wounds or fewer may the Basilisk flee?",
+   "a": "22",
+   "page": 20
+  },
+  {
+   "n": 17,
+   "q": "How did the hired men kill Reuter?",
+   "a": "They smothered him in his sleep",
+   "page": 22
+  },
+  {
+   "n": 18,
+   "q": "What becomes of Stiegler if the party hands them over to the local authorities?",
+   "a": "Investigated, found guilty quickly and executed for murder",
+   "page": 23
+  },
+  {
+   "n": 19,
+   "q": "How large a head start does Thulgrim get in the Ubersreik chase?",
+   "a": "4",
+   "page": 23
+  },
+  {
+   "n": 20,
+   "q": "How much money is left in the stolen chest when Thulgrim is caught?",
+   "a": "15 gold crowns",
+   "page": 24
+  }
+ ],
+ "marks": [
+  {
+   "n": 1,
+   "mark": "right"
+  },
+  {
+   "n": 2,
+   "mark": "right"
+  },
+  {
+   "n": 3,
+   "mark": "right"
+  },
+  {
+   "n": 4,
+   "mark": "right"
+  },
+  {
+   "n": 5,
+   "mark": "right"
+  },
+  {
+   "n": 6,
+   "mark": "right"
+  },
+  {
+   "n": 7,
+   "mark": "right"
+  },
+  {
+   "n": 8,
+   "mark": "right"
+  },
+  {
+   "n": 9,
+   "mark": "right"
+  },
+  {
+   "n": 10,
+   "mark": "right"
+  },
+  {
+   "n": 11,
+   "mark": "right"
+  },
+  {
+   "n": 12,
+   "mark": "right"
+  },
+  {
+   "n": 13,
+   "mark": "right"
+  },
+  {
+   "n": 14,
+   "mark": "right"
+  },
+  {
+   "n": 15,
+   "mark": "right"
+  },
+  {
+   "n": 16,
+   "mark": "right"
+  },
+  {
+   "n": 17,
+   "mark": "right"
+  },
+  {
+   "n": 18,
+   "mark": "right"
+  },
+  {
+   "n": 19,
+   "mark": "right"
+  },
+  {
+   "n": 20,
+   "mark": "right"
+  }
+ ]
+}

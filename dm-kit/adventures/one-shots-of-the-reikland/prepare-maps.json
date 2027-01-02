@@ -1,0 +1,190 @@
+[
+ {
+  "scene": "the-lock",
+  "place": "Canal lock in the fog",
+  "call": {
+   "action": "make",
+   "place": "Canal lock in the fog",
+   "kind": "riverbank",
+   "by": "human",
+   "only": true,
+   "rooms": [
+    {
+     "name": "lock keeper's house",
+     "use": "a two-storey house with a small watchtower and barred windows"
+    }
+   ],
+   "go": false
+  }
+ },
+ {
+  "scene": "the-lock-house",
+  "place": "Lock keeper's house",
+  "call": {
+   "action": "make",
+   "place": "Lock keeper's house",
+   "kind": "dungeon",
+   "by": "human",
+   "only": true,
+   "rooms": [
+    {
+     "name": "hallway",
+     "use": "a hallway with a staircase"
+    },
+    {
+     "name": "office",
+     "use": "a cramped toll office"
+    },
+    {
+     "name": "cell",
+     "use": "a lock-up cell used as a garden store"
+    },
+    {
+     "name": "sitting room",
+     "use": "a sitting room"
+    },
+    {
+     "name": "storeroom",
+     "use": "a food store"
+    },
+    {
+     "name": "garden",
+     "use": "a small walled garden"
+    },
+    {
+     "name": "parlour",
+     "use": "a parlour"
+    },
+    {
+     "name": "bedroom",
+     "use": "a bedroom"
+    },
+    {
+     "name": "kitchen",
+     "use": "a kitchen"
+    }
+   ],
+   "go": false
+  }
+ },
+ {
+  "scene": "the-tomb",
+  "place": "Tomb under the lock house",
+  "call": {
+   "action": "make",
+   "place": "Tomb under the lock house",
+   "kind": "crypt",
+   "by": "human",
+   "only": true,
+   "rooms": [
+    {
+     "name": "winding stair",
+     "use": "a steep winding stair"
+    },
+    {
+     "name": "tomb chamber",
+     "use": "a burial chamber with a stone throne"
+    }
+   ],
+   "go": false
+  }
+ },
+ {
+  "scene": "knock-knock",
+  "place": "Coaching inn under siege, ground floor",
+  "call": {
+   "action": "open",
+   "place": "Coaching inn under siege, ground floor",
+   "map": "coaching-inn",
+   "go": false
+  }
+ },
+ {
+  "scene": "the-amulet",
+  "place": "Coaching inn under siege, upstairs",
+  "call": {
+   "action": "open",
+   "place": "Coaching inn under siege, upstairs",
+   "map": "coaching-inn",
+   "floor": "upper",
+   "go": false
+  }
+ },
+ {
+  "scene": "the-beastmen-are-coming",
+  "place": "Village street by the temple",
+  "call": {
+   "action": "make",
+   "place": "Village street by the temple",
+   "kind": "village",
+   "by": "human",
+   "size": "small",
+   "only": true,
+   "rooms": [
+    {
+     "name": "tavern",
+     "use": "a timber tavern with rooms upstairs"
+    },
+    {
+     "name": "temple",
+     "use": "a stone temple with a bell tower and barred windows"
+    }
+   ],
+   "go": false
+  }
+ },
+ {
+  "scene": "inside-the-temple",
+  "place": "Village temple under siege",
+  "call": {
+   "action": "open",
+   "place": "Village temple under siege",
+   "map": "old-monastery",
+   "go": false
+  }
+ },
+ {
+  "scene": "the-cheese-shop",
+  "place": "Cheesemonger's shop",
+  "call": {
+   "action": "open",
+   "place": "Cheesemonger's shop",
+   "map": "shop",
+   "go": false
+  }
+ },
+ {
+  "scene": "the-farm",
+  "place": "Walled farm",
+  "call": {
+   "action": "make",
+   "place": "Walled farm",
+   "kind": "farm",
+   "by": "human",
+   "only": true,
+   "rooms": [
+    {
+     "name": "farmhouse",
+     "use": "the farmhouse: a tall stone house with a hall, kitchen and gallery"
+    },
+    {
+     "name": "smithy",
+     "use": "a smithy with a loft"
+    },
+    {
+     "name": "bunkhouse",
+     "use": "a bunkhouse for farm hands"
+    },
+    {
+     "name": "watchtower",
+     "use": "a stone watchtower"
+    },
+    {
+     "name": "gate",
+     "use": "a gatehouse in the wall"
+    }
+   ],
+   "go": false
+  }
+ }
+]

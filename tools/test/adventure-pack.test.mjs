@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { CARD, FIND, TITLE, writePack } from "./adventure-fixture.mjs";
-import { allPacks, bookGrams, lintDir, sharedRuns } from "../adventure/lint.mjs";
+import { allPacks, bookGrams, lessSlug, lintDir, sharedRuns } from "../adventure/lint.mjs";
 import { countPack, replyText, writeReport } from "../adventure/report.mjs";
 import { pcNames, readPack } from "../adventure/pack.mjs";
 
@@ -119,6 +119,14 @@ test("the copy check finds a run shared with the book, and lets a common phrase 
   assert.ok(errors.some((x) => /^npcs\/made-up-brute\.md: shares a run/.test(x)), errors.join("\n"));
   assert.ok(errors.some((x) => /^gaps\.json: gaps\[0\]\.instead shares a run/.test(x)), errors.join("\n"));
   assert.ok(!errors.some((x) => /in the hut/.test(x)), errors.join("\n"));
+});
+
+test("the copy check lets the pack's own slug be, however long, and still reads the words beside it", () => {
+  const grams = bookGrams("Long Nights and Cold Days is a made-up book. He jingles a made-up purse and grins.");
+  const card = "adventure: long-nights-and-cold-days\nTell: jingles a made-up purse.";
+  assert.deepEqual(sharedRuns(card, grams), ["long nights and cold days", "jingles a made up purse"]);
+  assert.deepEqual(sharedRuns(lessSlug(card, "long-nights-and-cold-days"), grams), ["jingles a made up purse"]);
+  assert.equal(lessSlug("no slug here", undefined), "no slug here");
 });
 
 test("the checklist: every block, test and handout find.py found is in the pack or set aside", () => {

@@ -1,0 +1,72 @@
+[
+ {
+  "name": "The killing at the work camp",
+  "goal": "Be rid of the employer and blame the swamp's Beast",
+  "source": "If Looks Could Kill, pp. 12, 17-19, 22",
+  "steps": [
+   {
+    "text": "The partner settles the job with a hired man at her wagon as the party arrives",
+    "trace": "a scarred man leaving her wagon",
+    "inDays": 0
+   },
+   {
+    "text": "The hired men smother the employer asleep, cut off an arm, leave him in the bulrushes and stamp a false trail into the swamp",
+    "trace": "he is missing from his tent all day; the trail and body are found at dusk",
+    "inDays": 1
+   },
+   {
+    "text": "The hired men are caught by the real Beast at the tarn",
+    "trace": "shouts in the birches; three hurt men running",
+    "inDays": 1
+   }
+  ]
+ },
+ {
+  "name": "The foreman and the chest",
+  "goal": "Take back his clan's money and get it to his family",
+  "source": "If Looks Could Kill, pp. 22-24",
+  "steps": [
+   {
+    "text": "While the party is in the swamp he leaves with the chest, hidden in a crew wagon bound for Ubersreik; he leaves what he personally owes by the party's beds",
+    "trace": "the chest gone; coins by the bedrolls; the crew saw him go",
+    "inDays": 1
+   },
+   {
+    "text": "He reaches Ubersreik (the book gives no travel time), settles debts to Dwarfs there, and the day after arriving goes round the Dwarf quarter's shops and taverns",
+    "trace": "seen at the quarter's tavern and outfitter; 15 gold crowns left in the chest"
+   },
+   {
+    "text": "He leaves for the Grey Mountains and is not seen again",
+    "trace": "none"
+   }
+  ]
+ },
+ {
+  "name": "The crew pack up",
+  "goal": "Get away from the cursed lake",
+  "source": "If Looks Could Kill, pp. 17, 22",
+  "steps": [
+   {
+    "text": "After the body is found most of the crew, the barge master with them, load their wagons and take the Ubersreik road",
+    "trace": "a line of wagons heading north at dusk; cold fire pits",
+    "inDays": 1
+   }
+  ]
+ },
+ {
+  "name": "The Beast rises again",
+  "goal": "Guard the centre stone, as it was bound to",
+  "source": "If Looks Could Kill, p. 20",
+  "steps": [
+   {
+    "text": "If it was killed while the centre stone stands: any parts carried off wake, crawl free and drag themselves back toward the swamp; anyone who ate its meat feels a pull that way, then stabbing pain",
+    "trace": "trails of blood and black slime; meat and trophies moving",
+    "inDays": 8
+   },
+   {
+    "text": "After several weeks the whole Beast is alive again in the swamp, as many times before",
+    "trace": "new four-toed prints round the tarn"
+   }
+  ]
+ }
+]

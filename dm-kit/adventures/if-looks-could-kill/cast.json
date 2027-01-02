@@ -1,0 +1,372 @@
+[
+ {
+  "name": "Rutger Reuter",
+  "card": "rutger-reuter",
+  "count": 1,
+  "block": {
+   "lines": [
+    199,
+    203
+   ],
+   "page": 5
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 26,
+    "s": 28,
+    "t": 32,
+    "i": 48,
+    "ag": 43,
+    "dex": 36,
+    "int": 46,
+    "wp": 52,
+    "fel": 64,
+    "w": 13
+   }
+  },
+  "folder": "Adventures/If Looks Could Kill"
+ },
+ {
+  "name": "Reiko",
+  "card": "reiko",
+  "count": 1,
+  "block": {
+   "lines": [
+    212,
+    217
+   ],
+   "page": 6
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 39,
+    "bs": 34,
+    "s": 53,
+    "t": 52,
+    "i": 51,
+    "ag": 52,
+    "dex": 45,
+    "int": 41,
+    "wp": 35,
+    "fel": 36,
+    "w": 18
+   }
+  },
+  "folder": "Adventures/If Looks Could Kill"
+ },
+ {
+  "name": "Vadoma",
+  "card": "vadoma",
+  "count": 1,
+  "block": {
+   "lines": [
+    306,
+    311
+   ],
+   "page": 7
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 23,
+    "bs": 26,
+    "s": 24,
+    "t": 24,
+    "i": 54,
+    "ag": 25,
+    "dex": 51,
+    "int": 52,
+    "wp": 55,
+    "fel": 45,
+    "w": 11
+   }
+  },
+  "folder": "Adventures/If Looks Could Kill"
+ },
+ {
+  "name": "Young Stirpike",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    362,
+    366
+   ],
+   "page": 8
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-zoo.actors",
+    "name": "Stirpike"
+   },
+   "numbers": {
+    "m": 8,
+    "ws": 55,
+    "bs": 0,
+    "s": 40,
+    "t": 40,
+    "i": 37,
+    "ag": 40,
+    "dex": null,
+    "int": 9,
+    "wp": 40,
+    "fel": null,
+    "w": 26
+   }
+  },
+  "folder": "Adventures/If Looks Could Kill"
+ },
+ {
+  "name": "Thulgrim",
+  "card": "thulgrim",
+  "count": 1,
+  "block": {
+   "lines": [
+    531,
+    535
+   ],
+   "page": 11
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Dwarf"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 53,
+    "bs": 38,
+    "s": 49,
+    "t": 48,
+    "i": 57,
+    "ag": 26,
+    "dex": 53,
+    "int": 37,
+    "wp": 52,
+    "fel": 35,
+    "w": 18
+   }
+  },
+  "folder": "Adventures/If Looks Could Kill"
+ },
+ {
+  "name": "Johanna Stiegler",
+  "card": "johanna-stiegler",
+  "count": 1,
+  "block": {
+   "lines": [
+    631,
+    636
+   ],
+   "page": 13
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 38,
+    "s": 49,
+    "t": 48,
+    "i": 57,
+    "ag": 26,
+    "dex": 53,
+    "int": 61,
+    "wp": 42,
+    "fel": 35,
+    "w": 18
+   }
+  },
+  "folder": "Adventures/If Looks Could Kill"
+ },
+ {
+  "name": "Hans Strahnig",
+  "card": "hans-strahnig",
+  "count": 1,
+  "block": {
+   "lines": [
+    1015,
+    1028
+   ],
+   "page": 19
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 30,
+    "s": 35,
+    "t": 35,
+    "i": 30,
+    "ag": 35,
+    "dex": 30,
+    "int": 30,
+    "wp": 35,
+    "fel": 25,
+    "w": null
+   }
+  },
+  "folder": "Adventures/If Looks Could Kill",
+  "extra": {
+   "lines": [
+    1027,
+    1028
+   ],
+   "page": 19,
+   "numbers": {
+    "w": 10
+   }
+  }
+ },
+ {
+  "name": "Gurdt",
+  "card": "gurdt",
+  "count": 1,
+  "block": {
+   "lines": [
+    1015,
+    1028
+   ],
+   "page": 19
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 30,
+    "s": 35,
+    "t": 35,
+    "i": 30,
+    "ag": 35,
+    "dex": 30,
+    "int": 30,
+    "wp": 35,
+    "fel": 25,
+    "w": null
+   }
+  },
+  "folder": "Adventures/If Looks Could Kill",
+  "extra": {
+   "lines": [
+    1027,
+    1028
+   ],
+   "page": 19,
+   "numbers": {
+    "w": 8
+   }
+  }
+ },
+ {
+  "name": "Frederick Hynckel",
+  "card": "frederick-hynckel",
+  "count": 1,
+  "block": {
+   "lines": [
+    1015,
+    1028
+   ],
+   "page": 19
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 30,
+    "s": 35,
+    "t": 35,
+    "i": 30,
+    "ag": 35,
+    "dex": 30,
+    "int": 30,
+    "wp": 35,
+    "fel": 25,
+    "w": null
+   }
+  },
+  "folder": "Adventures/If Looks Could Kill",
+  "extra": {
+   "lines": [
+    1027,
+    1028
+   ],
+   "page": 19,
+   "numbers": {
+    "w": 5
+   }
+  }
+ },
+ {
+  "name": "The Beast of the Ortschlamm",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    1022,
+    1028
+   ],
+   "page": 19
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Basilisk"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 25,
+    "bs": 15,
+    "s": 45,
+    "t": 55,
+    "i": 15,
+    "ag": 10,
+    "dex": null,
+    "int": 17,
+    "wp": 23,
+    "fel": null,
+    "w": 45
+   }
+  },
+  "folder": "Adventures/If Looks Could Kill"
+ }
+]
