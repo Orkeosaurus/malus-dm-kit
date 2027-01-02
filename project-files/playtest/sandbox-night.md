@@ -237,6 +237,10 @@ night" is ticked.
   too quiet, or loop badly. The far horn has no sound yet, and the "battle" sound is drum music.
   In the inn, sit a few minutes: talk, laughter, a burp or a hiccup should come now and then, under the music. Say
   if the talk is words you can follow, or if any of it is too much.
+- **Fight and spell sounds** (#174, Build 2, live since 2026-12-31): any fight at a sandbox night. Listen for a swing, a
+  parry, an arrow, a gunshot and a spell: does each come with its picture, and does the narrator's voice stay clear over
+  them? Foundry's Environment slider is their volume too. The bow, the crossbow, a bite, claws, cuts into flesh and
+  necromancy are the ones the listening model could not name: say which sound wrong.
 - **Sounds from a spot on the map** (#174, Build 3, live since 2027-01-01): on the made camp, inn or riverbank. Walk your
   token up to the fire, then behind a wall: louder as you come near, duller through the wall. Put the light out and it
   should stop. Say whether the fire sounds like a fire: the listening model only half hears it as one.
@@ -277,6 +281,11 @@ night" is ticked.
   fallen passage and perhaps a flooded room; the Dwarf hold should look far better kept, with most of its wood gone. The DM should tell
   you how deep the water is. Say if it looks old or only dirty, and if the water reads as water. Ask for the hold in two
   different mountain ranges without saying who lives there: code rolls Goblins, Orcs, Skaven or nobody, and you see their signs.
+- **Battlefields that remember** (#189, NOT on your PC yet: it waits for its PC test): have a fight on a made map in the wild with
+  a death and, if you can, a fire or a bomb, and tell the DM a door was smashed. Leave, ask the DM to pass two days, and come back:
+  the dead should lie darkened where they fell and the blood be brown. Pass four weeks and come back: bones. Do the same in a
+  village: after a day somebody has cleaned up and only stains are left. Say if blood reads as blood and a scorch as a burn, and
+  whether the DM told you what lay there without telling you what your character smelt or felt.
 
 - **Holy days** (#191, on your PC since 1-1): at any sandbox night. Say "make it the day before Mitterfruhl, and we sleep till
   morning", then go among people. Somebody should bring the day up by themselves, in passing, and say what they do on it. Say if it

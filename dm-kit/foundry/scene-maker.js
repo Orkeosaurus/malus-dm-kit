@@ -2178,6 +2178,12 @@ switch (act) {
       upd["environment.globalLight.darkness.max"] = DAYLIGHT_MAX;
     }
     if (flag.place) upd[`flags.world.${FLAG}.lastOpened`] = Date.now();
+    // whether somebody lives here and would clean up after a fight, read off the catalogue's words for the map (#189)
+    try {
+      const ME = globalThis.MalusMarks?.engine;
+      const peopled = ME && flag.place ? ME.settingOf({ tags: rec?.tags ?? [], indoor: flag.indoor ?? rec?.indoor, underground: flag.underground ?? rec?.underground, make: flag.make ?? null, town: !!flag.town }) === "peopled" : null;
+      if (peopled !== null && flag.peopled !== peopled) upd[`flags.world.${FLAG}.peopled`] = peopled;
+    } catch (e) { /* the module is not loaded in this window */ }
     // a map opened before mounts (#111) learns whether it is indoors or underground: no mount goes there
     if (flag.place && rec && flag.indoor === undefined) { upd[`flags.world.${FLAG}.indoor`] = !!rec.indoor; upd[`flags.world.${FLAG}.underground`] = !!rec.underground; }
     if (a.mood) upd[`flags.world.${FLAG}.mood`] = String(a.mood);
@@ -2219,6 +2225,9 @@ switch (act) {
 
     // anyone on the map the party hasn't met wears the stranger look from the moment it opens (R2-1, 2026-11-20)
     if (!made && globalThis.MalusLooks) { try { const r = await globalThis.MalusLooks.dressScene(scene, { auto: true }); if (r.changed) notes.push(`${r.changed} token look(s) set to what the party knows`); } catch (e) { notes.push(`looks: ${e.message}`); } }
+    // what an earlier fight left here has aged since, before anyone sees the map again (battlefields that remember, #189)
+    let left = "";
+    if (!made) { try { left = String(await globalThis.MalusMarks?.returned?.(scene) ?? ""); } catch (e) { notes.push(`marks: ${e.message}`); } }
     if (a.card !== false) await dmTools({ action: "card", title: scene.name, text: a.subtitle ?? "", seconds: 4 });
     await scene.activate();
     if (rec && !rec.indoor && a.weather) notes.push(`weather: ${await dmTools({ action: "fx", scene: scene.name, preset: a.weather })}`);
@@ -2246,6 +2255,7 @@ switch (act) {
         (missed.length ? `; NO ROOM for ${missed.join(", ")} (place them by hand)` : ""),
       `${part}${winter ? ", winter" : ""}; darkness ${scene.environment?.darknessLevel ?? "?"}; ${doors} doors, ${lights} lights, ${scene.walls.size ? "walls" : "open (no walls: everyone sees everything)"}.`,
       (ways.length || sp.length) ? `Ways in: ${ways.join(", ") || "-"}. Spots: ${sp.join(", ") || "-"}.` : "Spots by name: north, south, east, west edge, centre, or [x, y] yards from the top-left.",
+      left,
       notes.length ? `Notes: ${notes.join("; ")}` : ""
     ].filter(Boolean).join("\n");
   }
@@ -3071,6 +3081,47 @@ switch (act) {
     return plan.skip ? `"${scene.name}": ${plan.skip}, nothing looked at.` : `"${scene.name}": ${unstackWords(plan) || "no two tokens share a square."}`;
   }
 
+  case "marks": {
+    // what a fight left on a map and how it ages (battlefields that remember, #189): the module's marks.js keeps the
+    // record, ages it when the place is looked at again and words the DM's line; here, the map's side of it.
+    //   {op: "lay", sceneId, tiles: [{x, y (its middle, px), width, height, src, tint?, alpha, rotation, mark}]} -> {ids} (for code)
+    //   {op?: list | keep | age | clear | clean | door | place, place?, why?, at?, people?}: the DM's word
+    const MK = globalThis.MalusMarks;
+    if (lc(a.op) === "lay") {
+      const sc = game.scenes.get(a.sceneId);
+      if (!sc) return JSON.stringify({ error: "no such scene" });
+      // above a built map's floor Tiles (build lays its floor as Tiles), under everything that stands above the ground
+      const base = Math.max(0, ...sc.tiles.filter(t => !(Number(t.elevation) > 0) && !t.flags?.["malus-narrator"]?.mark).map(t => Number(t.sort) || 0)) + 1;
+      const made = await sc.createEmbeddedDocuments("Tile", [].concat(a.tiles ?? []).map((t, i) => L(sc, {
+        x: Math.round(TILE_XY_IS_CENTRE ? t.x : t.x - t.width / 2), y: Math.round(TILE_XY_IS_CENTRE ? t.y : t.y - t.height / 2), width: t.width, height: t.height,
+        rotation: Number(t.rotation) || 0, alpha: Number(t.alpha ?? 1), texture: { src: t.src, ...(t.tint ? { tint: t.tint } : {}) }, locked: true, hidden: false, sort: base + i,
+        flags: { "malus-narrator": { mark: t.mark ?? true } } })));
+      return JSON.stringify({ ids: made.map(t => t.id) });
+    }
+    if (!MK?.action) return "marks: not loaded (the Malus Narrator module's marks.js). Reload the window (F5) after a deploy.";
+    const { scene, error } = findScene(a.place ?? a.scene ?? null);
+    if (error) return error;
+    if (!scene) return "marks: no map is up (give place: its name)";
+    const more = {};
+    if (lc(a.op) === "door") {
+      if (a.at == null) return 'marks {op: "door"} needs at: the door\'s label, a spot, {near: "<token>"} or [x, y] yards.';
+      const mid = w => ({ x: (w.c[0] + w.c[2]) / 2, y: (w.c[1] + w.c[3]) / 2 }), doors = scene.walls.filter(w => w.door);
+      const label = w => lc(w.flags?.world?.dmHelperName), want = typeof a.at === "string" ? lc(a.at) : null;
+      let door = want ? doors.find(w => w.id === a.at || label(w) === want) ?? doors.find(w => label(w) && label(w).includes(want)) : null, name = door ? (door.flags?.world?.dmHelperName ?? "the door") : null;
+      if (!door) {
+        const way = namedPoint(scene, recOf(await catalogue(), scene), a.at);
+        if (!way) return `No door, spot or token "${typeof a.at === "string" ? a.at : JSON.stringify(a.at)}" on "${scene.name}". where {} lists them.`;
+        const reach = dims(scene).size * 3, by = doors.map(w => ({ w, d: Math.hypot(mid(w).x - way.p.x, mid(w).y - way.p.y) })).sort((x, y) => x.d - y.d)[0];
+        door = by && by.d <= reach ? by.w : null;
+        more.point = door ? mid(door) : way.p; name = way.name;
+      } else more.point = mid(door);
+      more.name = name;
+      // a broken door no longer shuts: it stands open and unlocked (a secret door is left as it is)
+      if (door && door.door === 1 && door.ds !== 1) { try { await door.update({ ds: 1 }); more.opened = true; } catch (e) { /* the mark is still laid */ } }
+    }
+    return String(await MK.action({ op: a.op ?? "list", why: a.why, people: a.people, sceneId: scene.id, ...more }));
+  }
+
   case "rebuild": {
     const out = await rebuildMap(a);
     // a travel map rebuilt keeps its PCs' tokens, pins and legs: they live in the travel state (region travel, 2026-11-20)
@@ -3099,5 +3150,5 @@ switch (act) {
       "build {place, kind: room|yard, rooms?, w?, h?, buildings?, ground?, props?} (ahead of time or in a break only) | " +
       "make {place, kind: cave|tunnel|dungeon|crypt|sewer|mine|village|farm|camp|clearing|road|riverbank|ruin|plains|hills|pass|mountainside|wastes, by?, purpose?, folk?, rooms?: [name | {name, use?, off?, side?, size?, locked?, secret?}], only?, size?, state?, age?: decades|centuries|millennia|<years>, where?: <a range or a place>, now?: <maker>|nobody, features?: [collapse | no collapse], land?, season?: summer|winter, lit?, go?} | " +
       "light {who, source: candle|lantern|storm lantern|torch|davrich lamp|spell|none, low?, aimed?, shut?, minutes?, as?} | light {who, refill: true, from?} | light {who, down: true} | light {who, pick: true} | light {op: list} | theme {land?} | " +
-      "unstack {place?, arrived?, showing?, keep?, json?} (clears two tokens on one square: an NPC steps aside, never a PC) | rebuild {scene?, party?: start, keep?, scenes?, undo?, full?, op?: list} | squares {dry?, undo?, scene?, also?, skip?} (the PC step's, once, after a world backup: not for play)";
+      "unstack {place?, arrived?, showing?, keep?, json?} (clears two tokens on one square: an NPC steps aside, never a PC) | rebuild {scene?, party?: start, keep?, scenes?, undo?, full?, op?: list} | marks {op?: list | keep | age | clear | clean | door | place, place?, why?, at?, people?} (what a fight left on a map) | squares {dry?, undo?, scene?, also?, skip?} (the PC step's, once, after a world backup: not for play)";
 }

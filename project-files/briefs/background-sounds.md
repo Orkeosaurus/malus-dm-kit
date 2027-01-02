@@ -315,10 +315,10 @@ folder (`modules/wfrp4e-sounds/sounds/`), so nothing of the pack is copied. Four
 
 ## Build 2 as built (2026-12-31; LIVE, PC step PASSED 2026-12-31 about 3:15 AM ET, main 91d3668)
 
-**Proved on the PC, silently, first run:** effects 137 checks, magic 566, fight engine 58, the sandbox check 16, the sounds 12
-of 13: every swing, shot, hit, parry, dodge, misfire, spell, prayer and miscast carries the sound it should, the pack is as
-pinned, its 67 files decode, and one sound started on the Environment channel at its level. The one open check: the four gun and
-cannon files are not on the PC until Dustin says yes to their download; those shots are silent till then and nothing breaks.
+**Proved on the PC, silently, first run:** effects 137 checks, magic 566, fight engine 58, the sandbox check 16: every swing,
+shot, hit, parry, dodge, misfire, spell, prayer and miscast carries the sound it should, the pack is as pinned, and one sound
+started on the Environment channel at its level. The four gun and cannon files came on Dustin's typed yes (2027-01-01, 7:10 PM
+ET); the sound test then passed whole, all 71 files on the PC and decoding (main 65b5b4fd).
 **Not proved:** how it sounds and how loud it is in the game (his ears).
 
 **Parts.** `malus-narrator/effects-sounds.js` (new): the files with their measured loudness, the tables (weapon, armour,

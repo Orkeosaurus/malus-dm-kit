@@ -202,6 +202,7 @@ export async function blastAt(scene, point, { test = null, item = test?.item ?? 
       out.hit.push({ name: st.name, struck: true, ablazeOnly: !out.damage, ...(had ? { had } : ablazeFact(await giveAblaze(st.actor, out.ablaze), out.ablaze)) });
     }
     if (!(Number(rating) > 0)) return out;
+    try { globalThis.Hooks?.callAll?.("malusBlast", { sceneId: scene?.id ?? null, x: point?.x, y: point?.y, rating: Number(rating) }); } catch { /* what it leaves on the map (marks.js, #189) */ }
     const toks = reachable(scene);
     const c = caught({ point, rating, tokens: toks, pxPerYard: perYard(scene), elevation, blocked: (a, b) => !!wallAt(scene, a, b) });
     out.sheltered = c.sheltered.filter((x) => !x.hidden).map((x) => x.name);
