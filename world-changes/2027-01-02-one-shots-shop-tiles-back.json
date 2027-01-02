@@ -1,0 +1,122 @@
+{
+ "build": "adventure-loader",
+ "thread": "Finish the three adventure packs",
+ "why": "A ready map's three tiles sat half their size right of and below its walls: the Scene Maker moved them though Foundry had already put their anchor at the corner (mended in scene-maker.js). They go back to where the map's own pack has them.",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "tile-1",
+   "command": "scene.tile.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Cheesemonger's shop",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "tileId": "VQmfyeD2zXkMBIGF",
+    "patch": {
+     "x": 700,
+     "y": 400
+    }
+   }
+  },
+  {
+   "id": "tile-2",
+   "command": "scene.tile.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Cheesemonger's shop",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "tileId": "zE1Vre5ZQcrRbkEQ",
+    "patch": {
+     "x": 2300,
+     "y": 400
+    }
+   }
+  },
+  {
+   "id": "tile-3",
+   "command": "scene.tile.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Cheesemonger's shop",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "tileId": "S1J91aPrq7NxGrcw",
+    "patch": {
+     "x": 2350,
+     "y": 1500
+    }
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "scene.tile.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Cheesemonger's shop",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "tileId": "VQmfyeD2zXkMBIGF"
+   },
+   "expect": {
+    "equals": {
+     "tile.x": 700,
+     "tile.y": 400,
+     "tile.texture.anchorX": 0,
+     "tile.texture.anchorY": 0
+    }
+   }
+  },
+  {
+   "read": "scene.tile.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Cheesemonger's shop",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "tileId": "zE1Vre5ZQcrRbkEQ"
+   },
+   "expect": {
+    "equals": {
+     "tile.x": 2300,
+     "tile.y": 400,
+     "tile.texture.anchorX": 0,
+     "tile.texture.anchorY": 0
+    }
+   }
+  },
+  {
+   "read": "scene.tile.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Cheesemonger's shop",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "tileId": "S1J91aPrq7NxGrcw"
+   },
+   "expect": {
+    "equals": {
+     "tile.x": 2350,
+     "tile.y": 1500,
+     "tile.texture.anchorX": 0,
+     "tile.texture.anchorY": 0
+    }
+   }
+  }
+ ]
+}

@@ -267,6 +267,25 @@ test("a step done before runs again when the document its $from names was made a
   assert.deepEqual(r.steps.map((x) => x.status), ["skipped", "skipped"], "and a third run makes nothing");
 });
 
+test("a step done before is skipped though it renamed what it looks up, or a later step took that away", async () => {
+  const s = setup({ docs: { actor: [{ id: "aNpc", name: "Trial NPC", type: "npc", folder: null,
+    _item: [{ id: "iWeapon", name: "Weapon", type: "trait" }, { id: "iArmour", name: "Armour", type: "trait" }] }] } });
+  const item = (name) => ({ $id: { "actor.item": name, of: "Trial NPC" } });
+  const actorId = { $id: { actor: "Trial NPC" } };
+  const steps = [
+    { id: "dagger", command: "actor.item.update", params: { actorId, itemId: item("Weapon"), patch: { name: "Weapon (Dagger)" } } },
+    { id: "armour", command: "actor.item.update", params: { actorId, itemId: item("Armour"), patch: { system: { x: 1 } } } },
+    { id: "no-armour", remove: { "actor.item": item("Armour"), of: "Trial NPC" } },
+    { id: "second", command: "actor.item.create", params: { actorId, data: { name: "Weapon", type: "trait" } } },
+  ];
+  let r = await s.run(base(steps));
+  assert.equal(r.ok, true, JSON.stringify(r.steps));
+  r = await s.run(base([...steps, { id: "last", command: "actor.update", params: { actorId, patch: { name: "Renamed NPC" } } }]));
+  assert.equal(r.ok, true, JSON.stringify(r.steps));
+  assert.deepEqual(r.steps.map((x) => x.status), ["skipped", "skipped", "skipped", "skipped", "done"]);
+  assert.deepEqual(s.world.find("actor", "aNpc")._item.map((i) => i.name), ["Weapon (Dagger)", "Weapon"], "the second Weapon is not renamed for the first");
+});
+
 test("a failing step stops the run, the report names what ran, and the mended file makes nothing twice", async () => {
   const s = setup({ docs: { journal: [{ id: "j1", name: "Trial Journal", folder: null, _page: [] }] } });
   const steps = [
