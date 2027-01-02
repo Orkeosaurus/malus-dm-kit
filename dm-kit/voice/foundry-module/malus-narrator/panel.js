@@ -9,7 +9,7 @@ import { pickFor } from "./pick.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer, keptLine } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
-import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT, asksTest, keepOpen, keepRolls, dropStale, asPCs, waitsFor, ruleRoll, rolledAlready } from "./offers.js";
+import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT, asksTest, keepOpen, keepRolls, dropStale, asPCs, waitsFor, ruleRoll, ruleRolled, rolledAlready } from "./offers.js";
 // Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
 import { machinePost } from "./chat-kind.js";
 // What the speaker's PC can see, for the DM's "In view" block (issue #25 Build 3, view.js)
@@ -420,6 +420,7 @@ function skillOf(test) {
 // Core p. 152's optional rule (doubles on every test) as the world has it (ON, Dustin 2026-11-28)
 const critsAll = () => { try { return !!game.settings.get("wfrp4e", "criticalsFumblesOnAllTests"); } catch (e) { return false; } };
 
+const difficultyOf = (test) => Object.entries(game.wfrp4e?.config?.difficultyModifiers ?? {}).find(([, v]) => v === (test.preData ?? test.data?.preData)?.testDifficulty)?.[0];
 function describe(test) {
   const r = test.result ?? {};
   const name = test.actor?.name?.split(" ")[0] ?? "Someone";
@@ -427,8 +428,7 @@ function describe(test) {
   const sl = Number(r.SL);
   const slText = /^[+-]/.test(String(r.SL)) ? r.SL : `${sl >= 0 ? "+" : ""}${r.SL}`;
   let s = `${name} rolled ${title}: ${r.roll} against ${r.target}, ${slText} SL, ${r.description ?? r.outcome}.`;
-  const pd = test.preData ?? test.data?.preData;
-  const dk = Object.entries(game.wfrp4e?.config?.difficultyModifiers ?? {}).find(([, v]) => v === pd?.testDifficulty)?.[0];
+  const pd = test.preData ?? test.data?.preData, dk = difficultyOf(test);
   if (pd && (dk || pd.testModifier)) s += ` (set at ${DIFF_LABEL[dk] ?? "Challenging +0"}${pd.testModifier ? `, ${pd.testModifier > 0 ? "+" : ""}${pd.testModifier}` : ""})`;
   const d = critsAll() ? doubleOf(r) : "";   // a double outside an attack: the system says so only in its description
   if (r.critical || d === "critical") s += " Critical!";
@@ -712,6 +712,14 @@ function patchSetup() {
 
 // The test of this window's PC that already waits and that this offer only speaks of (#231), or null
 function waiting(t) { try { return waitsFor(t, waitingTests(pc())); } catch (e) { console.warn("Malus DM | waiting tests", e); return null; } }
+
+// A test a rule gave was rolled here: the DM's words about it leave no button behind (#231)
+function byRule(test) {
+  const dk = difficultyOf(test), r = ruleRolled(pending, ruleRolls, { who: test.actor.name, rolled: { test: skillOf(test), difficulty: dk }, at: Date.now() });
+  pending = r.offers;
+  ruleRolls = r.rolls;
+  drawPending();
+}
 
 async function rollPreset(t) {
   const actor = pc();
@@ -1415,8 +1423,8 @@ export function initPanel() {
       if (isUnseen(test)) return;   // the DM's unseen roll (#90 Build 2): the Claude login's alone, no tip, no turn
       try { Hooks.callAll("malusRoll", { test, line: offerOf(pending, describe(test))?.line ?? "" }); } catch {}   // the tutorial's tips (tips.js)
       if (isTutorialCopy(test.actor) !== tutorial()) return;   // sandbox copies' rolls go to the sandbox DM, real ones to the campaign
-      if (isRoundEndTest(test)) return;   // a round end's own test (#75): the round's line tells the DM, no roll turn
-      if (isEngineTest(test)) return;     // an owed test (#90): the engine tells the DM its result in one line
+      if (isRoundEndTest(test)) return byRule(test);   // a round end's own test (#75): the round's line tells the DM, no roll turn
+      if (isEngineTest(test)) return byRule(test);     // an owed test (#90): the engine tells the DM its result in one line
       if (settledTest(test)) return;   // a spend after the hit landed: the engine gives it back and tells the DM (#105)
       // fights by code: the engine sends the whole result, so the roll alone doesn't go
       const engineHas = () => {

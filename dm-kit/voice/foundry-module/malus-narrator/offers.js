@@ -116,8 +116,10 @@ export function markRolled(offers, text) {
     if (!offerFor(t, r.who)) continue;
     t.done = [...(t.done ?? []), r.who];
   }
-  return offers.filter((t) => t.everyone || (t.names ?? []).some((n) => !(t.done ?? []).includes(firstName(n))));
+  return stillOpen(offers);
 }
+// the offers that somebody has yet to roll
+const stillOpen = (offers) => offers.filter((t) => t.everyone || (t.names ?? []).some((n) => !(t.done ?? []).includes(firstName(n))));
 
 // ---------- a test that waits already (#231, fifth practice night 2027-01-02) ----------
 // A Critical Wound's own test, and any test a rule forces, waits for its player in a window or on the owed list. The DM's
@@ -137,6 +139,13 @@ export const RULE_ROLL_MS = 20000;
 export function ruleRoll(rolls, text, at) {
   const r = rollOf(text), rule = r?.what.match(/^(.+?)\s+-\s+\S/);
   return rule ? [...(rolls ?? []), { who: r.who, what: rule[1], at }].slice(-12) : rolls ?? [];
+}
+// A test a rule gave is rolled (the owed list's, a round end's): an offer that only spoke of it goes with it, and the roll is kept as
+// ruleRoll keeps one -> {offers, rolls}. rolled: {test, difficulty}
+export function ruleRolled(offers, rolls, { who, rolled, at }) {
+  const me = firstName(who);
+  for (const t of offers) if (offerFor(t, who) && waitsFor(t, [rolled])) t.done = [...(t.done ?? []), me];
+  return { offers: stillOpen(offers), rolls: [...(rolls ?? []), { who: me, what: rolled.test, at }].slice(-12) };
 }
 export const rolledAlready = (t, rolls, actorName) => !!t?.read && Number.isFinite(t.seen)
   && (rolls ?? []).some((r) => r.who === firstName(actorName) && sameTest(t.name, r.what) && t.seen >= r.at && t.seen - r.at <= RULE_ROLL_MS);

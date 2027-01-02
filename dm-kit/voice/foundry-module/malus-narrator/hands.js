@@ -107,7 +107,9 @@ export function turnOver(c, moved = 0) {
 const playedBy = (cb) => (isLent(cb) ? playersAt(cb.actor).some((u) => u.active) : inGame(cb?.actor));
 const able = (x) => E.canAct({ statuses: [...(x?.actor?.statuses ?? [])], defeated: !!(x?.isDefeated ?? x?.defeated) });
 // has this one no turn to wait for, wherever they stand in the order? Nobody in to play them, or nothing they can do with it (#203)
-export const noTurn = (cb, c = null) => !playedBy(cb) || !(isLent(cb) ? groupLines(c, cb) : [cb]).some(able);
+export const noTurn = (cb, c = null) => !playedBy(cb) || laidOut(cb, c);
+// ... and nothing they could do with it, whoever plays them: code goes on past that one (a player who reloads their window keeps the turn, #235)
+export const laidOut = (cb, c = null) => !(isLent(cb) ? groupLines(c, cb) : [cb]).some(able);
 const strikeOpen = (c) => { try { return globalThis.MalusFight?.strikeToCome?.(c, c.combatant?.tokenId) ?? null; } catch { return null; } };   // (#195, #179)
 // The note combat.js returns instead of moving the tracker, or null when the turn may be left.
 export async function holdFor(c, cmd = "next", moved = 0) {
@@ -282,7 +284,7 @@ export function initHands(H = globalThis.Hooks) {
     starts.set(c.id, { key: turnKey(c), at: NaN, prevAt: null });
     lastCb.set(c.id, cbOf(c));
   }
-  globalThis.MalusHands = { build: E.BUILD, allow, endMyTurn, turnOver, noTurn, held: () => held.slice(), refused: () => refused.slice(),
+  globalThis.MalusHands = { build: E.BUILD, allow, endMyTurn, turnOver, noTurn, laidOut, held: () => held.slice(), refused: () => refused.slice(),
     starts: () => Object.fromEntries(starts), ask, guardHere };   // (ask, guardHere: the PC test's, in the hidden login)
   console.log("Malus DM | hands ready");
 }

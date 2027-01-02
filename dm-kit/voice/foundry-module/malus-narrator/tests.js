@@ -353,15 +353,16 @@ function onSocket(msg) {
 // An actor is gone, or made new under its old id (a sandbox copy at a reset): what waited on the old one is void (#232: a
 // Bleeding test of the last practice fight killed the new copy in the next). Every window shuts its test windows, with no
 // answer, so the script that waits on one gives nothing; the table takes its owed tests off the list.
+async function shutUnanswered(app, why) {
+  if (app.options) app.options.resolveClose = false;
+  app.__malusClosing = true;
+  await app.close({ animate: false });
+  say(`closed ${app.actor?.name}'s window, ${why}: ${app.context?.title ?? "a test"}`);
+}
 async function onActorGone(a) {
   try {
     const gone = isTable() ? dropOwed({ actor: a }) : null;
-    for (const app of windowsOf(a)) {
-      if (app.options) app.options.resolveClose = false;
-      app.__malusClosing = true;
-      await app.close({ animate: false });
-      say(`closed ${a.name}'s window, they were made new: ${app.context?.title ?? "a test"}`);
-    }
+    for (const app of windowsOf(a)) await shutUnanswered(app, "they were made new");
     await gone;
   } catch (e) { console.warn("Malus tests | an actor made new", e); }
 }
@@ -371,11 +372,22 @@ export async function dropSpace(space) {
   if (gone.length) await save(list().filter((e) => e.space !== space));
   return gone.length ? `Tests still owed from before it dropped: ${gone.map((e) => `${firstOf(e.name)}'s ${E.owedText(e)}`).join("; ")}.` : "";
 }
-// A sandbox card from before its characters were made new (sandbox.js makeCopy marks when): its buttons would act on the new ones
-const madeAt = () => { const at = [...(G().actors ?? [])].filter((a) => a.getFlag?.("world", "tutorialCopy")).map((a) => Number(a.getFlag("world", "madeAt")) || 0); return at.length ? Math.min(...at) : 0; };
+// A Critical Wound taken off again while its own test still stands open here ("Endurance Test - Clean Break"): shut, nothing comes of it
+async function onWoundGone(it) {
+  if (it?.type !== "critical") return;
+  for (const app of windowsOf(it.parent)) if (E.ruleTitle(app.context?.title)?.tail === it.name) await shutUnanswered(app, "its wound is off the sheet");
+}
+// A sandbox card from before its characters were made new (sandbox.js makeCopy and makePlay mark when): its buttons would act on
+// the new ones. A character's own card goes by their own mark; any other by the oldest of those in play (a tutorial's, while one runs)
+const madeAt = (id) => {
+  const mark = (a) => Number(a.getFlag("world", "madeAt")) || 0, own = id ? G().actors?.get?.(id) : null;
+  if (own?.getFlag?.("world", "tutorialCopy")) return mark(own);
+  const copies = [...(G().actors ?? [])].filter((a) => a.getFlag?.("world", "tutorialCopy")), plays = copies.filter((a) => a.getFlag("world", "tutorialPlay"));
+  return copies.length ? Math.min(...(plays.length ? plays : copies).map(mark)) : 0;
+};
 function voidCard(msg, el) {
   const node = el?.[0] ?? el, sp = msg?.speaker ?? {};
-  if (!node?.querySelectorAll || !(Number(msg?.timestamp) < madeAt())) return;
+  if (!node?.querySelectorAll || !(Number(msg?.timestamp) < madeAt(sp.actor))) return;
   if (sceneSpace(G().scenes?.get?.(sp.scene)) !== "sandbox" && !isSandboxActor(G().actors?.get?.(sp.actor))) return;
   for (const b of node.querySelectorAll("button, a.chat-button, a[data-action]")) {
     b.disabled = true; b.title = "From before the sandbox was reset.";
@@ -891,6 +903,7 @@ export function initTests() {
   sweepHidden();
   H.on("deleteCombat", onCombatEnd);
   H.on("deleteActor", onActorGone);
+  H.on("deleteItem", (it) => { onWoundGone(it).catch((e) => console.warn("Malus tests | a wound taken off", e)); });
   H.on("createActor", (a) => { if (a?.getFlag?.("world", "tutorialCopy")) voidCards(); });
   H.on("renderApplicationV2", onRuleWindow);
   onResult("opposed", onOpposedRolled);

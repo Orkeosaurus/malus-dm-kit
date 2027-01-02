@@ -21,16 +21,17 @@ class TurnsPart:
             self._work(self._next())
 
     def _next(self):
-        """The inbox's next item. In a fight the worker takes a line a breath after it finds it (gather-config.json
-        breath_seconds), so what comes in the same second goes into the same turn (#234: a player's word and the line that
-        ended their turn were two turns, and the second played the first's fight lines again). It stands in the inbox until then."""
+        """The inbox's next item. In a fight the worker takes a roll or a table event a breath after it finds it (gather-config.json
+        breath_seconds), so what comes in the same second goes into the same turn (#234: an orc's turn and a round's end were
+        two turns, and the second played the first's fight lines again). It stands in the inbox until then. A player's own line
+        never waits in a fight (Dustin, gather-table.md)."""
         with self.inbox.not_empty:
             while not self.inbox.queue:
                 self.inbox.not_empty.wait()
             first = self.inbox.queue[0]
         try:
             gc = self.gather_cfg()
-            if (gc["merge_busy"] and gc["breath_seconds"] and GA.rides(first) == "ride"
+            if (gc["merge_busy"] and gc["breath_seconds"] and first[0] == "roll" and GA.rides(first) == "ride"
                     and self.desk is None and self.desk_pending is None and self._fight_on()):
                 time.sleep(gc["breath_seconds"])
         except Exception as e:                      # never lose a line to the wait
@@ -90,6 +91,7 @@ class TurnsPart:
         kind, text = item[0], item[1]
         whisper_pc = item[2] if len(item) > 2 else None     # a player's private whisper: their PC
         extra = item[3] if len(item) > 3 else {}            # what rides with it (_extra: the "In view" block)
+        self.turn_private = str(text or "") if whisper_pc else ""
         c = B.cfg()
         if kind == "rolldesk":                  # a telling by the roll desk (or, failing, the DM's turn for it)
             self._roll_tell(text)

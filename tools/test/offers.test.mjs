@@ -304,6 +304,18 @@ test("words that come after the rule's own test was rolled make no button either
   assert.deepEqual(O.ruleRoll([], "Lambert rolled Endurance Test: 70 against 35, -4 SL.", T0), []);      // a plain test, by no rule
 });
 
+test("a rule's own test rolled takes the DM's words about it along: no button comes back after the roll", () => {
+  const offer = (who, name, more = {}) => ({ names: [who], name, difficulty: "difficult", read: true, done: [], ...more });
+  const mine = offer(LAMBERT, "Endurance"), cool = offer(LAMBERT, "Cool"), other = offer(GUNDRIK, "Endurance");
+  const both = { ...offer(LAMBERT, "Endurance"), names: [LAMBERT, GUNDRIK] };
+  const r = O.ruleRolled([mine, cool, other, both], [], { who: LAMBERT, rolled: { test: "Endurance", difficulty: "difficult" }, at: T0 });
+  assert.deepEqual(r.offers, [cool, other, both]);                                                       // Gundrik still has his of the shared one
+  assert.deepEqual(both.done, ["lambert"]);
+  assert.equal(O.rolledAlready({ name: "Endurance", read: true, seen: T0 + 3000 }, r.rolls, LAMBERT), true);   // words told while the dice fell
+  const extra = offer(LAMBERT, "Endurance", { read: false, line: "> Test for Lambert: Endurance, Hard", difficulty: "hard", modifier: 0 });
+  assert.deepEqual(O.ruleRolled([extra], [], { who: LAMBERT, rolled: { test: "Endurance", difficulty: "difficult" }, at: T0 }).offers, [extra]);   // the DM's other test stays
+});
+
 // 2027-01-02 08:04:06 (#235): "> Roll for Lambert: 1d3, which ally the misfire catches", and the DM's next lines came a second later
 test("keepRolls: a die the DM gave me stands until it is rolled, another comes for me, or half an hour is gone", () => {
   const roll = (who, seen, label = "x") => ({ who, formula: "1d3", label, seen });

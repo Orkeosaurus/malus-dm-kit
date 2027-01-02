@@ -23,7 +23,7 @@ import json, os, re, threading, time
 
 DEFAULTS = {"wait_seconds": 15, "grace_seconds": 0.8, "typing_fresh_seconds": 6, "merge_busy": True, "max_lines": 8,
             "roll_wait_seconds": 4,      # a test's first result waits this long for the others it names (overtaken.py)
-            "breath_seconds": 1}         # in a fight the worker takes a line this long after it finds it, with what came in behind it (#234)
+            "breath_seconds": 1}         # in a fight the worker takes a roll or a table event this long after it finds it, with what came in behind it (#234)
 LIMITS = {"wait_seconds": (0, 60), "grace_seconds": (0, 5), "typing_fresh_seconds": (1, 30), "max_lines": (1, 20),
           "roll_wait_seconds": (0, 30), "breath_seconds": (0, 5)}
 SEEN_SECONDS = 600          # someone who sent a typing signal this lately is at the table (as well as hand.js's players)

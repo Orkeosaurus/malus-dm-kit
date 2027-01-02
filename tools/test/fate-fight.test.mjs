@@ -26,6 +26,20 @@ test("a foe's attack at them is refused, with why and what to write", async () =
   assert.equal(W.dice.length, 2, "no die was rolled");
 });
 
+test("a character at 0 Wounds can still act, and the line says so; not of one who is Stunned or Unconscious too (#235)", async () => {
+  const { gundrik } = yard({ out: false });
+  await F.namedDamage({ who: "Gundrik", amount: 15, notes: [] }, "tutorial");
+  assert.match(said().at(-1), /Gundrik is at 0 Wounds: Prone \(Core p\. 172\)\. They can still act on their Turn, defend and crawl, unless a Condition stops them,/);
+  for (const id of ["stunned", "unconscious"]) {
+    const { gundrik: g } = yard({ out: false });
+    g.conds.add(id);
+    await F.namedDamage({ who: "Gundrik", amount: 15, notes: [] }, "tutorial");
+    assert.match(said().at(-1), /Gundrik is at 0 Wounds: Prone/);
+    assert.doesNotMatch(said().at(-1), /still act/, id);
+  }
+  assert.equal(gundrik.system.status.wounds.value, 0);
+});
+
 test("the same attack at somebody still in the fight is played", async () => {
   yard();
   await F.npcAttack(F.parseAttackLine("> Attack: Troll on Gundrik"), "tutorial");

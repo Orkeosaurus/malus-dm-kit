@@ -44,14 +44,15 @@ class Words(unittest.TestCase):
     def test_the_sentences_that_take_it_as_done(self):
         for s in ("Lambert is dead.", "Lambert is dead on the yard's mud, and the blood has showered those beside him.", "By the rules it is a killing wound, and Lambert is dead.",
                   "No Fate was spent, so the Shattered Pelvis stands.", "What did Lambert's last moment look like to you, Ansel?", "The blow kills Lambert.",
-                  "Lambert dies in the mud.", "The orcs leave Lambert's corpse where it fell."):
+                  "Lambert dies in the mud.", "Lambert sinks into the straw and dies.", "With that Lambert is dead.", "The blow lands, for Lambert is dead.", "The orcs leave Lambert's corpse where it fell."):
             self.assertTrue(DY.told_dead(s, "Lambert (Tutorial)"), s)
         self.assertTrue(DY.told_dead("By the rules he is dead, struck down with no roll.", "Lambert", last=True))
 
     def test_the_sentences_that_stay(self):
         for s in ("Lambert is dead in the mud unless Fate intervenes.", "The orcs turn from Lambert, lying broken in the mud and left for dead.", "Is Lambert dead?",
                   "Goblin 2's blade comes down on Lambert's chest, and the blow is a terrible one.", "Lambert could be dead by nightfall.", "The goblin is dead.",
-                  "Lambert kills the goblin.", "Lambert's blade goes through the goblin, and the thing is dead before it lands.", "He is dead."):
+                  "Lambert kills the goblin.", "The orc standing over Lambert falls dead.", "The goblin beside Lambert is dead.", "Lambert watches as the wolf dies.",
+                  "Lambert hits the goblin that staggers and dies.", "The thief killed Lambert's horse.", "Lambert swings and the wolf dies.", "Lambert's blade goes through the goblin, and the thing is dead before it lands.", "He is dead."):
             self.assertFalse(DY.told_dead(s, "Lambert"), s)
 
     def test_he_is_the_one_named_last(self):
@@ -72,6 +73,17 @@ class Words(unittest.TestCase):
         self.assertTrue(DY.asks(DY.question("Lambert (Tutorial)", "Ansel")))
         self.assertFalse(DY.asks("> Do: fate Lambert, another day"))
         self.assertFalse(DY.asks("Lambert is dead unless Fate intervenes."))
+        self.assertTrue(DY.asks("> Lambert has Fate points (4). Ansel, you may spend one to live through this, and the choice is yours."))    # 08:17:15
+        self.assertTrue(DY.asks(ASKED, ("Lambert", "Ansel")))
+        self.assertFalse(DY.asks(ASKED, ("Gundrik", "Bo")))
+
+    def test_what_answers(self):
+        for s in ("So be it.", "The second one.", "Let him die.", "I spend Fate on Die Another Day. Do I press anything?", "How did that miss, please!"):
+            self.assertTrue(DY.answers(s, True), s)
+        for s in ("Where is the button?", "Can I use Die Another Day?", "I have Fate. Where is the button?", "(Is the goblin dead?)", ""):
+            self.assertFalse(DY.answers(s, True), s)
+        for s in ("Is the goblin dead?", "Gundrik runs over, the goblin is dead!", "So be it."):
+            self.assertFalse(DY.answers(s), s)
 
 
 class Turns(Table):
@@ -126,6 +138,27 @@ class Turns(Table):
         self.dm.add("player", "[As Lambert] So be it.")
         self.turn("Lambert is dead. What did Lambert's last moment look like, Ansel?", prompt="[As Lambert] So be it.")
         self.assertIn("Lambert is dead.", self.told()[-1])
+        self.assertEqual(self.dm.dying, {})
+
+    def test_a_question_ends_nothing(self):                             # 08:26:05: "where is the button?"
+        self.turn(ASKED, kind="roll", prompt=self.death())
+        self.dm.add("player", "[As Lambert] Where is the button?")
+        self.turn("There is none: say it in the chat. Lambert is dead.", prompt="[As Lambert] Where is the button?")
+        self.assertEqual(self.told()[-1], "There is none: say it in the chat.")
+
+    def test_two_deaths_in_one_turn_are_two_questions(self):
+        two = DEATH + "\n" + DEATH.replace("Lambert", "Gundrik")
+        self.turn(ASKED, kind="roll", prompt=self.death(two))
+        self.assertEqual({k: d["asked"] for k, d in self.dm.dying.items()}, {"lambert": True, "gundrik": False})
+        self.assertIn("Gundrik's wound is Death, and Bo has NOT been asked yet", self.prefix())
+
+    def test_a_whisper_s_own_words_end_it_and_not_its_prompt(self):
+        self.dm._dying_turn(self.death())
+        self.dm.turn_whisper, self.dm.turn_private = "Lambert", "Where are my pistols?"
+        self.dm._dying_turn(DEATH + "\nWhere are my pistols?")
+        self.assertIn("lambert", self.dm.dying)
+        self.dm.turn_private = "Die Another Day."
+        self.dm._dying_turn("Die Another Day.")
         self.assertEqual(self.dm.dying, {})
 
     def test_another_player_s_word_does_not(self):

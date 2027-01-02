@@ -820,7 +820,7 @@ async function makePlay(m) {
   d.prototypeToken = { ...(d.prototypeToken ?? {}), name: m.name, actorLink: true };
   const w = { ...(d.flags?.world ?? {}) };
   delete w.tutorialMaster; delete w.buildBin;
-  d.flags = { ...(d.flags ?? {}), world: { ...w, sandbox: true, tutorialCopy: true, tutorialOf: m.id, tutorialPlay: true, tutorialClaim: null } };
+  d.flags = { ...(d.flags ?? {}), world: { ...w, sandbox: true, tutorialCopy: true, tutorialOf: m.id, tutorialPlay: true, tutorialClaim: null, madeAt: Date.now() } };
   return withTimeout(Actor.create(d, { keepId: true }), `copying ${m.name}`);
 }
 // every play copy off every map, then to the Build bin (bin, never delete)

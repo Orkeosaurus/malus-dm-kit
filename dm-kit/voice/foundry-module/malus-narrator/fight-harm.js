@@ -114,7 +114,6 @@ async function putOnce(actor, id) {
   try { await actor.addCondition(id); } catch {}
 }
 
-// a Critical Wound: roll its table in the open, show the card, put it on the actor (its Wounds and effects apply)
 // The Critical Wounds among these that are Death -> the line's word on each; a player character's own window shows what
 // could save them (#99)
 export function deaths(crits) {
@@ -122,6 +121,7 @@ export function deaths(crits) {
   for (const c of dead) if (c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
   return dead.map((c) => (c.pc ? deathLine(c.on, c.fate) : `${c.on}'s Critical Wound is Death: marked dead.`));
 }
+// a Critical Wound: roll its table in the open, show the card, put it on the actor (its Wounds and effects apply)
 export async function critical(actor, loc, modifier = 0) {
   if (isVehicle(actor)) return vehicleCritical(actor);   // no Critical Wound on a vehicle (#129)
   const t = G().wfrp4e?.tables;
@@ -200,14 +200,15 @@ export async function oopsOnce(test, actor, how) {
 }
 
 // (said because the DM made up that a character at 0 Wounds can do nothing, #235; what healing them in time means, the Round's end says)
-export const STILL_ACTS = " They can still act on their Turn, defend and crawl, and stand up only once healed.";
+export const STILL_ACTS = " They can still act on their Turn, defend and crawl, unless a Condition stops them, and stand up only once healed.";
+const LAID_OUT = ["dead", "unconscious", "stunned"];
 // 0 Wounds: Prone (Core p. 172) and, for an NPC, down on the tracker (the guide's bloodsplat follows defeated)
 export async function atZero(actor, before, notes, scene, moving = null) {   // moving: a vehicle's, as the blow at it went (#129)
   if (!(before > 0 && wounds(actor) === 0)) return;
   if (isVehicle(actor)) { await vehicleAtZero(actor, notes, moving); return; }
   await putOnce(actor, "prone");
   const pc = isPCActor(actor);
-  notes.push(`${nameOf(actor)} is at 0 Wounds: Prone${pc ? "" : ", and marked defeated on the tracker"} (Core p. 172).${pc ? STILL_ACTS : ""}`);
+  notes.push(`${nameOf(actor)} is at 0 Wounds: Prone${pc ? "" : ", and marked defeated on the tracker"} (Core p. 172).${pc && !LAID_OUT.some((id) => actor.hasCondition?.(id)) ? STILL_ACTS : ""}`);
   if (pc) return;
   const c = fightOn(scene);
   const cb = c?.combatants?.find((x) => x.actorId === actor.id && (!actor.isToken || x.tokenId === actor.token?.id));

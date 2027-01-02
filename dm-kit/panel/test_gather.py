@@ -570,7 +570,7 @@ class Bridge(unittest.TestCase):
 
     def test_no_breath_outside_a_fight_nor_for_what_stands_alone(self):
         self.breath(5)
-        for combat, item in ((False, HIT), (True, ALERT), (True, WH), (True, STARTED)):
+        for combat, item in ((False, HIT), (True, ALERT), (True, WH), (True, STARTED), (True, P2)):     # (P2: a player's line never waits in a fight)
             bridge.TABLE["combat"] = combat
             self.dm.inbox.put(item)
             t0 = time.time()

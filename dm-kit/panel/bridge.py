@@ -892,6 +892,7 @@ class DM(SayPart, GatePart, RuleZeroPart, OldFactsPart, TurnsPart, PromptPart, R
     tools = None     # tool_use id -> (name, input), this process's calls (for tool-error findings)
     offered = None   # the tool names the DM's processes said they have (their init events): the desk's are cut from it
     turn_whisper = None
+    turn_private = ""   # ... and that whisper's own words (bridge_dying.py)
 
     def kill(self):
         p, self.proc = self.proc, None

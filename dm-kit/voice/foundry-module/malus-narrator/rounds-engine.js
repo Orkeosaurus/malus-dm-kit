@@ -28,12 +28,12 @@ export const ALONE = "This line is yours alone: write none of it for the table."
 // A player character's turn that waits for no player (hands.js noTurn): "Next: Lambert's turn" was told to the table while he lay
 // Unconscious and the tracker went past him (fifth practice night, #235)
 export const IDLE = 'which nobody waits for (they can do nothing with it, or their player is away): "> Combat: next" goes past it';
-// The end of a line of the DM's: the Round and whose turn. f: {round, next, idle, stays, then} (fight-table.js roundAndNext). stays: the
+// The end of a line of the DM's: the Round and whose turn. f: {round, next, idle, stays, then, thenIdle} (fight-table.js roundAndNext). stays: the
 // player's turn the tracker stands on, for the DM who read "Next: Lambert's turn" gave it out while the tracker waited for
 // Gundrik's player (third practice night, #210); then: who comes after it. Not fight.js's: a spell's line ends so too
-export const turnWords = (f) => (!f?.round ? "" : `Round ${f.round}.${f.stays ? ` It is still ${f.stays}'s turn, until their player ends it${f.then && f.then !== f.stays ? `; after it comes ${f.then}` : ""}.`
+export const turnWords = (f) => (!f?.round ? "" : `Round ${f.round}.${f.stays ? ` It is still ${f.stays}'s turn, until their player ends it${f.then && f.then !== f.stays ? `; after it comes ${f.then}${f.thenIdle ? `, ${IDLE}` : ""}` : ""}.`
   : f.next ? ` Next: ${f.next}'s turn${f.idle ? `, ${IDLE}` : ""}.` : ""}`);
-export const TURN_WORDS = /\s*Round \d+\.(?:\s*(?:Next: .+?'s turn(?:, which nobody waits for \([^)\n]*\): "> Combat: next" goes past it)?|It is still .+?'s turn, until their player ends it(?:; after it comes [^\n]+?)?)\.(?=\s|$))?/;   // ... found again in a line
+export const TURN_WORDS = new RegExp(`\\s*Round \\d+\\.(?:\\s*(?:Next: .+?'s turn(?:, ${IDLE.replace(/[()]/g, "\\$&")})?|It is still .+?'s turn, until their player ends it(?:; after it comes [^\\n]+?)?)\\.(?=\\s|$))?`);   // ... found again in a line
 
 // ---------------------------------------------------------------- what ticks
 // conds: {id: value | true}; fears: how many real Fears they have; resolve: how many Resolve marks run on them.

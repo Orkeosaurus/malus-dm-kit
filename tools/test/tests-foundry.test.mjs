@@ -293,3 +293,23 @@ test("a card from before the copies were made new has dead buttons; the campaign
   const card = (timestamp, actor) => { const b = { style: {} }; for (const f of HOOKS.renderChatMessageHTML) f({ timestamp, speaker: { actor }, flags: {} }, { querySelectorAll: () => [b] }); return !!b.disabled; };
   assert.deepEqual([card(4000, "aL"), card(6000, "aL"), card(4000, "aM")], [true, false, false]);
 });
+// play copies are made of the tutorial's own: each goes by its own mark, and no old copy beside them keeps the cards alive
+test("a play copy's card goes by that copy's own mark; a card with no character by the play copies'", async () => {
+  const { lam, miri } = await world();
+  Object.assign(lam.flags, { world: { tutorialCopy: true, sandbox: true, tutorialPlay: true, madeAt: 9000 } });
+  Object.assign(miri.flags, { world: { tutorialCopy: true, sandbox: true, madeAt: 2000 } });
+  game.scenes = { get: () => ({ getFlag: () => true, flags: { world: { sandbox: true } } }) };
+  const card = (timestamp, speaker) => { const b = { style: {} }; for (const f of HOOKS.renderChatMessageHTML) f({ timestamp, speaker, flags: {} }, { querySelectorAll: () => [b] }); return !!b.disabled; };
+  assert.deepEqual([card(5000, { actor: "aL", scene: "s" }), card(9500, { actor: "aL", scene: "s" }), card(5000, { actor: "aM", scene: "s" })], [true, false, false]);
+});
+test("a Critical Wound taken off while its test stands open: the window shuts with no answer, no other does", async () => {
+  const { lam, miri } = await world();
+  const closed = [], win = (a, title) => { const w = { bypass() {}, rendered: true, actor: a, options: { resolveClose: true }, context: { title }, close: async () => closed.push([a.id, title, w.options.resolveClose]) }; return w; };
+  globalThis.foundry = { applications: { instances: new Map([["a", win(lam, "Endurance Test - Clean Break")], ["b", win(lam, "Endurance Test - Bleeding")], ["c", win(miri, "Endurance Test - Clean Break")]]) } };
+  try {
+    Hooks.callAll("deleteItem", { type: "critical", name: "Clean Break", parent: lam });
+    Hooks.callAll("deleteItem", { type: "trapping", name: "Bleeding", parent: lam });
+    await tick();
+    assert.deepEqual(closed, [["aL", "Endurance Test - Clean Break", false]]);
+  } finally { delete globalThis.foundry; }
+});

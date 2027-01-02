@@ -57,7 +57,7 @@ BOOKS5 = ("Lambert's blow has been told already.",
           "The extra Wound from the misfire never landed, because Gundrik's fate is held for Bo.",
           "It changes nothing while he is at 0 Wounds, so I'm leaving it.")
 COUNTER5 = "The round counter is open only because Gundrik is Stunned, and it does nothing until I move it."
-CUT5 = [*WORK5, *BOOKS5, COUNTER5, "The map is up and two road thieves are cast hidden, and I'm calling the Stealth test now.", "The Stunned round counter is open."]
+CUT5 = [*WORK5, *BOOKS5, COUNTER5, "The map is up and two road thieves are cast hidden, and I'm calling the Stealth test now."]
 HAZE = ("Midday haze lies over the pass. The road runs east between walls of rock and ledges, and scree and boulders "
         "crowd the edges of the muddy ruts.")
 
@@ -171,7 +171,8 @@ class Take(unittest.TestCase):
         for text in ("The tale of that blow has been told already, in every tavern from here to Nuln.", "The wound never closed, for the blade was cursed.",
                      "The lamp is cast aside. Nothing is hidden here.", "The shot never landed: the ball is in the gatepost.",
                      "Bo, the choice is hard, so I'm leaving it to you.", "> Rules: the damage did not go through his armour.",
-                     "> The round counter moves on when the last of you has acted.", "He is holding the gate, and then starting for the yard."):
+                     "> The round counter moves on when the last of you has acted.", "> The round counter is up: Lambert is Ablaze, and each Round counts now.",
+                     "> The Stunned round counter is open.", "He is holding the gate, and then starting for the yard."):
             for before in (True, False):
                 self.assertEqual(WN.take(text, before), (text, []), text)
 

@@ -3,7 +3,7 @@ in project-files/briefs/).
 
 A turn takes the DM 5 to 10 seconds, and what comes in meanwhile waits for the next one. So it told a player that his roll was
 still open six seconds after he had rolled it, put Surprised on somebody whose Fortune had just won the contest, and
-started a fight again that was running. bridge_overtaken.py does four things about it, and this module says when:
+started a fight again that was running. bridge_overtaken.py does five things about it, and this module says when:
 
 - a result of a test that names several players waits a few seconds for the others, so one reply answers them all
   (gather-config.json roll_wait_seconds; where the roll desk has the test, its own longer wait stands);

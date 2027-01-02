@@ -47,7 +47,7 @@ ALONE = re.compile(r"\bnothing (?:more |else |further )?(?:is|will be|gets) told
                    r"|\b(?:blows?|hits?|shots?|rolls?|results?|attacks?|wounds?|damage) (?:has|have|was|were) (?:already (?:been )?told|(?:been )?told already)[.!…]*$"
                    r"|\b(?:wounds?|damage)\b.*\b(?:never|did not|didn['’]t|has not|hasn['’]t) (?:land(?:ed)?|appl(?:y|ied)|go (?:in|on|through)|gone (?:in|on|through))\b.*\b(?:is|are|was|were) (?:still )?held\b"
                    r"|, so I(?:['’]m| am) (?:leaving|letting) (?:it|that|this)(?: (?:be|alone|stand|there|as it (?:is|stands)))?[.!…]*$"
-                   r"|\bround counter (?:is|stays|stands|was) (?:still |only )?(?:open|on|up|running|there)\b", re.I)
+                   r"|\bround counter\b.*\b(?:only because|does nothing|until I)\b", re.I)
 TAIL = re.compile(r",? (?:and|so|but) (?:nothing (?:more |else |further )?(?:is|will be) told\b|I(?:['’]m| am) (?:saying|telling) nothing\b"
                   r"|(?:that|the|its|his|her|their) (?:results?|rolls?|dice) (?:is|are) still to come\b).*$", re.I)
 WAITS = re.compile(r"(?=.*\b(?:results?|(?:re-?)?rolls?|dice|Fortune)\b).*(?:\bstill (?:to come|open|coming)\b|\b(?:waits?|waiting) (?:on|for)\b)", re.I)

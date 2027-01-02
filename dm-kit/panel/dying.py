@@ -21,10 +21,17 @@ KEEP_S = 30 * 60           # a choice nobody speaks of for this long is no longe
 OPEN = re.compile(r"\bis Death, and nobody has chosen yet\b.*?\"> Do: fate ([^\",\n]+), another day\"", re.S)
 LINE = re.compile(r"^[ \t]*>\s*\**\s*Do\s*\**\s*:\s*fate\s+([^,\n]+),", re.I | re.M)          # the DM's line that carries the choice out
 WAYS = re.compile(r"\banother day\b|\bhow did that miss\b", re.I)
-FATEFUL = re.compile(r"\bfate\b|\banother day\b|\bhow did that miss\b|\b(?:die|dies|dying|dead|death|lives?|survives?)\b", re.I)
+# a player's words that settle it: a way, Fate spent or not, or the character let go
+SPENDS = re.compile(r"\b(?:spends?|uses?|burns?|takes?|keeps?|saves?|no|without)\b[^.!?]*\bfate\b", re.I)
+LETS_GO = re.compile(r"\b(?:lets?|leaves?) (?:me|him|her|them|it|[A-Z][\w-]+)\b[^.!?]*\b(?:die|go|be|stand)\b|\b(?:I|[Hh]e|[Ss]he|[Tt]hey) (?:dies?|lives?|survives?|stays? dead)\b")
 
 _SO = r"(?:(?:now|already|truly|simply|quite|stone|clearly|plainly) )*"
-_DIES = r"(?:dies|died|(?:has|have) died|(?:is|was|are|were) (?:killed|slain|no more)|breathes? (?:his|her|their) last)\b"
+_DEAD = re.compile(rf"(?: (?P<gap>[^.!?\n;:,]{{1,50}}?) and)? {_SO}(?:(?:is|are|was|were|lies|lie|falls?|drops?|goes|stays?|remains?) {_SO}dead"
+                   r"|dies|died|(?:has|have) died|(?:is|was|are|were) (?:killed|slain|no more)|breathes? (?:his|her|their) last)\b", re.I)
+# a name behind one of these is not who the sentence tells of: "the orc over Lambert falls dead", "the goblin beside him is dead"
+ASIDE = re.compile(r"(?:\b(?:over|beside|behind|near|by|with|from|at|on|upon|under|above|below|before|against|to|towards?|of|facing|fighting|holding|past|around"
+                   r"|onto|into|like|than|between|about|across|through)|(?<!,)\s\bfor) $", re.I)
+ANOTHER = re.compile(r"\b(?:who|that|which|as|while|when|until|where)\b", re.I)        # "Lambert hits the goblin that staggers and dies"
 NOT_SPENT = re.compile(r"\bno fate (?:points? )?(?:was|is|were|has been|gets?) (?:spent|used|burned)\b"
                        r"|\b(?:did|does|has|have|do)(?: not|n['’]t) (?:spend|spent|use|used|burn|burned) (?:any |a |the |their |his |her )?fate\b", re.I)
 ASKS_ON = re.compile(r"\?\W*$|^\W*pass\b.*\bfine\b", re.I)            # what hangs on a sentence taken out: "What does it look like? "Pass" is always fine."
@@ -45,14 +52,29 @@ def settled(text):
     return {first(m).lower() for m in LINE.findall(str(text or ""))}
 
 
-def speaks_of_fate(text):
-    return bool(FATEFUL.search(str(text or "")))
+def answers(text, asked=False):
+    """Is this their player's word on it? A question never is ("Where is the button?"); once they were asked any plain line is."""
+    text = str(text or "").strip()
+    plain = [s for s in re.split(r"(?<=[.!?])[\"”')]*\s+|\n", text) if not re.search(r"\?\W*$", s)]
+    return any(WAYS.search(s) or SPENDS.search(s) or LETS_GO.search(s) for s in plain) or bool(asked and text and "?" not in text)
 
 
-def asks(text):
-    """Does it put the choice to somebody: a way named, or a question about Fate? A line of the DM's for code does not count."""
-    return any(WAYS.search(s) or re.search(r"\bfate\b", s, re.I) and "?" in s
+def asks(text, names=()):
+    """Does it put the choice to somebody: a way named, or a question or an offer about Fate? A line of the DM's for code does not
+    count. names: where several choices are open, whose this is (the line must name the character or their player)."""
+    who = [re.compile(rf"\b{re.escape(first(n))}\b", re.I) for n in names if first(n)]
+    return any((WAYS.search(s) or re.search(r"\bfate\b", s, re.I) and re.search(r"\?|\byou (?:may|can|could) (?:spend|use|burn)\b|\bchoice is\b", s, re.I))
+               and (not who or any(w.search(s) for w in who))
                for s in str(text or "").split("\n") if not LINE.match(s))
+
+
+def _dead(s, who):
+    """Is one of these (a pattern) told dead here, as the one the sentence tells of?"""
+    for m in re.finditer(rf"\b(?:{who})\b(?!['’])", s, re.I):
+        d = None if ASIDE.search(s[:m.start()]) else _DEAD.match(s, m.end())
+        if d and not ANOTHER.search(d.group("gap") or ""):
+            return True
+    return False
 
 
 def told_dead(sentence, pc, last=False):
@@ -62,10 +84,8 @@ def told_dead(sentence, pc, last=False):
         return True
     if MAYBE.search(s):
         return False
-    who = rf"(?:\b{n}\b[^.!?\n;:,]{{0,50}}?" + (r"|\b(?:he|she|they)" if last else "") + ")"
-    return bool(re.search(rf"{who} ?\b(?:is|are|was|were|lies|lie|falls?|drops?|goes|stays?|remains?) {_SO}dead\b", s, re.I)
-                or re.search(rf"{who} ?\b{_DIES}", s, re.I)
-                or re.search(rf"\b(?:kills?|killed|slays?|slew)\b (?:\w+ )?{n}\b|\b{n}['’]s (?:corpse|dead body)\b", s, re.I))
+    return _dead(s, n + ("|he|she|they" if last else "")) or bool(
+        re.search(rf"\b(?:kills?|killed|slays?|slew)\b (?:\w+ )?{n}\b(?!['’])|\b{n}['’]s (?:corpse|dead body)\b", s, re.I))
 
 
 def cut(text, pcs, names=()):

@@ -14,7 +14,8 @@ function yard({ over = true, order = ["Gundrik", "Troll", "Lambert"] } = {}) {
   W.game.users.push(...["p1", "p2"].map((id) => ({ id, name: id, isGM: false, active: true, targets: new Set() })));
   W.asked = 0;
   // hands.js: may this turn be left? and has a PC further on none to wait for (its own test: hands.test.mjs)
-  globalThis.MalusHands = { turnOver: () => { W.asked++; return over; }, noTurn: (cb) => !!W.away?.includes(cb.name) || ["unconscious", "surprised"].some((k) => cb.actor.conds.has(k)) };
+  const laidOut = (cb) => ["unconscious", "surprised"].some((k) => cb.actor.conds.has(k));
+  globalThis.MalusHands = { turnOver: () => { W.asked++; return over; }, laidOut, noTurn: (cb) => !!W.away?.includes(cb.name) || laidOut(cb) };
   W.away = [];
   globalThis.MalusCombat = { line: async (cmd) => { if (cmd === "next") await W.combat.nextTurn(); return null; } };
   return a;
@@ -323,10 +324,16 @@ test("the bridge hears up to which reply the fight lines are played, before the 
 });
 
 test("after a blow code told, the tracker goes past a player who lies Unconscious, to the one whose turn it is (#235)", async () => {
-  yard({ order: ["Gundrik", "Lambert", "Troll"] });
-  W.away = ["Lambert"];
+  const { Lambert } = yard({ order: ["Gundrik", "Lambert", "Troll"] });
+  Lambert.conds.add("unconscious");
   const blow = { routine: true, attacker: { pc: true, tokenId: "t-Gundrik" } };
   await F.afterBlow("tutorial", blow, { blow: "told" }, W.scene);
   assert.equal(now(), "Troll");
   assert.match(said().at(-1), /It is Troll's turn: play it/);
+});
+test("... but not past one whose player is only out of the game for now: a window loaded again loses no turn", async () => {
+  yard({ order: ["Gundrik", "Lambert", "Troll"] });
+  W.away = ["Lambert"];
+  await F.afterBlow("tutorial", { routine: true, attacker: { pc: true, tokenId: "t-Gundrik" } }, { blow: "told" }, W.scene);
+  assert.equal(now(), "Lambert");
 });
