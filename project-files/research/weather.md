@@ -143,6 +143,8 @@ Unconscious at once, for cold. Sealskin's +1 SL is not counted at sea either.
 
 ## 8. Questions for Dustin, round 1 (2027-01-02)
 
+**Answered 2027-01-01 10:25 PM ET, "recc" to all seven.** The brief is `project-files/briefs/weather.md`, spec #216.
+
 1. Build both, one weather first? *Recommended: yes, at the end of the queue.*
 2. Switch off Simple Weather, so only the book's table speaks? *Recommended: yes, off but not removed.*
 3. How often is it drawn? *Recommended: each dawn; on a played journey once a Stage, as the book says, and it holds for that Stage's days.*
