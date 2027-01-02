@@ -8,6 +8,7 @@
 //                                                                        sandbox maps' tokens stand where they stood, a changed copy is made
 //                                                                        again from its kept sheet (same id), his fights are on their own maps'
 //                                                                        trackers, the sandbox's clock and his scene are as they were
+// While a fight is aside it is linked to no map, so it shows on every one: a window that shows it counts no yards for a test's own fight (#214's second run).
 // Run from the clone's top folder. --save keeps an earlier file that was not put back yet (--again writes over it).
 import fs from "node:fs";
 import path from "node:path";

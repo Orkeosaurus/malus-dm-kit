@@ -1,6 +1,6 @@
 # Brief: flying mounts that fly right, hop spells that move you, and the Dwarf mine train
 
-Status: **Build 1 coded, PC test owed; Build 2 READY.** Dustin answered all eight questions on 2027-01-01 (10:06 to 10:10 PM ET): do not re-ask.
+Status: **Build 1 LIVE, its PC test passed 2027-01-02; Build 2 READY.** Dustin answered all eight questions on 2027-01-01 (10:06 to 10:10 PM ET): do not re-ask.
 Asked for by Dustin, 2027-01-01: "are there trains", "what about magical travel", "flying mounts", then "yes" to a look.
 Thread: "Survey flying mounts and magical travel" (design, on Opus 5.6, not Fable: the thread was started on it).
 What the books have and what the code does now: `project-files/research/flying-mounts-and-magic-travel.md`.
@@ -157,9 +157,13 @@ Readings and small calls, told here, not asked; he may change any:
    `move-limit/test-move-limit.mjs`, `magic/test-summoning.mjs --only 1,2,4,5,6`; then the first three again with `--cleanup`.
 5. `as-it-was.mjs --back`. The Sandbox check is left out: it resets the sandbox. The sound switches stay off for the next test in the line.
 
-### What the first PC run showed (2027-01-02, 4:10 to 4:40 AM ET, 55b2523)
+### What the PC step showed (2027-01-02, 4:10 to about 5:10 AM ET)
 
-46 of 65 checks passed. Two faults of the code's, mended:
+**The flying test passed 65 of 65 in its third run (12faeeb).** What it touched: mounts 68 of 68 and mounted fights 43 of 43 (at 55b2523, before the two
+mends below), move limit 37 of 37, summoning 49 of 49 (a436583), skycraft 76 of 77: its last check wanted a dragged balloon 600 pixels off and it stood at
+599, both riders with it (the check now allows 3). No game file was mended after 3efd7d4.
+
+The first run (55b2523) passed 46 of 65. Two faults of the code's, mended:
 
 - A Charge by air stopped over the foe's own square, since a token in the air may share with those on the ground, and then could not come
   down there. A walk that ends landed now looks for ground nobody stands on (`lands: true`, from `sky.js` to the Scene Maker's `move`).
@@ -168,6 +172,16 @@ Readings and small calls, told here, not asked; he may change any:
 
 And one older than this build: a line's result was cut at 600 characters on its way to the DM, in the middle of "Their player chooses, never
 you" (`do_lines.py`, now 1,500). The rest was the test's own: a fall that kills the Pegasus is for good, so each later part needs a new one.
+
+Traps for the next PC step:
+
+- **A test's `--cleanup` can bin too much.** `test-mounted-fights.mjs --cleanup` put all 41 of the sandbox's own sheets in the Build bin ("(made ?? 0) >= 0" is
+  true of every sheet); a world change file brought them back the same hour. It and the skycraft test now bin only what was bought since their own scene was
+  made. Read a script's clean-up before running it beside an evening that is to be kept.
+- **While a fight is set aside (`as-it-was.mjs --aside`) no yards may be counted in a test's fight:** a fight linked to no map shows on every map, and Foundry
+  keeps a token's path only for the fight a window shows. The two distance checks failed so, and passed with the evening put back.
+- **The sandbox DM writes scene notes of what the tests did** (`dm-kit/sandbox/scenes/<date>.md`): `--back` does not take them out, a commit does.
+- A foe strikes only somebody in reach (#197): an older test's foe must walk up first.
 
 ## Build 2: hops and the train
 

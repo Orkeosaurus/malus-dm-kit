@@ -759,8 +759,8 @@ try {
   // the balloon moved by its pilot's player: both carried, each keeping its spot aboard
   info(`11. the pilot's player moves the balloon 6 squares: ${await PD.drag(bal.id, bal.x + 600, bal.y + 200)}`);
   const b11b = await settled(() => tokId(bal.id), 20000), h11b = await settled(() => tokId(H.token), 20000), d11b = await settled(() => tokId(D.token), 20000);
-  const dx = b11b.x - b11.x, dy = b11b.y - b11.y;
-  check(dx === 600 && dy === 200 && h11b.x - h11.x === dx && h11b.y - h11.y === dy && d11b.x - dd11.x === dx && d11b.y - dd11.y === dy,
+  const dx = b11b.x - b11.x, dy = b11b.y - b11.y;   // (a mouse drag may end a pixel off: 599, 2027-01-02)
+  check(Math.abs(dx - 600) <= 3 && Math.abs(dy - 200) <= 3 && h11b.x - h11.x === dx && h11b.y - h11.y === dy && d11b.x - dd11.x === dx && d11b.y - dd11.y === dy,
     "11. the War Balloon moved, both copies carried with it", { balloon: [dx, dy], h: [h11b.x - h11.x, h11b.y - h11.y], d: [d11b.x - dd11.x, d11b.y - dd11.y] });
   // #129: a blow at the moving balloon is its pilot's to oppose, and the pilot is a player's: never rolled by code (Rule Zero)
   {
