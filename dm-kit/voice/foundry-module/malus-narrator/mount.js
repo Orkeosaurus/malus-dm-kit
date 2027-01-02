@@ -27,7 +27,9 @@ import { currentPC } from "./panel.js";
 import { HAND_METHODS, markedOp } from "./hands-engine.js";
 import * as Fight from "./mount-fight.js";   // mounted fights (Build 2)
 import * as Spell from "./mount-spell.js";   // a steed a spell calls up (#176)
+import * as Steed from "./mount-steed.js";   // one won in the story, by the DM's line (#214)
 import * as Sky from "./sky.js";             // skycraft and flying (Build 3)
+import * as Fall from "./flight-fall.js";    // a flier that comes down hard (#214)
 import * as Aboard from "./aboard.js";       // who is aboard a vehicle (#131)
 import * as Land from "./vehicle.js";        // carts, wagons, coaches: on the map (#131)
 import * as Own from "./vehicle-own.js";     // the same, a player's own
@@ -340,6 +342,7 @@ export async function press(pc, op, args = {}) {
     if (Land.harnessOf(m)) return `${animal.name} is in harness: Unhitch it first.`;
     if (!E.touching(boxOf(td), boxOf(m), S_OF(scene))) return `${first(pc.name)} is not beside ${animal.name}.`;
     if (Sky.up(m)) return `${animal.name} is in the air: it comes down first.`;
+    if (Sky.up(td)) return `${first(pc.name)} is in the air: Land first.`;
     if (Land.harnessOf(td)) return `${first(pc.name)} is at the handles of a vehicle: let go of them first.`;
     if (Aboard.aboardOf(td)) return `${first(pc.name)} is aboard ${Aboard.on(td)?.name ?? "a vehicle"}: get off it first.`;
     const a = boxOf(td), b = boxOf(m);
@@ -520,7 +523,7 @@ let SHEETS = null;
 async function sheetIndex() {
   if (SHEETS) return SHEETS;
   const out = [];
-  for (const key of E.SHEET_PACKS) {
+  for (const key of E.STEED_PACKS) {
     const p = G().packs.get(key);
     if (!p) continue;
     try { for (const e of await p.getIndex({ fields: ["type"] })) out.push({ pack: key, id: e._id, name: e.name, type: e.type }); }
@@ -545,12 +548,22 @@ export async function paid(pc, item) {
   }
   const src = await G().packs.get(sheet.pack).getDocument(sheet.id), many = Math.max(1, Math.min(8, Math.floor(Number(item.system?.quantity?.value) || 1)));
   let made = null;
-  for (let i = 0; i < many; i++) { const a = await makeAnimal(pc, item, sheet, src.toObject(), space); made ??= a; }
+  for (let i = 0; i < many; i++) {
+    const { animal, quad } = await makeAnimal(pc, { item: item.id, sheet, data: src.toObject(), space });
+    try { await item.update({ "flags.world.malusMountOf": animal.id }); } catch (e) { console.warn("Malus mount | the packs' mark", e); }
+    say(E.L.paid({ pc: pc.name, animal: animal.name, sheet: sheet.name, from: E.PACK_TITLE[sheet.pack] ?? sheet.pack, item: item.name, quad }), space);
+    await whisper(pc, E.L.givenPC(pc.name, animal.name));
+    note("paid", { pc: pc.name, animal: animal.name });
+    made ??= animal;
+  }
   return made;
 }
-async function makeAnimal(pc, item, sheet, data, space) {
+// an animal of this PC's own from a creature's sheet data: the player's, linked to the PC (not mounted). sheet: {name, pack};
+// item: the id of the packs it was bought with | null; named: its own name; more: what else its flag keeps (mount-steed.js)
+// -> {animal, quad}
+async function makeAnimal(pc, { item = null, sheet, data, space, named = null, more = {} }) {
   delete data._id;
-  const name = E.freeName(E.animalName(pc.name, sheet.name), G().actors.map((a) => a.name)), quad = E.fourLegged(sheet.name);
+  const name = E.freeName(named || E.animalName(pc.name, sheet.name), G().actors.map((a) => a.name)), quad = E.fourLegged(sheet.name);
   const OWNER = globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
   data.name = name;
   data.folder = await folderFor(space);
@@ -558,16 +571,11 @@ async function makeAnimal(pc, item, sheet, data, space) {
   data.prototypeToken = { ...(data.prototypeToken ?? {}), name, actorLink: true, disposition: 1 };
   if (quad) globalThis.foundry.utils.setProperty(data, "system.details.hitLocationTable.value", E.QUADRUPED);
   data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), ...(space === "sandbox" ? { sandbox: true } : {}),
-    [FLAG]: { owner: pc.id, state: "led", carer: "owner", item: item.id, space, made: Date.now(), sheet: sheet.name, from: sheet.pack } } };
+    [FLAG]: { owner: pc.id, state: "led", carer: "owner", item, space, made: Date.now(), sheet: sheet.name, from: sheet.pack, ...more } } };
   const animal = await globalThis.Actor.create(data);
-  const rideable = E.mayRide(sizeOf(pc), String(data.system?.details?.size?.value ?? sizeOf(animal)));   // a dog is owned, fed and led, never ridden
+  const rideable = E.mayRide(sizeOf(pc), E.sizeOfData(data));   // a dog is owned, fed and led, never ridden
   if (rideable && (!linkOf(pc).id || !G().actors.get(linkOf(pc).id))) await pc.update({ "system.status.mount.id": animal.id, "system.status.mount.mounted": false, "system.status.mount.isToken": false });
-  try { await item.update({ "flags.world.malusMountOf": animal.id }); } catch (e) { console.warn("Malus mount | the packs' mark", e); }
-  const line = E.L.paid({ pc: pc.name, animal: name, sheet: sheet.name, from: E.PACK_TITLE[sheet.pack] ?? sheet.pack, item: item.name, quad });
-  say(line, space);
-  await whisper(pc, `${name} is yours. Rename it on its sheet if you like. When ${first(pc.name)} stands beside it on a map outdoors, your panel shows Mount.`);
-  note("paid", { pc: pc.name, animal: name });
-  return animal;
+  return { animal, quad };
 }
 async function bin(d, by) {
   const all = G().folders.filter((f) => f.type === "Actor" && f.name === "Build bin");
@@ -589,7 +597,7 @@ async function unlink(pc, animal) {
 // a sale went through (shop.js onActor, after the player's own Sell): the animal whose packs were sold is binned
 export async function sold(pc, sale) {
   if (!tableGM() || !pc || !sale) return null;
-  const animal = G().actors.find((a) => { const f = a.getFlag?.("world", FLAG); return f?.owner === pc.id && (f.item === sale.itemId || (!pc.items.get(f.item) && lc(f.sheet) === lc(sale.name))); });
+  const animal = G().actors.find((a) => { const f = a.getFlag?.("world", FLAG); return f?.owner === pc.id && (f.item === sale.itemId || (f.item && !pc.items.get(f.item) && lc(f.sheet) === lc(sale.name))); });
   if (!animal) return null;
   const name = animal.name;   // before the bin renames it "(bin) ..." (PC run 2)
   await unlink(pc, animal);
@@ -682,6 +690,52 @@ export function ridersOf(pcs = []) {
 }
 const fatiguedOf = (a) => { try { return Number(a.hasCondition?.("fatigued")?.conditionValue ?? 0) || 0; } catch { return 0; } };
 const BROKEN_BONE = "Compendium.wfrp4e-core.items.2iult41Jehz0F1O8";   // Broken Bone (Major), as Enemy in Shadows' Broken Leg says
+// the hours an animal is pushed past its limit, one by one: Fatigued, its Endurance, a Riding Mishap on a failure. rider: the PC
+// on it | null; at: "at a trot" -> lines
+async function pushed(animal, rider, over, { at, drawMishap = null, mode = "campaign" }) {
+  const lines = [], tb = tbOf(animal);
+  for (let h = 1; h <= over; h++) {
+    const before = fatiguedOf(animal);
+    try { await animal.addCondition("fatigued"); } catch {}
+    const r = await tests()?.rollNPC?.(animal, { skill: "Endurance", difficulty: "challenging", why: `pushed hour ${h} ${at} (Enemy in Shadows)` });
+    if (r?.state !== "rolled") { lines.push(`  hour ${h}: Fatigued; its Endurance test could not be rolled (${r?.why ?? "no test engine"}): roll it yourself`); break; }
+    const step = E.pushHour({ fatigued: before, tb, passed: r.result.ok });
+    let bit = `  hour ${h}: Fatigued, Endurance ${r.result.ok ? "passed" : "failed"}`;
+    if (step.mishap) {
+      try { await animal.addCondition("fatigued"); } catch {}
+      const text = drawMishap ? String((await drawMishap()) ?? "") : "";
+      const kind = E.mishapKind(text);
+      bit += `, another Fatigued and a Riding Mishap: ${text || "the table could not be drawn: roll Riding Mishaps yourself"}`;
+      if ((kind === "tack" || kind === "shoe") && rider) {
+        const g = await tests()?.giveTest?.(rider, { ...Spell.rideOf({ actor: animal }, rider), difficulty: E.MISHAP_RIDE.difficulty, why: `${kind === "tack" ? "Broken Tack" : "Cast Shoe"}: stay in the saddle or fall`, asker: "mountMishap", data: { animal: animal.id, yards: E.fallYards(sizeOf(animal)), mode } });
+        bit += g?.state === "owed" ? `; ${first(rider.name)} owes a Difficult (-10) Ride test (a failure is the fall line)` : `; ${first(rider.name)}'s Ride test could not be given (${g?.state === "away" ? "their player is away" : g?.why ?? "no test engine"})`;
+      }
+      if (kind === "lame") {
+        await animal.createEmbeddedDocuments("ActiveEffect", [{ name: "Lame (Riding Mishap)", img: "icons/svg/downgrade.svg", description: text,
+          changes: [{ key: "system.details.move.value", mode: 1, value: "0.5" }], flags: { world: { malusMountLame: true } } }]).catch(() => {});
+        if (rider) await getOff(rider, animal);
+        bit += `; lame: half its Walk and it can carry no rider and pull nothing, set on its sheet`;
+      }
+      if (kind === "leg") {
+        try { const bone = await globalThis.fromUuid(BROKEN_BONE); if (bone) await animal.createEmbeddedDocuments("Item", [bone.toObject()]); bit += "; Broken Bone (Major) put on its sheet"; }
+        catch { bit += "; put Broken Bone (Major) on its sheet yourself"; }
+        if (rider) await getOff(rider, animal);
+      }
+    }
+    lines.push(bit);
+    if (step.collapse) {
+      try { await animal.addCondition("stunned"); await animal.addCondition("prone"); } catch {}
+      const last = await tests()?.rollNPC?.(animal, { skill: "Endurance", difficulty: "challenging", why: "collapsed: the final test (Enemy in Shadows)" });
+      if (last?.state === "rolled" && !last.result.ok) {
+        try { await animal.addCondition("dead"); } catch {}
+        await onDead(animal);
+        lines.push(`  it collapses (Fatigued past its TB), Stunned and Prone, and fails the final Endurance test: ${animal.name} is dead`);
+      } else lines.push(`  it collapses (Fatigued past its TB), Stunned and Prone; it passed the final Endurance test and lives`);
+      break;
+    }
+  }
+  return lines;
+}
 // pcs: the travellers; drawMishap: async () => the Riding Mishap table's text (the DM Helper's table finder) -> lines
 // animals: a vehicle's team in place of the PCs' own (vehicle-road.js), all at one Move (the slowest's); how: "in harness"
 export async function pace({ pcs = [], animals = null, move = null, how = "led", pace: p = "walk", hours = 0, rests = 0, drawMishap = null, mode = "campaign" } = {}) {
@@ -693,48 +747,28 @@ export async function pace({ pcs = [], animals = null, move = null, how = "led",
       const rider = pc && ridden(pc, animal) ? pc : null, tb = tbOf(animal);
       const ph = E.paceHours({ pace: p, hours, tb, move: move ?? moveOf(animal), rests });
       lines.push(`${animal.name}${rider ? ` (ridden by ${first(pc.name)})` : ` (${how})`}: ${ph.pace} at ${ph.mph} mph, ${ph.miles} miles in ${hours} h; it keeps a ${ph.pace} ${ph.limit} h (TB ${tb})${ph.over ? `; ${ph.over} hour${ph.over === 1 ? "" : "s"} pushed past it:` : "."}`);
-      for (let h = 1; h <= ph.over; h++) {
-        const before = fatiguedOf(animal);
-        try { await animal.addCondition("fatigued"); } catch {}
-        const r = await tests()?.rollNPC?.(animal, { skill: "Endurance", difficulty: "challenging", why: `pushed hour ${h} at a ${ph.pace} (Enemy in Shadows)` });
-        if (r?.state !== "rolled") { lines.push(`  hour ${h}: Fatigued; its Endurance test could not be rolled (${r?.why ?? "no test engine"}): roll it yourself`); break; }
-        const step = E.pushHour({ fatigued: before, tb, passed: r.result.ok });
-        let bit = `  hour ${h}: Fatigued, Endurance ${r.result.ok ? "passed" : "failed"}`;
-        if (step.mishap) {
-          try { await animal.addCondition("fatigued"); } catch {}
-          const text = drawMishap ? String((await drawMishap()) ?? "") : "";
-          const kind = E.mishapKind(text);
-          bit += `, another Fatigued and a Riding Mishap: ${text || "the table could not be drawn: roll Riding Mishaps yourself"}`;
-          if ((kind === "tack" || kind === "shoe") && rider) {
-            const g = await tests()?.giveTest?.(rider, { ...Spell.rideOf({ actor: animal }, rider), difficulty: E.MISHAP_RIDE.difficulty, why: `${kind === "tack" ? "Broken Tack" : "Cast Shoe"}: stay in the saddle or fall`, asker: "mountMishap", data: { animal: animal.id, yards: E.fallYards(sizeOf(animal)), mode } });
-            bit += g?.state === "owed" ? `; ${first(rider.name)} owes a Difficult (-10) Ride test (a failure is the fall line)` : `; ${first(rider.name)}'s Ride test could not be given (${g?.state === "away" ? "their player is away" : g?.why ?? "no test engine"})`;
-          }
-          if (kind === "lame") {
-            await animal.createEmbeddedDocuments("ActiveEffect", [{ name: "Lame (Riding Mishap)", img: "icons/svg/downgrade.svg", description: text,
-              changes: [{ key: "system.details.move.value", mode: 1, value: "0.5" }], flags: { world: { malusMountLame: true } } }]).catch(() => {});
-            if (rider) await getOff(pc, animal);
-            bit += `; lame: half its Walk and it can carry no rider and pull nothing, set on its sheet`;
-          }
-          if (kind === "leg") {
-            try { const bone = await globalThis.fromUuid(BROKEN_BONE); if (bone) await animal.createEmbeddedDocuments("Item", [bone.toObject()]); bit += "; Broken Bone (Major) put on its sheet"; }
-            catch { bit += "; put Broken Bone (Major) on its sheet yourself"; }
-            if (rider) await getOff(pc, animal);
-          }
-        }
-        lines.push(bit);
-        if (step.collapse) {
-          try { await animal.addCondition("stunned"); await animal.addCondition("prone"); } catch {}
-          const last = await tests()?.rollNPC?.(animal, { skill: "Endurance", difficulty: "challenging", why: "collapsed: the final test (Enemy in Shadows)" });
-          if (last?.state === "rolled" && !last.result.ok) {
-            try { await animal.addCondition("dead"); } catch {}
-            await onDead(animal);
-            lines.push(`  it collapses (Fatigued past its TB), Stunned and Prone, and fails the final Endurance test: ${animal.name} is dead`);
-          } else lines.push(`  it collapses (Fatigued past its TB), Stunned and Prone; it passed the final Endurance test and lives`);
-          break;
-        }
-      }
+      lines.push(...await pushed(animal, rider, ph.over, { at: `at a ${ph.pace}`, drawMishap, mode }));
     }
   }
+  return lines;
+}
+// ---------------------------------------------------------------- a journey on flying mounts (the DM Helper's travel, #214)
+const winged = (a) => !!a && Sky.flightOf(a);
+// does "by" name somebody's flying mount here: its name, its sheet's, or how its name starts
+const answers = (a, by) => { const n = lc(by), f = a.getFlag?.("world", FLAG) ?? {}; return !!n && (lc(a.name).startsWith(n) || lc(f.sheet) === n); };
+const fliersOf = (pc) => [...new Set([mountFor(pc), ...animalsOf(pc).filter((a) => !stateOf(a).dead && ["led", "ridden"].includes(stateOf(a).state))])].filter((a) => winged(a) && E.mayRide(sizeOf(pc), sizeOf(a)));
+export const flies = (by, space = "campaign") => G().actors.some((p) => p.type === "character" && spaceOf(p) === space && fliersOf(p).some((a) => answers(a, by)));
+// pcs: who flies; miles: the straight way; hours: flown today (null: the plan alone, no dice) -> lines
+export async function flight({ pcs = [], by = "", miles = 0, hours = null, drawMishap = null, mode = "campaign" } = {}) {
+  const pairs = pcs.map((pc) => { const mine = fliersOf(pc), a = mine.find((x) => answers(x, by)) ?? mine[0] ?? null; return { pc, a, move: moveOf(a) }; });
+  const none = pairs.filter((p) => !p.a);
+  if (!pairs.length || none.length) return [`travel by: ${none.length ? E.L.flightNot(none.map((p) => first(p.pc.name)), by) : "nobody to fly"}`];
+  const d = E.flightDays({ miles, move: Math.min(...pairs.map((p) => p.move)), hours });
+  if (!d) return ["travel miles: give the miles, as the crow flies"];
+  const lines = [E.L.flight({ miles, pairs: pairs.map((p) => ({ pc: p.pc.name, animal: p.a.name, move: p.move })), d })];
+  if (hours === null) return [...lines, E.L.flightPlan(d, `travel {miles: ${miles}, by: "${by}", hours: 8}`)];
+  lines.push(E.L.flightDay(d, hours));
+  for (const p of pairs) if (d.over) lines.push(`${p.a.name} (ridden by ${first(p.pc.name)}):`, ...await pushed(p.a, p.pc, d.over, { at: "in the air", drawMishap, mode }));
   return lines;
 }
 async function onMishapResult({ entry, actor, result }) {
@@ -764,6 +798,7 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
   if (form === "dismount") {
     const on = ridesOn(rider) ?? rider.flags?.wfrp4e?.mount, m = on ? scene.tokens.get(on) : null;
     if (!m) return `refused: ${rider.name} is on no mount`;
+    if (Sky.up(m)) return `refused: ${m.name} is in the air: bring it down first ("> Move: ${m.name} to here, land")`;
     const taken = [...scene.tokens].filter((t) => t.id !== rider.id && t.id !== m.id && !gone(t)).map(boxOf);
     const spot = E.freeBeside({ box: boxOf(m), size: { w: boxOf(rider).w, h: boxOf(rider).h }, S: S_OF(scene), bounds: boundsOf(scene), taken, walls: wallsOf(scene), rings: 2 });
     if (!spot) return `failed: no free square beside ${m.name}: move someone first`;
@@ -779,6 +814,7 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
   if (Aboard.kindOf(m)) return Aboard.npcBoard(rider, m);   // aboard a vehicle
   if (isPlayerToken(m) || owned(m.actor)) return `refused: ${m.name} is a player's animal: only its own player's PC rides it (Rule Zero)`;
   if (!E.mayRide(sizeOf(rider.actor), sizeOf(m.actor))) return `refused: ${m.name} is smaller than ${rider.name}: a mount is never smaller than its rider`;
+  if (Sky.up(m) !== Sky.up(rider)) return `refused: ${(Sky.up(m) ? m : rider).name} is in the air: it comes down first ("> Move: ${(Sky.up(m) ? m : rider).name} to here, land")`;
   if (!E.touching(boxOf(rider), boxOf(m), S_OF(scene))) return `refused: ${rider.name} is not beside ${m.name}: walk them there first ("> Move: ${rider.name} to ${m.name}")`;
   await seatNPC(rider, m);
   return `ok: ${E.L.npcMounted(rider.name, m.name)}`;
@@ -837,17 +873,19 @@ export function initMount() {
   const K = { tableGM, say, whisper, note, linkOf, stateOf, owned, ridden, tokenOn, ridesOn, riderOf, boxOf, posOf, squaresOf, sizeOf, S_OF, wallsOf, boundsOf,
     sayHere: (line, space) => { try { globalThis.DMHelperWatch?.say?.(line, modeOfSpace(space)); } catch (e) { console.warn("Malus mount | digest", e); } },
     bringBeside, unlink, gone, moveTo, carryPair, getOff, spaceOf, playsPC, pathOf, drawSoon, modeOf: (space) => modeOfSpace(space), testing: () => T.test,
-    playedBy, readersOf, folderFor, carriesPC, methodOf, setState, stow, placeAt, bin, animalsOf };
+    playedBy, readersOf, folderFor, carriesPC, methodOf, setState, stow, placeAt, bin, animalsOf, makeAnimal, sheetIndex };
   let fight = {};
   try { fight = Fight.initMountFight(K) ?? {}; } catch (e) { console.error("Malus mount | mounted fights failed to load", e); }
   let spell = {};
   try { spell = Spell.initMountSpell(K); } catch (e) { console.error("Malus mount | a spell's steeds failed to load", e); }
+  Steed.initSteed(K);
   try { Aboard.initAboard(K); } catch (e) { console.error("Malus mount | people aboard failed to load", e); }
   try { Sky.initSky(K); } catch (e) { console.error("Malus mount | skycraft failed to load", e); }
+  try { Fall.initFall(K, { off: Fight.off, stepAside: Fight.stepAside, pairOf: Fight.pairNow, flightOf: Sky.flightOf, under: Sky.under }); } catch (e) { console.error("Malus mount | falls from the air failed to load", e); }
   try { Land.initVehicle(K); Own.initOwn(K); Road.initRoad(K); Wreck.initWreck(K); Boat.initBoat(K); Ships.initShips(K); } catch (e) { console.error("Malus mount | vehicles failed to load", e); }
   globalThis.MalusMount = {
-    ...fight, ...spell, pair,
-    build: E.BUILD, engine: E, linkOf, animalsOf, rowFor, press, paid, sold, careDawn, ridersOf, mountFor, pace, line, arrive,
+    ...fight, ...spell, pair, steed: Steed.line,
+    build: E.BUILD, engine: E, linkOf, animalsOf, rowFor, press, paid, sold, careDawn, ridersOf, mountFor, pace, flies, flight, line, arrive,
     state: (id) => stateOf(G().actors.get(id)), carrier: () => !!tableGM(),
     // the PC step (dm-kit/build-test/mounts): a GM login may press for a sandbox copy; what this window did and said
     test: { on: (v = true) => { T.test = !!v; return T.test; }, log: () => T.log.slice(), said: () => T.said.slice(), carried: () => T.carried, sheets: () => sheetIndex() },

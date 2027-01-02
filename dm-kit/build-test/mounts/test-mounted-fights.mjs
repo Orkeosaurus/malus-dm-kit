@@ -144,6 +144,10 @@ const STATE = `(() => ({ world: game.world?.id ?? null, ready: !!game.ready, gm:
 // bins the test's scene, and the animals a copy bought during it (never deleted; the cast sheets stay for the next cast)
 async function cleanup({ by, since }) {
   const out = [], at = new Date().toISOString().slice(0, 10);
+  // no start given (--cleanup): what was bought since the test's scene was made; no scene, no animals. "(made ?? 0) >= 0" once
+  // binned every sandbox sheet, the copies too (2027-01-02)
+  const from = since ?? Math.min(...game.scenes.filter((x) => x.getFlag("world", "mountedFightTest") && !x.getFlag("world", "buildBin")).map((s) => s._stats?.createdTime ?? Infinity));
+  const boughtSince = (x) => { const m = x.getFlag("world", "malusMount")?.made; return typeof m === "number" && m > 0 && m >= from; };
   for (const c of game.combats.filter((x) => x.scene?.getFlag("world", "mountedFightTest"))) { await c.delete(); out.push("ended the test's fight"); }
   const folder = game.folders.find((f) => f.type === "Scene" && f.name === "Build bin") ?? (await Folder.create({ name: "Build bin", type: "Scene" }));
   for (const s of game.scenes.filter((x) => x.getFlag("world", "mountedFightTest") && !x.getFlag("world", "buildBin"))) {
@@ -152,7 +156,7 @@ async function cleanup({ by, since }) {
     out.push(`binned scene "${s.name}" (with its ${s.tokens.size} token(s))`);
   }
   const af = game.folders.find((f) => f.type === "Actor" && f.name === "Build bin") ?? (await Folder.create({ name: "Build bin", type: "Actor" }));
-  for (const a of game.actors.filter((x) => x.getFlag("world", "sandbox") && !x.getFlag("world", "buildBin") && (x.getFlag("world", "malusMount")?.made ?? 0) >= (since ?? Infinity))) {
+  for (const a of game.actors.filter((x) => x.getFlag("world", "sandbox") && !x.getFlag("world", "buildBin") && boughtSince(x))) {
     const owner = game.actors.get(a.getFlag("world", "malusMount")?.owner);
     if (owner?.system?.status?.mount?.id === a.id) await owner.update({ "system.status.mount.id": "", "system.status.mount.mounted": false }, { malusMount: true });
     await a.update({ name: `(bin) ${a.name}`, folder: af.id, "flags.world.buildBin": { name: a.name, folder: a.folder?.id ?? null, by, at } });
@@ -188,7 +192,7 @@ if (!s0.gm) { console.log("FAIL the hidden Claude login is not a Gamemaster here
 if (s0.players.length) { console.log(`FAIL players are in the game (${s0.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }
 await inPage(install);
 if (CLEANUP) {
-  for (const l of await inPage(cleanup, { by: "mounted fights test (#111)", since: 0 })) info(`clean-up: ${l}`);
+  for (const l of await inPage(cleanup, { by: "mounted fights test (#111)" })) info(`clean-up: ${l}`);
   finish();
 }
 try {

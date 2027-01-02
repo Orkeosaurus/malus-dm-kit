@@ -297,9 +297,12 @@ async function folderIds(eng, type, name) {
   return rows.filter((f) => f.name === name && f.type === type).map((f) => f.id);
 }
 
+const lookupFamily = (spec) => Object.keys(spec).find((k) => !["in", "type", "of", "nth"].includes(k));
+const lookupParent = (eng, spec, fam) => (typeof spec.of === "string" ? lookup(eng, { [topOf(fam)]: spec.of }) : resolve(eng, spec.of));
+
 export async function lookup(eng, spec, want = "id") {
   if (spec.compendium !== undefined) return lookupCompendium(eng, spec, want);
-  const fam = Object.keys(spec).find((k) => !["in", "type", "of", "nth"].includes(k));
+  const fam = lookupFamily(spec);
   const name = spec[fam];
   let rows;
   let where = "";
@@ -319,9 +322,7 @@ export async function lookup(eng, spec, want = "id") {
     }
   } else {
     const parentFam = topOf(fam);
-    const parentId = typeof spec.of === "string"
-      ? await lookup(eng, { [parentFam]: spec.of })
-      : await resolve(eng, spec.of);
+    const parentId = await lookupParent(eng, spec, fam);
     const cmd = `${fam}.list`;
     const [pk] = idKeys(eng.registry, cmd);
     const takesName = !!eng.registry[cmd]?.params?.properties?.name;
@@ -524,10 +525,30 @@ async function findExisting(eng, command, params) {
 
 // A step done before counts as done only if its lookups and $from still give what they gave then: after an earlier
 // step made its document anew (its file text changed), a step on that document runs again on the new one.
+// A done step may itself have renamed what it looked up, and a later one may have taken it away: the thing it was done
+// on, while it is still there (or while nothing has that name now), is what its lookup gives.
 async function sameInputs(eng, step, hit) {
   if (!hit.params || !step.params) return true;
-  try { return JSON.stringify(await resolve(eng, step.params)) === JSON.stringify(hit.params); }
+  try { return JSON.stringify(await resolveAsDone(eng, step.params, hit.params)) === JSON.stringify(hit.params); }
   catch (e) { if (e instanceof Pending) return false; throw e; }
+}
+async function resolveAsDone(eng, v, was) {
+  if (v === null || typeof v !== "object") return v;
+  if (isPlaceholder(v)) {
+    const spec = v.$id, fam = spec && lookupFamily(spec);
+    if (!fam || fam === "folder" || spec.compendium !== undefined || typeof was !== "string") return resolve(eng, v);
+    const parent = TOP.includes(fam) ? null : await lookupParent(eng, spec, fam);
+    if (parent && (await stillThere(eng, { family: fam, parent, id: was }))) return was;
+    try { return await lookup(eng, spec); }
+    catch (e) {
+      if (e instanceof StopError && (parent || (await stillThere(eng, { family: fam, id: was })))) return was;
+      throw e;
+    }
+  }
+  if (Array.isArray(v)) { const out = []; for (const [i, x] of v.entries()) out.push(await resolveAsDone(eng, x, was?.[i])); return out; }
+  const out = {};
+  for (const [k, x] of Object.entries(v)) out[k] = await resolveAsDone(eng, x, was?.[k]);
+  return out;
 }
 function ledgerHit(eng, step) {
   const e = eng.ledger[step.id];

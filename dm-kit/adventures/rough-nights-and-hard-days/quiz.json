@@ -2,123 +2,123 @@
  "questions": [
   {
    "n": 1,
-   "q": "What stake must a challenger put up, at the least, for Bruno to arm-wrestle them on the party's arrival?",
-   "a": "2 shillings",
-   "page": 10
+   "q": "What does a single, a double and a dormitory bed cost per night, and what comes with it?",
+   "a": "10 shillings, 15 shillings and 1 shilling; supper plus breakfast are covered.",
+   "page": 4
   },
   {
    "n": 2,
-   "q": "Which test lets a Character know of the Countess's famous parties?",
-   "a": "Lore (the Empire), at +20",
-   "page": 10
+   "q": "Which side buildings and features stand in the inn's walled yard besides the main house?",
+   "a": "Stables, a smithy, an eight-seat privy and a small river jetty.",
+   "page": 4
   },
   {
    "n": 3,
-   "q": "Which card game does Seedling play, and what does a game cost?",
-   "a": "Scarlet Empress, 1 shilling",
-   "page": 10
+   "q": "Where do characters sleep if they want a double room, and where if they want singles?",
+   "a": "A double puts them in number 8; singles are in 11 to 20.",
+   "page": 5
   },
   {
    "n": 4,
-   "q": "What does it take to get the truth about the 'Schmidts' out of their boatmen (test and difficulty)?",
-   "a": "A Hard (-20) Bribery Test",
-   "page": 12
+   "q": "Who recognised the incognito noble couple, and why could that person do so?",
+   "a": "A servant in Maria-Ulrike's household, formerly employed by the Pfeifrauchers.",
+   "page": 6
   },
   {
    "n": 5,
-   "q": "Which room are the pretend priest of Morr and the two initiates given?",
-   "a": "Room 9",
-   "page": 12
+   "q": "Who is the man in the coffin, and why will he wake during the night?",
+   "a": "Josef Aufwiegler, a wanted agitator; his drug runs out because the boat is late.",
+   "page": 6
   },
   {
    "n": 6,
-   "q": "Which room does Ursula Kopfgeld book?",
-   "a": "Room 18",
-   "page": 12
+   "q": "What was the lawyer's student society really, and did he know?",
+   "a": "A front for a Slaaneshi Chaos cult; he left before learning that.",
+   "page": 6
   },
   {
    "n": 7,
-   "q": "How much money does Ursula stake when she challenges Bruno at arm-wrestling?",
-   "a": "10 silver shillings",
-   "page": 13
+   "q": "What stakes will Bruno accept for arm-wrestling at 9 p.m.?",
+   "a": "Any wager from two shillings upward.",
+   "page": 7
   },
   {
    "n": 8,
-   "q": "What poison is in the mug of ale meant for Bruno?",
-   "a": "Heartkill",
-   "page": 13
+   "q": "What does a very good Lore (the Empire) result tell a character about the gravin's trouble?",
+   "a": "Baron Otto died face down in punch, and his son blames her for poisoning or witchcraft.",
+   "page": 7
   },
   {
    "n": 9,
-   "q": "At what time does Rechtshandler come down to the barroom in his nightclothes for a brandy?",
-   "a": "10:40 p.m.",
-   "page": 13
+   "q": "What does it take to get the boatmen to name the couple?",
+   "a": "A Hard Bribery Test, offering 2 GC 1/8.",
+   "page": 7
   },
   {
    "n": 10,
-   "q": "Where does Rechtshandler leave the dead cultist if the party's room is not empty?",
-   "a": "In the linen cupboard on the landing",
-   "page": 13
+   "q": "What cover story does Ursula give about her journey?",
+   "a": "She carries a private message for Kemperbad's council, bound for Nuln.",
+   "page": 7
   },
   {
    "n": 11,
-   "q": "How much does 'Schmidt' pay someone to carry a message to Hans Erpresser?",
-   "a": "5 silver shillings",
-   "page": 13
+   "q": "What happens to the mug of ale laced at 10:10, and with what is it laced?",
+   "a": "It holds Heartkill and is meant for Bruno, but a bystander or hero should drink it instead.",
+   "page": 7
   },
   {
    "n": 12,
-   "q": "What sum does Rechtshandler offer the party to get rid of the blackmailers?",
-   "a": "20 gold crowns",
-   "page": 14
+   "q": "Where does the lawyer put the dead cultist?",
+   "a": "In the party's room if nobody is in it, otherwise in the linen cupboard.",
+   "page": 7
   },
   {
    "n": 13,
-   "q": "How many hired men come with Thomas Prahmhandler when he forces his way into the inn?",
-   "a": "Three",
-   "page": 14
+   "q": "What does Rechtshandler offer the party at 11:15, and for what?",
+   "a": "Twenty gold crowns shared, for disposing of both surviving blackmailers.",
+   "page": 7
   },
   {
    "n": 14,
-   "q": "When Rechtshandler is found dead around 11:50, how was his door secured?",
-   "a": "Bolted from the inside",
-   "page": 14
+   "q": "Who fights at the front door at 11:30, and what does the leader want to do?",
+   "a": "Thomas Prahmhandler with three hired thugs; he means to horsewhip his fiancee's lover.",
+   "page": 7
   },
   {
    "n": 15,
-   "q": "Where is Bruno's body found, and what weapon is in it?",
-   "a": "In his room (room 4), with a dagger (a PC's) between the shoulders",
-   "page": 14
+   "q": "How is the lawyer found after 11:50, and how did the killers leave?",
+   "a": "Dead and alone behind a bolted door; they got out through the window onto the roof.",
+   "page": 7
   },
   {
    "n": 16,
-   "q": "What test must a Character pass to be believed that their dagger went missing in the brawl?",
-   "a": "Hard (-20) Charm",
-   "page": 14
+   "q": "What might a sharp character notice when going with the landlord to the smugglers' door at midnight?",
+   "a": "There are four people in Morr's robes instead of three.",
+   "page": 7
   },
   {
    "n": 17,
-   "q": "At 2:00 am, how does the intruder get into the champion's room?",
-   "a": "Down the chimney",
-   "page": 15
+   "q": "What weapon killed Bruno, and what test is needed to have the owner's excuse believed?",
+   "a": "A hero's own stolen dagger; a Hard Charm Test.",
+   "page": 7
   },
   {
    "n": 18,
-   "q": "What is found in the smugglers' broken-open coffin at dawn?",
-   "a": "A freshly dead, headless body (with leaflets against the Countess of Nuln)",
-   "page": 16
+   "q": "How does the killer get into Bruno's room at 2 a.m., and what hears it coming?",
+   "a": "Down the chimney; those awake need a Hard Perception Test to catch the scraping.",
+   "page": 7
   },
   {
    "n": 19,
-   "q": "How many experience points does actively helping capture Bruno's killer earn?",
-   "a": "30",
-   "page": 16
+   "q": "What is found in the smugglers' room at dawn?",
+   "a": "Three dead men and a headless corpse in the coffin carrying leaflets against the Countess; Ursula has vanished.",
+   "page": 7
   },
   {
    "n": 20,
-   "q": "What bonus is the party's new champion promised if the gravin wins in Kemperbad?",
-   "a": "40 gold crowns",
-   "page": 16
+   "q": "What experience is given for catching Bruno's killer, and what for catching someone hiding a corpse?",
+   "a": "30 points for taking an active part in the capture, and 10 for the body.",
+   "page": 8
   }
  ],
  "marks": [
@@ -144,7 +144,7 @@
   },
   {
    "n": 6,
-   "mark": "wrong"
+   "mark": "right"
   },
   {
    "n": 7,

@@ -1,9 +1,9 @@
 # Brief: players own and run businesses
 
-Status: **DRAFT, waiting on Dustin.** His words, 2027-01-02 3:35 AM ET, in the project chat: "work on businesses". Round 1 (seven questions, each with a recommended answer) was asked at
-3:40 AM ET in the thread "Let players own and run businesses"; this draft is written on the recommended answers and changes where he answers otherwise. Not to be built from until this line says READY.
-Two builds, each with its own PC test. They go at the END of the queue unless he places them. Build 2 starts when Build 1 is on main.
-Design thread: "Let players own and run businesses" (Fable, high). Checked against main on 2027-01-02 (ef0a75b). Spec issue: none yet; it is filed when this is READY.
+Status: **READY.** Dustin took every recommended answer of round 1 on 2027-01-02 3:46 AM ET ("recc"), seven questions asked at 3:40 AM ET. Don't re-ask. His first words, 3:35 AM ET, in the project
+chat: "work on businesses".
+Two builds, each with its own PC test. They go at the END of the queue, after #217's build. Build 2 starts when Build 1 is on main.
+Design thread: "Let players own and run businesses" (Fable, high). Checked against main on 2027-01-02 (ef0a75b). Spec issue: #228.
 
 The rules: Archives of the Empire III (the Foundry module, owned since 2027-01-02), journal "Legitimate Business Enterprises". In the cloud its text is
 `/mnt/project-files/wfrp-library/text/foundry_wfrp4e-archives3.txt`: the general rules at lines 3-77, one page for each kind at 79-380, the Example Creditor at 382-393, the Enterprise Events Table
@@ -21,7 +21,7 @@ off and expand it three times. Code keeps the books and does the sums; the DM pl
   one tested in Foundry.
 - By the book, so not asked: one business a character, partners may share one; a character gets one at character creation (the Trappings step), by an Endeavour in downtime, or in an adventure.
 
-## Decisions (round 1, the recommended answers; each stands until he says otherwise)
+## Decisions (round 1)
 
 1. **Code keeps the books.** Level, debt, Creditor, interest, missed payments, partners, what it owns. The owners read them on the business's own sheet. Interest and every other payment is a pay card that a
    player presses.
