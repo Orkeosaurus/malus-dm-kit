@@ -201,7 +201,7 @@ async function reroll() {
   if (!hid) return fail("reroll. set-up: the Bandit's blow waits for the copy", await lines(t0));
   const d = await skill("Dodge", OPEN, { fortune: true });
   check(!d.error && d.took.length === 2 && d.took.every(Boolean), "reroll. the defence and Fortune on it are both the engine's, no roll of the DM's", d);
-  for (let i = 0; i < 40; i++) { const s = await stands(hid); if (s.state === "pending") await inPage((h) => MalusFight.choose(h, "take").then(() => true, () => false), hid); if (["applied", "miss"].includes(s.state)) break; await sleep(500); }
+  for (let i = 0; i < 40; i++) { const s = await stands(hid); if (s.state === "pending") await inPage(async (h) => { try { await MalusFight.choose(h, "take"); } catch {} return true; }, hid); if (["applied", "miss"].includes(s.state)) break; await sleep(500); }
   const said = (await lines(t0)).filter((x) => /defended with Dodge/.test(x));
   check(said.length === 1, "reroll. one line tells how it ended", await lines(t0));
 }

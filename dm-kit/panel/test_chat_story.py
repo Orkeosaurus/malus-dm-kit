@@ -4,6 +4,7 @@ plays nothing itself: each login plays the clips from its own queue (malus-narra
 python -m unittest test_chat_story"""
 import json
 import os
+import tempfile
 import threading
 import time
 import unittest
@@ -16,9 +17,9 @@ import watch as W
 
 class Base(unittest.TestCase):
     def setUp(self):
-        for f in B.STATE_FILES.values():
-            if os.path.exists(f):
-                os.remove(f)
+        own = tempfile.TemporaryDirectory()          # never the bridge's own state files: on the PC this folder is the live kit
+        self.addCleanup(own.cleanup)
+        self._state, B.STATE_FILES = B.STATE_FILES, {m: os.path.join(own.name, f"state-{m}.json") for m in B.STATE_FILES}
         self.cfg = dict(W.DEFAULTS)
         self._cfg, B.cfg = B.cfg, (lambda: self.cfg)
         self._worker, B.DM._worker = B.DM._worker, (lambda dm: None)   # no turn is ever sent to Claude
@@ -32,7 +33,7 @@ class Base(unittest.TestCase):
         B.voice.config = lambda: {"enabled": True, "foundry_data": "/nowhere", "output": "foundry"}
 
     def tearDown(self):
-        B.cfg = self._cfg
+        B.cfg, B.STATE_FILES = self._cfg, self._state
         B.DM._worker = self._worker
         for n, f in self._voice.items():
             setattr(B.voice, n, f)
