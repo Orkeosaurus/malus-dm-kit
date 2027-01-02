@@ -36,7 +36,7 @@ export async function loadData(force = false) {
   dataCache = { big: d?.big ?? [], never: d?.never ?? [], look: d?.look ?? {}, missing: !d, t: Date.now() };
   return dataCache;
 }
-const lookOf = (data, mapId) => ({ w: 2.6, h: 1.3, dx: 0, dy: 0, layers: [[1, 0.9]], paper: "#cdbb8f", ink: "#2a1a0e", roadInk: null, font: "MalusHandRough", fontPct: 0.75, road: 0.1, roadAlpha: 0.7,
+const lookOf = (data, mapId) => ({ w: 2.6, h: 1.3, dx: 0, dy: 0, over: 1.2, emblem: 1.2, mottle: 0.45, aspect: 1, banner: null, layers: [[1, 0.9]], paper: "#cdbb8f", ink: "#2a1a0e", roadInk: null, font: "MalusHandRough", fontPct: 0.75, road: 0.1, roadAlpha: 0.7,
   ...(data.look?.default ?? {}), ...(data.look?.maps?.[mapId] ?? {}) });
 
 // ---------- what is wrong on one travel map ----------
@@ -50,16 +50,23 @@ async function partyMap(space, { make = true } = {}) {
 // Everything wrong on the map `map` of the chain, in world points. Names come from the map's own printed names
 // (travel.js reads them off its pack scene): a map whose names are not known (a cut of the world sheet, a map
 // shipped as a picture only) cannot be covered and shows as printed.
+// The places read off a map's picture by eye (build-test/bad-maps/map-places.mjs keeps them in a world setting: they
+// are the map's own content and stay in the world): [{name, e: [x, y], b: [x, y, w], town?}] in per cent of the picture.
+export const readPlaces = (mapId) => { try { const v = g().settings.get(MOD, "partyMapPlaces")?.[mapId]; return Array.isArray(v) ? v : []; } catch (e) { return []; } };
 function planOf(map, st, ch, data, pm) {
-  const names = (st.names?.[map.id] ?? []).map(([name, wx, wy]) => ({ name, w: [wx, wy] })).filter((n) => G.holds(map, n.w));
+  const read = readPlaces(map.id).filter((x) => x?.name && Array.isArray(x.e)).map((x) => ({ name: x.name, w: G.toWorld(map, x.e).map(Math.round), box: { e: x.e, b: x.b ?? null }, town: !!x.town }));
+  const got = new Set(read.map((x) => E.fold(x.name)));
+  const names = [...read, ...(st.names?.[map.id] ?? []).map(([name, wx, wy]) => ({ name, w: [wx, wy] })).filter((n) => !got.has(E.fold(n.name)))].filter((n) => G.holds(map, n.w));
   const e = (ch.cat ?? []).find((x) => x.id === map.id);
-  const big = new Set([...data.big, ...(ch.sheetNames ?? []).map((n) => n[0]), ...ch.maps.filter((m) => m.kind === "town").map((m) => m.title)].map(E.fold));
+  const big = new Set([...read.filter((x) => x.town).map((x) => x.name), ...data.big, ...(ch.sheetNames ?? []).map((n) => n[0]), ...ch.maps.filter((m) => m.kind === "town").map((m) => m.title)].map(E.fold));
   const known = new Set([...(st.places ?? []).map((p) => E.fold(p.name)), ...pm.right]);
   const holds = (id, w) => { const m = ch.maps.find((x) => x.id === id); return !!m && G.holds(m, w); };
   const places = E.smallPlaces(names, { big, never: data.never, known });
   // how far a token reaches on this map, as travel.js counts it: a moved name stands well clear of that
   const mpp = ch.mpp ?? null, [ww, wh] = G.worldSize(map.m), reach = Math.max(mpp ? 2 / mpp : 0, Math.min(ww, wh) * 0.015);
-  const r = E.mistakes(places, { seed: pm.seed, grade: (p) => E.gradeAt(pm, p.w, holds), mpp, ok: (w) => G.holds(map, w), labels: !e?.art,
+  // a moved name stands on the map, clear of every other printed name
+  const clear = Math.min(ww, wh) * 0.03, free = (w) => G.holds(map, w) && names.every((n) => G.dist(n.w, w) > clear);
+  const r = E.mistakes(places, { seed: pm.seed, grade: (p) => E.gradeAt(pm, p.w, holds), mpp, ok: free, labels: !e?.art,
     all: E.smallPlaces(names, { never: data.never }), minMiles: mpp ? 2.5 * reach * mpp : 0 });
   return { ...r, names: names.length, small: places.length };
 }
@@ -112,26 +119,26 @@ const NONE = () => CONST.DRAWING_FILL_TYPES?.NONE ?? 0, SOLID = () => CONST.DRAW
 // The drawings one scene wants: [{id, data, colourAt?}]. Sizes are in per cent of the picture's width.
 export function wanted(scene, p, look) {
   const r = rectOf(scene), unit = r.w / 100, out = [];
+  const lk = { ...look, aspect: r.w / r.h };
   const at = (w) => { const q = worldToScene(scene, w); return q?.inside ? q : null; };
+  const px = ([x, y]) => [r.x + x / 100 * r.w, r.y + y / 100 * r.h];
   const base = { strokeWidth: 0, strokeAlpha: 0, elevation: 0, sort: -100, hidden: false, locked: true, text: "", textAlpha: 0 };
-  const ink = { ...base, sort: -99 };            // names, dots and roads lie over every patch
+  const ink = { ...base, sort: -99 };            // names and roads lie over every patch
   for (const m of p.wrong) {
-    const q = at(m.w);
-    if (!q) continue;
-    const cx = q.x + look.dx * unit, cy = q.y + look.dy * unit;
-    const layers = m.grade === "none" ? [[1, 0.95]] : look.layers;      // with no map there are many: one patch each
-    layers.forEach(([s, a], i) => {
-      const w = Math.max(6, Math.round(look.w * unit * s)), h = Math.max(4, Math.round(look.h * unit * s));
-      out.push({ id: `c:${m.key}:${i}`, colourAt: [(cx - r.x) / r.w * 100, (cy - r.y) / r.h * 100, look.w, look.h],
-        data: { ...base, x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), shape: { type: "e", width: w, height: h }, fillType: SOLID(), fillAlpha: a } });
-    });
+    if (!at(m.w)) continue;
+    for (const t of E.patches(m, G.toMap(p.map, m.w), lk)) {
+      const [cx, cy] = px(t.c), w = Math.max(6, Math.round(t.w * unit)), h = Math.max(4, Math.round(t.h * unit));
+      out.push({ id: `c:${m.key}:${t.id}`, colourAt: t.from.map((v) => Math.round(v * 100) / 100),
+        data: { ...base, x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), shape: { type: "e", width: w, height: h }, fillType: SOLID(), fillAlpha: t.a } });
+    }
     if (m.kind !== "moved") continue;
     const f = at(m.to);
     if (!f) continue;
-    const fs = Math.max(12, Math.round(look.fontPct * unit)), tw = Math.round(Math.max(4, m.name.length) * fs * 0.6 + fs), th = Math.round(fs * 1.4), dot = Math.max(4, Math.round(fs * 0.35));
-    out.push({ id: `d:${m.key}`, data: { ...ink, x: Math.round(f.x - dot / 2), y: Math.round(f.y - dot / 2), shape: { type: "e", width: dot, height: dot }, fillType: SOLID(), fillColor: look.ink, fillAlpha: 0.85 } });
-    out.push({ id: `n:${m.key}`, data: { ...ink, x: Math.round(f.x + dot), y: Math.round(f.y - th / 2), shape: { type: "r", width: tw, height: th }, fillType: NONE(), fillAlpha: 0,
-      text: m.name, fontFamily: look.font, fontSize: fs, textColor: look.ink, textAlpha: 0.9 } });
+    // the name where it is not: on a little banner of its own when the map writes its names on banners
+    const fs = Math.max(10, Math.round(look.fontPct * unit)), tw = Math.round(Math.max(4, m.name.length) * fs * 0.58 + fs), th = Math.round(fs * 1.5), bn = look.banner ?? null;
+    out.push({ id: `n:${m.key}`, data: { ...ink, x: Math.round(f.x - tw / 2), y: Math.round(f.y - th / 2), shape: { type: "r", width: tw, height: th },
+      ...(bn ? { fillType: SOLID(), fillColor: bn.fill, fillAlpha: bn.alpha ?? 0.9, strokeColor: bn.stroke ?? look.ink, strokeWidth: Math.max(1, Math.round(fs * 0.08)), strokeAlpha: 0.8 } : { fillType: NONE(), fillAlpha: 0 }),
+      text: m.name, fontFamily: look.font, fontSize: fs, textColor: look.ink, textAlpha: 0.95 } });
   }
   for (const road of p.roads) {
     const a = at(road.a), b = at(road.b);
@@ -301,16 +308,19 @@ export async function paintPiece(ctx, { mapId, space, toPx, scale, stage }) {
   let n = 0;
   if (stage === "paper") {
     const pic = { ctx, w: ctx.canvas.width, h: ctx.canvas.height };
+    const here = toPx([50, 50]), right = toPx([51, 50]), down = toPx([50, 51]);
+    const lk = { ...look, aspect: here && right && down && down[1] !== here[1] ? Math.abs(right[0] - here[0]) / Math.abs(down[1] - here[1]) : 1 };
+    const todo = [];
     for (const m of p.wrong) {
-      const q = px(m.w);
-      if (!q) continue;
-      const cx = q[0] + look.dx * scale, cy = q[1] + look.dy * scale, w = look.w * scale, h = look.h * scale;
-      const col = ringColour(pic, [cx / pic.w * 100, cy / pic.h * 100, w / pic.w * 100, h / pic.w * 100], look.paper);
-      for (const [s, a] of m.grade === "none" ? [[1, 0.95]] : look.layers) {
-        ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(cx, cy, w * s / 2, h * s / 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      for (const t of E.patches(m, G.toMap(p.map, m.w), lk)) {
+        const q = toPx(t.c), f = toPx([t.from[0], t.from[1]]);
+        if (!q || !f) continue;
+        // every colour is read before any paper is laid, so no patch takes its colour from another
+        todo.push({ q, w: t.w * scale, h: t.h * scale, a: t.a, col: ringColour(pic, [f[0] / pic.w * 100, f[1] / pic.h * 100, t.from[2] * scale / pic.w * 100, t.from[3] * scale / pic.w * 100], look.paper) });
       }
       n++;
     }
+    for (const t of todo) { ctx.save(); ctx.globalAlpha = t.a; ctx.fillStyle = t.col; ctx.beginPath(); ctx.ellipse(t.q[0], t.q[1], t.w / 2, t.h / 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     return n;
   }
   try { await document.fonts.load(`20px "${look.font}"`); } catch (e) { /* the fallback face */ }
@@ -324,9 +334,11 @@ export async function paintPiece(ctx, { mapId, space, toPx, scale, stage }) {
   for (const m of p.wrong.filter((x) => x.kind === "moved")) {
     const f = px(m.to);
     if (!f) continue;
-    const fs = Math.max(12, look.fontPct * scale);
-    ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(f[0], f[1], fs * 0.18, 0, Math.PI * 2); ctx.fill();
-    ctx.font = `${fs}px "${look.font}", "CaslonAntique", serif`; ctx.textBaseline = "middle"; ctx.fillText(m.name, f[0] + fs * 0.4, f[1]); n++;
+    const fs = Math.max(10, look.fontPct * scale), bn = look.banner ?? null;
+    ctx.font = `${fs}px "${look.font}", "CaslonAntique", serif`; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+    const tw = ctx.measureText(m.name).width + fs, th = fs * 1.5;
+    if (bn) { ctx.globalAlpha = bn.alpha ?? 0.9; ctx.fillStyle = bn.fill; ctx.fillRect(f[0] - tw / 2, f[1] - th / 2, tw, th); ctx.globalAlpha = 0.8; ctx.strokeStyle = bn.stroke ?? look.ink; ctx.lineWidth = Math.max(1, fs * 0.08); ctx.strokeRect(f[0] - tw / 2, f[1] - th / 2, tw, th); }
+    ctx.globalAlpha = 0.95; ctx.fillStyle = look.ink; ctx.fillText(m.name, f[0], f[1]); n++;
   }
   ctx.restore();
   return n;
@@ -340,7 +352,7 @@ function switched() {
 }
 export function initPartyMap() {
   globalThis.MalusPartyMap = {
-    build: E.BUILD, engine: E, on, switched, plan, setMap, correct, report, arrived, describe, dropWords, dropPlan, syncCovers, paintPiece, loadData, wanted, ringColour,
+    build: E.BUILD, engine: E, on, switched, plan, readPlaces, setMap, correct, report, arrived, describe, dropWords, dropPlan, syncCovers, paintPiece, loadData, wanted, ringColour,
     // the build test: draw the covers in this Gamemaster window as a player's window does (true), or not (false)
     asPlayers(v) { asPlayers = !!v; redraw(); return asPlayers; },
   };
