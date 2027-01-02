@@ -121,6 +121,11 @@ automatically.
   Foundry copy is followed (Dustin, 2026-12-29, #160): Endurance for a neglected day and Perception to
   notice a fallen rider, not the PDF's Toughness and Initiative (pp. 105, 108). No owned book prices
   stabling, so an inn's price is the DM's, kept the same once named. Riding pace, pushed hours and the Riding Mishap table: Enemy in Shadows.
+- Flying mounts (Dustin, 2027-01-01, #214): never in a shop. One is won in the story, by the books' ways, and then it is that
+  player's own. In the air a flier goes up to its Flight rating a Turn (Core p. 339); fliers cross walls on maps outdoors only;
+  circling in place counts as flying (a table rule). A flier that cannot fly falls as far as the DM says, and a fall from the air
+  is 1d10 Damage, +3 a yard (Core p. 166); a PC's fall waits for their player: the fall, or a Fate point. Between towns a
+  flying mount goes its Move in miles an hour, in a straight line, 6 hours a day (Core p. 262).
 - Skycraft (Dustin, 2026-12-15, #111): by the Dwarfs book. Only a character with Sail (Skycraft)
   flies one; take-off and landing are Average (+20) Sail (Skycraft) tests; only a Dwarf may buy one.
   People aboard move with the craft. Height is on the token; the air and the ground never fight in

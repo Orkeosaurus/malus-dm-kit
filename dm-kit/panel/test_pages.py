@@ -424,6 +424,36 @@ class TheTriggers(unittest.TestCase):
         part = [p for p in P.load(KIT) if p["file"] == "guide/mounts/skycraft.md"][0]
         self.assertIn("skycraft", part["event"])
 
+    def test_flying_lines_as_the_module_writes_them(self):
+        """sky-engine.js S, mount-engine.js F and L, npc-rules.js: somebody flies who is no craft (flying mounts #214)."""
+        for name, bits in (("sky-engine.js", (' is ${yd(yards)} up${alone ? "" : ", its rider with it"}.', " and cannot fly: ${why}. How far it falls is yours",
+                                              " falls from ${mount} (${why}), ${yd(yards)} up.", "'s Flight ends within a Round, and ")),
+                           ("mount-engine.js", (" bolted ${yd(yards)}${up > 0 ? ` through the air, ", "`By air, ${miles} miles in a straight line (",
+                                                " was made from ${from}, Trained (Broken, Mount")),
+                           ("npc-rules.js", ("flies as its Move over obstacles and people",))):
+            js = source("voice", "foundry-module", "malus-narrator", name)
+            for bit in bits:
+                self.assertIn(bit, js, name + " changed: update pages.TRIGGERS")
+        for line in ("- Miri's Griffon is 30 yards up, its rider with it.",
+                     "- Lambert is 10 yards up.",
+                     "- Miri's Griffon is 30 yards up with Miri on its back and cannot fly: it is Unconscious. How far it falls is yours "
+                     "(Core p. 339): \"> Do: falls Miri's Griffon, <N> yards\"",
+                     "- Miri falls from Miri's Griffon (Stunned in the saddle), 30 yards up. Miri's Griffon is still in the air, riderless.",
+                     "- Lambert's Flight ends within a Round, and Lambert is 12 yards up. Land before it does.",
+                     "- Old Beak bolted 80 yards through the air, 20 yards up, away from Bandit, carrying Miri.",
+                     "- By air, 80 miles in a straight line (the region map's own distance, not the road's). Miri on Snow (Move 8): 8 miles an hour",
+                     "Griffon (hidden) Flight 80: flies as its Move over obstacles and people, and may Charge so (p. 339)"):
+            self.assertEqual(P.events_in([line]), ["flying"], line)
+        for line in ("- Gyrocopter is 30 yards up now.", "[As Miri] the ledge is 10 yards up.  I climb", "- Mina's Destrier bolted 24 yards away from Troll, riderless."):
+            self.assertNotIn("flying", P.events_in([line]), line)
+        for line in ("- Miri's Griffon is theirs: \"Old Beak\" was made from Old Beak on the map, its Wounds and Conditions kept, Trained (Broken, "
+                     "Mount), owned by their player, where it stood. How it came: reared from the egg.",
+                     "- Miri's Pegasus is theirs: \"Snow\" was made from the Core Rulebook sheet, Trained (Broken, Mount, War), owned by their player. "
+                     "How it came: a gift of the Elves."):
+            self.assertEqual(P.events_in([line]), ["mount"], line)
+        part = [p for p in P.load(KIT) if p["file"] == "guide/mounts/flying.md"][0]
+        self.assertIn("flying", part["event"])
+
     def test_air_fight_lines_as_air_fight_engine_writes_them(self):
         """air-fight-engine.js S: an airship or a War Balloon in a fight (airship journeys #148 Build 2)."""
         js = source("voice", "foundry-module", "malus-narrator", "air-fight-engine.js")

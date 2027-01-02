@@ -513,8 +513,15 @@
    "tool": []
   },
   {
+   "file": "guide/mounts/flying.md",
+   "when": "a flier goes up, falls or panics in the air, a PC rides a flying mount or flies by a spell, a mount is won in the story, or a journey on one.",
+   "event": ["flying"],
+   "tool": [],
+   "words": ["pegasus", "hippogryph", "griffon", "demigryph", "wyvern", "flying mount", "fly up", "take to the air", "flight spell"]
+  },
+  {
    "file": "guide/mounts/skycraft.md",
-   "when": "a skycraft (gyrocopter, gyrobomber, war balloon, airship) is bought, boarded, flown, shot at, hit or out of coal, a flier goes up, or you cast an NPC crew.",
+   "when": "a skycraft (gyrocopter, gyrobomber, war balloon, airship) is bought, boarded, flown, shot at, hit or out of coal, or you cast an NPC crew.",
    "event": ["skycraft"],
    "tool": [],
    "words": ["gyrocopter", "gyrobomber", "war balloon", "airship", "skycraft", "sky pilot"]
