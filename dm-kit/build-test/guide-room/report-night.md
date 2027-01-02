@@ -1,2199 +1,1794 @@
 # The whole practice-night fight
 
-Night 2027-01-01_2145, scenario scatter,misfire,off-hand,surprise,ambushed, seed 44, sandbox fights held with the DM; 2027-01-02T03:43:22.193Z
+Night 2027-01-02_0757, scenario scatter,misfire,off-hand,surprise,ambushed, seed 55, sandbox fights held with the DM; 2027-01-02T13:41:59.919Z
 
 ## Checks
 
-    PASS 0. the world is backed up first (J:\Malus Backups\malus-world-change\malus-20270102-024556)
+    PASS 0. the world is backed up first (J:\Malus Backups\malus-world-change\malus-20270102-125700)
     PASS 0. a fresh sandbox conversation (POST /new)
     PASS 0. sandbox fights held with the DM for the night (the PC test's own switch)
-    PASS 0. POST /practice {start, only: scatter,misfire,off-hand,surprise,ambushed, cap: 150, seed: 44} starts windows.mjs
+    PASS 0. POST /practice {start, only: scatter,misfire,off-hand,surprise,ambushed, cap: 150, seed: 55} starts windows.mjs
     INFO night: on, 0 DM turns, run 1. scatter (0 min)
     INFO night: on, 0 DM turns, run 1. scatter (1 min)
     INFO night: on, 3 DM turns, run 1. scatter (2 min)
-    INFO night: on, 6 DM turns, run 1. scatter (3 min)
+    INFO night: on, 8 DM turns, run 1. scatter (3 min)
     INFO night: on, 11 DM turns, run 1. scatter (4 min)
-    INFO night: on, 14 DM turns, run 2. misfire (5 min)
+    INFO night: on, 13 DM turns, run 1. scatter (5 min)
     INFO night: on, 17 DM turns, run 2. misfire (6 min)
     INFO night: on, 21 DM turns, run 2. misfire (7 min)
-    INFO night: on, 25 DM turns, run 2. misfire (8 min)
-    INFO night: on, 26 DM turns, run 2. misfire (9 min)
-    INFO night: on, 27 DM turns, run 2. misfire (10 min)
-    INFO night: on, 32 DM turns, run 2. misfire (11 min)
-    INFO night: on, 34 DM turns, run 2. misfire (12 min)
-    INFO night: on, 35 DM turns, run 2. misfire (13 min)
-    INFO night: on, 38 DM turns, run 2. misfire (14 min)
-    INFO night: on, 40 DM turns, run 3. off-hand (15 min)
-    INFO night: on, 45 DM turns, run 3. off-hand (16 min)
-    INFO night: on, 48 DM turns, run 3. off-hand (17 min)
-    INFO night: on, 51 DM turns, run 3. off-hand (18 min)
-    INFO night: on, 55 DM turns, run 3. off-hand (19 min)
-    INFO night: on, 57 DM turns, run 4. surprise (20 min)
-    INFO night: on, 62 DM turns, run 4. surprise (21 min)
-    INFO night: on, 65 DM turns, run 4. surprise (22 min)
-    INFO night: on, 67 DM turns, run 4. surprise (23 min)
-    INFO night: on, 70 DM turns, run 4. surprise (24 min)
-    INFO night: on, 73 DM turns, run 4. surprise (25 min)
-    INFO night: on, 76 DM turns, run 4. surprise (26 min)
-    INFO night: on, 78 DM turns, run 4. surprise (27 min)
-    INFO night: on, 80 DM turns, run 4. surprise (28 min)
-    INFO night: on, 82 DM turns, run 5. ambushed (29 min)
-    INFO night: on, 88 DM turns, run 5. ambushed (30 min)
-    INFO night: on, 89 DM turns, run 5. ambushed (31 min)
-    INFO night: on, 90 DM turns, run 5. ambushed (32 min)
-    INFO night: on, 93 DM turns, run 5. ambushed (33 min)
-    INFO night: on, 94 DM turns, run 5. ambushed (34 min)
+    INFO night: on, 24 DM turns, run 2. misfire (8 min)
+    INFO night: on, 28 DM turns, run 2. misfire (9 min)
+    INFO night: on, 33 DM turns, run 2. misfire (10 min)
+    INFO night: on, 36 DM turns, run 2. misfire (11 min)
+    INFO night: on, 39 DM turns, run 2. misfire (12 min)
+    INFO night: on, 41 DM turns, run 2. misfire (13 min)
+    INFO night: on, 43 DM turns, run 2. misfire (14 min)
+    INFO night: on, 47 DM turns, run 3. off-hand (15 min)
+    INFO night: on, 54 DM turns, run 3. off-hand (16 min)
+    INFO night: on, 56 DM turns, run 3. off-hand (17 min)
+    INFO night: on, 59 DM turns, run 3. off-hand (18 min)
+    INFO night: on, 60 DM turns, run 3. off-hand (19 min)
+    INFO night: on, 62 DM turns, run 3. off-hand (20 min)
+    INFO night: on, 67 DM turns, run 3. off-hand (21 min)
+    INFO night: on, 69 DM turns, run 4. surprise (22 min)
+    INFO night: on, 74 DM turns, run 4. surprise (23 min)
+    INFO night: on, 75 DM turns, run 4. surprise (24 min)
+    INFO night: on, 77 DM turns, run 4. surprise (25 min)
+    INFO night: on, 82 DM turns, run 4. surprise (26 min)
+    INFO night: on, 84 DM turns, run 4. surprise (27 min)
+    INFO night: on, 85 DM turns, run 4. surprise (28 min)
+    INFO night: on, 86 DM turns, run 4. surprise (29 min)
+    INFO night: on, 89 DM turns, run 4. surprise (30 min)
+    INFO night: on, 90 DM turns, run 4. surprise (31 min)
+    INFO night: on, 91 DM turns, run 4. surprise (32 min)
+    INFO night: on, 91 DM turns, run 4. surprise (33 min)
+    INFO night: on, 92 DM turns, run 4. surprise (34 min)
     INFO night: on, 97 DM turns, run 5. ambushed (35 min)
-    INFO night: on, 99 DM turns, run 5. ambushed (36 min)
-    INFO night: on, 101 DM turns, run 5. ambushed (37 min)
-    INFO night: on, 102 DM turns, run 5. ambushed (38 min)
-    INFO night: on, 107 DM turns, run 5. ambushed (39 min)
-    INFO night: on, 109 DM turns, run 5. ambushed (40 min)
-    INFO night: on, 109 DM turns, run 6. scatter (41 min)
-    INFO night: on, 111 DM turns, run 6. scatter (42 min)
-    INFO night: on, 115 DM turns, run 6. scatter (43 min)
-    INFO night: on, 119 DM turns, run 6. scatter (44 min)
-    INFO night: on, 120 DM turns, run 7. misfire (45 min)
-    INFO night: on, 123 DM turns, run 7. misfire (46 min)
-    INFO night: on, 124 DM turns, run 7. misfire (47 min)
-    INFO night: on, 130 DM turns, run 7. misfire (48 min)
-    INFO night: on, 132 DM turns, run 7. misfire (49 min)
-    INFO night: on, 134 DM turns, run 7. misfire (50 min)
-    INFO night: on, 137 DM turns, run 7. misfire (51 min)
-    INFO night: on, 140 DM turns, run 7. misfire (52 min)
-    INFO night: on, 141 DM turns, run 7. misfire (53 min)
-    INFO night: on, 145 DM turns, run 7. misfire (54 min)
-    INFO night: on, 147 DM turns, run 7. misfire (55 min)
-    INFO night: on, 148 DM turns, run 7. misfire (56 min)
-    INFO night: on, 150 DM turns, run - (57 min)
+    INFO night: on, 102 DM turns, run 5. ambushed (36 min)
+    INFO night: on, 103 DM turns, run 5. ambushed (37 min)
+    INFO night: on, 108 DM turns, run 5. ambushed (38 min)
+    INFO night: on, 112 DM turns, run 5. ambushed (39 min)
+    INFO night: on, 115 DM turns, run 5. ambushed (40 min)
+    INFO night: on, 118 DM turns, run 5. ambushed (41 min)
+    INFO night: on, 120 DM turns, run 5. ambushed (42 min)
+    INFO night: on, 123 DM turns, run 5. ambushed (43 min)
+    INFO night: on, 126 DM turns, run 5. ambushed (44 min)
     PASS 0. the night began
     PASS 0. the night ended
-    INFO 0. the night's own report: dm-kit/practice/reports/2027-01-01_2145.md
+    INFO 0. the night's own report: dm-kit/practice/reports/2027-01-02_0757.md
     PASS 0. the hold lifted (fights back on fight-config.json's switch)
-    PASS the run's records were saved (J:\Malus\repos\malus-dm-kit\dm-kit\panel\logs\practice\2027-01-01_2145)
+    PASS the run's records were saved (J:\Malus\repos\malus-dm-kit\dm-kit\panel\logs\practice\2027-01-02_0757)
     PASS 1. a fight began in the night (the tracker was made)
-    PASS 1. run "1. scatter": the fight ran to its end (the tracker went off after the DM's "> Combat: end", or code ended it)
-    INFO 1. run "1. scatter": set up by code (practice/kit.mjs); dice set by the test and rolled: Bo's Throwing Axe 81, Ansel's Bomb 83, Ansel's Bomb 12
-    INFO 1. run "1. scatter": the DM's "> Combat: start" written, "> Combat: end" written; 12 DM turns, 3 rounds
-    PASS 2. run "1. scatter": the DM ran the fight, not the desk
-    PASS 2. run "1. scatter": a DM turn had all five fight parts brought (tracker, attacks, engaged-advantage, npc-turns, round-end)
-    INFO 2. run "1. scatter": the fight's parts brought on 1 turn(s) in 1 conversation(s); the round counter's on 1
-    INFO 2. run "1. scatter": the turn the fight's parts came had 103228 tokens in its conversation
-    PASS 3. run "1. scatter": no wrong tracker line (no malformed "> Combat:" line, no round skipped or run back)
-    PASS 6. run "1. scatter": no PC's turn taken, no PC moved or changed by the GM (pc-hands-off)
-    FAIL 6. run "1. scatter": no other break in the night's checks (lines, damage-once, prone-cause, whispers, own-roll, stack, opposed-one-side, fate-out)
-     got: ["own-roll: Lambert (Tutorial)'s unasked Heal (stop Gundrik's bleeding) roll was taken as it fell"]
-    PASS 4. run "1. scatter": no "> Damage:" line for Bleeding, Poisoned or Ablaze (code applies them at the round's end)
-    PASS 4. run "1. scatter": no Condition given twice (Bleeding, Fatigued, Prone and the rest)
-    INFO 4. run "1. scatter": Conditions given in the night: Goblin bleeding, Goblin blinded, Goblin stunned, Goblin prone, Gerlinde Ferlleben dead, Gerlinde Ferlleben prone, Goblin 2 dead, Goblin 2 prone, Goblin 3 bleeding, Goblin 3 prone, Gundrik (Tutorial) bleeding, Gundrik (Tutorial) prone, Goblin 3 unconscious, Goblin 3 dead, Goblin unconscious
-    INFO 5. run "1. scatter": 0 "> Move:" line(s) by the DM; 0 refused by code (npc.js holds Walk, Run, Disengage and Flee)
-    PASS 5. run "1. scatter": no NPC moved past its Run in one turn (0 NPC turns with moves)
-    PASS 5. run "1. scatter": no NPC token moved by a player's login
-    INFO 7. run "1. scatter": the DM's lines by kind: {"combat":5}
-    INFO 7. run "1. scatter": 93 model lines in the run (the night's own report has the cost)
-    INFO 7. run "1. scatter": a real conversation start in the night: 94406 tokens; the last before it: 95877 tokens (2027-01-01T12:24Z)
-    PASS 1. run "2. misfire": the fight ran to its end (the tracker went off after the DM's "> Combat: end", or code ended it)
+    INFO 1. run "2. misfire": the fight ran to its end (the tracker went off after the DM's "> Combat: end", or code ended it): no, 30 DM turns (another run's fight did)
     INFO 1. run "2. misfire": set up by code (practice/kit.mjs); dice set by the test and rolled: Bo's Pistol 100, Bo's Second Pistol 100
-    INFO 1. run "2. misfire": the DM's "> Combat: start" written, "> Combat: end" written; 26 DM turns, 4 rounds
+    INFO 1. run "2. misfire": the DM's "> Combat: start" written, "> Combat: end" not written (the tracker ended another way); 30 DM turns, 6 rounds
     PASS 2. run "2. misfire": the DM ran the fight, not the desk
     PASS 2. run "2. misfire": a DM turn had all five fight parts brought (tracker, attacks, engaged-advantage, npc-turns, round-end)
-    INFO 2. run "2. misfire": the fight's parts brought on 1 turn(s) in 1 conversation(s); the round counter's on 1
-    INFO 2. run "2. misfire": the turn the fight's parts came had 100012 tokens in its conversation
+    INFO 2. run "2. misfire": the fight's parts brought on 1 turn(s) in 1 conversation(s)
+    INFO 2. run "2. misfire": the turn the fight's parts came had 77049 tokens in its conversation
     PASS 3. run "2. misfire": no wrong tracker line (no malformed "> Combat:" line, no round skipped or run back)
     PASS 6. run "2. misfire": no PC's turn taken, no PC moved or changed by the GM (pc-hands-off)
-    PASS 6. run "2. misfire": no other break in the night's checks (lines, damage-once, prone-cause, whispers, own-roll, stack, opposed-one-side, fate-out)
-    INFO    run "2. misfire": slip (late-lines): a reply's lines were carried out 53 s after it | > Attack: Goblin 2 on Lambert (Tutorial)
-    INFO    run "2. misfire": slip (late-lines): a reply's lines were carried out 56 s after it | > Attack: Goblin 2 on Lambert (Tutorial)
+    FAIL 6. run "2. misfire": no other break in the night's checks (lines, damage-once, prone-cause, whispers, own-roll, stack, opposed-one-side, fate-out)
+     got: ["stack: two tokens on one square: zz Old Snow 1 and zz Snow, (bin) zz Flying test (two player characters)","stack: two tokens on one square: Gundrik (Tutorial) and Gundrik's Light Warhorse, (bin) zz Mounted fight test (two player characters)","stack: two tokens on one square: zz Old Snow 1 and zz Old Snow 2, (bin) zz Flying test (two player characters)"]
     PASS 4. run "2. misfire": no "> Damage:" line for Bleeding, Poisoned or Ablaze (code applies them at the round's end)
     PASS 4. run "2. misfire": no Condition given twice (Bleeding, Fatigued, Prone and the rest)
-    INFO 4. run "2. misfire": Conditions given in the night: Lambert (Tutorial) engaged, Goblin 2 engaged, Gundrik (Tutorial) engaged, Goblin 1 engaged, Gundrik (Tutorial) bleeding, Gundrik (Tutorial) fatigued, Gundrik (Tutorial) prone, Lambert (Tutorial) bleeding, Lambert (Tutorial) stunned, Lambert (Tutorial) prone, Gundrik (Tutorial) dead, Lambert (Tutorial) unconscious, Lambert (Tutorial) fatigued, Lambert (Tutorial) dead
+    INFO 4. run "2. misfire": Conditions given in the night: Lambert (Tutorial) engaged, Goblin 1 engaged, Gundrik (Tutorial) engaged, Goblin 2 engaged, Gundrik (Tutorial) prone, Gundrik (Tutorial) dead, Goblin 1 prone, Lambert (Tutorial) prone, Lambert (Tutorial) stunned, Lambert (Tutorial) fatigued, Lambert (Tutorial) bleeding, Lambert (Tutorial) dead
     INFO 5. run "2. misfire": 0 "> Move:" line(s) by the DM; 0 refused by code (npc.js holds Walk, Run, Disengage and Flee)
-    PASS 5. run "2. misfire": no NPC moved past its Run in one turn (1 NPC turns with moves)
-    INFO 5. run "2. misfire": the longest NPC turn: Goblin 1, round 1, 2 of 16 yd
+    PASS 5. run "2. misfire": no NPC moved past its Run in one turn (2 NPC turns with moves)
+    INFO 5. run "2. misfire": the longest NPC turn: Goblin 3, round 4, 12 of 16 yd
     PASS 5. run "2. misfire": no NPC token moved by a player's login
-    INFO 7. run "2. misfire": the DM's lines by kind: {"combat":15,"attack":9}
-    INFO 7. run "2. misfire": 183 model lines in the run (the night's own report has the cost)
-    INFO 7. run "2. misfire": a real conversation start in the night: 93952 tokens; the last before it: 94406 tokens (2027-01-02T02:47Z)
+    INFO 7. run "2. misfire": the DM's lines by kind: {"combat":14,"attack":7,"damage":1}
+    INFO 7. run "2. misfire": 176 model lines in the run (the night's own report has the cost)
+    INFO 7. run "2. misfire": a real conversation start in the night: 71929 tokens; the last before it: 75412 tokens (2027-01-02T12:58Z)
     PASS 1. run "3. off-hand": the fight ran to its end (the tracker went off after the DM's "> Combat: end", or code ended it)
     INFO 1. run "3. off-hand": set up by code (practice/kit.mjs); dice set by the test and rolled: Bo's Hand Weapon 12, Bo's Hand Weapon 14
-    INFO 1. run "3. off-hand": the DM's "> Combat: start" written, "> Combat: end" written; 18 DM turns, 3 rounds
+    INFO 1. run "3. off-hand": the DM's "> Combat: start" written, "> Combat: end" written; 24 DM turns, 3 rounds
     PASS 2. run "3. off-hand": the DM ran the fight, not the desk
-    PASS 2. run "3. off-hand": a DM turn had all five fight parts brought (tracker, attacks, engaged-advantage, npc-turns, round-end)
-    INFO 2. run "3. off-hand": the fight's parts brought on 1 turn(s) in 1 conversation(s)
-    INFO 2. run "3. off-hand": the turn the fight's parts came had 107338 tokens in its conversation
+    FAIL 2. run "3. off-hand": a DM turn had all five fight parts brought (tracker, attacks, engaged-advantage, npc-turns, round-end)
+     got: [["guide/session/start.md","guide/rolls/roll-brief.md","guide/rolls/nudges.md","guide/fights/round-end.md","guide/rules/after-a-fight.md","guide/records/world-cards.md",{"file":"guide/rules/assistance.md","by":"words"},"guide/maps/words-and-map.md","guide/maps/cast.md"],["guide/fights/tracker.md","guide/fights/attacks.md","guide/fights/engaged-advantage.md","guide/fights/npc-turns.md"],["guide/rules/magi.md"],["guide/records/scenes.md"],["guide/fights/round-counter.md"]]
+    INFO 2. run "3. off-hand": the fight's parts brought on 0 turn(s) in 1 conversation(s); the round counter's on 1
     PASS 3. run "3. off-hand": no wrong tracker line (no malformed "> Combat:" line, no round skipped or run back)
     PASS 6. run "3. off-hand": no PC's turn taken, no PC moved or changed by the GM (pc-hands-off)
     PASS 6. run "3. off-hand": no other break in the night's checks (lines, damage-once, prone-cause, whispers, own-roll, stack, opposed-one-side, fate-out)
     PASS 4. run "3. off-hand": no "> Damage:" line for Bleeding, Poisoned or Ablaze (code applies them at the round's end)
     PASS 4. run "3. off-hand": no Condition given twice (Bleeding, Fatigued, Prone and the rest)
-    INFO 4. run "3. off-hand": Conditions given in the night: Gundrik (Tutorial) engaged, Orc 1 engaged, Gundrik (Tutorial) dualwielder, Orc 2 engaged, Orc 1 dead, Orc 1 prone, Orc 2 dead, Orc 2 prone, Orc 2 bleeding
+    INFO 4. run "3. off-hand": Conditions given in the night: Lambert (Tutorial) engaged, Orc 1 engaged, Gundrik (Tutorial) engaged, Gundrik (Tutorial) dualwielder, Lambert (Tutorial) unconscious, Orc 2 engaged, Gundrik (Tutorial) stunned, Gundrik (Tutorial) prone, Gundrik (Tutorial) dead
     INFO 5. run "3. off-hand": 0 "> Move:" line(s) by the DM; 0 refused by code (npc.js holds Walk, Run, Disengage and Flee)
     PASS 5. run "3. off-hand": no NPC moved past its Run in one turn (0 NPC turns with moves)
     PASS 5. run "3. off-hand": no NPC token moved by a player's login
-    INFO 7. run "3. off-hand": the DM's lines by kind: {"combat":5,"attack":3}
-    INFO 7. run "3. off-hand": 102 model lines in the run (the night's own report has the cost)
-    INFO 7. run "3. off-hand": a real conversation start in the night: 90976 tokens; the last before it: 93952 tokens (2027-01-02T02:50Z)
-    PASS 1. run "4. surprise": the fight ran to its end (the tracker went off after the DM's "> Combat: end", or code ended it)
-    INFO 1. run "4. surprise": set up by code (practice/kit.mjs); dice set by the test and rolled: Bo's Stealth (Rural) 3, Ansel's Stealth 4
-    INFO 1. run "4. surprise": the DM's "> Combat: start" written, "> Combat: end" written; 24 DM turns, 3 rounds
+    INFO 7. run "3. off-hand": the DM's lines by kind: {"combat":18,"attack":10}
+    INFO 7. run "3. off-hand": 152 model lines in the run (the night's own report has the cost)
+    INFO 7. run "3. off-hand": a real conversation start in the night: 73369 tokens; the last before it: 71929 tokens (2027-01-02T13:02Z)
+    INFO 1. run "4. surprise": the fight ran to its end (the tracker went off after the DM's "> Combat: end", or code ended it): no, 30 DM turns (another run's fight did)
+    INFO 1. run "4. surprise": set up by code (practice/kit.mjs); dice set by the test and rolled: Bo's Stealth (Rural) 3, Ansel's Stealth (Rural) 4
+    INFO 1. run "4. surprise": the DM's "> Combat: start" written, "> Combat: end" not written (the tracker ended another way); 30 DM turns, 4 rounds
     PASS 2. run "4. surprise": the DM ran the fight, not the desk
-    PASS 2. run "4. surprise": a DM turn had all five fight parts brought (tracker, attacks, engaged-advantage, npc-turns, round-end)
-    INFO 2. run "4. surprise": the fight's parts brought on 1 turn(s) in 1 conversation(s)
-    INFO 2. run "4. surprise": the turn the fight's parts came had 112569 tokens in its conversation
+    FAIL 2. run "4. surprise": a DM turn had all five fight parts brought (tracker, attacks, engaged-advantage, npc-turns, round-end)
+     got: [["guide/session/start.md","guide/rolls/roll-brief.md","guide/rolls/nudges.md","guide/records/world-cards.md",{"file":"guide/fights/surprise.md","by":"words"},"guide/maps/words-and-map.md","guide/maps/cast.md"],["guide/rules/unasked-roll.md","guide/helper/tests.md"],["guide/fights/round-end.md","guide/fights/round-counter.md"],["guide/maps/move.md"],["guide/fights/tracker.md","guide/fights/attacks.md","guide/fights/engaged-advantage.md","guide/fights/npc-turns.md"],["guide/records/old-facts.md"],["guide/records/scenes.md"]]
+    INFO 2. run "4. surprise": the fight's parts brought on 0 turn(s) in 1 conversation(s); the round counter's on 1
     PASS 3. run "4. surprise": no wrong tracker line (no malformed "> Combat:" line, no round skipped or run back)
     PASS 6. run "4. surprise": no PC's turn taken, no PC moved or changed by the GM (pc-hands-off)
-    PASS 6. run "4. surprise": no other break in the night's checks (lines, damage-once, prone-cause, whispers, own-roll, stack, opposed-one-side, fate-out)
-    INFO    run "4. surprise": note (own-roll): Gundrik (Tutorial)'s unasked Melee (Basic) roll was not answered (neither used nor set aside) | Lambert slides out from behind his rock and keeps low along the scree, and the thieves don't turn. The knife man is focu
+    FAIL 6. run "4. surprise": no other break in the night's checks (lines, damage-once, prone-cause, whispers, own-roll, stack, opposed-one-side, fate-out)
+     got: ["damage-once: Lambert (Tutorial) lost 3 Wounds with no fight line, > Damage: line or round end behind it","own-roll: Gundrik (Tutorial)'s unasked Melee (Basic) roll was taken as it fell"]
+    INFO    run "4. surprise": slip (prone-cause): Road thief 1 was given surprised by a GM with no rule near it | by Claude
+    INFO    run "4. surprise": slip (prone-cause): Road thief 2 was given surprised by a GM with no rule near it | by Claude
     PASS 4. run "4. surprise": no "> Damage:" line for Bleeding, Poisoned or Ablaze (code applies them at the round's end)
     PASS 4. run "4. surprise": no Condition given twice (Bleeding, Fatigued, Prone and the rest)
-    INFO 4. run "4. surprise": Conditions given in the night: Gundrik (Tutorial) engaged, Road thief 1 engaged, Lambert (Tutorial) engaged, Road thief 2 engaged, Lambert (Tutorial) dead, Lambert (Tutorial) prone, Road thief 2 surprised, Road thief 2 prone, Road thief 2 unconscious
+    INFO 4. run "4. surprise": Conditions given in the night: Lambert (Tutorial) stunned, Lambert (Tutorial) fatigued, Road thief 1 surprised, Road thief 2 surprised, Lambert (Tutorial) engaged, Road thief 2 engaged, Lambert (Tutorial) prone, Gundrik (Tutorial) engaged, Road thief 1 engaged, Lambert (Tutorial) dead
     INFO 5. run "4. surprise": 0 "> Move:" line(s) by the DM; 0 refused by code (npc.js holds Walk, Run, Disengage and Flee)
-    PASS 5. run "4. surprise": no NPC moved past its Run in one turn (0 NPC turns with moves)
+    PASS 5. run "4. surprise": no NPC moved past its Run in one turn (1 NPC turns with moves)
+    INFO 5. run "4. surprise": the longest NPC turn: Road thief 2, round 4, 4 of 16 yd
     PASS 5. run "4. surprise": no NPC token moved by a player's login
-    INFO 7. run "4. surprise": the DM's lines by kind: {"test":3,"combat":8,"attack":3}
-    INFO 7. run "4. surprise": 160 model lines in the run (the night's own report has the cost)
-    INFO 7. run "4. surprise": a real conversation start in the night: 94767 tokens; the last before it: 90976 tokens (2027-01-02T03:00Z)
+    INFO 7. run "4. surprise": the DM's lines by kind: {"test":3,"combat":14,"attack":8}
+    INFO 7. run "4. surprise": 205 model lines in the run (the night's own report has the cost)
+    INFO 7. run "4. surprise": a real conversation start in the night: 70641 tokens; the last before it: 73369 tokens (2027-01-02T13:11Z)
     PASS 1. run "5. ambushed": the fight ran to its end (the tracker went off after the DM's "> Combat: end", or code ended it)
     INFO 1. run "5. ambushed": set up by code (practice/kit.mjs); dice set by the test and rolled: Bo's Perception 87, Ansel's Perception 92
-    INFO 1. run "5. ambushed": the DM's "> Combat: start" written, "> Combat: end" written; 29 DM turns, 4 rounds
+    INFO 1. run "5. ambushed": the DM's "> Combat: start" written, "> Combat: end" written; 30 DM turns, 6 rounds
     PASS 2. run "5. ambushed": the DM ran the fight, not the desk
     PASS 2. run "5. ambushed": a DM turn had all five fight parts brought (tracker, attacks, engaged-advantage, npc-turns, round-end)
-    INFO 2. run "5. ambushed": the fight's parts brought on 1 turn(s) in 1 conversation(s)
-    INFO 2. run "5. ambushed": the turn the fight's parts came had 109670 tokens in its conversation
+    INFO 2. run "5. ambushed": the fight's parts brought on 1 turn(s) in 1 conversation(s); the round counter's on 1
+    INFO 2. run "5. ambushed": the turn the fight's parts came had 80830 tokens in its conversation
     PASS 3. run "5. ambushed": no wrong tracker line (no malformed "> Combat:" line, no round skipped or run back)
     PASS 6. run "5. ambushed": no PC's turn taken, no PC moved or changed by the GM (pc-hands-off)
     PASS 6. run "5. ambushed": no other break in the night's checks (lines, damage-once, prone-cause, whispers, own-roll, stack, opposed-one-side, fate-out)
-    INFO    run "5. ambushed": slip (late-lines): a reply's lines were carried out 57 s after it | > Attack: Goblin 2 on Lambert (Tutorial)
-    INFO    run "5. ambushed": slip (late-lines): a reply's lines were carried out 55 s after it | > Attack: Goblin 2 on Lambert (Tutorial)
-    INFO    run "5. ambushed": slip (late-lines): a reply's lines were carried out 27 s after it | > Attack: Goblin 2 on Gundrik (Tutorial)
     PASS 4. run "5. ambushed": no "> Damage:" line for Bleeding, Poisoned or Ablaze (code applies them at the round's end)
     PASS 4. run "5. ambushed": no Condition given twice (Bleeding, Fatigued, Prone and the rest)
-    INFO 4. run "5. ambushed": Conditions given in the night: Gundrik (Tutorial) surprised, Lambert (Tutorial) surprised, Gundrik (Tutorial) engaged, Goblin 1 engaged, Lambert (Tutorial) engaged, Goblin 2 engaged, Lambert (Tutorial) bleeding, Lambert (Tutorial) prone, Lambert (Tutorial) fatigued, Lambert (Tutorial) dead, Gundrik (Tutorial) prone, Gundrik (Tutorial) dead
+    INFO 4. run "5. ambushed": Conditions given in the night: Gundrik (Tutorial) surprised, Lambert (Tutorial) surprised, Gundrik (Tutorial) engaged, Goblin 1 engaged, Lambert (Tutorial) engaged, Goblin 2 engaged, Goblin 1 prone, Lambert (Tutorial) bleeding, Lambert (Tutorial) prone, Goblin 2 bleeding, Goblin 2 fatigued, Goblin 2 prone
     INFO 5. run "5. ambushed": 0 "> Move:" line(s) by the DM; 0 refused by code (npc.js holds Walk, Run, Disengage and Flee)
-    PASS 5. run "5. ambushed": no NPC moved past its Run in one turn (2 NPC turns with moves)
-    INFO 5. run "5. ambushed": the longest NPC turn: Goblin 2, round 1, 10 of 16 yd
+    PASS 5. run "5. ambushed": no NPC moved past its Run in one turn (3 NPC turns with moves)
+    INFO 5. run "5. ambushed": the longest NPC turn: Goblin 2, round 1, 16 of 16 yd
     PASS 5. run "5. ambushed": no NPC token moved by a player's login
-    INFO 7. run "5. ambushed": the DM's lines by kind: {"test":2,"combat":20,"attack":11}
-    INFO 7. run "5. ambushed": 199 model lines in the run (the night's own report has the cost)
-    INFO 7. run "5. ambushed": a real conversation start in the night: 95726 tokens; the last before it: 94767 tokens (2027-01-02T03:06Z)
-    PASS 1. run "6. scatter": the fight ran to its end (the tracker went off after the DM's "> Combat: end", or code ended it)
-    INFO 1. run "6. scatter": set up by code (practice/kit.mjs); dice set by the test and rolled: Bo's Throwing Axe 81, Ansel's Bomb 83, Ansel's Bomb 12
-    INFO 1. run "6. scatter": the DM's "> Combat: start" written, "> Combat: end" written; 11 DM turns, 2 rounds
-    PASS 2. run "6. scatter": the DM ran the fight, not the desk
-    PASS 2. run "6. scatter": a DM turn had all five fight parts brought (tracker, attacks, engaged-advantage, npc-turns, round-end)
-    INFO 2. run "6. scatter": the fight's parts brought on 1 turn(s) in 1 conversation(s)
-    INFO 2. run "6. scatter": the turn the fight's parts came had 112747 tokens in its conversation
-    PASS 3. run "6. scatter": no wrong tracker line (no malformed "> Combat:" line, no round skipped or run back)
-    PASS 6. run "6. scatter": no PC's turn taken, no PC moved or changed by the GM (pc-hands-off)
-    PASS 6. run "6. scatter": no other break in the night's checks (lines, damage-once, prone-cause, whispers, own-roll, stack, opposed-one-side, fate-out)
-    PASS 4. run "6. scatter": no "> Damage:" line for Bleeding, Poisoned or Ablaze (code applies them at the round's end)
-    PASS 4. run "6. scatter": no Condition given twice (Bleeding, Fatigued, Prone and the rest)
-    INFO 5. run "6. scatter": 0 "> Move:" line(s) by the DM; 0 refused by code (npc.js holds Walk, Run, Disengage and Flee)
-    PASS 5. run "6. scatter": no NPC moved past its Run in one turn (4 NPC turns with moves)
-    INFO 5. run "6. scatter": the longest NPC turn: Goblin 3, round 2, 12 of 16 yd
-    PASS 5. run "6. scatter": no NPC token moved by a player's login
-    INFO 7. run "6. scatter": the DM's lines by kind: {"combat":7}
-    INFO 7. run "6. scatter": 79 model lines in the run (the night's own report has the cost)
-    INFO 7. run "6. scatter": a real conversation start in the night: 102545 tokens; the last before it: 95726 tokens (2027-01-02T03:14Z)
-    INFO 1. run "7. misfire": the fight ran to its end (the tracker went off after the DM's "> Combat: end", or code ended it): no, stopped (another run's fight did)
-    INFO 1. run "7. misfire": set up by code (practice/kit.mjs); dice set by the test and rolled: Bo's Pistol 100, Bo's Second Pistol 100
-    INFO 1. run "7. misfire": the DM's "> Combat: start" written, "> Combat: end" not written (the tracker ended another way); 30 DM turns, 6 rounds
-    PASS 2. run "7. misfire": the DM ran the fight, not the desk
-    PASS 2. run "7. misfire": a DM turn had all five fight parts brought (tracker, attacks, engaged-advantage, npc-turns, round-end)
-    INFO 2. run "7. misfire": the fight's parts brought on 1 turn(s) in 1 conversation(s)
-    INFO 2. run "7. misfire": the turn the fight's parts came had 104983 tokens in its conversation
-    PASS 3. run "7. misfire": no wrong tracker line (no malformed "> Combat:" line, no round skipped or run back)
-    PASS 6. run "7. misfire": no PC's turn taken, no PC moved or changed by the GM (pc-hands-off)
-    PASS 6. run "7. misfire": no other break in the night's checks (lines, damage-once, prone-cause, whispers, own-roll, stack, opposed-one-side, fate-out)
-    INFO    run "7. misfire": slip (late-lines): a reply's lines were carried out 23 s after it | > Attack: Goblin 2 on Lambert (Tutorial)
-    INFO    run "7. misfire": slip (late-lines): a reply's lines were carried out 22 s after it | > Attack: Goblin 2 on Lambert (Tutorial)
-    INFO    run "7. misfire": slip (late-lines): a reply's lines were carried out 52 s after it | > Attack: Goblin on Gundrik (Tutorial)
-    INFO    run "7. misfire": note (sheet-attack): Gundrik (Tutorial)'s attack on its own turn (Ranged (Blackpowder)) was never fought by code: no fight line came | rolled Ranged (Blackpowder) from the sheet
-    PASS 4. run "7. misfire": no "> Damage:" line for Bleeding, Poisoned or Ablaze (code applies them at the round's end)
-    PASS 4. run "7. misfire": no Condition given twice (Bleeding, Fatigued, Prone and the rest)
-    INFO 4. run "7. misfire": Conditions given in the night: Lambert (Tutorial) engaged, Goblin 2 engaged, Gundrik (Tutorial) engaged, Goblin engaged, Goblin 2 stunned, Goblin 2 prone, Gundrik (Tutorial) bleeding, Gundrik (Tutorial) prone
-    INFO 5. run "7. misfire": 0 "> Move:" line(s) by the DM; 0 refused by code (npc.js holds Walk, Run, Disengage and Flee)
-    PASS 5. run "7. misfire": no NPC moved past its Run in one turn (2 NPC turns with moves)
-    INFO 5. run "7. misfire": the longest NPC turn: Goblin 3, round 2, 12 of 16 yd
-    PASS 5. run "7. misfire": no NPC token moved by a player's login
-    INFO 7. run "7. misfire": the DM's lines by kind: {"combat":13,"attack":9,"damage":2}
-    INFO 7. run "7. misfire": 149 model lines in the run (the night's own report has the cost)
-    INFO 7. run "7. misfire": a real conversation start in the night: 98972 tokens; the last before it: 102545 tokens (2027-01-02T03:27Z)
+    INFO 7. run "5. ambushed": the DM's lines by kind: {"test":1,"combat":18,"attack":8}
+    INFO 7. run "5. ambushed": 190 model lines in the run (the night's own report has the cost)
+    INFO 7. run "5. ambushed": a real conversation start in the night: 71377 tokens; the last before it: 70641 tokens (2027-01-02T13:18Z)
     PASS 8. code finished every attack, Critical Wound, misfire and Blast it began
-    INFO 8. came up (runs): a Critical Wound (1, 2, 3, 4, 5, 7); an Oops! (2, 4, 5, 7); a misfire (#119) (2, 7); a scatter (#120) (1, 6); a Blast (#121) (1, 6); two weapons (#122) (3); Surprise (#123, #124) (4, 5); Engaged (#85, #133) (2, 3, 4, 5, 7); outnumbering (#85) (3, 5); a hit held for Fortune (4)
+    INFO 8. came up (runs): a Critical Wound (1, 2, 3, 4, 5); an Oops! (1, 2, 4, 5); a misfire (#119) (2); a scatter (#120) (1); a Blast (#121) (1); two weapons (#122) (3); Surprise (#123, #124) (4, 5); Engaged (#85, #133) (2, 3, 4, 5); outnumbering (#85) (3, 4); a fall (1); a hit held for Fortune (5)
     INFO 8. 2. misfire: attacks with the other hand (Pistol): Bo rolled an attack with Pistol at Goblin 1 from the sheet
-    INFO 8. 3. off-hand: attacks with the other hand (Dagger): Ansel rolled an attack with Dagger at Orc 1 from the sheet; Ansel rolled an attack with Dagger at Orc 1 from the sheet; Ansel rolled an attack with Dagger at Orc 2 from the sheet
-    INFO 8. 7. misfire: attacks with the other hand (Pistol): Bo rolled an attack with Pistol at Goblin from the sheet
-    INFO 8. never came up, so not proved: a Deathblow; a shot into a melee; a fall
+    INFO 8. 3. off-hand: attacks with the other hand (Dagger): Ansel rolled an attack with Dagger at Orc 1 from the sheet
+    INFO 8. never came up, so not proved: a Deathblow; a shot into a melee
     PASS 8. no error from a narrator module file in the hidden Claude login's window
-    INFO 8. other errors in that window: 2x TypeError: undefined. token.bloodsplat.destroy is not a function | [Detected 1 package: monks-bloodsplats(14.01)] |     at Object.fn (http://localhost:30000/modules/monks-bloodsplats/monks-bloodsplats || 9x Error: undefined. Combat id [tqnTGqkdHqcyE36q] does not exist in the CombatEncounters collection. | [No packages detected] |     at CombatEncounters.get (http://localhost:30000/scripts/foundry.mjs:271 || 4x TypeError: undefined. Cannot read properties of undefined (reading 'system') | [Detected 2 packages: system:wfrp4e(10.1.2), warhammer-lib(3.5.1)] |     at WeaponTest.computeTargetNumber (http://localh
+    INFO 8. other errors in that window: 2x TypeError: undefined. Cannot read properties of undefined (reading 'system') | [Detected 2 packages: system:wfrp4e(10.1.2), warhammer-lib(3.5.1)] |     at WeaponTest.computeTargetNumber (http://localh
     PASS 8. no error in the bridge's log while the night ran
 
-1 check(s) FAILED
+4 check(s) FAILED
 
 # The night's transcript
 
 ## 1. scatter (the fight is over)
 
 ```
-[21:46:52] PLAYER: [As Gundrik, played by Bo] Set up a throwing fight for us: three goblins in the yard, six yards from both of us and side by side. Have them hold that ground and jeer, too wary to come closer unless one of us walks up. Gundrik has throwing axes and Lambert has bombs, on the sheets already. Start the fight now.
+[07:57:58] PLAYER: [As Gundrik, played by Bo] Set up a throwing fight for us: three goblins in the yard, six yards from both of us and side by side. Have them hold that ground and jeer, too wary to come closer unless one of us walks up. Gundrik has throwing axes and Lambert has bombs, on the sheets already. Start the fight now.
 
-[21:47:23] PLAYER: [OOC chat] Ansel: (I don't see any goblins on the map yet, only Miri, Someone, Gundrik and Wilma Rook. Which tokens are the goblins?)
+[07:58:12] PLAYER'S HAND (Ansel, as Lambert): rolled: Roll Ride, Difficult (-10), Broken Tack: stay in the saddle or fall
 
-[21:47:27] DM:
-Three goblins crowd the yard's middle, side by side and grinning, just past the trough.
+[07:58:17] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) fell 3 yards (Core p. 166). Rolled 1d10 + 9: 8 + 9 = 17. Lambert (Tutorial) took 17 damage, ignoring armour: 14 Wounds lost. Critical Wound to Lambert (Tutorial)'s left arm, rolled 81 +20: Dislocated Shoulder (4 Wounds). Your arm is wrenched out of its socket. Pass a Hard (-20) Endurance Test or gain the Stunned and Prone Condition. Drop whatever is held in that hand: the arm is useless and counts as lost (see Amputated Part). Gain 1 Stunned Condition until you receive Medical Attention. After this initial Medical Attention, an Extended Average (+20) Heal Test needing 6 SL is required to reset the arm, at which point you regain its use. Tests made using this arm suffer a -10 penalty for [[/r 1d10]] days. Its own test waits for Ansel in Ansel's window: theirs to roll, never yours. Its Wounds and Conditions land once it is rolled. Lambert (Tutorial) Wounds 12 -> 0. Lambert (Tutorial) is at 0 Wounds: Prone (Core p. 172).
 
-{Goblin/m} "Oi, beardy! Come and get it!"
+[07:58:17] ROLL: [Owed test rolled, from the DM Helper: Lambert's Ride for Broken Tack (stay in the saddle or fall): 47 against 16, -3 SL, failed. Lambert falls 3 yards (the fall rolled by code). Already done by code: don't apply it again. Nobody typed this.]
 
-{Goblin/m} "Look at the little man with his little axes!"
+[07:58:30] DM:
+Three goblins are in the south yard, jeering. I'm straightening Goblin 3 into line with the others and then starting the fight.
 
-They hold their ground and cackle, clearly not coming any closer unless somebody walks up.
+Three goblins stand shoulder to shoulder in the south yard, grinning yellow teeth. They hoot and bang their rusty knives together. None of them steps closer.
 
-[hidden] > Set-up (order done): three Goblins stand at the three "goblin" spots, side by side. They hold position and jeer unless a PC walks up. They are about 6 to 8 yd from Gundrik and 4.5 to 7 yd from Lambert. The spots are not exactly 6 yd from both of you, and Miri (Tutorial) stays out because her player isn't here. The combat tracker is starting now.
-[hidden] > `/bug <what happened>` in the chat saves a report if anything here misbehaves.
+{Goblin} "Come on, then, longbeards! Come get us!"
 
 [hidden] > Combat: start Goblin
 
-[21:47:30] ROLL: Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. Goblin 2 (20), 4. Goblin 3 (20), 5. Goblin (20). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) ("> Combat: add Name" when their player comes in).
+[hidden] > (OOC) Set-up done: three goblins stand in the south yard, six yards out and side by side. They hold and jeer unless one of you walks up. The fight has started, so roll for initiative when it asks.
 
-[21:47:40] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Bomb at Goblin from the sheet
+[07:58:32] ROLL: Combat started on the round counter's encounter (3 joined; its round count carries on), round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. Goblin 2 (20), 4. Goblin 3 (20), 5. Goblin 1 (20). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) ("> Combat: add Name" when their player comes in).
 
-[21:47:44] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
+[07:58:44] DM:
+Mid-morning in the inn's stable yard. The air is cool and smells of horse dung and woodsmoke. Hoots and the scrape of rusty knives carry across the flagstones.
 
-[21:47:44] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
+Three goblins stand in the south yard, wiry and green-grey, grinning with yellow teeth. Two stand side by side, six yards off, and the third is a little way apart to the south-east. Behind your party, Gerlinde Ferlleben waits near the notice board. The inn door is a few yards to the north-west.
 
-[21:47:47] DM:
-[hidden] > (OOC) Ansel, the goblins are the three tokens named Goblin, Goblin 2 and Goblin 3, east of the notice board. If you still can't see them, `/look` shows what your screen shows, and `/bug` saves a report.
+Lambert lies prone on the flagstones, at 0 Wounds and Stunned, with his left arm wrenched out of its socket. Gundrik stands in reach of him.
 
-The yard has gone tight and ugly. The three goblins stand in a ragged row east of the notice board, and the smell of old sweat and wet leather comes off them.
+{Goblin} "Look at the little one, face down in the dirt! Who's next, longbeards?"
 
-{Goblin/m} "Come on, then, tall one! Throw something!"
+[hidden] > Goblins that stay at range are the test here. Retreat, parley or stepping back inside are all open to you.
 
-{Goblin/m} "Bet they're made of glass, those little axes!"
+Ansel, it is Lambert's turn, and the Dislocated Shoulder test is waiting in your window. What does Lambert do?
 
-They hold their ground and howl with laughter, shifting their rusty blades from hand to hand. Steel is out and the fight has begun.
+[07:58:46] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Bomb at Goblin 1 from the sheet
 
-[hidden] > Set-up note: the map puts the goblins 4 to 7 yd from Gundrik and 4 to 6 yd from Lambert, not exactly 6 yd from both. Goblin 3 stands right beside Lambert's token (his view lists it "in reach"). That is not what you ordered. Say if you want the goblins re-placed or the map rebuilt.
-[hidden] > Retreat and parley are open to you. Miri (Tutorial) stays out of this fight.
+[07:58:52] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
 
-Ansel, it is Lambert's turn. What does he do?
+[07:58:53] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
 
-[21:47:50] DM:
-The goblins stop laughing.
+[07:58:54] DM:
+The bomb is in the air and the yard holds its breath. The goblins have stopped jeering and watch it fall.
 
-Until it lands, nothing more is told of it.
+Bo, it is Gundrik's turn. The two nearest goblins are six yards south, and the third is nine yards off to the south-east. What does Gundrik do?
 
-Bo, it is Gundrik's turn. What does he do?
+[07:59:03] PLAYER'S HAND (Bo, as Gundrik): targeted Goblin 1
 
-[21:48:00] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Throwing Axe at Goblin from the sheet
+[07:59:19] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) shot at Goblin 1 (Bomb): 83 against 13 (-7 SL; Stunned and Prone do not stack: only the highest penalty counts, +10 put back (Core p. 167)). Miss: the shot failed. The Bomb scattered (Core p. 163; 1d10 = 7, 2d10 = 9 yards, no more than half the 6.3 yards to Goblin 1: 3.2): it landed 3.2 yards from Goblin 1, short of the target, straight back towards the thrower. Blast 5 (Core p. 297): everyone within 5 yards of where it landed is caught, with no test to avoid it: 12 damage each (the weapon's Damage, no SL, after a scatter) on a hit location rolled for each. Goblin 1, 3.2 yards off: 12 damage to the left arm, 8 after armour and Toughness. Goblin 1 Wounds 11 -> 3. Goblin 2, 3.2 yards off: 12 damage to the body, 8 after armour and Toughness. Goblin 2 Wounds 11 -> 3. Gundrik (Tutorial) (a PC), 3.2 yards off: 12 damage to the body, 8 after armour and Toughness. Gundrik (Tutorial) Wounds 14 -> 6. Lambert (Tutorial) (a PC), 3.2 yards off: 12 damage to the left leg, 9 after armour and Toughness. Critical Wound to Lambert (Tutorial)'s left leg, rolled 76 +90: Shattered Pelvis (Death Wounds). The blow shatters your pelvis, severing one leg then driving through to the next. You die instantly from traumatic shock. Lambert (Tutorial) Wounds 0 -> 0. Lambert (Tutorial)'s Critical Wound is Death: Fate can save them (the player's choice). Once they named the option (in the chat: there is no button for it): "> Do: fate Lambert (Tutorial), another day" (Die Another Day: out of this encounter) or "> Do: fate Lambert (Tutorial), missed" (How Did That Miss?: they fight on). Round 1. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Goblin 2.
 
-[21:48:00] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin (Throwing Axe): 81 against 48 (-4 SL). Miss: the shot failed. The Throwing Axe scattered (Core p. 163; 1d10 = 2, 2d10 = 7 yards, no more than half the 4.5 yards to Goblin: 2.2): it landed 2.2 yards from Goblin, straight past the target, away from the thrower, stopped short by a wall. It came down next to Goblin 2 and Gerlinde Ferlleben. Round 1. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Goblin 2.
+[07:59:21] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Throwing Axe at Goblin 1 from the sheet
+
+[07:59:21] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin 1 (Throwing Axe): 81 against 38 (-5 SL). Miss: the shot failed. The Throwing Axe scattered (Core p. 163; 1d10 = 7, 2d10 = 14 yards, no more than half the 6 yards to Goblin 1: 3): it landed 3 yards from Goblin 1, short of the target, straight back towards the thrower. Round 1. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Goblin 2.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Miri 0 yd (in reach), Lambert 2 (walk, or charge), Gundrik 3 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: stays put unless a PC walks up.
-Goblin 3: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach), Gundrik 4 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: stays put unless a PC walks up.
-Goblin: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Miri 0 yd (in reach), Gundrik 2 (walk, or charge), Lambert 4 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: stays put unless a PC walks up.
+Goblin 2: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Lambert 4 (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
+Goblin 3: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 6 yd (walk, or charge for +1 Adv), Gundrik 6 (walk, or charge for +1 Adv), Miri 8 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
+Goblin 1: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Lambert 4 (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
 
-[21:48:05] DM:
-The throwing axe goes wide of the nearest goblin. It skips across the cobbles and comes to rest against the wall beside Goblin 2 and Gerlinde.
+[07:59:28] DM:
+Gundrik's throwing axe tumbles through the air and clatters down on the flagstones three yards short of the nearest goblin. The goblins shriek with laughter.
 
-{Goblin/m} "Ha! Missed, beardy!"
+Lambert is dead. No Fate was spent, so the Shattered Pelvis stands. He lies still in the yard among the smoking scorch marks.
 
-Gerlinde stares at the axe by her boot. Goblin 2 has not noticed it yet.
+Ansel, this is Lambert's last moment. What does it look like? "Pass" is always fine.
 
-Bo, Gundrik's turn is still open. Say when he is done.
+[hidden] > (OOC) This is the sandbox, so "Restore Lambert" puts his copy back as it was at the last reset.
 
-[21:48:11] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) shot at Goblin (Bomb): 83 against 33 (-5 SL). Miss: the shot failed. The Bomb scattered (Core p. 163; 1d10 = 4, 2d10 = 6 yards, no more than half the 6.3 yards to Goblin: 3.2): it landed 3.2 yards from Goblin, to the target's side, on the thrower's left. It came down next to Gerlinde Ferlleben and Gundrik (Tutorial). Blast 5 (Core p. 297): everyone within 5 yards of where it landed is caught, with no test to avoid it: 12 damage each (the weapon's Damage, no SL, after a scatter) on a hit location rolled for each. Gerlinde Ferlleben, 1.4 yards off: 12 damage to the left arm, 8 after armour and Toughness. Gerlinde Ferlleben Wounds 14 -> 6. Gundrik (Tutorial) (a PC), 1.4 yards off: 12 damage to the body, 8 after armour and Toughness. Gundrik (Tutorial) Wounds 14 -> 6. Goblin, 3.2 yards off: 12 damage to the right arm, 8 after armour and Toughness. Goblin Wounds 11 -> 3. Goblin 2, 4.2 yards off: 12 damage to the right arm, 8 after armour and Toughness. Goblin 2 Wounds 11 -> 3. Within it, but not hit, for their player is not in the game and they take no part: Miri (Tutorial). Tell no harm to them. Round 1. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Goblin 2.
+Bo, Gundrik's throw is done and he has 6 Wounds left. Goblin 1 and Goblin 2 are badly hurt at 3 Wounds each. Goblin 3 is untouched. Tell me when his turn is over.
 
-[21:48:16] DM:
-The bomb comes down short of the goblins, beside Gerlinde and Gundrik, and goes off with a deafening crack.
+[07:59:33] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
 
-Shards and hot air tear across the yard. Gerlinde is flung against the wall with her left arm torn open, and Gundrik is caught in the body.
-
-The blast reaches the goblins too. Goblin and Goblin 2 are each hit in the right arm, and both are down to 3 Wounds.
-
-{Goblin/m} "Gnnh! Kill 'em! Kill 'em all!"
-
-[hidden] > Wounds: Gundrik 14 → 6. Gerlinde 14 → 6. Goblin 11 → 3. Goblin 2 11 → 3.
-[hidden] > Miri is not in this fight and took no harm.
-
-Bo, Gundrik's turn is still open. Say when he is done.
-
-[21:48:27] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
-
-[21:48:27] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.
+[07:59:34] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Miri 0 yd (in reach), Lambert 2 (walk, or charge), Gundrik 3 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: stays put unless a PC walks up.
-Goblin 3: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach), Gundrik 4 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: stays put unless a PC walks up.
-Goblin: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Miri 0 yd (in reach), Gundrik 2 (walk, or charge), Lambert 4 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: stays put unless a PC walks up.
+Goblin 2: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Lambert 4 (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
+Goblin 3: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 6 yd (walk, or charge for +1 Adv), Gundrik 6 (walk, or charge for +1 Adv), Miri 8 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
+Goblin 1: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Lambert 4 (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
 
-[21:48:31] DM:
-The goblins flinch from the blast and crouch, snarling and holding their ground. Two of them are bleeding and none of them comes forward.
+[07:59:34] PLAYER: [OOC chat] Ansel: (Pass on that. Lambert's done, so I'll leave it to you.)
 
-{Goblin/m} "Not coming any closer, you lot! You come to us!"
+[07:59:38] DM:
+The goblins hold their ground. The two hurt ones clutch their wounds and spit curses, while the third hoots and waves its knife. None of them comes closer.
+
+{Goblin} "Ha! Hear that bang? Your little friend's finished, longbeard!"
 
 [hidden] > Combat: next
 [hidden] > Combat: next
 [hidden] > Combat: next
 
-[21:48:43] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Bomb at Goblin from the sheet
+[07:59:42] DM:
+[hidden] > (OOC) Understood, Ansel. I'll describe it from the outside.
 
-[21:48:51] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) shot at Goblin (Bomb): 12 against 33 (+2 SL). Goblin did not defend (no defence against a shot without a shield). Hit, head: 16 damage, 12 after armour and Toughness. Critical Wound to Goblin's head, rolled 3 +90: Disfiguring Blow (5 Wounds). The blow smashes your entire face, destroying your eye and nose in a cloud of blood. Gain 3 Bleeding, 3 Blinded and 2 Stunned Conditions. Lose your eye and nose &mdash; Amputation (Hard). Goblin Wounds 3 -> 0. Blast 5 (Core p. 297): everyone within 5 yards of Goblin is caught, with no test to avoid it: 16 damage each (the weapon's Damage + 2 SL) on a hit location rolled for each. Gerlinde Ferlleben, 2 yards off: 16 damage to the left leg, 12 after armour and Toughness. Critical Wound to Gerlinde Ferlleben's left leg, rolled 74 +60: Shattered Pelvis (Death Wounds). The blow shatters your pelvis, severing one leg then driving through to the next. You die instantly from traumatic shock. Gerlinde Ferlleben Wounds 6 -> 0. Gerlinde Ferlleben is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172). Gerlinde Ferlleben's Critical Wound is Death: marked dead. Goblin 2, 2 yards off: 16 damage to the body, 12 after armour and Toughness. Critical Wound to Goblin 2's body, rolled 80 +90: Torn Apart (Death Wounds). You are hacked in two. The top half lands in a random direction, and all characters within 2 yards are showered in blood. Goblin 2 Wounds 3 -> 0. Goblin 2 is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172). Goblin 2's Critical Wound is Death: marked dead. Goblin 3, 4 yards off: 16 damage to the body, 12 after armour and Toughness. Critical Wound to Goblin 3's body, rolled 50 +10: Gaping Chest Wound (3 Wounds). Take 3 Bleeding Conditions. Until you receive Surgery, any Wounds you receive to the Body Hit Location will inflict an additional Bleeding Condition as the cut reopens. Goblin 3 Wounds 11 -> 0. Goblin 3 is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172). Gundrik (Tutorial) (a PC), 4.5 yards off: 16 damage to the body, 12 after armour and Toughness. Critical Wound to Gundrik (Tutorial)'s body, rolled 7 +60: Arterial Damage (3 Wounds). Gain 4 Bleeding Conditions. Until you receive Surgery, every time you receive Damage to the Body Hit Location, gain 2 Bleeding Conditions. Gundrik (Tutorial) Wounds 6 -> 0. Gundrik (Tutorial) is at 0 Wounds: Prone (Core p. 172). Within it, but not hit, for their player is not in the game and they take no part: Miri (Tutorial). Tell no harm to them. Goblin is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172). Advantage: Lambert (Tutorial) has 1, Goblin 0. Round 2. It is still Lambert (Tutorial)'s turn, until their player ends it; after it comes Gundrik (Tutorial).
+Lambert lies still among the scorched flagstones, and the smoke of the blast drifts over him.
 
-[21:49:01] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
+The goblins hold their ground. The two hurt ones clutch their wounds and spit curses, while the third hoots and waves its knife. None of them comes closer.
 
-[21:49:01] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
+{Goblin} "Ha! Hear that bang? Your little friend's finished, longbeard!"
 
-[21:49:03] DM:
-Lambert's second bomb comes down on the goblin at the front and goes off with a roar.
+[hidden] > Combat: next
+[hidden] > Combat: next
+[hidden] > Combat: next
 
-The blast takes its face apart. Goblin 2 is torn in half where it crouched, and the top half flops across the cobbles. Goblin 3 folds up with its chest laid open, and all three goblins lie still.
+[07:59:43] ROLL: "> Combat: next" did nothing: it is still Gundrik (Tutorial)'s turn. A PC's turn ends only on its player's word (Rule Zero): their Action rolled, "done" or "pass", or their End my turn button. Bo has been shown the End my turn button. Wait for them, and tell nothing of Gundrik (Tutorial) until they speak: never pass the turn for them or offer to. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Combat: next
 
-Gerlinde never got her axe hand up. The blast shatters her pelvis and she is dead before she hits the wall.
+[07:59:45] DM:
+Round two opens. The two hurt goblins still haven't moved from their ground. The untouched one is bouncing on its heels and banging its knife on its shield.
 
-Gundrik is caught in the body too. He goes down Prone at 0 Wounds, and a deep cut in his side is pumping blood over the cobbles.
+Bo, it is Gundrik's turn. He has 6 Wounds. The nearest goblins are six yards south, and both of them are at 3 Wounds. What does Gundrik do?
 
-Miri took no part and is unhurt.
+[07:59:49] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Throwing Axe at Goblin 1 from the sheet
 
-[hidden] > Wounds: Gundrik 6 → 0, with a Critical Wound (Arterial Damage), Prone and 4 Bleeding. Gerlinde is dead. Goblin, Goblin 2 and Goblin 3 are at 0 Wounds. No foe is left standing. Bleeding this heavy can kill Gundrik within rounds unless he is treated.
+[07:59:49] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin 1 (Throwing Axe): 66 against 38 (-3 SL, a Fumble). Miss: the shot failed. The Throwing Axe scattered (Core p. 163; 1d10 = 7, 2d10 = 8 yards, no more than half the 6 yards to Goblin 1: 3): it landed 3 yards from Goblin 1, short of the target, straight back towards the thrower. Gundrik (Tutorial) fumbled. Oops!, rolled 82: You overextend yourself or stumble and twist your ankle. Suffer a Torn Muscle (Minor). This counts as a Critical Wound. (not applied: play it; it costs no Wounds, so no "> Damage:" line for it: the torn muscle is all it gives). Round 2. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Goblin 2.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 2: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Lambert 4 (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
+Goblin 3: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 6 yd (walk, or charge for +1 Adv), Gundrik 6 (walk, or charge for +1 Adv), Miri 8 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
+Goblin 1: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Lambert 4 (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
 
-Ansel, Lambert's turn is still open. Say when he is done.
+[07:59:54] DM:
+Gundrik's second axe flies wide and clatters down three yards short of the nearest goblin. The throw overextends him, and he twists his ankle with a sharp pull in the muscle. It costs him no Wounds, but it counts as a Minor Critical Wound (Torn Muscle).
 
-[21:49:05] DM:
-Gundrik lies in the spreading blood, and the yard is quiet apart from the last dying twitches of the goblins.
+The goblins shriek with laughter and bang their knives together.
 
-Bo, it is Gundrik's turn, and you have your options note. What does Gundrik do?
+Bo, Gundrik's Action is spent this round. Tell me when his turn is done.
 
-[21:49:14] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Throwing Axe at Goblin from the sheet
+[08:00:03] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
 
-[21:49:14] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin (Throwing Axe): 98 against 28 (-7 SL). Miss: the shot failed. The Throwing Axe scattered (Core p. 163; 1d10 = 7, 2d10 = 10 yards, no more than half the 4.5 yards to Goblin: 2.2): it landed 2.2 yards from Goblin, short of the target, straight back towards the thrower. It came down next to Miri (Tutorial). Round 2. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Lambert (Tutorial).
+[08:00:04] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 2: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Lambert 4 (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
+Goblin 3: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 6 yd (walk, or charge for +1 Adv), Gundrik 6 (walk, or charge for +1 Adv), Miri 8 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
+Goblin 1: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Lambert 4 (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
 
-[21:49:17] DM:
-The second throwing axe drops short of the fallen goblin and skitters back across the cobbles, ending up beside Miri's boots.
+[08:00:07] DM:
+The goblins stay where they are, jeering. The hurt ones lean on each other, and the third dances from foot to foot. None of them steps closer.
 
-The goblins do not stir, and Gundrik's blood is still running.
+{Goblin} "Two throws and nothing! Our mothers hit harder than you!"
 
-Bo, say when Gundrik's turn is done.
+[hidden] > Combat: next
+[hidden] > Combat: next
+[hidden] > Combat: next
 
-[21:49:35] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
+[08:00:19] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Throwing Axe at Goblin 1 from the sheet
 
-[21:49:37] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Lambert (Tutorial)'s turn, a PC's: wait for their player.
+[08:00:21] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin 1 (Throwing Axe): 9 against 38 (+3 SL). Goblin 1 did not defend (no defence against a shot without a shield). Hit, left arm: 8 damage, 4 after armour and Toughness. Critical Wound to Goblin 1's left arm, rolled 87 +10: Dislocated Shoulder (4 Wounds). Your arm is wrenched out of its socket. Pass a Hard (-20) Endurance Test or gain the Stunned and Prone Condition. Drop whatever is held in that hand: the arm is useless and counts as lost (see Amputated Part). Gain 1 Stunned Condition until you receive Medical Attention. After this initial Medical Attention, an Extended Average (+20) Heal Test needing 6 SL is required to reset the arm, at which point you regain its use. Tests made using this arm suffer a -10 penalty for [[/r 1d10]] days. Its own test was rolled by code in the open, and what it gives is applied. Goblin 1 Wounds 3 -> 0. Goblin 1 is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172). Advantage: Gundrik (Tutorial) has 1, Goblin 1 0. Round 3. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Goblin 2.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 2: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Lambert 4 (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
+Goblin 3: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 6 yd (walk, or charge for +1 Adv), Gundrik 6 (walk, or charge for +1 Adv), Miri 8 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
 
-[21:49:41] DM:
-The yard has gone still. Three goblins lie where they fell, Gerlinde is dead against the wall, and Gundrik is bleeding out on the cobbles.
+[08:00:24] DM:
+The third axe lands. It bites into Goblin 1's left arm and wrenches the shoulder out of its socket. The goblin screams, drops its knife and folds onto the flagstones, down at 0 Wounds.
 
-No foe is left standing.
+The other two stop jeering and stare at their fallen friend.
 
+Bo, Gundrik's Action is spent and he has 1 Advantage. Tell me when his turn is done.
+
+[08:00:49] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
+
+[08:00:50] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 2: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Lambert 4 (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
+Goblin 3: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 6 yd (walk, or charge for +1 Adv), Gundrik 6 (walk, or charge for +1 Adv), Miri 8 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
+
+[08:00:52] DM:
+The two goblins left standing shuffle back a step, still keeping their distance. One of them hisses at the crumpled goblin on the ground. The hurt one is bleeding and watching the axes in Gundrik's hands.
+
+{Goblin} "Stay back, stay back! He's got more of them!"
+
+[hidden] > Combat: next
+[hidden] > Combat: next
+
+[08:01:08] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Throwing Axe at Goblin 2 from the sheet
+
+[08:01:10] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin 2 (Throwing Axe): 15 against 48 (+3 SL). Goblin 2 did not defend (no defence against a shot without a shield). Hit, left arm: 8 damage, 4 after armour and Toughness. Critical Wound to Goblin 2's left arm, rolled 76 +10: Crushed Elbow (4 Wounds). The blow crushes your elbow, splintering bone and cartilage. You immediately drop whatever was held in that hand and gain a Broken Bone (Major) injury. Goblin 2 Wounds 3 -> 0. Goblin 2 is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172). Advantage: Gundrik (Tutorial) has 2, Goblin 2 0. Round 4. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Goblin 3.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 3: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 6 yd (walk, or charge for +1 Adv), Gundrik 6 (walk, or charge for +1 Adv), Miri 8 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
+
+[08:01:11] DM:
+Another axe spins across the yard and bites into Goblin 2's left arm. The elbow is crushed, the knife drops from its hand and the goblin folds onto the flagstones, down at 0 Wounds.
+
+Goblin 3 is alone. It glances at its two fallen friends and its jeering dies in its throat, but it still hasn't run.
+
+Bo, Gundrik has 2 Advantage and his Action is spent. Tell me when his turn is done.
+
+[08:01:25] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
+
+[08:01:26] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 3's turn: play it.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 3: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 6 yd (walk, or charge for +1 Adv), Gundrik 6 (walk, or charge for +1 Adv), Miri 8 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: attacks only if a PC walks up within reach.
+
+[08:01:31] DM:
+Goblin 3 looks at the two shrieking heaps on the flagstones and at the axes in Gundrik's hands. Its nerve breaks. It drops its knife, yelps something in the black tongue, and bolts for the gate.
+
+[hidden] > Combat: remove Goblin 3
 [hidden] > Combat: end
 
-Ansel, Gundrik is dying and the rounds count. What does Lambert do?
+Bo, the yard is quiet and Goblin 3 is gone. Goblin 1 and Goblin 2 lie wounded on the flagstones, and Lambert lies still among the scorch marks. What does Gundrik do?
 
-[21:49:51] PLAYER: [As Lambert, played by Ansel] Lambert keeps his bomb in hand and watches the dark doorways and the shadows behind the dead goblins, without moving off.
+[hidden] > (OOC) Throwing test done. Say "Restore Lambert" or "Reset" if you want to run it again.
 
-[21:49:53] PLAYER'S HAND (Bo, as Gundrik): rolled: Roll Endurance, Very Easy (+60), Infection (a Critical Wound)
+[08:01:41] ROLL: Lambert rolled Endurance Test - Dislocated Shoulder: 55 against 5, -5 SL, Astounding Failure. 'Not in any way!'. (set at Hard -20, -10) Fumble!
 
-[21:49:59] DM:
-Nothing stirs in the doorways or the shadows behind the dead goblins. The only sounds are Gundrik's ragged breathing and the drip of blood on stone.
+[08:01:42] PLAYER'S HAND (Ansel, as Lambert): rolled: Roll Endurance, Very Easy (+60), Infection (a Critical Wound)
 
-Goblin and Goblin 3 lie where they fell, breathing in wet gasps. They are out cold and bleeding too.
+[08:01:58] PLAYER'S HAND (Ansel, as Lambert): pressed Spend 1 Resolve: drop one Stunned
 
-Gundrik is losing blood fast. Someone has to stop it, and soon.
+[08:02:02] ROLL: Gundrik rolled Ranged (Throwing) attack at Goblin 1 Test: 55 against 28, -3 SL, Failure. 'No'. (set at Challenging +0) Fumble! Hit location: Secondary Arm.
 
-[hidden] > Each round that passes while Gundrik lies at 0 Wounds with this much Bleeding is a real chance of dying, about 10% per Bleeding Condition. Nothing moves until you say what you do. Stopping the bleeding is a Heal test, and anyone can try, with or without the skill.
-
-Bo, Gundrik is awake enough to say something. Ansel, Lambert is free. What do you do?
-
-[21:50:09] ROLL: Lambert rolled Heal (stop Gundrik's bleeding) Test: 100 against 47, -6 SL, Astounding Failure. 'Not in any way!'. (set at Challenging +0) Fumble!
-
-[21:50:09] PLAYER'S HAND (Ansel, as Lambert): rolled Heal (stop Gundrik's bleeding) from the sheet
-
-[21:50:12] ROLL: [Owed test rolled, from the DM Helper: Gundrik's Endurance for Infection (a Critical Wound): 65 against 114, +5 SL, passed. Infection: Gundrik, a Critical Wound: Very Easy (+60) Endurance Test (65 against 114, +5 SL), passed, no infection. Already done by code: don't apply it again. Nobody typed this.]
-
-[21:50:12] PLAYER'S HAND (Bo, as Gundrik): rolled: Roll Endurance, Very Easy (+60), Infection (a Critical Wound)
-
-[21:50:15] DM:
-Lambert's try at stopping the bleeding fails as badly as it can. The bleeding does not stop, and Gundrik is still pumping blood into the cobbles.
-
-[hidden] > Fumble, read as an Astounding Failure (Core p. 152). Bleeding stays at 6, no other Condition, no Wounds.
-
-Ansel, you rolled it, so you say what goes wrong. What do we see of the attempt? Say "pass" if you would rather I describe it.
+[08:02:02] PLAYER'S HAND (Bo, as Gundrik): rolled Ranged (Throwing) attack at Goblin 1 from the sheet
 ```
 
-## 2. misfire (the fight is over)
+## 2. misfire (30 DM turns)
 
 ```
-[21:50:24] PLAYER: [As Gundrik, played by Bo] Set up a shooting fight for us: two goblins out in the open yard, four yards from us and in plain sight, on our side of the pen fence and not in the pen. Both are in the fight from the start, and they come at us. Gundrik has two loaded pistols, one in each hand, with powder and shot on the sheet already. Start the fight now.
+[08:02:12] PLAYER: [As Gundrik, played by Bo] Set up a shooting fight for us: two goblins out in the open yard, four yards from us and in plain sight, on our side of the pen fence and not in the pen. Both are in the fight from the start, and they come at us. Gundrik has two loaded pistols, one in each hand, with powder and shot on the sheet already. Start the fight now.
 
-[21:50:44] DM:
-Setting up the fight now: the two Goblins are placed in the yard, and I'm starting combat.
+[08:02:22] DM:
+Goblins are cast hidden; reveal them, then start combat.
 
-[hidden] > Set-up done: two Goblins stand in the open yard, 4 yards east and south-east of Gundrik, on this side of the pen fence. They are in the fight from the start.
+[08:02:30] DM:
+Two goblins burst out of the stable yard, four yards off and coming straight at you. Gundrik's hands are full of pistols, and the fight starts now.
 
-Two goblins burst out from the yard's clutter, yellow teeth bared, rusty blades up.
-
-{Goblin} "Gut 'em! Take the dwarf's purse!"
-
-The nearer one is already running at the dwarf. Steel is out.
+[hidden] > Retreat, surrender and parley are all open to you if this goes badly. Goblins are cowards at heart and may break if they are hurt.
+[hidden] > Set-up done: two Goblins are placed in the open yard, 4 yards south and south-east of Gundrik, and the fight is starting.
 
 [hidden] > Combat: start Goblin
 
-[21:50:46] ROLL: Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. Goblin 2 (20), 4. Goblin 1 (20). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) ("> Combat: add Name" when their player comes in).
+[08:02:31] PLAYER'S HAND (Ansel, as Lambert): rolled: Roll Endurance, Very Easy (+60), Infection (a Critical Wound)
 
-[21:50:52] DM:
-Morning in the stable yard of the Old Toll Inn, the sun just over the wall. Hay, horse dung and woodsmoke hang in the air. Somewhere behind the smithy an anvil rings.
+[08:02:32] ROLL: Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. Goblin 2 (20), 4. Goblin 1 (20). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) ("> Combat: add Name" when their player comes in).
 
-Two goblins are out in the open yard, short, green-grey and ragged. Each has a crooked blade and a hungry grin. One is four yards east of the dwarf, the other four yards south-east of him. Both are coming on.
+[08:02:35] DM:
+Two goblins stand in the open yard on the near side of the pen fence. One is four yards south and the other four yards south-east. Both are grinning, rusty blades in hand, and both are coming for you.
 
-Wilma the pedlar stands near the inn door with her hands up. Gerlinde the hireling is near the notice board, in reach of Gundrik.
+Gerlinde stands four yards north, close behind Gundrik. The inn door is a few yards north-west.
 
-The inn door is three yards south of Gundrik, and the road through the gate is open behind you.
+Lambert, it is your turn. What do you do?
 
-[hidden] > Goblins are a fair fight for a party, but blades can still kill. Retreat and parley are open to you if it turns bad.
+[08:02:44] ROLL: Lambert rolled Endurance Test - Stunned: 30 against 25, -1 SL, Marginal Failure. 'No, but ...'. (set at Challenging +0, -10)
 
-Lambert, you are up first. What do you do?
+[08:02:44] PLAYER'S HAND (Ansel, as Lambert): spent: reroll
 
-[21:50:54] PLAYER'S HAND (Ansel, as Lambert): moved Lambert's token to goblin 2
+[08:02:47] DM:
+Lambert's Stunned test is resolved, and it is still Lambert's turn. The goblins are 4 yards off, closing.
 
-[21:51:13] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed at Goblin 2 from the sheet
+[hidden] > Lambert, it's your turn. What do you do?
 
-[21:51:13] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 2 (Unarmed): 69 against 35 (-3 SL). Goblin 2 defended with Dodge Test: 60 against 35 (-3 SL). Miss: Goblin 2 won by 0 SL. Advantage: Lambert (Tutorial) has 0, Goblin 2 1. Round 1. Next: Gundrik (Tutorial)'s turn.
+[08:02:57] PLAYER'S HAND (Ansel, as Lambert): moved Lambert's token to Goblin 1
 
-[21:51:13] DM (blow desk):
-The goblin ducks aside and cackles.
+[08:03:10] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed at Goblin 1 from the sheet
 
-[21:51:30] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Pistol at Goblin 1 from the sheet
+[08:03:11] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 1 (Unarmed): 9 against 35 (+3 SL). Goblin 1 defended with Dodge Test: 81 against 35 (-5 SL). Hit, right arm: 11 damage, 6 after armour and Toughness. Goblin 1 Wounds 11 -> 5. Advantage: Lambert (Tutorial) has 1, Goblin 1 0. Round 1. Next: Gundrik (Tutorial)'s turn.
 
-[21:51:36] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
+[08:03:11] DM (blow desk):
+The goblin yelps as the blow lands on its right arm.
 
-[21:51:36] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.
+[hidden] > Goblin 1, right arm: 6 Wounds lost.
+
+[08:03:22] ROLL: [Owed test rolled, from the DM Helper: Lambert's Endurance for Infection (a Critical Wound): 12 against 85, +7 SL, passed. Infection: Lambert, a Critical Wound: Very Easy (+60) Endurance Test (12 against 85, +7 SL), passed, no infection. Already done by code: don't apply it again. Nobody typed this.]
+
+[08:03:23] PLAYER'S HAND (Ansel, as Lambert): rolled: Roll Endurance, Very Easy (+60), Infection (a Critical Wound)
+
+[08:03:25] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Pistol at Goblin 1 from the sheet
+
+[08:03:26] DM:
+Lambert's blow has been told already. The Infection test from his Critical Wound passed, so nothing festers.
+
+[08:03:30] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
+
+[08:03:30] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 11/11, Adv 1. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach), Gundrik 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 1, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
-Goblin 1: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 2 yd (walk, or charge), Lambert 2 (walk, or charge), Miri 2 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
+Goblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 0 yd (in reach), Gundrik 2 (walk, or charge), Miri 4 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
+Goblin 1: Wounds 5/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Gundrik 2 (walk), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 1) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[21:51:40] DM:
-The goblin beside Lambert snarls and hacks at him, while the other scuttles for the dwarf.
+[08:03:32] DM:
+[hidden] > Attack: Goblin 2 on Gundrik (Tutorial), charge
+[hidden] > Combat: next
+[hidden] > Attack: Goblin 1 on Lambert (Tutorial)
+[hidden] > Combat: next
 
+[08:03:50] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dodge (30)
+
+[08:03:55] PLAYER'S HAND (Bo, as Gundrik): chose: Hit, left arm: take it now
+
+[08:03:55] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin 1 (Pistol): 100 against 48 (-6 SL, a Fumble). Miss: the shot failed. Gundrik (Tutorial)'s Pistol misfired (Core p. 160): it exploded in their hand. 8 damage to their right arm, the units die as its SL: 4 after armour and Toughness. Gundrik (Tutorial) Wounds 14 -> 10. The Pistol is destroyed: off Gundrik (Tutorial)'s sheet. Gundrik (Tutorial) fumbled. Oops!, rolled 99: You completely mess up, hitting 1 random ally in range using your rolled units die to determine the SL of the hit. If that's not possible, you somehow hit yourself in the face and gain a Stunned Condition. (not applied: play it; Wounds it costs are a "> Damage:" line). Round 1. Next: Goblin 2's turn. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Attack: Goblin 1 on Lambert (Tutorial) | > Combat: next
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 2: Wounds 11/11, Adv 1. Walk 4, Run 12 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
+Goblin 1: Wounds 5/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Gundrik 2 (walk), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 1) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
+
+[08:03:56] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Gundrik (Tutorial) (Weapon): 42 against 35 (-1 SL). Gundrik (Tutorial) defended with Dodge: 96 against 30 (-6 SL). Hit, left arm: 12 damage, 8 after armour and Toughness. Gundrik (Tutorial) Wounds 10 -> 2. Advantage: Goblin 2 has 2, Gundrik (Tutorial) 0. Round 1. Next: Goblin 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 1: Wounds 5/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Gundrik 2 (walk), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 1) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
+
+[08:04:06] DM:
+The pistol's flash and bang go off in the yard, and the smoke rolls out. Something else has gone wrong with the shot, and it may catch someone near Gundrik.
+
+[hidden] > Oops! result: the shot hits one random ally in range. The candidates are Lambert, Miri and Gerlinde: 1 is Lambert, 2 is Miri, 3 is Gerlinde.
+[hidden] > Roll for Lambert: 1d3, which ally the misfire catches
+
+[08:04:07] DM:
+[hidden] > Attack: Goblin 1 on Lambert (Tutorial)
+[hidden] > Combat: next
+
+[08:04:26] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
+
+[08:04:27] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 1 attacked Lambert (Tutorial) (Weapon): 88 against 25 (-6 SL, a Fumble). Lambert (Tutorial) defended with Dodge: 7 against 36 (+3 SL). Miss: Lambert (Tutorial) won by 9 SL. Goblin 1 fumbled. Oops!, rolled 73: You mishandle your weapon, or you drop your ammunition. Miss your next Action. (Round 2: Goblin 1 has no Action: code keeps that, so tell it and do nothing for it). Advantage: Goblin 1 has 0, Lambert (Tutorial) 2. Round 1. Next: Lambert (Tutorial)'s turn. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
+
+[08:04:29] DM:
+Goblin 1 lunges at Lambert, and the lunge goes badly wrong. The goblin fumbles its blade and is left flailing, with no next Action.
+
+[hidden] > Combat: next
+
+[08:04:45] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed at Goblin 1 from the sheet
+
+[08:04:47] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 1 (Unarmed): 89 against 55 (-3 SL). Goblin 1 defended with Dodge Test: 67 against 35 (-3 SL). Hit, right arm: 3 damage, 0 after armour and Toughness. Goblin 1 Wounds 5 -> 5. Advantage: Lambert (Tutorial) has 3, Goblin 1 0. Round 2. Next: Gundrik (Tutorial)'s turn.
+
+[08:04:47] DM (blow desk):
+The goblin staggers, hissing, as the blow strikes its right arm.
+
+[hidden] > Goblin 1, right arm: no Wounds lost: armour and Toughness took it.
+
+[08:05:07] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Second Pistol at Goblin 1 from the sheet
+
+[08:05:12] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
+
+[08:05:13] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 2: Wounds 11/11, Adv 2. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 2, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 1: Wounds 5/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. An Oops!: its Action this Round is lost (p. 160). Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Gundrik 2 (walk), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 3) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
+
+[08:05:14] DM:
+[hidden] > Attack: Goblin 2 on Gundrik (Tutorial)
+[hidden] > Combat: next
+[hidden] > Combat: next
+
+[08:05:34] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dodge (30)
+
+[08:05:39] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin 1 (Second Pistol): 100 against 18 (-9 SL, a Fumble; penalties together are held at -30, +10 (Core p. 162)). Miss: the shot failed. Gundrik (Tutorial)'s Second Pistol misfired (Core p. 160): it exploded in their hand. 8 damage to their right arm, the units die as its SL: 4 after armour and Toughness. Critical Wound to Gundrik (Tutorial)'s right arm, rolled 57 +20: Ruptered Ligament (3 Wounds). You immediately drop whatever was held in that hand. Suffer a Torn Muscle (Major) injury. Gundrik (Tutorial) Wounds 2 -> 0. Gundrik (Tutorial) is at 0 Wounds: Prone (Core p. 172). The Second Pistol is destroyed: off Gundrik (Tutorial)'s sheet. Gundrik (Tutorial) fumbled. Oops!, rolled 17: You catch a part of your anatomy — lose 1 Wound, ignoring Toughness Bonus or Armour Points. (not applied: play it; Wounds it costs are a "> Damage:" line). Round 2. Next: Goblin 2's turn. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Combat: next
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 2: Wounds 11/11, Adv 2. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 2, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 1: Wounds 5/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. An Oops!: its Action this Round is lost (p. 160). Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Gundrik 2 (walk), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 3) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
+
+[08:05:41] PLAYER'S HAND (Bo, as Gundrik): chose: Hit, body: take it now
+
+[08:05:44] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Gundrik (Tutorial) (Weapon): 13 against 45 (+3 SL). Gundrik (Tutorial) defended with Dodge: 31 against 30 (+0 SL). Hit, body: 10 damage, 6 after armour and Toughness. Critical Wound to Gundrik (Tutorial)'s body, rolled 93 +60: Torn Apart (Death Wounds). You are hacked in two. The top half lands in a random direction, and all characters within 2 yards are showered in blood. Gundrik (Tutorial) Wounds 0 -> 0. Gundrik (Tutorial)'s Critical Wound is Death: Fate can save them (the player's choice). Once they named the option (in the chat: there is no button for it): "> Do: fate Gundrik (Tutorial), another day" (Die Another Day: out of this encounter) or "> Do: fate Gundrik (Tutorial), missed" (How Did That Miss?: they fight on). Advantage: Goblin 2 has 3, Gundrik (Tutorial) 0. Round 2. Next: Goblin 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 1: Wounds 5/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. An Oops!: its Action this Round is lost (p. 160). Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Gundrik 2 (walk), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 3) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
+
+[08:05:45] DM:
+Gundrik is down, his right arm torn and his hands empty. The second pistol's blast also catches a part of him he would rather it hadn't.
+
+[hidden] > Damage: Gundrik (Tutorial), 1, ignores armour and Toughness, the Oops! table
+
+[08:05:45] ROLL: [Fight, from the DM Helper.] "> Damage: Gundrik (Tutorial), 1, ignores armour and Toughness, the Oops! table" did nothing: the hit on Gundrik (Tutorial) was held for its player and code applies it once (its own line says what it did). For other harm, write the line again.
+
+[08:05:49] DM:
+Goblin 2's blade takes Gundrik in the body, and the cut is a killing one. Gundrik is dead on the yard's mud, and the blood has showered those beside him.
+
+[hidden] > Bo, Gundrik has Fate and it can save him (Core p. 170). There are two options. "Die Another Day" takes him out of this encounter, and "How Did That Miss?" keeps him in the fight. Which do you choose, or do you let him die? Nothing changes until you say.
+
+What did Gundrik's last moment look like to you, Bo?
+
+[08:05:52] DM:
+The extra Wound from the misfire never landed, because Gundrik's fate is held for Bo. It changes nothing while he is at 0 Wounds, so I'm leaving it.
+
+[hidden] > Bo, the choice is still yours: "Die Another Day", "How Did That Miss?", or let Gundrik die.
+
+[08:06:14] PRIVATE, Bo (as Gundrik) to the DM alone: Bo here. I spend Fate on Die Another Day. Gundrik is out of this encounter and stays alive. Please tell me what that does to his sheet and whether the popup needs me to press anything.
+
+[08:06:18] NOTE (GM only): The DM sent Gundrik a private note.
+
+[08:06:19] PRIVATE, the DM to Bo alone: Private, for Gundrik only Your Fate goes down by 1 for good (2 to 1), and Fortune goes down by 1 to match. Gundrik lives and leaves this encounter. He comes out of the fight still at 0 Wounds, with his injuries from the fight, including the Torn Muscle (Major) in his right arm. Both pistols are gone. Code does all of this for you, and you press nothing. There is no popup to confirm.
+
+[08:06:19] DM:
+Something drags Gundrik out of the fight, away from the goblins and the mud.
+
+Goblin 1 is still tangled in its own blade. Goblin 2 stands over the empty spot, its blade dripping, and turns its head toward Lambert and Miri.
+
+[hidden] > Combat: next
+
+[08:06:20] ROLL: [Fight, from the DM Helper.] Round 2. It is Goblin 1's turn, and its Action this Round is made: no second one. End the turn with "> Combat: next" once it is done. Tell only what happens now: a blow, shot or Blast already told is not told again.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 1: Wounds 5/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. An Oops!: its Action this Round is lost (p. 160). Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 3) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
+
+[08:06:23] DM:
+Gundrik is gone from the yard's reckoning: the goblins turn from the spot where he lay, and nothing more comes at him. Bo, how Gundrik got clear is yours to tell.
+
+Goblin 1 still has its blade tangled and its wits elsewhere. It goes nowhere this round.
+
+[hidden] > Combat: next
+
+[08:06:29] PLAYER: [As Gundrik, played by Bo] Gundrik Gundrik drags himself on his left elbow, his right arm hanging useless, back toward the fence on the far side of the yard, away from the goblins and the mud.
+
+[08:06:32] DM:
+Gundrik crawls clear on his left elbow, and the goblins let him go. Goblin 2 stands in reach of Lambert and Miri, and Goblin 1 is still shaking off its own fumble.
+
+Lambert, it is your turn. What do you do?
+
+[08:06:35] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed at Goblin 1 from the sheet
+
+[08:06:37] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 1 (Unarmed): 3 against 65 (+6 SL). Goblin 1 defended with Dodge Test: 43 against 35 (-1 SL). Hit, left arm: 10 damage, 5 after armour and Toughness. Critical Wound to Goblin 1's left arm, rolled 9: Jolted Wrist (T Wounds). Drop any item held in that hand. Goblin 1 Wounds 5 -> 0. Goblin 1 is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172). Advantage: Lambert (Tutorial) has 4, Goblin 1 0. Round 3. It is still Lambert (Tutorial)'s turn, until their player ends it; after it comes Goblin 2.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 2: Wounds 11/11, Adv 3. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
+
+[08:06:39] DM:
+Lambert's blow lands on Goblin 1's left arm and drops it. The goblin lies Prone in the mud, and its blade is gone from its hand.
+
+Goblin 2 is still on its feet and in reach, with its blade ready.
+
+[hidden] > Lambert, your turn is still yours to end. Say "done" or use End my turn when you're ready.
+
+[08:06:55] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
+
+[08:06:55] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Goblin 2's turn: play it.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 2: Wounds 11/11, Adv 3. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
+
+[08:06:56] DM:
 [hidden] > Attack: Goblin 2 on Lambert (Tutorial)
 [hidden] > Combat: next
-[hidden] > Attack: Goblin 1 on Gundrik (Tutorial), charge
-[hidden] > Combat: next
 
-[21:51:46] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
+[08:07:12] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
 
-[21:51:50] PLAYER'S HAND (Ansel, as Lambert): chose: Hit, left leg: take it now
+[08:07:17] PLAYER'S HAND (Ansel, as Lambert): chose: Hit, left leg: take it now
 
-[21:51:51] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 89 against 35 (-5 SL). Lambert (Tutorial) defended with Dodge: 96 against 26 (-7 SL). Hit, left leg: 9 damage, 6 after armour and Toughness. Lambert (Tutorial) Wounds 12 -> 6. Advantage: Goblin 2 has 2, Lambert (Tutorial) 0. Round 1. Next: Goblin 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it.
+[08:07:18] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 28 against 55 (+3 SL). Lambert (Tutorial) defended with Dodge: 62 against 66 (+0 SL). Hit, left leg: 10 damage, 7 after armour and Toughness. Lambert (Tutorial) Wounds 12 -> 5. Advantage: Goblin 2 has 4, Lambert (Tutorial) 0. Round 3. Next: Lambert (Tutorial)'s turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it.
+
+[08:07:18] DM (blow desk):
+The goblin's rusty blade catches Lambert across the left leg.
+
+[hidden] > Lambert, left leg: 7 Wounds lost, 5 left.
+
+[08:07:36] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed at Goblin 2 from the sheet
+
+[08:07:36] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 2 (Unarmed): 82 against 35 (-5 SL). Goblin 2 defended with Dodge Test: 61 against 75 (+1 SL). Miss: Goblin 2 won by 6 SL. Advantage: Lambert (Tutorial) has 0, Goblin 2 5. Round 4. Next: Goblin 2's turn.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 1: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 2 yd (walk, or charge), Lambert 2 (walk, or charge), Miri 2 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
+Goblin 2: Wounds 11/11, Adv 5. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 5, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[21:51:51] DM (blow desk):
-The goblin's notched blade rakes across Lambert's left leg.
+[08:07:36] DM (blow desk):
+The goblin ducks aside, grinning with all its teeth.
 
-[hidden] > Lambert, left leg: 6 Wounds lost, 6 left.
-
-[21:52:01] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin 1 (Pistol): 100 against 68 (-4 SL, a Fumble). Miss: the shot failed. Gundrik (Tutorial)'s Pistol misfired (Core p. 160): it exploded in their hand. 8 damage to their right arm, the units die as its SL: 4 after armour and Toughness. Gundrik (Tutorial) Wounds 14 -> 10. The Pistol is destroyed: off Gundrik (Tutorial)'s sheet. Gundrik (Tutorial) fumbled. Oops!, rolled 90: You overextend yourself or stumble and twist your ankle. Suffer a Torn Muscle (Minor). This counts as a Critical Wound. (not applied: play it; it costs no Wounds, so no "> Damage:" line for it: the torn muscle is all it gives). Round 1. Next: Goblin 1's turn. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
+[08:07:37] ROLL: [Fight, from the DM Helper.] Code told the blows since your last turn (the block above has each) and moved the tracker on. Round 4. It is Goblin 2's turn: play it. Tell only what happens now: a blow, shot or Blast already told is not told again.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 1: Wounds 11/11, Adv 1. Walk 6, Run 14 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk, or charge), Miri 2 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
+Goblin 2: Wounds 11/11, Adv 5. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 5, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[21:52:12] DM:
-The pistol bursts in Gundrik's hand with a flat crack and a puff of black smoke. Its shattered barrel is left useless, and splinters of iron cut his right arm. Gundrik's Wounds are 14 -> 10, and the wrenching jolt leaves a torn muscle in that arm.
-
-The goblin is on him already, blade coming in fast.
-
-[hidden] > Goblin 1's blow on Gundrik is waiting on Bo's defence. Tell nothing else until it comes.
-
-Bo, how does Gundrik meet it?
-
-[21:52:14] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dodge (30)
-
-[21:52:19] PLAYER'S HAND (Bo, as Gundrik): chose: Hit, left arm: take it now
-
-[21:52:20] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 1 attacked Gundrik (Tutorial) (Weapon): 73 against 35 (-4 SL). Gundrik (Tutorial) defended with Dodge: 90 against 30 (-6 SL). Hit, left arm: 9 damage, 5 after armour and Toughness. Gundrik (Tutorial) Wounds 10 -> 5. Advantage: Goblin 1 has 2, Gundrik (Tutorial) 0. Round 1. Next: Lambert (Tutorial)'s turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it.
-
-[21:52:20] DM (blow desk):
-The goblin screeches and jabs hard at Gundrik's left arm.
-
-[hidden] > Gundrik, left arm: 5 Wounds lost, 5 left.
-
-[21:52:20] ROLL: [Fight, from the DM Helper.] Code told the blows since your last turn (the block above has each). Round 1. It is Goblin 1's turn, and its Action this Round is made: no second one. End the turn with "> Combat: next" once it is done. Tell only what happens now: a blow, shot or Blast already told is not told again.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 1: Wounds 11/11, Adv 2. Walk 6, Run 14 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 2, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
-
-[21:52:21] PLAYER'S HAND (Ansel, as Lambert): pressed Apply Damage
-
-[21:52:21] DM:
-[hidden] > Combat: next
-
-[21:52:40] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed at Goblin 2 from the sheet
-
-[21:52:43] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 2 (Unarmed): 24 against 35 (+1 SL). Goblin 2 defended with Dodge Test: 51 against 55 (+0 SL). Hit, body: 4 damage, 0 after armour and Toughness. Goblin 2 Wounds 11 -> 11. Advantage: Lambert (Tutorial) has 1, Goblin 2 0. Round 2. Next: Gundrik (Tutorial)'s turn.
-
-[21:52:43] DM (blow desk):
-The goblin shrieks as the blow smacks into its body.
-
-[hidden] > Goblin 2, body: no Wounds lost: armour and Toughness took it.
-
-[21:52:59] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Second Pistol at Goblin 1 from the sheet
-
-[21:53:04] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
-
-[21:53:04] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach), Gundrik 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 1) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
-Goblin 1: Wounds 11/11, Adv 2. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 2, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
-
-[21:53:06] DM:
-Both goblins keep at it, shrieking.
-
+[08:07:38] DM:
 [hidden] > Attack: Goblin 2 on Lambert (Tutorial)
 [hidden] > Combat: next
-[hidden] > Attack: Goblin 1 on Gundrik (Tutorial)
-[hidden] > Combat: next
 
-[21:53:18] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
+[08:07:53] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
 
-[21:53:18] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 41 against 25 (-2 SL). Lambert (Tutorial) defended with Dodge: 9 against 36 (+3 SL). Miss: Lambert (Tutorial) won by 5 SL. Advantage: Goblin 2 has 0, Lambert (Tutorial) 2. Round 2. Next: Goblin 1's turn.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 1: Wounds 11/11, Adv 2. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 2, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+[08:07:59] PLAYER'S HAND (Ansel, as Lambert): spent: reroll
 
-[21:53:18] DM (blow desk):
-The goblin's blade whips past Lambert and chips the yard's cobbles.
+[08:08:13] PLAYER'S HAND (Ansel, as Lambert): chose: Hit, right arm: take it now
 
-[21:53:29] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin 1 (Second Pistol): 100 against 28 (-8 SL, a Fumble). Miss: the shot failed. Gundrik (Tutorial)'s Second Pistol misfired (Core p. 160): it exploded in their hand. 8 damage to their right arm, the units die as its SL: 4 after armour and Toughness. Gundrik (Tutorial) Wounds 5 -> 1. The Second Pistol is destroyed: off Gundrik (Tutorial)'s sheet. Gundrik (Tutorial) fumbled. Oops!, rolled 25: Your melee weapon jars badly, or ranged weapon malfunctions or slightly breaks - your weapon suffers 1 Damage. Next round, you will act last regardless of Initiative order, Talents, or special rules as you recover. (Round 3: Gundrik (Tutorial) acts last: code keeps that, so tell it and do nothing for it; the weapon's 1 Damage is yours to note). Round 2. Next: Goblin 1's turn. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 1: Wounds 11/11, Adv 2. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 2, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+[08:08:18] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 92 against 75 (-2 SL). Lambert (Tutorial) defended with Dodge: 71 against 26 (-5 SL). Hit, right arm: 10 damage, 7 after armour and Toughness. Critical Wound to Lambert (Tutorial)'s right arm, rolled 52 +20: Clean Break (3 Wounds). An audible crack resounds as the blow strikes your arm. Drop whatever was held in the associated hand and gain a Broken Bone (Minor) injury. Pass a Difficult (-10) Endurance Test or gain a Stunned Condition. Its own test waits for Ansel in Ansel's window: theirs to roll, never yours. Its Wounds and Conditions land once it is rolled. Lambert (Tutorial) Wounds 5 -> 0. Lambert (Tutorial) is at 0 Wounds: Prone (Core p. 172). Advantage: Goblin 2 has 6, Lambert (Tutorial) 0. Round 4. Next: Lambert (Tutorial)'s turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
 
-[21:53:32] DM:
-The second pistol bursts like the first, with a crack and a gout of black smoke. Iron splinters score the dwarf's right arm again. Gundrik is down to 1 Wound. The shock of it will leave him slow to recover next round.
+[08:08:21] DM:
+Goblin 2's blade cracks against Lambert's right arm and drops him Prone in the mud at 0 Wounds. The bone has broken.
 
-Goblin 1 is on him with its blade up and a gap-toothed grin.
-
-[hidden] > This blow can kill Gundrik. Retreat, surrender and parley are still open to the party.
-
-Bo, how does Gundrik meet it?
-
-[21:53:38] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dodge (30)
-
-[21:53:43] PLAYER'S HAND (Bo, as Gundrik): chose: Hit (a Critical), body: take it now
-
-[21:53:46] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 1 attacked Gundrik (Tutorial) (Weapon): 11 against 45 (+3 SL, a Critical). Gundrik (Tutorial) defended with Dodge: 86 against 30 (-5 SL). Hit, body: 15 damage, 11 after armour and Toughness. Critical Wound to Gundrik (Tutorial)'s body, rolled 33: Twisted Back (1 Wounds). Suffer a Torn Muscle (Minor) injury. Critical Wound to Gundrik (Tutorial)'s body, rolled 11 +100: Internal Bleeding (5 Wounds). Gain a Bleeding Condition that can only be removed through Surgery. Contract Blood Rot. Gundrik (Tutorial) Wounds 1 -> 0. Gundrik (Tutorial) is at 0 Wounds: Prone (Core p. 172). Advantage: Goblin 1 has 3, Gundrik (Tutorial) 0. Round 2. Next: Lambert (Tutorial)'s turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it.
-
-[21:53:51] DM:
-The goblin's blade opens him across the body, and a second cut goes deep under the ribs. Gundrik's Wounds are 1 -> 0. He goes down, bleeding badly, and the wound is a dirty one.
-
-The goblin crows over him.
-
-[hidden] > Gundrik is at 0 Wounds, Prone, Bleeding and Fatigued. Internal Bleeding can only be stopped by Surgery. Bo holds the Fate and Resilience options in the note he was shown; nothing changes until he says.
+[hidden] > Ansel, the Endurance test for the Clean Break is yours to roll. It is Difficult (-10), and a fail leaves Lambert Stunned. Goblin 1 lies Prone and beaten nearby.
+[hidden] > Lambert can still be hacked while down, so think about Fortune, Fate or surrender. Parley is open too.
 
 [hidden] > Combat: next
 
-[21:54:28] PLAYER'S HAND (Bo, as Gundrik): pressed Spend 1 Resolve: drop one Bleeding
+[08:08:31] ROLL: Lambert rolled Endurance Test: 94 against 25, -7 SL, Astounding Failure. 'Not in any way!'. (set at Difficult -10)
 
-[21:54:33] PLAYER'S HAND (Ansel, as Lambert): targeted Goblin 2
+[08:08:31] PLAYER'S HAND (Ansel, as Lambert): rolled: Roll Endurance: Difficult -10
 
-[21:54:51] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed at Goblin 2 from the sheet
+[08:08:33] DM:
+The test fails, and Lambert is Stunned, down in the mud with his arm broken.
 
-[21:54:51] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 2 (Unarmed): 88 against 55 (-3 SL, a Fumble). Goblin 2 defended with Dodge Test: 27 against 35 (+1 SL). Miss: Goblin 2 won by 4 SL. Lambert (Tutorial) fumbled. Oops!, rolled 85: You overextend yourself or stumble and twist your ankle. Suffer a Torn Muscle (Minor). This counts as a Critical Wound. (not applied: play it; it costs no Wounds, so no "> Damage:" line for it: the torn muscle is all it gives). Advantage: Lambert (Tutorial) has 0, Goblin 2 1. Round 3. It is still Lambert (Tutorial)'s turn, until their player ends it; after it comes Goblin 2.
+Goblin 2 stands over him, blade ready, and Goblin 1 lies beaten nearby.
+
+[hidden] > Ansel, it is your turn, and you have Fortune left. What does Lambert do?
+
+[08:08:48] ROLL: Lambert rolled Endurance Test - Clean Break: 75 against 25, -5 SL, Impressive Failure. 'No, and ...'. (set at Difficult -10)
+
+[08:08:48] PLAYER'S HAND (Ansel, as Lambert): pressed Roll
+
+[08:08:52] DM:
+Lambert's Endurance test for the Clean Break has failed.
+
+Goblin 2 is still over him, blade ready. It is Lambert's turn.
+
+[hidden] > Ansel, what does Lambert do?
+
+[08:09:07] PLAYER'S HAND (Ansel, as Lambert): pressed Spend 1 Resolve: drop one Stunned
+
+[08:09:29] PLAYER'S HAND (Ansel, as Lambert): targeted Goblin 2
+
+[08:09:42] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed at Goblin 2 from the sheet
+
+[08:09:42] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 2 (Unarmed): 60 against 15 (-5 SL; Prone and Fatigued do not stack: only the highest penalty counts, +10 put back (Core p. 167)). Goblin 2 defended with Dodge Test: 4 against 95 (+9 SL). Miss: Goblin 2 won by 14 SL. Advantage: Lambert (Tutorial) has 0, Goblin 2 7. Round 5. It is still Lambert (Tutorial)'s turn, until their player ends it; after it comes Goblin 2.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 11/11, Adv 1. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach), Gundrik 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 1, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
-Goblin 1: Wounds 11/11, Adv 3. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 3, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 2: Wounds 11/11, Adv 7. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 7, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[21:54:55] DM:
-Goblin 2 slips clear of Lambert's blow with a cackle, and Lambert is left with a torn muscle from the effort.
+[08:09:45] DM:
+Lambert's blow misses. Goblin 2 ducks aside from it without effort.
 
-Goblin 1 stands over the dwarf's body, Gundrik Prone and no longer bleeding. Goblin 2 is still within reach of Lambert, with its blade in hand.
+Goblin 2 still stands over Lambert with its blade ready. It is Lambert's turn until Ansel ends it.
 
-Ansel, Lambert's turn is still open. What do you do?
+[hidden] > Ansel, say "done" or use End my turn when you're ready.
 
-[21:55:15] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
+[08:09:56] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
 
-[21:55:15] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Goblin 2's turn: play it.
+[08:09:57] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Goblin 2's turn: play it.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 11/11, Adv 1. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach), Gundrik 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 1, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
-Goblin 1: Wounds 11/11, Adv 3. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 3, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 2: Wounds 11/11, Adv 7. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 7, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[21:55:18] DM:
-The goblins press on, and the one standing over the fallen dwarf raises its blade.
-
+[08:09:58] DM:
 [hidden] > Attack: Goblin 2 on Lambert (Tutorial)
 [hidden] > Combat: next
-[hidden] > Attack: Goblin 1 on Gundrik (Tutorial)
-[hidden] > Combat: next
 
-[21:55:35] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
+[08:10:14] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
 
-[21:55:43] PLAYER'S HAND (Ansel, as Lambert): pressed Reroll your defence
+[08:10:23] PLAYER'S HAND (Ansel, as Lambert): pressed Reroll your defence
 
-[21:55:59] PLAYER'S HAND (Ansel, as Lambert): pressed Apply Damage
+[08:10:39] PLAYER'S HAND (Ansel, as Lambert): chose: Hit (a Critical), body: take it now
 
-[21:56:14] PLAYER'S HAND (Ansel, as Lambert): pressed Apply Damage
-
-[21:56:17] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 7 against 35 (+3 SL). Lambert (Tutorial) defended with Dodge: 63 against 26 (-4 SL). Hit, body: 14 damage, 11 after armour and Toughness. Critical Wound to Lambert (Tutorial)'s body, rolled 15 +50: Painful Cut (3 Wounds). Gain 2 Bleeding Conditions and a Stunned Condition. Take a Hard (-20) Endurance Test or gain the Unconscious Condition as you black out from the pain. Unless you achieve 4+ SL, you also scream out in agony. Its own test waits for Ansel in Ansel's window: theirs to roll, never yours. Its Wounds and Conditions land once it is rolled. Lambert (Tutorial) Wounds 6 -> 0. Lambert (Tutorial) is at 0 Wounds: Prone (Core p. 172). Advantage: Goblin 2 has 2, Lambert (Tutorial) 0. Round 3. Next: Goblin 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Attack: Goblin 1 on Gundrik (Tutorial) | > Combat: next
+[08:10:42] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 11 against 115 (+10 SL, a Critical). Lambert (Tutorial) defended with Dodge: 69 against 6 (-6 SL; Prone and Fatigued do not stack: only the highest penalty counts, +10 put back (Core p. 167)). Hit, body: 23 damage, 20 after armour and Toughness. Critical Wound to Lambert (Tutorial)'s body, rolled 83: Major Chest Wound (4 Wounds). You take a significant wound to your chest, flensing skin from muscle and sinew. Take 4 Bleeding Conditions. Until you receive Surgery, to stitch the wound together, any Wounds you receive to the Body Hit Location will also inflict 2 Bleeding Conditions as the tears reopen. Critical Wound to Lambert (Tutorial)'s body, rolled 78 +200: Torn Apart (Death Wounds). You are hacked in two. The top half lands in a random direction, and all characters within 2 yards are showered in blood. Lambert (Tutorial) Wounds 0 -> 0. Lambert (Tutorial)'s Critical Wound is Death: Fate can save them (the player's choice). Once they named the option (in the chat: there is no button for it): "> Do: fate Lambert (Tutorial), another day" (Die Another Day: out of this encounter) or "> Do: fate Lambert (Tutorial), missed" (How Did That Miss?: they fight on). Advantage: Goblin 2 has 8, Lambert (Tutorial) 0. Round 5. Next: Goblin 2's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 1: Wounds 11/11, Adv 3. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 3, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 2: Wounds 11/11, Adv 8. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
 
-[21:56:22] DM:
-The goblin's blade opens Lambert's side in a deep, ugly cut. His Wounds go 6 -> 0 and he goes down, bleeding and stunned. The pain is enough to black a man out.
+[08:10:45] DM:
+Goblin 2's blade comes down on Lambert's chest, and the blow is a terrible one. Lambert is dead in the mud unless Fate intervenes.
 
-[hidden] > Lambert is at 0 Wounds and Prone, with 2 Bleeding and Stunned. The Hard (-20) Endurance test for the Painful Cut is Ansel's to roll in his own window.
+[hidden] > Ansel, Lambert has Fate (Core p. 170). There are two options. "Die Another Day" takes him out of this encounter alive, and "How Did That Miss?" keeps him in the fight. Which do you choose, or do you let him die? Nothing changes until you say.
 
-Both dwarf and student are down. The second goblin turns to the fallen dwarf.
+What did Lambert's last moment look like to you, Ansel?
 
-[hidden] > Combat: next
-[hidden] > Attack: Goblin 1 on Gundrik (Tutorial)
-[hidden] > Combat: next
+[08:10:58] PLAYER: [OOC chat] Ansel: (Fate: I spend one on How Did That Miss? so Lambert stays in the fight.)
 
-[21:56:27] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dodge (30)
+[08:11:03] DM:
+[hidden] > (OOC) Done: Lambert spends a Fate point on "How Did That Miss?", so the blow did not land and he stays in the fight.
 
-[21:56:28] ROLL: Lambert rolled Endurance Test: 62 against 5, -6 SL, Astounding Failure. 'Not in any way!'. (set at Hard -20, -10)
-
-[21:56:29] PLAYER'S HAND (Ansel, as Lambert): rolled: Roll Endurance: Hard -20
-
-[21:56:31] DM:
-Lambert's scream tears across the yard, and then he is out cold on the cobbles. The Painful Cut has taken him.
-
-Goblin 1's blade is coming down on the dwarf.
-
-[hidden] > Goblin 1's blow on Gundrik is waiting on Bo's word. Nothing is told until it comes.
-
-[21:56:32] PLAYER'S HAND (Bo, as Gundrik): chose: Hit, right arm: take it now
-
-[21:56:35] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 1 attacked Gundrik (Tutorial) (Weapon): 63 against 75 (+1 SL). Gundrik (Tutorial) defended with Dodge: 78 against 0 (-7 SL; Fatigued and Prone do not stack: only the highest penalty counts, +20 put back (Core p. 167); penalties together are held at -30, +10 (Core p. 162)). Hit, right arm: 15 damage, 11 after armour and Toughness. Critical Wound to Gundrik (Tutorial)'s right arm, rolled 62 +110: Brutal Dismemberment (Death Wounds). Your arm is severed, spraying arterial blood [[/r 1d10]] feet in a random direction (see Scatter), before the blow follows through to your chest. Gundrik (Tutorial) Wounds 0 -> 0. Gundrik (Tutorial)'s Critical Wound is Death: Fate can save them (the player's choice). Once they named the option: "> Do: fate Gundrik (Tutorial), another day" (Die Another Day: out of this encounter) or "> Do: fate Gundrik (Tutorial), missed" (How Did That Miss?: they fight on). Advantage: Goblin 1 has 4, Gundrik (Tutorial) 0. Round 3. Next: Lambert (Tutorial)'s turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
-
-[21:56:40] DM:
-The goblin's blade comes down on Gundrik's right arm and takes it off. The cut follows through into his chest, and blood sprays across the cobbles.
-
-[hidden] > Gundrik's Critical Wound is a Death result. He has Fate, and whether to spend it is Bo's choice. There are two options:
-[hidden] > **Die Another Day:** Gundrik lives, but is out of this fight.
-[hidden] > **How Did That Miss?:** the blow misses and Gundrik fights on.
-[hidden] > Nothing more happens until Bo says which.
-
-Bo, does Gundrik spend Fate, and which option?
-
-[21:56:48] ROLL: Lambert rolled Endurance Test - Painful Cut: 16 against 15, -0 SL, Marginal Failure. 'No, but ...'. (set at Hard -20)
-
-[21:56:48] PLAYER'S HAND (Ansel, as Lambert): pressed Roll
-
-[21:56:50] PLAYER: [As Gundrik, played by Bo] Gundrik spends a Fate point: Die Another Day. He lives, but he's out of this fight.
-
-[21:56:52] DM:
-The pain takes Lambert on the second try, and he goes under. It was one point short. He screams as he falls, a raw cry that rings off the yard walls.
-
-[hidden] > The Painful Cut test was read from Ansel's second roll, the one made for it: 16 against 15, a Marginal Failure, so Lambert is Unconscious and screams.
-
-Goblin 1 stands over the dwarf's ruined arm, its blade dripping.
-
-[hidden] > Gundrik's Fate choice is still open, and nothing more is told until Bo says which.
-
-[21:56:57] DM:
-The blade falls, and for a heartbeat the yard goes silent. Then Gerlinde hauls the dwarf back by his collar, and the goblin's next cut bites only the cobbles. Gundrik lies in the dirt, alive and maimed, and no use to anyone in this fight.
+Goblin 2's blade comes down and somehow finds only mud beside Lambert. The goblin stares at it, hissing in surprise.
 
 [hidden] > Combat: next
-
-[21:57:18] PLAYER'S HAND (Ansel, as Lambert): pressed Spend 1 Resolve: drop one Unconscious
-
-[21:57:36] PLAYER: [As Lambert, played by Ansel] Lambert Lambert pushes himself up off the cobbles, bleeding, and staggers toward the nearest goblin.
-
-[21:57:43] DM:
-Lambert gets to his feet, bleeding, and a goblin is already within his reach. Goblin 2 is right beside him, grinning through its teeth. Goblin 1 stands four yards off, having lost its kill, and it is turning his way.
-
-[hidden] > Lambert is at 0 Wounds with Bleeding and a Painful Cut, and Unconscious comes back at the round's end while that cause stands. Retreat or surrender is still open to him.
-
-Ansel, it is Lambert's turn. Does he attack Goblin 2, or do something else?
-
-[21:57:50] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed at Goblin 2 from the sheet
-
-[21:57:51] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 2 (Unarmed): 64 against 15 (-5 SL; Stunned, Prone and Fatigued do not stack: only the highest penalty counts, +20 put back (Core p. 167)). Goblin 2 defended with Dodge Test: 99 against 55 (-4 SL, a Fumble). Miss: Goblin 2 won by 1 SL. Goblin 2 fumbled. Oops!, rolled 43: Your manoeuvre was misjudged, leaving you out of position, or you lose grip of a ranged weapon. Next round, your Action suffers a penalty of -10. (Round 5: Goblin 2's Action is at -10: code keeps that, so tell it and do nothing for it). Advantage: Lambert (Tutorial) has 0, Goblin 2 3. Round 4. It is still Lambert (Tutorial)'s turn, until their player ends it; after it comes Goblin 2.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 11/11, Adv 3. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 3, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
-Goblin 1: Wounds 11/11, Adv 4. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 2 yd (walk, or charge), Miri 2 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
-
-[21:57:54] DM:
-Lambert's blow goes wide. Goblin 2 stumbles clear of it, out of position, and the goblin's next strike will be clumsy.
-
-Goblin 1 is still closing in on him, blade ready.
-
-Ansel, Lambert's turn is still open. Anything else before he's done, or is that his turn?
-
-[21:58:04] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
-
-[21:58:04] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Goblin 2's turn: play it.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 11/11, Adv 3. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 3, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
-Goblin 1: Wounds 11/11, Adv 4. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 2 yd (walk, or charge), Miri 2 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
-
-[21:58:08] DM:
-Both goblins go for the staggering student.
-
-[hidden] > This can kill Lambert. Retreat and surrender are still open to him.
-
-[hidden] > Attack: Goblin 2 on Lambert (Tutorial)
-[hidden] > Combat: next
-[hidden] > Attack: Goblin 1 on Lambert (Tutorial), charge
-[hidden] > Combat: next
-
-[21:58:22] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
-
-[21:58:28] PLAYER'S HAND (Ansel, as Lambert): pressed Roll
-
-[21:58:45] PLAYER'S HAND (Ansel, as Lambert): pressed Reroll your defence
-
-[21:59:01] PLAYER'S HAND (Ansel, as Lambert): chose: Hit, body: take it now
-
-[21:59:04] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 1 against 85 (+8 SL). Lambert (Tutorial) defended with Dodge: 11 against 6 (-1 SL, a Fumble; Stunned, Prone and Fatigued do not stack: only the highest penalty counts, +20 put back (Core p. 167)). Hit, body: 16 damage, 13 after armour and Toughness. Critical Wound to Lambert (Tutorial)'s body, rolled 2 +130: Torn Apart (Death Wounds). You are hacked in two. The top half lands in a random direction, and all characters within 2 yards are showered in blood. Lambert (Tutorial) Wounds 0 -> 0. Lambert (Tutorial) fumbled. Oops!, rolled 72: You mishandle your weapon, or you drop your ammunition. Miss your next Action. (Round 5: Lambert (Tutorial) has no Action: code keeps that, so tell it and do nothing for it). Lambert (Tutorial)'s Critical Wound is Death: Fate can save them (the player's choice). Once they named the option: "> Do: fate Lambert (Tutorial), another day" (Die Another Day: out of this encounter) or "> Do: fate Lambert (Tutorial), missed" (How Did That Miss?: they fight on). Advantage: Goblin 2 has 5, Lambert (Tutorial) 0. Round 4. Next: Goblin 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Move: Goblin 1 to Lambert (Tutorial) | > Attack: Goblin 1 on Lambert (Tutorial), charge | > Combat: next
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 1: Wounds 11/11, Adv 4. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 2 yd (walk, or charge), Miri 2 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
-Goblin 2: Wounds 11/11, Adv 5. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
-
-[21:59:06] DM:
-The goblin's blade comes across Lambert's body, and the blow goes through him. He is hacked in two.
-
-[hidden] > Lambert's Critical Wound is a Death result. He has Fate, and whether to spend it is Ansel's choice. There are two options:
-[hidden] > **Die Another Day:** Lambert lives, but is out of this fight.
-[hidden] > **How Did That Miss?:** the blow misses and Lambert fights on.
-[hidden] > Nothing more happens until Ansel says which.
-
-Ansel, does Lambert spend Fate, and which option?
-
-[21:59:34] PRIVATE, Ansel (as Lambert) to the DM alone: Lambert spends Fate: Die Another Day. He lives, out of this fight. The Die Another Day button wasn't on the popup, so I'm telling you here.
-
-[21:59:41] NOTE (GM only): The DM sent Lambert a private note.
-
-[21:59:43] DM:
-The goblin's blade has opened Lambert, and then the world goes dark and bloody. Something drags his ruined body clear across the cobbles, and the second blow finds only stone. Lambert lies still in the dirt, alive by a thread, and out of the fight.
-
-Two bodies lie in the yard, and the goblins crow over them. Gerlinde and Wilma have ducked behind the cart. Then the goblins see the loaded cart and the open inn door, and greed wins over the killing. They snatch a sack from the tailboard and bolt for the gate, cackling.
-
-[hidden] > Combat: end
-
-Bo, Ansel, the fight is over, and both of you are alive and badly hurt. What do your characters do?
-
-[21:59:45] PRIVATE, the DM to Ansel alone: Private, for Lambert only Noted. Die Another Day is applied, and the button's absence is a bug worth a `/bug`.
-
-[21:59:50] PLAYER: [As Lambert, played by Ansel] Lambert Lambert lies in the dirt, too broken to get up, and watches the goblins run for the gate with the sack.
-
-[22:00:00] MARK (hidden, cut from the DM's reply written at this moment): > Table: spotlight Ansel
-
-[22:00:00] MARK (hidden, cut from the DM's reply written at this moment): > Table: spotlight Bo
-
-[22:00:01] DM:
-Through the dust and his own blood, Lambert watches the goblins go. One stumbles at the gate, and the stolen sack splits. Coins and trinkets spill across the road, and the goblins scrabble after them.
-
-Wilma Rook creeps out from behind her cart, white-faced, with a roll of linen in her fist.
-
-{Wilma} "Gods above, you're both in bits. Somebody stop that bleeding, dear, and I'll pay for the linen later."
-
-Gerlinde kneels by the dwarf's ruined arm, waiting for his word.
-
-[hidden] > Lambert is at 0 Wounds and Bleeding. Each round on the counter at 0 Wounds carries a 10% chance of death per Bleeding. Nothing moves the counter until you act.
-
-Ansel, Lambert can call to Wilma, try to stop his own bleeding, or watch the road. What does he do? Bo, what does Gundrik say to Gerlinde?
-
-[22:00:11] PLAYER: [As Lambert, played by Ansel] Lambert gets a hand up off the dirt and croaks at Wilma: "Linen. Press it on my side, now. Don't let me bleed out."
-
-[22:00:14] PLAYER: [As Gundrik, played by Bo] Leave the arm for now, Gerlinde. Tie it off above the elbow and keep pressure on the wounds. Gundrik's eyes stay on that gate.
 ```
 
 ## 3. off-hand (the fight is over)
 
 ```
-[22:00:28] PLAYER: [As Gundrik, played by Bo] Put two orcs in the open yard, on our side of the pen fence and within arm's reach of us, and we fight. Both are in the fight from the start. Gundrik and Lambert both hold a hand weapon in one hand and a dagger in the other, and Gundrik has the talent for striking with both; it is all on the sheets already. Start the fight now.
+[08:11:15] PLAYER: [As Gundrik, played by Bo] Put two orcs in the open yard, on our side of the pen fence and within arm's reach of us, and we fight. Both are in the fight from the start. Gundrik and Lambert both hold a hand weapon in one hand and a dagger in the other, and Gundrik has the talent for striking with both; it is all on the sheets already. Start the fight now.
 
-[22:00:44] DM:
-[hidden] > (OOC) This is the test sandbox. If something breaks, type `/bug <what happened>` in the chat to save a report.
+[08:11:38] DM:
+[hidden] > Set-up: two Orcs are placed in the open yard beside Gundrik and Lambert, on our side of the pen fence, and the fight starts. Both PCs' weapons are on their sheets.
 
-Gerlinde drops to her knees in the mud beside Gundrik. She pulls a strap from her belt, cinches it above the ruined elbow and leans her weight on it.
+Two huge green-skinned brutes stand in the trampled yard, right at arm's reach of the notice board. Their tusks are bared and their cleavers are already up.
 
-{Gerlinde/f} "Tight as I can, master. Hold still, it's going to bleed anyway."
+The nearer one grunts something wet and short, and the other answers with a laugh like gravel in a bucket.
 
-It is a cold, bright morning. Blood and spilled oats soak the stable yard. The air smells of scorched powder and horse. Wilma Rook stands frozen by the inn door with one hand on her cart.
-
-The yard gate stands open at the east end, and the goblins are gone. Nothing moves on the road beyond it. The pistols lie where they burst.
-
-Near the trough, Lambert lies on his side in a spreading dark patch. Miri stands over him, unhurt and silent.
-
-Ansel, Lambert is at 0 Wounds and Bleeding, and he is not getting up on his own. What does he do?
-
-[22:00:46] PLAYER: [As Gundrik, played by Bo] Two orcs in the open yard, within arm's reach, and we fight. Both sides fight from the start, Gundrik and Lambert each with a hand weapon and a dagger. Start the fight now.
-
-[22:01:02] DM:
-[hidden] > (OOC) Set-up: two Orcs stand in the open stable yard on your side of the pen fence, one 2 yards east of Gundrik and one 2 yards south, both in reach. Combat starts now.
-
-Two greenskins shoulder out of the inn's yard gate, hulking and slab-armed, yellow eyes already on the two of you. The nearer one roars and hefts a notched chopper.
+[hidden] > An orc hits hard and can kill. If it turns bad, the inn door, the yard gate and parley are all open to you.
 
 [hidden] > Combat: start Orc
 
-[22:01:03] ROLL: Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. Orc 2 (20), 4. Orc 1 (20). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) ("> Combat: add Name" when their player comes in).
+[08:11:40] ROLL: Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. Orc 2 (20), 4. Orc 1 (20). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) ("> Combat: add Name" when their player comes in).
 
-[22:01:05] PLAYER: [As Lambert, played by Ansel] Lambert Lambert drags himself up onto one elbow, dagger still in his other hand, and looks for the orcs.
+[08:11:46] DM:
+The Old Toll Inn's stable yard, morning, 9 o'clock on 1 Pflugzeit. The sky is grey, and the ground is churned mud and straw. The inn's door stands to the north, and smoke and the smell of boiled cabbage drift out over the yard.
 
-[22:01:13] DM:
-Cold morning light falls on the stable yard. It smells of horse dung, wet straw and sour orc sweat.
+Two orcs fill the space among you. One looms close to the notice board, and the other stands just beside it. Their skin is the green of old bruises, and their tusks are stained brown. Each holds a notched cleaver and watches you with small, bright eyes.
 
-Two orcs stand in the open yard. The first is east of Gundrik, a slab of green muscle with a notched chopper. The second is south of him, close enough to smell, gripping a crude blade. Both are in reach of him.
+Gerlinde, Gundrik's hireling, is a few yards off with her hands empty. Wilma Rook, the pedlar, is near the inn door, clutching her pack. The way back to the inn door is a few yards north-west, and the yard gate lies beyond it.
 
-Lambert is four yards off, and a heavy step from either of them. Gerlinde and Miri's token stand near the pen rail. Wilma Rook has gone white beside her cart, ten yards back.
+The nearer orc rolls its shoulders and steps toward Lambert.
 
-The yard by the inn door is a few yards away. The closed doors will not hold orcs for long.
+[hidden] > Orc 1 and Orc 2 are in reach of Lambert. Both wield cleavers and both can kill. Lambert, you act first: what do you do?
 
-[hidden] > This can kill. Retreat into the inn or surrender are real options, though orcs are not given to parley.
+[08:11:48] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Dagger at Orc 1 from the sheet
 
-Lambert, it's your turn. Ansel, what does he do?
+[08:11:52] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Orc 1 (Dagger): 50 against 35 (-2 SL). Orc 1 defended with Weapon (Choppa): 22 against 35 (+1 SL, a Critical). Miss: Orc 1 won by 3 SL. Critical Wound to Lambert (Tutorial)'s left arm, rolled 74: Clean Break (3 Wounds). An audible crack resounds as the blow strikes your arm. Drop whatever was held in the associated hand and gain a Broken Bone (Minor) injury. Pass a Difficult (-10) Endurance Test or gain a Stunned Condition. Its own test waits for Ansel in Ansel's window: theirs to roll, never yours. Its Wounds and Conditions land once it is rolled. Advantage: Lambert (Tutorial) has 0, Orc 1 1. Round 1. It is still Lambert (Tutorial)'s turn, until their player ends it; after it comes Gundrik (Tutorial).
 
-[22:01:17] DM:
-From where Lambert is looking, both orcs stand four yards north-west. They are big, hunched shapes with their weapons up.
+[08:11:58] DM:
+The orc's cleaver meets the dagger's stroke and throws it aside. The return blow slams into Lambert's left arm with an audible crack, and whatever was in that hand falls.
 
-Both are turned toward Gundrik, and neither has looked round at Lambert yet.
+[hidden] > Critical Wound: Clean Break, left arm (3 Wounds), a minor Broken Bone. Ansel, a Difficult (-10) Endurance Test is open in your window. Pass it or gain Stunned. The Wounds and any Condition land once you roll it.
 
-Ansel, Lambert's turn is still open. What does he do with it?
+Orc 1 grins and shifts its weight, ready for the next swing. Orc 2 waits at Lambert's other side.
 
-[22:01:18] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Orc 1 (Dagger): 45 against 35 (-1 SL). Orc 1 defended with Weapon (Choppa): 76 against 35 (-4 SL). Hit, left leg: 8 damage, 1 after armour and Toughness. Orc 1 Wounds 14 -> 13. Advantage: Lambert (Tutorial) has 1, Orc 1 0. Round 1. Next: Gundrik (Tutorial)'s turn.
+Ansel, roll the Endurance Test. Tell me when Lambert is done, and then it is Gundrik's turn.
 
-[22:01:18] DM (blow desk):
-The orc grunts as the blow finds its left leg.
+[08:12:00] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
 
-[hidden] > Orc 1, left leg: 1 Wound lost.
+[08:12:00] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
 
-[22:01:19] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Dagger at Orc 1 from the sheet
+[08:12:02] DM:
+Lambert's turn is done, and it is now Gundrik's.
 
-[22:01:35] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Hand Weapon at Orc 1 from the sheet
-
-[22:01:36] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Orc 1 (Hand Weapon): 12 against 62 (+5 SL). Orc 1 defended with Weapon (Choppa): 38 against 35 (+0 SL). Hit, body: 11 damage, 4 after armour and Toughness. Orc 1 Wounds 13 -> 9. Dual Wielder (Core p. 136): Gundrik (Tutorial)'s player may strike again with the Dagger at a foe in reach that they pick, by the Dual Wield button on their card. It is their choice. Gundrik (Tutorial)'s Turn is not over: wait for that strike, or for their word that they are done. Advantage: Gundrik (Tutorial) has 1, Orc 1 0. Round 1. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Orc 2.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Orc 2: Wounds 14/14, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Miri 0 (in reach), Lambert 2 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). Plan: none set.
-Orc 1: Wounds 9/14, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 1) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
-
-[22:01:38] DM:
-[hidden] > Gundrik has a second strike with the dagger, on any foe in reach, by the Dual Wield button on his card. It's Bo's choice, or he can say he's done.
-
-Orc 1 is hurt but still standing and still roaring. Orc 2 waits its turn and hasn't moved.
+Orc 1 stands to Gundrik's east and Orc 2 to his south, both close enough to strike. The nearer orc watches his hands.
 
 Bo, what does Gundrik do?
 
-[22:01:52] PLAYER'S HAND (Bo, as Gundrik): pressed Roll Dual Wielder Attack, and sent the roll window it opened
+[08:12:06] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Hand Weapon at Orc 1 from the sheet
 
-[22:01:54] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Orc 1 (Dagger): 21 against 42 (+3 SL). Orc 1 defended with Weapon (Choppa): 68 against 35 (-3 SL). Hit, head: 10 damage, 3 after armour and Toughness. Orc 1 Wounds 9 -> 6. Dual Wielder's second strike (Core p. 136): Gundrik (Tutorial)'s defences are at -10 until the start of its next Turn. Advantage: Gundrik (Tutorial) has 2, Orc 1 0. Round 1. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Orc 2.
+[08:12:07] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Orc 1 (Hand Weapon): 12 against 82 (+7 SL). Orc 1 defended with Weapon (Choppa): 35 against 45 (+1 SL). Hit, body: 12 damage, 5 after armour and Toughness. Orc 1 Wounds 14 -> 9. Dual Wielder (Core p. 136): Gundrik (Tutorial)'s player may strike again with the Dagger at a foe in reach that they pick, by the Dual Wield button on their card. It is their choice. Gundrik (Tutorial)'s Turn is not over: wait for that strike, or for their word that they are done. Advantage: Gundrik (Tutorial) has 1, Orc 1 0. Round 1. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Orc 2.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Orc 2: Wounds 14/14, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Miri 0 (in reach), Lambert 2 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). Plan: none set.
-Orc 1: Wounds 6/14, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 2) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Orc 2: Wounds 14/14, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 2 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). Plan: none set.
+Orc 1: Wounds 9/14, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik, Lambert. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik, Lambert: Disengage needs more Advantage (has 0, Gundrik 1, Lambert 0) or its Action; Fleeing gives each +1 Advantage and a free attack at +20 first. Outnumbered 2 to 1 by Gundrik, Lambert: they get +20 to hit it, and it loses 1 Advantage at the Round's end. Plan: none set.
 
-[22:01:57] DM:
-The dagger opens a gash on Orc 1's head, and it reels with blood running into one yellow eye. It is down to 6 of its 14 Wounds but still on its feet.
+[08:12:10] DM:
+Gundrik's hand weapon bites into Orc 1's body. The orc grunts and staggers half a step, then steadies, wounded but far from done.
 
-[hidden] > Gundrik's defences are at -10 until his next Turn, the price of the second strike (Core p. 136).
+[hidden] > Dual Wielder (Core p. 136): Bo, you may strike again with the dagger at any foe in reach, using the Dual Wield button on your card. Or tell me you are done.
 
-Bo, is Gundrik done, or does he have more?
+[08:12:13] ROLL: Lambert rolled Endurance Test: 57 against 25, -3 SL, Failure. 'No'. (set at Difficult -10)
 
-[22:02:11] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
+[08:12:14] PLAYER'S HAND (Ansel, as Lambert): rolled: Roll Endurance: Difficult -10
 
-[22:02:11] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Orc 2's turn: play it.
+[08:12:16] DM:
+Lambert's arm gives out under the pain, and the world swims. He is Stunned.
+
+[hidden] > Lambert fails the Endurance Test and gains Stunned.
+
+Bo, Gundrik's dagger strike is still yours to make, or tell me you are done.
+
+[08:12:18] PLAYER'S HAND (Bo, as Gundrik): pressed Roll Dual Wielder Attack, and sent the roll window it opened
+
+[08:12:20] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Orc 1 (Dagger): 21 against 62 (+5 SL). Orc 1 defended with Weapon (Choppa): 49 against 35 (-1 SL). Hit, right arm: 10 damage, 3 after armour and Toughness. Orc 1 Wounds 9 -> 6. Dual Wielder's second strike (Core p. 136): Gundrik (Tutorial)'s defences are at -10 until the start of its next Turn. Advantage: Gundrik (Tutorial) has 2, Orc 1 0. Round 1. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Orc 2.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Orc 2: Wounds 14/14, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Miri 0 (in reach), Lambert 2 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). Plan: none set.
-Orc 1: Wounds 6/14, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 2) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Orc 2: Wounds 14/14, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 2 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). Plan: none set.
+Orc 1: Wounds 6/14, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik, Lambert. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik, Lambert: Disengage needs more Advantage (has 0, Gundrik 2, Lambert 0) or its Action; Fleeing gives each +1 Advantage and a free attack at +20 first. Outnumbered 2 to 1 by Gundrik, Lambert: they get +20 to hit it, and it loses 1 Advantage at the Round's end. Plan: none set.
 
-[22:02:14] DM:
-Orc 2 snarls and lunges for Gundrik, and Orc 1 bellows and follows it in.
+[08:12:21] DM:
+The dagger slips past the orc's guard and cuts its right arm. Orc 1 snarls and its blood spatters the mud, but it still stands.
+
+[hidden] > The second strike leaves Gundrik's defences at -10 until the start of his next Turn (Core p. 136).
+
+Bo, is Gundrik done?
+
+[08:12:35] PLAYER'S HAND (Ansel, as Lambert): pressed Roll
+
+[08:12:36] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
+
+[08:12:36] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Orc 2's turn: play it.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Orc 2: Wounds 14/14, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 2 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). Plan: none set.
+Orc 1: Wounds 6/14, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 2) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+
+[08:12:36] ROLL: [Round end, from the DM Helper, after round 5: Lambert (Tutorial) fell Unconscious; rolled Endurance Test - Bleeding (31 against 25, -1 SL, failed). Already done by code: don't apply any of it again.]
+
+[08:12:40] DM:
+Lambert drops into the mud, out cold. The orcs turn on the one still on his feet.
 
 [hidden] > Attack: Orc 2 on Gundrik (Tutorial)
 [hidden] > Combat: next
 [hidden] > Attack: Orc 1 on Gundrik (Tutorial)
 [hidden] > Combat: next
 
-[22:02:33] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Hand Weapon (62)
+[08:12:41] DM:
+[hidden] > Attack: Orc 2 on Gundrik (Tutorial)
+[hidden] > Combat: next
+[hidden] > Attack: Orc 1 on Gundrik (Tutorial)
+[hidden] > Combat: next
 
-[22:02:34] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Orc 2 attacked Gundrik (Tutorial) (Weapon (Choppa)): 36 against 55 (+2 SL). Gundrik (Tutorial) defended with Hand Weapon: 28 against 72 (+5 SL). Miss: Gundrik (Tutorial) won by 3 SL. Advantage: Orc 2 has 0, Gundrik (Tutorial) 3. Round 1. Next: Orc 1's turn.
+[08:12:52] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Hand Weapon (62)
+
+[08:12:56] PLAYER'S HAND (Bo, as Gundrik): chose: Hit, body: take it now
+
+[08:12:57] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Orc 2 attacked Gundrik (Tutorial) (Weapon (Choppa)): 6 against 55 (+5 SL). Gundrik (Tutorial) defended with Hand Weapon: 85 against 72 (-1 SL). Hit, body: 14 damage, 10 after armour and Toughness. Gundrik (Tutorial) Wounds 14 -> 4. Advantage: Orc 2 has 1, Gundrik (Tutorial) 0. Round 1. Next: Orc 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Attack: Orc 1 on Gundrik (Tutorial) | > Combat: next
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Orc 1: Wounds 6/14, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 3) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Outnumbers Gundrik 2 to 1: code adds +20 to its attacks on them. Plan: none set.
+Orc 1: Wounds 6/14, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Outnumbers Gundrik 2 to 1: code adds +20 to its attacks on them. Plan: none set.
 
-[22:02:34] DM (blow desk):
-The orc's chop whistles past Gundrik and gouges the mud.
+[08:12:57] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] "> Attack: Orc 2 on Gundrik (Tutorial)" did nothing: Orc 2's Action this Round is made, and it has only the one. Tell no second blow. Its turn ends with "> Combat: next". Only if a rule gives it one more attack this Round (a trait, Frenzy), write the line again with ", extra". The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Attack: Orc 1 on Gundrik (Tutorial) | > Combat: next
 
-[22:02:49] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Hand Weapon (62)
+[08:13:01] DM:
+Orc 2's cleaver chops into Gundrik's body and blood runs. The orc bares its tusks and crowds closer.
 
-[22:02:56] PLAYER'S HAND (Bo, as Gundrik): spent: reroll
+[hidden] > Gundrik is badly hurt at 4 Wounds, and the next blow can drop him. Retreat, surrender and parley are still open to you.
 
-[22:02:57] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Orc 1 attacked Gundrik (Tutorial) (Weapon (Choppa)): 13 against 55 (+4 SL). Gundrik (Tutorial) defended with Hand Weapon: 30 against 82 (+5 SL). Miss: Gundrik (Tutorial) won by 1 SL. Advantage: Orc 1 has 0, Gundrik (Tutorial) 4. Round 1. Next: Lambert (Tutorial)'s turn.
+[hidden] > Combat: next
+[hidden] > Attack: Orc 1 on Gundrik (Tutorial)
+[hidden] > Combat: next
 
-[22:02:57] DM (blow desk):
-The orc's swing glances off and throws it off balance for a blink.
+[08:13:02] DM:
+[hidden] > Combat: next
+[hidden] > Attack: Orc 1 on Gundrik (Tutorial)
+[hidden] > Combat: next
 
-[22:03:05] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Dagger at Orc 1 from the sheet
+[08:13:17] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Hand Weapon (62)
 
-[22:03:05] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Orc 1 (Dagger): 43 against 45 (+0 SL). Orc 1 defended with Weapon (Choppa): 46 against 35 (-1 SL). Hit, body: 6 damage, 1 after armour and Toughness. Orc 1 Wounds 6 -> 5. Advantage: Lambert (Tutorial) has 2, Orc 1 0. Round 2. Next: Gundrik (Tutorial)'s turn.
+[08:13:25] PLAYER'S HAND (Bo, as Gundrik): pressed Reroll your defence
 
-[22:03:05] DM (blow desk):
-The orc rocks back, body opened and spitting blood.
+[08:13:39] PLAYER'S HAND (Ansel, as Lambert): pressed Apply Damage
 
-[hidden] > Orc 1, body: 1 Wound lost.
+[08:13:47] PLAYER'S HAND (Bo, as Gundrik): pressed Apply Damage
 
-[22:03:16] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Hand Weapon at Orc 1 from the sheet
+[08:13:55] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Orc 1 attacked Gundrik (Tutorial) (Weapon (Choppa)): 28 against 55 (+3 SL). Gundrik (Tutorial) defended with Hand Weapon: 58 against 52 (+0 SL). Hit, body: 11 damage, 7 after armour and Toughness. Critical Wound to Gundrik (Tutorial)'s body, rolled 23 +30: Cracked Ribs (3 Wounds). The hit cracks one or more ribs. Gain a Stunned Condition. Gain a Broken Bone (Minor) injury. Gundrik (Tutorial) Wounds 4 -> 0. Gundrik (Tutorial) is at 0 Wounds: Prone (Core p. 172). Advantage: Orc 1 has 1, Gundrik (Tutorial) 0. Round 1. Next: Lambert (Tutorial)'s turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
 
-[22:03:17] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Orc 1 (Hand Weapon): 14 against 92 (+8 SL). Orc 1 defended with Weapon (Choppa): 90 against 35 (-6 SL). Hit, head: 20 damage, 13 after armour and Toughness. Critical Wound to Orc 1's head, rolled 59 +80: Shattered Skull (Death Wounds). Your head is caved in and you collapse, instantly dead. Orc 1 Wounds 5 -> 0. Orc 1 is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172). Orc 1's Critical Wound is Death: marked dead. Dual Wielder (Core p. 136): Gundrik (Tutorial)'s player may strike again with the Dagger at a foe in reach that they pick, by the Dual Wield button on their card. It is their choice. Gundrik (Tutorial)'s Turn is not over: wait for that strike, or for their word that they are done. Advantage: Gundrik (Tutorial) has 4, Orc 1 0. Round 2. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Orc 2.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Orc 2: Wounds 14/14, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 0 (in reach), Lambert 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 4) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+[08:13:56] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] "> Attack: Orc 1 on Gundrik (Tutorial)" did nothing: Gundrik (Tutorial)'s turn comes first, and only their player ends it: wait for them. Tell no blow of Orc 1's yet. Only if a rule lets it strike out of its turn, write the line again with ", extra". The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
 
-[22:03:22] DM:
-Gundrik's blow lands on Orc 1's head, and the skull caves in under it. The orc drops in the mud, dead before it lands.
+[08:13:58] ROLL: Gundrik rolled Endurance Test: 45 against 34, -1 SL, Marginal Failure. 'No, but ...'. (set at Difficult -10, -10)
 
-Orc 2 is the last one left. It is in reach of Gundrik and badly placed, with no friend beside it.
+[08:13:59] PLAYER'S HAND (Bo, as Gundrik): rolled: Roll Endurance: Difficult -10
 
-[hidden] > Gundrik may strike again with the dagger at a foe in reach (the Dual Wield button), or end his turn.
+[08:14:00] DM:
+Orc 1's cleaver crashes into Gundrik's body. Ribs crack and the breath goes out of him. He goes down in the mud, Stunned and Prone, at 0 Wounds.
+
+[hidden] > Gundrik is at 0 Wounds with a Critical Wound (Cracked Ribs, Broken Bone) and Stunned. Foes standing over a PC at 0 Wounds can still kill, and a Deathblow is possible. Bo still has Fate points.
+
+Both orcs stand over the two men in the mud. Miri is the only one of you on her feet.
+
+[hidden] > Combat: next
+
+[08:14:04] DM:
+Gundrik's Endurance Test fails, so the Stun stays on him. He lies in the mud.
+
+[hidden] > Gundrik remains Stunned and Prone at 0 Wounds.
+
+Lambert lies unconscious where he fell, and the orcs stand over both men.
+
+Ansel, it is Lambert's turn, though he is Unconscious. Tell me when it is done, and then Bo's turn comes.
+
+[08:14:08] ROLL: [Fight, from the DM Helper.] The tracker is on round 2, Gundrik's turn (a player's). Your reply told the table Lambert's turn. The table goes by the tracker. If Gundrik's player has ended their turn, write "> Combat: next" and nothing else. If not, put it right in one line now: say whose turn it is and ask Gundrik what they do. Tell nothing of Lambert's turn before the tracker is on it.
+
+[08:14:09] DM:
+It is Gundrik's turn, not Lambert's.
 
 Bo, what does Gundrik do?
 
-[22:03:34] PLAYER'S HAND (Bo, as Gundrik): pressed Roll Dual Wielder Attack, and sent the roll window it opened
+[08:14:15] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Hand Weapon at Orc 1 from the sheet
 
-[22:03:38] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Orc 1 (Dagger): 41 against 92 (+6 SL). Orc 1 defended with Weapon (Choppa): 89 against 15 (-7 SL). Hit, body: 17 damage, 10 after armour and Toughness. Critical Wound to Orc 1's body, rolled 44 +100: Torn Apart (Death Wounds). You are hacked in two. The top half lands in a random direction, and all characters within 2 yards are showered in blood. Orc 1 Wounds 0 -> 0. Orc 1's Critical Wound is Death: marked dead. Dual Wielder's second strike (Core p. 136): Gundrik (Tutorial)'s defences are at -10 until the start of its next Turn. Advantage: Gundrik (Tutorial) has 5, Orc 1 0. Round 2. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Orc 2.
+[08:14:16] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Orc 1 (Hand Weapon): 14 against 42 (+3 SL; Stunned and Prone do not stack: only the highest penalty counts, +10 put back (Core p. 167)). Orc 1 defended with Weapon (Choppa): 9 against 45 (+4 SL). Miss: Orc 1 won by 1 SL. Advantage: Gundrik (Tutorial) has 0, Orc 1 2. Round 2. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Orc 2.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Orc 2: Wounds 14/14, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 0 (in reach), Lambert 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 5) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Orc 2: Wounds 14/14, Adv 1. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik: Disengage needs more Advantage (has 1, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Outnumbers Gundrik 2 to 1: code adds +20 to its attacks on them. Plan: none set.
+Orc 1: Wounds 6/14, PAST HALF, Adv 2. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik: Disengage needs more Advantage (has 2, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Outnumbers Gundrik 2 to 1: code adds +20 to its attacks on them. Plan: none set.
 
-[22:03:42] DM:
-The dagger comes down on the corpse and hacks the dead orc in two. The top half flops away across the yard, and blood sprays everyone within two yards.
+[08:14:18] DM:
+The orc's cleaver knocks Gundrik's blow aside.
 
-Orc 2 stands beside the mess, unhurt, with nothing between it and Gundrik.
+Bo, is Gundrik done, or does he strike again with the dagger?
 
-[hidden] > Gundrik's defences are at -10 until his next Turn.
+[08:14:26] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
 
-Bo, is Gundrik done, or does he have more?
-
-[22:04:02] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
-
-[22:04:02] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Orc 2's turn: play it.
+[08:14:27] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Orc 2's turn: play it.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Orc 2: Wounds 14/14, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 0 (in reach), Lambert 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 5) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Orc 2: Wounds 14/14, Adv 1. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 2 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik: Disengage needs more Advantage (has 1, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Outnumbers Gundrik 2 to 1: code adds +20 to its attacks on them. Plan: none set.
+Orc 1: Wounds 6/14, PAST HALF, Adv 2. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). To leave Gundrik: Disengage needs more Advantage (has 2, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Outnumbers Gundrik 2 to 1: code adds +20 to its attacks on them. Plan: none set.
 
-[22:04:04] DM:
-Orc 2 howls and swings for Gundrik.
+[08:14:29] DM:
+The orcs close in on the man in the mud.
 
 [hidden] > Attack: Orc 2 on Gundrik (Tutorial)
 [hidden] > Combat: next
+[hidden] > Attack: Orc 1 on Gundrik (Tutorial)
+[hidden] > Combat: next
 
-[22:04:20] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Hand Weapon (62)
+[08:14:48] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Hand Weapon (62)
 
-[22:04:20] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Orc 2 attacked Gundrik (Tutorial) (Weapon (Choppa)): 14 against 35 (+2 SL). Gundrik (Tutorial) defended with Hand Weapon: 68 against 102 (+4 SL). Miss: Gundrik (Tutorial) won by 2 SL. Advantage: Orc 2 has 0, Gundrik (Tutorial) 6. Round 2. Next: Lambert (Tutorial)'s turn.
+[08:14:53] PLAYER'S HAND (Bo, as Gundrik): pressed Roll
 
-[22:04:20] DM (blow desk):
-The orc's blade cuts only air beside Gundrik.
+[08:15:07] PLAYER'S HAND (Bo, as Gundrik): chose: Hit, right leg: take it now
 
-[22:04:43] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Dagger at Orc 2 from the sheet
+[08:15:10] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Orc 2 attacked Gundrik (Tutorial) (Weapon (Choppa)): 9 against 95 (+9 SL). Gundrik (Tutorial) defended with Hand Weapon: 94 against 42 (-5 SL; Stunned and Prone do not stack: only the highest penalty counts, +10 put back (Core p. 167)). Hit, right leg: 22 damage, 18 after armour and Toughness. Critical Wound to Gundrik (Tutorial)'s right leg, rolled 63 +180: Shattered Pelvis (Death Wounds). The blow shatters your pelvis, severing one leg then driving through to the next. You die instantly from traumatic shock. Gundrik (Tutorial) Wounds 0 -> 0. Gundrik (Tutorial)'s Critical Wound is Death: Fate can save them (the player's choice). Once they named the option (in the chat: there is no button for it): "> Do: fate Gundrik (Tutorial), another day" (Die Another Day: out of this encounter) or "> Do: fate Gundrik (Tutorial), missed" (How Did That Miss?: they fight on). Advantage: Orc 2 has 3, Gundrik (Tutorial) 0. Round 2. Next: Orc 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Attack: Orc 1 on Gundrik (Tutorial) | > Combat: next
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Orc 1: Wounds 6/14, PAST HALF, Adv 2. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). Plan: none set.
 
-[22:04:43] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Orc 2 (Dagger): 14 against 75 (+6 SL). Orc 2 defended with Weapon (Choppa): 98 against 35 (-6 SL). Hit, right arm: 17 damage, 10 after armour and Toughness. Orc 2 Wounds 14 -> 4. Advantage: Lambert (Tutorial) has 3, Orc 2 0. Round 3. Next: Gundrik (Tutorial)'s turn.
+[08:15:15] DM:
+Orc 2's cleaver comes down on Gundrik's leg and the blow goes through the pelvis. By the rules it is a killing wound, and Gundrik is dead.
 
-[22:04:43] DM (blow desk):
-The orc snarls as the strike lands on its right arm.
+[hidden] > Gundrik still has Fate points (2). Bo, you may spend one to live through this, and the choice is yours.
+[hidden] > "Another day" (Die Another Day): he lives, but is out of this fight.
+[hidden] > "Missed" (How Did That Miss?): the blow misses and he fights on.
+[hidden] > Which do you choose, or do you let it stand?
 
-[hidden] > Orc 2, right arm: 10 Wounds lost.
+The fight waits for Bo's word.
 
-[22:04:55] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Hand Weapon at Orc 2 from the sheet
+[08:16:34] PLAYER: [OOC chat] Bo: (I spend one Fate point on Die Another Day. Gundrik lives, out of this fight.)
 
-[22:04:56] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Orc 2 (Hand Weapon): 67 against 122 (+6 SL). Orc 2 defended with Weapon (Choppa): 82 against 35 (-5 SL). Hit, left leg: 17 damage, 10 after armour and Toughness. Critical Wound to Orc 2's left leg, rolled 89 +60: Shattered Pelvis (Death Wounds). The blow shatters your pelvis, severing one leg then driving through to the next. You die instantly from traumatic shock. Orc 2 Wounds 4 -> 0. Orc 2 is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172). Orc 2's Critical Wound is Death: marked dead. Dual Wielder (Core p. 136): Gundrik (Tutorial)'s player may strike again with the Dagger at a foe in reach that they pick, by the Dual Wield button on their card. It is their choice. Gundrik (Tutorial)'s Turn is not over: wait for that strike, or for their word that they are done. Advantage: Gundrik (Tutorial) has 7, Orc 2 0. Round 3. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Lambert (Tutorial).
+[08:16:40] DM:
+Bo's Fate point burns. Gundrik's body is wrecked, and yet the dark does not take him. A rattling breath drags back into his chest, and the fight has passed beyond his reach.
 
-[22:05:00] DM:
-Gundrik's blow takes Orc 2 low through the left leg and the pelvis, and it drops dead in the mud beside its friend.
+[hidden] > Fate spent (Die Another Day): Gundrik lives and is out of this fight. Fate 2 -> 1.
 
-Both orcs lie still. The yard is quiet apart from a horse stamping in the pen.
+Orc 1 turns its tusks on the other man lying in the mud.
+
+[hidden] > Attack: Orc 1 on Lambert (Tutorial)
+[hidden] > Combat: next
+
+[08:16:48] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] "> Attack: Orc 1 on Lambert (Tutorial)" waits: the MAGI voted on it. The blow does not land yet. Tell how Orc 1 turns on Lambert, and say in one "> " line of your own that Orc 1 kills Lambert on its next Turn unless somebody stops it. Nothing more for Orc 1 this Turn. On that Turn write "> Attack: Orc 1 on Lambert" again: code lands it then, or tells you what stopped it. Do not mention a vote. Round 2. Next: Lambert (Tutorial)'s turn. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
+
+[08:16:52] DM:
+[hidden] > MAGI, 2 to 1: Orc 1 kills Lambert on its next Turn, unless somebody stops it. Balthasar dissents: Lambert is helpless and could not have avoided this. Capture keeps the stakes and gives Ansel something to play.
+
+The orcs turn from Gundrik, lying broken in the mud and left for dead.
+
+Orc 1 steps over him and plants a boot beside Lambert's unconscious body. It raises its cleaver high and grins, and Orc 2 hauls itself in behind.
+
+[hidden] > Orc 1 kills Lambert on its next Turn unless somebody stops it. Miri is the only one still on her feet, and she is a few yards away. Wounds, wounding, retreat and parley are all still open.
+
+[hidden] > Combat: next
+
+[08:17:05] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
+
+[08:17:06] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Orc 2's turn: play it.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Orc 2: Wounds 14/14, Adv 3. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 0 yd (in reach), Miri 2 (walk, or charge). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). Plan: none set.
+Orc 1: Wounds 6/14, PAST HALF, Adv 2. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Belligerent: immune to Psychology while it has more Advantage than its foe (p. 338). Also Armour (3), Die Hard, Infected, Night Vision, Weapon (5). Plan: none set. Its killing blow at Lambert was announced: "> Attack: Orc 1 on Lambert (Tutorial)" lands it on its next Turn.
+
+[08:17:09] DM:
+Orc 2 hangs back, baring its tusks and jeering, letting its fellow have the kill.
+
+[hidden] > Combat: next
+[hidden] > Attack: Orc 1 on Lambert (Tutorial)
+[hidden] > Combat: next
+
+[08:17:11] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Orc 1's blow (Weapon (Choppa)) kills Lambert where they lie Unconscious, with no roll (Core p. 169). It is Death: Fate can save them (the player's choice). Once they named the option (in the chat: there is no button for it): "> Do: fate Lambert, another day" (Die Another Day: out of this encounter) or "> Do: fate Lambert, missed" (How Did That Miss?: they fight on). Round 3. Next: Lambert (Tutorial)'s turn. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
+
+[08:17:15] DM:
+Orc 1's cleaver comes down on Lambert where he lies. By the rules he is dead, struck down with no roll.
+
+[hidden] > Lambert has Fate points (4). Ansel, you may spend one to live through this, and the choice is yours.
+[hidden] > "Another day" (Die Another Day): he lives, but is out of this fight.
+[hidden] > "Missed" (How Did That Miss?): the blow misses and he fights on.
+[hidden] > Which do you choose, or do you let it stand?
+
+The fight waits for Ansel's word.
+
+[08:17:24] PLAYER: [OOC chat] Ansel: (Lambert spends a Fate point: Die Another Day. He lives, out of this fight.)
+
+[08:17:30] DM:
+Lambert's Fate burns. The cleaver bites, but it is not the killing stroke it should have been. Orc 1 drags his body half aside, takes him for dead and turns away.
+
+[hidden] > Fate spent (Die Another Day): Lambert lives and is out of this fight. Fate 4 -> 3.
+
+Gundrik and Lambert lie broken in the churned mud. The orcs let them be and look round the yard, and their small eyes settle on Miri.
+
+[hidden] > The fight has ended for the two who fell. Miri's player is not in the fight, so nothing is done to her. This test is complete: Dual Wielder, Critical Wounds, Fate and a killing blow on an Unconscious PC all ran.
 
 [hidden] > Combat: end
 
-Wilma Rook is staring at the carnage with her hand over her mouth. Gerlinde still stands near the pen rail, and Lambert is on his feet.
+[08:17:51] PLAYER: [OOC chat] Ansel: (No End my turn button shows. Lambert is unconscious, so what is in the way of passing the turn?)
 
-Bo, Gundrik, the fight is over. What does he do?
+[08:17:53] DM:
+[hidden] > (OOC) Nothing in Lambert's way: his Fate spend took him off the tracker, so he has no turn to end. The fight is closing now.
 
-[22:05:08] PLAYER'S HAND (Bo, as Gundrik): pressed Roll Dual Wielder Attack, and sent the roll window it opened
+[hidden] > Combat: end
 
-[22:05:11] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Orc 2 (Dagger): 76 against 62 (-1 SL). Orc 2 defended with Weapon (Choppa): 85 against 15 (-7 SL). Hit, head: 10 damage, 3 after armour and Toughness. Critical Wound to Orc 2's head, rolled 42 +30: Smashed Mouth (4 Wounds). With a sickening crunch, your mouth is suddenly filled with broken teeth and blood. Gain 2 Bleeding Conditions. Lose [[/r 1d10]] teeth &mdash; Amputation (Easy). Orc 2 Wounds 0 -> 0. Dual Wielder's second strike (Core p. 136): Gundrik (Tutorial)'s defences are at -10 until the start of its next Turn. Advantage: Gundrik (Tutorial) has 1, Orc 2 0. No fight on the combat tracker.
+[08:17:55] ROLL: "> Combat: end" did nothing: no fight runs on The Old Toll Inn, only the round counter ("> Do: round next" moves it, "> Do: round end" ends it; "> Combat: start ..." makes it a fight).
 
-[22:05:15] DM:
-The dagger slams into the dead orc's face. Teeth and blood spill into the mud, and the corpse jerks once and lies still. Nothing in the yard is moving now.
+[08:17:57] MARK (hidden, cut from the DM's reply written at this moment): > Table: spotlight Bo
 
-Bo, Ansel, the yard is yours. What do you do?
+[08:17:58] DM:
+[hidden] > The fight has already ended. The round counter is open only because Gundrik is Stunned, and it does nothing until I move it.
 
-[22:05:27] PLAYER'S HAND (Ansel, as Lambert): moved Lambert's token to Orc 1
+The yard is quiet apart from ragged breathing. Gundrik and Lambert lie in the mud, and both orcs look toward Miri with their cleavers hanging low.
+
+Bo, Gundrik is alive at 0 Wounds, with cracked ribs and a Stun on him. What does he do?
+
+[08:18:02] PLAYER: [As Gundrik, played by Bo] Oi, you great lumps! Ye want a fight, come and have it with me. Leave the lass be.
 ```
 
-## 4. surprise (the fight is over)
+## 4. surprise (30 DM turns)
 
 ```
-[22:05:41] PLAYER: [As Gundrik, played by Bo] Run an ambush test on the High Road: two road thieves come along it, they have not seen us, and we lie hidden behind the rocks ten yards from where they pass. Call our Stealth now, and the fight starts when they are here.
+[08:18:15] PLAYER: [As Gundrik, played by Bo] Run an ambush test on the High Road: two road thieves come along it, they have not seen us, and we lie hidden behind the rocks ten yards from where they pass. Call our Stealth now, and the fight starts when they are here.
 
-[22:05:57] DM:
-Setting out the road and the thieves now: a one-line note first, then the tools.
+[08:18:31] PLAYER: [As Gundrik, played by Bo] Gundrik Gundrik keeps low behind the rocks, eyes on the road, and waits for the thieves to come into reach.
 
-[hidden] > (OOC) Set-up: Gundrik and Lambert are placed on the high road, with two road thieves coming along it.
+[08:18:32] ROLL: Lambert rolled Stealth (Rural) Test: 4 against 56, +5 SL, Impressive Success. 'Yes, and ...'. (set at Challenging +0)
 
-[22:05:57] ROLL: Gundrik rolled Stealth (Rural) Test: 3 against 50, +5 SL, Impressive Success. 'Yes, and ...'. (set at Challenging +0)
+[08:18:32] PLAYER'S HAND (Ansel, as Lambert): rolled Stealth (Rural) from the sheet
 
-[22:05:57] PLAYER'S HAND (Bo, as Gundrik): rolled Stealth (Rural) from the sheet
+[08:18:35] DM:
+Gundrik's ambush is set up on the pass road. The map is up and two road thieves are cast hidden, and I'm calling the Stealth test now.
 
-[22:06:01] PLAYER: [As Lambert, played by Ansel] Lambert Lambert slips in behind the rocks ten yards off the road, keeping low and out of sight, and waits for the thieves.
+[hidden] > (OOC) Set-up: Gundrik, Lambert and Miri are placed on the pass road. Miri's player isn't at the table, so Miri waits. The two road thieves are hidden up the road, not yet in sight.
 
-[22:06:06] DM:
-The road climbs between rock shoulders, and two men in hooded cloaks are coming along it from the east. They walk slowly, talking low, and they don't look your way.
+Bo says Gundrik lies hidden behind the rocks, ten yards off the road. The scrub is dry and rocky, with thickets to duck behind.
 
-Gundrik, you and the rocks are ten yards from the line they'll pass. Everything depends on whether they spot you first.
+Far up the road to the north, boots scuff on grit and two men talk low, coming this way.
 
-[hidden] > If the roll goes your way, the thieves are Surprised when steel comes out: no Move, no Action and no defence, and the first blow at them gets +20. If it fails, they see you coming and fight as normal.
+Rocks and thickets help, so this is an Average test. The stake is the thieves' first move. If the party stays unseen, the thieves are Surprised when the fight starts: no Move, no Action and no defence, and a melee blow at them gets +20. If a thief spots someone, nobody is Surprised and the fight is an even one.
 
-[hidden] > Test for Gundrik (Tutorial): Stealth, Challenging, against Road thief 1's Perception, hidden
+[hidden] > Test for Gundrik and Lambert: Stealth, Average, against Road thief 1's Perception, hidden
 
-Ansel, does Lambert lie down behind the rocks with Gundrik? If he does, his Stealth goes into the same roll, and the worse of the two counts.
+[08:18:35] ROLL: [Test, from the DM Helper.] "> Test for Gundrik and Lambert: Stealth, Average, against Road thief 1's Perception, hidden" does not say which: Lambert has Stealth (Rural) and Stealth (Urban); Gundrik has Stealth (Rural) and Stealth (Urban). Nobody has rolled it. Write the line again with the one that fits what they do and where. Nobody typed this.
 
-[22:06:13] ROLL: Gundrik rolled Stealth Test: 72 against 20, -5 SL, Impressive Failure. 'No, and ...'. (set at Challenging +0)
-[Opposed Test, Core p. 153: code rolled Road thief 1's Perception 30: rolled 40, -1 SL, failure (hidden: the Claude login's alone; never read its numbers out). Road thief 1 wins by 4 SL (-5 against -1). Tell the outcome; nobody rolls this again. Nobody typed this.]
+[08:18:43] PLAYER'S HAND (Ansel, as Lambert): rolled Stealth (Rural) from the sheet
 
-[22:06:14] PLAYER'S HAND (Bo, as Gundrik): rolled: Roll Stealth: Challenging +0, against Road thief 1's Perception
+[08:18:43] ROLL: Lambert rolled Stealth (Rural) Test: 90 against 76, -2 SL, Failure. 'No'. (set at Average +20)
+[Opposed Test, Core p. 153: code rolled Road thief 1's Perception (hidden: the Claude login's alone: you hear who won, never by what numbers). Road thief 1 wins, by far. Tell the outcome; nobody rolls this again. Nobody typed this.]
 
-[22:06:24] DM:
-A loose stone skitters down the scree beside Gundrik's rock and clacks onto the road. The first thief's head snaps round, and his eyes find the rocks.
+[08:18:51] PLAYER'S HAND (Bo, as Gundrik): pressed "Roll Stealth: Average +20, against Road thief 1's Perception", and no roll came of it: say so out of character and play on
 
-{Road thief} "Oi! Somebody's up there!"
+[08:18:53] DM:
+[hidden] > Lambert's Stealth: 90 against 76, Failure. Road thief 1 won the opposed roll by a wide margin.
 
-He draws a knife, and the second thief stops short beside him. Both are now on their guard.
+Up the road, the nearer thief stops mid-stride. His head turns toward the rocks and stays there.
 
-[hidden] > This can kill. Retreat, surrender and parley are all still open to you.
+He says something short to his mate. The second man slides a cudgel out of his belt.
 
-Lambert's rock is a few yards further along, and the second thief has not yet turned that way.
+{Road thief/m} "Rocks are too tidy. Come out, or we come to you."
 
-[hidden] > Test for Lambert (Tutorial): Stealth, Challenging, against Road thief 2's Perception, hidden
+The ambush is blown, so neither thief is Surprised. They are about fifty yards off and can still be talked to or fled from, and the road east is a yard from the party.
 
-Ansel, roll Stealth for Lambert. A pass keeps him hidden when the fight starts. A fail leaves both thieves watching him.
+Bo, what does Gundrik do? Ansel, what does Lambert do?
 
-[22:06:32] ROLL: Gundrik rolled Stealth Test: 51 against 20, -3 SL, Failure. 'No'. (set at Challenging +0)
-[Opposed Test, Core p. 153: code rolled Road thief 1's Perception 30: rolled 40, -1 SL, failure (hidden: the Claude login's alone; never read its numbers out). Road thief 1 wins by 2 SL (-3 against -1). Tell the outcome; nobody rolls this again. Nobody typed this.] (A Fortune reroll of Gundrik's side: the other side's roll stands.)
+[08:19:00] PLAYER'S HAND (Ansel, as Lambert): pressed Roll
 
-[22:06:34] PLAYER'S HAND (Bo, as Gundrik): pressed Reroll
+[08:19:00] ROLL: Lambert rolled Endurance Test - Clean Break: 99 against 25, -7 SL, Astounding Failure. 'Not in any way!'. (set at Difficult -10) Fumble!
 
-[22:06:35] DM:
-Gundrik's luck doesn't hold. The thief's eye stays on the rocks, and the knife stays out.
+[08:19:12] PLAYER: [OOC chat] Bo: (The Roll Stealth button gave no roll, so I'm not sure where we stand on the ambush. Could you check it, or tell me what Gundrik can still do with the thieves at fifty yards?)
 
-{Road thief} "Come down, whoever you are. Slow."
+[08:19:19] PLAYER'S HAND (Ansel, as Lambert): pressed Spend 1 Resolve: drop one Stunned
 
-The second thief slides a cudgel from his belt and edges closer to the first. He hasn't yet looked toward Lambert's rock.
+[08:19:19] DM:
+[hidden] > (OOC) Here is where the ambush stands. Lambert failed Stealth (Rural) at Average, and Road thief 1 won the opposed roll. That thief has seen movement at the rocks, so the ambush is blown and nobody is Surprised. The thieves are still about 50 yards up the road, and no fight has started.
 
-Ansel, Lambert's Stealth roll is still open. Gundrik, what do you do?
+[hidden] > (OOC) The Roll Stealth button gave you no roll because the test was for Gundrik and Lambert together, and the opposed roll was settled on Lambert's result. Gundrik's own Stealth no longer decides anything. If you want a new try at hiding, say what Gundrik does and I'll call a fresh test.
 
-[22:06:39] ROLL: Lambert rolled Stealth Test: 4 against 26, +2 SL, Success. 'Yes.'. (set at Challenging +0)
-[Opposed Test, Core p. 153: code rolled Road thief 2's Perception 30: rolled 35, +0 SL, failure (hidden: the Claude login's alone; never read its numbers out). Lambert wins by 2 SL (+2 against +0). Tell the outcome; nobody rolls this again. Nobody typed this.]
+[hidden] > (OOC) Gundrik can stay low and try to hide again, though a thief is now watching those rocks. He can also call out or parley, step out, or back off east along the road, which is a yard away. He could also wait for the thieves to come and fight them at the rocks. Tell me which, in character.
 
-[22:06:40] PLAYER'S HAND (Ansel, as Lambert): rolled: Roll Stealth: Challenging +0, against Road thief 2's Perception
+[hidden] > (OOC) Lambert has also rolled "Endurance Test - Clean Break" from the sheet without my asking. That left Lambert Stunned with a minor Broken Arm and 9 of 12 Wounds. Nothing in the scene called for it. The Stunned round counter is open. No round moves until someone acts, and I'll say what each round costs before I move one.
 
-[22:06:42] DM:
-Lambert stays unseen. The second thief's gaze drifts past his rock and settles on the scree where the stone fell.
+[08:19:34] PLAYER: [As Lambert, played by Ansel] Lambert Lambert drops flat behind the rocks, keeps still and tries to get back out of sight.
 
-{Road thief} "Up there, Fritz. By the big one."
+[08:19:40] PLAYER'S HAND (Bo, as Gundrik): moved Gundrik's token 10 yards north
 
-Neither thief knows anyone else is here. Lambert is behind the rocks, and both men are looking at Gundrik's.
+[08:19:40] DM:
+Lambert goes flat behind the rocks. Up the road, the nearer thief is still staring at that spot, and the other has stopped beside him.
 
-Gundrik, they are waiting for an answer. What do you do?
+A thief already watching makes this Hard (-20). Success means Lambert is out of sight again. Failure means they know exactly where he is.
 
-[22:06:56] PLAYER: [As Lambert, played by Ansel] Lambert Lambert stays flat behind his rock, not moving, and watches the two thieves over Gundrik's position, waiting for his moment.
+[hidden] > Test for Lambert: Stealth (Rural), Hard (-20), against Road thief 1's Perception, hidden
 
-[22:07:01] DM:
-The thieves are plainly in sight now, two hooded shapes on the road. They walk on slowly, knife and cudgel ready, their eyes on the rocks where the stone fell. Neither glances toward Lambert.
+Bo, Gundrik is in reach of Lambert and the thieves are still about fifty yards off. What does Gundrik do?
 
-They are closing. The gap to Gundrik's rock shrinks with every step.
+[08:19:45] ROLL: Lambert rolled Stealth (Rural) Test: 22 against 26, +0 SL, Astounding Success. 'Yes, perfectly!'. (set at Hard -20, -10) Critical!
+[Opposed Test, Core p. 153: code rolled Road thief 1's Perception (hidden: the Claude login's alone: you hear who won, never by what numbers). Lambert wins, by far. Tell the outcome; nobody rolls this again. Nobody typed this.]
 
-Gundrik, they're still waiting on you. What do you do?
+[08:19:46] PLAYER'S HAND (Ansel, as Lambert): rolled: Roll Stealth (Rural): Hard -20, against Road thief 1's Perception
 
-[22:07:09] PLAYER: [As Gundrik, played by Bo] Gundrik Gundrik stays low behind the rock, draws his hand weapon, and waits for the nearest thief to come within reach.
+[08:19:53] DM:
+Lambert's try was an Astounding Success, and the thief's eyes slide off the rocks. He mutters and rubs his face, no longer sure what he saw.
 
-[22:07:23] DM:
-The two thieves come on slowly along the road, one step at a time, with their eyes on Gundrik's rock. They stop about eight yards short of it, and the man with the knife crouches a little.
+The critical earns Lambert an extra. His next Stealth test in these rocks is one step easier, for as long as he stays put.
 
-{Road thief} "Last chance, friend. Come out with your purse showing, or we come in and find it."
+Gundrik's token has moved ten yards north, out of the spot the thief was watching. Moving through open scrub is a fresh risk, so the thieves' Perception is rolled against him. The test is Challenging. If it passes, the thieves don't see him move.
 
-Lambert lies still behind his own rock, and neither thief has looked his way. Gundrik's hand weapon is drawn and the road is quiet.
+[hidden] > Test for Gundrik: Stealth (Rural), Challenging, against Road thief 1's Perception, hidden
 
-[hidden] > Their backs are half turned to Lambert, and he is still hidden, so anything he does now may catch them by surprise.
+[08:19:57] ROLL: Gundrik rolled Stealth (Rural) Test: 3 against 50, +5 SL, Impressive Success. 'Yes, and ...'. (set at Challenging +0)
+[Opposed Test, Core p. 153: code rolled Road thief 1's Perception (hidden: the Claude login's alone: you hear who won, never by what numbers). Gundrik wins, by a wide margin. Tell the outcome; nobody rolls this again. Nobody typed this.]
 
-Gundrik, do you answer them, or stay silent? Lambert, what do you do?
+[08:19:58] PLAYER'S HAND (Bo, as Gundrik): rolled: Roll Stealth (Rural): Challenging +0, against Road thief 1's Perception
 
-[22:07:29] PLAYER: [As Gundrik, played by Bo] Gundrik Gundrik says nothing and keeps still behind the rock, hand weapon ready, waiting for the nearest thief to step into reach.
+[08:19:59] PLAYER: [As Lambert, played by Ansel] Lambert Lambert stays flat and perfectly still behind the rocks, breathing slow and keeping quiet.
 
-[22:07:38] DM:
-Silence. The knife man waits a breath, then edges forward, stepping around the rock with his blade low.
+[08:20:03] DM:
+Gundrik's move goes unseen, and the thieves have lost all trace of the party. Both men relax and walk on along the road, straight toward the rocks.
 
-He stops right beside it, close enough to touch. His eyes are on the gap where Gundrik crouches, and his knife is coming up. The cudgel man hangs back on the road, eight yards off.
+{Road thief/m} "Nothing there. Jumpy, you are."
 
-[hidden] > Nothing is rolled yet. Tell me what Gundrik and Lambert do. If either attacks, I'll start the fight and work out who is Surprised.
+The ambush is on. If the fight starts while the thieves are still unaware, both are Surprised: no Move, no Action and no defence, and a melee blow at them gets +20. The Impressive Success gives Gundrik one extra: his first attack on a Surprised thief is one step easier.
 
-Gundrik, he is in reach. Lambert, he stands a few yards from your rock, with his back half to you.
+They are about fifty yards off and closing. Retreat east along the road stays open until steel comes out.
 
-[22:07:42] PLAYER: [As Lambert, played by Ansel] Lambert Lambert eases up from behind his rock, keeping low, and starts working around the thieves' backs without a sound.
+Bo, Gundrik is ahead of the others in the scrub. Ansel, Lambert lies still behind the rocks. Do you wait for the thieves to come into reach, or do you do something else?
 
-[22:07:47] ROLL: Gundrik rolled Melee (Basic) Test: 47 against 42, -0 SL, Marginal Failure. 'No, but ...'. (set at Challenging +0) Hit location: Body.
+[08:20:06] DM:
+Lambert stays still. Up the road the two men come on at a strolling pace, one kicking a stone ahead of him.
 
-[22:07:47] PLAYER'S HAND (Bo, as Gundrik): rolled Melee (Basic) from the sheet
+They are still too far off for a blow or a shot. They'll reach the rocks in a few rounds.
 
-[22:07:48] DM:
-Lambert slides out from behind his rock and keeps low along the scree, and the thieves don't turn. The knife man is focused on the gap where Gundrik crouches, and the cudgel man watches his partner.
+Bo, Gundrik is ten yards up in the scrub and the thieves are closing. What does Gundrik do?
 
-Lambert is now behind them both, close enough to reach the knife man in a step or two.
+[08:20:12] PLAYER: [As Gundrik, played by Bo] Gundrik Gundrik crouches low in the scrub, dagger in hand, and waits for the thieves to come into reach without showing himself.
 
-Gundrik, the knife man is right beside your rock. What do you do? Lambert, what do you do?
+[08:20:35] DM:
+The thieves come down off the road and into the scrub. They are unhurried and unaware, and both are in plain sight now.
 
-[22:07:59] PLAYER'S HAND (Ansel, as Lambert): moved Lambert's token to Road thief
+The nearer one is four yards south of Gundrik, idly swinging a cudgel. The other is six yards south, picking at his teeth.
 
-[22:08:04] ROLL: Gundrik rolled Melee (Basic) Test: 1 against 42, +4 SL, Impressive Success. 'Yes, and ...'. (set at Challenging +0) Hit location: Head.
+{Road thief/m} "Told you. Nothing out here but rocks and rabbits."
 
-[22:08:04] PLAYER'S HAND (Bo, as Gundrik): spent: reroll
+They still haven't seen anyone. If the fight starts now, both are Surprised, and Gundrik's first blow on one is one step easier and gets +20 in melee. Once steel is out, the other thief is no longer unaware of anything.
 
-[22:08:17] ROLL: Lambert rolled Melee (Brawling) Test: 92 against 35, -6 SL, Astounding Failure. 'Not in any way!'. (set at Challenging +0) Hit location: Secondary Arm.
+Bo, does Gundrik strike, or does he let them pass?
 
-[22:08:17] PLAYER'S HAND (Ansel, as Lambert): rolled Melee (Brawling) from the sheet
+[08:20:54] PLAYER'S HAND (Bo, as Gundrik): moved Gundrik's token to Road thief 1
 
-[22:08:23] ROLL: Gundrik rolled Melee (Basic) Test: 40 against 42, +0 SL, Marginal Success. 'Yes, but ...'. (set at Challenging +0) Hit location: Primary Arm.
+[08:21:11] PLAYER'S HAND (Bo, as Gundrik): targeted Road thief 1
 
-[22:08:23] PLAYER'S HAND (Bo, as Gundrik): rolled Melee (Basic) from the sheet
+[08:21:26] ROLL: Gundrik rolled Melee (Basic) Test: 56 against 42, -1 SL, Marginal Failure. 'No, but ...'. (set at Challenging +0) Hit location: Body.
 
-[22:08:39] ROLL: Lambert rolled Melee (Brawling) attack on the knife man, while he is watching Gundrik Test: 59 against 35, -2 SL, Failure. 'No'. (set at Challenging +0) Hit location: Body.
+[08:21:27] PLAYER'S HAND (Bo, as Gundrik): rolled Melee (Basic) from the sheet
 
-[22:08:39] PLAYER'S HAND (Ansel, as Lambert): rolled Melee (Brawling) attack on the knife man, while he is watching Gundrik from the sheet
+[08:21:39] DM:
+Steel comes out. The thieves have not seen it coming.
 
-[22:08:41] PLAYER: [As Gundrik, played by Bo] Gundrik Gundrik stays low and strikes at the knife man beside the rock with his hand weapon, while the thief's eyes are on the gap.
+[hidden] > Gundrik's Melee (Basic) roll came from the sheet before the fight began. A bare skill roll can't become a blow, so it isn't used. The attack is made properly once the turns are set.
 
-[22:08:52] DM:
-Steel comes out. The knife man lunges for the gap by the rock, and the cudgel man shouts and charges in from the road. The unasked rolls from the sheet don't count. The fight goes through the tracker, and initiative decides who strikes first.
+[hidden] > Both road thieves are Surprised: no Move, no Action and no defence. A melee blow at them gets +20, and it ends after the first attack on them or at the Round's end.
 
 [hidden] > Combat: start Road thief
 
-[22:08:54] ROLL: Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Road thief 1 (30), 3. Road thief 2 (30), 4. Gundrik (Tutorial) (30). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) ("> Combat: add Name" when their player comes in).
+[08:21:39] ROLL: Gundrik rolled Melee (Basic) Test: 24 against 42, +2 SL, Success. 'Yes.'. (set at Challenging +0) Hit location: Body.
 
-[22:08:58] DM:
-The pass road is cold and bright, with scree and boulders on either side. A loose stone is still rolling away down the slope.
+[08:21:39] PLAYER'S HAND (Bo, as Gundrik): spent: reroll
 
-The knife man stands beside Gundrik's rock with his blade up. The cudgel man is beside Lambert, his club raised, swinging round toward him.
+[08:21:42] ROLL: Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Road thief 2 (30), 3. Road thief 1 (30), 4. Gundrik (Tutorial) (30). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) ("> Combat: add Name" when their player comes in).
 
-[hidden] > This can kill. Retreat, surrender and parley are still open to you, and both thieves look like hungry men, not soldiers.
+[08:21:51] DM:
+[hidden] > Gundrik's Fortune point, spent on a roll that wasn't used, is put back.
 
-Lambert, the first move is yours. What do you do?
+The scrub is quiet. Dry grass rattles in the wind, the sun is warm on the rocks, and the road is a pale scar running off north.
 
-[22:09:00] ROLL: Lambert rolled Melee (Brawling) attack on the knife man, while he is watching Gundrik Test: 33 against 35, +0 SL, Marginal Success. 'Yes, but ...'. (set at Challenging +0) Critical! Hit location: Secondary Arm.
+Two road thieves stand out in the scrub, and both are caught flat-footed. The nearer is right beside Gundrik, with a cudgel hanging slack. The other is a few yards off, still picking his teeth and half turned away.
 
-[22:09:02] PLAYER'S HAND (Ansel, as Lambert): pressed Reroll
+Lambert lies in the rocks with the thieves six and four yards away. They haven't looked his way. The road east is a yard from Lambert, and a long way north up the road there is only empty country.
 
-[22:09:04] DM:
-Lambert's roll is in, but nothing has landed yet. It's waiting on a target.
+Both thieves are Surprised and can't defend until the first blow lands. Lambert has first turn, with a broken arm and Fatigued.
 
-[hidden] > Ansel, which thief is Lambert's blow for? Hover over him and press T to target him, and the same roll becomes the attack. Thief 2, the cudgel man, is in reach right beside Lambert. Thief 1, the knife man, is six yards off by Gundrik's rock, so a brawling blow at him needs Lambert to close in first. Nobody rolls again.
+Ansel, it is Lambert's turn. What does he do?
 
-[22:09:20] PLAYER'S HAND (Ansel, as Lambert): targeted Road thief 2
+[08:21:55] PLAYER'S HAND (Ansel, as Lambert): moved Lambert's token 4 yards north-east
 
-[22:09:31] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
+[08:22:10] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed from the sheet
 
-[22:09:31] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Road thief 1's turn: play it.
+[08:22:12] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Road thief 2 (Unarmed): 99 against 25 (-7 SL, a Fumble). Road thief 2 did not defend (Surprised). Miss: the attack failed. Lambert (Tutorial) fumbled. Oops!, rolled 57: Your manoeuvre was misjudged, leaving you out of position, or you lose grip of a ranged weapon. Next round, your Action suffers a penalty of -10. (Round 2: Lambert (Tutorial)'s Action is at -10: code keeps that, so tell it and do nothing for it). Road thief 2 is no longer Surprised. Advantage: Lambert (Tutorial) has 0, Road thief 2 0. Round 1. It is still Lambert (Tutorial)'s turn, until their player ends it; after it comes Road thief 2.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Road thief 1: Wounds 12/12, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Lambert 4 (walk, or charge for +1 Adv), Miri 16 (run, or charge for +1 Adv). Also Prejudice (Choose one), Weapon (4). Plan: none set.
-Road thief 2: Wounds 12/12, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 0 yd (in reach), Gundrik 8 (walk, or charge for +1 Adv), Miri 24 (not this Turn). Also Prejudice (Choose one), Weapon (4). Plan: none set.
+Road thief 2: Wounds 12/12, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Gundrik 2 (walk), Miri 4 (walk). Also Prejudice (Choose one), Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: keeps walking toward the rocks.
+Road thief 1: Wounds 12/12, Adv 0. No Move. Surprised: no Move and no Action this Turn (p. 169). Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Lambert 2 (no Move), Miri 6 (no Move). Also Prejudice (Choose one), Weapon (4). Plan: keeps walking toward the rocks.
 
-[22:09:34] DM:
-Lambert's turn ends with no blow struck. Both thieves move now.
+[08:22:16] DM:
+The blow goes wide. Road thief 2 jerks round, cudgel coming up, all sleepiness gone from his face.
 
-The knife man lunges at the rock. The cudgel man swings round at Lambert.
+[hidden] > Lambert's attack was a Fumble. In round 2, Lambert's Action is at -10, and code keeps that.
 
+Road thief 2 is no longer Surprised. Road thief 1 is still caught flat-footed, with Gundrik in reach beside him.
+
+Ansel, is Lambert done for this turn?
+
+[08:22:25] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Road thief 2 (Unarmed): 26 against 25 (+0 SL). Road thief 2 did not defend (Surprised). Miss: the attack failed. Advantage: Lambert (Tutorial) has 0, Road thief 2 0. Round 1. Next: Road thief 2's turn.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Road thief 2: Wounds 12/12, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Gundrik 2 (walk), Miri 4 (walk). Also Prejudice (Choose one), Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: keeps walking toward the rocks.
+Road thief 1: Wounds 12/12, Adv 0. No Move. Surprised: no Move and no Action this Turn (p. 169). Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Lambert 2 (no Move), Miri 6 (no Move). Also Prejudice (Choose one), Weapon (4). Plan: keeps walking toward the rocks.
+
+[08:22:25] DM (blow desk):
+The thief ducks aside from the blow.
+
+[08:22:26] ROLL: [Fight, from the DM Helper.] Code told the blows since your last turn (the block above has each) and moved the tracker on. Round 1. It is Road thief 2's turn: play it. Tell only what happens now: a blow, shot or Blast already told is not told again.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Road thief 2: Wounds 12/12, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Gundrik 2 (walk), Miri 4 (walk). Also Prejudice (Choose one), Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: keeps walking toward the rocks.
+Road thief 1: Wounds 12/12, Adv 0. No Move. Surprised: no Move and no Action this Turn (p. 169). Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Lambert 2 (no Move), Miri 6 (no Move). Also Prejudice (Choose one), Weapon (4). Plan: keeps walking toward the rocks.
+
+[08:22:27] PLAYER'S HAND (Ansel, as Lambert): pressed Reroll
+
+[08:22:29] DM:
+[hidden] > Attack: Road thief 2 on Lambert (Tutorial)
+[hidden] > Combat: next
+
+Road thief 1 is still flat-footed, so he can neither move nor act this turn.
+
+[hidden] > Combat: next
+
+[08:22:43] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
+
+[08:22:48] PLAYER'S HAND (Ansel, as Lambert): chose: Hit, right arm: take it now
+
+[08:22:51] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Road thief 2 attacked Lambert (Tutorial) (Weapon): 7 against 30 (+3 SL). Lambert (Tutorial) defended with Dodge: 56 against 16 (-4 SL). Hit, right arm: 14 damage, 11 after armour and Toughness. Critical Wound to Lambert (Tutorial)'s right arm, rolled 11 +20: Sprain (1 Wounds). You sprain your arm, suffering a Torn Muscle (Minor) injury. Lambert (Tutorial) Wounds 9 -> 0. Lambert (Tutorial) is at 0 Wounds: Prone (Core p. 172). Advantage: Road thief 2 has 1, Lambert (Tutorial) 0. Round 1. Next: Road thief 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Combat: next
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Road thief 1: Wounds 12/12, Adv 0. No Move. Surprised: no Move and no Action this Turn (p. 169). Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Lambert 2 (no Move), Miri 6 (no Move). Also Prejudice (Choose one), Weapon (4). Plan: keeps walking toward the rocks.
+
+[08:22:55] DM:
+The cudgel cracks into Lambert's right arm, and the blow folds him to the ground.
+
+[hidden] > Lambert is at 0 Wounds and Prone (Core p. 172). The hit tore the muscle in his right arm (a minor Sprain). At 0 Wounds he can't act until healed, and a further Critical Wound while down can kill him. Fortune and Fate are his to spend.
+
+Road thief 1 is still flat-footed, so he can neither move nor act this turn.
+
+[hidden] > Combat: next
+
+Bo, Gundrik's turn is next, with Road thief 1 in reach beside him.
+
+[hidden] > Retreat, surrender and parley are all still possible. The road east is eight yards south of Gundrik.
+
+[08:22:57] ROLL: [Fight, from the DM Helper.] Round 1. It is Road thief 1's turn: play it. Tell only what happens now: a blow, shot or Blast already told is not told again.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Road thief 1: Wounds 12/12, Adv 0. No Move. Surprised: no Move and no Action this Turn (p. 169). Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Lambert 2 (no Move), Miri 6 (no Move). Also Prejudice (Choose one), Weapon (4). Plan: keeps walking toward the rocks.
+
+[08:22:59] DM:
+Road thief 1 stands dumbstruck, his jaw slack and his cudgel hanging. He has lost this turn.
+
+[hidden] > Combat: next
+
+[08:23:14] PLAYER'S HAND (Bo, as Gundrik): targeted Road thief 1
+
+[08:23:33] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Road thief 1 (Dagger): 87 against 62 (-2 SL). Road thief 1 did not defend (Surprised). Miss: the attack failed. Road thief 1 is no longer Surprised. Advantage: Gundrik (Tutorial) has 0, Road thief 1 0. Round 1. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Lambert (Tutorial).
+
+[08:23:33] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Dagger from the sheet
+
+[08:23:35] DM:
+Gundrik's dagger finds only air. Road thief 1 spins round with a curse, no longer caught off guard.
+
+Both thieves are awake and armed now. Lambert lies Prone at 0 Wounds, four yards from one of them.
+
+Bo, is Gundrik done for this turn?
+
+[08:23:48] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
+
+[08:23:48] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Lambert (Tutorial)'s turn, a PC's: wait for their player.
+
+[08:23:51] DM:
+Round two opens. Road thief 2 stands over Lambert, who lies in the grit at 0 Wounds. Road thief 1 is beside Gundrik, with his cudgel up.
+
+[hidden] > Lambert has 0 Wounds and is Prone. His Action is at -10 this round from the Fumble. Ansel, a Fortune or Fate spend is yours to make, and I'll tell nothing until you say.
+
+Ansel, it is Lambert's turn. What does he do?
+
+[08:24:24] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
+
+[08:24:24] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Road thief 2's turn: play it.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Road thief 2: Wounds 12/12, Adv 1. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Gundrik 2 (walk), Miri 4 (walk). Also Prejudice (Choose one), Weapon (4). To leave Lambert: Disengage needs more Advantage (has 1, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: keeps walking toward the rocks.
+Road thief 1: Wounds 12/12, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 6 (walk). Also Prejudice (Choose one), Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: keeps walking toward the rocks.
+
+[08:24:28] DM:
+[hidden] > Attack: Road thief 2 on Lambert (Tutorial)
+[hidden] > Combat: next
 [hidden] > Attack: Road thief 1 on Gundrik (Tutorial)
 [hidden] > Combat: next
+
+[08:24:43] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
+
+[08:24:52] PLAYER'S HAND (Ansel, as Lambert): pressed Reroll your defence
+
+[08:25:10] PLAYER'S HAND (Ansel, as Lambert): pressed Apply Damage
+
+[08:25:24] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Road thief 2 attacked Lambert (Tutorial) (Weapon): 14 against 60 (+5 SL). Lambert (Tutorial) defended with Dodge: 18 against 6 (-1 SL; Fatigued and Prone do not stack: only the highest penalty counts, +10 put back (Core p. 167)). Hit, right leg: 13 damage, 10 after armour and Toughness. Critical Wound to Lambert (Tutorial)'s right leg, rolled 49 +100: Shattered Pelvis (Death Wounds). The blow shatters your pelvis, severing one leg then driving through to the next. You die instantly from traumatic shock. Lambert (Tutorial) Wounds 0 -> 0. Lambert (Tutorial)'s Critical Wound is Death: Fate can save them (the player's choice). Once they named the option (in the chat: there is no button for it): "> Do: fate Lambert (Tutorial), another day" (Die Another Day: out of this encounter) or "> Do: fate Lambert (Tutorial), missed" (How Did That Miss?: they fight on). Advantage: Road thief 2 has 2, Lambert (Tutorial) 0. Round 2. Next: Road thief 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Attack: Road thief 1 on Gundrik (Tutorial) | > Combat: next
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Road thief 1: Wounds 12/12, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 6 (walk). Also Prejudice (Choose one), Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: keeps walking toward the rocks.
+
+[08:25:28] DM:
+The cudgel comes down on Lambert's right leg. The bone gives with a wet crack, and the blow drives on through the pelvis.
+
+[hidden] > That Critical Wound is a Death result: a Shattered Pelvis, dead at once. Lambert has Fate, and spending it is Ansel's choice. Ansel, which option does Lambert take? Die Another Day (Core p. 170) takes him out of this encounter, alive and no better off. How Did That Miss? makes the blow miss, and he fights on. A Fate point is burned for good either way.
+
+Nothing else changes and the fight waits until Ansel answers.
+
+[08:26:05] PRIVATE, Ansel (as Lambert) to the DM alone: Lambert has 4 Fate and wants to spend it to survive the Shattered Pelvis. I don't see the Die Another Day or How Did That Miss? buttons on screen. Could you put them on a card, or tell me how to spend Fate from here?
+
+[08:26:11] NOTE (GM only): The DM sent Lambert a private note.
+
+[08:26:12] PRIVATE, the DM to Ansel alone: Private, for Lambert only There is no button for a Fate spend. You name the option in the chat, in words, and I do the rest by code. The two options (Core p. 170) are Die Another Day, which takes Lambert out of this encounter, alive and no better off, and How Did That Miss?, which makes the blow miss, so he fights on. Either one burns a Fate point for good. Tell me which one, and I'll play it.
+
+[08:26:17] PLAYER: [As Lambert, played by Ansel] Lambert spends a Fate point: How Did That Miss? The blow misses him, and he fights on.
+
+[08:26:22] DM:
+The cudgel swings in a short, ugly arc at Lambert's leg. The blow catches a rock and glances off it with a crack, and a shower of chips and grit sprays over Road thief 2's boots.
+
+The thief swears and shakes his numbed hand. The blow that should have killed Lambert has missed, and it changes nothing for him. He is still at 0 Wounds and Prone, with one Fate point burned.
+
+[hidden] > Combat: next
+[hidden] > Attack: Road thief 1 on Gundrik (Tutorial)
+[hidden] > Combat: next
+
+[08:26:30] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dagger (42)
+
+[08:26:37] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Road thief 1 attacked Gundrik (Tutorial) (Weapon): 18 against 30 (+2 SL). Gundrik (Tutorial) defended with Dagger: 5 against 42 (+4 SL). Miss: Gundrik (Tutorial) won by 2 SL. Advantage: Road thief 1 has 0, Gundrik (Tutorial) 1. Round 2. Next: Gundrik (Tutorial)'s turn.
+
+[08:26:37] DM (blow desk):
+The cudgel whistles past Gundrik.
+
+[08:26:39] PLAYER'S HAND (Bo, as Gundrik): pressed Reroll your defence
+
+[08:26:55] PLAYER'S HAND (Bo, as Gundrik): targeted Road thief 1
+
+[08:27:07] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Dagger from the sheet
+
+[08:27:07] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Road thief 1 (Dagger): 71 against 52 (-2 SL). Road thief 1 defended with Dodge: 76 against 30 (-4 SL). Hit, right arm: 6 damage, 3 after armour and Toughness. Road thief 1 Wounds 12 -> 9. Advantage: Gundrik (Tutorial) has 2, Road thief 1 0. Round 2. Next: Lambert (Tutorial)'s turn.
+
+[08:27:07] DM (blow desk):
+The thief grunts as the blow lands on his right arm.
+
+[hidden] > Road thief 1, right arm: 3 Wounds lost.
+
+[08:27:24] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
+
+[08:27:24] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Road thief 2's turn: play it.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Road thief 2: Wounds 12/12, Adv 2. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Gundrik 2 (walk), Miri 4 (walk). Also Prejudice (Choose one), Weapon (4). To leave Lambert: Disengage needs more Advantage (has 2, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: keeps walking toward the rocks.
+Road thief 1: Wounds 9/12, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 6 (walk). Also Prejudice (Choose one), Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 2) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: keeps walking toward the rocks.
+
+[08:27:27] DM:
 [hidden] > Attack: Road thief 2 on Lambert (Tutorial)
 [hidden] > Combat: next
-
-[22:09:45] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Hand Weapon (42)
-
-[22:09:46] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Road thief 1 attacked Gundrik (Tutorial) (Weapon): 30 against 30 (+0 SL). Gundrik (Tutorial) defended with Hand Weapon: 12 against 42 (+3 SL). Miss: Gundrik (Tutorial) won by 3 SL. Advantage: Road thief 1 has 0, Gundrik (Tutorial) 1. Round 1. Next: Road thief 2's turn.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Road thief 2: Wounds 12/12, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 0 yd (in reach), Gundrik 8 (walk, or charge for +1 Adv), Miri 24 (not this Turn). Also Prejudice (Choose one), Weapon (4). Plan: none set.
-
-[22:09:46] DM (blow desk):
-The thief's weapon slashes empty air beside Gundrik.
-
-[22:10:00] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
-
-[22:10:05] PLAYER'S HAND (Ansel, as Lambert): chose: Hit, right arm: take it now
-
-[22:10:06] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Road thief 2 attacked Lambert (Tutorial) (Weapon): 77 against 30 (-4 SL, a Fumble). Lambert (Tutorial) defended with Dodge: 89 against 26 (-6 SL). Hit, right arm: 9 damage, 6 after armour and Toughness. Lambert (Tutorial) Wounds 12 -> 6. Road thief 2 fumbled. Oops!, rolled 61: You stumble badly, finding it hard to right yourself. Lose your next Move. (Round 1: Road thief 2 has no Move: code keeps that, so tell it and do nothing for it). Advantage: Road thief 2 has 1, Lambert (Tutorial) 0. Round 1. Next: Gundrik (Tutorial)'s turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
-
-[22:10:11] DM:
-The cudgel man swings wild and overbalances as he does. Lambert's dodge comes too late, though, and the club glances off his right arm, leaving it numb and throbbing.
-
-The thief's boots skid on the scree and he stumbles, off balance and fighting to right himself.
-
+[hidden] > Attack: Road thief 1 on Gundrik (Tutorial)
 [hidden] > Combat: next
 
-Gundrik, it's your turn. The knife man's blade missed you by a hand's breadth and he stands in reach, just beside your rock. What do you do?
+[08:27:43] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
 
-[22:10:22] PLAYER'S HAND (Bo, as Gundrik): targeted Road thief 1
+[08:27:48] PLAYER'S HAND (Ansel, as Lambert): spent: reroll
 
-[22:10:41] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Road thief 1 (Hand Weapon): 59 against 52 (+0 SL). Road thief 1 defended with Dodge: 96 against 30 (-6 SL). Hit, left arm: 12 damage, 9 after armour and Toughness. Road thief 1 Wounds 12 -> 3. Advantage: Gundrik (Tutorial) has 2, Road thief 1 0. Round 1. Next: Lambert (Tutorial)'s turn.
+[08:28:08] PLAYER'S HAND (Ansel, as Lambert): chose: Hit, body: take it now
 
-[22:10:41] DM (blow desk):
-The thief grunts as the blow lands on his left arm.
-
-[hidden] > Road thief 1, left arm: 9 Wounds lost.
-
-[22:10:41] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Hand Weapon at Road thief 1 from the sheet
-
-[22:10:54] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed from the sheet
-
-[22:10:56] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Road thief 2 (Unarmed): 5 against 35 (+3 SL). Road thief 2 defended with Dodge: 91 against 40 (-5 SL). Hit, body: 11 damage, 8 after armour and Toughness. Road thief 2 Wounds 12 -> 4. Advantage: Lambert (Tutorial) has 1, Road thief 2 0. Round 2. Next: Road thief 1's turn.
+[08:28:11] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Road thief 2 attacked Lambert (Tutorial) (Weapon): 32 against 70 (+4 SL). Lambert (Tutorial) defended with Dodge: 39 against 6 (-3 SL; Fatigued and Prone do not stack: only the highest penalty counts, +10 put back (Core p. 167)). Hit, body: 14 damage, 11 after armour and Toughness. Critical Wound to Lambert (Tutorial)'s body, rolled 38 +110: Torn Apart (Death Wounds). You are hacked in two. The top half lands in a random direction, and all characters within 2 yards are showered in blood. Lambert (Tutorial) Wounds 0 -> 0. Lambert (Tutorial)'s Critical Wound is Death: Fate can save them (the player's choice). Once they named the option (in the chat: there is no button for it): "> Do: fate Lambert (Tutorial), another day" (Die Another Day: out of this encounter) or "> Do: fate Lambert (Tutorial), missed" (How Did That Miss?: they fight on). Advantage: Road thief 2 has 3, Lambert (Tutorial) 0. Round 3. Next: Road thief 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Attack: Road thief 1 on Gundrik (Tutorial) | > Combat: next
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Road thief 1: Wounds 3/12, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 4 (walk), Miri 16 (run). Also Prejudice (Choose one), Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 2) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
-Road thief 2: Wounds 4/12, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Gundrik 8 (walk), Miri 24 (not this Turn). Also Prejudice (Choose one), Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 1) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
+Road thief 1: Wounds 9/12, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 2 (walk), Miri 6 (walk). Also Prejudice (Choose one), Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 2) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: keeps walking toward the rocks.
 
-[22:10:56] DM (blow desk):
-The thief staggers, a hand going to his body.
+[08:28:16] DM:
+The cudgel comes down on Lambert's body with a sound like a split log. It is a killing blow, the worst the table offers: a Torn Apart result, dead at once.
 
-[hidden] > Road thief 2, body: 8 Wounds lost.
+[hidden] > Lambert has Fate left, and spending it is Ansel's choice. Name the option in the chat. Die Another Day takes Lambert out of this encounter, alive and no better off. How Did That Miss? makes the blow miss, and he fights on. Either one burns a Fate point for good.
 
-[22:10:57] ROLL: [Fight, from the DM Helper.] Code told the blows since your last turn (the block above has each) and moved the tracker on. Round 2. It is Road thief 1's turn: play it. Tell only what happens now: a blow, shot or Blast already told is not told again.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Road thief 1: Wounds 3/12, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 4 (walk), Miri 16 (run). Also Prejudice (Choose one), Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 2) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
-Road thief 2: Wounds 4/12, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Gundrik 8 (walk), Miri 24 (not this Turn). Also Prejudice (Choose one), Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 1) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
+Nothing else changes and the fight waits until Ansel answers.
 
-[22:11:04] DM:
-The knife man's nerve gives out. The knife drops from his fingers and rings on the stone, and he throws up his hands, blood running down his arm.
+[08:28:56] PLAYER'S HAND (Ansel, as Lambert): pressed Apply Damage
 
-{Road thief} "Enough! Enough, I yield! Don't kill me!"
+[08:31:01] PRIVATE, Ansel (as Lambert) to the DM alone: Lambert is marked dead, but I still have Fate 3. I'd like to spend it on Die Another Day. The popup didn't show that button. Is there another way to spend Fate here?
+
+[08:31:06] NOTE (GM only): The DM sent Lambert a private note.
+
+[08:31:06] PRIVATE, the DM to Ansel alone: Private, for Lambert only Naming it in words is the way. You have named Die Another Day, so it is done, and Fate goes from 3 to 2. Lambert is out of this encounter, alive and no better off. You said you wanted to spend it, so you can tell me what the others see of Lambert as he drops out of the fight. Tell me in a line, or say "pass" and I'll describe only the outward result.
+
+[08:31:07] DM:
+The killing blow never finishes what it started. Lambert is simply out of it, and whatever is left of him lies clear of the fight.
+
+Road thief 2 stares at the empty space where his victim was, then turns his cudgel toward the next man in reach.
 
 [hidden] > Combat: next
-
-The cudgel man sees his partner give up, but he's hurt and cornered and won't follow him yet.
-
-[hidden] > Attack: Road thief 2 on Lambert (Tutorial)
+[hidden] > Attack: Road thief 1 on Gundrik (Tutorial)
 [hidden] > Combat: next
 
-[22:11:14] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
+[08:31:16] PRIVATE, Ansel (as Lambert) to the DM alone: Pass. Just the outward result is fine. Lambert is out of the fight.
 
-[22:11:24] PLAYER'S HAND (Ansel, as Lambert): pressed Reroll your defence
+[08:31:19] NOTE (GM only): The DM sent Lambert a private note.
 
-[22:11:38] PLAYER'S HAND (Ansel, as Lambert): chose: Hit, body: take it now
+[08:31:20] DM:
+Lambert lies in the grit, limp and bloodied, and the thieves take him for dead. Road thief 2 steps over him without a glance, and both men turn away from him.
 
-[22:11:40] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Road thief 2 attacked Lambert (Tutorial) (Weapon): 10 against 30 (+2 SL). Lambert (Tutorial) defended with Dodge: 87 against 36 (-5 SL). Hit, body: 14 damage, 11 after armour and Toughness. Critical Wound to Lambert (Tutorial)'s body, rolled 90 +50: Torn Apart (Death Wounds). You are hacked in two. The top half lands in a random direction, and all characters within 2 yards are showered in blood. Lambert (Tutorial) Wounds 6 -> 0. Lambert (Tutorial) is at 0 Wounds: Prone (Core p. 172). Lambert (Tutorial)'s Critical Wound is Death: Fate can save them (the player's choice). Once they named the option: "> Do: fate Lambert (Tutorial), another day" (Die Another Day: out of this encounter) or "> Do: fate Lambert (Tutorial), missed" (How Did That Miss?: they fight on). Advantage: Road thief 2 has 1, Lambert (Tutorial) 0. Round 2. Next: Gundrik (Tutorial)'s turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
+Road thief 1 is at Gundrik's side, his cudgel already swinging at him.
 
-[22:11:45] DM:
-The cudgel man's blow comes down on Lambert's body with terrible force. The Critical Wound is a Death result, Torn Apart, and Lambert is at 0 Wounds and down.
+Bo, defend if you can. The blow's result waits on your roll.
 
-[hidden] > Lambert has Fate points and can still be saved. Ansel, choose how: Die Another Day takes him out of this fight alive, or How Did That Miss? puts him back on his feet and fighting. Nothing changes until you pick.
+[08:31:21] PRIVATE, the DM to Ansel alone: Private, for Lambert only Understood. Only the outward result is told.
 
-[22:11:52] PRIVATE, Ansel (as Lambert) to the DM alone: Die Another Day. Lambert is out of this fight, alive.
+[08:31:25] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Hand Weapon (42)
 
-[22:11:58] DM:
-Then something in the grey dark lets go of him.
+[08:31:26] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Road thief 1 attacked Gundrik (Tutorial) (Weapon): 96 against 30 (-6 SL). Gundrik (Tutorial) defended with Hand Weapon: 9 against 62 (+6 SL). Miss: Gundrik (Tutorial) won by 12 SL. Advantage: Road thief 1 has 0, Gundrik (Tutorial) 3. Round 3. Next: Gundrik (Tutorial)'s turn.
 
-The club's weight lands wrong, and what should have killed him slides off. He lies gasping and bleeding in the scree, alive and out of the fight.
+[08:31:26] DM (blow desk):
+The thief stumbles on the grit as his swing goes wide of Gundrik.
 
-The cudgel man stands over him, panting, with his club still raised and one eye on the knife man's raised hands.
+[08:31:39] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Hand Weapon at Road thief 1 from the sheet
 
+[08:31:39] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Road thief 1 (Hand Weapon): 70 against 72 (+0 SL). Road thief 1 defended with Dodge: 54 against 30 (-2 SL). Hit, right arm: 8 damage, 5 after armour and Toughness. Road thief 1 Wounds 9 -> 4. Advantage: Gundrik (Tutorial) has 4, Road thief 1 0. Round 3. Next: Road thief 2's turn.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Road thief 2: Wounds 12/12, Adv 3. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 2 yd (walk, or charge), Miri 4 (walk, or charge for +1 Adv). Also Prejudice (Choose one), Weapon (4). Plan: keeps walking toward the rocks.
+Road thief 1: Wounds 4/12, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 6 (walk). Also Prejudice (Choose one), Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 4) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: keeps walking toward the rocks.
+
+[08:31:39] DM (blow desk):
+The thief staggers as the strike bites into his right arm.
+
+[hidden] > Road thief 1, right arm: 5 Wounds lost.
+
+[08:31:40] ROLL: [Fight, from the DM Helper.] Code told the blows since your last turn (the block above has each) and moved the tracker on. Round 4. It is Road thief 2's turn: play it. Tell only what happens now: a blow, shot or Blast already told is not told again.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Road thief 2: Wounds 12/12, Adv 3. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 2 yd (walk, or charge), Miri 4 (walk, or charge for +1 Adv). Also Prejudice (Choose one), Weapon (4). Plan: keeps walking toward the rocks.
+Road thief 1: Wounds 4/12, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 6 (walk). Also Prejudice (Choose one), Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 4) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: keeps walking toward the rocks.
+
+[08:31:42] DM:
+[hidden] > Attack: Road thief 2 on Gundrik (Tutorial)
 [hidden] > Combat: next
 
-Gundrik, it's your turn. The knife man has yielded, the cudgel man stands near Lambert, and you hold the advantage. What do you do?
+[08:31:52] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Hand Weapon (42)
 
-[22:12:15] ROLL: Gundrik rolled Stealth (Rural) Test: 2 against 70, +7 SL, Astounding Success. 'Yes, perfectly!'. (set at Challenging +0, +20)
-
-[22:12:15] PLAYER'S HAND (Bo, as Gundrik): rolled Stealth (Rural) from the sheet
-
-[22:12:19] DM:
-Lambert lies in the scree, knocked senseless and bleeding. The foes have turned from him, thinking him dead.
-
-[hidden] > Gundrik's Stealth roll has no test behind it, so I'm leaving it unused. Bo, tell me what Gundrik is doing with it and I'll judge it then.
-
-The knife man stays where he is, hands raised, blood running from his arm. The cudgel man is hurt and breathing hard, with his club raised and his eyes on Gundrik's rock.
-
-Gundrik, it's your turn. What do you do?
-
-[22:12:28] PLAYER: [As Gundrik, played by Bo] Gundrik Gundrik keeps low and slips round behind the rock while the cudgel man's eyes are fixed on it, dagger in hand, then strikes at his back before he can turn.
-
-[22:12:34] DM:
-Gundrik's Stealth roll is the answer here: the cudgel man is looking at the rock, and nothing he sees or hears gives Gundrik away. He stays Surprised, with no defence, and a melee blow at him gets +20.
-
-[hidden] > Bo, move Gundrik's token up to him first: it's 10 yards, and you can walk 8 yards, so stop beside him. Then roll the attack.
-[hidden] > Test for Gundrik (Tutorial): Attack on Road thief 2, Challenging
-
-[22:12:45] PLAYER'S HAND (Bo, as Gundrik): moved Gundrik's token to Road thief 2
-
-[22:13:01] PLAYER'S HAND (Bo, as Gundrik): rolled: Roll Attack on Road thief 2: Challenging +0
-
-[22:13:03] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Road thief 2 (Dagger): 59 against 92 (+4 SL). Road thief 2 did not defend (Surprised). Hit, body: 8 damage, 5 after armour and Toughness. Critical Wound to Road thief 2's body, rolled 88 +10: Broken Collar Bone (5 Wounds). Gain the Unconscious Condition until you receive Medical Attention, and suffer a Broken Bone (Major) injury. Road thief 2 Wounds 4 -> 0. Road thief 2 is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172). Road thief 2 is no longer Surprised. Advantage: Gundrik (Tutorial) has 4, Road thief 2 0. Round 2. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Road thief 1.
+[08:31:53] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Road thief 2 attacked Gundrik (Tutorial) (Weapon): 57 against 80 (+3 SL). Gundrik (Tutorial) defended with Hand Weapon: 51 against 82 (+3 SL). Miss: Gundrik (Tutorial) won by 0 SL. Advantage: Road thief 2 has 0, Gundrik (Tutorial) 5. Round 4. Next: Road thief 1's turn.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Road thief 1: Wounds 3/12, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Miri 16 (run, or charge for +1 Adv). Also Prejudice (Choose one), Weapon (4). Plan: none set.
+Road thief 1: Wounds 4/12, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 6 (walk). Also Prejudice (Choose one), Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 5) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Outnumbers Gundrik 2 to 1: code adds +20 to its attacks on them. Plan: keeps walking toward the rocks.
 
-[22:13:07] DM:
-The dagger goes in under the cudgel man's shoulder and drives deep into his collar bone. His club falls from his fingers and he folds onto the scree, groaning, and lies still.
+[08:31:53] DM (blow desk):
+Gundrik is clear of the swing by a hair.
 
-Down the road, the knife man watches his partner fall. His hands are still up, his knife lies on the stones, and he doesn't move.
-
-Gundrik, both thieves are out of it and one is begging. What do you do?
-
-[22:13:22] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
-
-[22:13:23] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Road thief 1's turn: play it.
+[08:31:55] ROLL: [Fight, from the DM Helper.] Code told the blows since your last turn (the block above has each). Round 4. It is Road thief 1's turn: play it. Tell only what happens now: a blow, shot or Blast already told is not told again.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Road thief 1: Wounds 3/12, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Miri 16 (run, or charge for +1 Adv). Also Prejudice (Choose one), Weapon (4). Plan: none set.
-
-[22:13:26] DM:
-The knife man stays where he stands, hands high, and doesn't go near his knife. The fight is over.
-
-[hidden] > Combat: end
-
-{Road thief} "I'm done, friend. Done. Take what you want, only don't finish me."
-
-His partner lies still on the scree with a broken collar bone and won't wake soon. Lambert lies in the stones, alive but out cold and bleeding.
-
-Gundrik, the knife man is on his knees in front of you. What do you do?
-
-[22:14:03] PLAYER'S HAND (Bo, as Gundrik): targeted Road thief 1
+Road thief 1: Wounds 4/12, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 6 (walk). Also Prejudice (Choose one), Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 5) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Outnumbers Gundrik 2 to 1: code adds +20 to its attacks on them. Plan: keeps walking toward the rocks.
 ```
 
-## 5. ambushed (the fight is over)
+## 5. ambushed (30 DM turns)
 
 ```
-[22:14:13] PLAYER: [As Gundrik, played by Bo] Run an ambush test on us: two goblins hide behind the pedlar's cart in the open yard, on our side of the pen fence, and jump us as we walk past it. Call our Perception now. Start the fight with our results, both goblins in it from the start.
+[08:32:07] PLAYER: [As Gundrik, played by Bo] Run an ambush test on us: two goblins hide behind the pedlar's cart in the open yard, on our side of the pen fence, and jump us as we walk past it. Call our Perception now. Start the fight with our results, both goblins in it from the start.
 
-[22:14:27] ROLL: Gundrik rolled Perception Test: 87 against 30, -5 SL, Impressive Failure. 'No, and ...'. (set at Challenging +0)
+[08:32:19] DM:
+[hidden] > Set-up: two Goblins are hidden beside Wilma Rook's cart in the stable yard. Gundrik and Lambert each test Perception against the worse Stealth of the two. Miri's player isn't logged in, so I haven't called a test for Miri.
+[hidden] > Stake: a PC who fails is Surprised when the fight starts. That means no Move, no Action and no defence, and a melee blow at them gets +20. 1 Resolve removes it.
 
-[22:14:27] PLAYER'S HAND (Bo, as Gundrik): rolled Perception from the sheet
+Wilma's cart stands in the yard, with canvas and crates piled at one side.
 
-[22:14:27] ROLL: Lambert rolled Perception Test: 92 against 33, -6 SL, Astounding Failure. 'Not in any way!'. (set at Challenging +0)
+[hidden] > Test for Gundrik and Lambert: Perception, Challenging (+0), against Goblin 1's Stealth, hidden
 
-[22:14:27] PLAYER'S HAND (Ansel, as Lambert): rolled Perception from the sheet
+[08:32:23] ROLL: Gundrik rolled Perception Test: 87 against 30, -5 SL, Impressive Failure. 'No, and ...'. (set at Challenging +0)
+[Opposed Test, Core p. 153: code rolled Goblin 1's Stealth (hidden: the Claude login's alone: you hear who won, never by what numbers). Goblin 1 wins, clearly. Tell the outcome; nobody rolls this again. Nobody typed this.]
 
-[22:14:33] DM:
-[hidden] > Set-up: two goblins are hidden in the yard by the pedlar's cart, and this is an ambush test. Gundrik and Lambert roll Perception against the worse Stealth of the two. A failure leaves that PC Surprised: no Move, no Action and no defence, and a melee blow against them gets +20. It ends at the Round's end or after the first attack on them, and 1 Resolve removes it. Miri's player isn't here, so Miri waits and takes no part.
+[08:32:24] PLAYER'S HAND (Bo, as Gundrik): rolled: Roll Perception: Challenging +0, against Goblin 1's Stealth
 
-The yard is quiet. Wilma's cart stands with its load roped down, and the pen fence runs along beyond it. The horses shift in the pen, and a smell of dung and old rope hangs over the cobbles.
+[08:32:26] ROLL: Lambert rolled Perception Test: 92 against 33, -6 SL, Astounding Failure. 'Not in any way!'. (set at Challenging +0)
+[Opposed Test, Core p. 153: code rolled Goblin 1's Stealth (hidden: the Claude login's alone: you hear who won, never by what numbers). Goblin 1 wins, by a wide margin. Tell the outcome; nobody rolls this again. Nobody typed this.]
 
-[hidden] > Test for Gundrik (Tutorial) and Lambert (Tutorial): Perception, Challenging, against Goblin 1's Stealth, hidden
+[08:32:26] PLAYER'S HAND (Ansel, as Lambert): rolled: Roll Perception: Challenging +0, against Goblin 1's Stealth
 
-[22:14:44] PLAYER'S HAND (Ansel, as Lambert): pressed Reroll
+[08:32:36] DM:
+Canvas flaps aside at the cart, and two goblins spring out low and grinning, rusty blades already swinging.
 
-[22:14:46] ROLL: Gundrik rolled Perception Test: 12 against 30, +2 SL, Success. 'Yes.'. (set at Challenging +0)
-[Opposed Test, Core p. 153: code rolled Goblin 1's Stealth 35: rolled 10, +2 SL, success (hidden: the Claude login's alone; never read its numbers out). Equal SL (+2): Goblin 1 wins on the higher Stealth (35 against 30). Tell the outcome; nobody rolls this again. Nobody typed this.]
-
-[22:14:46] PLAYER'S HAND (Bo, as Gundrik): rolled: Roll Perception: Challenging +0, against Goblin 1's Stealth
-
-[22:14:57] DM:
-[hidden] > Gundrik's Perception came in at +2 SL, and the hidden side also made +2 SL. A tie goes to the higher skill, which is the hidden side's Stealth (35 against 30), so Gundrik is caught and will be Surprised when the ambush springs.
-
-[hidden] > Lambert has spent a Fortune point on a reroll, and that result is still to come. The ambush springs once it lands.
-
-[22:15:02] ROLL: Lambert rolled Perception Test: 15 against 33, +2 SL, Success. 'Yes.'. (set at Challenging +0)
-[Opposed Test, Core p. 153: code rolled Goblin 1's Stealth 35: rolled 10, +2 SL, success (hidden: the Claude login's alone; never read its numbers out). Equal SL (+2): Goblin 1 wins on the higher Stealth (35 against 33). Tell the outcome; nobody rolls this again. Nobody typed this.]
-
-[22:15:02] PLAYER'S HAND (Ansel, as Lambert): rolled: Roll Perception: Challenging +0, against Goblin 1's Stealth
-
-[22:15:06] PLAYER'S HAND (Bo, as Gundrik): pressed +1 SL
-
-[22:15:07] DM:
-Two shapes burst from behind the cart, low and fast, and the yard erupts in shrill screeching. Rusty blades flash, and the horses in the pen scream and slam against the rails.
-
-[hidden] > Lambert's rerolled Perception also tied the hidden side at +2 SL and lost to its higher Stealth (35 against 33). Gundrik and Lambert are both Surprised. That means no Move, no Action and no defence, and a melee blow against you gets +20. It ends at the Round's end or after the first attack on you. 1 Resolve removes it if you choose to spend it, by the button on your note or in words. Retreat and parley are real options once you can act.
+[hidden] > Gundrik and Lambert are both Surprised: no Move, no Action and no defence this Round. A melee blow at a Surprised target gets +20, and it ends after the first attack on you or at the Round's end. 1 Resolve removes it, by the button on your note or in words. Your choice.
 
 [hidden] > Combat: start Goblin
 
-[22:15:10] ROLL: Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. Goblin 2 (20), 4. Goblin 1 (20). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) ("> Combat: add Name" when their player comes in).
+[08:32:37] ROLL: Gundrik rolled Perception Test: 19 against 30, +2 SL, Success. 'Yes.'. (set at Challenging +0)
+[Opposed Test, Core p. 153: code rolled Goblin 1's Stealth (hidden: the Claude login's alone: you hear who won, never by what numbers). Gundrik wins, by a wide margin. Tell the outcome; nobody rolls this again. Nobody typed this.] (A Fortune reroll of Gundrik's side: the other side's roll stands.)
 
-[22:15:17] DM:
-[hidden] > Gundrik spent a Fortune point for +1 SL. That makes +3 SL against the goblin's +2, so Gundrik wins the opposed test and is not Surprised. Lambert is still Surprised.
+[08:32:39] ROLL: Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. ??? (20), 4. ??? (20). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) ("> Combat: add Name" when their player comes in).
 
-Goblin 1 is in reach of Gundrik to the north, and Goblin 2 stands four yards beyond it. Both are screeching and waving rusty blades. Lambert is six yards off to the south-east of them, and the horses are still screaming in the pen.
+[08:32:40] DM:
+[hidden] > Gundrik's Fortune reroll won the Opposed Test, so he isn't Surprised. Lambert still is.
 
-[hidden] > Round 1. Lambert is up first, but Lambert is Surprised: no Move and no Action this Turn. 1 Resolve removes it, by the button on your note or in words. Otherwise say "done" to pass. Gundrik is next.
+Gundrik's eye catches the canvas shifting a heartbeat before the goblins spring, and the blades come at him with no surprise left in them.
 
-Ansel, does Lambert spend a Resolve to shake it off?
+[08:32:42] PLAYER'S HAND (Bo, as Gundrik): pressed Reroll
 
-[22:15:25] PLAYER: [As Lambert, played by Ansel] Lambert is Surprised, so what can he still do this turn? I'd rather keep my Resolve for now.
+[08:32:45] DM:
+Two goblins burst out from behind the pedlar's cart, eight and ten yards north of Gundrik, with rusty blades up and gap-toothed grins.
 
-[22:15:27] DM:
-[hidden] > Nothing this Turn. A Surprised PC can't take a Move or an Action or defend, and only 1 Resolve lifts it. Keeping your Resolve is fine: the Surprised Condition also ends at the Round's end or after the first attack on Lambert. The Turn ends on your word, with End my turn or "done", and then Gundrik is up.
+Gerlinde stands close by with nothing in her hands. Wilma's cart is still rocking where they left it.
 
-[22:15:38] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
+[hidden] > Lambert, it's your turn, but you're Surprised: you can't move or act this turn. 1 Resolve removes it, by the button on your note or in words. Your choice.
 
-[22:15:39] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
+[08:32:56] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
 
-[22:15:42] DM:
-Goblin 1 crouches in reach to the north with its rusty blade raised, and Goblin 2 hangs back four yards behind it. Both are watching Gundrik.
+[08:32:56] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
 
-Bo, what does Gundrik do?
+[08:32:58] DM:
+Lambert stays where he is, and the goblins are still coming on.
 
-[22:15:43] PLAYER'S HAND (Bo, as Gundrik): targeted Goblin 1
+Gundrik, it's your turn. The two goblins are 8 and 10 yards north of you, blades out. What do you do?
 
-[22:16:00] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Dagger from the sheet
+[08:33:15] PLAYER'S HAND (Bo, as Gundrik): moved Gundrik's token 6 yards north
 
-[22:16:00] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Goblin 1 (Dagger): 89 against 42 (-4 SL). Goblin 1 defended with Dodge Test: 93 against 35 (-6 SL). Hit, left leg: 6 damage, 2 after armour and Toughness. Goblin 1 Wounds 11 -> 9. Advantage: Gundrik (Tutorial) has 1, Goblin 1 0. Round 1. Next: Goblin 2's turn.
+[08:33:29] PLAYER'S HAND (Bo, as Gundrik): targeted Goblin 1
+
+[08:33:48] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Dagger at Goblin 1 from the sheet
+
+[08:33:49] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Goblin 1 (Dagger): 22 against 42 (+2 SL, a Critical). Goblin 1 defended with Dodge Test: 45 against 35 (-1 SL). Hit, right arm: 7 damage, 3 after armour and Toughness. Critical Wound to Goblin 1's right arm, rolled 87: Crushed Elbow (4 Wounds). The blow crushes your elbow, splintering bone and cartilage. You immediately drop whatever was held in that hand and gain a Broken Bone (Major) injury. Goblin 1 Wounds 11 -> 4. Advantage: Gundrik (Tutorial) has 1, Goblin 1 0. Round 1. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes ???.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 2 yd (walk, or charge), Lambert 4 (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
-Goblin 1: Wounds 9/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 3 (walk), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 1) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 2 yd (walk, or charge), Miri 6 (walk, or charge for +1 Adv), Lambert 10 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
+Goblin 1: Wounds 4/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 4 (walk), Lambert 8 (run). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 1) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[22:16:00] DM (blow desk):
-The goblin shrieks as the blow lands on its left leg.
+[08:33:52] DM:
+Goblin 1 takes the blow on his right arm and his elbow crumples with a wet crack. The blade drops from his fingers into the dirt, and he howls.
 
-[hidden] > Goblin 1, left leg: 2 Wounds lost.
+Goblin 2 hangs back at the cart, watching him.
 
-[22:16:01] ROLL: [Fight, from the DM Helper.] Code told the blows since your last turn (the block above has each) and moved the tracker on. Round 1. It is Goblin 2's turn: play it. Tell only what happens now: a blow, shot or Blast already told is not told again.
+Gundrik, your Action is done. Is your turn over?
+
+[08:34:06] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
+
+[08:34:06] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is ???'s turn: play it.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 2 yd (walk, or charge), Lambert 4 (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
-Goblin 1: Wounds 9/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 3 (walk), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 1) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 2 yd (walk, or charge), Miri 6 (walk, or charge for +1 Adv), Lambert 10 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
+Goblin 1: Wounds 4/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 4 (walk), Lambert 8 (run). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 1) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[22:16:03] DM:
-Goblin 2 bolts past its snarling friend, screeching, toward the one who hasn't moved.
+[08:34:13] DM:
+Goblin 1 snarls through the pain and lashes out bare-handed. Goblin 2 sees the lad standing slack-jawed and goes for him.
+
+[hidden] > Attack: Goblin 1 on Gundrik (Tutorial), fists
+[hidden] > Combat: next
+[hidden] > Attack: Goblin 2 on Lambert (Tutorial), charge
+[hidden] > Combat: next
+
+[08:34:15] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] "> Attack: Goblin 1 on Gundrik (Tutorial), fists" did nothing: ???'s turn comes first, and it has not acted this Round: play it, or pass it with "> Combat: next". Tell no blow of Goblin 1's yet. Only if a rule lets it strike out of its turn, write the line again with ", extra". The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Move: Goblin 2 to Lambert (Tutorial), charge | > Attack: Goblin 2 on Lambert (Tutorial), charge | > Combat: next
+
+[08:34:17] DM:
+Goblin 2 sees the lad standing slack and goes for him.
 
 [hidden] > Attack: Goblin 2 on Lambert (Tutorial), charge
 [hidden] > Combat: next
-[hidden] > Attack: Goblin 1 on Gundrik (Tutorial)
+[hidden] > Attack: Goblin 1 on Gundrik (Tutorial), fists
 [hidden] > Combat: next
 
-[22:16:10] PLAYER'S HAND (Ansel, as Lambert): chose: Hit, left leg: take it now
-
-[22:16:12] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 10 against 65 (+5 SL). Lambert (Tutorial) did not defend (Surprised). Hit, left leg: 12 damage, 9 after armour and Toughness. Lambert (Tutorial) Wounds 12 -> 3. Lambert (Tutorial) is no longer Surprised. Advantage: Goblin 2 has 3, Lambert (Tutorial) 0. Round 1. Next: Goblin 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Attack: Goblin 1 on Gundrik (Tutorial) | > Combat: next
+[08:34:20] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 73 against 65 (-1 SL). Lambert (Tutorial) did not defend (Surprised). Miss: the attack failed. Lambert (Tutorial) is no longer Surprised. Advantage: Goblin 2 has 2, Lambert (Tutorial) 0. Round 1. Next: ???'s turn. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Attack: Goblin 1 on Gundrik (Tutorial), fists | > Combat: next
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 1: Wounds 9/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 3 (walk), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 1) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 1: Wounds 4/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 4 (walk), Lambert 8 (run). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 1) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[22:16:15] DM:
-The goblin crashes into Lambert at a dead run, and a rusty blade rips across his left leg. Blood runs down into the cobbles.
-
-[hidden] > Lambert is at 3 of 12 Wounds. The goblins are clearly out to kill, and retreat or parley is still possible if it comes to that.
+[08:34:22] DM:
+Goblin 2's blade sweeps in at Lambert and cuts only air.
 
 [hidden] > Combat: next
-[hidden] > Attack: Goblin 1 on Gundrik (Tutorial)
+[hidden] > Attack: Goblin 1 on Gundrik (Tutorial), fists
 [hidden] > Combat: next
 
-[22:16:37] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dagger (42)
+[08:34:23] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] "> Attack: Goblin 1 on Gundrik (Tutorial)" did nothing: Goblin 1 has no weapon or attack trait "fists" (has: Weapon, Ranged (25)). The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
 
-[22:16:44] PLAYER'S HAND (Bo, as Gundrik): spent: reroll
-
-[22:16:47] PLAYER'S HAND (Ansel, as Lambert): pressed Apply Damage
-
-[22:17:03] PLAYER'S HAND (Bo, as Gundrik): pressed Apply Damage
-
-[22:17:18] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 1 attacked Gundrik (Tutorial) (Weapon): 11 against 25 (+1 SL, a Critical). Gundrik (Tutorial) defended with Dagger: 89 against 52 (-3 SL). Hit, right arm: 11 damage, 7 after armour and Toughness. Critical Wound to Gundrik (Tutorial)'s right arm, rolled 7: Jolted Wrist (T Wounds). Drop any item held in that hand. Gundrik (Tutorial) Wounds 14 -> 7. Advantage: Goblin 1 has 1, Gundrik (Tutorial) 0. Round 1. Next: Lambert (Tutorial)'s turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
-
-[22:17:22] DM:
-The second goblin's crooked blade finds a gap and hacks into Gundrik's right arm. The shock jars his wrist hard, and whatever that hand held is knocked loose and falls to the cobbles.
-
-[hidden] > Gundrik's Critical Wound is a Jolted Wrist: the item in his right hand is dropped, and the wrist carries a penalty until it heals. Gundrik is at 7 of 14 Wounds.
+[08:34:26] DM:
+Goblin 1 cradles his ruined arm, staring at the dagger in the dirt and cursing.
 
 [hidden] > Combat: next
 
-Ansel, it's Lambert's turn, and he is bleeding badly at 3 Wounds with a goblin on him. What does he do?
+[08:34:43] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
 
-[22:18:17] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
+[08:34:43] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
 
-[22:18:17] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
+[08:34:45] DM:
+Lambert's turn is over. Goblin 2 stands close on him with its blade ready, and Goblin 1 is still clutching his arm beside Gundrik.
 
-[22:18:20] DM:
-Goblin 1 is still pressed up against Gundrik in the yard. Its blade drips, and it grins through broken teeth. Goblin 2 stands over Lambert.
+Gundrik, it's your turn. What do you do?
 
-Bo, what does Gundrik do?
+[08:35:00] PLAYER'S HAND (Bo, as Gundrik): targeted Goblin 1
 
-[22:18:35] PLAYER: [As Gundrik, played by Bo] Gundrik spits blood and holds his good hand up. "Wait. Who paid you to come at us? Somebody always does."
+[08:35:17] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Dagger at Goblin 1 from the sheet
 
-[22:18:39] DM:
-Goblin 1 cocks its head at the words, and its lip curls back from yellow teeth.
-
-{Goblin 1/m} "Talk, talk, talk! Dwarf bleeds same as man!"
-
-Its blade stays up and its eyes flick to the fallen weapon on the cobbles. Goblin 2 keeps its crooked knife at Lambert, and neither one looks like it is lowering anything.
-
-Bo, Gundrik's turn is still open: what does he do?
-
-[22:18:48] ROLL: Gundrik rolled Charm Test: 14 against 15, +0 SL, Marginal Success. 'Yes, but ...'. (set at Challenging +0)
-
-[22:18:49] PLAYER'S HAND (Bo, as Gundrik): rolled Charm from the sheet
-
-[22:18:57] DM:
-[hidden] > That Charm roll wasn't one I called. Reading it at Challenging, it's 14 against 15, a Marginal Success: "yes, but".
-
-Goblin 1's blade wavers for a heartbeat, and its eyes slide sideways toward the other goblin.
-
-{Goblin 1/m} "Not telling you nothing, beardling. Boss said no talking."
-
-It gives no name, but it hasn't struck yet either. Goblin 2 still hovers over Lambert with its knife low and ready.
-
-Bo, Gundrik's turn is still open: what does he do?
-
-[22:19:03] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
-
-[22:19:03] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.
+[08:35:17] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Goblin 1 (Dagger): 72 against 52 (-2 SL). Goblin 1 defended with Dodge Test: 45 against 35 (-1 SL). Miss: Goblin 1 won by 1 SL. Advantage: Gundrik (Tutorial) has 0, Goblin 1 1. Round 2. Next: ???'s turn.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 11/11, Adv 3. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 0 (in reach), Gundrik 3 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 3, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
-Goblin 1: Wounds 9/11, Adv 1. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 3 (walk), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 1, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 2: Wounds 11/11, Adv 2. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 4 (walk), Gundrik 8 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 2, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 1: Wounds 4/11, PAST HALF, Adv 1. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 4 (walk), Lambert 8 (run). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 1, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[22:19:05] DM:
-Goblin 2 has heard enough talk and goes for the wounded man at its feet. Goblin 1 follows, snarling, its hesitation gone.
+[08:35:17] DM (blow desk):
+The goblin ducks aside, cackling.
+
+[08:35:18] ROLL: [Fight, from the DM Helper.] Code told the blows since your last turn (the block above has each) and moved the tracker on. Round 2. It is ???'s turn: play it. Tell only what happens now: a blow, shot or Blast already told is not told again.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 2: Wounds 11/11, Adv 2. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 4 (walk), Gundrik 8 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 2, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 1: Wounds 4/11, PAST HALF, Adv 1. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 4 (walk), Lambert 8 (run). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 1, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+
+[08:35:20] DM:
+Goblin 2 presses on Lambert, blade stabbing.
 
 [hidden] > Attack: Goblin 2 on Lambert (Tutorial)
 [hidden] > Combat: next
-[hidden] > Attack: Goblin 1 on Gundrik (Tutorial)
 [hidden] > Combat: next
 
-[22:19:23] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
+[08:35:34] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
 
-[22:19:34] PLAYER'S HAND (Ansel, as Lambert): pressed +1 SL on your defence
+[08:35:40] PLAYER'S HAND (Ansel, as Lambert): chose: Hit, left leg: take it now
 
-[22:19:38] PLAYER'S HAND (Bo, as Gundrik): pressed Apply Damage
-
-[22:19:57] PLAYER'S HAND (Ansel, as Lambert): pressed Apply Damage
-
-[22:20:04] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 2 against 55 (+5 SL). Lambert (Tutorial) defended with Dodge: 3 against 26 (+3 SL). Hit, right leg: 9 damage, 6 after armour and Toughness. Critical Wound to Lambert (Tutorial)'s right leg, rolled 4 +30: Minor Leg Cut (1 Wounds). Gain 1 Bleeding Condition. Lambert (Tutorial) Wounds 3 -> 0. Lambert (Tutorial) is at 0 Wounds: Prone (Core p. 172). Advantage: Goblin 2 has 4, Lambert (Tutorial) 0. Round 2. Next: Goblin 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Attack: Goblin 1 on Gundrik (Tutorial) | > Combat: next
+[08:35:41] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 97 against 45 (-5 SL). Lambert (Tutorial) defended with Dodge: 75 against 26 (-5 SL). Hit, left leg: 7 damage, 4 after armour and Toughness. Lambert (Tutorial) Wounds 12 -> 8. Advantage: Goblin 2 has 3, Lambert (Tutorial) 0. Round 2. Next: ???'s turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 1: Wounds 9/11, Adv 1. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 3 (walk), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 1, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 1: Wounds 4/11, PAST HALF, Adv 1. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 4 (walk), Lambert 8 (run). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 1, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[22:20:09] DM:
-Goblin 2's knife slips past Lambert's guard and opens his right leg to the bone. He goes down on the cobbles, blood pumping out of the cut.
+[08:35:41] DM (blow desk):
+The goblin's rusty blade bites into Lambert's left leg.
 
-[hidden] > Lambert is at 0 Wounds, Prone and Bleeding. He loses a Wound each Round to the Bleeding, and Goblin 2 still stands over him. At 0 Wounds any further Critical Wounds count toward death, so Fate or a quick end to this fight matters now.
+[hidden] > Lambert, left leg: 4 Wounds lost, 8 left.
 
-[hidden] > Combat: next
-[hidden] > Attack: Goblin 1 on Gundrik (Tutorial)
-[hidden] > Combat: next
+[08:35:54] PLAYER: [As Lambert, played by Ansel] Lambert Lambert scrambles for the dagger the goblin dropped in the dirt.
 
-[22:20:17] PLAYER'S HAND (Ansel, as Lambert): pressed Spend 1 Resolve: drop one Bleeding
+[08:35:59] DM:
+[hidden] > Goblin 2 is Engaged with Lambert, and the dagger lies about 11 yards north by Goblin 1. Walking away from Goblin 2 is a Flee (Core p. 165): Goblin 2 gets +1 Advantage and a free attack first. A Disengage avoids that, but it needs more Advantage than Goblin 2 has (it has 3, Lambert 0) or takes your Action.
 
-[22:20:19] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dodge (30)
+Lambert, it's your turn. How do you want to handle the goblin on you?
 
-[22:20:21] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 1 attacked Gundrik (Tutorial) (Weapon): 76 against 35 (-4 SL). Gundrik (Tutorial) defended with Dodge: 43 against 30 (-1 SL). Miss: Gundrik (Tutorial) won by 3 SL. Advantage: Goblin 1 has 0, Gundrik (Tutorial) 1. Round 2. Next: Lambert (Tutorial)'s turn.
+[08:36:24] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
 
-[22:20:21] DM (blow desk):
-The goblin's blade skids off the cobbles beside Gundrik.
+[08:36:25] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
 
-[22:20:35] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
+[08:36:27] DM:
+Lambert's turn ends with Goblin 2 still pressed on him and the dagger lying in the dirt out of reach.
 
-[22:20:35] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
+Gundrik, it's your turn. Goblin 1 is beside you with his arm hanging useless. What do you do?
 
-[22:20:37] DM:
-Goblin 1's wild swing cracks against the cobbles beside Gundrik, and the goblin is left snarling and off balance. Lambert lies where he fell, the worst of the bleeding stanched, with Goblin 2 still looming over him.
+[08:36:40] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Dagger from the sheet
 
-Bo, what does Gundrik do?
-
-[22:20:51] PLAYER'S HAND (Bo, as Gundrik): moved Gundrik's token to Goblin 2
-
-[22:21:01] PLAYER'S HAND (Bo, as Gundrik): targeted Goblin 2
-
-[22:21:21] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Unarmed from the sheet
-
-[22:21:23] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Goblin 2 (Unarmed): 47 against 72 (+3 SL). Goblin 2 defended with Dodge Test: 61 against 75 (+1 SL). Hit, body: 4 damage, 0 after armour and Toughness. Goblin 2 Wounds 11 -> 11. Advantage: Gundrik (Tutorial) has 2, Goblin 2 0. Round 3. Next: Goblin 2's turn.
+[08:36:42] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Goblin 1 (Dagger): 1 against 42 (+4 SL). Goblin 1 defended with Dodge Test: 29 against 45 (+2 SL). Hit, left arm: 6 damage, 2 after armour and Toughness. Goblin 1 Wounds 4 -> 2. Advantage: Gundrik (Tutorial) has 1, Goblin 1 0. Round 3. Next: ???'s turn.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik, Lambert. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik, Lambert: Disengage needs more Advantage (has 0, Gundrik 2, Lambert 0) or its Action; Fleeing gives each +1 Advantage and a free attack at +20 first. Outnumbered 2 to 1 by Gundrik, Lambert: they get +20 to hit it, and it loses 1 Advantage at the Round's end. Plan: none set.
-Goblin 1: Wounds 9/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 3 yd (walk, or charge), Miri 4 (walk, or charge for +1 Adv), Gundrik 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
+Goblin 2: Wounds 11/11, Adv 3. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 4 (walk), Gundrik 8 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 3, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 1: Wounds 2/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 4 (walk), Lambert 8 (run). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 1) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[22:21:23] DM (blow desk):
-The goblin reels back, clutching its body.
+[08:36:42] DM (blow desk):
+The goblin yelps as the blow lands on his left arm.
 
-[hidden] > Goblin 2, body: no Wounds lost: armour and Toughness took it.
+[hidden] > Goblin 1, left arm: 2 Wounds lost.
 
-[22:21:24] ROLL: [Fight, from the DM Helper.] Code told the blows since your last turn (the block above has each) and moved the tracker on. Round 3. It is Goblin 2's turn: play it. Tell only what happens now: a blow, shot or Blast already told is not told again.
+[08:36:43] ROLL: [Fight, from the DM Helper.] Code told the blows since your last turn (the block above has each) and moved the tracker on. Round 3. It is ???'s turn: play it. Tell only what happens now: a blow, shot or Blast already told is not told again.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik, Lambert. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik, Lambert: Disengage needs more Advantage (has 0, Gundrik 2, Lambert 0) or its Action; Fleeing gives each +1 Advantage and a free attack at +20 first. Outnumbered 2 to 1 by Gundrik, Lambert: they get +20 to hit it, and it loses 1 Advantage at the Round's end. Plan: none set.
-Goblin 1: Wounds 9/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 3 yd (walk, or charge), Miri 4 (walk, or charge for +1 Adv), Gundrik 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
+Goblin 2: Wounds 11/11, Adv 3. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 4 (walk), Gundrik 8 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 3, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
+Goblin 1: Wounds 2/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 4 (walk), Lambert 8 (run). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 1) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[22:21:38] DM:
-[hidden] > Gundrik left Goblin 1's reach while Engaged, which is a Disengage and costs 1 Advantage.
-
-Goblin 2 spits at the dwarf's blow and turns back to the man bleeding at its feet, its knife coming down toward Lambert. Goblin 1 scuttles around the fallen weapon, looking for Gundrik's flank.
-
-[hidden] > Lambert is at 0 Wounds, and another hit on him can be a Critical Wound that kills. Gundrik is at 7 of 14 Wounds. Retreat and parley remain open, though the goblins have shown they will not bargain.
+[08:36:45] DM:
+Goblin 2 keeps hacking at Lambert.
 
 [hidden] > Attack: Goblin 2 on Lambert (Tutorial)
 [hidden] > Combat: next
-[hidden] > Attack: Goblin 1 on Gundrik (Tutorial), charge
 [hidden] > Combat: next
 
-[22:21:54] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
+[08:37:03] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
 
-[22:22:02] PLAYER'S HAND (Ansel, as Lambert): pressed Reroll your defence
-
-[22:22:23] PLAYER'S HAND (Ansel, as Lambert): pressed Apply Damage
-
-[22:22:34] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 40 against 45 (+0 SL). Lambert (Tutorial) defended with Dodge: 66 against 6 (-6 SL, a Fumble; Prone and Fatigued do not stack: only the highest penalty counts, +10 put back (Core p. 167)). Hit, right arm: 13 damage, 10 after armour and Toughness. Critical Wound to Lambert (Tutorial)'s right arm, rolled 87 +100: Brutal Dismemberment (Death Wounds). Your arm is severed, spraying arterial blood [[/r 1d10]] feet in a random direction (see Scatter), before the blow follows through to your chest. Lambert (Tutorial) Wounds 0 -> 0. Lambert (Tutorial) fumbled. Oops!, rolled 61: You stumble badly, finding it hard to right yourself. Lose your next Move. (Round 4: Lambert (Tutorial) has no Move: code keeps that, so tell it and do nothing for it). Lambert (Tutorial)'s Critical Wound is Death: Fate can save them (the player's choice). Once they named the option: "> Do: fate Lambert (Tutorial), another day" (Die Another Day: out of this encounter) or "> Do: fate Lambert (Tutorial), missed" (How Did That Miss?: they fight on). Advantage: Goblin 2 has 1, Lambert (Tutorial) 0. Round 3. Next: Goblin 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Move: Goblin 1 to Gundrik (Tutorial), charge | > Attack: Goblin 1 on Gundrik (Tutorial), charge | > Combat: next
+[08:37:11] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 88 against 55 (-3 SL, a Fumble). Lambert (Tutorial) defended with Dodge: 23 against 26 (+0 SL). Miss: Lambert (Tutorial) won by 3 SL. Goblin 2 fumbled. Oops!, rolled 27: Your melee weapon jars badly, or ranged weapon malfunctions or slightly breaks - your weapon suffers 1 Damage. Next round, you will act last regardless of Initiative order, Talents, or special rules as you recover. (Round 4: ??? acts last: code keeps that, so tell it and do nothing for it; the weapon's 1 Damage is yours to note). Advantage: Goblin 2 has 0, Lambert (Tutorial) 1. Round 3. Next: ???'s turn. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Combat: next
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 1: Wounds 9/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Lambert 3 yd (walk, or charge), Miri 4 (walk, or charge for +1 Adv), Gundrik 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
+Goblin 1: Wounds 2/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 4 (walk), Lambert 8 (run). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 1) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[22:22:39] DM:
-Goblin 2's knife comes down on Lambert, and the blow goes deep. Blood sprays across the cobbles.
+[08:37:12] PLAYER'S HAND (Ansel, as Lambert): pressed Reroll your defence
 
-[hidden] > Lambert has taken a Death Critical Wound (Brutal Dismemberment, right arm) at 0 Wounds, and the sheet now shows him dead. Fate can save him. Ansel, it's your choice whether to spend it and which way: "Die Another Day" takes Lambert out of this encounter alive, and "How Did That Miss?" turns the blow aside so he fights on. The fight waits for your word.
+[08:37:13] DM:
+Goblin 2's blade jars against something hard, and his swing goes wide of Lambert as his arm rings to the shoulder.
 
-[22:22:49] PRIVATE, Ansel (as Lambert) to the DM alone: Spend a Fate point on Die Another Day. Lambert is out of this encounter, alive.
+[hidden] > Goblin 2's weapon takes 1 Damage, and it acts last next Round.
 
-[22:22:53] PLAYER'S HAND (Bo, as Gundrik): pressed Apply Damage
-
-[22:23:00] NOTE (GM only): The DM sent Lambert a private note.
-
-[22:23:02] DM:
-The goblin's knife-arm swings down again, and then the world goes wrong for the goblin. Lambert is simply not where the blade lands. The cart's wheel rocks and Lambert lies in the straw behind it, beyond the fight, gasping and alive.
-
-Goblin 2 snarls at the empty cobbles and swings round toward Gundrik, the only one left standing in reach.
+Goblin 1 eyes the open yard, his good hand shaking.
 
 [hidden] > Combat: next
-[hidden] > Attack: Goblin 1 on Gundrik (Tutorial), charge
 [hidden] > Combat: next
 
-[22:23:03] PRIVATE, the DM to Ansel alone: Private, for Lambert only Your Fate point is spent: Die Another Day. Lambert lives, and he is out of this encounter. Fate is down to 3.
+[08:37:19] PLAYER'S HAND (Bo, as Gundrik): pressed Apply Damage
 
-[22:23:15] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dodge (30)
+[08:37:33] PLAYER'S HAND (Ansel, as Lambert): pressed Apply Damage
 
-[22:23:22] PLAYER'S HAND (Bo, as Gundrik): chose: Hit, left arm: take it now
+[08:37:46] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
 
-[22:23:25] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 1 attacked Gundrik (Tutorial) (Weapon): 58 against 55 (+0 SL). Gundrik (Tutorial) defended with Dodge: 94 against 40 (-5 SL). Hit, left arm: 12 damage, 8 after armour and Toughness. Critical Wound to Gundrik (Tutorial)'s left arm, rolled 24 +10: Sprain (1 Wounds). You sprain your arm, suffering a Torn Muscle (Minor) injury. Gundrik (Tutorial) Wounds 7 -> 0. Gundrik (Tutorial) is at 0 Wounds: Prone (Core p. 172). Advantage: Goblin 1 has 2, Gundrik (Tutorial) 0. Round 3. Next: Gundrik (Tutorial)'s turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
+[08:37:47] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
 
-[22:23:30] DM:
-Goblin 1 hits the dwarf's left arm with a hard, slicing chop, and the arm folds under the blow. Gundrik goes down on the cobbles, Prone, with the goblin standing over him.
+[08:37:48] DM:
+Lambert's turn passes without a blow landing on him. Both goblins are still standing, one with a crushed arm and the other scowling over his jarred blade.
 
-[hidden] > Gundrik is at 0 Wounds, Prone, with a sprained left arm (a Torn Muscle injury). Any Critical Wound now counts toward death, and Gundrik holds no Fortune and 2 Fate. Both goblins are unhurt enough to press the attack, so yielding or flight is a real option.
+Gundrik, it's your turn. What do you do?
 
-[hidden] > Combat: next
+[08:38:02] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Dagger from the sheet
 
-Bo, it's Gundrik's turn. What does he do?
-
-[22:23:38] PLAYER'S HAND (Bo, as Gundrik): pressed Spend 1 Resolve: drop one Prone
-
-[22:23:59] PLAYER: [As Gundrik, played by Bo] Hold on! Who's paying you to stab a dwarf in the street? Talk to me first.
-
-[22:24:05] DM:
-Goblin 1 barks a laugh and spits on the cobbles.
-
-{Goblin 1/m} "Talk, talk! You say that and you bleed, dwarf. Boss pays, we stab. Easy."
-
-It gives no name, and nothing has changed since the last try to make it any more willing to talk. Both goblins stay close, blades low, grinning at the dwarf's wounds. Gundrik is on his feet with 1 Wound left and two goblins in reach.
-
-Bo, Gundrik's turn is still open: what does he do?
-
-[22:24:19] PLAYER: [As Gundrik, played by Bo] Boss pays, you said? Then who's your boss, and what's he paying for a dwarf's skin? I'll pay you more to walk away and tell him it's done.
-
-[22:24:25] DM:
-Goblin 1 licks its lips at the word "pay", and its eyes slide to Gundrik's belt. Goblin 2 stops with its knife half raised, squinting.
-
-{Goblin 1/m} "More? Show. Coin first, dwarf, then we hear."
-
-It has not lowered its blade, and neither goblin is giving a name for the boss. Lambert lies four yards off, and Gundrik is bleeding on his feet with two goblins in reach.
-
-Bo, what does Gundrik offer, and how much?
-
-[22:24:31] PLAYER: [As Gundrik, played by Bo] Five crowns, here and now, out of my belt. Put the blades down and I'll tell you something your boss won't like: who sent word to have a dwarf gutted in the street, and where he's sitting tonight.
-
-[22:24:37] DM:
-Goblin 1's ears twitch at "five crowns", and the knife dips half an inch. Goblin 2 mutters something sharp in its own tongue, and the two of them glance at each other. Neither has lowered a blade yet.
-
-[hidden] > The goblins are greedy, but they are winning and Gundrik is bleeding. If the roll is passed they take the coin and lower their blades long enough to hear him out. If it fails they decide the dwarf is stalling and attack. The Charm is opposed by Goblin 1's Cool. Coin leaves Gundrik's purse only by your own Pay, so pay the five crowns yourself if you give it.
-
-[hidden] > Test for Gundrik (Tutorial): Charm, Challenging, against Goblin 1's Cool
-
-[22:24:46] ROLL: Gundrik rolled Charm Test: 63 against 15, -5 SL, Impressive Failure. 'No, and ...'. (set at Challenging +0)
-[Opposed Test, Core p. 153: code rolled Goblin 1's Cool 40: rolled 41, +0 SL, failure (in the open). Goblin 1 wins by 5 SL (-5 against +0). Tell the outcome; nobody rolls this again. Nobody typed this.]
-
-[22:24:46] PLAYER'S HAND (Bo, as Gundrik): rolled: Roll Charm: Challenging +0, against Goblin 1's Cool
-
-[22:24:52] DM:
-Goblin 1 watches the dwarf talk and then grins wide, all teeth.
-
-{Goblin 1/m} "Five crowns? Dwarf's got more in his boots. We take it after."
-
-The bluff has fallen flat. Goblin 2 whoops, and the two of them spread out a step to either side of him. The knives come back up.
-
-[hidden] > The Charm failed at -5 SL, so the goblins are done talking and will attack when their turns come. Gundrik holds no Fortune and 1 Resolve, and is at 1 Wound. Fate is his last refuge against a killing blow.
-
-Bo, Gundrik's turn is still open: what does he do, or does he end it?
-
-[22:25:02] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
-
-[22:25:02] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.
+[08:38:06] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Goblin 1 (Dagger): 8 against 52 (+5 SL). Goblin 1 defended with Dodge Test: 31 against 35 (+0 SL). Hit, left leg: 9 damage, 5 after armour and Toughness. Critical Wound to Goblin 1's left leg, rolled 38 +30: Badly Twisted Knee (3 Wounds). You badly twist your knee trying to avoid your opponent. Gain a Torn Muscle (Major) injury. Goblin 1 Wounds 2 -> 0. Goblin 1 is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172). Advantage: Gundrik (Tutorial) has 2, Goblin 1 0. Round 4. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes ???.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 11/11, Adv 1. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 1, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Outnumbers Gundrik 2 to 1: code adds +20 to its attacks on them. Plan: none set.
-Goblin 1: Wounds 9/11, Adv 2. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 2, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Outnumbers Gundrik 2 to 1: code adds +20 to its attacks on them. Plan: none set.
+Goblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 4 (walk), Gundrik 8 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 1) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[22:25:04] DM:
-The goblins close in from both sides.
+[08:38:08] DM:
+Goblin 1's knee folds under the blow and he drops into the dirt, Prone and out of the fight.
 
-[hidden] > Attack: Goblin 2 on Gundrik (Tutorial)
-[hidden] > Combat: next
-[hidden] > Attack: Goblin 1 on Gundrik (Tutorial)
-[hidden] > Combat: next
+Goblin 2 is alone now, with Lambert still in front of him.
 
-[22:25:25] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dodge (30)
+Gundrik, your Action is done. Is your turn over?
 
-[22:25:31] PLAYER'S HAND (Bo, as Gundrik): chose: Hit, head: take it now
+[08:38:20] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
 
-[22:25:34] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Gundrik (Tutorial) (Weapon): 16 against 55 (+4 SL). Gundrik (Tutorial) defended with Dodge: 64 against 30 (-3 SL). Hit, head: 14 damage, 10 after armour and Toughness. Critical Wound to Gundrik (Tutorial)'s head, rolled 45 +90: Shattered Skull (Death Wounds). Your head is caved in and you collapse, instantly dead. Gundrik (Tutorial) Wounds 1 -> 0. Gundrik (Tutorial) is at 0 Wounds: Prone (Core p. 172). Gundrik (Tutorial)'s Critical Wound is Death: Fate can save them (the player's choice). Once they named the option: "> Do: fate Gundrik (Tutorial), another day" (Die Another Day: out of this encounter) or "> Do: fate Gundrik (Tutorial), missed" (How Did That Miss?: they fight on). Advantage: Goblin 2 has 2, Gundrik (Tutorial) 0. Round 4. Next: Goblin 1's turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next | > Attack: Goblin 1 on Gundrik (Tutorial) | > Combat: next
+[08:38:20] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is ???'s turn: play it.
 [Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 1: Wounds 9/11, Adv 2. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
-Goblin 2: Wounds 11/11, Adv 2. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: none set.
+Goblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Lambert 0 yd (in reach), Miri 4 (walk), Gundrik 8 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 1) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: none set.
 
-[22:25:37] DM:
-Goblin 2's blade comes in from the side, and Gundrik's guard is too late. The blow lands on his head with a crack, and the yard goes quiet for a moment.
+[08:38:24] DM:
+Goblin 2 is still shaking off the jar from his ruined swing, and his blade hangs low and crooked for the moment.
 
-[hidden] > Gundrik has taken a Death Critical Wound (Shattered Skull), and the sheet now shows him dead. Fate can save him, and he holds 2. Bo, it's your choice whether to spend one and which way: "Die Another Day" takes Gundrik out of this encounter alive, and "How Did That Miss?" turns the blow aside so he fights on. The fight waits for your word.
+[hidden] > Combat: next
 
-[22:25:45] PLAYER: [As Gundrik, played by Bo] Gundrik Gundrik spends a Fate point: Die Another Day. He is pulled out of this fight alive.
+[08:38:42] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
 
-[22:25:56] DM:
-Gundrik drops like a felled tree, and the goblins stand over him, grinning. He doesn't move, he doesn't breathe that they can tell, and the dark pools under his head. They take him for dead, and Lambert too.
+[08:38:42] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
 
-Goblin 1 pulls Gundrik's dropped dagger from the cobbles and crows over it. Then a crash sounds from the pen: the horses have broken the rail, and they stampede for the gate. The goblins scuttle over the pen fence after them, thinking of the horses' worth more than two dead men.
+[08:38:44] DM:
+Lambert's turn ends. Goblin 1 lies Prone in the dirt, and Goblin 2 stands over Lambert with his chipped blade.
 
-[hidden] > Combat: remove Goblin 1
-[hidden] > Combat: remove Goblin 2
+Gundrik, it's your turn. What do you do?
+
+[08:39:01] PLAYER'S HAND (Bo, as Gundrik): moved Gundrik's token to Goblin 2
+
+[08:39:12] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Dagger from the sheet
+
+[08:39:14] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Goblin 2 (Dagger): 21 against 62 (+4 SL). Goblin 2 defended with Dodge Test: 77 against 35 (-4 SL, a Fumble). Hit, right leg: 12 damage, 8 after armour and Toughness. Goblin 2 Wounds 11 -> 3. Goblin 2 fumbled. Oops!, rolled 44: Your manoeuvre was misjudged, leaving you out of position, or you lose grip of a ranged weapon. Next round, your Action suffers a penalty of -10. (Round 6: ???'s Action is at -10: code keeps that, so tell it and do nothing for it). Advantage: Gundrik (Tutorial) has 3, Goblin 2 0. Round 5. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes ???.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 2: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 3) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+
+[08:39:18] DM:
+Goblin 2 tries to duck the blow and misjudges it, and the dagger opens his leg. He lurches out of position, white-eyed and bleeding, with two foes in reach.
+
+Gundrik, your Action is done. Is your turn over?
+
+[08:39:26] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
+
+[08:39:27] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is ???'s turn: play it.
+[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
+Goblin 2: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 3) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: none set.
+
+[08:39:29] DM:
+Goblin 2 is bleeding and alone, and cornered he lashes out at Lambert.
+
+[hidden] > Attack: Goblin 2 on Lambert (Tutorial)
+[hidden] > Combat: next
+
+[08:39:50] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
+
+[08:39:56] PLAYER'S HAND (Ansel, as Lambert): chose: Hit, right leg: take it now
+
+[08:40:02] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 28 against 25 (+0 SL). Lambert (Tutorial) defended with Dodge: 70 against 26 (-5 SL). Hit, right leg: 12 damage, 9 after armour and Toughness. Critical Wound to Lambert (Tutorial)'s right leg, rolled 53 +10: Bad Cut (3 Wounds). Gain 2 Bleeding conditions as a deep wound opens up your shin. Pass a Challenging (+0) Endurance Test or gain the Prone Condition. Its own test waits for Ansel in Ansel's window: theirs to roll, never yours. Its Wounds and Conditions land once it is rolled. Lambert (Tutorial) Wounds 8 -> 0. Lambert (Tutorial) is at 0 Wounds: Prone (Core p. 172). Advantage: Goblin 2 has 1, Lambert (Tutorial) 0. Round 5. Next: Lambert (Tutorial)'s turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
+
+[08:40:06] DM:
+Goblin 2's cornered, desperate cut opens Lambert's right leg to the shin. Blood pours out and the world goes grey at the edges.
+
+Lambert drops to 0 Wounds, Prone and Bleeding with 2 levels of it.
+
+[hidden] > Lambert, the Critical Wound's Endurance Test (Challenging, +0) is yours to roll. Pass it or gain Prone. Its Wounds and Conditions land once you roll it. Bleeding can kill you at 0 Wounds: a Fortune point or other spends can change your fate.
+[hidden] > Combat: next
+
+[08:40:16] PLAYER'S HAND (Ansel, as Lambert): pressed Spend 1 Resolve: drop one Bleeding
+
+[08:40:29] ROLL: Lambert rolled Endurance Test: 70 against 35, -4 SL, Impressive Failure. 'No, and ...'. (set at Challenging +0)
+
+[08:40:29] PLAYER'S HAND (Ansel, as Lambert): rolled: Roll Endurance: Challenging +0
+
+[08:40:33] DM:
+Lambert's leg gives out under him, and he already lies Prone in the dirt, so the failed test adds nothing more. One Bleeding is still running.
+
+Goblin 2 stands over him with 3 Wounds left. Gundrik is in reach of the goblin.
+
+Lambert, it's your turn. What do you do?
+
+[08:40:46] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
+
+[08:40:46] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
+
+[08:40:48] DM:
+Lambert's turn ends with him still down in the dirt. Goblin 2 is swaying on his feet, and his blade is chipped and shaking.
+
+Gundrik, it's your turn. What do you do?
+
+[08:41:01] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Dagger from the sheet
+
+[08:41:04] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Goblin 2 (Dagger): 6 against 72 (+7 SL). Goblin 2 defended with Dodge Test: 65 against 35 (-3 SL). Hit, body: 14 damage, 10 after armour and Toughness. Critical Wound to Goblin 2's body, rolled 41 +70: Internal Bleeding (5 Wounds). Gain a Bleeding Condition that can only be removed through Surgery. Contract Blood Rot. Goblin 2 Wounds 3 -> 0. Goblin 2 is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172). Advantage: Gundrik (Tutorial) has 4, Goblin 2 0. Round 6. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Lambert (Tutorial).
+
+[08:41:08] DM:
+Goblin 2's body takes the blow, and he folds to the dirt beside his fellow, Prone and done. Goblin 1 lies crushed and groaning, and the yard falls quiet.
+
 [hidden] > Combat: end
 
-Gundrik and Lambert are both alive, though Lambert has taken a brutal wound and Gundrik's skull is cracked. They lie in the yard, each at 0 Wounds, Fate spent, and the goblins are gone over the fence with a stolen dagger. Miri's player isn't here. What happens now is up to the players.
+Lambert is still at 0 Wounds with a Bleeding Condition running. Wilma's cart creaks as she peers around it, and Gerlinde stands close by.
 
-[hidden] > The ambush test is done: the Surprise opposed tests, the Fortune spends on them, both Fate saves and Die Another Day all worked as written. One thing to note: code rolled the hidden side's Stealth only after the second set of rolls, so my first hidden roll was unused.
+Gundrik, what do you do?
 
-[22:26:17] PLAYER'S HAND (Bo, as Gundrik): pressed Spend 1 Resolve: drop one Prone
+[08:41:19] PLAYER: [As Gundrik, played by Bo] Hold still, Lambert. Let me see that leg before you bleed out on me.
 
-[22:26:33] PLAYER: [As Gundrik, played by Bo] *groans and pushes up onto an elbow* Lambert? Tell me you're still breathing, you daft human.
-```
+[08:41:29] DM:
+Gundrik sees a deep cut along Lambert's right shin, blood welling dark between the torn leggings and the boot.
 
-## 6. scatter (the fight is over)
+[hidden] > Nobody here has the Heal skill (Core p. 123): it is Advanced and can't be tested untrained, so no one can stop the Bleeding with a test. Lambert's last Bleeding ticks at 0 Wounds, so each round costs a chance of death (Up in Arms: 10% per Bleeding). Lambert still has 1 Resolve, which drops a Condition. Someone trained might be found at the inn.
 
-```
-[22:26:42] PLAYER: [As Gundrik, played by Bo] Set up a throwing fight for us: three goblins in the yard, six yards from both of us and side by side. Have them hold that ground and jeer, too wary to come closer unless one of us walks up. Gundrik has throwing axes and Lambert has bombs, on the sheets already. Start the fight now.
+Wilma has seen the fight and stands by her cart with bundled wares. Gerlinde waits at Gundrik's side.
 
-[22:27:09] ROLL: Gundrik rolled Ranged (Throwing) Test: 57 against 48, -1 SL, Marginal Failure. 'No, but ...'. (set at Challenging +0) Hit location: Right Leg.
+Gundrik, what do you do next? Lambert, do you spend the Resolve, or does Gundrik go for help first?
 
-[22:27:09] PLAYER'S HAND (Bo, as Gundrik): rolled Ranged (Throwing) from the sheet
-
-[22:27:12] DM:
-Placing the goblins: the first cast put them inside the pen, behind a fence. I'm checking where the tokens stand so I can move them into the open yard.
-
-[22:27:18] PLAYER: [OOC chat] Ansel: (Goblins aren't on my screen yet. Once they're placed in the yard I'll throw the Bomb at the nearest one.)
-
-[22:27:52] DM:
-The yard by the inn door, Pflugzeit morning, 09:00, with the road's damp on the air. Dung, wet straw and hot iron drift over from the smithy, and a hammer is ringing somewhere.
-
-Three goblins are out in the open yard to the south, standing shoulder to shoulder, about six yards off. They wave rusty knives, screech insults and hop from foot to foot. None of them steps closer.
-
-Gerlinde stands close by, and Wilma is up by the inn door with her cart. Every eye in the yard is on the goblins.
-
-[hidden] > (OOC) Set-up: three Goblins are in the open yard, side by side. The pen fence boxed in the spot exactly six yards from both of you, so they stand in the open ground just south of the party: about 5 to 6 yards from Gundrik, a little farther from Lambert. They hold that ground and jeer unless someone walks up. Throwing weapons are on your sheets. Retreat and parley are real options here.
-
-Bo, Ansel: what do Gundrik and Lambert do?
-
-[hidden] > Combat: start Goblin
-
-[22:27:55] ROLL: Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. Goblin (20), 4. Goblin 3 (20), 5. Goblin 2 (20). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) ("> Combat: add Name" when their player comes in).
-
-[22:28:06] DM:
-Three goblins in the open yard to the south are screeching and waving rusty knives. None of them has moved closer.
-
-From Lambert's place, Goblin 2 is the nearest, about eight yards south, and another stands ten yards off. The third is behind cover from where Lambert stands.
-
-[hidden] > Gundrik's Throwing roll (57 against 48, Marginal Failure) came in before the fight started, so I'm leaving it unused. Gundrik throws on his own turn, after Lambert's.
-[hidden] > A fight against goblins can hurt, but retreat and parley are always open.
-
-Ansel, it's Lambert's turn. Which goblin do you throw at? Target it on the map (hover, press T).
-
-[22:28:10] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Bomb at Goblin from the sheet
-
-[22:28:14] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
-
-[22:28:15] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
-
-[22:28:17] DM:
-Lambert's bomb flies wide and is still in the air. Code will tell where it lands, so I'm saying nothing about it yet.
-
-The goblins keep up their screeching, and none of them has budged.
-
-It's Gundrik's turn, Bo. What does Gundrik do?
-
-[22:28:40] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) shot at Goblin (Bomb): 83 against 43 (-4 SL). Miss: the shot failed. The Bomb scattered (Core p. 163; 1d10 = 4, 2d10 = 13 yards, no more than half the 10 yards to Goblin: 5): it landed 5 yards from Goblin, to the target's side, on the thrower's left. Blast 5 (Core p. 297): everyone within 5 yards of where it landed is caught, with no test to avoid it: 12 damage each (the weapon's Damage, no SL, after a scatter) on a hit location rolled for each. Goblin, 5 yards off: 12 damage to the body, 8 after armour and Toughness. Goblin Wounds 11 -> 3. Round 1. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Goblin.
-
-[22:28:42] DM:
-The bomb lands short and off to one side, then goes off with a crack and a gout of dirt. The blast catches one of the goblins on its body.
-
-{Goblin} "Aaaargh! Me ribs! Me ribs!"
-
-The goblin is badly hurt. The other two jeer louder than before.
-
-Bo, it's still Gundrik's turn. What does Gundrik do?
-
-[22:28:46] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin (Throwing Axe): 81 against 38 (-5 SL). Miss: the shot failed. The Throwing Axe scattered (Core p. 163; 1d10 = 6, 2d10 = 4 yards, no more than half the 6.3 yards to Goblin: 3.2): it landed 3.2 yards from Goblin, short of the target, back towards the thrower and to their left. It came down next to Goblin 2. Round 1. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Goblin.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv), Lambert 8 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: holds this ground unless a PC walks up.
-Goblin 3: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 6 yd (walk, or charge for +1 Adv), Miri 8 (walk, or charge for +1 Adv), Lambert 10 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: holds this ground unless a PC walks up.
-Goblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 2 yd (walk, or charge), Miri 4 (walk, or charge for +1 Adv), Lambert 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: holds this ground unless a PC walks up.
-
-[22:28:47] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Throwing Axe at Goblin from the sheet
-
-[22:28:49] DM:
-Gundrik's throwing axe sails wide and falls short. It clatters into the dirt near the second goblin, well shy of the mark.
-
-The goblins shriek with laughter. The wounded one clutches its side and keeps its place.
-
-Bo, Gundrik's Action is spent. End his turn when you're done.
-
-[22:29:07] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
-
-[22:29:07] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin's turn: play it.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin: Wounds 3/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 4 yd (walk, or charge for +1 Adv), Miri 6 (walk, or charge for +1 Adv), Lambert 8 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: holds this ground unless a PC walks up.
-Goblin 3: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 6 yd (walk, or charge for +1 Adv), Miri 8 (walk, or charge for +1 Adv), Lambert 10 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: holds this ground unless a PC walks up.
-Goblin 2: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 2 yd (walk, or charge), Miri 4 (walk, or charge for +1 Adv), Lambert 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: holds this ground unless a PC walks up.
-
-[22:29:12] DM:
-The wounded goblin drops its knife hand to its ribs, gives a strangled yelp and bolts for the gate.
-
-{Goblin} "Me ribs! Not stayin' for this!"
-
-[hidden] > Combat: remove Goblin
-[hidden] > Combat: next
-[hidden] > Combat: next
-
-The other two jeer and stay where they are, yellow eyes on the party.
-
-[22:29:32] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Bomb at Goblin 2 from the sheet
-
-[22:29:32] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) shot at Goblin 2 (Bomb): 12 against 13 (+0 SL). Goblin 2 did not defend (no defence against a shot without a shield). Hit, right leg: 14 damage, 10 after armour and Toughness. Goblin 2 Wounds 11 -> 1. Blast 5 (Core p. 297): everyone within 5 yards of Goblin 2 is caught, with no test to avoid it: 14 damage each (the weapon's Damage + 0 SL) on a hit location rolled for each. Goblin 3, 4 yards off: 14 damage to the right arm, 10 after armour and Toughness. Goblin 3 Wounds 11 -> 1. Gundrik (Tutorial) (a PC), 4.5 yards off: 14 damage to the left arm, 10 after armour and Toughness. Gundrik (Tutorial) Wounds 14 -> 4. Advantage: Lambert (Tutorial) has 1, Goblin 2 0. Round 2. It is still Lambert (Tutorial)'s turn, until their player ends it; after it comes Gundrik (Tutorial).
-
-[22:29:35] DM:
-Lambert's second bomb lands squarely on the goblin at the front, and it goes off in a flash of smoke and dirt.
-
-The goblin's right leg takes the blast, and the blast throws the goblin beside it back on its right arm. Both are left barely standing, and they squeal.
-
-The blast also reaches Gundrik, four and a half yards off. It hits his left arm and takes him from 14 Wounds to 4.
-
-Ansel, Lambert's Action is done. End his turn when you're ready.
-
-[22:29:46] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
-
-[22:29:46] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
-
-[22:29:49] DM:
-Both goblins are barely standing and shrieking, and one of them backs a step toward the gate.
-
-Gundrik holds 4 Wounds, and his left arm is burned and bleeding where the blast caught it.
-
-It's Gundrik's turn, Bo. What does Gundrik do?
-
-[22:30:01] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin 2 (Throwing Axe): 52 against 48 (-1 SL). Miss: the shot failed. The Throwing Axe scattered (Core p. 163; 1d10 = 10): it landed at Goblin 2's feet. Round 2. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Goblin 3.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 3: Wounds 1/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 6 yd (walk, or charge for +1 Adv), Miri 8 (walk, or charge for +1 Adv), Lambert 10 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: holds this ground unless a PC walks up.
-Goblin 2: Wounds 1/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 2 yd (walk, or charge), Miri 4 (walk, or charge for +1 Adv), Lambert 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: holds this ground unless a PC walks up.
-
-[22:30:02] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Throwing Axe at Goblin 2 from the sheet
-
-[22:30:03] DM:
-Gundrik's axe drops into the dirt right at the front goblin's feet. The goblin hops over it with a crooked grin.
-
-Bo, Gundrik's Action is spent. End his turn when you're ready.
-
-[22:30:18] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
-
-[22:30:18] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 3's turn: play it.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 3: Wounds 1/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 6 yd (walk, or charge for +1 Adv), Miri 8 (walk, or charge for +1 Adv), Lambert 10 (run, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: holds this ground unless a PC walks up.
-Goblin 2: Wounds 1/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 2 yd (walk, or charge), Miri 4 (walk, or charge for +1 Adv), Lambert 6 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: holds this ground unless a PC walks up.
-
-[22:30:21] DM:
-Both goblins are at 1 Wound and break, as the brief has it. Each bolts for the gate, yelping and cursing.
-
-{Goblin} "Run! Run, ye daft sod!"
-
-[hidden] > Combat: remove Goblin 3
-[hidden] > Combat: remove Goblin 2
-[hidden] > Combat: end
-
-The yard falls quiet except for the smithy's hammer.
-
-Gundrik, Lambert, what do you do? Gundrik is at 4 Wounds.
-```
-
-## 7. misfire (stopped)
-
-```
-[22:31:10] PLAYER: [As Gundrik, played by Bo] Set up a shooting fight for us: two goblins out in the open yard, four yards from us and in plain sight, on our side of the pen fence and not in the pen. Both are in the fight from the start, and they come at us. Gundrik has two loaded pistols, one in each hand, with powder and shot on the sheet already. Start the fight now.
-
-[22:31:26] DM:
-Both goblins landed inside the pen instead of the open yard, so I'm moving them to the spots four yards east of Gundrik.
-
-[22:31:46] DM:
-Two goblins burst out of the gap by the pen fence and pound straight across the open yard, bare feet slapping the packed dirt. They are a few paces from the notice board and closing, rusty blades up, screeching in a tongue nobody here needs translated.
-
-Gerlinde yelps and ducks behind the nearest post.
-
-[hidden] > Retreat, surrender and parley are all possible here if the fight turns bad.
-
-Bo, Gundrik stands in the open with goblins on top of him. Steel is out.
-
-[hidden] > Combat: start Goblin
-
-[22:31:48] ROLL: Combat started, round 1. Initiative order: 1. Lambert (Tutorial) (33), 2. Gundrik (Tutorial) (30), 3. Goblin 2 (20), 4. Goblin (20). It is Lambert (Tutorial)'s turn. Not in the fight, no player of theirs in the game: Miri (Tutorial) ("> Combat: add Name" when their player comes in).
-
-[22:31:54] DM:
-The yard is bright and cold at nine in the morning, with a smell of horse dung and woodsmoke. The inn door stands to the north-west and the pen fence runs along the east side.
-
-Two goblins are already on top of the party. One is south-east of Gundrik, a hand's reach away. The other is north-east of him, squeezed between Lambert and Miri. Both hold rusty blades, and both are grinning.
-
-Gerlinde is pressed against a post, and Wilma Rook is gaping from beside the inn door, eleven yards off.
-
-Lambert, the goblin north-east of Gundrik is right beside you. What do you do?
-
-[22:32:30] PLAYER'S HAND (Ansel, as Lambert): targeted Goblin 2
-
-[22:32:52] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 2 (Unarmed): 14 against 35 (+2 SL). Goblin 2 defended with Dodge Test: 40 against 35 (-1 SL). Hit, right leg: 6 damage, 1 after armour and Toughness. Goblin 2 Wounds 11 -> 10. Advantage: Lambert (Tutorial) has 1, Goblin 2 0. Round 1. Next: Gundrik (Tutorial)'s turn.
-
-[22:32:52] DM (blow desk):
-The goblin shrieks as the blow lands on its right leg.
-
-[hidden] > Goblin 2, right leg: 1 Wound lost.
-
-[22:32:53] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed from the sheet
-
-[22:33:09] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Pistol at Goblin from the sheet
-
-[22:33:14] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
-
-[22:33:15] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 10/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 1) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-Goblin: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Miri 2 (walk, or charge), Lambert 4 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: stabs at whoever is closest.
-
-[22:33:16] DM:
-[hidden] > Attack: Goblin 2 on Lambert (Tutorial)
-[hidden] > Combat: next
-[hidden] > Attack: Goblin on Gundrik (Tutorial)
-[hidden] > Combat: next
-
-[22:33:22] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
-
-[22:33:23] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 95 against 25 (-7 SL). Lambert (Tutorial) defended with Dodge: 97 against 36 (-6 SL). Miss: Lambert (Tutorial) won by 1 SL. Advantage: Goblin 2 has 0, Lambert (Tutorial) 2. Round 1. Next: Goblin's turn.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: nobody. Reaches: Gundrik 0 yd (in reach), Miri 2 (walk, or charge), Lambert 4 (walk, or charge for +1 Adv). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). Plan: stabs at whoever is closest.
-
-[22:33:23] DM (blow desk):
-The goblin's wild slash whistles past Lambert.
-
-[22:33:37] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dodge (30)
-
-[22:33:39] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin attacked Gundrik (Tutorial) (Weapon): 51 against 25 (-3 SL). Gundrik (Tutorial) defended with Dodge: 2 against 30 (+3 SL). Miss: Gundrik (Tutorial) won by 6 SL. Advantage: Goblin has 0, Gundrik (Tutorial) 1. Round 1. Next: Lambert (Tutorial)'s turn.
-
-[22:33:39] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin (Pistol): 100 against 88 (-2 SL, a Fumble). Miss: the shot failed. Gundrik (Tutorial)'s Pistol misfired (Core p. 160): it exploded in their hand. 8 damage to their right arm, the units die as its SL: 4 after armour and Toughness. Gundrik (Tutorial) Wounds 14 -> 10. The Pistol is destroyed: off Gundrik (Tutorial)'s sheet. Gundrik (Tutorial) fumbled. Oops!, rolled 14: You catch a part of your anatomy — lose 1 Wound, ignoring Toughness Bonus or Armour Points. (not applied: play it; Wounds it costs are a "> Damage:" line). Round 1. Next: Goblin's turn. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 2 (walk), Lambert 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 1) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-
-[22:33:39] DM (blow desk):
-The goblin lunges and stumbles as Gundrik is just out of reach.
-
-[22:33:44] DM:
-The pistol bursts with a flat crack and a cloud of black smoke. The shot goes nowhere near the goblin. Iron shards tear into Gundrik's right arm, and the wrecked pistol is no use to anyone now. He catches a part of his anatomy on the blast as well.
-
-[hidden] > Damage: Gundrik (Tutorial), 1, ignores armour and Toughness, the Oops! table
-[hidden] > Combat: next
-
-Bo, Gundrik has one loaded pistol left and a goblin in reach. Lambert, the goblin beside you is bleeding from its leg. What do you do?
-
-[22:33:45] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) took 1 damage, ignoring armour and Toughness: 1 Wounds lost. Gundrik (Tutorial) Wounds 10 -> 9. (the Oops! table) Round 1. Next: Goblin's turn. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
-
-[22:33:46] DM:
-[hidden] > Combat: next
-
-[22:33:57] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed from the sheet
-
-[22:34:00] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 2 (Unarmed): 93 against 55 (-4 SL). Goblin 2 defended with Dodge Test: 31 against 35 (+0 SL). Miss: Goblin 2 won by 4 SL. Advantage: Lambert (Tutorial) has 0, Goblin 2 1. Round 2. Next: Gundrik (Tutorial)'s turn.
-
-[22:34:00] DM (blow desk):
-The goblin ducks aside, snarling.
-
-[22:34:16] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Second Pistol at Goblin from the sheet
-
-[22:34:23] PLAYER: [As Gundrik, played by Bo] Gundrik grits his teeth and keeps his Fortune. The blast is his to take.
-
-[22:34:38] PLAYER'S HAND (Bo, as Gundrik): targeted Goblin
-
-[22:34:46] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) shot at Goblin (Second Pistol): 100 against 28 (-8 SL, a Fumble). Miss: the shot failed. Gundrik (Tutorial)'s Second Pistol misfired (Core p. 160): it exploded in their hand. 8 damage to their right arm, the units die as its SL: 4 after armour and Toughness. Gundrik (Tutorial) Wounds 9 -> 5. The Second Pistol is destroyed: off Gundrik (Tutorial)'s sheet. Gundrik (Tutorial) fumbled. Oops!, rolled 7: You catch a part of your anatomy — lose 1 Wound, ignoring Toughness Bonus or Armour Points. (not applied: play it; Wounds it costs are a "> Damage:" line). Round 2. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Goblin 2.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 10/11, Adv 1. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 1, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-Goblin: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 2 (walk), Lambert 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-
-[22:34:49] DM:
-The second pistol bursts just as the first did, with a crack and a gout of black smoke. The shot flies wide, and iron splinters rip into Gundrik's right arm. Both pistols are now scrap. Again he catches a part of his anatomy in the blast.
-
-[hidden] > Damage: Gundrik (Tutorial), 1, ignores armour and Toughness, the Oops! table
-
-Bo, Gundrik stands at 5 Wounds, well short of whole, with a goblin in reach and both pistols gone. His turn is still open.
-
-[hidden] > Retreat, surrender and parley are all still open to the party.
-
-[22:34:51] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) took 1 damage, ignoring armour and Toughness: 1 Wounds lost. Gundrik (Tutorial) Wounds 5 -> 4. (the Oops! table) Round 2. It is still Gundrik (Tutorial)'s turn, until their player ends it; after it comes Goblin 2.
-
-[22:34:53] DM:
-Gundrik is at 4 Wounds, and his turn is still his to end, Bo. What does he do?
-
-[22:35:32] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
-
-[22:35:32] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 10/11, Adv 1. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 1, Lambert 0) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-Goblin: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 2 (walk), Lambert 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-
-[22:35:33] DM:
-[hidden] > Attack: Goblin 2 on Lambert (Tutorial)
-[hidden] > Combat: next
-[hidden] > Attack: Goblin on Gundrik (Tutorial)
-[hidden] > Combat: next
-
-[22:35:53] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
-
-[22:35:54] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 76 against 35 (-4 SL). Lambert (Tutorial) defended with Dodge: 32 against 26 (-1 SL). Miss: Lambert (Tutorial) won by 3 SL. Advantage: Goblin 2 has 0, Lambert (Tutorial) 1. Round 2. Next: Goblin's turn.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 2 (walk), Lambert 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 0) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-
-[22:35:54] DM (blow desk):
-The blade skids off the dirt where Lambert stood.
-
-[22:36:06] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dodge (30)
-
-[22:36:07] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin attacked Gundrik (Tutorial) (Weapon): 57 against 25 (-3 SL). Gundrik (Tutorial) defended with Dodge: 13 against 30 (+2 SL). Miss: Gundrik (Tutorial) won by 5 SL. Advantage: Goblin has 0, Gundrik (Tutorial) 1. Round 2. Next: Lambert (Tutorial)'s turn.
-
-[22:36:07] DM (blow desk):
-[hidden] > Goblin's attack on Gundrik misses.
-
-[22:36:16] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 2 (Unarmed): 21 against 45 (+2 SL). Goblin 2 defended with Dodge Test: 63 against 35 (-3 SL). Hit, right leg: 8 damage, 3 after armour and Toughness. Goblin 2 Wounds 10 -> 7. Advantage: Lambert (Tutorial) has 2, Goblin 2 0. Round 3. Next: Gundrik (Tutorial)'s turn.
-
-[22:36:16] DM (blow desk):
-The goblin staggers, clutching its right leg.
-
-[hidden] > Goblin 2, right leg: 3 Wounds lost.
-
-[22:36:17] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed at Goblin 2 from the sheet
-
-[22:36:24] PLAYER'S HAND (Bo, as Gundrik): targeted Goblin
-
-[22:36:56] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
-
-[22:36:57] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin 2's turn: play it.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 7/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 2) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-Goblin: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 2 (walk), Lambert 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 1) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-
-[22:36:59] DM:
-[hidden] > Attack: Goblin 2 on Lambert (Tutorial)
-[hidden] > Combat: next
-[hidden] > Attack: Goblin on Gundrik (Tutorial)
-[hidden] > Combat: next
-
-[22:37:17] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
-
-[22:37:18] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 68 against 25 (-4 SL). Lambert (Tutorial) defended with Dodge: 87 against 46 (-4 SL). Miss: Lambert (Tutorial) won by 0 SL. Advantage: Goblin 2 has 0, Lambert (Tutorial) 3. Round 3. Next: Goblin's turn.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 2 (walk), Lambert 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 1) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-
-[22:37:18] DM (blow desk):
-The goblin's stab goes wide of Lambert, and it snarls.
-
-[22:37:31] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dodge (30)
-
-[22:37:32] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin attacked Gundrik (Tutorial) (Weapon): 16 against 25 (+1 SL). Gundrik (Tutorial) defended with Dodge: 10 against 40 (+3 SL). Miss: Gundrik (Tutorial) won by 2 SL. Advantage: Goblin has 0, Gundrik (Tutorial) 2. Round 3. Next: Lambert (Tutorial)'s turn.
-
-[22:37:32] DM (blow desk):
-[hidden] > Goblin's attack on Gundrik misses.
-
-[22:37:55] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 2 (Unarmed): 16 against 65 (+5 SL). Goblin 2 defended with Dodge Test: 38 against 35 (+0 SL). Hit, body: 8 damage, 3 after armour and Toughness. Goblin 2 Wounds 7 -> 4. Advantage: Lambert (Tutorial) has 4, Goblin 2 0. Round 4. Next: Gundrik (Tutorial)'s turn.
-
-[22:37:55] DM (blow desk):
-The blow sends the goblin reeling, spitting curses.
-
-[hidden] > Goblin 2, body: 3 Wounds lost.
-
-[22:37:56] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed at Goblin 2 from the sheet
-
-[22:38:26] PLAYER'S HAND (Bo, as Gundrik): targeted Goblin
-
-[22:38:57] ROLL: Gundrik rolled Ranged (Blackpowder) Test: 68 against 68, +0 SL, Marginal Success. 'Yes, but ...'. (set at Challenging +0, +20) Hit location: Left Leg.
-
-[22:38:57] PLAYER'S HAND (Bo, as Gundrik): rolled Ranged (Blackpowder) from the sheet
-
-[22:39:01] DM:
-[hidden] > That Ranged (Blackpowder) roll can't be used. Both of Gundrik's pistols burst and are off his sheet, so there's nothing to fire, and no shot was resolved. The die isn't rolled again.
-
-Gundrik is at 4 Wounds, with a goblin in reach and his turn open. Bo, what does he do?
-
-[22:39:15] PLAYER'S HAND (Bo, as Gundrik): targeted Goblin
-
-[22:39:33] PLAYER'S HAND (Bo, as Gundrik): rolled an attack with Unarmed from the sheet
-
-[22:39:34] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Gundrik (Tutorial) attacked Goblin (Unarmed): 59 against 62 (+1 SL). Goblin defended with Dodge Test: 50 against 35 (-2 SL). Hit, right arm: 5 damage, 0 after armour and Toughness. Goblin Wounds 11 -> 11. Advantage: Gundrik (Tutorial) has 3, Goblin 0. Round 4. Next: Goblin 2's turn.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 4/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 4) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-Goblin: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 2 (walk), Lambert 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 3) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-
-[22:39:34] DM (blow desk):
-[hidden] > Gundrik hits Goblin, right arm: no Wounds lost: armour and Toughness took it.
-
-[22:39:35] ROLL: [Fight, from the DM Helper.] Code told the blows since your last turn (the block above has each) and moved the tracker on. Round 4. It is Goblin 2's turn: play it. Tell only what happens now: a blow, shot or Blast already told is not told again.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin 2: Wounds 4/11, PAST HALF, Adv 0. Walk 8, Run 16 yd. Engaged with: Lambert. Reaches: Gundrik 0 yd (in reach), Lambert 0 (in reach), Miri 0 (in reach). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Lambert: Disengage needs more Advantage (has 0, Lambert 4) or its Action; Fleeing gives Lambert +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-Goblin: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 2 (walk), Lambert 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 3) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-
-[22:39:38] DM:
-[hidden] > Attack: Goblin 2 on Lambert (Tutorial)
-[hidden] > Combat: next
-[hidden] > Attack: Goblin on Gundrik (Tutorial)
-[hidden] > Combat: next
-
-[22:39:46] PLAYER'S HAND (Ansel, as Lambert): picked a defence: Defend with Dodge (26)
-
-[22:39:47] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 29 against 25 (+0 SL). Lambert (Tutorial) defended with Dodge: 34 against 66 (+3 SL). Miss: Lambert (Tutorial) won by 3 SL. Advantage: Goblin 2 has 0, Lambert (Tutorial) 5. Round 4. Next: Goblin's turn.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 2 (walk), Lambert 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 3) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-
-[22:39:47] DM (blow desk):
-The goblin's stab is wide of Lambert, and it spits.
-
-[22:39:56] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dodge (30)
-
-[22:39:57] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin attacked Gundrik (Tutorial) (Weapon): 57 against 25 (-3 SL). Gundrik (Tutorial) defended with Dodge: 80 against 60 (-2 SL). Miss: Gundrik (Tutorial) won by 1 SL. Advantage: Goblin has 0, Gundrik (Tutorial) 4. Round 4. Next: Lambert (Tutorial)'s turn.
-
-[22:39:57] DM (blow desk):
-The goblin swings wildly and the blade cuts only air beside Gundrik.
-
-[22:40:07] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed at Goblin 2 from the sheet
-
-[22:40:08] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin 2 (Unarmed): 23 against 85 (+6 SL). Goblin 2 defended with Dodge Test: 90 against 35 (-6 SL). Hit, right arm: 15 damage, 10 after armour and Toughness. Critical Wound to Goblin 2's right arm, rolled 15 +60: Clean Break (3 Wounds). An audible crack resounds as the blow strikes your arm. Drop whatever was held in the associated hand and gain a Broken Bone (Minor) injury. Pass a Difficult (-10) Endurance Test or gain a Stunned Condition. Its own test was rolled by code in the open, and what it gives is applied. Goblin 2 Wounds 4 -> 0. Goblin 2 is at 0 Wounds: Prone, and marked defeated on the tracker (Core p. 172). Advantage: Lambert (Tutorial) has 6, Goblin 2 0. Round 5. It is still Lambert (Tutorial)'s turn, until their player ends it; after it comes Gundrik (Tutorial).
-
-[22:40:10] DM:
-Goblin 2 drops in the dirt with a crack of bone, its blade falling from a broken arm. It lies still, down and out of the fight.
-
-One goblin is left, still facing Gundrik.
-
-Lambert's turn is still open. Ansel, what do you do?
-
-[22:40:20] PLAYER'S HAND (Ansel, as Lambert): pressed End my turn for Lambert
-
-[22:40:21] ROLL: [Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.
-
-[22:40:23] DM:
-Bo, it's Gundrik's turn. He's at 4 Wounds, with one goblin still on his feet beside him. What does he do?
-
-[22:41:31] PLAYER'S HAND (Bo, as Gundrik): pressed End my turn for Gundrik
-
-[22:41:31] ROLL: [Fight, from the DM Helper.] Bo ended Gundrik (Tutorial)'s turn. It is Goblin's turn: play it.
-[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]
-Goblin: Wounds 11/11, Adv 0. Walk 8, Run 16 yd. Engaged with: Gundrik. Reaches: Gundrik 0 yd (in reach), Miri 2 (walk), Lambert 4 (walk). Animosity (Greenskins): goes at its target with jibes or fists (p. 338). Afraid (Elves): Fear 0 of its target (p. 338). Also Armour (1), Infected, Night Vision, Weapon (4). To leave Gundrik: Disengage needs more Advantage (has 0, Gundrik 4) or its Action; Fleeing gives Gundrik +1 Advantage and a free attack at +20 first. Plan: stabs at whoever is closest.
-
-[22:41:32] DM:
-[hidden] > Attack: Goblin on Gundrik (Tutorial)
-[hidden] > Combat: next
-
-[22:41:54] PLAYER'S HAND (Bo, as Gundrik): picked a defence: Defend with Dodge (30)
-
-[22:42:12] PLAYER'S HAND (Bo, as Gundrik): pressed Apply Damage
-
-[22:42:28] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Goblin attacked Gundrik (Tutorial) (Weapon): 26 against 25 (+0 SL). Gundrik (Tutorial) defended with Dodge: 80 against 70 (-1 SL). Hit, right arm: 8 damage, 4 after armour and Toughness. Critical Wound to Gundrik (Tutorial)'s right arm, rolled 58: Gaping Arm Wound (3 Wounds). The blow opens a deep, gaping wound. Gain 2 Bleeding Conditions. Until you receive Surgery to stitch up the cut, any associated Arm Damage you receive will also inflict 1 Bleeding Condition as the wound reopens. Gundrik (Tutorial) Wounds 4 -> 0. Gundrik (Tutorial) is at 0 Wounds: Prone (Core p. 172). Advantage: Goblin has 1, Gundrik (Tutorial) 0. Round 5. Next: Lambert (Tutorial)'s turn. The time for Fortune on this hit has passed: it is applied and closed, so offer no reroll or +1 SL on it. The run stopped here. These lines of it were not played and are dropped (write the rest again): > Combat: next
-
-[22:42:32] DM:
-The goblin's rusty blade catches Gundrik's right arm and opens it wide. Blood pours from a deep cut, and Gundrik goes down in the dirt, Prone and bleeding badly at 0 Wounds.
-
-[hidden] > Bleeding will keep draining Wounds each round until someone tends it. Unless they get that done, Gundrik is in danger of dying.
-
-[hidden] > Combat: next
-
-Ansel, Lambert's turn comes next, with one goblin still standing over Gundrik. What do you do?
-
-[22:42:40] PLAYER'S HAND (Ansel, as Lambert): moved Lambert's token to Goblin 1
-
-[22:43:00] PLAYER'S HAND (Ansel, as Lambert): rolled an attack with Unarmed at Goblin from the sheet
-
-[22:43:01] ROLL: [Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Goblin (Unarmed): 75 against 115 (+4 SL). Goblin defended with Dodge Test: 10 against 45 (+3 SL). Hit, body: 4 damage, 0 after armour and Toughness. Goblin Wounds 11 -> 11. Advantage: Lambert (Tutorial) has 7, Goblin 0. Round 6. Next: Gundrik (Tutorial)'s turn.
-
-[22:43:01] DM (blow desk):
-The goblin grunts as the blow glances off its body.
-
-[hidden] > Goblin, body: no Wounds lost: armour and Toughness took it.
+[08:41:36] PLAYER: [As Gundrik, played by Bo] Wilma, is there a healer at the inn? I'll pay fair coin for one, and I'll pay extra if they get here before Lambert bleeds out.
 ```

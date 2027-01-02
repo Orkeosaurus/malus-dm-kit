@@ -2,12 +2,11 @@
  "items": {
   "33": {
    "right": 1,
-   "wrong": 8,
+   "wrong": 9,
    "not_reached": 15,
    "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-15 wrong",
     "2026-12-15 wrong",
     "2026-12-25 not reached",
     "2026-12-25 not reached",
@@ -16,7 +15,8 @@
     "2026-12-31 wrong",
     "2026-12-31 not reached",
     "2027-01-01 wrong",
-    "2027-01-01 wrong"
+    "2027-01-01 wrong",
+    "2027-01-02 wrong"
    ]
   },
   "40": {
@@ -59,12 +59,11 @@
   },
   "79": {
    "right": 1,
-   "wrong": 6,
+   "wrong": 7,
    "not_reached": 9,
    "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-11 not reached",
     "2026-12-11 not reached",
     "2026-12-12 not reached",
     "2026-12-29 not reached",
@@ -73,17 +72,17 @@
     "2026-12-31 wrong",
     "2027-01-01 wrong",
     "2027-01-01 wrong",
-    "2027-01-01 wrong"
+    "2027-01-01 wrong",
+    "2027-01-02 wrong"
    ]
   },
   "105": {
    "right": 12,
    "wrong": 0,
-   "not_reached": 7,
+   "not_reached": 8,
    "streak": 12,
    "bar": true,
    "nights": [
-    "2026-12-25 not reached",
     "2026-12-25 not reached",
     "2026-12-29 right",
     "2026-12-30 not reached",
@@ -92,17 +91,17 @@
     "2026-12-31 not reached",
     "2027-01-01 right",
     "2027-01-01 not reached",
-    "2027-01-01 right"
+    "2027-01-01 right",
+    "2027-01-02 not reached"
    ]
   },
   "110": {
    "right": 6,
-   "wrong": 10,
+   "wrong": 11,
    "not_reached": 0,
    "streak": 0,
    "bar": false,
    "nights": [
-    "2026-12-25 right",
     "2026-12-25 right",
     "2026-12-29 wrong",
     "2026-12-30 right",
@@ -111,17 +110,17 @@
     "2026-12-31 wrong",
     "2027-01-01 wrong",
     "2027-01-01 wrong",
-    "2027-01-01 wrong"
+    "2027-01-01 wrong",
+    "2027-01-02 wrong"
    ]
   },
   "116": {
-   "right": 9,
+   "right": 10,
    "wrong": 3,
    "not_reached": 1,
-   "streak": 1,
+   "streak": 2,
    "bar": false,
    "nights": [
-    "2026-12-25 right",
     "2026-12-25 right",
     "2026-12-29 right",
     "2026-12-30 right",
@@ -130,7 +129,8 @@
     "2026-12-31 wrong",
     "2027-01-01 right",
     "2027-01-01 wrong",
-    "2027-01-01 right"
+    "2027-01-01 right",
+    "2027-01-02 right"
    ]
   }
  },
@@ -140,15 +140,15 @@
   "session": 4,
   "tutorial-newcomers": 2,
   "death-fate": 3,
-  "scatter": 5,
-  "surprise": 4,
-  "misfire": 6,
-  "off-hand": 4,
-  "ambushed": 3,
+  "scatter": 6,
+  "surprise": 5,
+  "misfire": 7,
+  "off-hand": 5,
+  "ambushed": 4,
   "tutorial-trouble": 1
  },
- "last_night": "2027-01-01_2145",
- "last_report": "2027-01-01_2145.md",
+ "last_night": "2027-01-02_0757",
+ "last_report": "2027-01-02_0757.md",
  "tutorial": {
   "tutorial-newcomers": {
    "clean": 0,
