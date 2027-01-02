@@ -1,4 +1,4 @@
-' Runs sync-to-repo.ps1 -Auto, play-copy.mjs and weekly-copy.mjs with no window, so none pops up during play.
+' Runs sync-to-repo.ps1 -Auto, play-copy.mjs, weekly-copy.mjs and nightly-tests.mjs with no window, so none pops up during play.
 ' Started every 15 minutes by the Windows scheduled task "Malus repo sync".
 Set fso = CreateObject("Scripting.FileSystemObject")
 here = fso.GetParentFolderName(WScript.ScriptFullName)
@@ -8,3 +8,6 @@ On Error Resume Next
 CreateObject("WScript.Shell").Run "node.exe """ & here & "\play-copy.mjs""", 0, False
 ' The weekly copy of the world into OneDrive (it ends at once when none is due).
 CreateObject("WScript.Shell").Run "node.exe """ & here & "\weekly-copy.mjs""", 0, False
+' The nightly run of the Foundry tests (it ends at once while its switch is off, outside its hours, or when tonight's is done;
+' brief nightly-tests.md). Its switch is "on" in tools\nightly\nightly.json: Dustin's standing yes.
+CreateObject("WScript.Shell").Run "node.exe """ & here & "\nightly-tests.mjs""", 0, False

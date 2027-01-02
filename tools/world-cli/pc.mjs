@@ -225,7 +225,12 @@ export async function startHelper({ waitMs = 90000, firstWaitMs = 35000, waitFor
 // A dated copy of the world's database (data\) and world.json, the way start-malus.ps1 copies them
 // (LevelDB LOCK files skipped). It is taken while Foundry runs: a live copy, the belt to Start
 // Malus's own backups. A change file writes only documents, and documents live in data\.
+// The nightly run of the tests takes one backup as it begins and names it in MALUS_BACKUP_TAKEN, so its scripts do not
+// each take another and push the five kept ones out in one night (brief nightly-tests.md).
+export const backupTaken = (env = process.env) => (env.MALUS_BACKUP_TAKEN && existsSync(path.join(env.MALUS_BACKUP_TAKEN, "world.json")) ? env.MALUS_BACKUP_TAKEN : null);
 export function backupWorld() {
+  const taken = backupTaken();
+  if (taken) return { path: taken, files: 0, skipped: [], live: true, pruned: [], reused: true };
   if (!existsSync(WORLD)) throw new Error(`no world folder at ${WORLD}`);
   mkdirSync(BACKUPS, { recursive: true });
   const dest = path.join(BACKUPS, `malus-${stamp()}`);

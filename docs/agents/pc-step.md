@@ -11,6 +11,12 @@ is outside it and puts an approval prompt in front of Dustin.
 
 ## Steps
 
+0. **Hold the nightly run off** (once it is switched on; `hold.mjs --status` says). `node dm-kit/build-test/nightly/hold.mjs "<the build>"` (brief
+   `project-files/briefs/nightly-tests.md`). The nightly run of the tests stays away for 4 hours, and a run that is at
+   work stops after the script it is in: done when it prints `PASS`. It also sees a PC step by itself (a session in the
+   clone that wrote in the last 45 minutes), so this is for the step's first minutes. Last command of the step:
+   `node dm-kit/build-test/nightly/hold.mjs --release`.
+
 1. **Is a game on?** `node tools/game-on.mjs` prints `on`, `off` or `unknown`.
    Done when it prints `off`. On `on`, stop and report: the push waits until the players leave
    (workflow rule 4), and the sync job brings it in then. On `unknown`, Foundry is up but the
@@ -135,5 +141,8 @@ the real files, so judge a store by what the program itself reads back (2026-12-
 Three prompts stay by design: starting the Remote Control session, anything outside the list, and
 any edit to a file.
 
-Not built yet: one runner in `tools/` for Foundry test scripts. Until a build's test scripts live
-under `dm-kit/build-test/<build>/` and run with plain `node`, their commands vary and still ask.
+The runner for Foundry test scripts is `tools/nightly-tests.mjs` (brief `project-files/briefs/nightly-tests.md`): the
+silent, sandbox-only scripts on its list, once a night when nobody uses the PC or the game, its report in
+`dm-kit/build-test/nightly/report.md`. A PC step starts it by hand as `node dm-kit/build-test/nightly/run.mjs --now ...`.
+A build's new test script goes on the list (`tools/nightly/nightly.json`) when it is silent, works in the sandbox only,
+takes no DM turn and needs nobody at the PC.
