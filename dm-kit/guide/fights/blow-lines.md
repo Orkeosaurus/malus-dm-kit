@@ -27,8 +27,9 @@ Bandit is missed: The bandit twists aside, spitting curses.
 - No numbers and no result: code adds Wounds lost and left. A line with a number, an unknown gap, or
   `{part}` in a miss line is refused, and your next prompt names it.
 - Rule Zero: a line tells what the foe does and what the blow does, never how the PC moves, aims, feels
-  or reacts. "The bandit twists aside from {pc}'s blade", never "{pc} lunges low".
-- Write each line to fit any PC and any moment of this fight, in your voice, one image each.
+  or reacts. "The bandit twists aside from {pc}'s blow", never "{pc} lunges low".
+- Write each line to fit any PC and any moment of this fight, in your voice, one image each. Name no weapon of
+  a PC's: "the shot whines past" was told for a punch.
 
 ## What still comes to you
 A Critical, a Fumble, anyone at 0 Wounds, a PC at a third of their Wounds or less, a new Condition, a

@@ -198,3 +198,12 @@ test("the tracker's facts from Foundry's combat: whose turn, a player's or not, 
   assert.equal(T.factsOf({ ...c, started: false }, {}), null);
   assert.equal(T.factsOf(null, {}), null);
 });
+
+test("who comes after the last of a Round counts who acts last in the next one (#210)", () => {
+  const turns = ["Otto", "Goblin", "Ysolde"].map((name, i) => ({ id: name, tokenId: name, name, initiative: 50 - i, actor: { pc: name !== "Goblin" }, flags: {} }));
+  const c = { id: "c1", started: true, round: 2, turn: 2, turns }, o = { isPC: (a) => a.pc, playersAt: () => [] };
+  assert.equal(T.report(T.factsOf(c, o)).next, "Otto");
+  turns[0].flags["malus-narrator"] = { oops: { last: 3 } };
+  assert.equal(T.report(T.factsOf(c, o)).next, "Goblin");
+  assert.equal(T.report(T.factsOf({ ...c, turn: 0 }, o)).next, "Goblin", "the one after, in the same Round");
+});

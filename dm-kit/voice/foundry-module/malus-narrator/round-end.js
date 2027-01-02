@@ -49,13 +49,13 @@ import { endDue, markedFor } from "./resolve-mark.js";
 // the Resolve marks of this use that encounter c's round end takes off (#99 Build 2); a failure is said, never thrown
 const endMarks = (c, round, use) => endDue(markedFor(c), round, use, c).catch((e) => { console.warn("Malus round end | Resolve marks", e); return []; });
 
-export const BUILD = "round-end 2026-12-31 (the end told to every window, #178 B1), round counter, Resolve marks, outnumbered, Swarm and Unstable (#85 B2), Surprised ends with the Round (#123)";
+export const BUILD = "round-end 2027-01-01 (the next Round's first blow is no Round's end, #211; the end told to every window, #178 B1), round counter, Resolve marks, outnumbered, Swarm and Unstable (#85 B2), Surprised ends with the Round (#123)";
 const CHANNEL = "module.malus-narrator";
 const BRIDGE = "http://127.0.0.1:30777";
 // the times the pass keeps (the node tests shorten them): quiet, ask, press from the engine; cap: a pass ends by then
 // whatever it still waits on; settle: a test rolled a moment ago may still be taking its Condition off; late: a late
 // test's own changes land this long after its roll
-export const T = { quiet: E.QUIET_MS, ask: E.ASK_MS, press: E.PRESS_MS, cap: 90000, settle: 500, late: 1500 };
+export const T = { quiet: E.QUIET_MS, ask: E.ASK_MS, press: E.PRESS_MS, cap: 90000, settle: 500, late: 1500, harm: 5000 };
 const NEXT_MS = 20000;           // a round-end window's test is rolled within this after it is submitted
 const G = () => globalThis.game;
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -424,7 +424,7 @@ function startPass(c, ended) {
   const old = passes.get(c.id);
   if (old && !old.done) finish(old).catch(() => {});
   const p = { id: rid(), combat: c, round: ended, started: Date.now(), before: snapAll(c), queue: [], pressing: false,
-    people: new Map(), done: false, timer: null, after: null };
+    people: new Map(), done: false, timer: null, after: null, harm: new Set(), harms: [] };
   // a Resolve spend that ignores Critical Wound penalties ends now, the next round's start (#99 Build 2)
   p.crits = endMarks(c, ended, "crit");
   // Swarm and Unstable (#85 Build 2): the Wounds a melee costs at the Round's end, taken now; the line names them
@@ -540,12 +540,17 @@ async function poisoned(p, cb, a, w, me) {
   const got = await relay(w, a, "poisoned", null, where);
   if (got === "taken" && w.id === g.user.id) me.open.push(`an ${title} roll`);
 }
-// what the other windows said: a window they handled, a test rolled there, one not rolled
+// what the other windows said: a window they handled, a test rolled there, one not rolled; harm that is no round end's
 function onReport(m) {
   const p = passes.get(m.combatId);
   if (!p) return;
   const c = p.combat, cb = c.combatants?.find?.((x) => x.actor?.uuid === m.actorUuid);
   if (!cb) return;
+  if (m.kind === "harm") {
+    if (!m.now) p.harm.add(m.key);
+    else if (p.harm.delete(m.key)) p.harms.push({ id: cb.id, was: m.was, now: m.now });
+    return;
+  }
   if (p.done) {
     if (m.kind === "test" || m.kind === "notRolled") late(p, cb, m).catch((e) => console.warn("Malus round end | late", e));
     return;
@@ -555,6 +560,23 @@ function onReport(m) {
   else if (m.kind === "notRolled") me.notRolled.push({ what: m.what, why: m.why });
   else if (m.kind === "open") me.open.push(`an ${m.what} roll`);
   bump(p);
+}
+// A blow, a shot or a spell is about to harm these (the fight engine, in the table's window): the next Round's first one lands
+// while the pass still gathers, and its Critical Wound was told as the Round's end (#211). -> call it once the harm is on
+const harming = new Set();   // actor uuids: one inside another (a Blast within its throw) is the outer one's
+function harmed(actors) {
+  const look = (a) => ({ wounds: wounds(a), conds: E.condsOf(condList(a)) });
+  const on = [...new Set(actors)].filter((a) => a?.uuid && !harming.has(a.uuid))
+    .map((a) => ({ a, c: startedWith(a), key: rid(), was: look(a) })).filter((x) => x.c);
+  for (const x of on) { harming.add(x.a.uuid); report({ kind: "harm", combatId: x.c.id, actorUuid: x.a.uuid, key: x.key }); }
+  let over = !on.length;
+  return () => {
+    if (over) return;
+    over = true;
+    setTimeout(() => {                   // what a Critical Wound brings with it comes on a moment after
+      for (const x of on) { harming.delete(x.a.uuid); report({ kind: "harm", combatId: x.c.id, actorUuid: x.a.uuid, key: x.key, was: x.was, now: look(x.a) }); }
+    }, T.settle);
+  };
 }
 function report(m) {
   if (isActiveGM()) onReport(m);
@@ -575,6 +597,7 @@ async function finish(p) {
   const ended = [...(await (p.crits ?? Promise.resolve([]))), ...(await endMarks(p.combat, p.round, "psych"))];
   await (p.melee ?? Promise.resolve());
   await (p.surprise ?? Promise.resolve());
+  await until(() => !p.harm.size, T.harm);   // a blow landing just now: its harm is told in its own line
   const after = snapAll(p.combat);
   p.after = after;
   // who lost their point for ending this Round outnumbered (fight.js wrote it on the Combat, #85 Build 2)
@@ -587,7 +610,7 @@ async function finish(p) {
     const x = p.people.get(id) ?? {};
     const uuid = p.combat.combatants?.get?.(id)?.actor?.uuid;
     if (uuid) seen.add(uuid);
-    people.push({ ...x, name: b.name, before: b, after: after.get(id) ?? b, ended: uuid ? endedOf(uuid) : [], ...oddsOf(id) });
+    people.push({ ...x, name: b.name, before: b, after: p.harms.filter((h) => h.id === id).reduce((s, h) => E.without(s, h.was, h.now), after.get(id) ?? b), ended: uuid ? endedOf(uuid) : [], ...oddsOf(id) });
   }
   for (const x of ended) {        // a mark on someone on the map who is not on the tracker
     if (!x.actor?.uuid || seen.has(x.actor.uuid)) continue;
@@ -717,7 +740,7 @@ export function initRoundEnd() {
     passes: () => [...passes.values()].map((p) => ({ combatId: p.combat.id, round: p.round, done: p.done, queue: p.queue.length, pressing: p.pressing })),
     armed: () => [...armed].map(([id, a]) => ({ id, ...a })),
     mine: () => mine.map((m) => ({ round: m.round, combatId: m.combatId, title: m.title, open: !!m.app.rendered })),
-    view, windowOf: (a) => windowOf(a)?.name ?? null, activeGM: isActiveGM, ping,
+    harmed, view, windowOf: (a) => windowOf(a)?.name ?? null, activeGM: isActiveGM, ping,
   });
   console.log("Malus round end | ready");
 }

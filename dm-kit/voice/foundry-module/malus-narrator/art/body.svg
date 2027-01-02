@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="512" viewBox="0 0 256 512">
+  <!-- A dead body seen from above, days old and torn by animals (battlefields, #189). Drawn by code: the packs have no corpse. -->
+  <defs>
+    <filter id="rough" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation="1.1"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="3" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="50" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation="7"/>
+    </filter>
+  </defs>
+  <ellipse cx="128" cy="270" rx="92" ry="150" fill="#2b0f0c" opacity="0.55" filter="url(#soft)"/>
+  <g filter="url(#rough)" stroke-linecap="round" fill="none">
+    <!-- legs, one bent -->
+    <path d="M112 300 L98 400 L92 478" stroke="#3a3128" stroke-width="30"/>
+    <path d="M146 300 L176 372 L150 446" stroke="#3a3128" stroke-width="30"/>
+    <path d="M92 478 L84 492" stroke="#1d1712" stroke-width="24"/>
+    <path d="M150 446 L140 462" stroke="#1d1712" stroke-width="24"/>
+    <!-- arms, flung out -->
+    <path d="M86 150 L40 196 L30 262" stroke="#4a4034" stroke-width="24"/>
+    <path d="M170 150 L214 118 L226 60" stroke="#4a4034" stroke-width="24"/>
+    <circle cx="30" cy="270" r="11" fill="#8d8474" stroke="none"/>
+    <circle cx="227" cy="52" r="11" fill="#8d8474" stroke="none"/>
+    <!-- trunk -->
+    <path d="M128 140 L128 300" stroke="#4a4034" stroke-width="88"/>
+    <!-- torn open -->
+    <path d="M110 190 L138 228 L118 262" stroke="#4d1410" stroke-width="26"/>
+    <path d="M150 160 L160 186" stroke="#4d1410" stroke-width="12"/>
+    <path d="M118 208 L132 236" stroke="#b9b09c" stroke-width="4"/>
+    <path d="M108 222 L126 250" stroke="#b9b09c" stroke-width="4"/>
+    <!-- head -->
+    <circle cx="124" cy="82" r="34" fill="#8d8474" stroke="none"/>
+    <path d="M96 70 Q124 36 154 70" stroke="#2a2019" stroke-width="20"/>
+  </g>
+</svg>

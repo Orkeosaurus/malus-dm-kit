@@ -5,6 +5,7 @@ added. Retrying once."). The bridge shows what a reply has so far when a tool st
 while the tools run (bridge_reader.py _early_beat), and those notes went out as told story. take() cuts them, a sentence
 at a time:
   - in what the DM wrote before a tool call, any sentence that is about the DM's own work;
+  - anywhere in it, a sentence that says the table waits for a roll or a blow's result (#202): code tells that result itself;
   - in the rest of the reply only one about a glitch of the machinery ("A glitch had put two of them on top of the
     party ...", "Combat didn't start last time, so I'm starting it again."): there the DM talks to the table, and "I'll set
     the map" or an answer about Foundry is said to them;
@@ -28,6 +29,9 @@ MACHINE = re.compile(r"\b(?:DM Helper|Scene Maker|macros?|compendium|stat ?block
 GLITCH = re.compile(r"\bglitch(?:ed|es|y)?\b"
                     r"|^(?:the )?(?:combat|fight|tracker|combat tracker) (?:didn['’]t|did not|never|hasn['’]t|has not) (?:start|began|begin|open|take)\w*\b.*\bI(?:['’]m| am|['’]ll| will)\b"
                     r"|^nothing (?:has |['’]s )?changed(?: (?:here|yet))?[:,.;]? (?:and )?(?:it['’]s|it is) still round \d+\b", re.I)
+# the DM saying that it waits for the dice of a blow (third practice night, 2027-01-01: "The table waits for the result.")
+WAITING = re.compile(r"\b(?:the )?table (?:is )?(?:waits?|waiting|holds its breath) (?:for|on|until|till)\b[^.!?]*\b(?:rolls?|results?|dice|die|hit|blow|defen[cs]e|attack)\b"
+                     r"|^(?:still |now )?waiting (?:for|on) (?:the|a|this|that|his|her|their|its|[A-Z][\w-]*['’]s?) (?:[\w'’-]+ ){0,2}?(?:rolls?|results?|dice|hit|blow|defen[cs]e|attack)\b[^,]*$", re.I)
 # the workings of the game on a "> " line: an error as Foundry words it, a tool by its name, a tracker that did not start
 WORKINGS = re.compile(r"\bcannot (?:read|set) propert(?:y|ies)\b|\bis not (?:defined|a function|iterable)\b|\bundefined\b|\b(?:Type|Reference|Range)Error\b"
                       r"|\bFoundry (?:has |had )?(?:errored|threw|crashed|failed)\b|`(?:status|refresh|tokens?|say)`"
@@ -92,7 +96,13 @@ def is_note(s, before_tool):
         return False
     if TO_A_PLAYER.search(s):
         return bool(before_tool) and any(p.search(s) for p in PLANS)
-    return bool(GLITCH.search(s)) or bool(before_tool) and bool(MACHINE.search(s) or any(p.search(s) for p in NOTES + PLANS))
+    return bool(GLITCH.search(s) or WAITING.search(s)) or bool(before_tool) and bool(MACHINE.search(s) or any(p.search(s) for p in NOTES + PLANS))
+
+
+def only_waits(text):
+    """Does it say nothing but that the table waits for the dice of a blow?"""
+    left, cut = take(text, False)
+    return bool(cut) and not left and all(WAITING.search(" ".join(s.replace("*", " ").split())) for s in cut)
 
 
 def _workings(line):

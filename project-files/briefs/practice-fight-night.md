@@ -214,7 +214,8 @@ a guess from the first night. No music.
 
 1. pc-step.md 1 to 3; both sound switches off; `node dm-kit/build-test/resume-rule/restart-bridge.mjs`.
 2. `node dm-kit/build-test/practice/try-kit.mjs scatter,misfire,off-hand,surprise,ambushed`: all PASS, or it goes back to the cloud.
-3. In the background: `node dm-kit/build-test/guide-room/fight-night.mjs --scenario scatter,misfire,off-hand,surprise,ambushed --cap 150 --seed 33`, followed with
+3. Before 5:45 AM or after 7:00 AM by the PC's clock (the kit stops a night at 7:00 AM by itself, `stop_at` in `panel/practice.py`), in the
+   background: `node dm-kit/build-test/guide-room/fight-night.mjs --scenario scatter,misfire,off-hand,surprise,ambushed --cap 150 --seed 33`, followed with
    `node dm-kit/build-test/practice/night-records.mjs --wait`, again and again until it says "over".
 4. `node dm-kit/build-test/practice/night-records.mjs <the new night>`, then
    `powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-to-repo.ps1 -Commit -Push`, which brings the records to the cloud.
@@ -222,3 +223,42 @@ a guess from the first night. No music.
 **It worked when** each of the five fights ends by itself or at its own "ends", no run begins with something open from the one before, and the
 transcript, read in the cloud, shows no reply told against a roll that was on its way and no working note. #196 is closed only if a
 Blast's own target fell in it. What breaks is filed.
+
+### What it showed (2027-01-01, two halves)
+
+`2027-01-01_0644` (43 DM turns, $2.59 at list price, commit 42992caa; begun at 6:44 AM, so the kit's own 7:00 AM stop cut it in the third
+fight) and `2027-01-01_0703` (83 DM turns, $2.80, commit b375847b). 46 minutes, $5.39. Each half wrote `report-night.md` and
+`report-records.md` again: read them at those commits.
+
+| Fight | DM turns | End |
+| --- | --- | --- |
+| scatter | 9 | by itself, round 2 |
+| misfire | 30 | turn limit, round 4 |
+| off-hand | 23 | by itself, round 4 |
+| surprise | 30 | turn limit, round 6, the last foe yielding |
+| ambushed | 30 | turn limit, round 5, haggling with the last foe |
+
+**Proved:**
+- #196, closed: a Bomb killed the goblin it was thrown at and the Blast caught the two beside it (06:47:59).
+- #199, which the PC test had passed: an Oops! reached into the next Round twice and code kept it. One fighter lost his next Move, one acted
+  last in round 3 and had his own place again in round 4.
+- #204, parts 2, 3, 4 and 6: nothing open ran into the next fight, everybody began at 0 Advantage, Fortune turned a hit in time three times,
+  foes with a number in their name are told apart.
+- #202: two working notes were cut before anybody read them (07:13:08), and none of the kinds of the second night came back.
+
+**Not proved, so still open** (causes read in the code and the bridge's log):
+- #201: at 07:24:20 a Fortune reroll won an Opposed Test, and five seconds later the DM told the old roll and made him Surprised. That cost the
+  player a Resolve. The guard holds a reply back only when it says that a roll is owed, or when its own turn answers an asked test; this one
+  told a result. Then the guard hid the DM's own correction (07:24:32), because the fight had begun meanwhile. And at 07:11:52 the DM asked a
+  player for his turn three seconds after he had attacked.
+- #202, a new kind: "the table waits for the result" in the middle of a blow (07:20:16, 07:27:35, 07:31:22). Each time a Fortune reroll of the
+  defence had woken the DM before the blow was settled.
+- #204, part 5: now no stand-in could press the Dual Wield button, so no second strike was made. The button sits on the system's result card, which names no
+  speaker of the character's. Part 7 (the judge reads no whispers) was never built, and cost two "Fate" breaks that were none.
+
+**Filed, not placed:** #209 (a Charm roll for a parley became the defence of a waiting blow), #210 ("Next: ..." while the tracker still waits for a
+player), #211 (five small ones). All three, and what was left of #201, #202 and #204, were built the same day and are live (`second-night-slips.md`).
+
+**Faults of the checks themselves:** "a PC's turn was passed by Claude" twice was the order changing for the one who acts last; "22 yd, Run 16" was measured
+from where the covered window had the token drawn. Both stand-ins stood still for 123 seconds twice (07:09:32, 07:17:32), with nothing in the
+bridge's log: cause not found.

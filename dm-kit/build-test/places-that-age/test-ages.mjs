@@ -98,7 +98,8 @@ for (const [what, args] of PLACES) {
   const old = /orcs|centuries|millennia/.test(what) && !/hold, centuries/.test(what);
   check(/abandoned for (decades|centuries|millennia)/.test(r.said) && r.walls === r.want.walls && r.doors === r.want.doors && r.seed, `2. ${what}: the answer says the age, and its seed gives the same walls and doors again`, r);
   check(!r.blocked, `2. ${what}: nothing stands where its ${r.want.rotten} broken doors were`, r.blocked);
-  if (old) check(/(roots through the walls|moss on the stones)/.test(r.said), `2. ${what}: the packs' roots or moss are in the picture, and the answer says so`);
+  if (old && !/ruin/.test(what)) check(/roots through the walls/.test(r.said), `2. ${what}: the packs' roots are in the picture, and the answer says so`);
+  if (old) check(/moss on the stones/.test(r.said), `2. ${what}: moss is in the picture, and the answer says so`);
   if (/crypt, (centuries|millennia)/.test(what)) check(/flooded to the (ankle|waist)/.test(r.said) && /^A fallen roof blocks/m.test(r.said), `2. ${what}: a flooded room with its depth, and a fall`);
   if (/crypt, millennia/.test(what)) check(/^Filled in/m.test(r.said), `2. ${what}: rooms filled in are named`);
   if (/Dwarf hold, (decades|centuries)/.test(what)) check(!/flooded|^Filled in/m.test(r.said), `2. ${what}: no flooded and no filled room yet, its stone is a step behind`);
@@ -121,5 +122,5 @@ mkdirSync(path.join(HERE, "shots"), { recursive: true });
 const out = path.join(HERE, "shots", "ages.jpg");
 writeFileSync(out, Buffer.from(sheet, "base64"));
 info(`the nine pictures are on one sheet: ${out}`);
-info("Look at it. Each row gets older to the right. Roots and moss read as growth, not as stains; water reads as shallow water; a broken door reads as broken wood in an open doorway; the squatters' things in the Dwarf hold stand on top of the decay; a mound reads as a mound.");
+info("Look at it. Each row gets older to the right. Roots and moss read as growth, not as stains; water reads as water; a fallen roof reads as a heap that shuts the way; a broken door reads as old planks, and a fallen stone one as flat slabs, in a doorway that is open; filled-in rooms read as earth in the rock, each joined to its heap; the squatters' things in the Dwarf hold stand on top of the decay; a mound reads as a grown-over hump.");
 done();

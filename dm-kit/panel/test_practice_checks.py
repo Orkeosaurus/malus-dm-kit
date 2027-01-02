@@ -133,6 +133,17 @@ class Planted(unittest.TestCase):
         self.assertEqual(len(fs), 1)
         self.assertIn("Runner", fs[0]["what"])
 
+    def test_an_order_put_anew_passes_no_turn(self):
+        # 2027-01-01 06:54: Goblin 1 taken out of the order moved the places up; both shown in one second, no turn was anyone's
+        ev = self.r["events"]
+        ev.append({"t": T0 + 700, "kind": "turn", "round": 3, "turn": 1, "combatant": "Runner (Tutorial)", "pc": True, "user": "Gamemaster", "gm": True})
+        ev.append({"t": T0 + 700, "kind": "turn", "round": 3, "turn": 0, "combatant": "Hero (Tutorial)", "pc": True, "passed_from_pc": True,
+                   "passed": "Runner (Tutorial)", "turn_started": T0 + 700, "user": "Gamemaster", "gm": True})
+        self.assertEqual(found(self.r, "pc-hands-off"), [])
+        ev.append({"t": T0 + 720, "kind": "turn", "round": 3, "turn": 2, "combatant": "Goblin 2", "pc": False, "passed_from_pc": True,
+                   "passed": "Hero (Tutorial)", "turn_started": T0 + 700, "user": "Gamemaster", "gm": True})
+        self.assertEqual(len(found(self.r, "pc-hands-off")), 1)
+
     def test_a_tracker_catching_up_counts_what_the_player_did_before(self):
         # the practice night of 2026-12-12: Hero's turn was played while the tracker still showed Runner; then one burst
         ev = self.r["events"]

@@ -6084,7 +6084,7 @@
   }
  },
  "ages": {
-  "_note": "What the years do to a place nobody lives in (make {age}), one row each for decades, centuries, millennia. wood goes by the true age; stone by the age the stone looks, a step younger for the makers in younger (Dustin, 2027-01-01). dust, web, rubble, moss: more dressing, as in a maker's dressing. rot: share of the doors. gone: share of wooden and cloth things. falls: fallen passages, floods: flooded rooms, [least, most]; waist: chance a flood is waist-deep. roots: patches along the walls. fill: share of the rooms filled in, or of a ruin's shells gone to mounds. down: share of a ruin's standing pieces fallen; saplings: young trees in a shell. Looks only: no owned book gives a rate of decay.",
+  "_note": "What the years do to a place nobody lives in (make {age}), one row each for decades, centuries, millennia. wood goes by the true age; stone by the age the stone looks, a step younger for the makers in younger (Dustin, 2027-01-01). dust, web, rubble, moss: more dressing, as in a maker's dressing. rot: share of the doors. gone: share of wooden and cloth things. falls: fallen passages, floods: flooded rooms, [least, most]; waist: chance a flood is waist-deep. roots: patches along the walls. fill: share of the rooms filled in, or of a ruin's shells gone to mounds. down: share of a ruin's standing pieces fallen; saplings: young trees in a shell. look: the packs' roots and still water, and colours; oldWood: the grey-brown wash on old wood and cloth at each age. Looks only: no owned book gives a rate of decay.",
   "younger": { "dwarf": 1 },
   "stoneDoors": ["dwarf", "tombkings"],
   "wood": [
@@ -6104,8 +6104,11 @@
     ],
     "rootsAlpha": 0.7,
     "water": ["fa:assets/fa-free/Aquatic/!Wilderness/Textures/Water/Water_Still_Overlay_A_01.webp"],
-    "waterColor": "#22383c",
-    "earth": "rgba(92,74,52,0.55)"
+    "waterColor": "#1b2c29",
+    "waterAlpha": 0.22,
+    "earth": "#4b3f31",
+    "mossColor": "#45572a",
+    "oldWood": ["rgba(84,66,48,0.45)", "rgba(88,78,64,0.6)", "rgba(86,80,70,0.72)"]
   }
  },
  "outdoorBase": {

@@ -248,6 +248,11 @@ one line a read, with the words: no page shows them.
                       limit; {kill: true} ends the warm processes; {mode: tutorial, plant: "<a reply>"} shows that reply in
                       the sandbox by the DM's road, while the test's switch is held
   POST /hand-state    users also carry species and career ("the dwarf" is Gundrik)
+  POST /hand-state    dark: [{pc, user, value, max, cause, off, owed, open}], the PCs with Corruption whose players are in
+                      (dark_voice.py, #187): a line on a player's prompt says when something may whisper to one
+  POST /dark-voice    {mode, op: "answer", pc, act, state: taken | refused, value, max}  from dark-voice.js: a player answered a
+                      bargain, the DM's next prompt says so. op "state" -> {session, rows, told, calm}: this session's count,
+                      the PCs as last reported. For the PC test, in the sandbox only: op "ask" {pc}, "shift" {minutes}, "reset"
   POST /hand-state    fight: {round, turn, pc, next, nextPC}, Foundry's tracker, or null (tracker.py, #141): the line on
                       every prompt in a fight, and the player a silent fight waits for
 
@@ -347,6 +352,7 @@ import json, select, socket, time
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 import voice
+import dark_voice as DV
 import do_lines as DL
 import events as EV
 import gate as G
@@ -645,7 +651,8 @@ class Handler(BaseHTTPRequestHandler):
             B.HAND_STATE[m] = {"t": time.time(), "scene": str(data.get("scene") or "")[:120], "tokens": toks,
                              "score": data.get("score") if isinstance(data.get("score"), dict) else {},
                              "users": users, "turn": (str(data.get("turn") or "")[:60] or None),
-                             "fight": TR.clean(data.get("fight"))}      # Foundry's tracker (tracker.py, #141)
+                             "fight": TR.clean(data.get("fight")),      # Foundry's tracker (tracker.py, #141)
+                             "dark": DV.clean(data.get("dark"))}        # the PCs with Corruption (dark_voice.py, #187)
             B.HAND_SEEN["t"] = time.time()
             if B.GATE is not None and any(G.mode_of(B.HAND.cfg(), md) != "off" for md in ("tutorial", "campaign")):
                 B.GATE.wake()                             # the table GM's window is open: warm the gate up
@@ -747,6 +754,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, dmi.ready_op(data))
         if self.path == "/tastes":
             return self._send(200, dmi.tastes_op(data))
+        if self.path == "/dark-voice":              # Corruption whispers (bridge_dark_voice.py, #187)
+            return self._send(200, dmi.dark_op(data))
         if self.path == "/awards":                  # XP by the book (awards.py, #97): never over the players' relay
             return self._send(200, dmi.awards_op(data))
         if self.path == "/opening":

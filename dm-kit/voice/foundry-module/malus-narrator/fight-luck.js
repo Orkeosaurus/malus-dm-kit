@@ -5,7 +5,7 @@ import { lateSpend, lateFact, spendKind, markLanded, markTurn, usedOf } from "./
 import { locationName } from "./fight-lines.js";
 import { fireOf, settle } from "./fight-settle.js";
 import { nameOf, isPCActor, sceneOf, tellDM, targetTokenId, recs, G, fortuneOf, until, playerName, sleep } from "./fight-table.js";
-import { holdLine } from "./fight-words.js";
+import { holdLine, waitLine } from "./fight-words.js";
 import { gmReaders } from "./gm-lines.js";   // who reads a line for the Gamemaster (#168)
 
 // -------- a nemesis's Fortune (nemesis traits #98 Build 2, brief nemesis-traits.md): a leader with Fortune left who
@@ -129,6 +129,16 @@ export function holdSay(r, def, moment = false, on = "") {   // on: the vehicle 
   r.held = true;
   const line = holdLine({ pc: on || nameOf(def), player: playerName(def), seconds: (r.until - Date.now()) / 1000, moment });
   try { globalThis.DMHelperWatch?.hold?.({ id: r.id, line, until: r.until, mode: r.mode }); } catch (e) { console.warn("Malus fight | hold", e); }
+}
+// ... and of a blow that waits for a player's defence (#209): the next prompt alone says so
+export function waitSay(r, foe, actor, at) {
+  r.waitSaid = true;
+  try { globalThis.DMHelperWatch?.hold?.({ id: `${r.id}:defence`, line: waitLine({ foe, pc: at, player: playerName(actor) }), until: Date.now() + 15 * 60e3, mode: r.mode }); } catch (e) { console.warn("Malus fight | hold", e); }
+}
+export function waitEnd(r) {
+  if (!r.waitSaid) return;
+  r.waitSaid = false;
+  try { globalThis.DMHelperWatch?.hold?.({ id: `${r.id}:defence`, done: true, mode: r.mode }); } catch (e) { console.warn("Malus fight | hold", e); }
 }
 export function holdEnd(r) {
   if (!r.held || r.endedAt) return;

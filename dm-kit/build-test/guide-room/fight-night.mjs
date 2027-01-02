@@ -83,16 +83,18 @@ const RECORDER = `(() => {
   const err = (e) => { const x = e?.reason ?? e?.error ?? e;                                // 8: this window's own errors
     rec.errors.push(String(x?.stack ?? x?.message ?? x).split("\\n").slice(0, 3).join(" | ").slice(0, 400)); };
   window.addEventListener("error", err); window.addEventListener("unhandledrejection", err);
-  for (const s of game.scenes) for (const t of s.tokens) rec.at.set(t.uuid, [t.x, t.y]);
-  Hooks.on("createToken", (t) => rec.at.set(t.uuid, [t.x, t.y]));       // a foe cast during the night
+  // the saved place: while a token walks on the screen its own x and y are where it is on the way (22 yards read for a Run of 16)
+  const spot = (t) => [t._source?.x ?? t.x, t._source?.y ?? t.y];
+  for (const s of game.scenes) for (const t of s.tokens) rec.at.set(t.uuid, spot(t));
+  Hooks.on("createToken", (t) => rec.at.set(t.uuid, spot(t)));       // a foe cast during the night
   Hooks.on("updateToken", (t, ch, o) => {
     if (!("x" in ch || "y" in ch)) return;
-    const was = rec.at.get(t.uuid) ?? [t._source.x, t._source.y];
-    rec.at.set(t.uuid, [t.x, t.y]);
+    const now = spot(t), was = rec.at.get(t.uuid) ?? now;
+    rec.at.set(t.uuid, now);
     if (t.actor?.type === "character" || o?.malusStack) return;
     const c = game.combats.find((c) => c.started && c.scene?.id === t.parent?.id);
     if (!c) return;
-    const g = t.parent.grid, a = { x: was[0], y: was[1] }, b = { x: t.x, y: t.y };
+    const g = t.parent.grid, a = { x: was[0], y: was[1] }, b = { x: now[0], y: now[1] };
     let yd = null;
     try { yd = g.measurePath([a, b]).distance; } catch {}
     if (!Number.isFinite(yd)) yd = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) / (g.size || 100) * (g.distance || 2);

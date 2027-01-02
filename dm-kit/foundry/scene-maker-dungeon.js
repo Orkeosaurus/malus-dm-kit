@@ -1116,6 +1116,22 @@ function featuresOf(L, theme, req, r) {
 
 // ---------- walls, doors, spots and lights as Foundry data (pixels from the picture's top-left) ----------
 const SENSE = 20, MOVE = 20;
+// A door's end that hangs in the open, where a wide doorway runs into a corner of the room, is drawn out: straight on to
+// the next wall, or to the nearest one beyond it. Else one walks round the closed door (found on the PC, 2027-01-01).
+function shutTo(walls, c) {
+  const REACH = 260, L = Math.hypot(c[2] - c[0], c[3] - c[1]), ux = (c[2] - c[0]) / L, uy = (c[3] - c[1]) / L;
+  for (const [k, way] of [[0, -1], [2, 1]]) {
+    const x = c[k], y = c[k + 1], dx = ux * way, dy = uy * way; let on = REACH, near = REACH, at = null, any = 1e9;
+    for (const { c: [x1, y1, x2, y2] } of walls) {
+      const ex = x2 - x1, ey = y2 - y1, t = clamp(((x - x1) * ex + (y - y1) * ey) / (ex * ex + ey * ey || 1), 0, 1), p = [x1 + ex * t, y1 + ey * t], d = Math.hypot(p[0] - x, p[1] - y);
+      any = Math.min(any, d); if (d < near && (p[0] - x) * dx + (p[1] - y) * dy > 0) { near = d; at = p; }
+      const det = dx * ey - dy * ex; if (!det) continue;
+      const far = ((x1 - x) * ey - (y1 - y) * ex) / det, u = ((x1 - x) * dy - (y1 - y) * dx) / det; if (far > 0 && far < on && u >= 0 && u <= 1) on = far;
+    }
+    if (any <= 30) continue;
+    if (on < REACH) { c[k] = x + dx * on; c[k + 1] = y + dy * on; } else if (at) [c[k], c[k + 1]] = at;
+  }
+}
 function wallsOf(L, theme, r) {
   const toPx = c => Math.round(c / CELL * PX);
   const walls = [];
@@ -1136,6 +1152,7 @@ function wallsOf(L, theme, r) {
       const k = `${Math.round(m.x * 2)},${Math.round(m.y * 2)}`; if (seenAt.has(k)) continue; seenAt.add(k);
       const half = m.w / 2 + 0.12, X = (m.x + ox) * PX, Y = (m.y + oy) * PX;
       const c = m.axis === "v" ? [X, Y - half * PX, X, Y + half * PX] : [X - half * PX, Y, X + half * PX, Y];
+      shutTo(walls, c);
       const locked = o.locked === true, secret = o.secret === true;
       doors.push({ c: c.map(Math.round), move: MOVE, sight: SENSE, light: SENSE, sound: SENSE, door: secret ? 2 : 1, ds: locked ? 2 : 0, room: o.name, axis: m.axis });
     }
@@ -1492,7 +1509,8 @@ function artNames(made) {
   for (const t of made.trees ?? []) keys.add(t.kind === "pine" ? "pine" : (th.snow || th.bare) ? "bare" : "leafy");
   for (const f of made.fences ?? []) { keys.add(f.kind); if (f.kind === "palisade") keys.add("palisadePost"); }
   if (made.ruins?.length) for (const k of ["ruinWall", "ruinEnd", "rubble"]) keys.add(k);
-  if (made.rotten?.length) keys.add(made.rotten[0].stone ? "rubble" : "rottenDoor");
+  if (made.rotten?.some(d => !d.stone)) keys.add("rottenDoor");
+  if (made.heaps?.length) keys.add("rubble");
   if (made.filled?.length) keys.add("bit:rubble");
   if (made.river && made.road?.length) keys.add("bridge");
   for (const b of made.buildings ?? []) { if (b.open) keys.add("awning"); else if (b.form === "tent" || b.form === "hut") keys.add(b.form); }
@@ -1744,6 +1762,7 @@ function make(themes, req, ages) {
     for (let k = 0; k < 16; k++) { const u = cr.range(-1.3, 1.3), v = cr.range(-1, 1) * (c.w / 2 + 0.5);
       dressing.push({ kind: "rubble", x: (c.x + u * cs - v * sn) * PX, y: (c.y + u * sn + v * cs) * PX, s: cr.range(1.2, 2), a: cr() * 7, seed: Math.floor(cr() * 1e9) }); }
   }
+  const heaps = [...F.falls, ...F.choked].map(c => ({ x: c.x * PX, y: c.y * PX, w: c.w * PX, th: c.th, seed: Math.floor(cr() * 1e9) }));   // drawn under those stones: a way that is shut must look shut
   const W = L.fd.Wsq * PX, H = L.fd.Hsq * PX;
   // big maps get fewer pixels a square so the picture stays about 4800 x 3600 px; everything here is
   // in 100 px a square, and k scales it to the picture and the scene
@@ -1790,7 +1809,7 @@ function make(themes, req, ages) {
   const P2 = p => [p[0] * PX, p[1] * PX];
   const runPx = u => ({ pts: u.pts.map(P2), ws: u.ws.map(w => w * PX), tag: u.tag });
   const features = { niches, channels: F.channels.map(runPx), sumps: (F.sumps ?? []).map(P2), bridges: F.bridges, rails: F.rails.map(runPx), props: F.props, falls: F.falls };
-  return { theme, seed: L.seed, tries: L.tries, plan: L.plan, W, H, k, pps, things, tracks, features, loops: loopsPx, walls, doors, spots, way, lights, openings, dressing: dressing2, holes, rooms, stub, water, rotten, floods, growth,
+  return { theme, seed: L.seed, tries: L.tries, plan: L.plan, W, H, k, pps, things, tracks, features, heaps, loops: loopsPx, walls, doors, spots, way, lights, openings, dressing: dressing2, holes, rooms, stub, water, rotten, floods, growth,
     filled: (L.plan.filled ?? []).map(o => ({ name: o.name, x: (o.cx + L.fd.ox) * PX, y: (o.cy + L.fd.oy) * PX, w: o.w * PX, h: o.h * PX, seed: hash(o.name) ^ L.seed })),
     mask: { floor: L.floor, nx: L.fd.nx, ny: L.fd.ny, cell: PX / CELL } };
 }
@@ -2615,11 +2634,7 @@ function paintOutdoor(made, tex) {
   // things on the ground (flat first), then fires' soot
   for (const t of (made.things ?? []).slice().sort((a, b) => (PIECES[b.t]?.flat ? 1 : 0) - (PIECES[a.t]?.flat ? 1 : 0))) drawThing(g, t, theme);
   // what the years made of a ruin: mounds where shells stood, spills of stone, moss
-  for (const o of made.buildings ?? []) if (o.mound) {
-    g.save(); g.translate(o.cx, o.cy); g.rotate(o.th); g.scale(o.w / 200, o.h / 200);
-    const gr = g.createRadialGradient(-25, -30, 5, 0, 0, 110); gr.addColorStop(0, "rgba(255,250,215,0.20)"); gr.addColorStop(0.55, "rgba(60,55,25,0.06)"); gr.addColorStop(0.85, "rgba(0,0,0,0.18)"); gr.addColorStop(1, "rgba(0,0,0,0)");
-    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 110, 0, 7); g.fill(); g.restore();
-  }
+  for (const o of made.buildings ?? []) if (o.mound) drawMound(g, o, theme);
   for (const d of made.dressing ?? []) drawBit(g, d, theme);
   made.grown = paintRoots(g, made, c, k, tex);
   // ruined walls
@@ -2636,6 +2651,7 @@ function paintOutdoor(made, tex) {
     strokePts([s.a, s.b], 44, pattern(g, tex(theme.ruinStone ?? ["code:dressed-wall"]), "#7a746a"), "butt");
     for (let q = 0; q < 3; q++) drawBit(g, { kind: "rubble", x: lerp(s.a[0], s.b[0], r()) + r.range(-40, 40), y: lerp(s.a[1], s.b[1], r()) + r.range(-40, 40), s: r.range(0.8, 1.4), a: r() * 7, seed: Math.floor(r() * 1e9) }, theme);
   }
+  if (theme.age?.s.moss) for (const s of made.ruins ?? []) drawMossOn(g, s.a, s.b, theme);
   // fences and palisades
   for (const f of made.fences ?? []) for (const [a, b] of f.segs) {
     const fa = artPick(theme, f.kind, hash(`${a}${b}`));
@@ -2907,6 +2923,7 @@ function paint(made, tex) {
   // rock
   g.fillStyle = pattern(g, tex(theme.rock), theme.rockColor ?? "#2b2724"); g.fillRect(0, 0, W, H);
   g.fillStyle = `rgba(0,0,0,${theme.rockDarken ?? 0.35})`; g.fillRect(0, 0, W, H);
+  paintFilled(g, made, c, k);
   // the rim along every wall (only its outer half shows once the floor is drawn)
   const rim = theme.rim ?? {};
   if (rim.width) {
@@ -2916,13 +2933,6 @@ function paint(made, tex) {
     g.strokeStyle = pattern(g, tex(rim.texture), rim.color ?? "#55504a"); g.lineWidth = rim.width * 2; g.stroke(floorPath);
     if (rim.highlight) { g.strokeStyle = rim.highlight; g.lineWidth = Math.max(2, rim.width * 0.5); g.stroke(floorPath); }
     g.restore();
-  }
-  // rooms the years have filled in: loose earth and stone in the rock, where the room was
-  for (const o of made.filled ?? []) {
-    const r2 = rng(o.seed), n = 26, pts = [];
-    for (let q = 0; q < n; q++) { const a = q / n * Math.PI * 2, c2 = Math.cos(a), s2 = Math.sin(a), e = Math.min(o.w / 2 / Math.max(0.01, Math.abs(c2)), o.h / 2 / Math.max(0.01, Math.abs(s2))) * r2.range(0.86, 1); pts.push([o.x + c2 * e, o.y + s2 * e]); }
-    g.fillStyle = theme.age.look.earth ?? "rgba(92,74,52,0.55)"; g.fill(smoothPath([pts], true));
-    for (let q = Math.round(o.w * o.h / PX / PX / 2.2); q > 0; q--) drawBit(g, { kind: "rubble", x: o.x + r2.range(-0.42, 0.42) * o.w, y: o.y + r2.range(-0.42, 0.42) * o.h, s: r2.range(0.8, 1.7), a: r2() * 7, seed: Math.floor(r2() * 1e9) }, theme);
   }
   // burial niches in the rock behind crypt walls: a dark slot with a shrouded shape or bones on the shelf
   for (const n of made.features?.niches ?? []) {
@@ -3015,13 +3025,19 @@ function paint(made, tex) {
   }
   made.grown = paintRoots(g, made, c, k, tex);
   // dressing
+  for (const h of made.heaps ?? []) drawHeap(g, h, theme);
   for (const d of made.dressing) drawBit(g, d, theme);
   paintFloods(g, made, c, k, tex, false);
   // water
   for (const w of made.water ?? []) drawWater(g, w, theme);
   // furniture: flat things (rugs, painted circles) first
-  for (const t of (made.things ?? []).slice().sort((a, b) => (PIECES[b.t]?.flat ? 1 : 0) - (PIECES[a.t]?.flat ? 1 : 0))) drawThing(g, t, theme);
+  const put = (made.things ?? []).slice().sort((a, b) => (PIECES[b.t]?.flat ? 1 : 0) - (PIECES[a.t]?.flat ? 1 : 0));
+  const above = t => TALL.has(t.t) && (made.floods ?? []).some(f => f.deep && Math.abs(t.x * PX - f.x) < f.w / 2 && Math.abs(t.y * PX - f.y) < f.h / 2);   // it stands out of the water
+  paintOld(g, c, k, theme, put.filter(t => theme.age && !t.squat && !above(t)));   // the squatters' own things are clean, and lie on top
+  for (const t of put) if (!theme.age || t.squat) drawThing(g, t, theme);
   paintFloods(g, made, c, k, tex, true);
+  for (const t of put.filter(above)) waterline(g, t);
+  paintOld(g, c, k, theme, put.filter(above));
   // mine rails: sleepers, then two iron rails
   if (fe.rails?.length) {
     g.save(); g.lineCap = "butt"; g.lineJoin = "round";
@@ -3055,6 +3071,7 @@ function paint(made, tex) {
   const sh = theme.shadow ?? { width: 70, alpha: 0.5 };
   for (let k = 6; k >= 1; k--) { g.strokeStyle = `rgba(0,0,0,${sh.alpha / 6})`; g.lineWidth = sh.width * k / 3; g.stroke(floorPath); }
   g.restore();
+  paintBreaks(g, made, c, k);
   // pillar tops
   for (const h of made.holes) {
     const s = h.r * 2 + 10;
@@ -3093,47 +3110,192 @@ function paint(made, tex) {
 }
 // ---- the years in the picture ----
 // a texture laid through a soft mask the same size as the picture; the mask is drawn in the place's own units
-function layMasked(g, c, k, made, fill, alpha, drawMask) {
+function layMasked(g, c, k, made, fill, alpha, drawMask, wash) {
   const { W, H } = made, small = 10, m = makeCanvas(Math.ceil(W / small), Math.ceil(H / small)), mg = m.getContext("2d");
   mg.setTransform(1 / small, 0, 0, 1 / small, 0, 0); drawMask(mg);
   const layer = makeCanvas(c.width, c.height), lg = layer.getContext("2d");
-  lg.setTransform(k, 0, 0, k, 0, 0); lg.fillStyle = fill(lg); lg.fillRect(0, 0, W, H);
+  lg.setTransform(k, 0, 0, k, 0, 0); lg.fillStyle = fill(lg); lg.fillRect(0, 0, W, H); if (wash) { lg.fillStyle = wash; lg.fillRect(0, 0, W, H); }
   lg.globalCompositeOperation = "destination-in"; lg.imageSmoothingEnabled = true; lg.drawImage(m, 0, 0, W, H);
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = alpha; g.drawImage(layer, 0, 0); g.restore();
 }
 const soft = (mg, x, y, rad, edge = 0.35) => { const gr = mg.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, "#000"); gr.addColorStop(edge, "rgba(0,0,0,0.85)"); gr.addColorStop(1, "rgba(0,0,0,0)"); mg.fillStyle = gr; mg.fillRect(x - rad, y - rad, 2 * rad, 2 * rad); };
-// -> the words for what grew, only for what the packs' art could draw
+// -> the words for what grew. Roots: the packs' root mat, browned, where it grows thick, and thick ones drawn out of the wall
 function paintRoots(g, made, c, k, tex) {
   const look = made.theme.age?.look, t = made.growth?.length && look?.roots ? tex(look.roots) : null, words = [];
-  if (t?.img) { layMasked(g, c, k, made, lg => pattern(lg, t, "#000"), look.rootsAlpha ?? 0.7, mg => { for (const p of made.growth) soft(mg, p.x, p.y, p.r, 0.3); }); words.push("roots through the walls"); }
-  if (made.dressing?.some(d => d.kind === "moss") && artPick(made.theme, "bit:moss", 0)) words.push("moss on the stones");
+  if (made.growth?.length) {
+    if (t?.img) layMasked(g, c, k, made, lg => pattern(lg, t, "#000"), look.rootsAlpha ?? 0.7, mg => { for (const p of made.growth) soft(mg, p.x, p.y, p.r * 0.8, 0.2); }, look.rootsWash ?? "rgba(52,34,18,0.62)");
+    for (const p of made.growth) drawRoots(g, p, made.walls);
+    words.push("roots through the walls");
+  }
+  const moss = made.theme.age ? (made.dressing ?? []).filter(d => d.kind === "moss") : [];
+  if (moss.length) {   // a green skin on the stone, the mossy stones on top of it
+    if (!made.outdoor) layMasked(g, c, k, made, () => look.mossColor ?? "#45572a", 0.6, mg => { for (const d of moss) { const r = rng(d.seed ^ 0x9055); for (let q = 0; q < 5; q++) soft(mg, d.x + r.range(-75, 75), d.y + r.range(-75, 75), r.range(28, 72), 0.25); } });
+    words.push("moss on the stones");
+  }
   return words;
 }
-// standing water in a flooded room: under the furniture to the ankle, over it to the waist
+// roots out of the nearest wall: three or four that taper, turn and fork
+function drawRoots(g, p, walls) {
+  const r = rng(hash(`root|${Math.round(p.x)}|${Math.round(p.y)}`)); let at = null, near = 260;
+  for (const { c: [x1, y1, x2, y2] } of walls) { const ex = x2 - x1, ey = y2 - y1, u = clamp(((p.x - x1) * ex + (p.y - y1) * ey) / (ex * ex + ey * ey || 1), 0, 1), q = [x1 + ex * u, y1 + ey * u], d = Math.hypot(q[0] - p.x, q[1] - p.y); if (d < near) { near = d; at = { q, e: [ex, ey] }; } }
+  if (!at) return;
+  const L = Math.hypot(...at.e) || 1, a0 = Math.atan2(p.y - at.q[1], p.x - at.q[0]), lines = [];
+  const grow = (x, y, a, len, w, fork) => { const P = [[x, y, w]]; for (let d = 0; d < len; d += 13) { a += r.range(-0.34, 0.34); x += Math.cos(a) * 13; y += Math.sin(a) * 13; const e = w * (1 - d / len); P.push([x, y, Math.max(1.5, e)]); if (fork && d > 20 && r.chance(0.2)) grow(x, y, a + r.pick([-1, 1]) * r.range(0.5, 1), (len - d) * r.range(0.4, 0.8), e * 0.7, fork - 1); } lines.push(P); };
+  for (let q = r.int(3, 4); q > 0; q--) { const o = r.range(-45, 45); grow(at.q[0] + at.e[0] / L * o, at.q[1] + at.e[1] / L * o, a0 + r.range(-0.6, 0.6), p.r * r.range(0.7, 1.25), r.range(7, 13), 2); }
+  g.save(); g.lineCap = "round";
+  for (const [dx, dy, add, colour] of [[4, 5, 2, "rgba(0,0,0,0.4)"], [0, 0, 1.5, "#22160c"], [0, 0, -1, "#5a4029"], [-1, -1.5, -5, "#80603f"]]) {
+    g.strokeStyle = colour; for (const P of lines) for (let i = 1; i < P.length; i++) { const w = P[i][2] + add; if (w <= 0.5) continue; g.lineWidth = w; g.beginPath(); g.moveTo(P[i - 1][0] + dx, P[i - 1][1] + dy); g.lineTo(P[i][0] + dx, P[i][1] + dy); g.stroke(); }
+  }
+  g.restore();
+}
+// moss along the top of a broken wall
+function drawMossOn(g, a, b, theme) {
+  const r = rng(hash(`moss|${a}|${b}`)), L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  g.save(); g.fillStyle = theme.age.look.mossColor ?? "#45572a";
+  for (let q = Math.round(L / 9); q > 0; q--) { const u = r(), x = lerp(a[0], b[0], u), y = lerp(a[1], b[1], u), rad = r.range(5, 17); g.globalAlpha = r.range(0.25, 0.6); g.beginPath(); g.ellipse(x + r.range(-24, 24), y + r.range(-24, 24), rad, rad * r.range(0.5, 1), r() * 3, 0, 7); g.fill(); }
+  g.restore();
+}
+// what reaches out of water to the waist
+const TALL = new Set(["statue", "sarcophagus", "altar", "hearth", "forge", "shelf", "throne", "rack", "banner", "totem", "cage", "stall", "barricade"]);
+// the water round the foot of a thing that stands in it
+function waterline(g, t) {
+  const W = t.w * PX, H = t.h * PX; g.save(); g.translate(t.x * PX, t.y * PX); g.rotate(t.th ?? 0);
+  for (const [e, a] of [[9, 0.34], [22, 0.18], [37, 0.09]]) { g.strokeStyle = `rgba(196,214,206,${a})`; g.lineWidth = 3; g.beginPath(); g.roundRect(-W / 2 - e, -H / 2 - e, W + 2 * e, H + 2 * e, e + 12); g.stroke(); }
+  g.restore();
+}
+// standing water in a flooded room: under the furniture to the ankle, the floor plain to see; dark to the waist, over all
+// that is lower. A few rings, so it reads as water where the pack's own surface did not load
 function paintFloods(g, made, c, k, tex, deep) {
   const list = (made.floods ?? []).filter(f => f.deep === deep); if (!list.length) return;
   const look = made.theme.age.look, t = look.water ? tex(look.water) : null;
   const mask = mg => { for (const f of list) { mg.save(); mg.shadowColor = "#000"; mg.shadowBlur = 5; mg.fillStyle = "#000"; mg.fillRect(f.x - f.w / 2 - 30, f.y - f.h / 2 - 30, f.w + 60, f.h + 60); mg.restore(); } };
-  layMasked(g, c, k, made, () => look.waterColor ?? "#22383c", deep ? 0.72 : 0.42, mask);
-  if (t?.img) layMasked(g, c, k, made, lg => pattern(lg, t, "#000"), deep ? 0.9 : 0.7, mask);
+  layMasked(g, c, k, made, () => look.waterColor ?? "#1b2c29", deep ? 0.82 : 0.5, mask);
+  if (t?.img) layMasked(g, c, k, made, lg => pattern(lg, t, "#000"), look.waterAlpha ?? 0.22, mask);   // the pack's surface has waves: faint, or still water looks like open sea
+  g.save(); g.lineCap = "round";
+  for (const f of list) {   // a few rings where the roof drips
+    const r = rng(hash(`rings|${Math.round(f.x)}|${Math.round(f.y)}`));
+    for (let q = Math.max(2, Math.round(f.w * f.h / PX / PX / 14)); q > 0; q--) {
+      const x = f.x + r.range(-0.4, 0.4) * f.w, y = f.y + r.range(-0.4, 0.4) * f.h, R = r.range(12, 22);
+      for (let n = r.int(2, 3); n > 0; n--) { g.strokeStyle = `rgba(196,214,206,${0.3 - n * 0.06})`; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, R * n, 0, 7); g.stroke(); }
+    }
+  }
+  g.restore();
 }
-// a door rotten off its hinges (the packs' broken wood), or a stone one fallen in: in the gap, nothing in the way
+// rooms the years have filled in: where the room was, and the way to it, the rock is loose earth and broken stone. Soft at
+// the edges, and under the rim, so it is ground and not a floor.
+// -> the heaps that lead on to one: the room that lies straight ahead, if one does
+function waysIn(made) {
+  const rooms = made.filled ?? [];
+  const ahead = (h, o) => { const c = Math.abs(Math.cos(h.th)), s = Math.abs(Math.sin(h.th)), dx = Math.abs(o.x - h.x), dy = Math.abs(o.y - h.y); return dx * s + dy * c < (o.w * s + o.h * c) / 2 && dx * c + dy * s < (o.w * c + o.h * s) / 2 + 5 * PX; };
+  return (made.heaps ?? []).flatMap(h => { const o = rooms.find(o => ahead(h, o)); return o ? [[h, o]] : []; });
+}
+function paintFilled(g, made, c, k) {
+  const rooms = made.filled ?? [], ways = waysIn(made); if (!rooms.length) return;
+  const look = made.theme.age.look, blobs = mg => {
+    for (const o of rooms) { const r = rng(o.seed), nx = Math.max(2, Math.round(o.w / 75)), ny = Math.max(2, Math.round(o.h / 75)); for (let q = 0; q < nx * ny; q++) soft(mg, o.x + ((q % nx + r.range(0.3, 0.7)) / nx - 0.5) * o.w * 0.94, o.y + ((Math.floor(q / nx) + r.range(0.3, 0.7)) / ny - 0.5) * o.h * 0.94, r.range(65, 105), 0.2); }
+    for (const [h, o] of ways) for (let u = 0; u <= 1; u += 0.06) soft(mg, lerp(h.x, o.x, u), lerp(h.y, o.y, u), Math.max(60, h.w * 0.5), 0.2);
+  };
+  layMasked(g, c, k, made, () => look.earth ?? "#4b3f31", 0.62, blobs);
+  for (const o of rooms) { const r = rng(o.seed ^ 0x57), n = Math.round(o.w * o.h / PX / PX * 3.2); for (let q = 0; q < n; q++) stoneBit(g, o.x + r.range(-0.46, 0.46) * o.w, o.y + r.range(-0.46, 0.46) * o.h, r.range(7, 26), r, 0.5); }
+  for (const [h, o] of ways) { const r = rng(h.seed ^ 0x57), n = Math.round(Math.hypot(o.x - h.x, o.y - h.y) / 14); for (let q = 0; q < n; q++) { const u = r(); stoneBit(g, lerp(h.x, o.x, u) + r.range(-0.4, 0.4) * h.w, lerp(h.y, o.y, u) + r.range(-0.4, 0.4) * h.w, r.range(7, 24), r, 0.5); } }
+}
+// the wall between such a heap and the earth behind it has given way
+function paintBreaks(g, made, c, k) {
+  const ways = waysIn(made); if (!ways.length) return;
+  const on = ([h, o], d, e) => { const along = Math.abs(Math.cos(h.th)) > 0.5, s = Math.sign(along ? o.x - h.x : o.y - h.y) || 1; return along ? [h.x + s * d, h.y + e] : [h.x + e, h.y + s * d]; };
+  layMasked(g, c, k, made, () => made.theme.age.look.earth ?? "#4b3f31", 0.9, mg => { for (const w of ways) for (let d = 75; d <= 165; d += 18) for (const e of [-0.3, -0.1, 0.1, 0.3]) soft(mg, ...on(w, d, e * w[0].w), 46, 0.35); });
+  for (const w of ways) { const r = rng(w[0].seed ^ 0xb4), n = Math.round(w[0].w / 6); for (let q = 0; q < n; q++) stoneBit(g, ...on(w, r.range(80, 165), r.range(-0.42, 0.42) * w[0].w), r.range(9, 30), r, 1, made.theme); const [x, y] = on(w, 72, 0); drawHeap(g, { ...w[0], x, y, w: w[0].w - 84 }, made.theme); }   // its own heap in the breach: the way stays shut
+}
+// one broken stone: the packs' where given its theme; else its shadow, its body with an edge, its lit top. light: 1 in the open, less in the rock
+function stoneBit(g, x, y, rad, r, light = 1, theme = null) {
+  const art = theme && artPick(theme, "bit:rubble", Math.floor(r() * 1e9));
+  if (art) { g.save(); g.translate(x, y); g.rotate(r() * 7); drawArt(g, art.img, rad * 2.3, rad * 2.3); g.restore(); return; }
+  const v = r.int(84, 124) * light, P = Array.from({ length: 7 }, (_, q) => { const a = q / 7 * Math.PI * 2, e = rad * r.range(0.74, 1.08); return [Math.cos(a) * e, Math.sin(a) * e]; });
+  const trace = (k, dx, dy) => { g.beginPath(); P.forEach(([a, b], q) => q ? g.lineTo(x + a * k + dx, y + b * k + dy) : g.moveTo(x + a * k + dx, y + b * k + dy)); g.closePath(); };
+  g.fillStyle = "rgba(0,0,0,0.45)"; trace(1, rad * 0.16, rad * 0.22); g.fill();
+  g.fillStyle = `rgb(${Math.round(v + 7)},${Math.round(v)},${Math.round(v - 13 * light)})`; trace(1, 0, 0); g.fill(); g.strokeStyle = `rgba(18,14,10,${0.75 * light})`; g.lineWidth = Math.max(1.5, rad * 0.11); g.stroke();
+  g.fillStyle = `rgba(255,246,222,${0.16 * light})`; trace(0.55, -rad * 0.16, -rad * 0.2); g.fill();
+}
+// a fallen roof: broken stone from wall to wall and higher in the middle, so the way reads as shut
+function drawHeap(g, h, theme) {
+  const r = rng(h.seed), half = h.w / 2 + 45;
+  g.save(); g.translate(h.x, h.y); g.rotate(h.th);   // x along the passage, y across it
+  g.save(); g.scale(1, half / 130); const gr = g.createRadialGradient(0, 0, 60, 0, 0, 185); gr.addColorStop(0, "rgba(16,12,8,0.85)"); gr.addColorStop(0.6, "rgba(16,12,8,0.6)"); gr.addColorStop(1, "rgba(16,12,8,0)"); g.fillStyle = gr; g.fillRect(-190, -190, 380, 380); g.restore();
+  for (let q = Math.round(half * 2 / 8); q > 0; q--) stoneBit(g, r.range(-130, 130), r.range(-1, 1) * half, r.range(9, 24), r, 1, theme);
+  if (artList(theme, "rubble").length && artPick(theme, "rubble", 0)) for (let n = Math.ceil(half * 2 / 120), q = 0; q < n; q++) {   // the packs' boulder piles, side by side
+    const a = artPick(theme, "rubble", Math.floor(r() * 1e9)); g.save(); g.translate(r.range(-22, 22), lerp(-half + 45, half - 45, n > 1 ? q / (n - 1) : 0.5)); g.rotate(r() * 7); drawArt(g, a.img, 230, 230); g.restore();
+  } else for (let q = Math.round(half * 2 / 11); q > 0; q--) { const y = r.range(-1, 1) * half, x = (r() + r() - 1) * 85; stoneBit(g, x, y, r.range(20, 46) * (1 - Math.abs(x) / 190), r); }
+  g.restore();
+}
+// a shell of millennia ago: a grown-over hump. Many faint layers, each a little smaller and nearer the light, so the turf of
+// the field runs on over it and no edge is hard; tufts on the slope, a stone or two through the turf
+function drawMound(g, o, theme) {
+  const r = rng(o.seed ^ 0x40d), N = 36, snow = theme.snow, a1 = o.seed % 7, a2 = o.seed % 5;
+  const at = (a, k) => { const e = k * (1 + 0.06 * Math.sin(a * 2 + a1) + 0.04 * Math.sin(a * 3 + a2)); return [Math.cos(a) * o.w / 2 * e, Math.sin(a) * o.h / 2 * e]; };
+  const path = k => smoothPath([Array.from({ length: N }, (_, q) => at(q / N * Math.PI * 2, k))], true), R = Math.min(o.w, o.h) / 2;
+  g.save(); g.translate(o.cx, o.cy); g.rotate(o.th);
+  const c = Math.cos(-o.th), s = Math.sin(-o.th), lx = (-0.7 * c + 0.7 * s) * R, ly = (-0.7 * s - 0.7 * c) * R;   // towards the light, in the mound's own turn
+  const layers = (n, from, to, move, colour) => { g.fillStyle = colour; for (let q = 0; q < n; q++) { const u = q / (n - 1); g.save(); g.translate(lx * move * u, ly * move * u); g.fill(path(lerp(from, to, u))); g.restore(); } };
+  g.save(); g.translate(-lx * 0.2, -ly * 0.2); layers(16, 1.16, 0.62, 0, snow ? "rgba(30,44,70,0.045)" : "rgba(8,12,2,0.06)"); g.restore();   // its shadow, and the side away from the light
+  layers(26, 1.0, 0.16, 0.42, snow ? "rgba(255,255,255,0.05)" : "rgba(200,204,112,0.036)");
+  g.lineCap = "round";
+  for (let q = Math.round(o.w * o.h / 2600); q > 0; q--) {   // tufts
+    const a = r() * Math.PI * 2, [x, y] = at(a, Math.sqrt(r()) * 0.94), lit = (x * lx + y * ly) > 0, n = r.int(2, 4);
+    g.strokeStyle = snow ? "rgba(120,130,110,0.3)" : lit ? "rgba(206,208,124,0.26)" : "rgba(16,24,4,0.34)"; g.lineWidth = 2;
+    for (let b = 0; b < n; b++) { const t = -Math.PI / 2 + r.range(-0.7, 0.7), l = r.range(8, 17); g.beginPath(); g.moveTo(x + b * 4, y); g.quadraticCurveTo(x + b * 4 + Math.cos(t) * l * 0.3, y + Math.sin(t) * l * 0.7, x + b * 4 + Math.cos(t) * l, y + Math.sin(t) * l); g.stroke(); }
+  }
+  for (let q = r.int(3, 6); q > 0; q--) stoneBit(g, ...at(r() * 7, r.range(0.2, 0.9)), r.range(12, 26), r, 1, theme);
+  g.restore();
+}
+// the years on wood and cloth: a grey-brown wash over what is there, and nothing beside it
+const oldWood = theme => theme.age.look.oldWood?.[theme.age.wood - 1] ?? "rgba(86,76,62,0.5)";
+function washed(img, colour) {
+  const [w, h] = artSize(img), c = makeCanvas(w, h), g = c.getContext("2d");
+  g.drawImage(img, 0, 0, w, h); g.globalCompositeOperation = "source-atop"; g.fillStyle = colour; g.fillRect(0, 0, w, h); return c;
+}
+function paintOld(g, c, k, theme, things) {
+  if (!things.length) return;
+  const layer = makeCanvas(c.width, c.height), lg = layer.getContext("2d");
+  lg.setTransform(k, 0, 0, k, 0, 0); for (const t of things) drawThing(lg, t, theme);
+  lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = "source-atop"; lg.globalAlpha = 0.75; lg.fillStyle = oldWood(theme); lg.fillRect(0, 0, c.width, c.height);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(layer, 0, 0); g.restore();
+}
+// a door rotten off its hinges: broken planks, the packs' splinters over them. A stone one: its slabs lie flat on the floor,
+// cracked across. Either way in the gap, with nothing in the way, so nothing that looks like a heap
 function drawRottenDoor(g, d, theme) {
   const [x1, y1, x2, y2] = d.c, L = Math.hypot(x2 - x1, y2 - y1) || 1, r = rng(d.seed), side = r.chance(0.5) ? 1 : -1;
   const jamb = theme.jamb ?? { color: "#2a2520", size: 26 }, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
   g.fillStyle = jamb.color; for (const [px, py] of [[x1 + ux * 6, y1 + uy * 6], [x2 - ux * 6, y2 - uy * 6]]) g.fillRect(px - jamb.size / 2, py - jamb.size / 2, jamb.size, jamb.size);
-  g.save(); g.translate((x1 + x2) / 2 - uy * 34 * side, (y1 + y2) / 2 + ux * 34 * side); g.rotate(Math.atan2(uy, ux) + r.range(-0.35, 0.35));
-  const a = artPick(theme, d.stone ? "rubble" : "rottenDoor", d.seed);
-  if (a) drawArt(g, a.img, L * 0.95, L * 0.95);
-  else if (d.stone) for (let q = 0; q < 4; q++) drawBit(g, { kind: "rubble", x: r.range(-0.35, 0.35) * L, y: r.range(-20, 20), s: 1.3, a: r() * 7, seed: Math.floor(r() * 1e9) }, theme);
-  else for (let q = 0; q < 4; q++) { const w = L * r.range(0.45, 0.8), h = r.range(11, 17); g.save(); g.translate(r.range(-0.12, 0.12) * L, -28 + q * 18); g.rotate(r.range(-0.3, 0.3)); g.fillStyle = "rgba(0,0,0,0.4)"; g.fillRect(-w / 2 + 4, -h / 2 + 5, w, h); g.fillStyle = r.pick(["#5b3f26", "#4a331f", "#684a2e"]); g.fillRect(-w / 2, -h / 2, w, h); g.restore(); }
+  g.save(); g.translate((x1 + x2) / 2, (y1 + y2) / 2); g.rotate(Math.atan2(uy, ux));
+  if (d.stone) {
+    const leaves = L > 240 ? 2 : 1, w = (L - 50) / leaves * 0.86, h = Math.min(190, Math.max(110, w * 0.7));
+    for (let n = 0; n < leaves; n++) { g.save(); g.translate((n - (leaves - 1) / 2) * (L - 50) / leaves, side * (h / 2 + 12) * (leaves > 1 && r.chance(0.3) ? -1 : 1)); g.rotate(r.range(-0.14, 0.14)); drawSlab(g, w, h, theme, r); g.restore(); }
+  } else {
+    g.translate(0, side * 34); g.rotate(r.range(-0.35, 0.35));
+    for (let q = 0; q < 4; q++) { const w = L * r.range(0.45, 0.8), h = r.range(11, 17); g.save(); g.translate(r.range(-0.12, 0.12) * L, -28 + q * 18); g.rotate(r.range(-0.3, 0.3)); g.fillStyle = "rgba(0,0,0,0.4)"; g.fillRect(-w / 2 + 4, -h / 2 + 5, w, h); g.fillStyle = r.pick(["#5b3f26", "#4a331f", "#684a2e"]); g.fillRect(-w / 2, -h / 2, w, h); g.fillStyle = oldWood(theme); g.fillRect(-w / 2, -h / 2, w, h); g.restore(); }
+    const a = artPick(theme, "rottenDoor", d.seed); if (a) drawArt(g, washed(a.img, oldWood(theme)), L * 0.95, L * 0.95);
+  }
   g.restore();
+}
+// one leaf of a stone door, flat on the floor in two or three pieces: thin shadow, a cut border, a crack between them
+function drawSlab(g, w, h, theme, r) {
+  const cuts = [-w / 2, ...(w > 170 ? [r.range(-0.24, -0.1) * w, r.range(0.12, 0.26) * w] : [r.range(-0.12, 0.12) * w]), w / 2], lean = r.range(-0.12, 0.12) * w;
+  for (let q = 0; q + 1 < cuts.length; q++) {
+    const a = cuts[q], b = cuts[q + 1], la = q ? lean : 0, lb = q + 2 < cuts.length ? lean : 0, P = [[a + la, -h / 2], [b + lb, -h / 2], [b - lb, h / 2], [a - la, h / 2]], trace = () => { g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+    g.save(); g.translate((a + b) * 0.03, r.range(-7, 7)); g.rotate(r.range(-0.05, 0.05));
+    g.save(); g.translate(5, 7); g.fillStyle = "rgba(0,0,0,0.5)"; trace(); g.fill(); g.restore();
+    const v = r.range(0.94, 1.06), [cr, cg, cb] = hexRgb(theme.pillar?.color ?? theme.rim?.color ?? "#7d766b"); g.fillStyle = `rgb(${Math.round(cr * v)},${Math.round(cg * v)},${Math.round(cb * v)})`; trace(); g.fill();
+    g.save(); trace(); g.clip(); g.strokeStyle = "rgba(0,0,0,0.3)"; g.lineWidth = 5; g.strokeRect(-w / 2 + 17, -h / 2 + 17, w - 34, h - 34); g.strokeStyle = "rgba(255,250,235,0.14)"; g.lineWidth = 3; g.strokeRect(-w / 2 + 21, -h / 2 + 21, w - 42, h - 42); g.restore();
+    g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 3; trace(); g.stroke();
+    g.restore();
+  }
+  for (let q = 0; q < 6; q++) stoneBit(g, r.range(-0.55, 0.55) * w, r.range(-0.6, 0.6) * h, r.range(4, 10), r);
 }
 function drawBit(g, d, theme) {
   const r = rng(d.seed), s = d.s * (theme.bitScale ?? 1.6);
   g.save(); g.translate(d.x, d.y); g.rotate(d.a);
   const bitArt = artPick(theme, "bit:" + d.kind, d.seed);
-  if (bitArt) { const e = (theme.artFit?.["bit:" + d.kind]?.each ?? 0.9) * s / 1.6 * PX; drawArt(g, bitArt.img, e, e); g.restore(); return; }
+  if (bitArt) { const e = (theme.artFit?.["bit:" + d.kind]?.each ?? 0.9) * s / 1.6 * PX; drawArt(g, d.kind === "moss" && theme.age ? washed(bitArt.img, theme.age.look.mossWash ?? "rgba(62,80,36,0.55)") : bitArt.img, e, e); g.restore(); return; }
   const col = theme.bits?.[d.kind] ?? {};
   switch (d.kind) {
     case "rubble": {

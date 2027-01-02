@@ -338,7 +338,7 @@ def pieces(text, party):
 # ---------- what the players gave ----------
 IN_A_TONGUE = re.compile(r"^\s*\[As ([^,\]]+), in [^\]]+\]\s*", re.I)       # ("[As Gundrik, in Khazalid]": chat-route.js)
 CHAT = re.compile(r"^\s*\[OOC chat\]\s*([^:\n]{1,60}?)(?:\s+as\s+([^:\n]{1,60}))?:\s*", re.I)
-FIGHT_TAIL = re.compile(r"\s*(?:The time for Fortune on this hit|The run stopped here\.|\[Turn sheets,|Next: |Advantage: )"
+FIGHT_TAIL = re.compile(r"\s*(?:The time for Fortune on this hit|The run stopped here\.|\[Turn sheets,|Next: |It is still [^.]{1,60}'s turn, until |Advantage: )"
                         r".*$", re.S)
 
 
@@ -1376,6 +1376,46 @@ def again_block(cuts, whisper=None):
     return (f"[DM Helper, the Rule Zero check. Nobody typed this. Nothing of {what} was shown: {words}. {whose} Write it "
             "again now: what the world and the NPCs do and what the characters see and hear, never what a character says, "
             "does, thinks or chooses, then ask what they do. Do not mention this.]")
+
+
+# ---------- the voice from outside (Corruption whispers, dark_voice.py, #187) ----------
+# It speaks to the character and never for it: what it says of the character's own mind is cut, by pattern, before the check
+# above reads the whisper. What it asks ("do you want it?") and what it makes a condition ("if you want it") say nothing of it;
+# a question mark alone does not ("you want it, don't you?").
+MIND = (r"(?:feel|want|think|know|remember|believe|hope|fear|love|hate|hunger|thirst|ache|crave|covet|long(?=(?:ed)?\s+(?:for|to)\b)|yearn|"
+        r"(?<!as you )wish|need(?!\s+(?:only|not|never)\b)|regret|resent|dream|enjoy|like(?=(?:d)?\s+(?:it|this|that|them|to)\b)|"
+        r"miss(?!ed)|dread|desire|envy|despise|(?<!can )trust|doubt|recall|realis|realiz|agree|understand|care)")
+INWARD = (r"(?:afraid|scared|tempted|angry|furious|hungry|thirsty|tired|weary|lonely|ashamed|proud|jealous|curious|glad|happy|sad|"
+          r"sorry|eager|certain|sure|relieved|bored|sick of|drawn)")
+ADVERBS = r"(?:(?:\w+ly|always|never|still|already|also|too|so|very|not|just|even|once|now|only|ever|both|more|long|secretly)\s+){0,3}"
+OWN_MIND = re.compile(
+    rf"\byou(?:['’](?:ve|d|ll))?\s+{ADVERBS}(?:(?:do|did|have|had|can|could|will|would|may|might|don['’]t|didn['’]t|can['’]t|won['’]t|"
+    rf"wouldn['’]t)\s+{ADVERBS})?(?:{MIND}(?:s|es|ed|d)?|felt|knew|known|thought|dreamt)\b|"
+    rf"\byou(?:['’]re|\s+(?:are|were))\s+{ADVERBS}{MIND}ing\b|"           # ("you are wanted in this town" is not of their mind)
+    rf"\byou(?:['’]re|\s+(?:are|were|feel|grow|seem|(?:should|must|will|would|may|might|can)\s+(?:not\s+)?be))\s+{ADVERBS}{INWARD}\b|"
+    r"\bpart of you\b|\b(?:in|inside|from|at the back of) your (?:own )?(?:head|mind|heart|soul|thoughts|dreams)\b|"
+    r"\byour (?:own )?(?:\w+ )?(?:anger|rage|fury|longing|desires?|hunger|thirst|fears?|hate|hatred|envy|greed|guilt|shame|lust|doubts?|hopes?|"
+    r"wish(?:es)?|thoughts?|feelings?|(?:mind|heart|soul)(?! beat)|conscience|dreams?|cravings?|pride|joy|grief)\b", re.I)
+IS_ASKED = re.compile(r"\b(?:(?:do|does|did|would|will|could|can|should|are|were|have)(?:n['’]t)?|if|whether|unless)\s+$", re.I)
+
+
+def outside(text, party, who=None):
+    """(the voice's words without each sentence that tells what the character feels, wants, thinks or knows; the cuts, as
+    check() gives them). Its quotation marks go too: it is no NPC's speech."""
+    names = _names(party)
+    of_him = re.compile(rf"(?<!\w)(?:{_either(names)})\s+{ADVERBS}(?:{MIND}(?:s|es|ed|d)\b|(?:is|was)\s+{ADVERBS}(?:{INWARD}|{MIND}ing)\b)") if names else None
+    left, cuts = [], []
+    for line in re.sub(r"[\"“”]", "", text or "").split("\n"):
+        kept = []
+        for a, b in _sentences(line):
+            s = line[a:b]
+            if any(not IS_ASKED.search(s[:m.start()]) for m in OWN_MIND.finditer(s)) or (of_him and of_him.search(s)):
+                cuts.append({"before": s, "after": "", "who": who, "kind": "feels"})
+            else:
+                kept.append(s)
+        if kept:
+            left.append(" ".join(kept))
+    return "\n".join(left), cuts
 
 
 # ---------- the log ----------

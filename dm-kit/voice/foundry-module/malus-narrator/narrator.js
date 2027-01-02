@@ -20,6 +20,7 @@ import { registerFightSettings } from "./fight.js";   // fights by code: its on/
 import { registerEffectSettings } from "./effects.js";   // fight effects on the map: its switches are made at init
 import { registerSummonSettings } from "./summon.js";   // summoned creatures (#176): their records are a world setting
 import { registerBedsSettings } from "./beds.js";   // background sounds (#174): its world switch is made at init
+import { registerPartyMapSettings } from "./party-map-setting.js";   // the party's own map (#188): its world switch is made at init
 import { registerChatSettings } from "./chat-lines.js";   // "Play through": Foundry's chat or the old panel (#25 Build 2)
 import { initMadeBy } from "./made-by.js";   // every chat message says whether a person typed it (#103): its hooks before any other chat hook
 initMadeBy();
@@ -28,6 +29,7 @@ initLateSpend();
 import { registerTipsSettings } from "./tips.js";   // the tutorial's Tips box (#101 Build 2): its setting, and its chat hook first
 import { registerTestsSettings } from "./tests.js";   // the test engine (#90): the owed list is a world setting
 import { registerCorruptionSettings } from "./corruption.js";   // Corruption (#92): its groups of tests are a world setting
+import { registerDarkVoiceSettings } from "./dark-voice.js";   // Corruption whispers (#187): each player's own off switch
 const FEED = "malus-narrator/latest.json";
 const CHANNEL = "module.malus-narrator";
 const played = bookmark("clip");     // the last clip the table played: the next table's window goes on from it (#135)
@@ -38,7 +40,7 @@ globalThis.MalusNarrator = { lastPlayed: null };
 // while the GM login stays open: the GM window keeps running the table but stays quiet, so the
 // voice is heard once. Who that is comes from Foundry (party.js), not from a name in the code.
 const gmWindowQuiet = () => game.user.isGM && game.user.name !== "Claude" && gmPCPlayerOnline();
-Hooks.once("init", () => { registerTipsSettings(); registerPartySettings(); registerTestsSettings(); registerCorruptionSettings(); registerFightSettings(); registerEngagedSettings(); registerEffectSettings(); registerChatSettings(); registerBedsSettings(); registerSummonSettings(); });
+Hooks.once("init", () => { registerTipsSettings(); registerPartySettings(); registerTestsSettings(); registerCorruptionSettings(); registerDarkVoiceSettings(); registerFightSettings(); registerEngagedSettings(); registerEffectSettings(); registerChatSettings(); registerBedsSettings(); registerSummonSettings(); registerPartyMapSettings(); });
 
 async function readFeed() {
   try {
@@ -91,6 +93,8 @@ Hooks.once("ready", async () => {
   try { (await import("./watch.js")).initWatch(); } catch (e) { console.error("Malus DM | watch failed to load", e); }
   try { (await import("./travel.js")).initTravel(); } catch (e) { console.error("Malus DM | travel maps failed to load", e); }
   try { (await import("./map-command.js")).initMapCommand(); } catch (e) { console.error("Malus DM | /map failed to load", e); }
+  // the party's own map (#188): the covers over what it gets wrong, in every window
+  try { (await import("./party-map.js")).initPartyMap(); } catch (e) { console.error("Malus DM | the party's map failed to load", e); }
   // the guided tutorial's pick of a ready-made character (issue #101)
   try { (await import("./pick.js")).initPick(); } catch (e) { console.error("Malus DM | the tutorial's pick failed to load", e); }
   try { (await import("./upkeep.js")).initUpkeep(); } catch (e) { console.error("Malus DM | upkeep failed to load", e); }
@@ -138,6 +142,8 @@ Hooks.once("ready", async () => {
   try { (await import("./magic.js")).initMagic(); } catch (e) { console.error("Malus DM | magic by code failed to load", e); }
   // Corruption by code (#92): after the test engine and fallen to Chaos (the mutation card)
   try { (await import("./corruption.js")).initCorruption(); } catch (e) { console.error("Malus DM | Corruption failed to load", e); }
+  // what whispers to a corrupted PC (#187): after fallen to Chaos, whose "may this login press" it uses
+  try { (await import("./dark-voice.js")).initDarkVoice(); } catch (e) { console.error("Malus DM | Corruption whispers failed to load", e); }
   // the Book of Grudges (grudges.js): after tests.js, whose results it takes
   try { (await import("./grudges.js")).initGrudges(); } catch (e) { console.error("Malus DM | the Book of Grudges failed to load", e); }
   // a trapping made with no Encumbrance gets the book's, so a sheet's total can be counted (weight.js)
@@ -148,7 +154,11 @@ Hooks.once("ready", async () => {
   try { (await import("./nemesis.js")).initNemesis(); } catch (e) { console.error("Malus DM | nemesis traits failed to load", e); }
   // disease, injuries and healing (#94): after the test engine it gives its tests through, beside food and water
   try { (await import("./sick.js")).initSick(); } catch (e) { console.error("Malus DM | disease and healing failed to load", e); }
+  // scars that show (#181): a lost part or a mutation in the open owes a new picture, and the tool that puts it on
+  try { (await import("./scars.js")).initScars(); } catch (e) { console.error("Malus DM | scars that show failed to load", e); }
   // being drunk (#182): after the test engine; the sway and the slur on each player's own screen start here too
+  // battlefields that remember (#189): what a fight leaves on its map, and how it ages
+  try { (await import("./marks.js")).initMarks(); } catch (e) { console.error("Malus DM | battlefields that remember failed to load", e); }
   try { (await import("./drunk.js")).initDrunk(); } catch (e) { console.error("Malus DM | drinking failed to load", e); }
   try { (await import("./total-dark.js")).initTotalDark(); } catch (e) { console.error("Malus DM | Night Vision in total darkness failed to load", e); }
   try { (await import("./world.js")).initWorld(); } catch (e) { console.error("Malus DM | the world timeline failed to load", e); }

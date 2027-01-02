@@ -6,7 +6,7 @@ import { tellPlayer } from "./options.js";                    // the spend remin
 import { spellHarm } from "./fight-harm.js";
 import { locationName, LOC_NAMES } from "./fight-lines.js";
 import { holdEnd } from "./fight-luck.js";
-import { fortuneOf, nameOf, isOut, isPCActor, playerName, MACHINE, G, blasted, fightOn } from "./fight-table.js";
+import { fortuneOf, nameOf, isOut, isPCActor, playerName, MACHINE, G, blasted, fightOn, harmStarts } from "./fight-table.js";
 import { misfireHoldFor, misfireHoldLine, scatterHoldLine, fmtYd } from "./fight-words.js";
 import { inGame, isPC } from "./party.js";
 
@@ -167,8 +167,10 @@ async function deckDodge(td, test, rating, amount) {
 }
 // -> the Ablaze given, 0 when the system refused it (it answers some refusals with a string, as do.js reads it)
 async function giveAblaze(actor, n) {
+  const landed = harmStarts(actor);
   try { const r = await actor.addCondition("ablaze", n); if (typeof r === "string") throw new Error(r); return n; }
   catch (e) { console.warn("Malus fight | Ablaze", e); return 0; }
+  finally { landed(); }
 }
 const ablazeFact = (n, want) => (n ? { ablaze: n } : { ablaze: 0, ablazeFailed: want });
 // A PC whose player is not in the game takes no part (procedures/whos-at-the-table.md), so no Blast finds them (#203), nor a Breath, a Vomit or a shot that spreads aimed at another, unless the DM
@@ -200,6 +202,7 @@ export async function blastAt(scene, point, { test = null, item = test?.item ?? 
       out.hit.push({ name: st.name, struck: true, ablazeOnly: !out.damage, ...(had ? { had } : ablazeFact(await giveAblaze(st.actor, out.ablaze), out.ablaze)) });
     }
     if (!(Number(rating) > 0)) return out;
+    try { globalThis.Hooks?.callAll?.("malusBlast", { sceneId: scene?.id ?? null, x: point?.x, y: point?.y, rating: Number(rating) }); } catch { /* what it leaves on the map (marks.js, #189) */ }
     const toks = reachable(scene);
     const c = caught({ point, rating, tokens: toks, pxPerYard: perYard(scene), elevation, blocked: (a, b) => !!wallAt(scene, a, b) });
     out.sheltered = c.sheltered.filter((x) => !x.hidden).map((x) => x.name);
