@@ -7,7 +7,7 @@ metadata:
 
 Thread "Play a practice fight on current code" (12-26), on Dustin's "sawrm it" (12-26 02:50Z); the third and fourth nights by
 [[second-night-fixes-build]]'s thread. Brief `project-files/briefs/practice-fight-night.md` (the PC steps and every result are in it).
-FOUR NIGHTS PLAYED, READ AND FILED.
+FIVE NIGHTS PLAYED, READ AND FILED.
 
 - **FIRST 12-29 (`2026-12-29_2257`):** #169 to #173, LIVE and PASSED 12-30 ([[fight-slips-build]]).
 - **SECOND 12-30 (`2026-12-30_0928`, `_2128`):** code sets the sheets and a few dice (`dm-kit/practice/kit.mjs`). #194 to #204, LIVE, PASSED 1-1.
@@ -20,7 +20,9 @@ FOUR NIGHTS PLAYED, READ AND FILED.
   - Proved, closed: #201, #219, #222; the DM's closed shell held (40 tool calls, none refused). #202 stays open, five notes in new words.
   - Filed, needs-triage: #230 a character told dead before the Fate choice (once nobody was asked), #231 the DM's words make a second button for a waiting
     test, #232 a sandbox reset leaves old tests waiting (they killed Lambert twice), #233 "???" on the tracker for a foe hidden at the start (the system's own
-    hook), #234 the same turn played twice, #235 small ones and the night's own checks. One build for all, started 1-2 9:15 AM ET on the coordinator's go; brief `fifth-night-slips.md`.
+    hook), #234 the same turn played twice, #235 small ones and the night's own checks. One build for all on the coordinator's go: CLOUD-DONE 1-2 (branch
+    claude/project-thread-r6xktb, ac323fcd; brief `fifth-night-slips.md`); his yes to its PC test and to a sixth night asked 1-2. Two Fate buttons on the
+    death note are HIS to say (he ruled them out 12-4; card 1-2, open): not in the build.
 
 **The one command:** `node dm-kit/build-test/guide-room/fight-night.mjs --scenario <list> --cap <turns> --seed <n>` (the Sonnet DM;
 `--desk` for the fight desk; five fights need `--cap 150`), followed with `node dm-kit/build-test/practice/night-records.mjs --wait`. Before it: sync,

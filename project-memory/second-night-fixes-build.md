@@ -28,8 +28,8 @@ While a blow waits for a PC's defence only a weapon, Melee, Dodge (or steering) 
 **FOURTH PRACTICE NIGHT PLAYED 1-1 9:45 to 10:43 PM ET** ([[practice-fight-night-build]]): #204 proved and closed. what it left of
 #201 and #202 and the new #219 to #223 were a THIRD BUILD, same thread (his card 10:53 PM ET "Build them now"), brief `fourth-night-slips.md`:
 **LIVE, PASSED on the PC 1-2 7:53 AM ET, first run** (main 2d76a5b2, no game file mended after it; test scripts e22239d7; his card 11:19 PM ET "Yes, and a
-fifth night after it"). **FIFTH PRACTICE NIGHT PLAYED 1-2**: all of them closed but #202; new #230 to #235, a FOURTH BUILD here (brief `fifth-night-slips.md`). `test_do_lines` (early beat and whisper) and `test_meaning_bridge` fail now and then on a busy machine, on main
-too: run them again alone.
+fifth night after it"). **FIFTH PRACTICE NIGHT PLAYED 1-2**: all of them closed but #202; new #230 to #235, a FOURTH BUILD here, CLOUD-DONE 1-2, not on main (brief `fifth-night-slips.md`). `test_do_lines` (early beat and whisper), `test_meaning_bridge` and `test_resume`
+(a fresh conversation: its folder is not empty yet) fail now and then on a busy machine, on main too: run them again alone.
 **OWED:** his own look, `project-files/playtest/sandbox-night.md`, stop 2.
 **Limit:** #203 part 6 (prose about Bleeding that is not on the sheet) has nothing built, only noted in the brief.
 
