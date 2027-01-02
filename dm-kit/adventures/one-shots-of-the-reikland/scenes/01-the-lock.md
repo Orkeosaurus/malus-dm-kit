@@ -8,7 +8,7 @@ mood: river
 ---
 ## What is here
 
-- The Hartsklein Lock on the Weissbruck canal, on a cold foggy morning: the lock chamber and its gates, the party's barge, the towpath (pp. 4-5). The gates and the barge are told in words; the map gives the water, the bank and the house.
+- The Hartsklein Lock on the Weissbruck canal, on a cold foggy morning: the lock chamber and its gates, the party's barge, the towpath (pp. 4-5). The gates and the barge are told in words. On the map the water crosses the north half (its middle is at [50, 22] yards), a road bridge goes over it, and the house is on the south bank, its door to the west.
 - `lock keeper's house`: two storeys and a small watchtower, iron bars on the windows, a door she can bar (p. 5). Inside: `02-the-lock-house.md`.
 
 ## Who is here at the start
@@ -21,7 +21,7 @@ mood: river
 ```json
 {"action": "cast", "who": [
  {"name": "Henrietta Garland (One Shots of the Reikland)", "count": 1, "at": "lock keeper's house", "hidden": false, "side": "friendly", "card": "henrietta-garland", "as": "Old Halfling lock keeper"},
- {"name": "Zombie (One Shots of the Reikland)", "count": 8, "at": "the water", "hidden": true, "side": "hostile", "label": "Weed-draped corpse"}
+ {"name": "Zombie (One Shots of the Reikland)", "count": 8, "at": [50, 22], "hidden": true, "side": "hostile", "label": "Weed-draped corpse"}
 ]}
 ```
 

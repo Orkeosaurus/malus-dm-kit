@@ -18,7 +18,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { runAsMain } from "../run-as-main.mjs";
-import { CHARS, DETAILS_FILE, INDEX_FILE, KEYS, METHODS_FILE, ROOT, baseName, chosenPart, cli, entryOf, finalName, loadIndex, packDir, partOf, partTag, readJson, readPack, sceneParts, sheetNameOf, slug, tryJson } from "./pack.mjs";
+import { CHARS, DETAILS_FILE, INDEX_FILE, KEYS, METHODS_FILE, ROOT, asksAny, baseName, chosenPart, cli, entryOf, finalName, isBareGroup, loadIndex, packDir, partOf, partTag, readJson, readPack, sceneParts, sheetNameOf, slug, tryJson } from "./pack.mjs";
 export { finalName };
 import { lint } from "../world-cli/runner.mjs";
 import { loadRegistry, makeRules, PINNED } from "../world-cli/rules.mjs";
@@ -57,7 +57,8 @@ export function ratingStyle(index, traitName) {
 export function wayFor(rec, methods) {
   if (rec.skip) return null;
   if (rec.onBase) return methods.items.onBase;
-  if (rec.from && rec.asks) return methods.items.asks;
+  if (rec.from && (rec.asks || asksAny(rec))) return methods.items.asks;
+  if (isBareGroup(rec)) return "import";         // its patch is on it as it is made, so WFRP4e asks nothing (valuePatch)
   if (rec.from) return methods.byKind?.[rec.kind] ?? methods.items.found;
   if (rec.make) return methods.items.plain;
   return null;                                   // not in the owned compendia: a gap, nothing made
@@ -86,6 +87,7 @@ export function valuePatch(rec, numbers, { index, problems, notes = null }) {
   const sys = {};
   const patch = {};
   if (rec.kind === "skill") {
+    if (isBareGroup(rec)) sys.grouped = { value: "noSpec" };
     if (rec.total !== undefined) {
       const ch = rec.characteristic;
       if (!ch || numbers[ch] == null) problems.push(`skill "${rec.printed}": its characteristic is not in the index, so its advances cannot be worked out`);

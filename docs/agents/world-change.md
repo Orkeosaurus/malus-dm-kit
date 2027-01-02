@@ -173,7 +173,8 @@ opens on the hidden login waits for an answer nobody gives: World CLI stops afte
   numbers, or `actor.clone` of an NPC that has items, then update it. A `vehicle` gets no
   starting items and may be made from `data`.
 - **Items that may ask** (from the WFRP4e 10.1.2 source, the trial tries the plain ones): a skill
-  with `(Any)` in its name or a grouped skill with no specialisation (it asks which), an item
+  with `(Any)` in its name or a grouped skill with no specialisation (it asks which; `lint` refuses both, and a
+  skill printed bare takes `system.grouped.value` `"noSpec"` in its patch), an item
   whose effect has a script that runs on creation (often a choice), a critical wound or injury
   with no location (it asks where), and career items (advancement). Prefer making items from
   `data` over `actor.item.import-from-compendium` for anything that carries an effect.

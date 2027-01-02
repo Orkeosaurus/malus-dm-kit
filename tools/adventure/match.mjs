@@ -17,7 +17,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { runAsMain } from "../run-as-main.mjs";
-import { ALIASES_FILE, DETAILS_FILE, INDEX_FILE, KEYS, KIND_OF_LIST, LIST_TYPES, baseName, chosenPart, cli, finalName, fold, loadIndex, lookup, packDir, partOf, pick, readJson, tryJson } from "./pack.mjs";
+import { ALIASES_FILE, DETAILS_FILE, INDEX_FILE, KEYS, KIND_OF_LIST, LIST_TYPES, baseName, chosenPart, cli, finalName, fold, isBlankGroup, loadIndex, lookup, packDir, partOf, pick, readJson, tryJson } from "./pack.mjs";
 
 // coin alone: "20 shillings", "1d10 Silver Shillings", "2 GC 17 shillings and 45d"
 const COIN = "(?:\\d+(?:d\\d+)?\\s*)?(?:gold crowns?|silver shillings?|shillings?|brass pennies|pennies|gc|ss|bp|(?<=\\d)d)";
@@ -80,7 +80,7 @@ export function matchItem(index, list, it, { aliases = {}, prefer = [] } = {}) {
     const hit = pick(lookup(index, n, { types }), { prefer });
     if (hit) {
       // a blank grouped entry or a trait's placeholder: the item keeps its printed name, the entry is only its source
-      rec.name = /^.+? \(\s*\)$/.test(hit.name) || (kind === "trait" && baseName(hit.name) === item.name && hit.name !== item.name) ? item.name : hit.name;
+      rec.name = isBlankGroup(hit.name) || (kind === "trait" && baseName(hit.name) === item.name && hit.name !== item.name) ? item.name : hit.name;
       // a thing of its own kind keeps its printed name too ("Amulet of the Toll" from the Core's Amulet)
       if (kind === "trapping" && fold(item.name).startsWith(`${fold(hit.name)} of `)) rec.name = item.name;
       rec.from = { pack: hit.pack, name: hit.name };

@@ -8,8 +8,8 @@ mood: cellar or dungeon
 ---
 ## What is here
 
-- `winding stair`: thin, steep, under a handled flagstone beneath the house floor; about 70 feet down (p. 8).
-- `tomb chamber`: torches burning pale blue by no hand; a granite throne; canal water dribbling from the roof through small heaps of gold, silver and gems, and dust on everything (p. 8).
+- `winding stair`: thin, steep, under a handled flagstone beneath the house floor; about 70 feet down (p. 8). The map draws no steps.
+- `tomb chamber`: torches burning pale blue by no hand; a granite throne; canal water dribbling from the roof through small heaps of gold, silver and gems, and dust on everything (p. 8). On the map: a stone coffin in the middle and no throne (words), statues on the floor here and in the stair room, the wrapped dead in wall niches. None of them is anyone.
 
 ## Who is here at the start
 

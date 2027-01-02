@@ -42,7 +42,7 @@
   }
  },
  "checks": {
-  "numbers": "not run"
+  "numbers": "matched"
  },
  "gapTitles": []
 }

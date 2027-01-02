@@ -9,7 +9,7 @@ mood: tavern
 ## What is here
 
 - `taproom`: big, nearly full, warm; hot food and ale (p. 11).
-- The front door and the passenger gate beside the taproom (no spot); beyond, the outer courtyard, full of an armed mob with torches (p. 11). Outside is told in words.
+- The front door, by `front of the inn (south side)`, and the passenger gate beside the taproom: use `the gate`. Beyond, the outer courtyard, full of an armed mob with torches (p. 11), told in words.
 
 ## Who is here at the start
 

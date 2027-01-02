@@ -111,6 +111,10 @@ test("lint checks params against the pinned schemas, the file name, pcs and the 
     assert.ok(lint(fromNothing, { registry, rules }).errors.some((e) => /Add Basic Skills.*import-from-compendium/.test(e)), `${type} from nothing`);
   }
   assert.deepEqual(lint(base([{ id: "a", command: "actor.create", params: { data: { name: "Test cart", type: "vehicle" } } }]), { registry, rules }).errors, [], "a vehicle gets no starting items, so no question");
+  // WFRP4e asks which specialisation a bare grouped skill is, and what an "(Any)" is, when it goes on an actor
+  const skill = (entry, patch) => lint(base([{ id: "a", command: "actor.item.import-from-compendium", params: { actorId: "x", pack: "wfrp4e-core.items", entryId: { $id: { compendium: entry, pack: "wfrp4e-core.items" } }, ...(patch ? { patch } : {}) } }]), { registry, rules }).errors.filter((e) => /asks which specialisation/.test(e)).length;
+  assert.deepEqual([skill("Sail ()"), skill("Sail ()", { name: "Sail" }), skill("Lore ( )", { name: "Lore (Any)" }), skill("Lore (Any)")], [1, 1, 1, 1]);
+  assert.deepEqual([skill("Sail ()", { name: "Sail (Barge)" }), skill("Sail ()", { name: "Sail", system: { grouped: { value: "noSpec" } } }), skill("Melee (Basic)"), skill("Swim")], [0, 0, 0, 0]);
   // Foundry v14 keeps a scene's background and the like on its levels (World CLI refuses them on the scene)
   const onScene = base([{ id: "s", command: "scene.create", params: { data: { name: "Test scene", background: { src: "a.webp" }, backgroundColor: "#000000" } } }]);
   assert.ok(lint(onScene, { registry, rules }).errors.some((e) => /background, backgroundColor belong on a scene level.*data\.levels/.test(e)));
