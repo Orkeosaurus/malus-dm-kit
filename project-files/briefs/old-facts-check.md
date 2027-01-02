@@ -152,4 +152,6 @@ in one) was over the 5 s limit and went out unread. Two small things passed: "yo
 Mended with the switch: the guide part's wording, and a slip inside a sentence that one line has for the rest ("closed in the same
 stretch") is no longer let off.
 
-**ON since 2027-01-02 in the sandbox and the campaign** (`hand-config.json`).
+**ON since 2027-01-02 in the sandbox and the campaign** (`hand-config.json`, d0c9c1f9). One round of the trial on that version on the
+PC: PASS, 20 of 21 slips caught, 2 of 31 good answers sent back (c11, c30), 1.0 s at the median, 2.5 s at worst, none unread. Check
+Malus's row "Old facts (earlier sessions)" is green. The readers start with the first question about an earlier session, by design.
