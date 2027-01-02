@@ -280,6 +280,8 @@ class SayPart:
                 if stop and blow.get("routine"):           # a run's routine blow the holder gets after all: the run
                     k = text.find(BL.SHEETS)               # stops there, and the prompt says which lines were not played
                     text = text + str(stop) if k < 0 else text[:k] + str(stop) + text[k:]
+                    with self.lock:
+                        self.lines_out = []                # (so none of them is still to come: #234)
             if self._blow_muted():                         # the PC test's scripted fight: kept for it, no turn
                 self.blow_muted = (self.blow_muted + [text])[-40:]
                 return "dm"

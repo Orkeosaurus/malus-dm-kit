@@ -269,6 +269,7 @@ async function reportState() {
       users: userList(game.users, (u) => pcOf(u), ownSeat,
         modeOfSpace(sceneSpace(scene)) === "tutorial" ? (u) => sandboxPCOf(u) : undefined), turn: c && !c.hidden ? first(c.name) : null,
       fight: on ? report(factsOf(on, { isPC: (a) => isPC(a) || isLent(a), playersAt, skips, acted: (id) => !!globalThis.MalusFight?.hasActed?.(on, id) })) : null,
+      played: globalThis.MalusFight?.played?.(modeOfSpace(sceneSpace(scene))) ?? null,   // the reply the DM's fight lines are played up to (#234)
       dark: darkRows(modeOfSpace(sceneSpace(scene))) }, { signal: AbortSignal.timeout(10000) });
     stateSent = Date.now();
   } catch { /* bridge not running: next time */ }

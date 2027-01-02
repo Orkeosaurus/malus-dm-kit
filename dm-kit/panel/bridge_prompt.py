@@ -291,6 +291,7 @@ class PromptPart:
         # fight desk's report (taken here so its head brings its look-up, #108 B2)
         if desk is None:
             self._fight_events(pre)
+        pre = "\n\n".join(x for x in (pre, self._still_playing()) if x)     # (the desk's fight lines are played by the same hands)
         # a loaded adventure's blocks, made now so their look-ups ride on this prompt too (guide room Build 4)
         adv = ""
         if desk is None or kind in ("alert", "quiet"):

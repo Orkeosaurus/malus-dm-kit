@@ -665,6 +665,7 @@ class Handler(BaseHTTPRequestHandler):
                              "score": data.get("score") if isinstance(data.get("score"), dict) else {},
                              "users": users, "turn": (str(data.get("turn") or "")[:60] or None),
                              "fight": TR.clean(data.get("fight")),      # Foundry's tracker (tracker.py, #141)
+                             "played": float(data["played"]) if isinstance(data.get("played"), (int, float)) else None,   # the reply its fight lines are played up to (#234)
                              "dark": DV.clean(data.get("dark"))}        # the PCs with Corruption (dark_voice.py, #187)
             B.HAND_SEEN["t"] = time.time()
             if B.GATE is not None and any(G.mode_of(B.HAND.cfg(), md) != "off" for md in ("tutorial", "campaign")):

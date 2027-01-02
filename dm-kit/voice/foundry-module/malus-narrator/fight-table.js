@@ -117,10 +117,18 @@ export function forced(test) {
 // While it plays, any line that gives the holder a turn (a result that is not routine, a refusal, a failure) stops it
 // and carries the lines not played. n counts the lines sent since it began, so an attack's result can be waited for.
 // playing: the runs asked for so far, one behind the other (fight-run.js, fight-test.js).
-export const RUN = { on: false, mode: null, orders: [], i: 0, n: 0, stopped: false, told: 0, last: null, began: 0, playing: Promise.resolve() };
+export const RUN = { on: false, mode: null, orders: [], i: 0, n: 0, stopped: false, told: 0, last: null, began: 0, t: 0, playing: Promise.resolve() };
 // When a player last asked to stop, or the DM called a break, in each mode (the bridge's stopAt): what a reply begun before it
 // still has to play is dropped, for the DM's word that the fight waits must hold.
 export const stopAt = { campaign: 0, tutorial: 0 };
+// Up to which reply (its time, s) the fight lines are played in each mode: the bridge tells a turn that begins before that which
+// lines are still under way, so that it does not write them again (#234; hand.js sends it). A window just loaded plays no old one.
+export const playedUpTo = { campaign: Date.now() / 1000, tutorial: Date.now() / 1000 };
+export async function playedRun(run) {
+  if (!(run.t > playedUpTo[run.mode])) return;
+  playedUpTo[run.mode] = run.t;
+  await globalThis.MalusHand?.state?.();
+}
 export const halted = () => RUN.on && RUN.began < (stopAt[RUN.mode] ?? 0);
 
 // One line to the bridge. blow: an attack result's facts as data (blows-engine.js blowData); the bridge tells a routine
@@ -132,6 +140,7 @@ export async function tellDM(mode, text, blow = null) {
   if (run && !blow?.routine && !run.stopped) {
     run.stopped = true;
     text = withNote(text, stopNote(run.orders, run.i, halted()));
+    await playedRun(run);
   }
   F.lines = [...F.lines, { at: Date.now(), mode, text, ...(blow ? { blow } : {}) }].slice(-30);
   let ans = null;

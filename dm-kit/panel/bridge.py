@@ -723,6 +723,7 @@ class DM(SayPart, GatePart, RuleZeroPart, OldFactsPart, TurnsPart, PromptPart, R
         "turn_asked": lambda: False,
         "held_back": lambda: False,
         "start_shown_at": float,
+        "lines_out": list,                 # fight lines given to the table, {t, lines}, until its window has played them (#234)
         "dying": dict,                     # whose Death waits for their player's word on Fate (bridge_dying.py, #230)
         "roll_posted": dict,
         "roll_said_pending": lambda: False,

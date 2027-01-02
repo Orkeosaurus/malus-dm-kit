@@ -4,5 +4,6 @@
  "typing_fresh_seconds": 6,
  "merge_busy": true,
  "max_lines": 8,
- "roll_wait_seconds": 4
+ "roll_wait_seconds": 4,
+ "breath_seconds": 1
 }

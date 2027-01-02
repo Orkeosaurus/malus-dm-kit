@@ -292,3 +292,32 @@ test("a walk that ends at the foe's Run was made: the run goes on, and the DM he
   assert.match(said()[0], /did nothing: \[Move\] Troll walked 2 yards/);
   delete globalThis.MalusNPC.runLine;
 });
+
+// Fifth practice night, 2027-01-02 (#234): two lines in one second were two turns, and the second wrote the first's lines again.
+test("the bridge hears up to which reply the fight lines are played, before the line that answers them", async () => {
+  const states = [], order = [];
+  globalThis.MalusHand = { state: async () => { states.push(F.playedUpTo.tutorial); order.push("state"); }, flush: async () => {} };
+  const fetch = globalThis.fetch;
+  try {
+    const t = F.playedUpTo.tutorial + 10;
+    const reply = (t, ...lines) => F.playOrders({ text: "", t, orders: lines.map((line) => ({ k: line.match(/> (\w+)/)[1].toLowerCase(), line })) }, "tutorial", true, { beat: 0, wait: 300 });
+    yard({ order: ["Troll", "Wolf", "Gundrik", "Lambert"] });
+    globalThis.MalusFight.quiet = false;
+    globalThis.fetch = async (url) => { if (String(url).endsWith("/say")) order.push("say"); return { json: async () => ({}) }; };
+    let during = null;
+    const line = globalThis.MalusCombat.line;
+    globalThis.MalusCombat.line = async (cmd) => { during = F.playedUpTo.tutorial; return line(cmd); };
+    await reply(t, "> Combat: next");                       // it ends on a foe's turn: the DM is told
+    assert.ok(during < t, "while they play they are not done");
+    assert.equal(F.playedUpTo.tutorial, t);
+    assert.deepEqual(states, [t]);
+    assert.deepEqual(order, ["state", "say"]);
+    order.length = 0;                                       // a run that stops: what it names as dropped is no longer under way
+    globalThis.MalusCombat.line = async () => "\"> Combat: next\" was refused: it is still Wolf's turn.";
+    await reply(t + 5, "> Combat: next", "> Combat: next");
+    assert.deepEqual(order.slice(0, 2), ["state", "say"]);
+    assert.equal(F.playedUpTo.tutorial, t + 5);
+    await reply(t + 2, "> Combat: next");
+    assert.equal(F.playedUpTo.tutorial, t + 5, "never back");
+  } finally { globalThis.fetch = fetch; delete globalThis.MalusHand; }
+});

@@ -286,7 +286,7 @@ class TestText(unittest.TestCase):
     def test_the_repo_config_is_the_briefs(self):
         self.assertEqual(GA.load_config(os.path.join(os.path.dirname(os.path.abspath(__file__)), "gather-config.json")),
                          {"wait_seconds": 15, "grace_seconds": 0.8, "typing_fresh_seconds": 6, "merge_busy": True,
-                          "max_lines": 8, "roll_wait_seconds": 4})   # the last one with #201
+                          "max_lines": 8, "roll_wait_seconds": 4, "breath_seconds": 1})   # the last two with #201 and #234
 
 
 P1 = ("player", "[As Miri, played by Sable] I check the notice board.", None, {"views": ["[In view of Miri, from x] a"]})
@@ -537,6 +537,45 @@ class Bridge(unittest.TestCase):
         self.assertEqual(self.dm.composed[0][2], {"views": P1[3]["views"]})
         self.assertEqual(self.queued(), [WH, ALERT, HIT])
         self.assertEqual(self.dm.gather.counts["together_turns"], 1)
+
+    def breath(self, seconds, **more):
+        cfg = os.path.join(self.tmp, "gather-config.json")
+        with open(cfg, "w") as f:
+            json.dump({"breath_seconds": seconds, **more}, f)
+        saved, bridge.GATHER_CONFIG = bridge.GATHER_CONFIG, cfg
+        self.addCleanup(lambda: setattr(bridge, "GATHER_CONFIG", saved))
+
+    def test_in_a_fight_what_comes_in_the_same_second_goes_in_one_turn(self):     # 2027-01-02 07:59:34 and 08:12:57 (#234)
+        self.breath(0.4)
+        bridge.TABLE["combat"] = True
+        self.dm.inbox.put(HIT)
+        late = threading.Timer(0.1, lambda: self.dm.inbox.put(P2))
+        late.start()
+        item = self.dm._next()
+        late.join()
+        self.dm._work(item)
+        self.assertEqual([t["lines"] for t in self.dm.turns], [2])
+        self.assertTrue(self.dm.inbox.empty())
+
+    def test_the_line_stands_in_the_inbox_while_the_breath_lasts(self):           # (the table reads "thinking", no nudge slips in)
+        self.breath(0.4)
+        bridge.TABLE["combat"] = True
+        self.dm.inbox.put(HIT)
+        seen = []
+        look = threading.Timer(0.1, lambda: seen.append(self.dm.inbox.empty()))
+        look.start()
+        self.assertEqual(self.dm._next(), HIT)
+        look.join()
+        self.assertEqual(seen, [False])
+
+    def test_no_breath_outside_a_fight_nor_for_what_stands_alone(self):
+        self.breath(5)
+        for combat, item in ((False, HIT), (True, ALERT), (True, WH), (True, STARTED)):
+            bridge.TABLE["combat"] = combat
+            self.dm.inbox.put(item)
+            t0 = time.time()
+            self.assertEqual(self.dm._next(), item)
+            self.assertLess(time.time() - t0, 1, item)
 
     def test_merge_busy_off_takes_one(self):
         cfg = os.path.join(self.tmp, "gather-config.json")

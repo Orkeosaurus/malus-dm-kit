@@ -70,7 +70,7 @@ import { noteAdvantage, onCombatUpdate, primeFight, advantageLoss, effectActor, 
 import { orderSet } from "./fight-oops.js";
 import { linesPlaying, noteTestLine, pollDM } from "./fight-run.js";
 import { onResult, onFailedShot, letGo, letAllGo } from "./fight-settle.js";
-import { G, isTableGM, engineOn, engineRunning, sceneOf, modeOf, forced, tellDM, recs, holdsHit, gained, wantTouch, roundAndNext, hasActed, actedOver, takeActed, CHANNEL, F } from "./fight-table.js";
+import { G, isTableGM, engineOn, engineRunning, sceneOf, modeOf, forced, tellDM, recs, holdsHit, gained, wantTouch, roundAndNext, hasActed, actedOver, takeActed, CHANNEL, F, playedUpTo } from "./fight-table.js";
 import { smokeGone, smokeSwept } from "./fight-smoke.js";
 import { TEST_RUNS, asked, ask, onTestAsk } from "./fight-test.js";
 import { isWhirl, onWhirl, whirlPick, whirlSwept, whirlWaits } from "./fight-whirl.js";
@@ -83,7 +83,7 @@ export { REROLL_MS, DEAR_MS, MOMENT_MS, defencesAgainst, attackWeapon, defenceCh
 export { normName, firstName, strip, locationKey, locationName, parseAttackLine, parseDamageLine, fallAmount, landedPart, fallCount, fallProne, fightPart,
   attackTarget, tokenNamed } from "./fight-lines.js";
 export { engineOn, engineRunning, ownsCard, registerFightSettings, afterCrits, hasPistol, isOut, takeTurn, noteActed, noteOwn, stoodStill } from "./fight-table.js";
-export { tellDM, spentAction, roundAndNext, withSheets, isDown, until, F, RUN } from "./fight-table.js";   // for a group's blows (summon-fight.js, #176)
+export { tellDM, spentAction, roundAndNext, withSheets, isDown, until, F, RUN, playedUpTo } from "./fight-table.js";   // for a group's blows (summon-fight.js, #176)
 export { defenceOptions, clearStaleOppose, engineTakes, preparePCAttack, isStraying, rollDefence, sheetCaseOf, keepSheetAttack, sheetRoll, aloneSkill, npcAttack,
   touchAttack } from "./fight-attack.js";
 export { asideMark, goesAside } from "./fight-aside.js";
@@ -176,6 +176,7 @@ export function initFight() {
     hasActed,                                        // has this fighter had their Action this Round (hand.js, #141)
     strikeToCome,                                    // Dual Wielder's second strike is still open: the turn is not over (hands.js, #195)
     orderSet,                                        // the order at a Round's start, after an Oops! (#199)
+    played: (mode) => playedUpTo[mode] ?? null,      // up to which reply they are played (hand.js, #234)
     playing: linesPlaying,                           // a reply's fight lines still play: combat.js looks at its turn after (#141)
     recs: () => [...recs.values()].map(({ timer, ...x }) => x),
     offers: () => fightOffers().map((o) => o.label),

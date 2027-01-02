@@ -3,7 +3,7 @@ in project-files/briefs/).
 
 A turn takes the DM 5 to 10 seconds, and what comes in meanwhile waits for the next one. So it told a player that his roll was
 still open six seconds after he had rolled it, put Surprised on somebody whose Fortune had just won the contest, and
-started a fight again that was running. bridge_overtaken.py does three things about it, and this module says when:
+started a fight again that was running. bridge_overtaken.py does four things about it, and this module says when:
 
 - a result of a test that names several players waits a few seconds for the others, so one reply answers them all
   (gather-config.json roll_wait_seconds; where the roll desk has the test, its own longer wait stands);
@@ -14,6 +14,8 @@ started a fight again that was running. bridge_overtaken.py does three things ab
   what is so now. The table waits a few seconds more and reads no wrong word;
 - the reply after one that was held back is shown, without the sentences the news makes wrong (trim). So is one that asks for
   a turn whose shot waits on its player's Fortune: no turn of the DM's comes of that wait, so nothing else may be lost;
+- a turn that begins while the last reply's fight lines are still being carried out is told which they are (playing_note, #234:
+  the second of two turns that came at once wrote the first's three "> Combat: next" again, and they ran again);
 - after its own "> Combat: start" the rest of that reply waits a moment for the fight to be there.
 
 Pure: test_overtaken.py. Generic: no campaign, PC or player is named here.
@@ -23,6 +25,7 @@ import re
 import working_notes as WN
 
 START_WAIT = 10          # seconds after a shown "> Combat: start" that the rest of the reply waits for the fight
+PLAYING_S = 180          # seconds a reply's fight lines count as still being carried out when the table never says it is done with them
 KEEP = 40                # results of asked tests remembered, to know one in the inbox
 ROLLER = re.compile(r"^\s*([^\s(]+)")                    # a result's line begins with who rolled ("Gundrik rolled Perception ...")
 STRUCK = re.compile(r"^\[Fight, from the DM Helper\.[^\]]*\]\s*([^\s(]+)[^:]*? (?:attacked|shot at|breathed|spins into)\b")   # fight-words.js resultLine
@@ -114,6 +117,13 @@ def trim_note(cut):
     """The line on top of the DM's next prompt when only some sentences of a reply were not shown."""
     return (f"[Of your last reply these words were NOT shown, for what came in while you wrote it had made them wrong: \"{' '.join(cut)}\" "
             "The rest was read. Do not tell the table about this.]")
+
+
+def playing_note(lines):
+    """The block on top of a prompt that goes out while the last reply's fight lines are still being carried out (#234)."""
+    return ("[Your last reply's fight lines are still being carried out by code, in the order you wrote them: " + " | ".join(lines)
+            + ". Do not write them again, and do not tell that reply again: what each one gives comes to you as a line of its own, "
+              "and the tracker may still stand where it was before them. Answer only what is new below.]")
 
 
 def note(why, shown=False):

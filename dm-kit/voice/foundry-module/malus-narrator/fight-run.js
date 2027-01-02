@@ -7,7 +7,7 @@ import { namedDamage } from "./fight-harm.js";
 import { firstName, normName, fightPart, attackTarget, tokenNamed, parseAttackLine, parseDamageLine } from "./fight-lines.js";
 import { testShotRefusal } from "./fight-odds.js";
 import { callOff } from "./fight-settle.js";
-import { playersScene, want, tellDM, BRIDGE, isTableGM, engineOn, until, fightOn, lostAction, sleep, RUN, stopAt, halted, hasActed, wake, beforeIt, isPCActor } from "./fight-table.js";
+import { playersScene, want, tellDM, playedRun, BRIDGE, isTableGM, engineOn, until, fightOn, lostAction, sleep, RUN, stopAt, halted, hasActed, wake, beforeIt, isPCActor } from "./fight-table.js";
 import { refusedLine, offLine, secondActionLine, beforeTurnLine, haltedLine, shortWalk, fellShort, calledOffLine, noCallOff } from "./fight-words.js";
 import { isLent, summonOf } from "./party.js";   // a spell's creatures (#176)
 import { bookmark, repliesPath, newReplies } from "./table.js";   // the table's window: its start, and what it hands on (#135)
@@ -181,7 +181,7 @@ export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_
     } catch (err) { console.error("Malus fight |", line, err); }
   }
   if (e.doSeq != null) { try { await globalThis.MalusNPC?.ran?.(e.doSeq, 60000); } catch {} }   // the leading moves first
-  Object.assign(RUN, { on: true, mode, orders, i: 0, n: 0, stopped: false, told: 0, last: null, began: Number(e.began ?? e.t) || Infinity });
+  Object.assign(RUN, { on: true, mode, orders, i: 0, n: 0, stopped: false, told: 0, last: null, began: Number(e.began ?? e.t) || Infinity, t: Number(e.t) || 0 });
   const notes = [];
   const turnNow = () => { const c = fightOn(playersScene()); return c ? `${c.id}:${c.round}:${c.combatant?.tokenId}` : ""; };
   let reached = false;               // the last line took the tracker on to another turn
@@ -237,6 +237,7 @@ export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_
     const { told, stopped, last } = RUN, dropped = halted();
     RUN.on = false;
     try {
+      await playedRun(RUN);
       const SH = "\n[Turn sheets, from the DM Helper.";   // (as combat.js runAll: the sheets go last)
       const plain = notes.map((n) => (n.includes(SH) ? n.slice(0, n.indexOf(SH)) : n)), sheets = notes.filter((n) => n.includes(SH)).map((n) => n.slice(n.indexOf(SH)));
       const scene = playersScene(), alone = globalThis.MalusNPC?.alone?.(fightOn(scene)) ?? null;

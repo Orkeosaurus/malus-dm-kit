@@ -349,6 +349,68 @@ class Fight(Table):
         self.dm.busy = False
 
 
+class StillPlaying(Table):
+    """A turn that begins while the last reply's fight lines are still being carried out is told so (#234)."""
+    ORDERS = [{"k": "combat", "line": "> Combat: next"}, {"k": "attack", "line": "> Attack: Goblin 2 on Gundrik"}]
+
+    def setUp(self):
+        super().setUp()
+        self.saved = dict(B.HAND_STATE)
+        self.hand(0)
+
+    def tearDown(self):
+        B.HAND_STATE.clear()
+        B.HAND_STATE.update(self.saved)
+        super().tearDown()
+
+    def hand(self, played, age=0):
+        B.HAND_STATE["campaign"] = {"t": time.time() - age, "users": [], "tokens": [], "score": {}, **({} if played is None else {"played": played})}
+
+    def reply(self):
+        self.dm.turn_orders = list(self.ORDERS)
+        self.dm._deliver("The goblins close in.\n\n> Combat: next\n\n> Attack: Goblin 2 on Gundrik")
+        return self.dm.state["history"][-1]["t"]
+
+    def test_the_lines_are_named_until_the_table_has_played_them(self):
+        t = self.reply()
+        for _ in range(2):                       # (not used up: as long as it is so)
+            said = self.dm._still_playing()
+            self.assertIn("> Combat: next | > Attack: Goblin 2 on Gundrik", said)
+            self.assertIn("Do not write them again", said)
+        self.hand(t)
+        self.assertEqual(self.dm._still_playing(), "")
+
+    def test_a_reply_with_no_fight_line_leaves_nothing(self):
+        self.dm._deliver("Rain drums on the roof.")
+        self.assertEqual(self.dm._still_playing(), "")
+
+    def test_nothing_is_said_without_a_table_window_that_plays_them(self):
+        self.reply()
+        self.hand(0, age=B.HAND_STATE_SECONDS + 1)
+        self.assertEqual(self.dm._still_playing(), "")
+        self.hand(None)                          # a hand.js from before this build
+        self.assertEqual(self.dm._still_playing(), "")
+
+    def test_it_ends_by_itself(self):
+        self.reply()
+        self.assertEqual(self.dm._still_playing(time.time() + OV.PLAYING_S + 1), "")
+
+    def test_a_run_that_stopped_at_a_blow_the_dm_tells_has_none_left(self):
+        self.reply()
+        self.dm._blow_take = lambda text, blow: False
+        self.dm.say(STRUCK, "roll", blow={"routine": True}, stop=" The run stopped here.")
+        self.assertEqual(self.dm._still_playing(), "")
+
+    def test_a_new_night_knows_of_none(self):
+        self.reply()
+        self.dm._roll_forget()
+        self.assertEqual(self.dm._still_playing(), "")
+
+    def test_it_stands_on_top_of_the_next_prompt(self):
+        self.reply()
+        self.assertIn("still being carried out", self.dm._compose("roll", STRUCK, B.cfg()))
+
+
 class BetweenRuns(Table):
     def test_a_blow_of_a_run_that_is_over_is_not_told(self):            # practice nights, 2026-12-30 21:38:22 and 21:42:00 (#204)
         was, B.PRACTICE = B.PRACTICE, type("N", (), {"state": "on", "setting_up": lambda s: True, "entry": lambda s, e: None})()

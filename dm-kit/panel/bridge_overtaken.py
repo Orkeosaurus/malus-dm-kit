@@ -17,6 +17,21 @@ import bridge as B
 class OvertakenPart:
     """Methods of bridge.DM. A reply the news overtook is not shown; a test's results wait a moment for one another."""
 
+    # ---------- the last reply's fight lines ----------
+    def _still_playing(self, now=None):
+        """The block that names the fight lines the table has not carried out yet, or "". The table's window says up to which
+        reply it has played them (fight-run.js, on POST /hand-state); with no such window nothing is being carried out."""
+        now = time.time() if now is None else now
+        st = B.HAND_STATE.get(self.mode) or {}
+        played = st.get("played")
+        with self.lock:
+            self.lines_out = [x for x in self.lines_out if now - x["t"] < OV.PLAYING_S and x["t"] > (played or 0)]
+            lines = [line for x in self.lines_out for line in x["lines"]]
+        if not lines or played is None or now - float(st.get("t") or 0) >= B.HAND_STATE_SECONDS:
+            return ""
+        B.log(f"overtaken ({self.mode}): this turn begins while {len(lines)} fight line(s) of the last reply still play")
+        return OV.playing_note(lines)
+
     # ---------- the tests the DM asked for ----------
     def _ask_reply(self, raw):
         """This piece of a reply is out: its test lines are the asked ones now. One with none leaves them as they are (their

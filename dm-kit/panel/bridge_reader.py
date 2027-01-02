@@ -497,9 +497,12 @@ class ReaderPart:
         if orders and self.turn_began > self.stop_at and any(o["line"].lower() != "> combat: end" for o in orders):
             self.stop_stands = 0.0                           # the fight goes on: an earlier stop is over (bridge_eyes.py)
         # began: when this turn started, so the fight engine can tell a "> Damage:" written before a held hit landed (#103)
-        self.add("dm", text, clip=clip, beats=beats, voiced=voiced, began=getattr(self, "turn_began", None) or None,
+        entry = self.add("dm", text, clip=clip, beats=beats, voiced=voiced, began=getattr(self, "turn_began", None) or None,
                  **({"follows": True} if follows else {}),
                  **({"doSeq": seq} if seq is not None else {}), **({"orders": orders} if orders else {}), **(mark or {}))
+        if orders:
+            with self.lock:                                  # until the table has played them, the next turn is told of them (#234)
+                self.lines_out.append({"t": entry["t"], "lines": [o["line"] for o in orders]})
         if SC.has_story(text):
             self.story_at = time.time()
             if B.TABLE.get("mode") in (None, self.mode) and SC.new_place(B.TABLE.get("scene")):

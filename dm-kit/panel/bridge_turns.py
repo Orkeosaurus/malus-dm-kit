@@ -18,7 +18,24 @@ class TurnsPart:
 
     def _worker(self):
         while True:
-            self._work(self.inbox.get())
+            self._work(self._next())
+
+    def _next(self):
+        """The inbox's next item. In a fight the worker takes a line a breath after it finds it (gather-config.json
+        breath_seconds), so what comes in the same second goes into the same turn (#234: a player's word and the line that
+        ended their turn were two turns, and the second played the first's fight lines again). It stands in the inbox until then."""
+        with self.inbox.not_empty:
+            while not self.inbox.queue:
+                self.inbox.not_empty.wait()
+            first = self.inbox.queue[0]
+        try:
+            gc = self.gather_cfg()
+            if (gc["merge_busy"] and gc["breath_seconds"] and GA.rides(first) == "ride"
+                    and self.desk is None and self.desk_pending is None and self._fight_on()):
+                time.sleep(gc["breath_seconds"])
+        except Exception as e:                      # never lose a line to the wait
+            B.log(f"gather: no breath before a fight's line ({self.mode}): {e!r}")
+        return self.inbox.get()
 
     def _work(self, item):
         """One item from the inbox: its turn, with every line waiting behind it that may ride along (gather.py)."""

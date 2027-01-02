@@ -172,7 +172,7 @@ class RollsPart:
             B.log(f"roll desk ({self.mode}): the waiting results could not go on: {e!r}")
         with self.lock:
             self.roll_tests, self.roll_old, self.roll_told, self.roll_last_dm = [], [], [], None
-            self.asked, self.asked_news, self.held_back, self.dying = [], [], False, {}
+            self.asked, self.asked_news, self.held_back, self.dying, self.lines_out = [], [], False, {}, []
 
     def _take_roll_briefs(self, text):
         """Cut [roll brief] blocks out of a piece of a reply: never shown or spoken. The raw reply keeps them for
