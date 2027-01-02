@@ -645,7 +645,7 @@ class TestWhatCodeSettles(unittest.TestCase):
 class TestOldSessions(unittest.TestCase):
     """What the DM tells of an old session out of its records is no deed of now (#175). The three sentences are the ones the
     live check cut on 2026-12-30, with this file's names."""
-    FILED = Z.filed("---\nname: Old Tobb\nrole: Marten's foreman at the mine\n---\n## What happened\n"
+    FILED = Z.filed_lines("---\nname: Old Tobb\nrole: Marten's foreman at the mine\n---\n## What happened\n"
                     "- 2026-01-03: (private: Marten only) Marten alone read the last page of the mine's day-book before it fell in the "
                     "water: it names Tobb's partner as \"O.T.\"\n\n## Stars and wishes\n"
                     "- Session 5, Kim (Ysolde): star: the chase over the salt pans; wish: more climbing.\n\n## Write-up\n"
@@ -669,13 +669,15 @@ class TestOldSessions(unittest.TestCase):
 
     def test_other_ways_to_tell_it(self):
         for text, kind in (("In session 3, Marten read the last page of the day-book.", "acts"),
-                           ("Session 3: Marten himself put the sacks under the bridge.", "moves"),
-                           ("**Marten** saw the page and read it to nobody.", "acts"),
+                           ("Session 3: Marten himself bought three sacks of barley.", "has"),
+                           ("**Marten** alone read the last page of the day-book.", "acts"),
                            ("It was Marten who read the last page of the mine's day-book.", "has"),
                            ("Marten is the only one who read the last page of the day-book.", "acts"),
                            ("My notes have Marten alone with the last page of the day-book.", "has"),
+                           ("Marten Rook's page was the last page of the mine's day-book.", "has"),
+                           ("It was Marten Rook who read the last page of the day-book.", "has"),
                            ("Back then Marten bought three sacks of barley.", "has")):
-            self.assertEqual(self.read(text, kind)[0], 0, text)
+            self.assertEqual(self.read(text, kind), (0, []), text)
 
     def test_the_record_gives_nobody_a_deed_now(self):
         for text, kind in (("Marten reads the last page of the mine's day-book.", "acts"),
@@ -685,6 +687,40 @@ class TestOldSessions(unittest.TestCase):
                            ("Ysolde and Marten set the three sacks under the old bridge.", "moves")):
             cuts, asked = self.read(text, kind)
             self.assertEqual((cuts, len(asked)), (1, 1), text)
+
+    def test_words_that_could_be_now_or_then(self):
+        for text, kind in (("Tired, Marten promises the widow the copper lantern.", "says"), ("Tired Marten promises the widow the copper lantern.", "says"),
+                           ("By the log Marten promises the widow the copper lantern.", "says"), ("In the notes Marten finds the widow's copper lantern.", "acts"),
+                           ("You promise the widow the copper lantern.", "says"), ("Before he left Marten promises the widow the copper lantern.", "says"),
+                           ("You saw through the thick rope of the ferry.", "acts"), ("You bore a hole in the salt cask.", "acts")):
+            filed = Z.filed_lines("Marten promised the widow the copper lantern. He found it in the widow's loft. The party saw the thick rope of the ferry. "
+                                  "The party bore a salt cask with a hole in it.")
+            who = "Ysolde and Marten" if text.startswith("You") else "Marten"
+            self.assertEqual((self.read(text, kind, who, filed)[0], len(self.read(text, kind, who, filed)[1])), (1, 1), text)
+
+    def test_only_what_the_record_says_of_them(self):
+        """One record line, and what it does not say: none of it goes without a second look."""
+        for line, text, who in (
+                ("Ysolde owned a silver whistle from Talabheim while Marten slept.", "Marten owned a silver whistle from Talabheim.", "Marten"),
+                ("Marten kept the watch. Ysolde feared the black water of the marsh.", "Marten feared the black water of the marsh.", "Marten"),
+                ("The group of smugglers had three kegs of brandy.", "Marten had three kegs of brandy.", "Marten"),
+                ("The party had three kegs of brandy.", "Marten had three kegs of brandy.", "Marten"),
+                ("Old Tobb owned three kegs of brandy and Marten watched.", "Marten owned three kegs of brandy.", "Marten"),
+                ("Marten met Tobb. He had three kegs of brandy.", "Marten had three kegs of brandy.", "Marten"),
+                ("Marten did not have the smuggler's ledger from Altdorf.", "Marten had the smuggler's ledger from Altdorf.", "Marten"),
+                ("Marten didn't have the smuggler's ledger from Altdorf.", "Marten had the smuggler's ledger from Altdorf.", "Marten"),
+                ("Old Tobb wrongly believes Marten owned the salt mine at Fennmoor.", "Marten owned the salt mine at Fennmoor.", "Marten"),
+                ("Marten promised the widow the copper lantern.", "It was Marten who promised the widow the marked cards.", "Marten"),
+                ("# Log\n## Next up (DM prep, not canon)\n### Scenes\nMarten had the black whistle of the Fennmoor mill.", "Marten had the black whistle of the Fennmoor mill.", "Marten"),
+                ("## Said\n- Marten had the black whistle of the Fennmoor mill.", "Marten had the black whistle of the Fennmoor mill.", "Marten")):
+            cuts, asked = self.read(text, "has", who, Z.filed_lines(line))
+            self.assertEqual((cuts, len(asked)), (1, 1), text)
+        for line, text, who in (
+                ("The party had three kegs of brandy.", "You had three kegs of brandy.", "Ysolde, Marten and Brakka"),
+                ("Ysolde gave Marten a silver whistle from Talabheim.", "Ysolde gave Marten a silver whistle from Talabheim.", "Ysolde"),
+                ("Marten did not have the smuggler's ledger from Altdorf.", "Marten didn't have the smuggler's ledger from Altdorf.", "Marten"),
+                ("# Log\n## Next up\nA storm.\n## Session log\nMarten had the black whistle of the Fennmoor mill.", "Marten had the black whistle of the Fennmoor mill.", "Marten")):
+            self.assertEqual(self.read(text, "has", who, Z.filed_lines(line)), (0, []), text)
 
     def test_a_past_no_record_gives_is_still_judged(self):
         for text, kind, who in (("Marten owned the mill at Fennmoor.", "has", "Marten"),
@@ -711,7 +747,14 @@ class TestOldSessions(unittest.TestCase):
         self.assertEqual([(s, b) for s, b, _ in self.FILED][3:], [
             ("Marten bought three sacks of barley there.", "The party came to the mill at Fennmoor."),
             ("He hid them under the old bridge.", "Marten bought three sacks of barley there.")])
-        self.assertEqual((Z.filed(""), Z.filed(None), Z.filed("# Head\n\n| a | b |\n|---|---|\n")[:1]), ((), (), (("a b", "", {"a", "b"}),)))
+        self.assertEqual((Z.filed_lines(""), Z.filed_lines(None), Z.filed_lines("# Head\n\n| a | b |\n|---|---|\n")[:1]), ((), (), (("a b", "", {"a", "b"}),)))
+
+    def test_a_long_reply_is_read_in_time(self):                      # (no pattern that runs away on odd words)
+        for text in ("Marten " + "- " * 4000, "Marten " + "(" * 4000, "You " + "then " * 3000 + "go", "Her " + "star " * 3000, "'" * 4000,
+                     "Marten, Ysolde, " * 1500):
+            t = time.monotonic()
+            Z.Past(PARTY).may_tell(text)
+            self.assertLess(time.monotonic() - t, 0.5, text[:20])
 
     def test_it_is_no_word_of_tonight(self):
         e = Z.entries([self.LAST], filed=self.FILED)

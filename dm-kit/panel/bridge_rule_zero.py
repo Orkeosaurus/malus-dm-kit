@@ -77,27 +77,26 @@ def rule_zero_kill():
     return {"ok": True}
 
 
-def _read_folder(folder, log=None):
-    """Every record file of a folder, as rule_zero.filed() gives it (for npc_cards.cached)."""
+def read_filed(folder, log):
+    """What every record file of a folder says, a rule_zero.Filed for each sentence (the loader npc_cards.cached wants)."""
     out = []
     for path in sorted(glob.glob(os.path.join(glob.escape(folder), "*.md"))):
         name = os.path.basename(path)
         if name.lower() != "readme.md" and not name.startswith("_"):
             try:
                 with open(path, encoding="utf-8-sig", errors="replace") as f:
-                    out.extend(Z.filed(f.read()))
+                    out.extend(Z.filed_lines(f.read()))
             except OSError as e:
-                B.log(f"rule zero check: {name} not read: {e!r}")
+                log(f"rule zero check: {name} not read: {e!r}")
     return tuple(out)
 
 
-def old_records(mode):
-    """What a mode's old records say, each file read again only when its folder changed: the sessions its log no longer holds
-    (sessions.py), the scene summaries, and the cards (#175)."""
-    sandbox = mode == "tutorial"
-    sessions = os.path.join(os.path.dirname(B.SANDBOX_LOG if sandbox else B.CAMPAIGN_LOG), "sessions")
-    folders = (sessions, B.scene_folder(mode), B.SANDBOX_NPC_DIR if sandbox else B.NPC_DIR, B.world_folder(mode))
-    return tuple(itertools.chain.from_iterable(N.cached(f, _read_folder, B.log) for f in folders))
+def old_records(mode, log_path):
+    """What the folders beside a mode's log say of the past (#175): the sessions the log no longer holds (sessions.py), the scene
+    summaries and the cards. Each is read again only when a file in it changed. Not arc\\: an old plan tells no history."""
+    folders = (os.path.join(os.path.dirname(log_path), "sessions"), B.scene_folder(mode),
+               B.SANDBOX_NPC_DIR if mode == "tutorial" else B.NPC_DIR, B.world_folder(mode))
+    return tuple(itertools.chain.from_iterable(N.cached(f, B.read_filed, B.log) for f in folders))
 
 
 class RuleZeroPart:
@@ -175,8 +174,11 @@ class RuleZeroPart:
         """The conversation before what this turn is about to show (its own early beat left out), and the game's own record."""
         with self.lock:
             hist, whispers = list(self.state["history"]), list(self.state.get("whispers") or [])
-        notes = Z.noted(B.vote_read(B.SANDBOX_LOG if self.mode == "tutorial" else B.CAMPAIGN_LOG))
-        return Z.entries(hist, self.rz_kept, whispers, {clip for clip, _ in self.turn_public}, notes, old_records(self.mode))
+        log_path = self._log_path()
+        text = B.vote_read(log_path)
+        chapters = B.vote_read(os.path.join(os.path.dirname(log_path), "chapters.md"))
+        filed = (*Z.filed_lines(text), *Z.filed_lines(chapters), *B.old_records(self.mode, log_path))
+        return Z.entries(hist, self.rz_kept, whispers, {clip for clip, _ in self.turn_public}, Z.noted(text), filed)
 
     # ---------- the read ----------
     def _rule_zero(self, text, what, whisper=None):

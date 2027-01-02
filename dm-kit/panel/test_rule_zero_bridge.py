@@ -207,7 +207,10 @@ class TestReply(Base):
             put("npcs/otto.md", "---\nname: Otto\n---\n## What happened\n- Marten paid Otto.\n")
             put("world/the-mill.md", "---\nname: The mill\n---\nMarten slept here.\n")
             put("sessions/004-2026-01-10.md", "Marten is in the campaign.", tmp)
-            self.assertEqual(sorted(went()), ["Marten bought a hat.", "Marten lost his hat.", "Marten paid Otto.", "Marten slept here."])
+            put("sandbox-log.md", "# Log\n## Session log\nMarten sold his hat.\n")
+            put("chapters.md", "## 1. The hat\nMarten gave his hat away.\n")
+            self.assertEqual(sorted(went()), ["Marten bought a hat.", "Marten gave his hat away.", "Marten lost his hat.", "Marten paid Otto.",
+                                              "Marten slept here.", "Marten sold his hat."])
             put("sessions/003-2026-01-03.md", "Marten found his hat again.")
             self.assertIn("Marten found his hat again.", went())
             self.turn("He alone had the last hat. Marten leans on the bar. The rain falls.")       # (and a slip of now still goes)

@@ -495,7 +495,7 @@ from bridge_seat import (TABLE_READERS, table_heard, foundry_up, login_start, lo
     seat_test)  # noqa: E402
 from bridge_gate import gate_system, gate_status, gate_hold, gate_kill, GatePart  # noqa: E402
 from bridge_rule_zero import (TurnGone, rule_zero_crew, rule_zero_held, rule_zero_status, rule_zero_hold, rule_zero_kill,  # noqa: E402
-                              RuleZeroPart)
+                              read_filed, old_records, RuleZeroPart)
 from bridge_turns import TurnsPart  # noqa: E402
 from bridge_prompt import PromptPart  # noqa: E402
 from bridge_reader import (HUB, CLIPS_LOCK, CLIPS_USED, unique_clip, voiced_beats, shown_beats, ReaderPart)  # noqa: E402
