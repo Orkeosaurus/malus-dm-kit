@@ -5,6 +5,7 @@
 //   - the lines the DM gets
 // Campaign-neutral: no scene, actor or player name here. Test: tools/test/hands.test.mjs.
 
+import { IDLE } from "./rounds-engine.js";   // a player's turn nobody waits for (#235)
 export const BUILD = "hands #110 2027-01-01 r14 (a Whirlwind of Death that waits for the DM's pick keeps the turn #178; a player's summoned group has its turn held like a PC's #176; a Furious Assault to come keeps the turn too #179; a PC with no turn to wait for, wherever they stand #203; a second strike to come keeps the turn #195; the order put right after an Oops! #199; a card that cannot be read is a roll #194; a Fortune reroll is no Action of a new turn #169; 2026-12-27: 'she ends her turn' in a longer line counts; a foe that has acted is not to be played again; r5: turnOver, #138; whose turn it is sent before the DM hears, #141)";   // bump on every change to hands.js or this file: the PC test reloads a login that runs another
 
 // ---------------------------------------------------------------- a PC's turn (decision A)
@@ -75,9 +76,10 @@ export function heldNote({ cmd = "next", pc, players = [], moved = 0, second = f
 
 // The DM's note when a player ended their own PC's turn (the End my turn button, or Foundry's own control).
 // acted: that foe has made its Action this Round already (fight-table.js), as the tracker's line on the DM's prompt says too.
-export function endedNote({ player, pc, next, nextPC, acted = false }) {
+export function endedNote({ player, pc, next, nextPC, idle = false, acted = false }) {
   const head = `${player} ended ${pc}'s turn.`;
   if (!next) return head;
+  if (nextPC && idle) return `${head} It is ${next}'s turn, ${IDLE}.`;
   if (nextPC) return `${head} It is ${next}'s turn, a PC's: wait for their player.`;
   return acted ? `${head} It is ${next}'s turn, and its Action this Round is made: no second one. End its turn with "> Combat: next".` : `${head} It is ${next}'s turn: play it.`;
 }

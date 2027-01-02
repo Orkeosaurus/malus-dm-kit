@@ -9,7 +9,7 @@ import { normName, tokenNamed } from "./fight-lines.js";
 import { deathblowWhy, deathblowStep } from "./fight-rules.js";
 import { wounds, isDown, isOut, isPCActor, fightOn, spentAction, sizeNum, hasTrait, WANT_MS, G, localized, MOD, advOf, engineRunning, openHandler, tokenOf, playersScene, until,
   isRanged, lineOf, lostAction, markOwn, ownMark, modeOf, F } from "./fight-table.js";
-import { deathblowNote, ownSecondText, ownSecondLine, unloaded } from "./fight-words.js";
+import { deathblowNote, ownSecondText, ownSecondLine, stunnedText, stunnedLine, unloaded } from "./fight-words.js";
 import { whirlOpen } from "./fight-whirl.js";
 import { press } from "./table.js";   // a player's window tells the table's (#135)
 
@@ -48,7 +48,7 @@ export function secondAction(a, scene) {
   return open && !chain.struck.includes(tokenNamed(toks, a.target)?.id) ? null : td.name;   // (a Deathblow never takes the same one twice)
 }
 
-// A player character's second attack in one Round is stopped before its dice (#200; Dustin, 2026-12-31: "Stop it before the dice"):
+// A player character's second attack in one Round, or any while Stunned, is stopped before its dice (#200; Dustin, 2026-12-31: "Stop it before the dice"):
 // in the second practice night a shot misfired, and the unarmed attack rolled after it was fought in full. panel.js asks here, in
 // the window that rolls, before the system sets the attack up. Through goes what a rule gives: the DM's "free" or "extra" on the
 // line that offers it, Dual Wielder's second strike, a Deathblow still open, a touch that belongs to a spell, a defence. A
@@ -62,8 +62,12 @@ export function ownSecond(actor, item, { offer = null, second = false, touch = f
   if (G().user?.name === "Claude" && !F.stopHere) return null;
   if (openHandler(actor.flags?.oppose?.opposeMessageId)) return null;   // it is their defence
   const td = tokenOf(actor, globalThis.canvas?.scene ?? playersScene()), c = td ? fightOn(td.parent) : null;
-  if (!c || !spentAction(c, td.id)) return null;
-  const round = c.round || 1, lost = lostAction(c, td.id), melee = !isRanged(item);
+  if (!c) return null;
+  const round = c.round || 1;
+  // (Stunned: no Action on their Turn, the first as little as the second; it ends by its test at the Round's end: #235)
+  if (actor.hasCondition?.("stunned")) return { player: stunnedText(td.name), dm: stunnedLine(td.name, item?.name), key: `${c.id}:${round}:${td.id}:stunned`, tokenId: td.id };
+  if (!spentAction(c, td.id)) return null;
+  const lost = lostAction(c, td.id), melee = !isRanged(item);
   if (!lost && ownMark(c, td.id, "deathblow") === round) return null;
   const own = [...(actor.itemTypes?.talent ?? []), ...(actor.itemTypes?.trait ?? []), ...(actor.itemTypes?.psychology ?? [])];
   if (!lost && melee && own.some((i) => /^frenzy\b/i.test(String(i.name ?? "")))) return null;

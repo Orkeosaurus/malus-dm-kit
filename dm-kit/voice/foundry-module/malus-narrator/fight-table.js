@@ -171,7 +171,11 @@ export async function afterBlow(mode, blow, ans, scene) {
     let c = fightOn(scene);
     if (!c) return;
     let moved = false;
-    if (endsTurn(blow, c)) { await stepOn(c); moved = true; }
+    if (endsTurn(blow, c)) {
+      await stepOn(c);
+      for (let i = 1; i < c.turns.length && idle(c, c.combatant); i++) await stepOn(c);   // (else the fight stood still on one who lies Unconscious)
+      moved = true;
+    }
     await wake(mode, scene, moved);
   } catch (e) { console.warn("Malus fight | after a told blow", e); }
 }
@@ -268,8 +272,12 @@ function placeAfter(c, turns, tokenId) {
 function waitsFor(c) {
   const cb = c.combatant;
   if (!cb?.actor || !(isPCActor(cb.actor) || isLent(cb)) || (cb.isDefeated ?? cb.defeated)) return null;
-  try { if (globalThis.MalusHands?.noTurn?.(cb, c)) return null; } catch {}   // nobody in to play them, or nothing they can do: the DM goes on
-  return turnName(c);
+  return idle(c, cb) ? null : turnName(c);
+}
+// a player's turn with nobody in to play it, or nothing they can do with it: the DM goes on
+function idle(c, cb) {
+  if (!cb?.actor || !(isPCActor(cb.actor) || isLent(cb))) return false;
+  try { return !!globalThis.MalusHands?.noTurn?.(cb, c); } catch { return false; }
 }
 // next: who acts next; stays: the player's turn the tracker still stands on, then: who comes after it (rounds-engine.js turnWords)
 // (one of a spell's group struck: the turn is all of theirs, and goes on till each has, or the caller says they are done, #176)
@@ -282,7 +290,7 @@ export function roundAndNext(scene, attackerTokenId, { done = [] } = {}) {
   // the foes' turn sheets up to the next PC's turn (npc.js, issue #24): last, under a head private.js cuts for every login
   let sheets = [];
   try { if (k !== null) sheets = globalThis.MalusNPC?.sheetsFor?.(c, { from: k }) ?? []; } catch (e) { console.warn("Malus fight | turn sheets", e); }
-  return { round: c.round || 1, next: still ? `still ${still}` : k === null ? null : turns[k].name, nextPC: k === null ? false : isPCActor(c.turns?.[k]?.actor) || isLent(c.turns?.[k]), stays, then: then === null ? null : turns[then].name, sheets };
+  return { round: c.round || 1, next: still ? `still ${still}` : k === null ? null : turns[k].name, nextPC: k === null ? false : isPCActor(c.turns?.[k]?.actor) || isLent(c.turns?.[k]), idle: !still && k !== null && idle(c, c.turns?.[k]), stays, then: then === null ? null : turns[then].name, sheets };
 }
 // the one the tracker goes to next, the defeated passed over
 const upNext = (c) => {

@@ -321,3 +321,12 @@ test("the bridge hears up to which reply the fight lines are played, before the 
     assert.equal(F.playedUpTo.tutorial, t + 5, "never back");
   } finally { globalThis.fetch = fetch; delete globalThis.MalusHand; }
 });
+
+test("after a blow code told, the tracker goes past a player who lies Unconscious, to the one whose turn it is (#235)", async () => {
+  yard({ order: ["Gundrik", "Lambert", "Troll"] });
+  W.away = ["Lambert"];
+  const blow = { routine: true, attacker: { pc: true, tokenId: "t-Gundrik" } };
+  await F.afterBlow("tutorial", blow, { blow: "told" }, W.scene);
+  assert.equal(now(), "Troll");
+  assert.match(said().at(-1), /It is Troll's turn: play it/);
+});

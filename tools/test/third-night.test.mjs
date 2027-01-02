@@ -133,11 +133,13 @@ test("while the tracker stands on a player's turn the line says so, and who is n
   W.combat.turn = 1;
   assert.equal(turnWords(at("Goblin")), "Round 2. Next: Lambert's turn.", "a foe's turn is the DM's to end");
   assert.equal(turnWords(at("Gundrik")), "Round 2. Next: Goblin's turn.");
-  globalThis.MalusHands = { noTurn: () => true };
+  globalThis.MalusHands = { noTurn: (cb) => cb.name === "Lambert" };
+  const past = 'Round 2. Next: Lambert\'s turn, which nobody waits for (they can do nothing with it, or their player is away): "> Combat: next" goes past it.';
+  assert.equal(turnWords(at("Goblin")), past, "he lies Unconscious (#235)");
   W.combat.turn = 2;
   assert.equal(turnWords(at("Lambert")), "Round 2. Next: Gundrik's turn.", "nobody is in to play Lambert: the DM goes on");
   delete globalThis.MalusHands;
-  for (const t of ["Round 2. It is still Gundrik's turn, until their player ends it; after it comes Goblin 1.", "Round 2. Next: Goblin's turn.", "Round 2."]) assert.equal(`Hit. ${t}`.replace(TURN_WORDS, ""), "Hit.", t);
+  for (const t of ["Round 2. It is still Gundrik's turn, until their player ends it; after it comes Goblin 1.", "Round 2. Next: Goblin's turn.", "Round 2.", past]) assert.equal(`Hit. ${t}`.replace(TURN_WORDS, ""), "Hit.", t);
   assert.equal(turnWords({}), "");
 });
 test("who comes next counts who acts last in the next Round", () => {

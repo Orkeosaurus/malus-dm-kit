@@ -163,7 +163,7 @@ async function onEndTurn(m) {
 async function tellEnded(c, u, pc, how) {
   await globalThis.MalusFight?.orderSet?.(c);   // who is next, once an Oops! of last Round has had its say (#199)
   const nx = c.combatant;
-  const line = E.endedNote({ player: u.name, pc, next: nx?.name ?? null, nextPC: !!nx?.actor && (isPC(nx.actor) || isLent(nx)),
+  const line = E.endedNote({ player: u.name, pc, next: nx?.name ?? null, nextPC: !!nx?.actor && (isPC(nx.actor) || isLent(nx)), idle: !!nx && noTurn(nx, c),
     acted: !!globalThis.MalusFight?.hasActed?.(c, nx?.tokenId) });
   event({ what: "ended", who: pc, by: u.name, how });
   let sheets = [];

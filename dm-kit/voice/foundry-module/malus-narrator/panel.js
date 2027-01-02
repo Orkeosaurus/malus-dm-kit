@@ -813,7 +813,8 @@ function drawPending() {
   let xs = [];
   try { xs = game.user.name === "Claude" || !pc() ? [] : extendedOn(pc()); } catch (e) { console.warn("Malus DM | Extended Tests", e); }
   const xName = (i) => i.flags?.["malus-narrator"]?.extended?.name ?? i.name;
-  const lines = mine.filter((t) => !(t.extended && xs.some((i) => sameExtended(xName(i), t.xname ?? t.name))));
+  const lines = mine.filter((t) => !(t.extended && xs.some((i) => sameExtended(xName(i), t.xname ?? t.name))))
+    .filter((t) => t.on || !pc() || !resolve(pc(), t.name).many);   // (the DM is asked which one it is: its new line brings the button, #235)
   const waits = new Map(lines.map((t) => [t, waiting(t)]));
   const items = [
     ...fights.map((f) => ({ icon: "fa-shield-alt", label: f.label, title: f.title,

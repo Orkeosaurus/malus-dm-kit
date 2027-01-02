@@ -113,6 +113,20 @@ test("a player's first attack is theirs; a second one in the same turn is stoppe
   assert.match(no.key, /:2:t-Brakka$/);
 });
 
+test("a Stunned character's first attack is stopped too; what a rule gives beside their Action is not (fifth practice night, #235)", () => {
+  const a = yard({ ...plain, told: false });
+  a.Brakka.conds.add("stunned");
+  const no = stopped(a);
+  assert.match(no.player, /Brakka is Stunned: no Action on their Turn \(Core p\. 169\), so no dice were rolled/);
+  assert.match(no.player, /End my turn/);
+  assert.match(no.dm, /Code stopped an attack of Brakka's \(Axe\) before the dice: they are Stunned, no Action on their Turn \(Core p\. 169\)/);
+  assert.match(no.key, /:2:t-Brakka:stunned$/);
+  assert.equal(stopped(a, "w1", { offer: { free: true } }), null);
+  assert.equal(stopped(a, "w1", { touch: true }), null);
+  W.combat.scene = { id: "elsewhere" };
+  assert.equal(stopped(a), null, "outside a fight the DM has the say");
+});
+
 test("... the window that rolls it needs nothing but the tracker: a player's own, or the table's after a reload", async () => {
   const a = yard({ ...plain, told: false });
   await W.combat.combatants.get("cb-t-Brakka").setFlag(MOD, "acted", 2);

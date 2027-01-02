@@ -103,6 +103,7 @@ test("the ended note names who ended it and whose turn it is now", () => {
   assert.match(E.endedNote({ player: "Ansel", pc: "Lambert", next: "Goblin 2", nextPC: false }), /Ansel ended Lambert's turn\. It is Goblin 2's turn: play it\./);
   assert.match(E.endedNote({ player: "Ansel", pc: "Lambert", next: "Goblin 2", acted: true }), /It is Goblin 2's turn, and its Action this Round is made: no second one\. End its turn with "> Combat: next"\./);
   assert.match(E.endedNote({ player: "Ansel", pc: "Lambert", next: "Gundrik", nextPC: true }), /It is Gundrik's turn, a PC's: wait for their player\./);
+  assert.match(E.endedNote({ player: "Ansel", pc: "Lambert", next: "Gundrik", nextPC: true, idle: true }), /It is Gundrik's turn, which nobody waits for \(they can do nothing with it, or their player is away\): "> Combat: next" goes past it\./, "(#235)");
   assert.match(E.endedNote({ player: "Ansel", pc: "Lambert", next: null }), /Ansel ended Lambert's turn\./);
 });
 

@@ -188,6 +188,9 @@ export const beforeTurnLine = (what, who, it) => refusedLine(what, `${it.pc ? `$
 // a player character's second attack stopped before its dice (#200): what their player reads, and what the DM does
 export const ownSecondText = (who, { lost = false, furious = false } = {}) => `${lost ? `${who} lost this Round's Action to an Oops! (Core p. 160)` : `${who}'s Action this Round is made, and it has only the one`}, so no dice were rolled. `
   + (furious ? "Your Furious Assault goes by its button on the note in the chat. " : "") + "Move if you still can, or press End my turn. If a rule gives you this attack, say so in the chat: the DM can offer it.";
+// ... and any attack of one who is Stunned (#235)
+export const stunnedText = (who) => `${who} is Stunned: no Action on their Turn (Core p. 169), so no dice were rolled. Move up to half as far as usual, or press End my turn. They can still defend themselves.`;
+export const stunnedLine = (who, weapon) => `Code stopped an attack of ${who}'s${weapon ? ` (${weapon})` : ""} before the dice: they are Stunned, no Action on their Turn (Core p. 169), and their player was told so. Tell no blow of it, and offer none until it has gone.`;
 export const ownSecondLine = (who, weapon, { lost = false } = {}) => `Code stopped a second attack of ${who}'s${weapon ? ` (${weapon})` : ""} before the dice: their Action this Round is ${lost ? "lost to an Oops! (Core p. 160)" : "made"}, `
   + `and their player was told so. Tell no blow of it. Only if a rule gives them the attack, offer it: "> Test for ${who}: Attack on <token>, free" for a free attack, or ", extra" for one more (Frenzy).`;
 

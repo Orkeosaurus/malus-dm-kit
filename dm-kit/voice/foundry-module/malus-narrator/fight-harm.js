@@ -199,13 +199,15 @@ export async function oopsOnce(test, actor, how) {
   return [o];
 }
 
+// (said because the DM made up that a character at 0 Wounds can do nothing, #235; what healing them in time means, the Round's end says)
+export const STILL_ACTS = " They can still act on their Turn, defend and crawl, and stand up only once healed.";
 // 0 Wounds: Prone (Core p. 172) and, for an NPC, down on the tracker (the guide's bloodsplat follows defeated)
 export async function atZero(actor, before, notes, scene, moving = null) {   // moving: a vehicle's, as the blow at it went (#129)
   if (!(before > 0 && wounds(actor) === 0)) return;
   if (isVehicle(actor)) { await vehicleAtZero(actor, notes, moving); return; }
   await putOnce(actor, "prone");
   const pc = isPCActor(actor);
-  notes.push(`${nameOf(actor)} is at 0 Wounds: Prone${pc ? "" : ", and marked defeated on the tracker"} (Core p. 172).`);
+  notes.push(`${nameOf(actor)} is at 0 Wounds: Prone${pc ? "" : ", and marked defeated on the tracker"} (Core p. 172).${pc ? STILL_ACTS : ""}`);
   if (pc) return;
   const c = fightOn(scene);
   const cb = c?.combatants?.find((x) => x.actorId === actor.id && (!actor.isToken || x.tokenId === actor.token?.id));
