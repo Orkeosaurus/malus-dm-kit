@@ -109,6 +109,21 @@ test("its Flight gone (a spell's end), on the PC's own wings", async () => {
   assert.equal(t.getFlag("world", "malusFall"), undefined, "nothing is owed once it is down");
 });
 
+test("its tokens on maps put away are no news: only the players' map, or one its fight is on", async () => {
+  clean();
+  const old = scene("Old map", { where: "outdoor" }), sc = scene("Hill now", { where: "outdoor" }); globalThis.game.scenes.active = sc; globalThis.canvas.scene = sc;
+  const traits = ["Flight (60)"], pc = actor("Lena Elder", { type: "character", owners: [dustin.id], traits });
+  const left = token(old, pc, 500, 500, { elevation: 20, disposition: 1 }), t = token(sc, pc, 500, 500, { elevation: 8, disposition: 1 });
+  await pc.addCondition("prone"); await wait();
+  assert.match(all(), /Lena Elder is 8 yards up/); assert.doesNotMatch(all(), /20 yards up/);
+  assert.equal(left.getFlag("world", "malusFall"), undefined); assert.ok(t.getFlag("world", "malusFall"));
+  await pc.removeCondition("prone"); reset();
+  combat(old, [left]);
+  traits.length = 0;
+  await fire("deleteItem", { name: "Flight", type: "trait", parent: pc }); await wait(450);
+  assert.match(all(), /20 yards up/, "its fight is on that map");
+});
+
 test("no Move at its Turn's start: told then, for the mount under a rider too; a free flier is left alone", async () => {
   const { sc, P, R, peg, foe } = stage();
   const c = combat(sc, [foe, R]);

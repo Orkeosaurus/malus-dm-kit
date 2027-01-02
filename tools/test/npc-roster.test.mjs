@@ -402,6 +402,14 @@ test("a charge: +1 Advantage from at least its Movement away, none while Engaged
   assert.equal(N.tally(T(sc, "t3")).moved, 14);
 });
 
+test("a Move line: what the sky asks of the walk reaches the Scene Maker (#214)", async () => {
+  const { sc } = world(), asked = [];
+  const macro = () => ({ execute: async ({ args }) => { asked.push(args.lands ?? null); return "ok"; } });
+  const sky = { moveLine: async (_s, _p, walk) => { await walk(); return walk({ lands: true }); } };
+  assert.equal(await N.runLine("move", { text: "> Move: Bandit 1 to Ada Brandt, charge" }, { scene: sc, macro, sky, vehicle: null, psych: null }), "ok");
+  assert.deepEqual(asked, [null, true]);
+});
+
 const flight = (n) => ({ type: "trait", name: "Flight", system: { specification: { value: String(n) } } });
 test("a flier off the ground goes by its Flight, charges by it, and its rider's sheet knows (#214)", async () => {
   const { sc, bandits } = world();

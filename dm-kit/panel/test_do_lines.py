@@ -672,6 +672,8 @@ class TestChores(unittest.TestCase):
         self.assertEqual(DL.results_of('["ok", "failed: x"]', 3), ["ok", "failed: x", "failed: no result came back for this line"])
         self.assertIsNone(DL.results_of("error: boom", 1))
         self.assertIsNone(DL.results_of('{"ok": 1}', 1))
+        long = "ok: " + "a pair's fall with its Critical " * 24 + "Their player chooses, never you."
+        self.assertEqual(DL.results_of(json.dumps([long]), 1), [long], "its last words say who chooses (#214)")
 
     def test_other_kinds_still_cut_to_500(self):
         q = TH.Chores()

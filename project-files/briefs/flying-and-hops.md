@@ -157,6 +157,18 @@ Readings and small calls, told here, not asked; he may change any:
    `move-limit/test-move-limit.mjs`, `magic/test-summoning.mjs --only 1,2,4,5,6`; then the first three again with `--cleanup`.
 5. `as-it-was.mjs --back`. The Sandbox check is left out: it resets the sandbox. The sound switches stay off for the next test in the line.
 
+### What the first PC run showed (2027-01-02, 4:10 to 4:40 AM ET, 55b2523)
+
+46 of 65 checks passed. Two faults of the code's, mended:
+
+- A Charge by air stopped over the foe's own square, since a token in the air may share with those on the ground, and then could not come
+  down there. A walk that ends landed now looks for ground nobody stands on (`lands: true`, from `sky.js` to the Scene Maker's `move`).
+- A Flight that ended was told for the same character's token on a map put away, too. Only the players' map counts now, and a map a fight
+  of theirs is on.
+
+And one older than this build: a line's result was cut at 600 characters on its way to the DM, in the middle of "Their player chooses, never
+you" (`do_lines.py`, now 1,500). The rest was the test's own: a fall that kills the Pegasus is for good, so each later part needs a new one.
+
 ## Build 2: hops and the train
 
 ### Hops (new `hop-engine.js`, `hop.js`)

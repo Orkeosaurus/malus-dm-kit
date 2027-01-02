@@ -2568,7 +2568,8 @@ switch (act) {
     // movement build's (#24, npc.js), which calls this with line: true (the answer starts "ok" when it moved; anything
     // else is why not), by (who moved it: the moves and door changes carry the option malusNpc: by), way (a door or spot
     // to go by), open: true (closed doors on the way are opened, in path order), key (locked ones too: unlocked and
-    // opened) and shut: true (closed again behind the walker).
+    // opened) and shut: true (closed again behind the walker). lands: true (a flier that comes down where it ends, sky.js
+    // #214): it ends on ground nobody stands on, not over somebody.
     const scene = sceneFor(a.place);
     if (!scene) return "move: no scene";
     const want = [].concat(a.who ?? []).map(String);
@@ -2601,13 +2602,14 @@ switch (act) {
       const from = tokenMid(scene, w), gs = dims(scene).size, ignore = new Set([t.id, w.id, ...parts]);
       // a flier off the ground outdoors (or sent there with "fly") goes straight, over walls and roofs (#214, sky.js over)
       const flown = !!globalThis.MalusSky?.over?.(w, { fly: a.fly === true });
+      const me = eng.tokens().find(x => x.id === w.id) ?? null, mover = me && a.lands === true ? { ...me, up: false } : me;
       const go = flown ? { ...eng, route: (p, q) => ({ ok: true, path: [p, q], yards: Math.round(Math.hypot(q.x - p.x, q.y - p.y) / gs * (scene.grid?.distance || 2) * 10) / 10, doors: [] }) } : eng;
       let r, rtOut = null;
       if (out) {
         const wo = wayFor(go, rec, from, w.width, { way: a.way ?? null, ignore, pcs, opt: ropt }, roles);
         if (wo.error) { lines.push(`${t.name} stays where it is: ${wo.error}.`); continue; }
         r = { points: [{ ...wo.at, words: wo.name }] }; rtOut = wo.rt;
-      } else r = eng.place({ at: a.to ?? null, role: a.role ?? null, n: 1, size: w.width, ignore, pcs, of: a.of ?? null, mover: eng.tokens().find(x => x.id === w.id) ?? null }, roles);
+      } else r = eng.place({ at: a.to ?? null, role: a.role ?? null, n: 1, size: w.width, ignore, pcs, of: a.of ?? null, mover }, roles);
       if (r.error || !r.points.length) { lines.push(`${t.name}: ${r.error ?? "no free ground there"}. Not moved.`); continue; }
       const to = r.points[0];
       if (a.force === true) {
@@ -2662,7 +2664,7 @@ switch (act) {
       }
       // a walk cut short never ends on a taken square (#106): with no free square inside the allowance, or on a map
       // with no squares, it ends at the last free point back along its own path; with none the token stays
-      if (short > 0 && !plan?.whole && eng.free(path[path.length - 1], w.width, { ignore, mover: eng.tokens().find(x => x.id === w.id) ?? null }).length) {
+      if (short > 0 && !plan?.whole && eng.free(path[path.length - 1], w.width, { ignore, mover }).length) {
         const back = lastFreeOnPath(go, path, from, w, ignore, ropt, yards, scene);
         if (!back) { lines.push(`${t.name} stays where it is: no free ground on its way.`); continue; }
         short = Math.round((short + yards - back.yards) * 10) / 10; path = back.path; doors = back.doors; yards = back.yards;

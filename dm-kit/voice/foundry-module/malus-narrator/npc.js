@@ -36,7 +36,7 @@ import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin lead
 import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
 import { aloneFight, deeds } from "./alone.js";   // a fight no player character stands in (#226)
 
-export const BUILD = "npc-state 2027-01-02, a flier goes by its Flight #214, a fight no player character stands in: both sides' turn sheets, who did something (#226), what a spell called up follows its caster, moves as one group and is never moved for its player #176, no Move after one paid for a Furious Assault (#179), what an Oops! costs a fighter this Round #199, what keeps a foe out of reach and how far it can still go #197, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
+export const BUILD = "npc-state 2027-01-02 b, a flier goes by its Flight and lands on free ground #214, a fight no player character stands in: both sides' turn sheets, who did something (#226), what a spell called up follows its caster, moves as one group and is never moved for its player #176, no Move after one paid for a Furious Assault (#179), what an Oops! costs a fighter this Round #199, what keeps a foe out of reach and how far it can still go #197, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
@@ -676,8 +676,9 @@ export async function runLine(form, args, env = {}) {
     const { up: _up, land: _land, noTest: _noTest, ...how } = p.how;
     const a = { action: "move", who: called?.ids ?? up?.id ?? p.who, to: p.to, ...(p.by ? { way: p.by } : {}), ...how, open: true, key: p.key, shut: p.shut,
       ...(p.how.notEngaged ? { engaged: false } : {}), ...(p.then ? { doing: p.then } : {}), line: true, by: "dm", ...(env.verbose ? {} : { quiet: true }) };
-    const walk = async () => {
-      const said = String((await m.execute({ args: a, ...a })) ?? "");
+    // more: {lands: true} from sky.js, a flier that comes down where its walk ends
+    const walk = async (more = {}) => {
+      const b = { ...a, ...more }, said = String((await m.execute({ args: b, ...b })) ?? "");
       // the move answers "ok" first when it did what the line said; anything else goes back as a [Move] note
       if (/^ok\b/i.test(said)) return said.replace(/^ok\b[:\s]*/i, "").trim() ? `ok: ${said.replace(/^ok\b[:\s]*/i, "")}` : "ok";
       return `failed: [Move] ${said || "the Scene Maker gave no answer"}`;
