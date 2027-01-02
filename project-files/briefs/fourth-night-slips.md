@@ -46,3 +46,5 @@ practice.js, practice-engine.js; guide/helper/opposed.md, guide/rules/unasked-ro
 card 2027-01-02 3:44 AM ET, "Yes, clear them", the world copied first. Not before the night: the PC test leaves them be.
 
 **Owed to that practice night**: #201, #202, #219 and #222 with the DM in the loop.
+It is also the proof in play of "Close the DM's shell access" (the coordinator, 2027-01-02, if that build has passed by then): do the DM's look-ups of books and
+old records still work, and was it refused anything? Tell that thread (`cmsg_01KARzM13gEMfH6PzGapfBBV98fDo4n1Yo1i1uCo2QARL7`).
