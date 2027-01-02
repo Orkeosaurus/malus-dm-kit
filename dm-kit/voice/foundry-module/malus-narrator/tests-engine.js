@@ -57,7 +57,7 @@ export function lineDifficulty(parts) {
 export const CHARS = { "weapon skill": "ws", ws: "ws", "ballistic skill": "bs", bs: "bs", strength: "s", s: "s", toughness: "t",
   t: "t", initiative: "i", i: "i", agility: "ag", ag: "ag", dexterity: "dex", dex: "dex", intelligence: "int", int: "int",
   willpower: "wp", wp: "wp", fellowship: "fel", fel: "fel" };
-const CHAR_LABEL = { ws: "Weapon Skill", bs: "Ballistic Skill", s: "Strength", t: "Toughness", i: "Initiative", ag: "Agility",
+export const CHAR_LABEL = { ws: "Weapon Skill", bs: "Ballistic Skill", s: "Strength", t: "Toughness", i: "Initiative", ag: "Agility",
   dex: "Dexterity", int: "Intelligence", wp: "Willpower", fel: "Fellowship" };
 export const charKey = (name) => CHARS[lc(name).replace(/\s+test$/, "")] ?? null;
 

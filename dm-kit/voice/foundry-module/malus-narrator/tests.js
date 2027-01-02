@@ -288,6 +288,16 @@ export async function openOwed(id, sent = null) {
     return "closed";
   } finally { open.delete(entry.id); }
 }
+// The tests that wait for this PC in this window (#231): the owed list's, and a rule's own windows that stand open here (a
+// Critical Wound's, a round end's: the system names the rule in the title, "Endurance Test - Clean Break"). A window
+// somebody opened from a sheet names no rule, and a blow's or a spell's is no test the DM means: [{test, difficulty, title?, id?, app?}].
+export function waitingTests(actor) {
+  if (!actor) return [];
+  const up = [...(globalThis.foundry?.applications?.instances?.values?.() ?? [])].filter((a) => typeof a?.bypass === "function" && a.rendered
+    && a.actor?.id === actor.id && !a.weapon && !a.trait && !a.spell && !a.prayer && /\S\s+-\s+\S/.test(a.context?.title ?? ""));
+  return [...owedFor(actor).map((e) => ({ id: e.id, test: e.test?.name ?? "", difficulty: e.test?.difficulty })),
+    ...up.map((a) => ({ app: a, title: a.context.title, test: a.data?.skill?.name ?? E.CHAR_LABEL[a.data?.characteristic] ?? "", difficulty: a.fields?.difficulty }))];
+}
 // every window: a test rolled here that the engine opened is reported once, to the table GM's window
 function onRollTest(test) {
   try {

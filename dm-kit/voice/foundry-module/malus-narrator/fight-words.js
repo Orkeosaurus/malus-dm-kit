@@ -70,7 +70,7 @@ function critText(c) {
   const mod = c.modifier ? ` ${signed(c.modifier)}` : "";
   const w = c.wounds && !/^0$/.test(String(c.wounds)) ? ` (${c.wounds} Wounds)` : "";
   // #53 (2026-11-23): "not yours to roll" alone read to the DM as "not the player's"; a PC's test names its roller
-  const own = c.waits && c.rolls ? ` Its own test waits for ${c.rolls} in ${c.waits}: theirs to roll, never yours. Its Wounds and Conditions land once it is rolled.`
+  const own = c.waits && c.rolls ? ` Its own test waits for ${c.rolls} in ${c.waits}: theirs to roll, never yours. Their button for it is there already: name it, call no test for it yourself. Its Wounds and Conditions land once it is rolled.`
     : c.waits ? ` Its own test waits in ${c.waits}: its Wounds and Conditions land once it is rolled there (the code could not roll it).`
     : c.autoRolled ? " Its own test was rolled by code in the open, and what it gives is applied." : "";
   return `Critical Wound to ${c.on}'s ${c.loc}, rolled ${c.roll}${mod}: ${c.name}${w}.${c.text ? ` ${c.text}` : ""}${own}`;

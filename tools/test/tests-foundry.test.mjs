@@ -240,3 +240,23 @@ test("a rule's options ride on the system's test (Corruption #92); a forced die 
   assert.equal(SENT.length, 0, "no engine line: the rule's code tells the DM");
   void miri;
 });
+
+// Fifth practice night, 2027-01-02, #231: the tests that wait for a PC in this window, so the DM's words about one lead to it
+test("what waits for a PC here: the owed list and a rule's own open window, never a window of their own or a blow's", async () => {
+  const { T, miri, lam } = await world();
+  await game.settings.set("malus-narrator", "owedTests", [{ id: "o1", actorId: "aM", actorUuid: "Actor.aM", name: miri.name, why: "Fear 2",
+    test: { skill: "Cool", name: "Cool", difficulty: "hard", modifier: 0 } }]);
+  const win = (more) => ({ bypass() {}, rendered: true, actor: lam, fields: { difficulty: "difficult" }, data: { characteristic: "t", skill: { name: "Endurance" } },
+    context: { title: "Endurance Test - Clean Break" }, ...more });
+  const mine = win();
+  globalThis.foundry = { applications: { instances: new Map([["a", mine], ["b", win({ context: { title: "Endurance Test" } })],
+    ["c", win({ actor: miri, context: { title: "Cool Test - Terror" }, data: { skill: { name: "Cool" } } })],
+    ["d", win({ weapon: {}, context: { title: "Weapon Test - Dagger" } })], ["e", win({ rendered: false })],
+    ["f", win({ data: { characteristic: "t" }, context: { title: "Toughness Test - Bad Cut" } })], ["g", { rendered: true, actor: lam }]]) } };
+  try {
+    assert.deepEqual(T.waitingTests(lam).map((w) => [w.test, w.difficulty, w.title, w.app === mine]),
+      [["Endurance", "difficult", "Endurance Test - Clean Break", true], ["Toughness", "difficult", "Toughness Test - Bad Cut", false]]);
+    assert.deepEqual(T.waitingTests(miri).map((w) => [w.test, w.difficulty, w.id ?? w.title]), [["Cool", "hard", "o1"], ["Cool", "difficult", "Cool Test - Terror"]]);
+    assert.deepEqual(T.waitingTests(null), []);
+  } finally { delete globalThis.foundry; }
+});

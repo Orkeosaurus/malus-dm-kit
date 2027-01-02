@@ -262,3 +262,44 @@ test("a button is read only from a sentence that asks for the test", () => {
     "Everyone must pass a Hard Cool test.", "Marten and Ysolde must each pass a Hard Cool test.", "Marten, pass a Hard Cool test or drop the rope.",
     "Climbing it takes a Hard Climb test."]) assert.equal(O.asksTest(s, pcs), true, s);
 });
+
+// ---------- a test that waits already, and a player's name (fifth practice night, 2027-01-02, #231) ----------
+const PLAYERS = { Ansel: "Lambert", Bo: "Gundrik", Cleo: "Miri" };
+const BREAK = "Ansel, a Difficult (-10) Endurance Test is open in your window. Ansel, roll the Endurance Test.";
+
+test("a player's name stands for their character: the button is in nobody else's window", () => {
+  const t = O.claim({ who: "", name: "Endurance" }, BREAK, PCS, PLAYERS);
+  assert.deepEqual(who([t]), ["Lambert"]);
+  assert.deepEqual(who([O.claim({ who: "Bo", name: "Cool" }, "", PCS, PLAYERS)]), ["Gundrik"]);          // "> Test for Bo: Cool"
+  assert.deepEqual(who([O.claim({ who: "Ansel and Cleo", name: "Cool" }, "", PCS, PLAYERS)]), ["Miri", "Lambert"]);
+  assert.deepEqual(who([O.claim({ who: "", name: "Cool" }, "Ansel, what does Lambert do?", PCS, PLAYERS)]), ["Lambert"]);   // both names, one PC
+  assert.equal(O.asPCs("Bob and the anselm stay. Bo's hand, Ansel.", PLAYERS), "Bob and the anselm stay. Gundrik's hand, Lambert.");
+  assert.equal(O.asPCs("Lambert waits.", { Lambert: "Miri" }, PCS), "Lambert waits.");                   // a player called as a character is
+  assert.equal(O.asPCs("Ansel waits.", undefined), "Ansel waits.");
+});
+
+const WINDOW = { test: "Endurance", difficulty: "difficult", title: "Endurance Test - Clean Break" };
+test("words about a test that waits already lead to it, and make no roll of their own", () => {
+  const prose = { name: "Endurance", difficulty: "difficult", read: true };
+  assert.equal(O.waitsFor(prose, [WINDOW]), WINDOW);
+  assert.equal(O.waitsFor({ ...prose, difficulty: "challenging" }, [WINDOW]), WINDOW);                   // misread from the words: still that one
+  assert.equal(O.waitsFor({ ...prose, name: "Cool" }, [WINDOW]), null);
+  const line = { name: "Endurance", difficulty: "difficult", modifier: 0, line: "> Test for Lambert: Endurance, Difficult" };
+  assert.equal(O.waitsFor(line, [WINDOW]), WINDOW);
+  assert.equal(O.waitsFor({ ...line, difficulty: "hard" }, [WINDOW]), null);                             // another test by the same skill
+  for (const more of [{ on: "Orc 1" }, { against: { who: "Orc 1" } }, { extended: 5 }, { heal: { on: "Miri" } }, { modifier: 10 }])
+    assert.equal(O.waitsFor({ ...line, ...more }, [WINDOW]), null, JSON.stringify(more));
+  assert.equal(O.waitsFor({ name: "Stealth", read: true }, [{ test: "Stealth (Rural)", difficulty: "hard" }])?.test, "Stealth (Rural)");
+  assert.equal(O.waitsFor(prose, []), null);
+});
+
+test("words that come after the rule's own test was rolled make no button either", () => {
+  const rolls = O.ruleRoll([], "Lambert rolled Endurance Test - Clean Break: 75 against 25, -5 SL, Impressive Failure.", T0);
+  const prose = { name: "Endurance", difficulty: "difficult", read: true, seen: T0 + 3000 };
+  assert.equal(O.rolledAlready(prose, rolls, LAMBERT), true);
+  assert.equal(O.rolledAlready(prose, rolls, GUNDRIK), false);
+  assert.equal(O.rolledAlready({ ...prose, seen: T0 + 60000 }, rolls, LAMBERT), false);                  // a new matter by then
+  assert.equal(O.rolledAlready({ ...prose, read: false }, rolls, LAMBERT), false);                       // the DM's own "> Test:" line counts
+  assert.equal(O.rolledAlready({ ...prose, name: "Cool" }, rolls, LAMBERT), false);
+  assert.deepEqual(O.ruleRoll([], "Lambert rolled Endurance Test: 70 against 35, -4 SL.", T0), []);      // a plain test, by no rule
+});

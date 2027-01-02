@@ -57,12 +57,25 @@ export function paragraphOf(lines, i) {
   return p.text;
 }
 
-// Fill in who an offer is for. t.who is what the line said after "for" ("" when nothing); `para` is its prose.
-// Sets t.everyone, t.names and t.done (the first names that have rolled it).
-export function claim(t, para, pcNames) {
-  const n = namesIn(t.who);
+// The DM's words with each player's name read as their character's ("Ansel, roll it": Lambert's, #231: with no character
+// named the button stood in every player's window). players: {player's first name: their PC's first name}. Only a name
+// written with its capital; a player who is called as one of the characters is left alone.
+export function asPCs(text, players, pcNames = []) {
+  const pcs = new Set(pcNames.map(firstName));
+  let out = String(text ?? "");
+  for (const [player, pc] of Object.entries(players ?? {})) {
+    if (player.length < 2 || !pc || pcs.has(firstName(player))) continue;
+    out = out.replace(new RegExp(`(^|[^\\p{L}])${escRe(player)}(?![\\p{L}])`, "gu"), (_, before) => before + pc);
+  }
+  return out;
+}
+
+// Fill in who an offer is for. t.who is what the line said after "for" ("" when nothing); `para` is its prose; `players`
+// who plays whom (asPCs). Sets t.everyone, t.names and t.done (the first names that have rolled it).
+export function claim(t, para, pcNames, players = null) {
+  const n = namesIn(asPCs(t.who, players, pcNames));
   if (!n.everyone && !n.names.length) {
-    const g = guessWho(para, pcNames);
+    const g = guessWho(asPCs(para, players, pcNames), pcNames);
     if (g) { n.names = [g]; t.guessed = true; }
   }
   t.everyone = n.everyone || !n.names.length;   // no name anywhere: open to every PC, each their own
@@ -105,6 +118,28 @@ export function markRolled(offers, text) {
   }
   return offers.filter((t) => t.everyone || (t.names ?? []).some((n) => !(t.done ?? []).includes(firstName(n))));
 }
+
+// ---------- a test that waits already (#231, fifth practice night 2027-01-02) ----------
+// A Critical Wound's own test, and any test a rule forces, waits for its player in a window or on the owed list. The DM's
+// words about it ("the Endurance Test is yours to roll, Difficult") made a second button: a loose roll, and what hangs on
+// the real one never landed. waiting: [{test: the Skill's or Characteristic's name, difficulty?, ...}]: the one this offer
+// is about, or null. An offer read from the words (t.read) is about a waiting test of that name; a "> Test:" line only
+// when it says the same difficulty and nothing of its own.
+const sameTest = (a, b) => norm(a) === norm(b) || norm(b).startsWith(norm(a) + " (");
+export function waitsFor(t, waiting) {
+  if (!t || t.on || t.against || t.extended || t.heal) return null;
+  return (waiting ?? []).find((w) => sameTest(t.name, w.test)
+    && (t.read || (!t.modifier && (!w.difficulty || w.difficulty === t.difficulty)))) ?? null;
+}
+// The same words told a moment after that test was rolled. rolls: the tests by a rule rolled lately (ruleRoll keeps them,
+// by their "Endurance Test - Clean Break"), [{who, what, at}].
+export const RULE_ROLL_MS = 20000;
+export function ruleRoll(rolls, text, at) {
+  const r = rollOf(text), rule = r?.what.match(/^(.+?)\s+-\s+\S/);
+  return rule ? [...(rolls ?? []), { who: r.who, what: rule[1], at }].slice(-12) : rolls ?? [];
+}
+export const rolledAlready = (t, rolls, actorName) => !!t?.read && Number.isFinite(t.seen)
+  && (rolls ?? []).some((r) => r.who === firstName(actorName) && sameTest(t.name, r.what) && t.seen >= r.at && t.seen - r.at <= RULE_ROLL_MS);
 
 // ---------- a called test stays open (#116, brief project-files/briefs/practice-slips-dec18.md, A) ----------
 // The tests open in one PC's window after a DM reply. `old` is what was open, `fresh` the reply's own tests; each

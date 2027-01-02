@@ -9,7 +9,7 @@ import { pickFor } from "./pick.js";
 // Private messages to the DM stay with their sender (GM logins see them folded away): private.js
 import { forViewer, stateForViewer, keptLine } from "./private.js";
 // Who a test the DM offers belongs to, and which roll answers it (offers.js)
-import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT, asksTest, keepOpen, dropStale } from "./offers.js";
+import { norm, claim, offerFor, markRolled, paragraphOf, nameMatches, firstName, offerOf, rollFields, doubleOf, READ_AT, asksTest, keepOpen, dropStale, asPCs, waitsFor, ruleRoll, rolledAlready } from "./offers.js";
 // Table-chat posts no person typed (a module's weather, a result card) never wake the DM: chat-kind.js
 import { machinePost } from "./chat-kind.js";
 // What the speaker's PC can see, for the DM's "In view" block (issue #25 Build 3, view.js)
@@ -22,7 +22,7 @@ import { patchRolls } from "./limits.js";   // every roll's modifiers held to th
 import { addModifier, limitWords } from "./limits-engine.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
-import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf, skillsOn, tell as tellTests } from "./tests.js";   // the test engine (#90): owed tests
+import { isEngineTest, owedFor, openOwed, waitingTests, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf, skillsOn, tell as tellTests } from "./tests.js";   // the test engine (#90): owed tests
 import { label as owedLabel, lineEnds, lineDifficulty, isDifficulty, sameExtended, extendedText, pickSkill, whichLine } from "./tests-engine.js";
 import { healEnds } from "./sick-engine.js";   // disease and healing (#94): a Heal line's endings   // Build 2: against, extended N
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
@@ -460,9 +460,12 @@ const ATTACK = ["attack", "melee attack", "ranged attack"];
 let pending = [];   // tests the DM's latest reply asked for
 
 // the first names of the PCs in play (sandbox copies on a sandbox scene), for reading who an unnamed test is for
-const pcNames = () => (tutorial() && tutorialRunning() ? claimedCopies()
-  : game.actors.filter((a) => a.type === "character" && isPC(a) && isTutorialCopy(a) === tutorial()))
-  .map((a) => a.name.replace(/\s*\(Tutorial\)$/, ""));
+const pcsInPlay = () => (tutorial() && tutorialRunning() ? claimedCopies()
+  : game.actors.filter((a) => a.type === "character" && isPC(a) && isTutorialCopy(a) === tutorial()));
+const pcNames = () => pcsInPlay().map((a) => a.name.replace(/\s*\(Tutorial\)$/, ""));
+// who plays whom now, {player's first name: their PC's}: the DM often calls a test by the player's name (offers.js asPCs, #231)
+const players = () => Object.fromEntries(pcsInPlay().map((a) => [windowOf(a), a]).filter(([u]) => u && !u.isGM)
+  .map(([u, a]) => [u.name.split(/[\s(]+/)[0], a.name.split(/[\s(]+/)[0]]));
 
 // #131: "Boat Handling" is no skill on a sheet: the boat this PC is on says whose Test it is, by which skill, and what
 // counts on it (boat.js asked). On no boat that code knows: Sail or Row, whichever they have advances in
@@ -508,7 +511,7 @@ function parseTests(text) {
       else if ((mm = p.match(/^([+-]\s*\d+)\s*(.*)$/))) { addModifier(t, Number(mm[1].replace(/\s/g, ""))); if (mm[2]) t.notes.push(mm[2]); }
       else if (p) t.notes.push(p);
     }
-    out.push(boatTest(claim(t, paragraphOf(lines, i), pcNames())));
+    out.push(boatTest(claim(t, paragraphOf(lines, i), pcNames(), players())));
   }
   return out.length ? out : guessTests(text);
 }
@@ -521,7 +524,7 @@ const isAttackName = (n) => ATTACK.includes(norm(n))
 function guessTests(text) {
   const a = pc();
   if (!a) return [];
-  const plain = String(text ?? "").replace(/[*_]/g, "").replace(/[\u2212\u2013]/g, "-");
+  const plain = asPCs(String(text ?? "").replace(/[*_]/g, "").replace(/[\u2212\u2013]/g, "-"), players(), pcNames());
   if (!/\b(test|roll|click)/i.test(plain)) return [];
   // "> Read at Average (+20): ...": the DM reads a roll it got at its own difficulty and asks for no new one (the
   // skill and difficulty it names nearby are that reading's, never a new test: dm-kit/CLAUDE.md, 2026-12-02)
@@ -543,7 +546,7 @@ function guessTests(text) {
       if (!best || gap <= best.gap) best = { gap, para, name: names.find((x) => x.toLowerCase() === n[1].toLowerCase()), diff: d[1].toLowerCase() };
     }
   }
-  return best ? [claim({ who: "", name: best.name, difficulty: DIFFICULTY[best.diff], modifier: 0, slBonus: 0, notes: ["read from the DM's words"] },
+  return best ? [claim({ who: "", name: best.name, difficulty: DIFFICULTY[best.diff], modifier: 0, slBonus: 0, read: true, notes: ["read from the DM's words"] },
     best.para, pcNames())] : [];
 }
 
@@ -707,9 +710,14 @@ function patchSetup() {
   wrap("setupWeapon", "weapon", (w) => w?.name);
 }
 
+// The test of this window's PC that already waits and that this offer only speaks of (#231), or null
+function waiting(t) { try { return waitsFor(t, waitingTests(pc())); } catch (e) { console.warn("Malus DM | waiting tests", e); return null; } }
+
 async function rollPreset(t) {
   const actor = pc();
   if (!actor) return ui.notifications.warn(NO_PC);
+  const w = waiting(t);   // what hangs on it lands with its own roll, never with a loose one
+  if (w) return w.app ? w.app.bringToFront?.() : openOwed(w.id);
   const r = resolve(actor, t.name);
   if (r.many) return ui.notifications.warn(`You have ${r.many.join(" and ")}: the DM is asked which one this is. Roll on the new button.`);
   if (t.extended) {   // #90 Build 2: the line's Extended Test, made on the sheet once and carried on by its name
@@ -806,6 +814,7 @@ function drawPending() {
   try { xs = game.user.name === "Claude" || !pc() ? [] : extendedOn(pc()); } catch (e) { console.warn("Malus DM | Extended Tests", e); }
   const xName = (i) => i.flags?.["malus-narrator"]?.extended?.name ?? i.name;
   const lines = mine.filter((t) => !(t.extended && xs.some((i) => sameExtended(xName(i), t.xname ?? t.name))));
+  const waits = new Map(lines.map((t) => [t, waiting(t)]));
   const items = [
     ...fights.map((f) => ({ icon: "fa-shield-alt", label: f.label, title: f.title,
       run: async () => { try { await f.run(); } catch (e) { console.warn("Malus DM | fight button", e); } drawPending(); } })),
@@ -818,8 +827,9 @@ function drawPending() {
       run: () => extendedRoll(pc(), { name: xName(i) }) })),
     ...rolls.map((w) => ({ icon: "fa-dice", label: `Roll ${w.formula} for ${w.label}`,
       title: "The DM asked you to roll this for the world. The die is shown to everyone.", run: () => rollWorld(w) })),
-    ...lines.map((t) => ({ icon: "fa-dice-d20", label: `Roll ${presetLabel(t)}`,
-      title: "The DM set this test" + (t.notes.length ? ` (${t.notes.join("; ")})` : "") + ". Click to roll it.", run: () => rollPreset(t) })),
+    ...lines.filter((t) => !waits.get(t)?.id).map((t) => ({ icon: "fa-dice-d20", label: `Roll ${waits.get(t)?.title ?? presetLabel(t)}`,   // (an owed one has its button above)
+      title: waits.get(t) ? "This test waits in its own window. Click to bring it to the front."
+        : "The DM set this test" + (t.notes.length ? ` (${t.notes.join("; ")})` : "") + ". Click to roll it.", run: () => rollPreset(t) })),
   ];
   const paint = (box) => {
     box.innerHTML = "";
@@ -859,6 +869,7 @@ const msOf = (t) => (Number.isFinite(Number(t)) && Number(t) > 0 ? (Number(t) < 
 // #116: a test carried over from an earlier reply ends when the map shown changes, a fight on it is made, starts or
 // ends ("scene", "fight"), or 30 minutes after its reply ("time", at each poll: offers.js dropStale)
 let pendingScene = null;
+let ruleRolls = [];   // the tests a rule forced that were rolled lately: words about one that come after it make no button (#231)
 function dropCarried(why) {
   if (!pending.some((t) => t.carried)) return;
   if (why === "time") {
@@ -884,9 +895,10 @@ function trackPending(e) {
   if (e.role === "dm" && (e.desk === "roll" || e.desk === "blow")) return;   // the roll desk's telling, or a blow code told (#88), asks for nothing: other PCs keep their buttons
   if (e.role === "dm") {   // the rest of a reply after its early beat adds to the buttons instead of replacing them
     // an Engaged PC's bow or crossbow "Attack on" gets no button (Core p. 161, #85): the DM was told why (fight.js)
-    const t = parseTests(e.text).filter((x) => !shotShut(x)), w = parseWorldRolls(e.text);
-    for (const x of t) x.at = e.t ?? null;   // which reply: the same words later are a new Opposed Test (#90 Build 2)
-    for (const x of t) x.seen = msOf(e.t) ?? Date.now();   // when its reply came: a carried test goes after 30 minutes (#116)
+    const all = parseTests(e.text).filter((x) => !shotShut(x)), w = parseWorldRolls(e.text);
+    for (const x of all) x.at = e.t ?? null;   // which reply: the same words later are a new Opposed Test (#90 Build 2)
+    for (const x of all) x.seen = msOf(e.t) ?? Date.now();   // when its reply came: a carried test goes after 30 minutes (#116)
+    const t = all.filter((x) => !rolledAlready(x, ruleRolls, pc()?.name));
     for (const x of t) { askWhich(x, e); if (x.extended) putExtended(x, e); }
     // #116: a reply that calls no test for this window's PC leaves its open one standing (the DM may answer another
     // player first); one that calls a test for it replaces it (offers.js keepOpen)
@@ -894,6 +906,7 @@ function trackPending(e) {
     worldRolls = e.follows ? [...worldRolls, ...w] : w;
   }
   else if (e.role === "roll") {
+    ruleRolls = ruleRoll(ruleRolls, e.text, msOf(e.t) ?? Date.now());
     pending = markRolled(pending, e.text);   // only the roller's own share of an offer goes
   } else return;
   drawPending();

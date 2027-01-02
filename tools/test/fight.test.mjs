@@ -418,7 +418,7 @@ test("critAsk: the player's window puts its own PC's Critical Wound on, and says
 test("a Critical Wound's own test in the line: waiting on a screen, or rolled by code", () => {
   const c = { on: "Gundrik", loc: "head", roll: 22, modifier: 0, name: "Broken Nose", wounds: "2", text: "Make a Challenging (+0) Endurance Test." };
   const l = F.resultLine({ ...hit, crits: [{ ...c, waits: "Sable's window", rolls: "Sable" }] });
-  assert.match(l, /Broken Nose \(2 Wounds\)\. Make a Challenging \(\+0\) Endurance Test\. Its own test waits for Sable in Sable's window: theirs to roll, never yours\. Its Wounds and Conditions land once it is rolled\./);
+  assert.match(l, /Broken Nose \(2 Wounds\)\. Make a Challenging \(\+0\) Endurance Test\. Its own test waits for Sable in Sable's window: theirs to roll, never yours\. Their button for it is there already: name it, call no test for it yourself\. Its Wounds and Conditions land once it is rolled\./);
   assert.match(F.resultLine({ ...hit, crits: [{ ...c, on: "Bandit 2", autoRolled: true }] }), /Endurance Test\. Its own test was rolled by code in the open, and what it gives is applied\./);
 });
 
