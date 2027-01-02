@@ -8,7 +8,9 @@ Thread "Build drunk mode", `cmsg_01KARzM13gEMfH6PzGapfBBVB3zDhA5f1WG34xK2oi3awJ`
 
 **LIVE, PASSED 1-1 about 5:48 AM ET** (on main as 1615f9d; no game file mended after the first deploy, three slips of the test script were; his card "Yes, at its turn in the line"). Test 56 of 56, the sickness test 55 of 55. #182 closed.
 
-**Owed:** his look at a sandbox night (does the slow sway feel right; repo `project-files/playtest/sandbox-night.md`, stop 1). Asked on a card 1-1: should the speech bubble over the token be slurred too (it shows the plain words now)?
+**Owed:** his look at a sandbox night (does the slow sway feel right; repo `project-files/playtest/sandbox-night.md`, stop 1).
+
+**SPEECH BUBBLE SLURRED TOO: LIVE, PASSED 1-1 about 8:30 PM ET** (9ece872, first run: 58 of 58, the bubbles' own test 15 of 15; his card "Yes, at the end of the PC line"). `drawnText` in drunk-view.js, asked by bubbles.js. Not seen in Foundry: a slurred line at the bottom of the screen, for a speaker with no token on the map (unit-tested).
 
 **What it does:** the DM writes `> Do: drink <PC>, ale` on the player's word (also `strong`, `weak`, a difficulty, or `sober` to take it all back). Code gives the Consume Alcohol Test, puts the system's own effects on the sheet, and runs Stinking Drunk (the player's die), sobering up and the hangover by `pass`. On that player's own screen the map sways (about 1.3 degrees each way at the worst) and spoken lines read slurred; the DM gets them as typed. One switch per player.
 

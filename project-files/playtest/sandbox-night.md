@@ -50,7 +50,8 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
 - [ ] **Too much ale** (#182). Say "I drink an ale", roll the Consume Alcohol test that opens, and order
       another until you have failed as many as your Toughness Bonus; then press the button on your
       note. Look for: the map sways slowly (enough to feel, not enough to make you ill) and is steady
-      while you drag or aim; what you say aloud reads slurred but can still be read; the DM answers
+      while you drag or aim; what you say aloud reads slurred, in the chat and over your token, but can
+      still be read; the DM answers
       what you meant and never plays you drunk. Then press "Stop the sway and the slur" on the note:
       both stop at once. Say "reset" before the next stop, or you carry the hangover along.
 - [ ] **How people talk** (#114). Talk to Marta, Udo and Wilma in turn. Look for: each has their own

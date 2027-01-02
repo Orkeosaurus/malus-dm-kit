@@ -73,5 +73,5 @@ New `drunk.js`, `drunk-engine.js`; `do.js`, `do_lines.py`, `do.json`, `dm-helper
   Stinking Drunk it brought.
 - **The speech bubble** over the token, and the line at the bottom of the screen, read slurred like the chat, by the same switch
   (`drawnText` in `drunk-view.js`, asked by `bubbles.js`). The brief did not name them, and the first build left them plain; Claude's
-  choice while Dustin was away, 2027-01-01, his to turn round. Coded on `claude/project-thread-d7bscr`, not on `main` and not tested
-  on the PC yet: steps 4 and 5 of `test-drunk.mjs`, then `dm-kit/build-test/bubbles/test-bubbles.mjs`.
+  choice while Dustin was away, 2027-01-01, his yes the same day. LIVE, PASSED on the PC 2027-01-01 about 8:30 PM ET (9ece872):
+  `test-drunk.mjs` 58 of 58, `dm-kit/build-test/bubbles/test-bubbles.mjs` 15 of 15.
