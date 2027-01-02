@@ -1,0 +1,63 @@
+{
+ "build": "flying-mounts",
+ "thread": "Build flying mounts",
+ "why": "After the skycraft test's last run: the three sheets its casts made go to the Build bin, and the sandbox's own Gyrocopter sheet, whose token stands on the hub, comes back out of it",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "bin-gyrocopter",
+   "bin": {
+    "actor": "Gyrocopter",
+    "in": "Sandbox cast"
+   },
+   "tokens": "leave",
+   "note": "the test's: the one of the evening is in the bin now, by the test's step 10"
+  },
+  {
+   "id": "bin-war-balloon",
+   "bin": {
+    "actor": "War Balloon",
+    "in": "Sandbox cast"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-queen-thurma",
+   "bin": {
+    "actor": "Queen Thurma",
+    "in": "Sandbox cast"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "read-gyrocopter",
+   "read": "actor.get",
+   "params": {
+    "actorId": "DfC4V8xa60y9AZtj"
+   }
+  },
+  {
+   "id": "back-gyrocopter",
+   "unbin": {
+    "actor": {
+     "$from": "read-gyrocopter.actor.id"
+    }
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "DfC4V8xa60y9AZtj"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Gyrocopter"
+    }
+   }
+  }
+ ],
+ "notes": "Run after the skycraft test's last run and its --cleanup. The tokens stay on the test's binned map. The id is the PC's own report (2027-01-02); older binned Gyrocopters share the name."
+}

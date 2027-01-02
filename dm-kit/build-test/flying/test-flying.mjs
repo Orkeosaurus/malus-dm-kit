@@ -85,6 +85,11 @@ const alive = async () => {
   info("the Pegasus died of its fall: another is the copy's now");
 };
 const ride = async () => { await alive(); await whole(both()); const f = await facts(pc.token); if (!f.mounted) { await fresh({ tokens: both(), c: 5, r: 20, e: 0 }); info(`Mount: ${await press(W, pc.id, "mount", mount.id)}`); await waitFor(async () => (await facts(pc.token)).mounted, 10000); } };
+// the test's fight, shown in the player's window: Foundry keeps a token's path, and so its yards, only for the fight a window shows
+const begun = async (tokens) => {
+  const id = await startFight(tokens), shown = async () => W.run(() => game.combat?.id ?? null);
+  if (!(await waitFor(async () => (await shown()) === id, 10000))) fail("the player's window shows another fight than the test's: no yards are counted there", { id, shown: await shown() });
+};
 const fly = (yards) => press(W, pc.id, "flyup", mount.token, String(yards));
 
 // ---------- the parts ----------
@@ -121,7 +126,7 @@ async function steed() {
 // 1. speed
 async function speed() {
   await ride();
-  await startFight([pc.token]);
+  await begun([pc.token]);
   const go = async (what, { e = 0, sq, c = 3, r = 20, keep = false, ...more }, ok) => {
     if (!keep) await fresh({ tokens: both(), c, r, e });
     const d = await drag(W, more.who ?? pc.token, sq, 0, more), p = await pair();
@@ -174,7 +179,7 @@ async function speed() {
 
 // 2. falls
 async function falls() {
-  await ride(); await startFight([pc.token]);
+  await ride(); await begun([pc.token]);
   await fresh({ tokens: both(), c: 8, r: 20, e: 0 }); await fly(30);
   const w0 = await facts(pc.token), m0 = await facts(mount.token);
   const sound = await doLine(`> Do: falls ${SNOW}, all the way`), lifted = await doLine(`> Move: ${SNOW} to here, land`);
@@ -200,7 +205,7 @@ async function falls() {
   check(/^ok/.test(fate), "2. a Fate point and the fall misses", fate);
   await fightOver();
   // out of the saddle, the mount still flying
-  await ride(); await startFight([pc.token]); await fresh({ tokens: both(), c: 8, r: 20, e: 0 }); await fly(30);
+  await ride(); await begun([pc.token]); await fresh({ tokens: both(), c: 8, r: 20, e: 0 }); await fly(30);
   d = await digest(); n = await countOf(/is falling 30 yards/);
   await cond(pc.token, "prone");
   const t = await newLine(d, / falls from .+30 yards up/), p4 = await pair(), w2 = await facts(pc.token);
@@ -209,7 +214,7 @@ async function falls() {
   check(!!(await newWhisper(n, /is falling 30 yards/)), "2. and their player is asked");
   await fresh({ tokens: [mount.token], c: 8, r: 20, e: 0 });
   // no Move at the start of its Turn
-  await fightOver(); await ride(); await startFight([pc.token]); await fresh({ tokens: both(), c: 8, r: 20, e: 0 }); await fly(12);
+  await fightOver(); await ride(); await begun([pc.token]); await fresh({ tokens: both(), c: 8, r: 20, e: 0 }); await fly(12);
   await cond(mount.token, "entangled");
   d = await digest(); await nextRound();
   const e = await newLine(d, /cannot fly: /, 20000);
@@ -222,7 +227,7 @@ async function falls() {
 
 // 3. a mount that panics up there
 async function bolt() {
-  await ride(); await startFight([pc.token]);
+  await ride(); await begun([pc.token]);
   const foe = await npc({ sheet: "Goblin", name: "zz Goblin", c: 24, r: 5 });
   await addToFight(foe.token);
   await fresh({ tokens: both(), c: 22, r: 5, e: 0 }); await fly(20);
@@ -247,6 +252,7 @@ async function bolt() {
   info(`3. the line: ${(await digest()).filter((x) => /bolted/.test(x)).at(-1) ?? "none in the digest"}`);
   // Calm stops it
   await uncond(mount.token, "broken"); await fresh({ tokens: both(), c: 22, r: 5, e: 20 });
+  await nextRound();                                  // one try to calm it a Turn
   await turnTo(foe.token); await cond(mount.token, "broken", 1); await force([99]); await turnTo(pc.token); await sleep(3000);
   info(`3. Calm again: ${await press(W, pc.id, "calm", mount.id)}`);
   await W.rollOwed(pc.id, "mountCalm", { roll: 2 }); await sleep(6000);
@@ -259,7 +265,7 @@ async function bolt() {
 // 4. the Flight spell
 async function spell() {
   if (mount) { await whole(both()); if ((await facts(pc.token)).mounted) { await fresh({ tokens: both(), c: 8, r: 20, e: 0 }); info(`Dismount: ${await press(W, pc.id, "dismount", mount.id)}`); } }
-  await whole([pc.token]); await startFight([pc.token]);
+  await whole([pc.token]); await begun([pc.token]);
   await fresh({ tokens: [pc.token], c: 5, r: 24, e: 0 });
   const given = await inPage(async (id) => {
     const a = game.actors.get(id), e = (await fromUuid("Compendium.wfrp4e-core.items.Item.9wmmln3DunIqGXM2")).effects.contents[0], data = e.convertToApplied();
@@ -300,7 +306,9 @@ async function journey() {
   const plan = await go({ miles: 80, by: SNOW, actors: [pc.name] });
   check(/80 miles in a straight line/.test(plan) && /8 miles an hour/.test(plan) && /48 miles a day/.test(plan) && /2 days/.test(plan), "6. 80 straight miles by Pegasus: 8 miles an hour, 48 a day, two days", plan);
   info(`6. ${plan}`);
-  const all = await go({ miles: 80, by: SNOW });
+  // (nobody named: only those whose players are logged in, and here that is the rider alone)
+  const other = await inPage((id) => game.actors.find((a) => a.type === "character" && a.getFlag("world", "tutorialCopy") && !a.getFlag("world", "buildBin") && a.id !== id)?.name, pc.id);
+  const all = await go({ miles: 80, by: SNOW, actors: [pc.name, other] });
   check(/no flying mount/.test(all) && /actors/.test(all), "6. the others have no flying mount: only those who do fly", all);
   const long = await go({ miles: 80, by: SNOW, actors: [pc.name], hours: 8 });
   check(/8 hours flown today: 64 miles/.test(long) && /2 hours pushed past 6/.test(long), "6. eight hours in a day: 64 miles, two of them pushed", long);
