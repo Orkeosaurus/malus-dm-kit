@@ -145,7 +145,7 @@ _Avoid_: post (one of the ways a letter goes), message (a chat line), parcel
 What makes things dear in one town and 20 miles around it (`market`, `malus-narrator/market.js`, 2027-01-02): **crop** (a failed
 harvest), **weather**, **fair** or **dear** (a shortage the DM calls). The **listed price** is the book's; the **marked price** is
 what the shop asks. Of several marks the highest alone counts.
-_Avoid_: mark alone (the battlefield's marks are blood and scorches), tax, inflation
+_Avoid_: mark alone (that is the world timeline's word, and a battlefield's for blood and scorches), tax, inflation
 
 **Keep**:
 What a PC's cost of living comes to for a stretch of days in town, less what they paid in it for rooms, food and drink

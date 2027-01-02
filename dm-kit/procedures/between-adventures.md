@@ -3,8 +3,9 @@ Read this when an adventure ends, or before a week or more of free time. Core ch
 (pp. 192-200) is optional by its own words; Dustin chose to use it as written, Money to Burn
 included (2026-11-18). Use only Endeavours from books he owns.
 
-1. **Food is at its usual price again.** Before any new Event is rolled: `> Do: DM Helper market {"op": "over"}` ends the last
-   ones' failed harvests and foul weather (`adventure finish` has done it already for a loaded adventure; twice does no harm).
+1. **Food is at its usual price again,** when an adventure has just ended (not for free time inside one). Before any new Event
+   is rolled: `> Do: DM Helper market {"op": "over"}` ends the last ones' failed harvests and foul weather (`adventure finish`
+   has done it already for a loaded adventure; twice does no harm).
 2. **Report back.** A PC who answers to a patron, superior or employer reports in a short scene,
    one PC at a time. The patron asks what happened, what the PC makes of it, and what should be
    done, and presses a vague answer once. The answers are the player's. Log the recommendation;

@@ -104,7 +104,7 @@ test("the order: list price, Flaws and Qualities, the mark, then the haggle; an 
   await w.market({ op: "mark", kind: "fair" });
   game.wfrp4e.config = { itemQualities: { fine: "Fine" }, itemFlaws: { ugly: "Ugly" } };
   assert.match(await offer(w, "Sword", { items: [{ item: "Sword", flaws: ["ugly"] }], off: 10 }), /Sword for 18\/- \(1 GC less 10%; listed 10\/-: the fair is on\), 1 Flaw\./);
-  assert.match(await offer(w, "Sword", { items: [{ item: "Sword", price: "25/-" }] }), /Sword for 1 GC 5\/- \(the price you gave; listed 1 GC, and the mark was not used: 2 GC, the fair is on\)\./);
+  assert.match(await offer(w, "Sword", { items: [{ item: "Sword", price: "25/-" }] }), /Sword for 1 GC 5\/- \(the price you gave; listed 1 GC, and the price mark was not used: 2 GC, the fair is on\)\./);
   assert.equal(w.cards[1].flavor, "For Miri");
 });
 
@@ -127,6 +127,10 @@ test("20 miles in, 21 out; a place off the maps by its name; an unclear name ask
   w.spots.party = "Farther";
   assert.match(await offer(w, "Rations, 1 day"), /for 2\/-\./);
   assert.match(await offer(w, "Rations, 1 day", { place: "Ubersreik" }), /for 4\/-/, "the place the DM names wins");
+  w.spots.party = "Ubersreik";
+  assert.match(await offer(w, "Rations, 1 day", { place: "The Red Moon" }), /for 4\/-/, "a tavern the maps don't know stands in the town they are in");
+  assert.match(await w.market({ op: "clear", place: "The Red Moon" }), /^Refused: no price has moved in "The Red Moon"/, "but it is not the town");
+  assert.match(readFileSync(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator/travel.js"), "utf8"), /" could be: \$\{/, "travel.js's words for an unclear name, which market.js reads");
   const off = table({ at: null, scene: "Gotheim" });
   assert.match(await off.market({ op: "mark", kind: "crop", place: "Gotheim" }), /\("Gotheim" is not on the travel maps: it holds by that name alone\.\)/);
   assert.match(await offer(off, "Rations, 1 day"), /for 4\/-/);
@@ -168,7 +172,7 @@ test("the Events table: the harvest and the weather by their numbers, once, at t
   const fifty = await event(50);
   assert.match(fifty, /^Events \(Core pp\. 192-194\), the player's roll 50: Something befalls you\nPrices in Ubersreik and 20 miles around it: food.*double, until the next adventure ends/);
   assert.match(fifty, /\nUse an NPC who already has a card/);
-  assert.match(await event(50), /\nThat mark stands already, once\. Prices in Ubersreik/);
+  assert.match(await event(50), /\nThat price mark stands already, once\. Prices in Ubersreik/);
   assert.match(await event(41, { place: "Altdorf" }), /Prices in Altdorf .* 20% more/);
   assert.deepEqual(w.store().malusMarket.marks.map((m) => [m.kind, m.place]), [["crop", "Ubersreik"], ["weather", "Altdorf"]]);
   w.spots.party = null;
@@ -225,20 +229,37 @@ test("the week's keep: what Miri paid for a bed, food and drink comes off it; al
   await w.pass(7);
   const r = await w.shop({ op: "bill", to: "Miri", keep: 7 });
   assert.match(r, /^Pay card for 5\/- \("7 days' keep"\) whispered to Sable\./);
-  assert.match(r, /Miri: 7 days' keep at Silver 4 \(half the Status a day, Core p\. 289\): 14\/-\. Paid for rooms, food and drink in that time: 9\/-\. Not counted, for its card is still unpaid: Rations, 1 day \(2\/-\)\./);
+  assert.match(r, /Miri: 7 days' keep at Silver 4 \(half the Status a day, Core p\. 289\): 14\/-\. Paid for rooms, food and drink in that time: 9\/-\. Not counted until it is paid: Rations, 1 day \(2\/-\)\./);
   assert.equal(w.pays.at(-1).flavor, "For: 7 days' keep in town, less 9/- you paid for rooms, food and drink");
   assert.match(await w.shop({ op: "bill", to: "Miri", keep: 7 }), /^Miri's keep is worked out up to today already/);
-  // the next week: the keep itself is no food bill, and nothing is counted twice
+  // the next week: the keep itself is no food bill, nothing is counted twice, and the rations paid late come off now
   w.pay();
   await w.shop({ op: "bill", to: "Miri", inn: { room: "private", nights: 7, meals: "2 a day" } });
   w.pay();
   await w.pass(7);
   const n = w.pays.length, all = await w.shop({ op: "bill", to: "Miri", keep: 7 });
-  assert.match(all, /: 14\/-\. Paid for rooms, food and drink in that time: 4 GC 4\/-\. Nothing is left to ask, so no card was posted/);
+  assert.match(all, /: 14\/-\. Paid for rooms, food and drink in that time: 4 GC 6\/-\. Nothing is left to ask, so no card was posted/);
   assert.equal(w.pays.length, n);
   await w.pass(3);
   assert.match(await w.shop({ op: "bill", to: "Miri", keep: 7 }), /^Pay card for 6\/- \("3 days' keep"\).*3 days' keep since it was last worked out/s);
   assert.match(await w.shop({ op: "bill", to: "Miri", keep: "a week" }), /^bill's keep: the days to count/);
+});
+
+test("a room bought as an item counts too; a card paid after the count comes off the next one", async () => {
+  const w = table();
+  await offer(w, "Room, private/night", { items: [{ item: "Room, private/night", qty: 1 }] });            // 10/-
+  w.pay();
+  await w.shop({ op: "bill", to: "Miri", inn: { meals: 3 } });                                            // 3/-, left unpaid
+  await w.shop({ op: "bill", to: "Miri", amount: "10/-", for: "a fine for the brawl at the tavern" });
+  await w.pass(7);
+  const one = await w.shop({ op: "bill", to: "Miri", keep: 7 });
+  assert.match(one, /^Pay card for 4\/- .*Paid for rooms, food and drink in that time: 10\/-\. Not counted until it is paid: 3 meals \(3\/-\)\./s);
+  w.pay();
+  await w.pass(7);
+  assert.match(await w.shop({ op: "bill", to: "Miri", keep: 7 }), /^Pay card for 11\/- .*in that time: 3\/-\./s);
+  await w.pass(7);
+  assert.match(await w.shop({ op: "bill", to: "Miri", keep: 7 }), /^Pay card for 14\/- /, "once");
+  assert.match(await w.shop({ op: "bill", to: "Miri", keep: 7, inn: { meals: 1 } }), /^bill is for one thing at a time \(inn, keep\)/);
 });
 
 test("a keep whose card could not be posted is asked again", async () => {
@@ -255,6 +276,7 @@ test("a journey's tolls: one card that lists its parts; Middenheim's own gate", 
   assert.match(r, /^Pay card for 3\/- \("tolls for 3 people"\)/);
   assert.equal(w.pays[0].flavor, "For: tolls for 3 people: 2 gates on 60 miles of road, 6 legs at 2d: 2/-; the town's gate, 6 legs at 2d: 1/-");
   assert.match(await w.shop({ op: "bill", to: "Miri", tolls: { miles: 0, people: 1, animals: 1, towns: "Middenheim" } }), /^Pay card for 6\/- /);
+  assert.match(r, /\(A gate with a price of its own, Middenheim, is asked when towns names it\.\)$/);
   assert.match(await w.shop({ op: "bill", to: "Miri", tolls: { miles: 10, people: 1 } }), /^bill's tolls: no gate/);
 });
 

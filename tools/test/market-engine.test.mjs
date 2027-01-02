@@ -12,6 +12,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const MOD = (f) => pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator", f)).href;
 const M = await import(MOD("market-engine.js")), E = await import(MOD("shop-engine.js"));
 const DATA = JSON.parse(readFileSync(path.join(ROOT, "dm-kit/foundry/market.json"), "utf8"));
+const NEVER = [...DATA.rooms, ...DATA.stables];
 const mark = (a, day = 100) => M.newMark(a, day).mark;
 
 test("the Events table's two price events, by their numbers alone", () => {
@@ -36,15 +37,21 @@ test("a mark: each kind's own numbers, and what is refused", () => {
 
 test("what is food: every listed name, however it is typed; rooms and stabling are never touched; the rest is goods", () => {
   for (const n of DATA.food) assert.equal(M.classOf(n, DATA), "food", n);
-  for (const n of DATA.never) assert.equal(M.classOf(n, DATA), null, n);
+  for (const n of NEVER) assert.equal(M.classOf(n, DATA), null, n);
   assert.equal(M.classOf("bugman's xxxxxx ale, PINT", DATA), "food", "a straight apostrophe and capitals");
   assert.equal(M.classOf("Sword", DATA), "goods");
   const crop = [mark({ kind: "crop" })], fair = [mark({ kind: "fair" })];
   for (const n of DATA.food) assert.equal(M.raise(24, M.highest(crop, M.classOf(n, DATA))), 48, n);
-  for (const n of [...DATA.never, "Sword"]) assert.equal(M.raise(24, M.highest(crop, M.classOf(n, DATA))), 24, n);
-  for (const n of DATA.never) assert.equal(M.highest(fair, M.classOf(n, DATA)), null, `${n} at a fair`);
+  for (const n of [...NEVER, "Sword"]) assert.equal(M.raise(24, M.highest(crop, M.classOf(n, DATA))), 24, n);
+  for (const n of NEVER) assert.equal(M.highest(fair, M.classOf(n, DATA)), null, `${n} at a fair`);
   assert.equal(M.raise(240, M.highest(fair, "goods")), 480);
   assert.equal(M.raise(24, M.highest(fair, "food")), 48, "a fair is all goods, food too");
+});
+
+test("what counts towards a PC's keep: a bed, food and drink, not a stable", () => {
+  for (const n of [...DATA.food, ...DATA.rooms]) assert.ok(M.isKeep(n, DATA), n);
+  for (const n of [...DATA.stables, "Sword"]) assert.ok(!M.isKeep(n, DATA), n);
+  assert.ok(!M.isKeep("Rations, 1 day", null));
 });
 
 test("the highest alone counts, so nothing is ever above double", () => {
@@ -104,6 +111,8 @@ test("the week's keep: nothing paid, part, all; a payment counts once; nights pa
   assert.equal(k({ paid: [{ id: "a", bp: 100, day: 100 }, { id: "b", bp: 90, day: 107 }] }).due, 0, "arrival day and today both count");
   assert.equal(k({ paid: [{ id: "a", bp: 100, day: 99 }] }).due, 168, "the week before does not");
   assert.equal(k({ paid: [{ id: "a", bp: 100, day: 101, used: 100 }] }).due, 168, "counted once already");
+  const late = { id: "a", bp: 100, day: 99, late: true };
+  assert.deepEqual([k({ paid: [late] }).due, k({ paid: [late] }).used.a], [68, 100], "a card still unpaid at the last count, paid since");
   // two weeks' inn paid on the day of arrival
   const inn = { id: "i", bp: 400, day: 100, nights: 14 }, one = k({ paid: [inn] });
   assert.deepEqual([one.due, one.used.i], [0, 168]);
@@ -117,7 +126,7 @@ test("the week's keep: nothing paid, part, all; a payment counts once; nights pa
 
 test("which plain bills are for a bed, food or drink", () => {
   for (const w of ["a week at the inn", "a private room", "a round of ales", "supper", "Board and lodging"]) assert.ok(E.isLiving(w), w);
-  for (const w of ["a healer's fee", "a fine", "20 miles inside a coach", "a toll", "a salesman's licence", ""]) assert.ok(!E.isLiving(w), w);
+  for (const w of ["a healer's fee", "a fine for the brawl at the tavern", "stabling at the Red Boar inn", "passage on board the barge", "a broken bed", "a licence from the innkeepers' guild", "a fine", "20 miles inside a coach", "a toll", "a salesman's licence", ""]) assert.ok(!E.isLiving(w), w);
 });
 
 test("a journey's tolls: people, animals, towns, a town's own price", () => {
@@ -131,6 +140,7 @@ test("a journey's tolls: people, animals, towns, a town's own price", () => {
   assert.equal(midd.bp, 12 + 72 + 12);
   assert.match(midd.parts.join("; "), /Middenheim's gate, 6 legs at 1\/-: 6\/-; Ubersreik's gate, 6 legs at 2d: 1\/-/);
   assert.equal(E.tolls({ miles: 0, people: 1, towns: "Middenheim" }, leg).bp, 24);
+  assert.equal(E.tolls({ miles: 30, people: 3, towns: "none" }).bp, 12, "no town is no gate");
   assert.match(E.tolls({ miles: 20, people: 3 }).error, /^no gate on 20 miles/);
   for (const bad of [{ miles: 60 }, { miles: -5, people: 1 }, { miles: 60, people: 1.5 }]) assert.match(E.tolls(bad).error, /^give miles/, JSON.stringify(bad));
   for (const rate of [0, 5, "x"]) assert.match(E.tolls({ miles: 60, people: 1, rate }).error, /^rate/, String(rate));

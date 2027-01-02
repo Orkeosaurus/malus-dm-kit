@@ -1,6 +1,6 @@
 # Brief: prices that move, and a town's money card
 
-Status: **READY.** Dustin took every recommended answer of round 1 on 2027-01-01 10:12 PM ET ("recc to prices that move and town cards"); question 5 he had settled
+Status: **Build 1 CLOUD-DONE 2027-01-02, NOT on main** ("Build 1 as built" below); Build 2 READY, after it. Dustin took every recommended answer of round 1 on 2027-01-01 10:12 PM ET ("recc to prices that move and town cards"); question 5 he had settled
 at 10:09 PM ("work on the slip"). Don't re-ask.
 Two builds, each with its own PC test. They go at the END of the queue, after #214's two. Build 2 starts when Build 1 is on main.
 Design thread: "Research the Old World's economics" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
@@ -90,9 +90,10 @@ for `shop.md` had no room. What the brief left open, settled here (all ours, all
 - A mark ends on its day by the calendar itself; `pass` (or a hand on the calendar) only tells the DM. A second mark of the same kind in the same place takes the first one's place.
 - "Poor" and "fine" bear on the room, meals and drink, not on stabling (the book's line is for food, drink and rooms).
 - **The keep:** days count back from today and never twice; what was paid on the first day and on the last both count. A payment is counted once; nights paid ahead carry what is left of theirs into the next week. A plain `bill`
-  whose words name a room, a bed, food or drink counts too. Our own card not yet paid is named, and not counted. Stabling does not count.
+  whose words say it is for a bed, food or drink counts too, and its answer says so. Our own card not yet paid is named and not counted; paid later, it comes off the next count. Stabling does not count.
 - **Tolls:** `towns` may be names, so that Middenheim's own price is asked at Middenheim's gate and the road's rate elsewhere.
 - **Altdorf:** `double` works on the day the roll failed, one thing a day; found so, the offer asks double as long as that roll stands (a week).
+- A place the maps don't know (a tavern, a market square) is taken to stand in the town the party is in, so that town's prices hold there.
 - `market clear {all: true}` is for a new campaign.
 
 ## Out of scope

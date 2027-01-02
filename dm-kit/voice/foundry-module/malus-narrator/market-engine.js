@@ -40,11 +40,13 @@ export function newMark(a = {}, day = null) {
 export const sameMark = (a, b) => a.kind === b.kind && fold(a.place) === fold(b.place) && (a.kind !== "dear" || a.what === b.what);
 export const live = (list, day) => (list ?? []).filter((m) => m.until === null || m.until === undefined || day < m.until);
 
+const listed = (list, name) => (list ?? []).some((x) => fold(x) === fold(name));
 // what an item is to a mark: "food", "goods", or null for what is sold by the night (data: dm-kit/foundry/market.json)
 export function classOf(name, data) {
-  const n = fold(name), has = (list) => (list ?? []).some((x) => fold(x) === n);
-  return has(data?.never) ? null : has(data?.food) ? "food" : "goods";
+  return [data?.rooms, data?.stables].some((l) => listed(l, name)) ? null : listed(data?.food, name) ? "food" : "goods";
 }
+// what counts towards a PC's keep: a bed, food and drink
+export const isKeep = (name, data) => listed(data?.food, name) || listed(data?.rooms, name);
 // Of everything that makes this dear (marks, a pedlar, a second try in Altdorf) the highest alone counts, so nothing is ever
 // above double. kind: classOf's. -> {by, why} | null
 export function highest(list, kind) {

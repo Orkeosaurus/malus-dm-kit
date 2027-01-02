@@ -4,6 +4,8 @@
 // long one stock roll for an item in a place stands, a buyer for a sale (p. 291), an Opposed Haggle Test's result (p. 291,
 // Dealmaker p. 135), an inn's bill, a PC's keep and a journey's tolls (#215) and the answer lines. shop.js does the Foundry part (the DM Helper's `shop`, the cards, the coin line).
 // Campaign-neutral: no scene, actor or plot name here. Tests: tools/test/shop-engine.test.mjs.
+import { raise } from "./market-engine.js";
+
 export const BUILD = "shopping 2027-01-02 (prices that move, #215)";
 export const GC = 240, SS = 12;                       // 1 GC = 20/- = 240d (Core p. 289)
 // the Item Qualities and Item Flaws (Core p. 292), as the system keys them: on a piece they change its price, and a looted
@@ -247,8 +249,7 @@ export function innBill(a = {}, up = null) {
   const rows = [["bed", room ? INN[room] * q : 0, nights, `${many(nights, "night")} in a ${room} room`], ["food", INN.meal * q, meals, many(meals, "meal")],
     ["food", INN.ale * q, ales, many(ales, "ale")], ["stable", INN.stables * stables, nights, `stabling for ${stables === 1 ? "an animal" : `${stables} animals`}`]]
     .filter(([, each, n]) => each * n > 0).map(([kind, each, n, words]) => {
-      const listed = Math.round(each * n);
-      return { kind, words, listed, bp: kind === "food" && up ? Math.round(each * n * (100 + up.by) / 100) : listed };
+      return { kind, words, listed: Math.round(each * n), bp: raise(each * n, kind === "food" ? up : null) };
     });
   if (!rows.length) return { error: "give room and nights, meals, ales or stables" };
   const sum = (list) => list.reduce((s, r) => s + r.bp, 0);
@@ -259,8 +260,9 @@ export function innBill(a = {}, up = null) {
 
 // ---------------------------------------------------------------- a PC's keep (Core pp. 51, 289; #215)
 // Half the Status a day, food and board included, less what the PC paid in those days for rooms, food and drink. status:
-// {tier, standing}; last: the day their keep was last worked out (one after today is from before the calendar went back); paid: [{id, bp, day, nights?, used?}], what they paid. A
-// payment counts once; nights paid ahead carry what is left of theirs into the next count.
+// {tier, standing}; last: the day their keep was last worked out (one after today is from before the calendar went back); paid: [{id, bp, day, nights?, used?, late?}], what they
+// paid. A payment counts once; nights paid ahead carry what is left of theirs into the next count, and so does a card that
+// was still unpaid at the last one (late).
 // -> {days, need, paid, due, used: {id: pence counted so far}}; days 0: that time is worked out already
 export function keepOf({ status, days, today, last = null, paid = [] }) {
   const from = Math.max(today - days, last !== null && last <= today ? last : -Infinity), n = Math.max(0, today - from), used = {};
@@ -268,15 +270,18 @@ export function keepOf({ status, days, today, last = null, paid = [] }) {
   let credit = 0;
   for (const r of n ? [...paid].sort((x, y) => x.day - y.day) : []) {
     const ahead = r.day + (Number(r.nights) || 0);
-    if (r.day > today || (r.day < from && ahead <= from)) continue;
+    if (r.day > today || (r.day < from && ahead <= from && !r.late)) continue;
     const left = Math.max(0, r.bp - (r.used ?? 0)), take = Math.min(left, Math.max(0, need - credit));
     credit += left;
     used[r.id] = ahead > today ? (r.used ?? 0) + take : r.bp;
   }
   return { days: n, need, paid: credit, due: Math.max(0, need - credit), used };
 }
-// a plain bill whose words say it paid for a bed, food or drink
-export const isLiving = (what) => /\b(inn|tavern|rooms?|beds?|lodgings?|board|meals?|breakfast|dinner|supper|food|drinks?|ales?|beers?|wine)\b/i.test(String(what ?? ""));
+// a plain bill whose words say it paid for a bed, food or drink ("a week at the inn", "supper for two"), not for what
+// happened there ("a fine for the brawl at the tavern", "stabling at the inn")
+const LIVING = /\b(rooms?|beds?|lodgings?|meals?|breakfast|dinner|supper|food|drinks?|ales?|beers?|wine)\b|\b(nights?|days?|weeks?|stay)\b.*\b(inn|tavern)\b/i;
+const NOT_LIVING = /\b(fines?|brawl\w*|damages?|broken|bribes?|passage|stabl\w*|horses?)\b/i;
+export const isLiving = (what) => LIVING.test(String(what ?? "")) && !NOT_LIVING.test(String(what));
 
 // ---------------------------------------------------------------- road tolls (Enemy in Shadows, "Road Wardens"; #215)
 export const GATE_MILES = 30, TOLL_RATE = 2;          // ours: the books say a gate every 20 to 40 miles, 1 to 4 pence a leg
@@ -285,7 +290,8 @@ export const GATE_MILES = 30, TOLL_RATE = 2;          // ours: the books say a g
 export function tolls(a = {}, legOf = () => null) {
   const num = (v) => (v === undefined || v === null || v === "" ? 0 : Number(v)), whole = (n) => Number.isInteger(n) && n >= 0;
   const miles = num(a.miles), people = num(a.people), animals = num(a.animals), rate = a.rate === undefined ? TOLL_RATE : Number(a.rate);
-  const names = typeof a.towns === "string" && !/^\d+$/.test(a.towns.trim()) ? a.towns.split(/\s*,\s*|\s+and\s+/).filter(Boolean) : Array.isArray(a.towns) ? a.towns.map(String) : null;
+  const said = Array.isArray(a.towns) ? a.towns.map(String) : typeof a.towns === "string" && !/^\d+$/.test(a.towns.trim()) ? a.towns.split(/\s*,\s*|\s+and\s+/) : null;
+  const names = said?.map((t) => t.trim()).filter((t) => t && !/^(?:none|no)$/i.test(t)) ?? null;
   const towns = names ? names.length : num(a.towns);
   if (!(miles >= 0) || !whole(people) || !whole(animals) || !whole(towns) || !(people + animals)) return { error: "give miles, people (how many walk or ride) and animals, towns: how many they enter, or their names" };
   if (!(rate >= 1 && rate <= 4)) return { error: "rate is 1 to 4 pennies a leg (2 when you leave it out)" };

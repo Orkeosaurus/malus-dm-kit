@@ -112,9 +112,9 @@ try {
   // ---------- 1. the names ----------
   const all = await inPage(async () => (await MalusShop.itemIndex()).map((i) => ({ name: i.name, from: i.from, bp: i.bp })));
   const fold = (s) => s.toLowerCase().replace(/[’`]/g, "'"), have = new Set(all.map((i) => fold(i.name)));
-  const gone = [...DATA.food, ...DATA.never].filter((n) => !have.has(fold(n)));
-  check(!gone.length, "1. every name on the food list and the never list is an item of an owned book", gone);
-  const onList = new Set([...DATA.food, ...DATA.never].map(fold));
+  const gone = [...DATA.food, ...DATA.rooms, ...DATA.stables].filter((n) => !have.has(fold(n)));
+  check(!gone.length, "1. every name on the food, room and stable lists is an item of an owned book", gone);
+  const onList = new Set([...DATA.food, ...DATA.rooms, ...DATA.stables].map(fold));
   info(`1. food and drink by their words, not on the list: ${[...new Set(all.filter((i) => /\b(ale|beer|wine|spirits?|brandy|rations?|food|meal|bread|cheese|water|biscuit|tack|grog|rum|room|stabl)/i.test(i.name) && !onList.has(fold(i.name))).map((i) => `${i.name} (${i.from}, ${coin(i.bp)})`))].join("; ") || "none"}`);
   const R = await listed(RATIONS), ROOMS = await listed(ROOM);
 
