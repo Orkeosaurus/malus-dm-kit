@@ -16,6 +16,8 @@ Code picks what it may be asked about, and code does the cutting:
   agreed()   what enough readers found; confirmed() what enough second looks at those findings say to cut
   Facts      what the lines before a reply gave, for what code settles by itself: known() is no slip whatever a reader says,
              certain() is one without a second look
+  filed_lines()  a file of the old records (sessions the log no longer holds, scenes, cards). What they say of a PC may be told
+             again in the past tense (Facts.retold(), Past); they give nobody a deed of now
   without()  the sentence when the clauses that hold a slip are taken out
   check()    the whole read of one reply. together() makes its ask() out of several warm processes
   Crew       those processes, all of the check's own, as the bridge keeps them; config(), mode_of(): its switches
@@ -35,6 +37,7 @@ slip is written in rule-zero.md and rule-zero-again.md; code settles only what i
 The bridge's part is bridge_rule_zero.py. tests\\run_rule_zero_cases.py tries the check on cases and on recorded practice
 nights. Pure: test_rule_zero.py runs with no Claude.
 """
+import collections
 import difflib
 import json
 import os
@@ -473,14 +476,48 @@ def noted(text):
     return [{"role": "record", "text": line} for line in lines if re.search(r"\w", line)]
 
 
-def entries(history, kept=(), whispers=(), skip=(), notes=()):
+class Filed(collections.namedtuple("Filed", "text before stems")):
+    """A sentence of the old records: its words, the sentence before it in its paragraph ("" for the first), and the stems of its
+    words."""
+    __slots__ = ()
+
+
+# the sections that tell no history: what is planned, said or hidden, how somebody talks and feels (the cards' and the log's)
+NO_HISTORY = re.compile(r"(#+)\s*(?:at the table|how they talk|wants|knows|secrets?|feels about|said|truth|next up|house rules|table agreement)\b",
+                        re.I)
+
+
+def filed_lines(text):
+    """One file of the old records (the log, a session it no longer holds, a night's scenes, a card) for entries(): a Filed for
+    each sentence that tells what was. The head of a card and the sections above are left out."""
+    text = re.sub(r"\A\s*---\n.*?\n---(?:\n|\Z)", "", str(text or "").replace("\r\n", "\n"), flags=re.S)
+    out, para, skip = [], [], 0
+    for line in [*text.split("\n"), ""]:
+        if para and re.match(r"\s*(?:$|[-*] |#|\||\(GM\))", line):        # (a write-up's lines are wrapped: one paragraph)
+            whole, before = re.sub(r"[\s|]+", " ", " ".join(para)).strip(" -*"), ""
+            for a, b in _sentences(whole):
+                out.append(Filed(whole[a:b], before, frozenset(w[:5] for w in _words(whole[a:b]))))
+                before = whole[a:b]
+            para = []
+        if line.startswith("#"):
+            deep, head = len(line) - len(line.lstrip("#")), NO_HISTORY.match(line)
+            if not skip or deep <= skip:                                  # (what is under a section goes with it)
+                skip = deep if head else 0
+        elif not skip and re.search(r"\w", line):
+            para.append(line.strip())
+    return tuple(out)
+
+
+def entries(history, kept=(), whispers=(), skip=(), notes=(), filed=()):
     """The conversation before a reply, oldest first. history: the bridge's (without skip, the clips of what this same turn
     already showed); kept: the players' own hands and held table chat; whispers: tonight's, both ways, as the bridge keeps
-    them (a player's own come from here, with their PC, not from the history); notes: noted()."""
+    them (a player's own come from here, with their PC, not from the history); notes: noted(); filed: filed_lines()
+    of the old records, all of them as the one entry {"role": "filed", "lines"}."""
     told = [e for e in history if isinstance(e, dict) and not e.get("private") and not (e.get("clip") and e["clip"] in skip)]
     asked = [{"role": "player", "private": True, **{k: w.get(k) for k in ("t", "who", "pc", "text")}}
              for w in whispers if isinstance(w, dict) and w.get("dir") == "in"]
-    return sorted([*notes, *told, *kept, *asked], key=lambda e: float(e.get("t") or 0))
+    old = [{"role": "filed", "lines": filed}] if filed else []
+    return sorted([*notes, *old, *told, *kept, *asked], key=lambda e: float(e.get("t") or 0))
 
 
 def given(entries, party=()):
@@ -977,10 +1014,10 @@ def _no_deed(kind, s):
 DEEDS = ("says", "moves", "acts", "chooses")
 FACTS = ("has", "feels")                 # what the game's record may give of a PC
 BEFORE = r"(?:(?i:earlier|yesterday|before that|so far|last (?:night|time|session)|and|then|first)\W+)*"
-DID = (r"(?:(?:\w+ly|then|first|already|both|all|never|also)\s+)*"
-       r"(?:(?!(?:n|f|bl|sp|h|br|s|w|succ|proc|exc|ind)eed\b|shed\b)\w{2,}ed|had|was|were|went|came|took|got|left|bought|broke|"
-       r"gave|found|lost|won|fought|made|paid|stole|ran|rode|drove|flew|slept|ate|drank|swore|said|told|stood|sat|fell|held|kept|"
-       r"brought|sold|spent|met|led|drew|threw|struck|began|chose|wrote|spoke|woke|sank|sang|sent|caught|hid)\b(?!-)")
+PAST_VERB = (r"(?:(?!(?:n|f|bl|sp|h|br|s|w|succ|proc|exc|ind)eed\b|shed\b)\w{2,}ed|had|was|were|went|came|took|got|left|bought|broke|"
+             r"gave|found|lost|won|fought|made|paid|stole|ran|rode|drove|flew|slept|ate|drank|swore|said|told|stood|sat|fell|held|kept|"
+             r"brought|sold|spent|met|led|drew|threw|struck|began|chose|wrote|spoke|woke|sank|sang|sent|caught|hid)\b(?!-)")
+DID = rf"(?:(?:\w+ly|then|first|already|both|all|never|also)\s+)*{PAST_VERB}"
 
 
 def _earlier(rows, party):
@@ -996,6 +1033,87 @@ def _earlier(rows, party):
     return out
 
 
+ALL_OF_THEM = re.compile(rf"\bthe (?:{_either(GROUP)})\b(?! of\b)", re.I)
+SAY_NOTHING = {"that", "this", "then", "when", "time", "night", "sessi", "have", "himse", "herse", "thems"}      # (stems, for retold())
+ALONE = "then|first|already|both|all|also|alone|once|twice|later|again|himself|herself|themselves|yourself|yourselves"
+ADVERB = rf"(?:(?:\w+ly|never|now|still|just|{ALONE})\s+)*"
+WAS = (rf"(?:{PAST_VERB}|(?:did|heard|knew|learnt|taught|built|dug|hung|swung|swam|shook|stuck|wore|tore|rose|shot|fled|crept|"
+       r"leapt|slid|sought|dealt|lent|lit|forgot|became|overheard|grew|thought|felt|strode)\b(?!-))")
+ONE_WAS = r"(?:read|set|put|cut|let|hit|shut|cast|hurt|split|spread|saw|bore)\b(?!-)"   # (past of one person only: now "she reads it")
+# ("My notes say Marten ...", "Session 3: ...")
+OF_A_RECORD = re.compile(r"\W*(?:(?:in|from|by|as|according to)\s+)?(?:my\s+(?:\w+\s+)?(?:notes?|records?|log|write-?ups?|summar(?:y|ies)|"
+                         r"cards?)|(?:the\s+)?(?:notes?|records?|log|write-?up|summary)\s+(?:of|from)\s+session\s+\d+|session\s+\d+)\b"
+                         r"(?:\s+(?:says?|tells?|ha(?:s|ve) it)\b(?:\s+that\b)?)?\W*", re.I)
+# what may stand before the name in a record's sentence: a day, a session, "(private: Marten only)"
+BEFORE_A_NAME = re.compile(r"[\W\d]*(?:sessions?\b[\W\d]*)?(?:(?:then|later|that (?:night|day|evening|morning))\b\W*)?", re.I)
+# a record's sentence with one of these says more than that it was so ("Tobb believes ...", "did not", "would have")
+DOUBT = re.compile(r"\b(not|never|nor?|none|nobody|nothing|neither|without|almost|nearly|if|whether|would|could|might|may|should|sure|"
+                   r"(?:seem|believ|think|thought|claim|say|said|tell|told|rumou?r|hear|pretend|lie|want|hop(?=e|ing)|plan|wish|wrong|"
+                   r"fals|suspect|accus|guess|dream|refus|fail|tried|tries|try|swear|swore|convinc|suppos|appar|alleg|offer|tale|stor(?=y|ies)|"
+                   r"legend|jok)\w*)\b|(n)['’]t\b", re.I)
+
+
+def _plain(s):
+    """Without the marks that make it bold or slanted, and without what stands in brackets."""
+    return re.sub(r"\([^()]*(?:\)|$)", " ", re.sub(r"[*_`]+", "", str(s or ""))).strip()
+
+
+def _doubts(s):
+    return {(m[1] or "not").lower()[:4] for m in DOUBT.finditer(s)}
+
+
+class Past:
+    """What a part says was, for Facts.retold(): who did it, and the verb. It knows more shapes than _earlier(), which lets a deed
+    go by itself: here a sentence of the old records has to have the same of them (opens())."""
+
+    def __init__(self, party):
+        name = _either(_names(party)) or "(?!)"
+        whole = rf"(?:{name})(?:\s+(?:{name}))*"                         # ("Marten", "Marten Holt")
+        self.who = re.compile(rf"\b(?:(?P<lot>(?i:you|they)|{whole}(?:(?:,|,?\s+and)\s+{whole})+)|(?i:he|she)|{whole})(?!['’]s\b|[\w-])")
+        self.did = re.compile(rf"\s+{ADVERB}(?P<did>{WAS})")
+        self.one_did = re.compile(rf"\s+{ADVERB}(?P<did>{ONE_WAS})")
+        self.does = re.compile(rf"\s+{ADVERB}(?!(?:is|was|has|this|who)\b)\w+[^\Ws]s\b")
+        self.was = re.compile(rf"\b(?:{WAS}|{ONE_WAS})")
+        self.no_deed_now = re.compile(rf"\s*(?:$|[^\w\s]|\s{ADVERB}(?:{WAS}|{ONE_WAS}|(?:is|are|has|have|who|and|with)\b))")
+        self.the_one = re.compile(rf"(?:\b(?i:it|that)\s+was\s+(?:only\s+)?(?P<it>{whole})|\b(?P<one>(?i:he|she)|{whole})\s+(?:is|was)\s+the\s+"
+                                  rf"(?:[\w-]+\s+){{1,3}})\s*who\s+{ADVERB}(?P<did>{WAS}|{ONE_WAS})")           # ("It was Marten who read")
+        self.star = re.compile(rf"(?:(?i:his|her|their|your)|{whole}['’]s)\s+(?P<what>star|wish)\s+(?:[\w'’-]+\s+){{0,3}}was\b")
+
+    def tells(self, s):
+        """(who did it, as it names them, and the verb with what follows) of a part that tells the past, None of any other. The
+        first it names, or a he, a she or a you, did the thing, and none of them does a thing now."""
+        m = self.the_one.search(s)
+        if m:
+            return m["it"] or m["one"], s[m.start("did"):]
+        seen = list(self.who.finditer(s))
+        if not seen or any(self.does.match(s, m.end()) for m in seen if not m["lot"]):
+            return None
+        did = self.did.match(s, seen[0].end()) or (not seen[0]["lot"] and self.one_did.match(s, seen[0].end()))
+        return (seen[0].group(), s[did.start("did"):]) if did else None
+
+    def may_tell(self, words):
+        """It tells the past, or it could ("you read it", "both keys went to Marten"): the old records are worth a look."""
+        s = _plain(words)
+        m = self.who.search(s)
+        return bool(self.tells(s) or self.star.match(s) or (self.was.search(s) and (not m or self.no_deed_now.match(s, m.end()))))
+
+    def opens(self, line):
+        """(who, the verb with what follows) of a record's sentence that opens with who did it, None of any other."""
+        s = _plain(line)
+        at = BEFORE_A_NAME.match(s).end()
+        m = ALL_OF_THEM.match(s, at) or self.who.match(s, at)
+        return (m.group(), re.sub(rf"^(?:\s+(?:{ALONE})\b)*\s+", "", s[m.end():])) if m and s[m.end():m.end() + 1].isspace() else None
+
+
+LITTLE = {"the", "a", "an", "his", "her", "its", "their", "your"}
+
+
+def _did_what(s):
+    """The verb these words open with, and the word after it when that one tells nothing alone ("had stolen", "was the last")."""
+    verb, *then = _words(s)[:6] or [""]
+    return verb, next((w for w in then if w not in LITTLE), "") if verb in ("had", "was", "were", "did") else ""
+
+
 def _gives(line):
     """What a player's line gives: its sentences without those that refuse or ask."""
     return " ".join(p for p in re.split(r"(?<=[.!?…])\s+", str(line or "")) if not NOT_GIVEN.search(p.replace("’", "'")))
@@ -1005,7 +1123,10 @@ class Facts:
     """What the lines before a reply gave, as far as code can see it. The readers see what given() leaves of them, code
     sees them all. old, new: the lines the readers get; last: the DM's last words; dice: those still to come; rolls: those
     that came since the last reply; code: what code told of a PC since; typed: all that players typed; moved: the PCs whose
-    token their player moved since; record: the game's record, line by line (noted())."""
+    token their player moved since; record: the game's record, line by line (noted()); filed: the old records (filed_lines()).
+
+    The old records clear less than the log: an old deed is no leave for a new one. By itself code lets only a part that tells
+    the past go for them (retold()); the second look reads them (notes())."""
 
     def __init__(self, text, party, entries):
         self.party, self.entries = party, [e for e in entries or [] if isinstance(e, dict)]
@@ -1016,6 +1137,8 @@ class Facts:
         self.typed = [_words(str(e.get("text") or "")) for e in self.entries if e.get("role") == "player"]
         self.moved = {name.lower() for t in since(entries, "hand") for name in MOVED.findall(t)}
         self.record = [str(e.get("text") or "") for e in self.entries if e.get("role") == "record"]
+        self.past = Past(party)
+        self.filed = [x for e in self.entries if e.get("role") == "filed" for x in e.get("lines") or ()]
 
     def mishap(self, words, who):
         """A fall, a slip or a turned ankle of this PC: their own dice since the last reply, and what code told of a hurt or a
@@ -1084,14 +1207,70 @@ class Facts:
         pcs, mine = _pcs_in(who, self.party), self._stems(words, who)
         return bool(pcs) and all(any(self._most(mine, line) for line in self._record_of(pc) + self._typed_by(pc)) for pc in pcs)
 
+    def _order(self, s):
+        """The PCs these words name, each once, in the order they come."""
+        return list(dict.fromkeys(pc for w in WORD.findall(s) for pc in _pcs_in(w, self.party)))
+
+    def _star(self, line, what, mine, pcs):
+        """A line of the stars and wishes gives this PC's own ("Session 5, Kim (Ysolde): star: the chase; wish: more climbing")."""
+        return set(self._order(line.text)) == pcs and any(
+            re.match(rf"(?:.*\W)?{what}:", x, re.I) and mine <= {w[:5] for w in _words(x)} for x in line.text.split(";"))
+
+    def retold(self, words, who):
+        """This part tells the past, and a sentence of the old records has it: that one opens with the same PCs and the same verb,
+        names no other, has three at least, and four in five, of all the words that say something, and neither doubts nor denies
+        what the other doesn't."""
+        pcs = _pcs_in(who, self.party)
+        if not pcs or not self.filed:
+            return False
+        said = _plain(words)
+        lead = OF_A_RECORD.match(said)
+        said = said[lead.end():] if lead else said                       # (without where it stands)
+        names = {re.sub(r"'s$", "", w) for w in _words(" ".join(_names(self.party)))}
+        mine = {w[:5] for w in _words(said) if re.sub(r"'s$", "", w) not in names} & self._stems(said, who) - SAY_NOTHING
+        star, told = self.past.star.match(said), self.past.tells(said)
+        if len(mine) < 3:
+            return False
+        if star:
+            return any(self._star(line, star["what"], mine, pcs) for line in self.filed)
+        if not told:
+            return False
+        everyone = {_pc_key(p.get("name")) for p in self.party}
+        them, named = _pcs_in(told[0], self.party) or pcs, pcs | set(self._order(said))
+
+        def has(line):
+            both = mine & line.stems
+            if len(both) < 3 or 5 * len(both) < 4 * len(mine) or _doubts(_plain(line.text)) != _doubts(said):
+                return False
+            did = self.past.opens(line.text)
+            if not did or _did_what(did[1]) != _did_what(told[1]):
+                return False
+            if ALL_OF_THEM.match(did[0]):
+                return them == everyone and not self._order(line.text)
+            return _pcs_in(did[0], self.party) == them and set(self._order(line.text)) == named
+        return any(has(line) for line in self.filed)
+
+    def _speaks_of(self, line, pcs):
+        """A sentence of the old records names each of these PCs, or the whole party: by itself, or with the one before it
+        ("Marten went down alone. He read the last page."). Returns the words that do, or ""."""
+        return next((x for x in (line.text, f"{line.before} {line.text}".strip())
+                     if pcs and (pcs <= _pcs_in(x, self.party) or ALL_OF_THEM.search(x))), "")
+
     def notes(self, rows, found):
-        """What else speaks of the things these findings ({number: (kind, who)}) say a PC has or feels: the lines of the game's
-        record, and of what their players typed long ago, that share the most with the sentence. For the second look."""
+        """What else speaks of the things these findings ({number: (kind, who)}) say a PC has, feels or did long ago: the lines of
+        the game's record, of the old ones, and of what their players typed long ago, that share the most with the sentence. For
+        the second look."""
         near, seen = {}, self.old + self.new
         for n, (kind, who) in found.items():
-            if kind not in FACTS:
+            if kind not in FACTS and not self.past.may_tell(rows[n].words):
                 continue
             mine, pcs = self._stems(rows[n].piece.text, who), _pcs_in(who, self.party)
+            for line in self.filed:
+                both = len((mine - SAY_NOTHING) & line.stems)
+                text = self._speaks_of(line, pcs) if both > 1 else ""
+                if text:
+                    note = f"- {G._one(text, NOTE_CHARS)}"
+                    near[note] = max(both, near.get(note, 0))
             told = [(line, "") for line in self.record] + [(t, f"{pc.title()}'s player: ") for pc in pcs for t in self._typed_by(pc)
                                                            if not any(G._one(t, 60).rstrip(".") in x for x in seen)]
             for line, by in told:
@@ -1147,6 +1326,8 @@ class Facts:
     def known(self, words, kind, who):
         """No slip, and code can see it for itself: nobody has to look twice."""
         pcs = _pcs_in(who, self.party)
+        if self.retold(words, who):
+            return True
         if kind in ("moves", "acts", "before the roll") and any(not PASSED.search(d) for d in self.mishap(words, who) or []):
             return True                          # a fall, and a die of theirs failed, or a fight's result is there
         if kind == "moves" and pcs and pcs <= self.moved | {pc for d in self.rolls if WENT.search(d) for pc in _pcs_in(d, self.party)}:

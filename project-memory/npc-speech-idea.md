@@ -5,7 +5,18 @@ metadata:
   type: project
 ---
 
-Filed 2026-12-31 as GitHub issue #206 (needs-triage), NOT placed in the queue, nothing designed or built. Same kind as the ideas in
+**DESIGN, thread "Design how each race and profession talks" (Dustin "start 206", 2027-01-01 10:08 PM ET; on Opus 5.6).**
+**ROUND 1, eight questions, ALL "recc" 10:12 PM ET. Don't re-ask:** 1 accent medium for Orcs and Goblins ("You da boss 'ere?"), light for the rest,
+Dwarfs "aye, lad, manling" with no spelled-out Scots or Yorkshire; 2 the person's card wins, then the people, then one touch of trade, province a
+light touch for humans; 3 about fifteen kinds of trade, every career in one; 4 NPCs may insult a PC's race in Old World words, no real-world
+slurs; 5 foes talk in a fight, one short line a Round at most; 6 someone may break the mould now and then; 7 old English thieves' cant allowed,
+a word here and there; 8 the spoken voice follows as a SECOND build, once he likes the words.
+**ROUND 2, 82 sample lines (one bridge, everybody): "looks good" 10:19 PM ET, no line marked. Don't re-ask.** Doc
+https://claude.ai/artifact/LYDust3GyKNZLfiwaCWWPi, repo copy `project-files/research/npc-speech-samples.md`: the measure of the sound.
+**Brief `project-files/briefs/npc-speech.md` READY**, issue #206 `ready-for-agent`, two builds (words, then the spoken voice) at the END of the
+queue after #215. Nothing built yet.
+
+Filed 2026-12-31 as GitHub issue #206. Same kind as the ideas in
 [[ideas-filed-2026-12-30]], but not part of the round of questions in [[ideas-design]].
 
 **Dustin's words (main chat, 12-31 ET):** "a guide for the dm on how to talk like a character... orcs should talk like proper orcs,

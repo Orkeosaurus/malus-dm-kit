@@ -1,17 +1,24 @@
 ---
 name: flying-and-magic-travel-survey
-description: Flying mounts, hop spells, magical travel, Dwarf rail: what works, gaps (1-1)
+description: Flying mounts, hop spells, Dwarf mine train #214: his 8 answers, 2 builds
 metadata:
   type: project
 ---
 
-Dustin asked 1-1 "are there trains", "what about magical travel", "flying mounts". Read-only look (code on main 464287f + his books); nothing built, nothing run in Foundry. Full write-up: repo `project-files/research/flying-mounts-and-magic-travel.md`.
+Dustin asked 1-1 "are there trains", "what about magical travel", "flying mounts". Books and code: repo `project-files/research/flying-mounts-and-magic-travel.md`. Brief READY: `project-files/briefs/flying-and-hops.md`, spec issue #214, two builds at the END of the queue ([[build-queue]]). Nothing built. Design ran on Opus 5.6, not Fable.
 
-**Works:** a PC riding a mount with the Flight trait (Pegasus, Griffon) has Fly, Height, Land on the panel (#111). Mock-tested only; never tried in real Foundry.
-**Gaps, by reading the code:** in a fight the mount is probably held to its ground Run in the air (the "fly" movement action is never set); a thrown rider falls 2 to 4 yards from any height and their token stays up; a mount that dies in the air is not brought down; a Broken one bolts on foot; Core's must-fly rule is not told; no journey pace (none in any book); the shop can't sell one (no price in any book) and no DM line makes one a PC's; under the Flight spell a PC has no Fly button (riders only).
-**Magical travel:** his books have short hops (Teleport, Shadowstep, Grey Wings, Bridge of Shadows, Earthpool), the Flight spell, steeds (#176 LIVE). Nothing carries a party between towns; the Worldroots are lore with no rules. The hop spells are cast by code but move nobody: the player drags, and walls or the move limit may refuse.
-**Trains:** only the Dwarfs' Mining Carriage (Dwarfs book: steam, rails, 150 GC; on a few stretches of the Underway a Challenging Drive Test skips a delve Stage's encounter). In the game: aboard and hit only. No passenger trains, no human railway.
+**His eight answers (1-1 10:06 to 10:10 PM ET, don't re-ask):** "4: skip this. recc for everything else", then "for 4, do more book research", then his card "Its Move, in a straight line".
+1. Fix flying in a fight: real speed, real falls, dead and panicked mounts, tested in Foundry.
+2. The Flight spell gets the same Fly, Height, Land buttons.
+3. A flying mount is never in a shop: earned in the story, one DM line makes it a player's.
+4. Between towns: 1 mph per point of Move, 6 hours a day, straight line (Pegasus 48 miles a day, Griffon 36).
+5. Hop spells: the player picks the spot, code puts them there, past walls where the spell allows.
+6. No long-distance magic; the Worldroots are only the DM's story.
+7. The mine train: small, one Stage of a delve, with derailing.
+8. At the END, flying first, then hops and the train.
 
-**State:** eight questions, each with a recommended answer, put to Dustin 1-1 in the thread "Survey flying mounts and magical travel" (`cmsg_01KARzM13gEMfH6PzGapfBBV6V6SafadR1NKzFYYykvbHN`). No answers yet, no brief, no issue, not placed. The look ran on Opus 5.6, not Fable.
+Four small calls in the brief also have his "recc" (1-1 10:13 PM ET). The fifth, Earthpool, I had told him backwards: by the book (p. 251) it does NOT go through stone, and the brief counts a wall as stone; corrected to him, "okay fine" (10:16 PM ET).
+
+**Found:** a ridden flier does go up today (#111), mock-tested only; its speed in the air is probably its ground Run (read in the code, not seen in Foundry). The only book rule for a flier's overland pace is the 2e core, pp. 138-139 (its flying Move, as a horse's); 4e core p. 262 is Move = mph. No price for a flying mount in any book; no magic in them takes a party between towns; no passenger trains.
 
 Related: [[mounts-design]], [[summoning-survey]], [[vehicles-design]]

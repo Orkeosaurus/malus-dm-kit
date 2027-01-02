@@ -4,9 +4,10 @@ desks write is read before the table sees it, and a line that acts for a player 
 A part of bridge.py, which holds the map and the rules of the parts.
 """
 import datetime as dt
-import threading, time
+import glob, itertools, os, threading, time
 import blows as BL
 import gate as G
+import npc_cards as N
 import rule_zero as Z
 import scene as SC
 import table_hand as TH
@@ -74,6 +75,30 @@ def rule_zero_kill():
     B.RULE_ZERO.close()
     B.log("rule zero check: the warm processes were ended (POST /rule-zero kill)")
     return {"ok": True}
+
+
+def read_record(path):
+    """A file of the records as text, "" when there is none. An odd byte in one leaves no reply unread."""
+    try:
+        with open(path, encoding="utf-8-sig", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def read_filed(folder, log=None):
+    """What every record file of a folder says, a rule_zero.Filed for each sentence (the loader npc_cards.cached wants)."""
+    names = (os.path.basename(path) for path in sorted(glob.glob(os.path.join(glob.escape(folder), "*.md"))))
+    return tuple(itertools.chain.from_iterable(Z.filed_lines(B.read_record(os.path.join(folder, name))) for name in names
+                                               if name.lower() != "readme.md" and not name.startswith("_")))
+
+
+def old_records(mode, log_path):
+    """What the folders beside a mode's log say of the past (#175): the sessions the log no longer holds (sessions.py), the scene
+    summaries and the cards. Each is read again only when a file in it changed. Not arc\\: an old plan tells no history."""
+    folders = (os.path.join(os.path.dirname(log_path), "sessions"), B.scene_folder(mode),
+               B.SANDBOX_NPC_DIR if mode == "tutorial" else B.NPC_DIR, B.world_folder(mode))
+    return tuple(itertools.chain.from_iterable(N.cached(f, B.read_filed, B.log) for f in folders))
 
 
 class RuleZeroPart:
@@ -151,8 +176,11 @@ class RuleZeroPart:
         """The conversation before what this turn is about to show (its own early beat left out), and the game's own record."""
         with self.lock:
             hist, whispers = list(self.state["history"]), list(self.state.get("whispers") or [])
-        notes = Z.noted(B.vote_read(B.SANDBOX_LOG if self.mode == "tutorial" else B.CAMPAIGN_LOG))
-        return Z.entries(hist, self.rz_kept, whispers, {clip for clip, _ in self.turn_public}, notes)
+        log_path = self._log_path()
+        text = B.read_record(log_path)
+        chapters = B.read_record(os.path.join(os.path.dirname(log_path), "chapters.md"))
+        filed = (*Z.filed_lines(text), *Z.filed_lines(chapters), *B.old_records(self.mode, log_path))
+        return Z.entries(hist, self.rz_kept, whispers, {clip for clip, _ in self.turn_public}, Z.noted(text), filed)
 
     # ---------- the read ----------
     def _rule_zero(self, text, what, whisper=None):

@@ -4,6 +4,7 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
 import { wordsFor } from "./oops-engine.js";               // the Oops! table by the book (#198)
 import { playersOf } from "./party.js";
+import { blowAt } from "./injury-side.js";                  // which eye, ear or hand, where nobody is asked (#207)
 import { take as takeWindow } from "./taken.js";            // one mark per test window, shared with round-end.js (#75)
 import { lc, strip, locationName, fallCount, fallProne, parseDamageLine, tokenNamed } from "./fight-lines.js";
 import { advantageAfterLoss, parseApplied, locOfTable, heldHit } from "./fight-rules.js";
@@ -95,6 +96,7 @@ export async function putCrit(actor, data, { wait = CRIT_WAIT_MS, take = CRIT_TA
     H?.on?.("renderApplicationV2", seen);
     off = () => { off = null; H?.off?.("renderApplicationV2", seen); };
   }
+  blowAt(actor, data?.system?.location?.key);
   const made = Promise.resolve().then(() => actor.createEmbeddedDocuments("Item", [data])).then(() => true, (e) => { console.warn("Malus fight | crit item", e); return true; });
   if (off) { made.finally(() => off?.()); setTimeout(() => off?.(), 60000)?.unref?.(); }   // (unref: Node's tests only)
   const landed = await Promise.race([made, sleep(wait).then(() => false)]);

@@ -27,7 +27,7 @@ only mutations of the body have the buttons; the mutation card itself stays open
 
 **Trap (WFRP4e 10.1.2):** an injury of a paired part with no `system.location.key` asks "Left Eye / Right Eye" in a `DialogV2.wait` titled
 "Location" (buttons `data-action` left and right) in the window that puts it on, and lands only once answered; no create option skips it. Data
-with `location: {key: "lEye", value: "Left Eye"}` needs `{skipLocationValue: true}`, or the words are overwritten. On the hidden login nobody
-answers: an NPC, or a PC whose player is out, never gets the injury. Filed as #207, not placed.
+with `location: {key: "lEye", value: "Left Eye"}` needs `{skipLocationValue: true}`, or the words are overwritten. On the hidden login
+`injury-side.js` answers it (#207, LIVE, PASSED, closed 1-1; [[small-bugs-jan2-build]]).
 
 Related: [[build-queue]], [[fallen-chaos-build]], [[disease-healing-build]]

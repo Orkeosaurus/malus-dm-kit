@@ -23,7 +23,7 @@ Gaps, most to least important:
 4. **The must-fly rule** (Core, Flight, p. 339: starts its turn flying, must Fly, or it drops) is neither tracked nor told to the DM.
 5. **Ride.** Tests ask for plain Ride, which takes an exact "Ride" or else the first "Ride (...)" on the sheet, so somebody with
    Ride (Horse) and Ride (Griffon) may roll the wrong one.
-6. **Journeys.** Travel by air is for the Dwarf craft only; a flying mount travels as a horse. No book gives it a pace.
+6. **Journeys.** Travel by air is for the Dwarf craft only; a flying mount travels by road as a horse. The books' pace: below.
 7. **Getting one.** The shop cannot sell one (no item, no price in any book), and no DM line makes one a PC's. The mount code
    also does not look in the Imperial Zoo's sheets (Great Eagle, Dark Pegasus, its own Griffon and Wyvern).
 8. **Flying with no mount.** The Flight spell really gives the trait, but Fly and Land show only for a rider.
@@ -48,7 +48,7 @@ past the Flight trait.
 | Spell | Lore | How far |
 | --- | --- | --- |
 | Teleport | Arcane, CN 5 | Willpower Bonus yards, the same again per +2 SL |
-| Shadowstep | Shadow, CN 8 | Willpower yards; foes Engaged at the far end are Surprised |
+| Shadowstep | Shadow, CN 8 | Willpower yards; foes Engaged as the caster goes or appears are Surprised |
 | Grey Wings | Shadow, CN 6 (Winds of Magic) | 100 yards, +100 per +2 SL, you or another, through solid things |
 | Bridge of Shadows | Shadow, CN 6 (Winds of Magic) | a group, Willpower yards through the air |
 | Earthpool | Life, CN 8 | Willpower yards, up again at the next Round's start, not through stone |
@@ -78,6 +78,21 @@ Also: the Underway itself (on foot, the delve rules), Karak Norn's steam lifts, 
 `dm-kit/procedures/delve.md` does not tell the DM about the ride. Its pack sheet has a stand-in ship picture, is typed as a
 water vehicle, and reads 8 Wounds and Toughness 20 raw, against the book's 60 and 55.
 
+## How fast a flying mount travels (the second look, his "for 4, do more book research")
+
+- **4e core p. 262:** Movement is miles an hour, 6 hours a day before Endurance Tests. Nothing separate for flying. Enemy in Shadows:
+  1, 1.5 and 2 miles an hour per point at a walk, a trot and a canter, "along a road".
+- **2e core pp. 138-139** has the only rule for it: a flier has its own Flying Movement, used as Movement is, and a table turns
+  Movement into miles an hour (Move 6: 5.5, Move 8: 7; half that through rough country; 8 hours a day). A 2e riding horse is Move 8.
+- **The two scales side by side:** two fliers stand in both editions in his adventure books (not named here: he plays those). Both
+  have Flight 100 in 4e, as a Pegasus has; their 2e Flying Movement is 6 and 8. So about a horse's pace. His 2e books have no
+  Pegasus or Griffon.
+- **Dwarfs:** the gyrocopter's Move 20, which the game flies at 20 miles an hour (#148).
+- **Looked at and not chosen:** the Flight rating read as a Run in Core's Movement Table (p. 165) makes Flight 100 a Move of 25.
+  That is arithmetic; no book says it.
+- The word search covered every text in the library: fliers by name near miles, leagues, hours, days, speed and messages.
+
 ## Questions put to Dustin
 
-Round 1, 2027-01-01, in the thread: eight questions, each with a recommended answer. His answers go in the brief.
+Round 1, 2027-01-01: eight questions. "4: skip this. recc for everything else", then the second look and his card, "Its Move, in a
+straight line". All answers: `project-files/briefs/flying-and-hops.md`.

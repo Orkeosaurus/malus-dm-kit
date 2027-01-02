@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const DAY = 86400, MOD = "malus-narrator";
+const DAY = 86400, MOD = "malus-narrator", SPLATS = "monks-bloodsplats";
 let N = 0;
 const HOOKS = {};
 const fire = (h, ...a) => { for (const f of HOOKS[h] ?? []) f(...a); };
@@ -29,10 +29,10 @@ function world({ sm = {} } = {}) {
   scene.deleteEmbeddedDocuments = async (type, ids) => { for (const id of ids) { const t = scene.tiles.get(id); if (t) scene.tiles.splice(scene.tiles.indexOf(t), 1); } };
   scene.updateEmbeddedDocuments = async (type, ups) => { for (const u of ups) { const t = scene.tiles.get(u._id); for (const [k, v] of Object.entries(u)) if (k !== "_id") setPath(t, k, v); } };
   const token = (name, x, y, a, o = {}) => { const t = { id: `t${++N}`, name, x, y, width: 1, height: 1, hidden: false, parent: scene, actor: a, actorId: a.id, texture: { src: `${name}.webp` }, flags: {}, ...o };
-    t.update = async (u) => Object.assign(t, u); scene.tokens.push(t); return t; };
+    t.update = async (u) => { for (const [k, v] of Object.entries(u)) setPath(t, k, v); }; scene.tokens.push(t); return t; };
   const combat = { id: "c1", started: true, round: 2, scene, combatants: [], flags: {} };
   const join = (...ts) => { for (const t of ts) combat.combatants.push({ tokenId: t.id, token: t }); };
-  globalThis.game = { time: { worldTime: 1000 * DAY, calendar: { days: {} } }, scenes: Object.assign(new Coll(scene), { active: scene }), combats: new Coll(combat), macros: new Coll() };
+  globalThis.game = { time: { worldTime: 1000 * DAY, calendar: { days: {} } }, scenes: Object.assign(new Coll(scene), { active: scene }), combats: new Coll(combat), macros: new Coll(), modules: { get: (id) => (id === SPLATS ? { active: true } : undefined) } };
   return { scene, token, combat, join };
 }
 globalThis.Hooks = { on: (h, f) => { (HOOKS[h] ??= []).push(f); } };
@@ -226,4 +226,20 @@ test("remains a Reanimate raised do not come back with the next fight's end or t
   await end(w);
   assert.equal(list(w.scene).some((m) => m.id === orc.id), false);
   assert.deepEqual(w.scene.flags[MOD].bodies.map((b) => b.where), ["Orc 2"]);
+});
+
+test("a body put away wears no fresh bloodsplat over its bones in a Gamemaster's window (#212); one brought back wears its own again", async () => {
+  const w = await fought(), kind = (t) => t.flags[SPLATS]?.["bloodsplat-type"];
+  w.wolf.flags[SPLATS] = { "bloodsplat-type": "claw", "bloodsplat-index": 3 };     // a kind somebody picked on the token's own sheet
+  assert.equal(kind(w.orc1), undefined, "fresh: the splat is what shows the dead");
+  pass(2); await API.returned(w.scene);
+  assert.ok(w.orc1.hidden && w.orc2.hidden && w.wolf.hidden);
+  assert.deepEqual([w.orc1, w.orc2, w.wolf].map(kind), ["none", "none", "none"]);
+  assert.ok(!w.alive.flags[SPLATS] && !w.pc.flags[SPLATS], "nobody else's is touched");
+  for (const t of [w.orc1, w.wolf]) { t.hidden = false; fire("updateToken", t, { hidden: false }); }
+  fire("updateToken", w.alive, { hidden: false });
+  await calm();
+  assert.deepEqual([w.orc1, w.orc2, w.wolf].map(kind), [undefined, "none", "claw"]);
+  assert.equal(w.orc1.flags[MOD].splat, undefined, "and our note of it is gone");
+  assert.ok(!w.alive.flags[SPLATS]);
 });

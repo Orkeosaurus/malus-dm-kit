@@ -1,0 +1,197 @@
+# Brief: flying mounts that fly right, hop spells that move you, and the Dwarf mine train
+
+Status: **READY.** Dustin answered all eight questions on 2027-01-01 (10:06 to 10:10 PM ET): do not re-ask.
+Asked for by Dustin, 2027-01-01: "are there trains", "what about magical travel", "flying mounts", then "yes" to a look.
+Thread: "Survey flying mounts and magical travel" (design, on Opus 5.6, not Fable: the thread was started on it).
+What the books have and what the code does now: `project-files/research/flying-mounts-and-magic-travel.md`.
+Spec issue: #214.
+Builds: two, each coded in the cloud on its own branch and then its PC step (workflow rules 1, 5, 8 and 9).
+Place in the queue: at the END, both, in order (his answer 8).
+
+## Goal
+
+Somebody on a Pegasus, or under the Flight spell, flies at the book's speed, falls the real height, and gets from town to town
+in a straight line. A spell that says "you appear over there" puts the caster there. The Dwarfs' mine train can be ridden on a
+delve. All of it by the owned books, for any mount, caster or map: no campaign names.
+
+## Decisions
+
+His words: "4: skip this. recc for everything else", then "for 4, do more book research", then his tap on the card.
+
+1. **Flying in a fight ("recc"):** real speed, real falls, dead and panicked mounts, tested in Foundry.
+2. **The Flight spell ("recc"):** the same Fly, Height and Land buttons as a flying mount's.
+3. **Getting one ("recc"):** never in a shop. Earned in the story, and one DM line makes it a player's.
+4. **Journeys (card, "Its Move, in a straight line"):** one mile an hour per point of Move, 6 hours a day, no roads.
+5. **Hop spells ("recc"):** the player picks a spot in range, code puts them there, past walls where the spell allows.
+6. **Long-distance magic ("recc"):** none. The Worldroots stay something the DM can use in the story.
+7. **The mine train ("recc"):** a small version, as the book's ride through part of an Underway trip, with derailing.
+8. **The queue ("recc"):** at the end, flying first, then hops and the train.
+
+Small calls the design made, then told him; "recc" on 2027-01-01, 10:13 PM ET: a PC's fall waits for their player (the fall or a
+Fate point); a hop moves nobody else's character without that player's own click; fliers cross walls outdoors only; circling in
+place counts as flying. Earthpool was told to him the wrong way round ("you can go through" a wall). The rule is the book's, not
+through stone, as written under Hops below; he was told so and said "okay fine" (10:16 PM ET).
+
+## What the books say (own words; the page is the source)
+
+| Thing | Rule | Where |
+| --- | --- | --- |
+| Flight (Rating) | As its Move it flies up to Rating yards, over terrain, obstacles and characters, then is landed or still up. May Charge so. Starts its turn flying: must Fly for its Move; if it cannot, the GM decides how far it falls | Core p. 339 |
+| Falling | 1d10 Damage, +3 a yard, less Toughness Bonus, not armour. More Wounds than the Toughness Bonus: Prone | Core p. 166 |
+| Pace | Movement is miles an hour; 6 hours a day, then Endurance Tests or Fatigued | Core p. 262 |
+| Pace, flying | A flier's own Flying Movement works as Movement does, and the overland table reads it: about a horse's pace | 2e core pp. 138-139 (older edition; backs Core up, never quoted as the 4e rule) |
+| Flight, the spell | The Flight (Agility) Trait for Willpower Bonus Rounds | Core, Arcane, CN 8 |
+| Teleport | You, Willpower Bonus yards, over gaps and obstacles; that much again per +2 SL | Core, Arcane, CN 5 |
+| Shadowstep | You, up to Willpower yards. Enemies Engaged with you as you go or as you appear are Surprised | Core, Shadow, CN 8 |
+| Earthpool | You sink now and come up at the next Round's start within Willpower yards, that much again per +2 SL. Through water, not stone. Enemies you then engage are Surprised | Core, Life, CN 8 |
+| Grey Wings | You or one other within Willpower yards, 100 yards from where they stand, 100 more per +2 SL, through solid things, no line of sight needed. The unwilling: an Easy (+40) Dodge Test avoids it | Winds of Magic, Shadow, CN 6 |
+| Bridge of Shadows | Willing targets in an area Willpower Bonus yards across fly up to Willpower yards, to a place in sight, over things up to Willpower yards high, not through them. They arrive when its 1 Round ends | Winds of Magic, Shadow, CN 6 |
+| The Hand of Gork | 1d10 targets within Willpower Bonus yards of each other, set down anywhere in range (Willpower yards). +1 Advantage to each that goes straight into melee | Tribes, Big Waaagh, CN 9 |
+| Mining Carriage | On laid rails. Move 6, T 55, W 60, carries 200; each cart hooked on +100 and -1 Move. A Critical derails it until it is lifted back. On a few stretches of the Underway: a Challenging (+0) Drive Test and that Stage has no Delving Encounter | Dwarfs |
+
+## Build 1: flying
+
+### Speed (`move-limit.js`, `move-limit-engine.js`)
+
+- **The cause, read in the code, not yet seen in Foundry:** a yard counts as flown only when Foundry's movement action is "fly".
+  `sky.js` never sets it, and the system offers it only to a token whose own actor has Flight, so never to a rider's.
+- **The fix:** height decides, not the action. A leg whose mover (the mount, for a rider) has Flight and is above the ground at
+  that point is flown, and is weighed against its Flight rating. Walking first and then flying shares the Round as climbing
+  does now. Conditions still cut it, through `npc-rules.js allowance()`.
+- Going up, changing height and landing cost no yards, as now: the trait counts what is flown across the map.
+- **Over things:** on a map outdoors, walls do not stop a flier who is up, a skycraft neither. Indoors and underground they do.
+- **A Charge by air** is a flown Move of at least its Movement in yards that ends landed beside the foe. Whatever asks a PC's or
+  an NPC's charge today must take a flown Move for one.
+
+### Falling (new `flight-fall.js`, with its rules in `sky-engine.js`; `mount-fight.js`)
+
+- **The flier itself can no longer fly:** Dead, Unconscious or Prone, or the trait is gone, at once; no Move at the start of its
+  turn (Entangled, Surprised, an Oops!), then. Stunned flies at half. Core leaves the distance to the GM, so nothing drops by
+  itself: the digest names who, how high and why, and asks for `> Do: falls <token>, <N> yards` or `..., all the way`.
+- That line lowers the pair. Only reaching the ground hurts: then code rolls the mount's fall for the yards it fell.
+- **Its rider** falls with it. An NPC's fall is rolled. A PC's is held for their player, as an overboard PC's is now (#148): the
+  fall, or a Fate point (`> Do: fate <PC>, missed`). Code gives the DM both lines and hurts nobody first.
+- **A rider thrown in the air** (the Ride Test failed, or they drop in the saddle) falls from the token's real height, not 2 to 4
+  yards, by the same rule for a PC. Below 5 yards up, and on the ground, `thrown()` stays as it is. Their token comes down; the
+  mount stays up, riderless.
+- **The warning:** the player's line on Fly and on Height says what a fall from there does ("From here a fall is 1d10 + 90 Damage").
+- A flier that stays over its square is circling: code never calls that "did not fly". The must-fly rule goes in the guide.
+
+### A mount that panics, and the right Ride
+
+- A Broken mount in the air bolts by its Flight, straight, over walls outdoors, at its height. Calm and Jump off stay; Jump off up
+  there says the fall first.
+- The seat tests, Calm and the mishaps ask for the mount's own Ride (Pegasus, Griffon, Demigryph) when the rider has it, else what
+  they ask today. A horse's tests do not change.
+
+### Flying by oneself (`sky.js` `buttonsFor`, `press`, `onAsk`)
+
+- A PC with Flight on their own sheet, riding nothing and aboard nothing, gets Fly, Height and Land for their own token. It reads
+  the trait, not the spell, so wings by mutation or a beast's shape work too.
+- A spell about to end: one line to the player and the DM a Round before. Still up when it ends: the falling rule above.
+
+### One of your own (`do_lines.py`, `do.js`, `mount.js` `makeAnimal`)
+
+- `> Do: steed <PC>, <creature>[, "<its name>"][, war], <how it came>` makes the mount from its owned sheet, as a bought one is
+  made: their player Owner, linked, not mounted, with Trained (Broken, Mount) switched on, and Trained (War) with `war`. It is
+  logged with its reason.
+- `<creature>` may be a token on the map: then it is that very creature, its Wounds and Conditions kept.
+- For this line alone the Imperial Zoo's sheets count too, after Core's. What a market name makes does not change.
+- Refused: smaller than the rider, no owned sheet, a name that is no PC. `> Do: steed undo <PC>` bins it.
+- The shop still sells none. The guide gives the DM the books' ways: a foal or a chick reared, an egg, a Demigryph broken.
+
+### Journeys (`dm-helper.js` `travelMiles`, `mount.js`, `mount-engine.js`)
+
+- `travel {miles, by: "<mount>"}`: the straight miles (the region maps already give them) at its Move in miles an hour, 6 hours a
+  day. A Pegasus makes 48 miles a day, a Hippogryph 42, a Griffon 36, a Wyvern 24. Hours past 6 take the pushed-hour tests the
+  riding pace has now.
+- Only when everyone who travels is on a flier, or the DM names who flies ahead. The slowest sets the pace. It cannot be asked
+  for somebody who has no flying mount.
+- On the way, trouble on the ground is a sight below unless it can fly or shoot that high (as `air-journeys.md` says).
+
+## Build 2: hops and the train
+
+### Hops (new `hop-engine.js`, `hop.js`)
+
+- One table, one row a spell: Teleport in every Lore's version, Shadowstep, Earthpool, Grey Wings, Bridge of Shadows, The Hand of
+  Gork. Each row: who moves, how far, what each +2 SL adds, walls or not, when they arrive, what comes with it.
+- Both casts end there, as the summoning spells do: `landOn` in `magic.js`, `applyCast` in `magic-pc.js`, after any dispel. The
+  distance is the cast's own, with the overcast columns the player bought.
+- **A player's:** the gold button says "click where you appear". `map-point.js` shows the spot, red when it is out of range, on a
+  taken square or barred by the spell. Right click goes back. Bridge of Shadows picks its area first, then the place.
+- **An NPC's line** names the place: `> Cast: Grey Seer, Teleport to the door`, `> Cast: Magus, Grey Wings on Lambert to the well`.
+- **The move** is code's, in one jump: no wall, no yards of the Round used, no free attack for leaving a fight. A rider leaves the
+  saddle and somebody aboard leaves the craft when the spell takes only them. They land on the ground. It ends with Engaged
+  worked out anew, and Surprised put on the enemies its text names.
+- **A spot they cannot see** is allowed where the spell needs no sight. If somebody hidden stands there, code uses the nearest
+  free square and tells only the DM.
+- **Walls:** Teleport, Shadowstep, Grey Wings and The Hand of Gork go past them. Bridge of Shadows needs a clear line. Earthpool
+  takes a wall between for stone, and is refused on a map underground.
+- **Later arrivals:** Earthpool's caster is off the map until the next Round starts and cannot be hit. Bridge of Shadows lands
+  everyone as its Round ends. With no fight on, both arrive at once.
+- **Somebody else's character (Rule Zero):** a PC in a friend's Bridge or Grey Wings goes only when their player presses "Go
+  along". Under an enemy's Grey Wings the PC owes the Easy Dodge Test; if it fails, and under The Hand of Gork, their player gets
+  a button "You are carried off" that moves them. Code still moves no PC without their own click.
+- No fight, or a map with no yards: the answer gives the distance and the DM tells it.
+
+### The mine train
+
+- **On a delve** (`procedures/delve.md`, a few lines): where the story has rails and a carriage, a party may ride one Stage. Who
+  drives takes `> Test for <PC>: Drive, Challenging, riding the rails`. Passed: no Encounter roll that Stage. Failed: the Stage as
+  usual. Where rails run is the DM's story; the book has them on a few well-travelled sections.
+- **Derailing:** a Critical on a Mining Carriage marks its token derailed. The digest says so, the table state shows it, and a
+  `> Move:` of it is refused until `> Do: rails <carriage>` says it was lifted back. How that is done is the DM's, no book test.
+- **Its sheet:** cast from the Dwarfs pack it gets the book's numbers (T 55, W 60, Move 6, Carries 200, a land vehicle), the way
+  the books' craft are put right today, and a fitting picture from owned or free art (the art rule). Carts hooked on are set on
+  the cast (`carts: 2`).
+
+## Out of scope
+
+- A longer road by magic, the Worldroots by code, the Old Ones' gates, rifts as doors (answer 6).
+- A faster pace for fliers from their Flight rating: looked at and not chosen (his card).
+- A price for a flying mount, a market for eggs or foals, breeding and training by code.
+- Driving the mine train on a battle map, rails drawn on maps, the Earth Borer, lifts.
+- Skitterleap: no owned Foundry item has it. Told by its text until one does.
+- Spirit journeys (Mirkride, Project Spirit), Spiral Stair, Speed of Lykos, Transformation of Kadon.
+- New rules for fighting in the air beyond Core's Flight.
+
+## What it touches
+
+- **Build 1:** new `flight-fall.js`; `sky.js`, `sky-engine.js`, `move-limit.js`, `move-limit-engine.js`, `mount.js`,
+  `mount-engine.js`, `mount-fight.js`, `fight-attack.js` (a charge by air), `do.js`, `do_lines.py`, `dm-helper.js`; the guide's
+  `mounts/skycraft.md` and `mounts/riding.md`, `players-guide.md`, `table-rules.md` (answer 4, with his name and the date; the
+  rules clerk's copy follows).
+- **Build 2:** new `hop-engine.js`, `hop.js`, `guide/magic/hops.md` with its event in `parts.json`; `magic.js`, `magic-pc.js`,
+  `magic-engine.js` (a hop is no "No scripted effect"), `spell-looks.js` (the look at both ends), `do.js`, `do_lines.py`,
+  `scene-maker.js`, `sky-engine.js`; `procedures/delve.md`, `table-rules.md`.
+- The DM's guide gets at most one line a build. A part is 3 KB at most.
+
+### To read in Foundry before coding (the PC step's probe)
+
+1. What a player's drag of a rider does at 10 yards up today: how many yards it allows, and whether a wall stops it.
+2. Whether the recorded path keeps each point's height.
+3. What number the system gives "Flight (Agility)" on a PC's sheet, and whether the trait leaves by itself when the spell ends.
+4. Which overcast column the system fills for Teleport, Earthpool and Grey Wings, and what Shadowstep's range column buys.
+
+## How to check it worked
+
+**In the cloud:** the engines' tests (the yards on foot, flown and mixed; each falling case; the pace; every hop row at several SL;
+the refusals), the Foundry mocks for both casts, the code checker.
+
+**On the PC, on sandbox copies, no player in, music silent:**
+
+1. A player's copy rides a Pegasus: refused past 100 yards in the air and past its Run on the ground, over a house outdoors, not
+   through a wall indoors.
+2. The mount drops at 30 yards up: nothing falls until the DM's line; then the mount's fall is rolled and the PC's waits for its
+   player. Thrown at 30 yards up: the same, and the token is on the ground after.
+3. A Broken Griffon in the air bolts by its Flight and keeps its height. Calm stops it.
+4. Flight cast by a player's copy: Fly, Height, Land; the warning a Round before; still up at the end, the DM is asked.
+5. `> Do: steed`: from a name, from a token with lost Wounds, refused for a small beast, undone into the bin.
+6. 80 straight miles by Pegasus: 10 hours at 8 miles an hour, so two days of 6 hours or four pushed hours.
+7. Teleport, Shadowstep, Earthpool, Grey Wings and Bridge of Shadows by a player's copy, and The Hand of Gork and a Teleport by an
+   NPC: the distance, a wall, a taken square, Surprised, the late arrivals, no yards used, nobody else's PC moved without a click.
+8. A Mining Carriage cast: the book's numbers; a Critical derails it; `> Do: rails` puts it back.
+9. Horses, gyrocopters, summoned steeds and area spells still pass their own PC tests. The Sandbox check passes, and the
+   campaign's characters are unchanged.
+
+**His own look** goes on `project-files/playtest/sandbox-night.md`: a ride on a Griffon in a fight, and one Teleport.
