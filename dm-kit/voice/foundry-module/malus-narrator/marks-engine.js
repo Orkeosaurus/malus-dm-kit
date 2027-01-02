@@ -6,7 +6,7 @@
 // These are looks and a table choice: no owned book gives a rate of decay. Every number is in STAGES, his to change.
 import { rungOfDays, LADDER, YEAR } from "./ages.js";
 
-export const BUILD = "marks 2027-01-01 #189 r2";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "marks 2027-01-01 #189 r3";   // change it with every push: the PC test reloads a login that runs another
 export const CAP = 30;                             // marks a map, the brief's number
 export const SMALL = ["blood", "scorch"];          // the oldest of these go first when a map is full
 
@@ -96,6 +96,9 @@ export const near = (marks, kind, p, px) => (marks ?? []).find((m) => m.kind ===
 const FA = "assets/fa-free";
 const BONES = `${FA}/Horror/!Wilderness/Decor/Bones/Humanoid_Skeletons`;
 const WOOD = `${FA}/!Core_Settlements/Structures/Rubble/Rubble_Pieces/Wood`;
+// blood and scorch are drawn by code (art/ in this module, white, the Tile's tint colours them): the packs have neither, and
+// Foundry's own icons read as a cartoon star on the map (the PC test's look, 1-1). The icon stays as the second to try.
+const OURS = "modules/malus-narrator/art";
 export const LOOKS = {
   body: {
     torn: { src: ["token", "icons/svg/skull.svg"], w: 0.9, h: 0.9, tint: "#5a4a42", alpha: 0.9 },
@@ -104,13 +107,13 @@ export const LOOKS = {
     little: { src: [`${BONES}/Bones_White_Arranged_A2_2x2.webp`, `${BONES}/Bones_White_Arranged_A6_2x2.webp`, "icons/svg/bones.svg"], w: 0.5, h: 0.5, tint: null, alpha: 0.85 },
   },
   blood: {
-    wet: { src: ["icons/svg/blood.svg"], w: 0.8, h: 0.8, tint: "#7a0a0a", alpha: 0.85 },
-    dried: { src: ["icons/svg/blood.svg"], w: 0.8, h: 0.8, tint: "#3b1410", alpha: 0.7 },
-    stain: { src: ["icons/svg/blood.svg"], w: 0.8, h: 0.8, tint: "#2a1512", alpha: 0.35 },
+    wet: { src: [`${OURS}/blood.svg`, "icons/svg/blood.svg"], w: 1.2, h: 1.2, tint: "#7a0a0a", alpha: 0.85 },
+    dried: { src: [`${OURS}/blood.svg`, "icons/svg/blood.svg"], w: 1.2, h: 1.2, tint: "#3b1410", alpha: 0.7 },
+    stain: { src: [`${OURS}/blood.svg`, "icons/svg/blood.svg"], w: 1.2, h: 1.2, tint: "#2a1512", alpha: 0.35 },
   },
   scorch: {
-    black: { src: ["icons/svg/explosion.svg", "icons/svg/fire.svg"], w: 1, h: 1, tint: "#0d0b0a", alpha: 0.75 },
-    faded: { src: ["icons/svg/explosion.svg", "icons/svg/fire.svg"], w: 1, h: 1, tint: "#1c1917", alpha: 0.4 },
+    black: { src: [`${OURS}/scorch.svg`, "icons/svg/explosion.svg"], w: 1, h: 1, tint: "#0d0b0a", alpha: 0.75 },
+    faded: { src: [`${OURS}/scorch.svg`, "icons/svg/explosion.svg"], w: 1, h: 1, tint: "#1c1917", alpha: 0.4 },
   },
   door: {
     splinters: { src: [`${WOOD}/Debris_Wood_Ashen_Plank_Broken_A1_1x2.webp`, `${WOOD}/Debris_Wood_Ashen_Plank_Broken_A10_1x1.webp`], w: 0.5, h: 1, tint: null, alpha: 1 },

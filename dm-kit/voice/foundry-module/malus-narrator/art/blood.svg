@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- A pool of blood with a few drops, white so a Tile's tint gives it its colour (battlefields, #189). Drawn by code: the packs have none. -->
+  <defs>
+    <filter id="f" x="-20%" y="-20%" width="140%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="11" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="110" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feGaussianBlur in="d" stdDeviation="5" result="b"/>
+      <feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 9 -3.2" result="t"/>
+      <feGaussianBlur in="t" stdDeviation="1.2"/>
+    </filter>
+  </defs>
+  <g fill="#fff" filter="url(#f)">
+    <ellipse cx="250" cy="262" rx="120" ry="92"/>
+    <ellipse cx="330" cy="215" rx="58" ry="44"/>
+    <ellipse cx="180" cy="330" rx="50" ry="36"/>
+    <circle cx="400" cy="330" r="17"/>
+    <circle cx="112" cy="190" r="13"/>
+    <circle cx="352" cy="398" r="10"/>
+    <circle cx="150" cy="120" r="8"/>
+    <circle cx="430" cy="180" r="7"/>
+  </g>
+</svg>

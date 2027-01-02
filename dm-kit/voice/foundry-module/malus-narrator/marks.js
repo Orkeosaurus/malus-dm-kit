@@ -109,7 +109,9 @@ async function draw(scene, marks, lifted = []) {
   if (make.length) {
     const r = await sceneMaker(scene, { tiles: make.map((x) => x.t) });
     if (r?.error) warn(r.error, "marks not laid");
-    for (const [i, x] of make.entries()) x.m.tile = r?.ids?.[i] ?? null;
+    // each new Tile carries its mark's id: pair them by that, never by the order the ids came back in (a PC run once had two swapped)
+    const fresh = new Set(r?.ids ?? []), mine = (id) => scene.tiles?.find?.((t) => fresh.has(t.id) && t.flags?.[MOD]?.mark?.id === id)?.id;
+    for (const [i, x] of make.entries()) x.m.tile = mine(x.m.id) ?? r?.ids?.[i] ?? null;
   }
 }
 

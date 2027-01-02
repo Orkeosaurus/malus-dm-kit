@@ -105,7 +105,7 @@ const fought = (what, args) => inPage(async ({ place, args }) => {
   out.door = String(await SM({ action: "marks", op: "door", place, at: "centre" }));
   const d = globalThis.MalusMarks.dataOf(s), ours = s.tiles.filter((t) => t.flags?.[MOD]?.mark);
   Object.assign(out, { sceneId: s.id, marks: d.list.map((m) => `${m.kind}:${m.stage}`).sort(), tiles: ours.length,
-    onMark: d.list.filter((m) => m.tile).every((m) => { const t = s.tiles.get(m.tile); return t && Math.abs(t.x - m.x) < 2 && Math.abs(t.y - m.y) < 2; }),
+    off: d.list.filter((m) => m.tile).map((m) => { const t = s.tiles.get(m.tile); return t && Math.abs(t.x - m.x) < 2 && Math.abs(t.y - m.y) < 2 && t.flags?.[MOD]?.mark?.id === m.id ? null : `${m.kind} ${m.id} at ${Math.round(m.x)},${Math.round(m.y)}: ${t ? `its Tile at ${t.x},${t.y} for ${t.flags?.[MOD]?.mark?.kind} ${t.flags?.[MOD]?.mark?.id}` : "no Tile"}`; }).filter(Boolean),
     under: ours.every((t) => !t.hidden && t.locked), standing: foes.map((t) => !t.hidden), bodies: (s.flags?.[MOD]?.bodies ?? []).length, setting: globalThis.MalusMarks.engine.settingOf({ make: s.flags.world.sceneMaker?.make }) });
   return out;
 }, { place: `zz Marks test ${what}`, args }, 240000).catch((e) => ({ error: `the check broke off: ${e.message}` }));
@@ -134,7 +134,8 @@ const shot = async (what, name) => {
       await sleep(1500);
       const ms = globalThis.MalusMarks.dataOf(s).list, cx = ms.reduce((a, m) => a + m.x, 0) / (ms.length || 1), cy = ms.reduce((a, m) => a + m.y, 0) / (ms.length || 1);
       await canvas.animatePan({ x: cx || s.dimensions.width / 2, y: cy || s.dimensions.height / 2, scale: 1, duration: 0 });
-      for (const id of ["interface", "ui-left", "ui-right", "ui-top", "ui-bottom", "hud", "notifications"]) { const el = document.getElementById(id); if (el) { el.dataset.marksShot = el.style.visibility; el.style.visibility = "hidden"; } }
+      // everything but the map itself: panels, and every window that happens to be open in that login (they covered the marks once)
+      if (!document.getElementById("marks-shot-style")) { const st = document.createElement("style"); st.id = "marks-shot-style"; st.textContent = "body > :not(#board) { visibility: hidden !important; }"; document.head.append(st); }
       await sleep(1200);
       return { was, at: [Math.round(canvas.stage.pivot.x), Math.round(canvas.stage.pivot.y)], scene: canvas.scene?.name };
     } catch (e) { return { error: e.message, was }; }
@@ -142,7 +143,7 @@ const shot = async (what, name) => {
   let b64 = "";
   if (!up.error) { try { b64 = (await cdp(found.page, "Page.captureScreenshot", { format: "jpeg", quality: 90 })).data ?? ""; } catch (e) { up.error = e.message; } }
   await inPage(async ({ place, was }) => {
-    for (const el of document.querySelectorAll("[data-marks-shot]")) { el.style.visibility = el.dataset.marksShot; delete el.dataset.marksShot; }
+    document.getElementById("marks-shot-style")?.remove();
     const s = game.scenes.find((x) => x.name === place); if (was && s && was !== s.id) await game.scenes.get(was)?.view();
   }, { place, was: up.was ?? null }, 60000).catch(() => null);
   if (up.error || b64.length < 2000) { info(`no picture of ${name} (${String(up.error ?? "empty").slice(0, 120)}): open "${place}" in Foundry and look there`); return; }
@@ -159,7 +160,7 @@ for (const [what, args] of PLACES) {
   if (r.error) { check(false, `2. ${what}: the place is made and fought in`, r.error.slice(0, 400)); continue; }
   check(JSON.stringify(r.noted) === JSON.stringify(["blood", "scorch", "scorch"]), `2. ${what}: while the fight ran, a Critical Wound, a fire and a Blast were noted`, r.noted);
   check(JSON.stringify(r.marks) === JSON.stringify(["blood:wet", "body:fresh", "body:fresh", "door:splinters", "scorch:black", "scorch:black"]), `2. ${what}: the fight's end laid its marks: two dead, blood, two scorches, and the door the DM broke`, r.marks);
-  check(r.tiles === 4 && r.onMark && r.under, `2. ${what}: four Tiles, each on its mark, locked, none for a body while its token lies there`, r);
+  check(r.tiles === 4 && !r.off.length && r.under, `2. ${what}: four Tiles, each on its mark, locked, none for a body while its token lies there`, r);
   check(r.standing.every(Boolean) && r.bodies === 0, `2. ${what}: the dead tokens still lie there while it is fresh`, r);
   check(/^Marked: a door broken/.test(r.door), `2. ${what}: the DM's broken door is marked`, r.door);
   check(r.setting === (what === "town" ? "peopled" : "wild"), `2. ${what}: the place is read as ${what === "town" ? "one with people" : "wild"}`, r.setting);
