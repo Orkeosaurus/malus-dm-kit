@@ -112,7 +112,8 @@ players who steer for rich towns and refuse bad offers (the middle result, then 
 - The last column is the kindest case, not the likely one. Rumours, hoarding and the sea table are what break it, not the plain buying and selling.
 - It is a model: random routes, no bandits, repairs, crew wages or lock fees, one season (so no hoarding),
   and a merchant at the book's own 30 + 2d10. In a second run, players who went anywhere and took any offer mostly lost money.
-- For scale: owned adventures pay 20 to 60 GC split for a usual job (`dm-kit/guide/records/pay.md`).
+- For scale: owned adventures pay 2 to 5 GC split for a small job, 15 split for a risky one, 15 to 20 each for the most dangerous,
+  20 to 60 split for a guild's reward (`dm-kit/guide/records/pay.md`).
 
 ## 5. What the game does today
 
