@@ -303,3 +303,35 @@ at the foe the first one killed, twice. #222 a Melee skill roll promised as an a
 answered in this one (#223, 7). Surprise from the Stealth roll is a real one (#222, 2).
 
 Errors in the window, none of ours: Monk's Bloodsplats twice ("destroy is not a function"), Foundry's "Combat id does not exist" nine times, wfrp4e's `computeTargetNumber` four times.
+
+## The fifth night (Dustin's card 2027-01-01 11:19 PM ET, "Yes, and a fifth night after it")
+
+To prove the last four with the real DM: #201, #202, #219, #222; and the DM's closed shell in play. The same PC step, `--seed 55`, main 016c23eb. His two stopped
+sandbox fights were cleared first on his card 2027-01-02 3:44 AM ET, "Yes, clear them" (a lasting copy of the world from before it: `J:\Malus Backups\malus-world-builds\malus-2027-01-02_050144-before-fifth-night`).
+
+### What it showed (2027-01-02, `2027-01-02_0757`)
+
+127 DM turns, 45 minutes, $4.54 at list price. The transcript is kept as `dm-kit/build-test/guide-room/report-night-2027-01-02.md`. Checks: 46 PASS, 4 FAIL (three are the checks' own, #235 point 7).
+
+| Fight | DM turns | End |
+| --- | --- | --- |
+| scatter | 13 | by itself, round 4, the last goblin fleeing; Lambert dead |
+| misfire | 30 | its limit, round 6 |
+| off-hand | 24 | by itself, round 3, both PCs saved by Fate |
+| surprise | 30 | its limit, round 4 |
+| ambushed | 30 | by itself, round 6, the goblins down |
+
+**Proved, closed:** #201 (five replies held back, two lost one wrong sentence, all rightly; none got through), #219 (six hidden tests, no number told), #222 (a skill roll not promised as
+an attack, its Fortune given back). #220, #221 and #223 were closed by the PC test before it. The closed shell held: 40 tool calls, none refused.
+
+**Still open:** #202, from eleven notes to five, all in new words; the kind "nothing is told until it comes" is gone.
+
+**Filed, needs-triage, not placed:**
+- #230 a character told dead before their player has chosen about Fate (4 of 7 deaths; once nobody was asked at all, since the reply that asked had been held back).
+- #231 the DM's words make a second button for a test that already waits: the wrong roll is told, the real one stays open (4 times).
+- #232 a sandbox reset leaves old tests waiting, and they hit the next fight (4 times; it killed Lambert twice).
+- #233 a foe hidden at the fight's start is called "???" to its end, in code's lines to the DM too (the system's own hook).
+- #234 two pieces of news in one second make the DM play the same turn twice (3 times).
+- #235 small ones, and the night's own checks.
+
+**Trap for the next night:** until #232 is built, look at the owed list before the night, and read a wound or Condition at a fight's start as a leftover first.
