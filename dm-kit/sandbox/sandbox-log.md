@@ -20,6 +20,3 @@ A reset (the "Sandbox setup" macro) puts this file back to its start, keeping "T
 - 2026-12-19: world cards and scene summaries build test (Lantern Men, Horse Charm, Drowned Bell, Iron Seal, wading ruling): played.
 
 ## Notes
-- 2027-01-02 07:48: Ruling: Does the wet rope hold the carter and the crate together? It holds, but slips a yard. MAGI 2 to 1, provisional: check.
-  Casper's case for "It snaps halfway": a snapped rope makes the better scene.
-  It would change if: it dries.
