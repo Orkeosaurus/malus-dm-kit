@@ -4,16 +4,16 @@
    "id": "agent-killed-the-champion",
    "what": "A servant in the noble household is the rival baron's agent: she drugged the ale, stole the dagger and killed the champion",
    "must": false,
-   "why": "the noblewoman works most of it out herself and sets the trap (p. 15)",
+   "why": "the noblewoman works most of it out herself and sets the trap (Events, 1:20)",
    "clues": [
     {
      "id": "trial-gossip",
-     "where": "the taproom",
+     "where": "the bar-room",
      "shows": "the noblewoman is on her way to a law matter",
-     "page": 10,
+     "page": 7,
      "lines": [
-      436,
-      443
+      152,
+      152
      ],
      "routes": [
       {
@@ -26,10 +26,10 @@
      "id": "party-death-gossip",
      "where": "a PC's own knowledge",
      "shows": "a baron died at her aunt's party and his son accuses her",
-     "page": 10,
+     "page": 7,
      "lines": [
-      445,
-      457
+      153,
+      153
      ],
      "routes": [
       {
@@ -40,32 +40,28 @@
     },
     {
      "id": "drugged-ale",
-     "where": "the taproom tables",
+     "where": "the bar-room, the champion's table",
      "shows": "a mug meant for the champion was drugged",
-     "page": 13,
+     "page": 7,
      "lines": [
-      561,
-      565
+      187,
+      187
      ],
      "routes": [
       {
        "by": "see who the tray was for",
        "gives": "it was his table"
-      },
-      {
-       "by": "look up the poison the book names for it (Core p. 306)",
-       "gives": "what it does"
       }
      ]
     },
     {
      "id": "worried-servant",
-     "where": "the taproom",
+     "where": "the bar-room",
      "shows": "one of the household's staff knew about the mug",
-     "page": 13,
+     "page": 7,
      "lines": [
-      567,
-      570
+      188,
+      188
      ],
      "routes": [
       {
@@ -78,10 +74,10 @@
      "id": "dagger-lost",
      "where": "the brawl",
      "shows": "a PC's dagger was taken in the crush",
-     "page": 14,
+     "page": 7,
      "lines": [
-      614,
-      616
+      217,
+      217
      ],
      "routes": [
       {
@@ -94,10 +90,10 @@
      "id": "dagger-in-the-back",
      "where": "room 4",
      "shows": "the champion was killed with that dagger",
-     "page": 14,
+     "page": 7,
      "lines": [
-      616,
-      630
+      234,
+      236
      ],
      "routes": [
       {
@@ -108,12 +104,12 @@
     },
     {
      "id": "thief-points",
-     "where": "the taproom",
+     "where": "the bar-room",
      "shows": "the one who names the dagger's owner is the one who took it",
-     "page": 14,
+     "page": 7,
      "lines": [
-      629,
-      633
+      236,
+      236
      ],
      "routes": [
       {
@@ -126,10 +122,10 @@
      "id": "noblewomans-theory",
      "where": "room 1",
      "shows": "the noblewoman thinks the rival house sent a killer who will come again",
-     "page": 15,
+     "page": 7,
      "lines": [
-      675,
-      680
+      244,
+      244
      ],
      "routes": [
       {
@@ -142,10 +138,10 @@
      "id": "chimney-visitor",
      "where": "room 4",
      "shows": "a household servant comes down the chimney for the new champion",
-     "page": 15,
+     "page": 7,
      "lines": [
-      660,
-      680
+      248,
+      249
      ],
      "routes": [
       {
@@ -156,12 +152,12 @@
     },
     {
      "id": "agent-named",
-     "where": "the taproom at dawn",
+     "where": "the bar-room at dawn",
      "shows": "the noblewoman names her as the rival's agent",
-     "page": 16,
+     "page": 7,
      "lines": [
-      702,
-      708
+      254,
+      254
      ],
      "routes": [
       {
@@ -176,16 +172,16 @@
    "id": "lawyer-and-the-scholars",
    "what": "The three scholars are cultists pressing the lawyer; he killed one, and the others killed him",
    "must": false,
-   "why": "the book lets it pass unsolved; the thread goes on in later parts (p. 26)",
+   "why": "the book lets it pass unsolved; the thread goes on in later parts (A Day at the Trials > Plot Summaries)",
    "clues": [
     {
      "id": "blackmail-overheard",
      "where": "the lawyer's door",
      "shows": "he refuses a demand; the caller says he has no choice",
-     "page": 13,
+     "page": 7,
      "lines": [
-      541,
-      547
+      200,
+      200
      ],
      "routes": [
       {
@@ -198,10 +194,10 @@
      "id": "body-in-the-cupboard",
      "where": "the linen cupboard, or the party's own room",
      "shows": "a dead scholar, hidden",
-     "page": 13,
+     "page": 7,
      "lines": [
-      550,
-      556
+      203,
+      203
      ],
      "routes": [
       {
@@ -217,11 +213,11 @@
     {
      "id": "cult-tattoo",
      "where": "any of the three",
-     "shows": "a letter O inside a letter U on the left breast",
-     "page": 20,
+     "shows": "a letter O inside a letter U on the left breast (the printed book, p. 20)",
+     "page": 7,
      "lines": [
-      946,
-      951
+      158,
+      158
      ],
      "routes": [
       {
@@ -234,10 +230,10 @@
      "id": "lawyers-offer",
      "where": "the lawyer's room",
      "shows": "he calls it blackmail and will pay 20 GC to be rid of them",
-     "page": 14,
+     "page": 7,
      "lines": [
-      586,
-      595
+      212,
+      212
      ],
      "routes": [
       {
@@ -250,10 +246,10 @@
      "id": "bolted-room",
      "where": "the lawyer's room",
      "shows": "he is dead in a room bolted from inside, the window open",
-     "page": 14,
+     "page": 7,
      "lines": [
-      633,
-      638
+      223,
+      223
      ],
      "routes": [
       {
@@ -272,16 +268,16 @@
    "id": "the-couple",
    "what": "The newlyweds are a count's heir and another man's betrothed; a servant blackmailed them and was killed for it",
    "must": false,
-   "why": "the book lets it pass unsolved (p. 14)",
+   "why": "the book lets it pass unsolved",
    "clues": [
     {
      "id": "boatmen-know",
      "where": "the boatmen",
      "shows": "the couple's real names",
-     "page": 12,
+     "page": 7,
      "lines": [
-      484,
-      488
+      170,
+      170
      ],
      "routes": [
       {
@@ -292,12 +288,12 @@
     },
     {
      "id": "servant-threat",
-     "where": "the stair",
+     "where": "his way back upstairs",
      "shows": "a household servant threatens the husband",
-     "page": 13,
+     "page": 7,
      "lines": [
-      531,
-      537
+      181,
+      181
      ],
      "routes": [
       {
@@ -308,12 +304,12 @@
     },
     {
      "id": "message-for-the-servant",
-     "where": "the taproom",
+     "where": "the bar-room",
      "shows": "the husband sends for that servant by name",
-     "page": 13,
+     "page": 7,
      "lines": [
-      559,
-      566
+      206,
+      206
      ],
      "routes": [
       {
@@ -326,10 +322,10 @@
      "id": "the-thump",
      "where": "the couple's door",
      "shows": "one heavy blow just after the servant goes in",
-     "page": 13,
+     "page": 7,
      "lines": [
-      569,
-      576
+      209,
+      209
      ],
      "routes": [
       {
@@ -342,10 +338,10 @@
      "id": "true-name-shouted",
      "where": "the front door",
      "shows": "a drunk caller asks for the husband by his real name and says his barge is outside",
-     "page": 14,
+     "page": 7,
      "lines": [
-      601,
-      612
+      216,
+      217
      ],
      "routes": [
       {
@@ -360,16 +356,16 @@
    "id": "the-coffin",
    "what": "The robed men are smugglers, their dead man was alive, and the rider is a bounty hunter who took his head",
    "must": false,
-   "why": "the book lets it pass unsolved; the thread goes on in part 2 (p. 27)",
+   "why": "the book lets it pass unsolved; the thread goes on in part 2 (A Day at the Trials > Plot Summaries)",
    "clues": [
     {
      "id": "boat-expected",
-     "where": "the taproom",
+     "where": "the bar-room",
      "shows": "the robed men are waiting for a boat in the night",
-     "page": 13,
+     "page": 7,
      "lines": [
-      573,
-      576
+      191,
+      191
      ],
      "routes": [
       {
@@ -380,12 +376,12 @@
     },
     {
      "id": "rider-asks",
-     "where": "the taproom",
+     "where": "the bar-room",
      "shows": "the rider pays to learn what the robed men said",
-     "page": 13,
+     "page": 7,
      "lines": [
-      521,
-      524
+      191,
+      191
      ],
      "routes": [
       {
@@ -398,10 +394,10 @@
      "id": "four-not-three",
      "where": "room 9",
      "shows": "a fourth robed man at midnight, gone again later",
-     "page": 14,
+     "page": 7,
      "lines": [
-      599,
-      608
+      227,
+      228
      ],
      "routes": [
       {
@@ -418,10 +414,10 @@
      "id": "headless-body",
      "where": "room 9 at dawn",
      "shows": "three dead, and a fresh headless body in the coffin",
-     "page": 16,
+     "page": 7,
      "lines": [
-      691,
-      696
+      253,
+      253
      ],
      "routes": [
       {
@@ -434,10 +430,10 @@
      "id": "leaflets",
      "where": "the headless body",
      "shows": "printed sheets attacking the Countess of Nuln",
-     "page": 16,
+     "page": 7,
      "lines": [
-      696,
-      699
+      253,
+      253
      ],
      "routes": [
       {
@@ -448,12 +444,12 @@
     },
     {
      "id": "rider-claims",
-     "where": "the taproom",
+     "where": "the bar-room",
      "shows": "the rider says she carries a message from Kemperbad's council to Nuln",
-     "page": 12,
+     "page": 7,
      "lines": [
-      503,
-      508
+      175,
+      175
      ],
      "routes": [
       {
@@ -466,10 +462,10 @@
      "id": "rider-gone",
      "where": "the stables",
      "shows": "the rider and her horse left in the night",
-     "page": 16,
+     "page": 7,
      "lines": [
-      699,
-      700
+      253,
+      253
      ],
      "routes": [
       {

@@ -1,0 +1,214 @@
+{
+ "build": "adventure-loader",
+ "thread": "Finish the three adventure packs",
+ "why": "Rough Nights and Hard Days now uses the sheets and the map of the module Dustin bought: the 21 sheets and the ready map our first load made go to the Build bin",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "bin-1",
+   "bin": {
+    "actor": "Maria-Ulrike von Liebwitz (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-2",
+   "bin": {
+    "actor": "Gustaf Rechtshandler (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-3",
+   "bin": {
+    "actor": "Bruno Franke (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-4",
+   "bin": {
+    "actor": "Dominique Herveaux (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-5",
+   "bin": {
+    "actor": "Bodyguards and Men-at-Arms (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-6",
+   "bin": {
+    "actor": "Handmaids and Servants (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-7",
+   "bin": {
+    "actor": "Gunni, Bart and Hans-Frederick (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-8",
+   "bin": {
+    "actor": "Ursula Kopfgeld (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-9",
+   "bin": {
+    "actor": "Josef Aufwiegler (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-10",
+   "bin": {
+    "actor": "Friedrich von Pfeifraucher (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-11",
+   "bin": {
+    "actor": "Hanna Lastkahn (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-12",
+   "bin": {
+    "actor": "Mho, Larz and Curls (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-13",
+   "bin": {
+    "actor": "Thomas Prahmhandler (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-14",
+   "bin": {
+    "actor": "Allrella, Elphoise and Helga (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-15",
+   "bin": {
+    "actor": "Glimbrin Oddsocks (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-16",
+   "bin": {
+    "actor": "Coachmen (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-17",
+   "bin": {
+    "actor": "Boatmen (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-18",
+   "bin": {
+    "actor": "Hans Orf (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-19",
+   "bin": {
+    "actor": "Seedling Thorncobble (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-20",
+   "bin": {
+    "actor": "Servants, Cleaners and Similar (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-21",
+   "bin": {
+    "actor": "Ol' Bess (Rough Nights and Hard Days)",
+    "in": "Rough Nights and Hard Days"
+   },
+   "tokens": "leave"
+  },
+  {
+   "id": "bin-map",
+   "bin": {
+    "scene": "The Three Feathers",
+    "in": "Rough Nights and Hard Days"
+   },
+   "note": "the ready map that stood in for the module's own scene of that name"
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.list",
+   "params": {
+    "name": "(bin) Maria-Ulrike von Liebwitz (Rough Nights and Hard Days)"
+   },
+   "expect": {
+    "count": 1
+   },
+   "note": "the first of the sheets is in the bin"
+  },
+  {
+   "read": "scene.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "The Three Feathers"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "scene.id": "v4GeyV3QckfV0cdh"
+    }
+   },
+   "note": "one scene of that name is left, the module's own"
+  }
+ ],
+ "notes": "Run before the pack's module check: two scenes share a name until then."
+}

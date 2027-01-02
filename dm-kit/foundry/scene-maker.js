@@ -128,8 +128,10 @@ const BESTIARIES = ["wfrp4e-core.actors", "wfrp4e-eis.actors", "wfrp4e-middenhei
   "wfrp4e-dwarfs.actors", "wfrp4e-wom.actors", "wfrp4e-up-in-arms.actors", "wfrp4e-soc.actors"];
 const WINTER = ["ulriczeit", "vorhexen", "nachexen", "jahrdrung"];
 const STOP = new Set(["a", "an", "the", "of", "in", "on", "at", "with", "and", "or", "by", "to", "some", "small", "big", "map", "place"]);
-// Packs whose scenes still store a tile's x/y as its top-left corner (pre-v14 data, though stamped v14). v14 reads x/y
-// as the centre, so their canopy, shadow and floor tiles would sit half their size up and left. A copy moves them back.
+// Packs whose scenes came with a tile's x/y as its top-left corner (pre-v14 data, though stamped v14). v14 puts the tile's
+// anchor at x/y: with the anchor in its middle their canopy, shadow and floor tiles would sit half their size up and left,
+// so a copy moves them back. Once Foundry has migrated the pack (on the PC since 2026-11-19) the anchor is 0, and such a
+// tile is right as it is: moving it too is what put the art off its walls (One Shots map 8, 2027-01-02).
 const TOP_LEFT_TILE_PACKAGES = new Set(["racoozes-free-battlemaps"]);
 const MAKER_SIGN = /racooze-sign/i;          // the map maker's sign tile: hidden on a copy (the art itself is never changed)
 // every place above ground gets Foundry's global light while the scene's darkness is at most this, so it reaches
@@ -2156,8 +2158,8 @@ switch (act) {
       }
       const pkg = doc.pack ? game.packs.get(doc.pack)?.metadata?.packageName : null;
       if (TOP_LEFT_TILE_PACKAGES.has(pkg)) for (const t of data.tiles ?? []) {
-        t.x = Math.round(Number(t.x) + Number(t.width ?? 0) / 2);
-        t.y = Math.round(Number(t.y) + Number(t.height ?? 0) / 2);
+        t.x = Math.round(Number(t.x) + Number(t.width ?? 0) * Number(t.texture?.anchorX ?? 0.5));
+        t.y = Math.round(Number(t.y) + Number(t.height ?? 0) * Number(t.texture?.anchorY ?? 0.5));
         if (MAKER_SIGN.test(t.texture?.src ?? "")) t.hidden = true;
       }
       if (daylit(rec)) data.environment = foundry.utils.mergeObject(data.environment ?? {},

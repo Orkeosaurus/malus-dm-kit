@@ -2,91 +2,129 @@
  {
   "scene": "the-inn-at-dusk",
   "needs": [
-   "taproom",
-   "numbered guest rooms",
+   "the inn's bar-room with its tables",
+   "twenty numbered guest rooms",
    "dormitory",
    "linen cupboard"
   ],
-  "choice": "ready",
-  "catalogue": "timber-inn",
+  "choice": "book scene",
   "place": "The Three Feathers",
-  "why": "The night is played across a taproom and many numbered guest rooms at once; the ready timber inn shows both floors side by side with a taproom, fourteen numbered rooms and a linen room. The book's twenty rooms, yard, stables and landing stage do not all fit: the notes say which room stands for which."
+  "book": {
+   "id": "v4GeyV3QckfV0cdh",
+   "name": "The Three Feathers"
+  },
+  "why": "the module's own scene of this inn, with its walls and doors"
  },
  {
   "scene": "the-guests-arrive",
   "needs": [
-   "taproom",
-   "numbered guest rooms"
+   "the inn's bar-room with its tables",
+   "twenty numbered guest rooms",
+   "dormitory",
+   "linen cupboard"
   ],
-  "choice": "ready",
-  "catalogue": "timber-inn",
+  "choice": "book scene",
   "place": "The Three Feathers",
-  "why": "The same inn as the-inn-at-dusk."
+  "book": {
+   "id": "v4GeyV3QckfV0cdh",
+   "name": "The Three Feathers"
+  },
+  "why": "the module's own scene of this inn, with its walls and doors"
  },
  {
   "scene": "last-orders",
   "needs": [
-   "taproom",
-   "numbered guest rooms"
+   "the inn's bar-room with its tables",
+   "twenty numbered guest rooms",
+   "dormitory",
+   "linen cupboard"
   ],
-  "choice": "ready",
-  "catalogue": "timber-inn",
+  "choice": "book scene",
   "place": "The Three Feathers",
-  "why": "The same inn as the-inn-at-dusk."
+  "book": {
+   "id": "v4GeyV3QckfV0cdh",
+   "name": "The Three Feathers"
+  },
+  "why": "the module's own scene of this inn, with its walls and doors"
  },
  {
   "scene": "bodies-upstairs",
   "needs": [
-   "taproom",
-   "numbered guest rooms"
+   "the inn's bar-room with its tables",
+   "twenty numbered guest rooms",
+   "dormitory",
+   "linen cupboard"
   ],
-  "choice": "ready",
-  "catalogue": "timber-inn",
+  "choice": "book scene",
   "place": "The Three Feathers",
-  "why": "The same inn as the-inn-at-dusk."
+  "book": {
+   "id": "v4GeyV3QckfV0cdh",
+   "name": "The Three Feathers"
+  },
+  "why": "the module's own scene of this inn, with its walls and doors"
  },
  {
   "scene": "the-door-comes-down",
   "needs": [
-   "taproom",
-   "numbered guest rooms"
+   "the inn's bar-room with its tables",
+   "twenty numbered guest rooms",
+   "dormitory",
+   "linen cupboard"
   ],
-  "choice": "ready",
-  "catalogue": "timber-inn",
+  "choice": "book scene",
   "place": "The Three Feathers",
-  "why": "The same inn as the-inn-at-dusk."
+  "book": {
+   "id": "v4GeyV3QckfV0cdh",
+   "name": "The Three Feathers"
+  },
+  "why": "the module's own scene of this inn, with its walls and doors"
  },
  {
   "scene": "murder",
   "needs": [
-   "taproom",
-   "numbered guest rooms"
+   "the inn's bar-room with its tables",
+   "twenty numbered guest rooms",
+   "dormitory",
+   "linen cupboard"
   ],
-  "choice": "ready",
-  "catalogue": "timber-inn",
+  "choice": "book scene",
   "place": "The Three Feathers",
-  "why": "The same inn as the-inn-at-dusk."
+  "book": {
+   "id": "v4GeyV3QckfV0cdh",
+   "name": "The Three Feathers"
+  },
+  "why": "the module's own scene of this inn, with its walls and doors"
  },
  {
   "scene": "the-bait",
   "needs": [
-   "taproom",
-   "numbered guest rooms"
+   "the inn's bar-room with its tables",
+   "twenty numbered guest rooms",
+   "dormitory",
+   "linen cupboard"
   ],
-  "choice": "ready",
-  "catalogue": "timber-inn",
+  "choice": "book scene",
   "place": "The Three Feathers",
-  "why": "The same inn as the-inn-at-dusk."
+  "book": {
+   "id": "v4GeyV3QckfV0cdh",
+   "name": "The Three Feathers"
+  },
+  "why": "the module's own scene of this inn, with its walls and doors"
  },
  {
   "scene": "dawn",
   "needs": [
-   "taproom",
-   "numbered guest rooms"
+   "the inn's bar-room with its tables",
+   "twenty numbered guest rooms",
+   "dormitory",
+   "linen cupboard"
   ],
-  "choice": "ready",
-  "catalogue": "timber-inn",
+  "choice": "book scene",
   "place": "The Three Feathers",
-  "why": "The same inn as the-inn-at-dusk."
+  "book": {
+   "id": "v4GeyV3QckfV0cdh",
+   "name": "The Three Feathers"
+  },
+  "why": "the module's own scene of this inn, with its walls and doors"
  }
 ]

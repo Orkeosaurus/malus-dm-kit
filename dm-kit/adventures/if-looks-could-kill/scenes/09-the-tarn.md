@@ -8,7 +8,7 @@ mood: swamp
 ---
 ## What is here
 
-- `pond`: a wide muddy tarn; the sickly birches thin out round its banks (p. 18). Mist.
+- `pond` (the spot is its west bank): a wide muddy tarn; the sickly birches thin out round its banks (p. 18). Mist.
 - By the water: two dropped packs and three staffs (pp. 19, 21).
 
 ## Who is here at the start
