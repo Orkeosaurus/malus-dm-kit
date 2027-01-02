@@ -1,6 +1,6 @@
 // A fight no player character stands in (#226): the PC step's test in Foundry, in the sandbox only, with no player in the game. On a bare
 // field of its own (flag world.aloneTest, 50 yards by 24; binned at the end, never deleted) two Core "Human" soldiers and two Core "Goblin".
-//   node dm-kit/build-test/fights-without-players/test-alone.mjs [--only engine,play,hold] [--minutes 20] [--reset] [--keep] [--cleanup]
+//   node dm-kit/build-test/fights-without-players/test-alone.mjs [--only engine,play,hold] [--minutes 20] [--own-talk] [--reset] [--keep] [--cleanup]
 // Run from the clone's top folder, after the push is in and the table's window reloaded. play and hold use the real sandbox DM.
 //   engine  no DM turn: the start's note, both sides' sheets, the next fighter after a turn with no blow, the stop after one idle Round
 //   play    one line to the DM, and nobody types again: the fight goes on to its end
@@ -82,6 +82,19 @@ async function run(...text) {
   return fightLines(t0);
 }
 
+// A fresh sandbox conversation with nothing on its way: an order that came 5 seconds after the last fight's end, or together with a login and a
+// change of map, was told as news and no fight was begun (the first run, 2027-01-02). fresh: also when the conversation is only this test's own.
+async function settle(fresh) {
+  if (fresh) await post("/new", { mode: MODE });
+  let count = -1, since = Date.now();
+  for (const end = Date.now() + 180000; Date.now() < end && Date.now() - since < 25000;) {
+    await sleep(2500);
+    const st = await state(MODE).catch(() => null);
+    if (!st || st.busy || st.count !== count) { count = st?.count ?? -1; since = Date.now(); }
+  }
+  await post("/digest", { mode: MODE, clear: true });      // what the set-up did to the map is no news for the DM
+}
+
 // one fight with the real DM, from one line, watched with nobody typing. -> {ended, still, entries, gap}
 async function watch(order, { minutes = MINUTES, until }) {
   const from = (await state(MODE)).count, t0 = Date.now(), end = t0 + minutes * 60000;
@@ -101,6 +114,8 @@ async function watch(order, { minutes = MINUTES, until }) {
   return { began, now: await fightNow(), still: await stillLines(t0), entries, gap: Math.round(gap / 1000), minutes: Math.round((Date.now() - t0) / 6000) / 10 };
 }
 
+// the sandbox DM's conversation was empty, or --own-talk says that what is in it is an earlier run's: a new one may be begun, and is at the end
+const ownTalk = process.argv.includes("--own-talk") || (await state(MODE)).count === 0;
 try {
   const put = await set();
   if (put.error) throw new Error(put.error);
@@ -124,6 +139,7 @@ try {
   if (want("play")) {
     const field = await set();
     if (field.error) throw new Error(field.error);
+    await settle(false);
     const r = await watch(`${SOLDIERS.join(" and ")} meet ${GREEN.join(" and ")} on the open field, both sides on the map already. No player's character is here. Play this fight out to its end.`,
       { until: async (now, t0) => !now.on || (await stillLines(t0)).length > 0 });
     const down = (side) => side.every((n) => !(r.now.wounds[n] > 0));
@@ -137,8 +153,10 @@ try {
   if (want("hold")) {
     const field = await set();
     if (field.error) throw new Error(field.error);
+    await settle(ownTalk);
     const r = await watch(`${SOLDIERS.join(" and ")} face ${GREEN.join(" and ")} across the open field, both sides on the map already. No player's character is here. Start the fight, `
       + `but both sides have orders to hold where they are: nobody moves, shoots or strikes, each only lets the turn pass.`, { minutes: 8, until: async (_now, t0) => (await stillLines(t0)).length > 0 });
+    check(r.began, "hold: the DM started the fight");
     check(r.still.length === 1, "hold: one idle Round, and the table reads that the fight stands still", r.still);
     const n = (await state(MODE)).count;
     await sleep(90000);
@@ -148,6 +166,7 @@ try {
 } catch (e) { fail("the test ran to its end", e?.stack ?? String(e)); }
 
 await quiet(false).catch(() => null);
+if (ownTalk && (want("play") || want("hold"))) { await post("/new", { mode: MODE }); info("the sandbox DM's conversation is empty again"); }
 if (!KEEP) {
   // off the tracker first, so nothing of it reaches the sandbox DM
   await inPage(async () => { for (const c of game.combats.filter((c) => c.scene?.getFlag("world", "aloneTest"))) await c.delete(); return true; });

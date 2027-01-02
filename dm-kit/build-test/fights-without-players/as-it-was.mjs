@@ -2,8 +2,8 @@
 // play, the DM's cards and notes, the copies' sheets), so these tests run without one and this puts back what they touched.
 //   node dm-kit/build-test/fights-without-players/as-it-was.mjs --save   before the first test: reads only, writes dm-kit/panel/logs/as-it-was.json
 //   node dm-kit/build-test/fights-without-players/as-it-was.mjs --aside [--clock <world time>]   before a test that puts its own fight on the
-//                                                                        hub: a stopped fight of his there waits on another sandbox map's
-//                                                                        tracker (nothing deleted). --clock: the time to come back to, if not now's
+//                                                                        hub: a stopped fight of his there is linked to no map for
+//                                                                        now, as the tracker's own link button does (nothing deleted). --clock: the time to come back to, if not now's
 //   node dm-kit/build-test/fights-without-players/as-it-was.mjs --back   after the last one: the tests' own fights and "Test ..." tokens go, the
 //                                                                        sandbox maps' tokens stand where they stood, a changed copy is made
 //                                                                        again from its kept sheet (same id), his fights are on their own maps'
@@ -41,22 +41,21 @@ if (has("--save")) {
   const was = JSON.parse(fs.readFileSync(FILE, "utf8"));
   was.clock = Number(arg("--clock") ?? was.clock ?? (await look()).clock);
   was.aside ??= [];
-  const found = await inPage(({ kept }) => {
+  const found = await inPage(() => {
     const hub = window.__ft.hub(), his = game.combats.filter((c) => c.scene?.id === hub.id && !c.getFlag("world", "fightTest") && c.combatants.size);
-    const at = game.combats.find((c) => kept.includes(c.id) && c.scene && c.scene.id !== hub.id)?.scene ?? game.scenes.find((s) => s.getFlag("world", "tutorial") && !s.getFlag("world", "buildBin") && !s.getFlag("world", "aloneTest") && s.id !== hub.id);
-    return { at: at?.id ?? null, name: at?.name ?? null, running: his.filter((c) => c.started).map((c) => c.id), his: his.map((c) => ({ id: c.id, scene: hub.id, active: c.active, data: c.toObject() })) };
-  }, { kept: was.fights.map((f) => f.id) });
+    return { running: his.filter((c) => c.started).map((c) => c.id), his: his.map((c) => ({ id: c.id, scene: hub.id, active: c.active, data: c.toObject() })) };
+  });
   check(!found.running.length, "no fight of his is running on the hub", found.running);
-  check(!!found.at, "there is another sandbox map to wait on");
   check(found.his.every((f) => was.fights.some((x) => x.id === f.id)), "every fight on the hub was there at --save", found.his.map((f) => f.id));
-  if (!found.running.length && found.at && found.his.every((f) => was.fights.some((x) => x.id === f.id))) {
+  if (!found.running.length && found.his.every((f) => was.fights.some((x) => x.id === f.id))) {
     was.aside.push(...found.his);
     fs.writeFileSync(FILE, JSON.stringify(was));       // written before anything moves
-    const left = await inPage(async ({ ids, at }) => {
-      for (const id of ids) await game.combats.get(id).update({ scene: at, active: false });
+    const left = await inPage(async ({ ids }) => {
+      // a fight can't be linked to a map its people are not on, so not to another one (the first run, 2027-01-02)
+      for (const id of ids) await game.combats.get(id).update({ scene: null, active: false });
       return game.combats.filter((c) => c.scene?.id === window.__ft.hub().id && c.combatants.size && !c.getFlag("world", "fightTest")).length;
-    }, { ids: found.his.map((f) => f.id), at: found.at });
-    check(left === 0, `the hub's tracker is free: ${found.his.length} stopped fight(s) wait on ${found.name}`, left);
+    }, { ids: found.his.map((f) => f.id) });
+    check(left === 0, `the hub's tracker is free: ${found.his.length} stopped fight(s) wait, linked to no map`, left);
     info(`the clock comes back to ${was.clock}`);
   }
 } else if (has("--back")) {

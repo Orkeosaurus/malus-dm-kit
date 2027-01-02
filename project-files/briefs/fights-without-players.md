@@ -44,12 +44,18 @@ in place of the PCs, `alone ? p.name`, the cut at `NEAREST`).
 2. `node dm-kit/build-test/fights-without-players/as-it-was.mjs --save`: his own sandbox evening is kept (the stopped fight on "The pass road" too). **No test
    here runs the sandbox reset**, which would clear it: so `--keep` on the three shared tests.
 3. `node dm-kit/build-test/fights-without-players/test-alone.mjs`: it backs the world up first; its parts `play` and `hold` take real turns of the sandbox DM. One part
-   again: `--only <part>`.
+   again: `--only <part>` (`--own-talk` when the sandbox DM's conversation is only an earlier run's: it begins a new one).
 4. `node dm-kit/build-test/fights-without-players/test-theatre-bar.mjs`
-5. What is shared still holds: `as-it-was.mjs --aside` first (his stopped fight on the hub waits on another map's tracker, nothing deleted), then
+5. What is shared still holds: `as-it-was.mjs --aside` first (his stopped fight on the hub is linked to no map meanwhile, nothing deleted), then
    `node dm-kit/build-test/die-another-day/test-die-another-day.mjs --keep`, `node dm-kit/build-test/blows/test-blows.mjs --keep`,
    `node dm-kit/build-test/magic/test-summoning.mjs --keep --only 1,2,4,5,6` (its part 7 moves the sandbox's clock by a day and touches nothing of this build).
 6. `node dm-kit/build-test/fights-without-players/as-it-was.mjs --back`: the tests' tokens and fights go, his copies, tokens and scene stand as they stood.
 7. The sound switches on again when it is the line's last test.
 
 **Owed by Dustin:** his own look, `project-files/playtest/sandbox-night.md`.
+
+**What the PC showed, first run** (2027-01-02, 2:46 to 3:05 AM ET, commit a5ae8ec9): `engine` 10 of 10; `play` 10 of 10 (nobody typed: 6 Rounds, 7 blows, both Greenskins
+at 0 Wounds, 2 minutes, the longest wait 8 seconds; the first blow fell in Round 5, after 50 yards of ground); Theatre's bar 10 of 10, in the Gamemaster's and a player's
+window. `hold` failed twice and the DM never began its fight: the order reached it together with the last fight's end, then together with a login and a change of map, so it
+told that news. That was the test's timing (`settle()` mends it). The three shared tests could not set up: a stopped fight of Dustin's stands on the hub's tracker, and
+Foundry refuses to link a fight to a map its people are not on; `--aside` now links it to none.
