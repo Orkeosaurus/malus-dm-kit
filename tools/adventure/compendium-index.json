@@ -1,10 +1,1465 @@
 {
  "version": 1,
- "made": "2026-11-24T04:07:44.836Z",
+ "made": "2027-01-02T06:08:34.615Z",
  "foundry": "14.370",
  "system": "wfrp4e 10.1.2",
  "note": "The owned compendia by name and type (tools/adventure/pack.mjs explains the fields). Written by dm-kit/build-test/adventure-loader/trial.mjs index; commit it as tools/adventure/compendium-index.json.",
  "packs": {
+  "wfrp4e-archives1.actors": {
+   "label": "Actors (Archives Vol. I)",
+   "module": "wfrp4e-archives1",
+   "type": "Actor",
+   "entries": [
+    {
+     "n": "Alrik Skagsson",
+     "t": "npc"
+    },
+    {
+     "n": "Belliquotious ‘Bella’ Lowhaven IV",
+     "t": "npc"
+    },
+    {
+     "n": "Gurniksson Hammerback",
+     "t": "npc"
+    },
+    {
+     "n": "Karstin Largsdottir",
+     "t": "npc"
+    },
+    {
+     "n": "Luitpoldstrasse ‘Louis’ Lostpockets",
+     "t": "npc"
+    },
+    {
+     "n": "Misodoctakleidist ‘Doc’ Ashfield",
+     "t": "npc"
+    },
+    {
+     "n": "Ragni Thorisson",
+     "t": "npc"
+    },
+    {
+     "n": "Spoondrift ‘Spoony’ Skelfsider",
+     "t": "npc"
+    },
+    {
+     "n": "Suffonsification ‘Suffy’ Rumster LVI",
+     "t": "npc"
+    },
+    {
+     "n": "Thelonius Hardcastle Monkenbridge Thorncobble XII",
+     "t": "npc"
+    },
+    {
+     "n": "Thomasina ‘Tina’ Brambledown",
+     "t": "npc"
+    },
+    {
+     "n": "Thyk Hurgarsson",
+     "t": "npc"
+    },
+    {
+     "n": "Volund Sliverscar",
+     "t": "npc"
+    }
+   ]
+  },
+  "wfrp4e-archives1.items": {
+   "label": "Items (Archives Vol. I)",
+   "module": "wfrp4e-archives1",
+   "type": "Item",
+   "entries": [
+    {
+     "n": "Badger Botherer",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Badger Master",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Badger Rider",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Badger Sergeant",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Bearded Axe",
+     "t": "weapon"
+    },
+    {
+     "n": "Blackbriar Javelin",
+     "t": "weapon",
+     "e": 1
+    },
+    {
+     "n": "Cinderblast Bomb",
+     "t": "weapon"
+    },
+    {
+     "n": "Drakefire Pistol",
+     "t": "weapon",
+     "e": 1
+    },
+    {
+     "n": "Drakefire Shot",
+     "t": "ammunition",
+     "e": 1
+    },
+    {
+     "n": "Dwarf Crossbow",
+     "t": "weapon"
+    },
+    {
+     "n": "Dwarf Hammer",
+     "t": "weapon"
+    },
+    {
+     "n": "Dwarf Handgun",
+     "t": "weapon"
+    },
+    {
+     "n": "Dwarf Pistol",
+     "t": "weapon"
+    },
+    {
+     "n": "Eonir Spear",
+     "t": "weapon"
+    },
+    {
+     "n": "Eonir War Blade",
+     "t": "weapon"
+    },
+    {
+     "n": "Field Warden",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Field Warden Captain",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Field Warden Sergeant",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Forest Ranger",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Forest's Wrath",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Ghost Strider",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Hold Runner",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Iron Skillet",
+     "t": "weapon"
+    },
+    {
+     "n": "Karak Mountain Strider",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Karak Pathkeeper",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Karak Ranger",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Nan's Cleaver",
+     "t": "weapon"
+    },
+    {
+     "n": "Novice Warden",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Precision Shot and Powder",
+     "t": "ammunition"
+    },
+    {
+     "n": "Slayer's Axe",
+     "t": "weapon"
+    },
+    {
+     "n": "Starfire Shafts",
+     "t": "ammunition",
+     "e": 1
+    },
+    {
+     "n": "Swiftshiver Shafts",
+     "t": "ammunition"
+    },
+    {
+     "n": "Wildwood Sword",
+     "t": "weapon"
+    },
+    {
+     "n": "Windwraith",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Youngblood",
+     "t": "talent",
+     "e": 1
+    }
+   ]
+  },
+  "wfrp4e-archives2.actors": {
+   "label": "Actors (Archives Vol. II)",
+   "module": "wfrp4e-archives2",
+   "type": "Actor",
+   "entries": [
+    {
+     "n": "Adalmann von Hopfberg",
+     "t": "npc"
+    },
+    {
+     "n": "Anna-Lise Levertske",
+     "t": "npc"
+    },
+    {
+     "n": "Artur Hammerfoot",
+     "t": "character"
+    },
+    {
+     "n": "Clementine Clausewitz",
+     "t": "npc"
+    },
+    {
+     "n": "Erzbet Wegener",
+     "t": "npc"
+    },
+    {
+     "n": "Hanna Bratsch",
+     "t": "npc"
+    },
+    {
+     "n": "Isabella",
+     "t": "npc"
+    },
+    {
+     "n": "Isrogdal the Urgent",
+     "t": "npc"
+    },
+    {
+     "n": "Margaret von Aschendorf",
+     "t": "npc"
+    },
+    {
+     "n": "Marie Duvallier",
+     "t": "npc"
+    },
+    {
+     "n": "Nazzaalta Talltale",
+     "t": "character"
+    },
+    {
+     "n": "Rhinox",
+     "t": "creature"
+    },
+    {
+     "n": "Richter Kless",
+     "t": "npc"
+    },
+    {
+     "n": "Typical Sister",
+     "t": "npc"
+    },
+    {
+     "n": "Ugrik the Lost",
+     "t": "npc"
+    }
+   ]
+  },
+  "wfrp4e-archives2.items": {
+   "label": "Items (Archives Vol. II)",
+   "module": "wfrp4e-archives2",
+   "type": "Item",
+   "entries": [
+    {
+     "n": "All-Seeing Mirror",
+     "t": "trapping"
+    },
+    {
+     "n": "Amulet of Righteous Silver",
+     "t": "trapping",
+     "e": 1
+    },
+    {
+     "n": "Amulet of Thrice-Blessed Copper",
+     "t": "trapping",
+     "e": 1
+    },
+    {
+     "n": "Arrow of Potency",
+     "t": "ammunition",
+     "e": 1
+    },
+    {
+     "n": "Arrow of True Flight",
+     "t": "ammunition",
+     "e": 1
+    },
+    {
+     "n": "Ballista",
+     "t": "weapon"
+    },
+    {
+     "n": "Battering Ram",
+     "t": "weapon"
+    },
+    {
+     "n": "Bellicose Cup",
+     "t": "trapping"
+    },
+    {
+     "n": "Big Ogre Club",
+     "t": "weapon"
+    },
+    {
+     "n": "Big Ogre Club (Metal Plates)",
+     "t": "weapon"
+    },
+    {
+     "n": "Big Ogre Club (Rusty Spikes)",
+     "t": "weapon"
+    },
+    {
+     "n": "Big Ogre Club (Scavenged Blades)",
+     "t": "weapon"
+    },
+    {
+     "n": "Bonecrusher",
+     "t": "spell",
+     "e": 1
+    },
+    {
+     "n": "Braingobbler",
+     "t": "spell",
+     "e": 1
+    },
+    {
+     "n": "Bullgorger",
+     "t": "spell",
+     "e": 1
+    },
+    {
+     "n": "Butcher",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Cacklefax the Cockerel",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Cannon",
+     "t": "weapon"
+    },
+    {
+     "n": "Chain Trap",
+     "t": "weapon"
+    },
+    {
+     "n": "Crown of Command",
+     "t": "trapping",
+     "e": 1
+    },
+    {
+     "n": "Dawnstone",
+     "t": "trapping"
+    },
+    {
+     "n": "Dazh’s Flint",
+     "t": "trapping"
+    },
+    {
+     "n": "Dragomas the Drake",
+     "t": "trait",
+     "e": 1
+    },
+    {
+     "n": "Dwarf Flame Cannon",
+     "t": "weapon",
+     "e": 1
+    },
+    {
+     "n": "Earthing Rod",
+     "t": "trapping"
+    },
+    {
+     "n": "Elven Cloak",
+     "t": "trapping",
+     "e": 1
+    },
+    {
+     "n": "Feast of the Fallen",
+     "t": "spell",
+     "e": 1
+    },
+    {
+     "n": "Forbidden Rod",
+     "t": "trapping",
+     "e": 1
+    },
+    {
+     "n": "Fresh Meat",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Gnuthus the Ox",
+     "t": "trait",
+     "e": 1
+    },
+    {
+     "n": "Great Throwing Spear",
+     "t": "weapon"
+    },
+    {
+     "n": "Grungni's Baldric",
+     "t": "trait",
+     "e": 1
+    },
+    {
+     "n": "Hail of Doom Arrow",
+     "t": "ammunition"
+    },
+    {
+     "n": "Harpoon",
+     "t": "ammunition"
+    },
+    {
+     "n": "Harpoon Launcher",
+     "t": "weapon"
+    },
+    {
+     "n": "Hellblaster Volley Cannon",
+     "t": "weapon"
+    },
+    {
+     "n": "Helstorm Rocket Battery",
+     "t": "weapon"
+    },
+    {
+     "n": "Illusory Weapon",
+     "t": "trapping"
+    },
+    {
+     "n": "Ironfist",
+     "t": "weapon"
+    },
+    {
+     "n": "Large",
+     "t": "talent",
+     "e": 1
+    },
+    {
+     "n": "Leadbelcher Ball",
+     "t": "ammunition"
+    },
+    {
+     "n": "Leadbelcher Gun",
+     "t": "weapon"
+    },
+    {
+     "n": "Leadbelcher Shot",
+     "t": "ammunition"
+    },
+    {
+     "n": "Magical Arrow",
+     "t": "ammunition"
+    },
+    {
+     "n": "Mammit the Wise",
+     "t": "trait",
+     "e": 1
+    },
+    {
+     "n": "Maneater",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Maneater Captain",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Maneater Crusher",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Mangonel Catapult",
+     "t": "weapon"
+    },
+    {
+     "n": "Mawsage",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Mortar",
+     "t": "weapon"
+    },
+    {
+     "n": "Mummit the Fool",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Obsidian Lodestone",
+     "t": "trapping"
+    },
+    {
+     "n": "Ogre Club",
+     "t": "weapon"
+    },
+    {
+     "n": "Ogre Club (Metal Plates)",
+     "t": "weapon"
+    },
+    {
+     "n": "Ogre Club (Rusty Spikes)",
+     "t": "weapon"
+    },
+    {
+     "n": "Ogre Club (Scavenged Blades)",
+     "t": "weapon"
+    },
+    {
+     "n": "Ogre Gutplate",
+     "t": "armour"
+    },
+    {
+     "n": "Ogre Pistol",
+     "t": "weapon"
+    },
+    {
+     "n": "Onager Catapult",
+     "t": "weapon"
+    },
+    {
+     "n": "Opal Amulet",
+     "t": "trapping",
+     "e": 1
+    },
+    {
+     "n": "Protection Ring",
+     "t": "trapping"
+    },
+    {
+     "n": "Quietened Mail Chausses",
+     "t": "armour",
+     "e": 1
+    },
+    {
+     "n": "Quietened Mail Coat",
+     "t": "armour",
+     "e": 1
+    },
+    {
+     "n": "Quietened Mail Coif",
+     "t": "armour",
+     "e": 1
+    },
+    {
+     "n": "Rhinox Breaker",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Rhinox Herder",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Rhinox Master",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Rhinox Rustler",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Rhya's Cauldron",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Ruby Ring of Ruin",
+     "t": "trapping",
+     "e": 1
+    },
+    {
+     "n": "Sand of Flinging",
+     "t": "weapon",
+     "e": 1
+    },
+    {
+     "n": "Screaming Stone",
+     "t": "trapping"
+    },
+    {
+     "n": "Seed of Rebirth",
+     "t": "trapping",
+     "e": 1
+    },
+    {
+     "n": "Self-Cleaning Commode",
+     "t": "trapping",
+     "e": 1
+    },
+    {
+     "n": "Self-Tuning Lute",
+     "t": "trapping",
+     "e": 1
+    },
+    {
+     "n": "Shinsmasher's Club",
+     "t": "weapon",
+     "e": 1
+    },
+    {
+     "n": "Slaughtermaster",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Slopscooper",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Spell Ring",
+     "t": "trapping"
+    },
+    {
+     "n": "Striking Ring",
+     "t": "trapping",
+     "e": 4,
+     "ask": 1
+    },
+    {
+     "n": "Taste Death",
+     "t": "spell"
+    },
+    {
+     "n": "The Big Cross",
+     "t": "trait",
+     "e": 1
+    },
+    {
+     "n": "The Bonesaw",
+     "t": "trait",
+     "e": 1
+    },
+    {
+     "n": "The Broken Cart",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "The Dancer",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "The Drummer",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "The Gloaming",
+     "t": "trait",
+     "e": 1
+    },
+    {
+     "n": "The Greased Goat",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "The Limner's Line",
+     "t": "trait",
+     "e": 1
+    },
+    {
+     "n": "The Maw",
+     "t": "spell",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "The Piper",
+     "t": "trait",
+     "e": 1
+    },
+    {
+     "n": "The Two Bullocks",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "The Witchling Star",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Throatseeker's Blade",
+     "t": "weapon",
+     "e": 1
+    },
+    {
+     "n": "Trackless Boots",
+     "t": "trapping"
+    },
+    {
+     "n": "Trebuchet",
+     "t": "weapon"
+    },
+    {
+     "n": "Trollguts",
+     "t": "spell",
+     "e": 1
+    },
+    {
+     "n": "Vice",
+     "t": "psychology"
+    },
+    {
+     "n": "Vice (Target)",
+     "t": "talent",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Vobist the Faint",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Wand of Jade",
+     "t": "trapping",
+     "e": 1
+    },
+    {
+     "n": "Wand of Jet",
+     "t": "trapping",
+     "e": 1
+    },
+    {
+     "n": "Wand of the Winds",
+     "t": "trapping"
+    },
+    {
+     "n": "Wanderer’s Charm",
+     "t": "trapping",
+     "e": 1
+    },
+    {
+     "n": "Writ of the Fifth Lore",
+     "t": "trapping"
+    },
+    {
+     "n": "Wymund the Anchorite",
+     "t": "trait",
+     "e": 1
+    }
+   ]
+  },
+  "wfrp4e-archives3.actors": {
+   "label": "Actors (Archives Vol. III)",
+   "module": "wfrp4e-archives3",
+   "type": "Actor",
+   "entries": [
+    {
+     "n": "Adalbert Knopp-Inzel",
+     "t": "npc"
+    },
+    {
+     "n": "Badger",
+     "t": "creature"
+    },
+    {
+     "n": "Brother Samhel",
+     "t": "npc"
+    },
+    {
+     "n": "Cat",
+     "t": "creature"
+    },
+    {
+     "n": "Courier Service",
+     "t": "wfrp4e-archives3.enterprise"
+    },
+    {
+     "n": "Crafting Workshop",
+     "t": "wfrp4e-archives3.enterprise"
+    },
+    {
+     "n": "Criminal Gang",
+     "t": "wfrp4e-archives3.enterprise"
+    },
+    {
+     "n": "Crow",
+     "t": "creature"
+    },
+    {
+     "n": "Ella Terenz",
+     "t": "npc"
+    },
+    {
+     "n": "Fox",
+     "t": "creature"
+    },
+    {
+     "n": "Griselda von Wallenstein",
+     "t": "npc"
+    },
+    {
+     "n": "Holy Temple",
+     "t": "wfrp4e-archives3.enterprise"
+    },
+    {
+     "n": "Knightly Order",
+     "t": "wfrp4e-archives3.enterprise"
+    },
+    {
+     "n": "Leonard",
+     "t": "npc"
+    },
+    {
+     "n": "Market Parlour",
+     "t": "wfrp4e-archives3.enterprise"
+    },
+    {
+     "n": "Noble Estate",
+     "t": "wfrp4e-archives3.enterprise"
+    },
+    {
+     "n": "Owl",
+     "t": "creature"
+    },
+    {
+     "n": "Performance Troupe",
+     "t": "wfrp4e-archives3.enterprise"
+    },
+    {
+     "n": "Publishing House",
+     "t": "wfrp4e-archives3.enterprise"
+    },
+    {
+     "n": "Ridrek Blackhelm",
+     "t": "npc"
+    },
+    {
+     "n": "Stoat",
+     "t": "creature"
+    },
+    {
+     "n": "Tavern",
+     "t": "wfrp4e-archives3.enterprise"
+    }
+   ]
+  },
+  "wfrp4e-archives3.items": {
+   "label": "Items (Archives Vol. III)",
+   "module": "wfrp4e-archives3",
+   "type": "Item",
+   "entries": [
+    {
+     "n": "A Deal’s a Deal",
+     "t": "prayer",
+     "e": 1
+    },
+    {
+     "n": "A Passing Shadow",
+     "t": "wfrp4e-archives3.cant"
+    },
+    {
+     "n": "Absolute Purity",
+     "t": "prayer",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Acolyte",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Animal Assistant",
+     "t": "talent",
+     "e": 1
+    },
+    {
+     "n": "Animal Familiar",
+     "t": "career",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Animal Telepathy",
+     "t": "trait"
+    },
+    {
+     "n": "Armet",
+     "t": "wfrp4e-archives3.armour",
+     "e": 2
+    },
+    {
+     "n": "Aventail",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Bascinet",
+     "t": "wfrp4e-archives3.armour",
+     "e": 1
+    },
+    {
+     "n": "Bracers",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Breastplate",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Brigandine Jack",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Brigandine Jerkin",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Brighten Blaze",
+     "t": "wfrp4e-archives3.cant"
+    },
+    {
+     "n": "Brighteyes",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Carry My Burdens",
+     "t": "prayer",
+     "e": 1
+    },
+    {
+     "n": "Chainmail Chausses",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Chainmail Coat",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Chainmail Coif",
+     "t": "wfrp4e-archives3.armour",
+     "e": 1
+    },
+    {
+     "n": "Chainmail Shirt",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Circuit Trader",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Clerk",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Companion Trait (Deception)",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Companion Trait (Divination)",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Companion Trait (Perception)",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Companion Trait (Resilience)",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Companion Trait (Stealth)",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Companion Trait (Transformation)",
+     "t": "trait",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Crackling Blade",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Dagger of the Art",
+     "t": "spell",
+     "e": 2,
+     "ask": 1
+    },
+    {
+     "n": "Death’s Visage",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1
+    },
+    {
+     "n": "Easily Confused",
+     "t": "trait",
+     "e": 1
+    },
+    {
+     "n": "Eyes of Death",
+     "t": "wfrp4e-archives3.cant"
+    },
+    {
+     "n": "Face of the Wild",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Fellstave",
+     "t": "spell",
+     "e": 2,
+     "ask": 1
+    },
+    {
+     "n": "Fervent Bellow",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Fist of Vengeance",
+     "t": "prayer",
+     "e": 1
+    },
+    {
+     "n": "Flaming Blade",
+     "t": "prayer",
+     "e": 1
+    },
+    {
+     "n": "Fury of the Righteous Sun",
+     "t": "prayer",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Goodwill",
+     "t": "spell",
+     "e": 1
+    },
+    {
+     "n": "Grand Inquisitor",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Great Helm",
+     "t": "wfrp4e-archives3.armour",
+     "e": 1
+    },
+    {
+     "n": "Green Watcher",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Heart of Iron",
+     "t": "wfrp4e-archives3.cant"
+    },
+    {
+     "n": "High Priestess",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Initiate",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Inquisitor",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Invigorate",
+     "t": "spell",
+     "e": 1
+    },
+    {
+     "n": "Invigorate",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1
+    },
+    {
+     "n": "Invisibility",
+     "t": "trait"
+    },
+    {
+     "n": "Language (Barnyard or Wilds)",
+     "t": "skill",
+     "c": "int",
+     "g": "isSpec"
+    },
+    {
+     "n": "Leather Jack",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Leather Jerkin",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Leather Leggings",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Leather Skullcap",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Light of Stasis",
+     "t": "prayer",
+     "e": 1
+    },
+    {
+     "n": "Lovelock",
+     "t": "spell"
+    },
+    {
+     "n": "Messenger",
+     "t": "trait"
+    },
+    {
+     "n": "Mirkride",
+     "t": "spell",
+     "e": 1
+    },
+    {
+     "n": "Nepenthe",
+     "t": "spell"
+    },
+    {
+     "n": "Newly Bonded",
+     "t": "career",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Nostrum",
+     "t": "spell",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Not Your Problem",
+     "t": "wfrp4e-archives3.cant"
+    },
+    {
+     "n": "Officiant",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Open Helm",
+     "t": "wfrp4e-archives3.armour",
+     "e": 1
+    },
+    {
+     "n": "Padding",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Part the Branches",
+     "t": "spell",
+     "e": 1
+    },
+    {
+     "n": "Perfection of the Self",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Plate Leggings",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Priest",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Priestess",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Profit",
+     "t": "career",
+     "ask": 1
+    },
+    {
+     "n": "Protection Pouch",
+     "t": "spell",
+     "e": 2,
+     "ask": 1
+    },
+    {
+     "n": "Protective Charm",
+     "t": "spell",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Purging Light",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1
+    },
+    {
+     "n": "Quicksilver Blade",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1
+    },
+    {
+     "n": "Regenerate",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Reinforced Soft Kit",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Reinforcement",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1
+    },
+    {
+     "n": "Rhya’s Abundance",
+     "t": "prayer",
+     "e": 1
+    },
+    {
+     "n": "Rhya’s Demand",
+     "t": "prayer",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Rhya’s Dominion",
+     "t": "prayer",
+     "e": 1
+    },
+    {
+     "n": "Rhya’s Flock",
+     "t": "prayer",
+     "e": 1
+    },
+    {
+     "n": "Rhya’s Rage",
+     "t": "prayer",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Rhya’s Taming",
+     "t": "prayer",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Sallet",
+     "t": "wfrp4e-archives3.armour",
+     "e": 1
+    },
+    {
+     "n": "Sensory Sharing",
+     "t": "trait"
+    },
+    {
+     "n": "Set Alight",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Shake On It",
+     "t": "prayer",
+     "e": 1
+    },
+    {
+     "n": "Sightstep",
+     "t": "spell",
+     "e": 1
+    },
+    {
+     "n": "Silvertide",
+     "t": "spell",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Soft Kit",
+     "t": "wfrp4e-archives3.armour"
+    },
+    {
+     "n": "Spirit Companion",
+     "t": "career",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Spirit-Bonding Ritual",
+     "t": "spell"
+    },
+    {
+     "n": "Staunch",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Still the Winds",
+     "t": "prayer",
+     "e": 1
+    },
+    {
+     "n": "Supply and Demand",
+     "t": "prayer",
+     "e": 1
+    },
+    {
+     "n": "Talons of Ghur",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "The Ousting",
+     "t": "spell",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Thick Hide",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1
+    },
+    {
+     "n": "Trickle Down",
+     "t": "prayer",
+     "e": 1
+    },
+    {
+     "n": "Twist of Fortune",
+     "t": "prayer"
+    },
+    {
+     "n": "Ulgu’s Touch",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1
+    },
+    {
+     "n": "Visions of Fortune",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1
+    },
+    {
+     "n": "Visions of Trauma",
+     "t": "wfrp4e-archives3.cant",
+     "e": 1
+    },
+    {
+     "n": "Whispers of Doom",
+     "t": "wfrp4e-archives3.cant"
+    },
+    {
+     "n": "Witchling",
+     "t": "career",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Wyrd Ward",
+     "t": "spell",
+     "e": 1,
+     "ask": 1
+    }
+   ]
+  },
   "wfrp4e-core.actors": {
    "label": "Bestiary (Core Rulebook)",
    "module": "wfrp4e-core",
@@ -11044,6 +12499,443 @@
      "n": "Wolf Kin",
      "t": "career",
      "ask": 1
+    }
+   ]
+  },
+  "wfrp4e-rnhd.actors": {
+   "label": "Actors (Rough Nights & Hard Days)",
+   "module": "wfrp4e-rnhd",
+   "type": "Actor",
+   "entries": [
+    {
+     "n": "Albrecht Oldenhaller",
+     "t": "creature"
+    },
+    {
+     "n": "Allrella",
+     "t": "npc"
+    },
+    {
+     "n": "Andrea Pfeffer",
+     "t": "npc"
+    },
+    {
+     "n": "Bart Fehrwalder",
+     "t": "npc"
+    },
+    {
+     "n": "Big 'Curls'",
+     "t": "npc"
+    },
+    {
+     "n": "Bloodletter of Khorne",
+     "t": "creature"
+    },
+    {
+     "n": "Boatman",
+     "t": "npc"
+    },
+    {
+     "n": "Bodyguards and Men-At-Arms",
+     "t": "creature"
+    },
+    {
+     "n": "Borgun Foambeard",
+     "t": "npc"
+    },
+    {
+     "n": "Brecht Kavenner",
+     "t": "npc"
+    },
+    {
+     "n": "Brocks",
+     "t": "npc"
+    },
+    {
+     "n": "Bruno Franke",
+     "t": "npc"
+    },
+    {
+     "n": "Cannon and Mortar Students",
+     "t": "creature"
+    },
+    {
+     "n": "Celestine Hoch",
+     "t": "npc"
+    },
+    {
+     "n": "Christoph Engel",
+     "t": "npc"
+    },
+    {
+     "n": "Clothilde Telland",
+     "t": "npc"
+    },
+    {
+     "n": "Coachman",
+     "t": "npc"
+    },
+    {
+     "n": "Crazy Larz",
+     "t": "npc"
+    },
+    {
+     "n": "Cultist of the Jade Sceptre",
+     "t": "creature"
+    },
+    {
+     "n": "Detlef Sierck",
+     "t": "npc"
+    },
+    {
+     "n": "Dominique Herveaux",
+     "t": "npc"
+    },
+    {
+     "n": "Eberhardt von Dammenblatz",
+     "t": "npc"
+    },
+    {
+     "n": "Edvard Lowenhertz",
+     "t": "npc"
+    },
+    {
+     "n": "Edwina Lowenhertz",
+     "t": "npc"
+    },
+    {
+     "n": "Elphoise",
+     "t": "npc"
+    },
+    {
+     "n": "Emmanuelle Nacht",
+     "t": "npc"
+    },
+    {
+     "n": "Emmanuelle von Liebwitz",
+     "t": "npc"
+    },
+    {
+     "n": "Erich von Holzenauer",
+     "t": "npc"
+    },
+    {
+     "n": "Ernst Maler",
+     "t": "npc"
+    },
+    {
+     "n": "Erwin Blucher",
+     "t": "npc"
+    },
+    {
+     "n": "Erwin Pakker",
+     "t": "npc"
+    },
+    {
+     "n": "Florian Pfeifraucher",
+     "t": "npc"
+    },
+    {
+     "n": "Freidrich von Pfeifraucher",
+     "t": "npc"
+    },
+    {
+     "n": "Galina Hohengolfrid",
+     "t": "npc"
+    },
+    {
+     "n": "Gerhard Urteil",
+     "t": "creature"
+    },
+    {
+     "n": "Gert",
+     "t": "npc"
+    },
+    {
+     "n": "Glimbrin Oddsocks",
+     "t": "npc"
+    },
+    {
+     "n": "Gunni Mohrdorfer",
+     "t": "npc"
+    },
+    {
+     "n": "Gunther Emming",
+     "t": "npc"
+    },
+    {
+     "n": "Gustaf Rechtshandler",
+     "t": "npc"
+    },
+    {
+     "n": "Handmaids and Servants",
+     "t": "creature"
+    },
+    {
+     "n": "Hanna Anwalt",
+     "t": "creature"
+    },
+    {
+     "n": "Hanna Lastkahn",
+     "t": "npc"
+    },
+    {
+     "n": "Hannes Richter",
+     "t": "creature"
+    },
+    {
+     "n": "Hans Orf",
+     "t": "npc"
+    },
+    {
+     "n": "Hans-Frederick Born",
+     "t": "npc"
+    },
+    {
+     "n": "Heinrich Böttcher",
+     "t": "npc"
+    },
+    {
+     "n": "Heinrich Gutenberg",
+     "t": "npc"
+    },
+    {
+     "n": "Heinrich von Bruner",
+     "t": "npc"
+    },
+    {
+     "n": "Heinrich von Falkenhayn",
+     "t": "npc"
+    },
+    {
+     "n": "Helga",
+     "t": "npc"
+    },
+    {
+     "n": "Hubkind’s Mob",
+     "t": "creature"
+    },
+    {
+     "n": "Huydermans",
+     "t": "npc"
+    },
+    {
+     "n": "Imperial Viper",
+     "t": "creature"
+    },
+    {
+     "n": "Inta-Dapesht",
+     "t": "creature"
+    },
+    {
+     "n": "Jan",
+     "t": "npc"
+    },
+    {
+     "n": "Jean-Luc de Cadent",
+     "t": "npc"
+    },
+    {
+     "n": "Jendrik von Dabernick",
+     "t": "npc"
+    },
+    {
+     "n": "Joachim Bitterfeld",
+     "t": "npc"
+    },
+    {
+     "n": "Josef Aufwiegler",
+     "t": "npc"
+    },
+    {
+     "n": "Josef von Angendorf",
+     "t": "npc"
+    },
+    {
+     "n": "Kappan's Racketeers",
+     "t": "creature"
+    },
+    {
+     "n": "Karl-Heinz",
+     "t": "creature"
+    },
+    {
+     "n": "Lorith Silverleaf",
+     "t": "npc"
+    },
+    {
+     "n": "Manfred von Saponatheim",
+     "t": "npc"
+    },
+    {
+     "n": "Maria-Ulrike von Liebwitz",
+     "t": "npc"
+    },
+    {
+     "n": "Martyn Ruchen",
+     "t": "npc"
+    },
+    {
+     "n": "Matthias Hubkind",
+     "t": "npc"
+    },
+    {
+     "n": "Maximilian Aschaffenberg",
+     "t": "npc"
+    },
+    {
+     "n": "Mercinellin 'Seedling' Thorncobble",
+     "t": "npc"
+    },
+    {
+     "n": "Musician",
+     "t": "creature"
+    },
+    {
+     "n": "Nastassia von Saponatheim",
+     "t": "npc"
+    },
+    {
+     "n": "Noble Servant",
+     "t": "creature"
+    },
+    {
+     "n": "Nulner Watchman",
+     "t": "creature"
+    },
+    {
+     "n": "Nurgle Cultists",
+     "t": "creature"
+    },
+    {
+     "n": "Ol' Bess",
+     "t": "npc"
+    },
+    {
+     "n": "Operagoer",
+     "t": "creature"
+    },
+    {
+     "n": "Ordo Ultima Cultist",
+     "t": "npc"
+    },
+    {
+     "n": "Otto Krupp",
+     "t": "npc"
+    },
+    {
+     "n": "Palace Guard",
+     "t": "creature"
+    },
+    {
+     "n": "Performer",
+     "t": "creature"
+    },
+    {
+     "n": "Petra Steinmetz",
+     "t": "npc"
+    },
+    {
+     "n": "Pfeifraucher Noble",
+     "t": "creature"
+    },
+    {
+     "n": "Reiner",
+     "t": "npc"
+    },
+    {
+     "n": "Restless Ghost",
+     "t": "creature"
+    },
+    {
+     "n": "Rickard Aschaffenberg",
+     "t": "npc"
+    },
+    {
+     "n": "Schatzenheimer",
+     "t": "npc"
+    },
+    {
+     "n": "Servant",
+     "t": "creature"
+    },
+    {
+     "n": "Servants, Cleaners, and Similar",
+     "t": "creature"
+    },
+    {
+     "n": "Siegfried von Saponatheim",
+     "t": "npc"
+    },
+    {
+     "n": "Skaven Gutter Runner",
+     "t": "creature"
+    },
+    {
+     "n": "Stagehand",
+     "t": "creature"
+    },
+    {
+     "n": "Taggee",
+     "t": "creature"
+    },
+    {
+     "n": "Thomas Prahmhandler",
+     "t": "npc"
+    },
+    {
+     "n": "Toppenheimer Noble",
+     "t": "creature"
+    },
+    {
+     "n": "Uncle Mho",
+     "t": "npc"
+    },
+    {
+     "n": "Ursula Kopfgeld",
+     "t": "npc"
+    },
+    {
+     "n": "Valentina",
+     "t": "npc"
+    },
+    {
+     "n": "Watch Sergeant",
+     "t": "creature"
+    },
+    {
+     "n": "Watchman",
+     "t": "creature"
+    },
+    {
+     "n": "Wilhelm König",
+     "t": "npc"
+    },
+    {
+     "n": "Wilhelm von Saponatheim",
+     "t": "npc"
+    },
+    {
+     "n": "Young Noble",
+     "t": "creature"
+    }
+   ]
+  },
+  "wfrp4e-rnhd.items": {
+   "label": "Items (Rough Nights & Hard Days)",
+   "module": "wfrp4e-rnhd",
+   "type": "Item",
+   "entries": [
+    {
+     "n": "Reveal the Inner Beauty",
+     "t": "spell",
+     "e": 1,
+     "ask": 1
+    },
+    {
+     "n": "Suffused with Ulgu",
+     "t": "talent",
+     "e": 1
     }
    ]
   },
