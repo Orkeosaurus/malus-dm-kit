@@ -23,6 +23,36 @@ import world_cards as WC
 import bridge as B
 
 
+def speech_on(c, now=None):
+    """Is the speech block on: the PC test's own switch while it holds, else "speech" in watch-config.json."""
+    if B.SPEECH_HOLD["on"] is not None and (time.time() if now is None else now) < B.SPEECH_HOLD["until"]:
+        return bool(B.SPEECH_HOLD["on"])
+    return bool(c.get("speech", True))
+
+
+def speech_status(mode="campaign"):
+    """GET /speech: the switch, the entries on file, who the table's window last listed, and what this mode's DM
+    conversation has been handed (speech.py, #206)."""
+    mode = mode if mode in B.DMS else "campaign"
+    book = SP.load_cached(os.path.join(B.DM_DIR, "speech"), B.log)
+    rec = getattr(B.DMS.get(mode), "speech_rec", None)
+    return {"ok": True, "on": B.speech_on(B.cfg()), "held": B.SPEECH_HOLD["on"] if time.time() < B.SPEECH_HOLD["until"] else None,
+            "entries": len(book["entries"]), "rules": len(book["rules"]),
+            "talkers": (B.TABLE.get("talkers") or []) if B.TABLE.get("talkers_mode") == mode else [],
+            "handed": sorted(rec.handed) if rec else [], "chars": rec.chars if rec else 0}
+
+
+def speech_hold(data):
+    """POST /speech {set: "on" | "off" | "config", seconds}: the PC test's own switch, for a while at most."""
+    want = str(data.get("set") or "").lower()
+    if want not in ("on", "off", "config"):
+        return {"ok": False, "error": "set: on, off or config"}
+    B.SPEECH_HOLD["on"] = None if want == "config" else want == "on"
+    B.SPEECH_HOLD["until"] = time.time() + max(0.0, min(float(data.get("seconds") or 900), 3600.0))
+    B.log(f"speech: the PC test holds the switch {want}")
+    return B.speech_status(data.get("mode", "campaign"))
+
+
 class PromptPart:
     """Methods of bridge.DM. What stands around the players' words in a prompt: night, scene, cards, papers, pages, Do lines."""
 
@@ -661,7 +691,7 @@ class PromptPart:
         player's panel. "speech" in watch-config.json switches it off."""
         try:
             rec = self._speech(desk)
-            on = bool(c.get("speech", True))
+            on = B.speech_on(c)
             first = desk is None and not self.state.get("session_id")
             rows, seen = [], []
             if on:

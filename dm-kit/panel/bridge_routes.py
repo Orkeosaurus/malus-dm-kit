@@ -26,6 +26,9 @@ The panel talks to http://127.0.0.1:30777:
                      In a practice night (#100 Build 3) a practice login's get and save go to players\\practice\\, and
                      "save" takes practice_ok (true | false) from a real player's own form: the tick that lets a
                      stand-in play with that note
+  GET  /speech       ?mode=  how each people and trade talks (speech.py, #206): the switch, the entries on file, who
+                     the table's window listed, what the DM's conversation was handed. POST {set: "on"|"off"|"config",
+                     seconds, mode}: the PC test's own switch, an hour at most
   GET  /awards       ?mode=  XP by the book (awards.py, issue #97): the proposal waiting on Dustin's card, and the gate
   POST /awards       {mode, op: "approve", rev, rows: [{id, amount?, struck?}], user_id, user, test?} from the game's
                      owner on the PC itself, by the login's id (owners.py; never over the players' relay, never the
@@ -550,6 +553,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, B.rule_zero_status())
         if self.path.startswith("/old-facts"):
             return self._send(200, B.old_facts_status())
+        if self.path.startswith("/speech"):        # how each people and trade talks (speech.py, #206): the PC test reads it
+            return self._send(200, B.speech_status("tutorial" if "mode=tutorial" in self.path else "campaign"))
         if self.path.startswith("/magi"):
             return self._send(200, B.vote_status())
         if self.path.startswith("/rolldesk"):
@@ -680,6 +685,8 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("set") is not None:
                 return self._send(200, B.rule_zero_hold(data))
             return self._send(200, B.rule_zero_kill() if data.get("kill") else B.rule_zero_status())
+        if self.path == "/speech":                 # the speech block's PC test (speech.py, #206): its own switch
+            return self._send(200, B.speech_hold(data) if data.get("set") is not None else B.speech_status(data.get("mode", "campaign")))
         if self.path == "/old-facts":              # the old-facts check's PC test (old_facts.py, #177)
             return self._send(200, B.old_facts_hold(data) if data.get("set") is not None else B.old_facts_status())
         if self.path == "/magi":                   # a vote of the MAGI (magi_vote.py, #113); set: the PC test's own switch

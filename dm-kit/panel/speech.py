@@ -213,6 +213,7 @@ class Recall:
         self.handed = {}        # slug -> (rev, turn)
         self.ruled = False      # the rules went with an entry
         self.named = {}         # a speaker's name (folded) -> the slugs it was told under
+        self.chars = 0          # what the blocks of this conversation came to, for the PC step's measure
 
     def heard(self, text):
         """A DM reply went out: whoever it voiced is read for the next prompt."""
@@ -278,7 +279,9 @@ class Recall:
         if handed and not self.ruled and book["rules"]:
             top.append(book["rules"])
             self.ruled = True
-        return {"block": "\n".join(top + out), "handed": handed}
+        text = "\n".join(top + out)
+        self.chars += len(text)
+        return {"block": text, "handed": handed}
 
     def _due(self, e):
         prev = self.handed.get(e["slug"])

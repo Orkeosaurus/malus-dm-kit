@@ -275,6 +275,7 @@ HAND = None      # the table hand (table_hand.Hand), made in main()
 CHORES = TH.Chores(log=lambda m: _append(HAND_LOG, m))
 HAND_STATE = {}  # mode -> {t, scene, tokens: [{id, name}], score: {...}} from hand.js (POST /hand-state)
 HAND_STATE_SECONDS = 60         # older than this, the bridge doesn't know who is on the map
+SPEECH_HOLD = {"on": None, "until": 0.0}     # the PC test's own switch for a while (POST /speech), None: the config's
 MUSIC_LIBRARY = os.path.join(DM_DIR, "foundry", "music-library.json")
 # The DM stops (dm_stopped.py, #137): how much of the Claude plan is used (GET /claude-plan), and the PC test's own switch
 # (POST /dm-stopped: mode -> {stop, until}), sandbox and memory only
@@ -517,7 +518,7 @@ from bridge_rule_zero import (TurnGone, rule_zero_crew, rule_zero_held, rule_zer
 from bridge_old_facts import (old_facts_crew, old_facts_held, old_facts_status, old_facts_hold, mode_records,  # noqa: E402
                               OldFactsPart)
 from bridge_turns import TurnsPart  # noqa: E402
-from bridge_prompt import PromptPart  # noqa: E402
+from bridge_prompt import speech_on, speech_status, speech_hold, PromptPart  # noqa: E402
 from bridge_reader import (HUB, CLIPS_LOCK, CLIPS_USED, unique_clip, voiced_beats, shown_beats, ReaderPart)  # noqa: E402
 from bridge_do import _told_off, do_cfg, do_count, do_record, do_hold, do_status, DoPart  # noqa: E402
 from bridge_refresh import RefreshPart  # noqa: E402

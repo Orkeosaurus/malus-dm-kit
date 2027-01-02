@@ -263,5 +263,40 @@ class Recalling(unittest.TestCase):
                          {"block": "", "handed": []})
 
 
+class Judge(unittest.TestCase):
+    """tests/run_speech_judge.py: the PC test's blind reading, with the model stood in for."""
+
+    def setUp(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("run_speech_judge", os.path.join(HERE, "tests", "run_speech_judge.py"))
+        self.J = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.J)
+        self.rows = [{"who": "Orc boss", "line": "Oi. Mine."}, {"who": "Dwarf", "line": "Aye."},
+                     {"who": "Halfling", "line": "Sit, my dears."}]
+        self.peoples = [r["who"] for r in self.rows]
+
+    def by_line(self, wrong=None):
+        key = {r["line"]: r["who"] for r in self.rows}
+
+        def ask(system, prompt):
+            lines = [ln.split(". ", 1)[1] for ln in prompt.split("Lines:\n")[1].split("\n\n")[0].splitlines()]
+            return "Here: " + __import__("json").dumps([wrong if wrong and key[ln] == "Dwarf" else key[ln] for ln in lines])
+        return ask
+
+    def test_all_right_whatever_the_order(self):
+        got = self.J.judge(self.peoples, self.rows, self.by_line())
+        self.assertEqual((got["right"], got["of"], got["missed"]), (3, 3, []))
+
+    def test_a_miss_is_named(self):
+        got = self.J.judge(self.peoples, self.rows, self.by_line(wrong="Halfling"))
+        self.assertEqual(got["right"], 2)
+        self.assertEqual(got["missed"], [{"who": "Dwarf", "said": "Halfling", "line": "Aye."}])
+
+    def test_no_list_is_an_error_not_a_score(self):
+        got = self.J.judge(self.peoples, self.rows, lambda s, p: "I cannot tell.")
+        self.assertEqual(got["right"], 0)
+        self.assertIn("no list of 3 names", got["error"])
+
+
 if __name__ == "__main__":
     unittest.main()

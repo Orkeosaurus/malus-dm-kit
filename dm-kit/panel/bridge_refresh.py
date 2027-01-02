@@ -191,6 +191,7 @@ class RefreshPart:
         listed = B.cfg().get("active_list", True)   # the active list where the lists of names stood (active.py)
         world = self._world_block([], B.cfg(), extra=texts, names=not listed)
         npc = self._npc_block(texts, B.cfg(), brought=world["npcs"], names=not listed)   # a first prompt: the card memory
+        self._speech().reset()                     # how they talk starts over as well (#206)
         self.pages.reset()                         # starts over; the look-ups too: a fresh conversation has
         adv = self._adventure_block(texts, B.cfg())  # been brought none; the started adventures, with the map's notes
         active = self._active_block(world["place"], B.cfg()) if listed else ""

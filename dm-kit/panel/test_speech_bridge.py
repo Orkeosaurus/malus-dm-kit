@@ -7,7 +7,6 @@ import fight_desk as FD
 import speech as SP
 import test_world_cards_bridge as T
 import bridge
-import bridge_eyes
 
 SMITH = "---\nname: Thrund Ironhand\naliases: [Thrund]\nrole: Dwarf smith\nplace: Elsewhere\nmet: true\n---\n## Wants\n- Coal\n"
 ORCS = [{"name": "Hooded brute", "actor": "Orc Boss", "species": "Orc", "career": ""},
@@ -26,7 +25,7 @@ class Base(T.Base):
         super().tearDown()
 
     def see(self, rows, mode="tutorial"):
-        bridge_eyes.observe({"state": {"mode": mode, "scene": "Some Field", "talkers": rows}, "events": []})
+        bridge.observe({"state": {"mode": mode, "scene": "Some Field", "talkers": rows}, "events": []})
 
 
 class Prompt(Base):
@@ -95,3 +94,31 @@ class Prompt(Base):
 
 if __name__ == "__main__":
     T.unittest.main()
+
+
+class Switch(Base):
+    def tearDown(self):
+        bridge.speech_hold({"set": "config", "seconds": 0})
+        super().tearDown()
+
+    def test_the_pc_tests_own_switch_wins_for_a_while_and_the_status_says_what_was_handed(self):
+        self.see(ORCS)
+        st = bridge.speech_hold({"set": "off", "seconds": 60, "mode": "tutorial"})
+        self.assertFalse(st["on"])
+        self.assertEqual([t["name"] for t in st["talkers"]], ["Hooded brute", "Snik"])
+        self.assertNotIn(SP.HEADER, self.prompt())
+        self.assertEqual(bridge.speech_status("tutorial")["handed"], [])
+        st = bridge.speech_hold({"set": "on", "seconds": 60, "mode": "tutorial"})
+        self.assertTrue(st["on"] and st["held"])
+        self.assertIn(SP.HEADER, self.prompt())
+        st = bridge.speech_status("tutorial")
+        self.assertEqual(st["handed"], ["goblin", "orc-boss"])
+        self.assertGreater(st["chars"], 500)
+        self.assertEqual(st["entries"], 80)
+        self.assertEqual(bridge.speech_status("campaign")["talkers"], [])
+
+    def test_a_wrong_word_changes_nothing_and_config_gives_the_switch_back(self):
+        self.assertFalse(bridge.speech_hold({"set": "maybe"})["ok"])
+        bridge.speech_hold({"set": "off", "seconds": 60})
+        self.assertIsNone(bridge.speech_hold({"set": "config"})["held"])
+        self.assertTrue(bridge.speech_status("tutorial")["on"])
