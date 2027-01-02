@@ -1,6 +1,6 @@
 # Brief: prices that move, and a town's money card
 
-Status: **Build 1 CLOUD-DONE 2027-01-02, NOT on main** ("Build 1 as built" below); Build 2 READY, after it. Dustin took every recommended answer of round 1 on 2027-01-01 10:12 PM ET ("recc to prices that move and town cards"); question 5 he had settled
+Status: **Build 1 on main 2027-01-02, its PC test under way** ("Build 1 as built" below); Build 2 READY, after it. Dustin took every recommended answer of round 1 on 2027-01-01 10:12 PM ET ("recc to prices that move and town cards"); question 5 he had settled
 at 10:09 PM ("work on the slip"). Don't re-ask.
 Two builds, each with its own PC test. They go at the END of the queue, after #214's two. Build 2 starts when Build 1 is on main.
 Design thread: "Research the Old World's economics" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.

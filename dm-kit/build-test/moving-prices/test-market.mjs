@@ -72,6 +72,9 @@ const before = await campaign(), ownBefore = await store("DM Helper");
 const setup = await setupFight({ tracker: false });
 if (setup.error) { fail("set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
 const A = setup.pc, AN = String(A.name).split(" ")[0];
+// a sandbox reset leaves what an earlier test left owed; on this copy it would stop a `pass` or reach the DM turns
+const stale = await inPage(async (id) => (await MalusTests.dropOwed({ actor: game.actors.get(id) })).map((e) => `${e.asker ?? "?"} ${e.test ?? ""}`), A.id);
+if (stale.length) info(`tests an earlier run left owed on ${A.name}, dropped: ${stale.join("; ")}`);
 const P = playerWindow({ port: 9383, ready: "!!globalThis.MalusShop && !!globalThis.MalusMarket" });
 
 // the newest card of ours in the player's window this test has not seen yet: what it says, drawn
