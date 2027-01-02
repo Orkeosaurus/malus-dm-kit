@@ -257,7 +257,7 @@ fight) and `2027-01-01_0703` (83 DM turns, $2.80, commit b375847b). 46 minutes, 
   speaker of the character's. Part 7 (the judge reads no whispers) was never built, and cost two "Fate" breaks that were none.
 
 **Filed, not placed:** #209 (a Charm roll for a parley became the defence of a waiting blow), #210 ("Next: ..." while the tracker still waits for a
-player), #211 (five small ones).
+player), #211 (five small ones). All three, and what was left of #201, #202 and #204, were built the same day and are live (`second-night-slips.md`).
 
 **Faults of the checks themselves:** "a PC's turn was passed by Claude" twice was the order changing for the one who acts last; "22 yd, Run 16" was measured
 from where the covered window had the token drawn. Both stand-ins stood still for 123 seconds twice (07:09:32, 07:17:32), with nothing in the

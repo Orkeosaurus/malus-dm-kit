@@ -19,7 +19,8 @@ fights ended by themselves, three ran to their 30-turn limit.
 - Still open, causes known, a part left each: #201 (the DM told a roll just rerolled), #202 ("the table waits for the result"), #204 (the stand-ins'
   Dual Wield button, the judge reads no whispers).
 - Filed, needs-triage: #209 a Charm roll for a parley became the defence of a waiting blow; #210 "Next: ..." while the tracker still waits for a
-  player; #211 five small ones. All six are one build, cloud-done 1-1, NOT on main ([[second-night-fixes-build]]). A fourth night needs his yes.
+  player; #211 five small ones. All six were one build, LIVE, PASSED 1-1 8:07 PM ET ([[second-night-fixes-build]]); #209 to #211 closed, #201, #202
+  and #204 wait for a fourth night, which needs his yes.
 
 **The one command:** `node dm-kit/build-test/guide-room/fight-night.mjs --scenario <list> --cap <turns> --seed <n>` (the Sonnet DM;
 `--desk` for the fight desk; five fights need `--cap 150`), followed with `node dm-kit/build-test/practice/night-records.mjs --wait`. Before it: sync,

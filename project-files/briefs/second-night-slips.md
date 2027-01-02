@@ -146,7 +146,7 @@ runs to its end shows an Oops! kept into the next Round.
 ## After the third practice night (2027-01-01)
 
 Played on his card 4:37 AM ET; what it showed is in `practice-fight-night.md`, "The third night". #196 is closed. What was left of #201, #202 and #204
-and the three new issues #209 to #211 are one more build, in the cloud on branch `claude/project-thread-r6xktb`.
+and the three new issues #209 to #211 are one more build, LIVE since 2027-01-01 (main f341f94; "What the PC showed" at the end).
 
 | Issue | What went wrong | As built |
 | --- | --- | --- |
@@ -181,3 +181,14 @@ Not covered: a Condition a spell gives (no damage) in the seconds of a Round's e
 4. `python -m unittest discover -s dm-kit/panel -p "test_*.py"`; the sound switches on again when it is the line's last test.
 
 **Owed to a practice night** (a question of its own): #201, #202 with the DM in the loop, and the stand-ins' Dual Wield button.
+
+**What the PC showed (2027-01-01 from 7:40 to 8:07 PM ET, on his card "Yes, at its turn in the line"): PASSED.** Main f341f94; no game file had to be mended.
+
+- The build's own test passes whole. One check failed at first through a slip in the test itself (3f243ac).
+- Beside it: second-night 46 of 46, blows 77, summoning (1, 6, 2) 40, Die Another Day 38, the Round's end 34, and the panel's 2,640 Python tests.
+- Two checks of the Round's end test failed at first: it let a fighter strike from 4 yards off, which #197 refuses since 2026-12-31. Its tokens are put
+  side by side now, walls or not (24373ce).
+- `test_chat_story.py` deleted the live bridge's `state.json` and `state-tutorial.json` whenever the Python tests ran from the live kit. Mended (24373ce).
+  The campaign's file was gone on the PC (no campaign has started, so nothing is lost); the sandbox's was written again by the bridge.
+  The tests still count turns into a guided tutorial that is under way: #213, filed, not placed.
+- Closed: #209, #210, #211. #201, #202 and #204 stay open for a practice night.

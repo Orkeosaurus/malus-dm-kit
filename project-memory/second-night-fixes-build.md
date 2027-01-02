@@ -21,9 +21,13 @@ catches the others though its target falls (#196); a foe out of reach walks up f
 runs, five fights of 30 turns need `--cap 150` (#204).
 
 **THIRD PRACTICE NIGHT PLAYED 1-1** ([[practice-fight-night-build]]): #196 proved and closed. What was left of #201, #202, #204 and the new #209 to
-#211 are ONE MORE BUILD, same thread, CLOUD-DONE 1-1 on branch claude/project-thread-r6xktb, NOT on main; the PC test only on his yes. Brief, "After
-the third practice night": what each became, readings taken, the PC step (`node dm-kit/build-test/third-night/test-third-night.mjs`).
-**OWED:** his own look, `project-files/playtest/sandbox-night.md`, stop 2.
+#211 are ONE MORE BUILD, same thread: **LIVE, PASSED on the PC 1-1 8:07 PM ET** (main f341f94, no game file mended after it; test scripts 3f243ac,
+4e15b36, 24373ce; his card 7:09 PM ET "Yes, at its turn in the line"). #209, #210, #211 closed. Brief, "After the third practice night".
+While a blow waits for a PC's defence only a weapon, Melee, Dodge (or steering) answers it, or a Skill the DM's line calls "as a defence";
+`> Attack: <foe> on <PC>, called off` takes it back; the line says "It is still X's turn" until X's player ends it.
+**STILL OPEN: #201, #202, #204**, all built; only a fourth practice night, on his own yes, shows them with the DM in the loop.
+**OWED:** his own look, `project-files/playtest/sandbox-night.md`, stop 2. #213 (the unit tests count turns into a guided tutorial under way on the
+PC) filed 1-1, not placed.
 **Limit:** #203 part 6 (prose about Bleeding that is not on the sheet) has nothing built, only noted in the brief.
 
 **Causes worth keeping:** #198: the Core module's own Oops! table has its first three rows misplaced; ours is a world copy, so a module

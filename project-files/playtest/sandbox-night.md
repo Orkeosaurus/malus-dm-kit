@@ -116,6 +116,9 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
 - [ ] **One attack a turn, and an Oops!** (#200, #198, #199). After your attack, roll a second one from your sheet in the same
       turn. Look for: it stops before the dice, with one line that says why. If anybody fumbles, look for: the Oops! reads as on
       Core p. 160, and "act last next Round" or "lose your next Action" is kept when the next Round comes.
+- [ ] **Talking while a blade is up** (#209, #210). When a goblin's blow waits for your defence, talk instead and ask for a Charm Test.
+      Look for: the Charm is its own roll and the blow still waits; if your words stop the goblin, the DM calls the blow off and
+      nobody is struck. While it is still your turn, the DM says so and does not call the next one.
 - [ ] **Resolve on a wound** (#99). If you take a Critical Wound, look for a private note with a
       Resolve button that lasts the round.
 - [ ] **A shot from close by, and your roll's modifiers** (#155, #156, #157; live since
