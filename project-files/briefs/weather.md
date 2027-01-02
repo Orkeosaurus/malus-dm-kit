@@ -22,7 +22,7 @@ counts by itself: out of doors on shots and tests, and on the road on whoever ha
 6. **A cloak counts as a coat in rain and downpour, not in snow or blizzard.** Before a journey in a wet or cold season code tells each player once what they lack.
 7. **A player may read tomorrow's sky:** one Outdoor Survival test a day, Challenging (+0), and the answer is true.
 
-**Small calls made in writing this up** (told to him with the brief; his word changes any of them):
+**Small calls made in writing this up** (told to him with the brief; his "ok" 2027-01-01 10:35 PM ET):
 - A Stage that begins on a new day takes that day's weather, which came off the very same table; a second Stage begun on the same day draws anew. So a sky somebody has read stays true.
 - A failed look at the sky tells the player they cannot say. It never gives a wrong answer.
 - Weather the DM sets for the story lasts to the next dawn. A map whose weather the DM set by hand keeps it until the DM gives it back.
