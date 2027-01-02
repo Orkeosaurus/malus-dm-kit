@@ -8,7 +8,7 @@ metadata:
 Thread "Stop Rule Zero cutting old-session retells" (`cmsg_01KARzM13gEMfH6PzGapfBBVBRMS31TZfXn3PzfwQCwqJH`, Opus 5.6), on
 Dustin's "start 175" (1-1 10:08 PM ET). Brief: last section of `project-files/briefs/rule-zero-check.md`.
 
-**LIVE, PC test PASSED 1-1 11:09 PM ET on its first run (main f575f98e), on his card "Yes, at its turn in the line"; #175 closed. Nothing owed.**
+**LIVE, PC test PASSED 1-1 about 11:06 PM ET on its first run (main f575f98e), on his card "Yes, at its turn in the line"; #175 closed. Nothing owed.**
 Files: rule_zero.py, bridge_rule_zero.py, one import line of bridge.py, .gitignore, two test files, test-rule-zero-check.mjs.
 The Haiku instruction files (`hand/rule-zero*.md`) are unchanged, so no trial is owed.
 
