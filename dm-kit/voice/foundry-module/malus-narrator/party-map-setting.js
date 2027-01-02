@@ -7,4 +7,7 @@ export function registerPartyMapSettings() {
     scope: "world", config: true, type: Boolean, default: false,
     onChange: () => { try { globalThis.MalusPartyMap?.switched?.(); } catch (e) { console.error("Malus DM | party map", e); } },
   });
+  // the places read off each travel map's picture by eye ({<map id>: [{name, e, b, town?}]}): the map's own content, kept in the world
+  globalThis.game.settings.register("malus-narrator", "partyMapPlaces", { scope: "world", config: false, type: Object, default: {},
+    onChange: () => { try { globalThis.MalusPartyMap?.switched?.(); } catch (e) { console.error("Malus DM | party map", e); } } });
 }

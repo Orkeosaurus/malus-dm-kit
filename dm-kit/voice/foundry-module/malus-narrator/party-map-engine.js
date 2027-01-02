@@ -7,7 +7,7 @@
 //     same places are wrong each time, and a better map is wrong in FEWER of the same places, never in new ones.
 //   - A wrong place is missing, or shown some miles from where it is; some wrong places also start a road that is not there.
 // GENERIC: no campaign, place or PC name lives here.
-export const BUILD = 2;
+export const BUILD = 3;
 export const GRADES = ["none", "scratch", "common", "good", "fine"];
 // about how many small places are wrong (the brief: one in three, one in eight, one in twenty, none)
 export const SHARE = { none: 1, scratch: 1 / 3, common: 1 / 8, good: 1 / 20, fine: 0 };
@@ -73,7 +73,7 @@ export function smallPlaces(names, { big = new Set(), never = [], known = new Se
     if (!key || seen.has(key) || !Array.isArray(n.w)) continue;
     seen.add(key);
     if (big.has(key) || known.has(key) || rx.some((r) => r.test(n.name))) continue;
-    out.push({ key, name: String(n.name).trim(), w: n.w });
+    out.push({ key, name: String(n.name).trim(), w: n.w, ...(n.box ? { box: n.box } : {}) });
   }
   return out;
 }
@@ -93,7 +93,7 @@ export function mistakes(places, { seed, grade, mpp = null, ok = () => true, lab
   for (const p of places ?? []) {
     const g = grade(p), share = SHARE[g] ?? 0;
     if (!(roll(seed, p.key, "wrong") < share)) continue;
-    const m = { key: p.key, name: p.name, w: p.w, kind: "missing", grade: g };
+    const m = { key: p.key, name: p.name, w: p.w, kind: "missing", grade: g, ...(p.box ? { box: p.box } : {}) };
     if (g !== "none" && labels && mpp && roll(seed, p.key, "kind") < MOVED) {
       const miles = Math.max(MOVED_MILES[0], minMiles) + span([0, MOVED_MILES[1] - MOVED_MILES[0]], roll(seed, p.key, "miles")), deg0 = roll(seed, p.key, "way") * 360;
       for (let k = 0; k < 8; k++) {
@@ -139,6 +139,27 @@ export function seenAt(wrong, pts, reach) {
 }
 
 // For the DM's eyes: what the party's map gets wrong, in words
+// The paper laid over one wrong place, in per cent of the map's picture (x of its width, y of its height; sizes of its
+// width). u: the place's own point there; m.box (a place read off the picture): {e: [x, y] its emblem, b: [x, y, w] the
+// middle and width of its name's banner}. Answers [{id, c: [x, y], w, h, a, from: [x, y, w, h]}]: an ellipse at c, of
+// opacity a, in the colour of the picture round the box `from`. A soft edge is layers; small ones in the colour of each
+// side break the flat stain.
+export function patches(m, u, look) {
+  const out = [], soft = m.grade !== "none", layers = soft ? look.layers : [[1, 0.95]];
+  const blob = (tag, cx, cy, w, h, mottle) => {
+    layers.forEach(([s, a], i) => out.push({ id: `${tag}${i}`, c: [cx, cy], w: w * s, h: h * s, a, from: [cx, cy, w, h] }));
+    if (!soft || !mottle) return;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy], i) => out.push({ id: `${tag}m${i}`, c: [cx + sx * w * 0.24, cy + sy * h * 0.2 * look.aspect], w: w * 0.55, h: h * 0.7, a: look.mottle,
+      from: [cx + sx * w * 0.75, cy + sy * h * 1.1 * look.aspect, w * 0.3, h * 0.3] }));
+  };
+  if (m.box?.b) {
+    const [bx, by, bw] = m.box.b;
+    blob("b", bx, by, Math.max(look.w * 0.6, bw * look.over), look.h, true);
+    if (m.box.e) blob("e", m.box.e[0], m.box.e[1], look.emblem, look.emblem, false);
+  } else if (u) blob("", u[0] + look.dx, u[1] + look.dy * look.aspect, look.w, look.h, true);
+  return out;
+}
+
 export function sayWrong({ wrong = [], roads = [] }, { max = 12, dir = null } = {}) {
   const part = (m) => (m.kind === "moved" ? `${m.name} (drawn about ${m.miles} miles${dir ? ` ${dir(m.w, m.to)}` : ""} of where it is)` : m.name);
   const shown = wrong.filter((m) => m.grade !== "none");
