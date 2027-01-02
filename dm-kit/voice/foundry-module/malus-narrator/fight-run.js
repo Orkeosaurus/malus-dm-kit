@@ -239,8 +239,13 @@ export async function playOrders(e, mode, on, { beat = BEAT_MS, wait = RUN_WAIT_
     try {
       const SH = "\n[Turn sheets, from the DM Helper.";   // (as combat.js runAll: the sheets go last)
       const plain = notes.map((n) => (n.includes(SH) ? n.slice(0, n.indexOf(SH)) : n)), sheets = notes.filter((n) => n.includes(SH)).map((n) => n.slice(n.indexOf(SH)));
-      if (notes.length) await tellDM(mode, plain.join(" ") + (sheets.length ? sheets.at(-1) : ""));
-      else if (!stopped && !dropped && (told || (reached && orders.at(-1)?.k === "combat"))) await wake(mode, playersScene(), false, last?.blow ?? null, told > 0);
+      const scene = playersScene(), alone = globalThis.MalusNPC?.alone?.(fightOn(scene)) ?? null;
+      const goOn = !stopped && !dropped && (told || (reached && (alone || orders.at(-1)?.k === "combat")));
+      const next = (note) => wake(mode, scene, false, last?.blow ?? null, told > 0, note);
+      // in a fight no player character stands in, what a walk came to goes with whose turn it is and who is near (#226)
+      const both = alone && goOn && notes.length > 0 && !sheets.length;
+      if (notes.length && !(both && await next(plain.join(" ")))) await tellDM(mode, plain.join(" ") + (sheets.length ? sheets.at(-1) : ""));
+      else if (!notes.length && goOn) await next("");
     } catch (err) { console.error("Malus fight | run end", err); }
   }
 }

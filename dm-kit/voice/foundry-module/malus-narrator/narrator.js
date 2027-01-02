@@ -120,6 +120,8 @@ Hooks.once("ready", async () => {
   try { (await import("./gm-screen.js")).initGmScreen(); } catch (e) { console.error("Malus DM | GM screen beside the map failed to load", e); }
   // the guided tutorial's Tips box, under the GM screen (issue #101 Build 2)
   try { (await import("./tips.js")).initTips(); } catch (e) { console.error("Malus DM | the tutorial's tips failed to load", e); }
+  // what Theatre Inserts puts big across the map: only what a person said to the table (#227), every window
+  try { (await import("./theatre-bar.js")).initTheatreBar(); } catch (e) { console.error("Malus DM | Theatre's bar failed to load", e); }
   try { (await import("./npc.js")).initNPC(); } catch (e) { console.error("Malus DM | NPC state and movement failed to load", e); }
   // the Engaged status follows the fight's record (#85 Build 1), on the table GM's window
   try { (await import("./engaged.js")).initEngaged(); } catch (e) { console.error("Malus DM | the Engaged status failed to load", e); }
