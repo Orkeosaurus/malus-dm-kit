@@ -240,7 +240,7 @@ test("extra.instead: a slip of print is read as what it is, a thing that is no i
   const items = cast[0].actor.items;
   assert.ok(!items.some((x) => x.printed === "Bite +6"));
   assert.ok(items.some((x) => x.kind === "trait" && x.printed === "Weapon (Teeth) +6" && x.from) && items.some((x) => x.kind === "skill" && x.total === 41));
-  assert.match(report.problems.join(), /"Not There", which the block at line \d+ does not have/);
+  assert.match(report.problems.join(), /"traits Not There", which the block at line \d+ does not have/);
   rec.extra.instead = [{ list: "traits", printed: "Bite +6", why: "a joke, not a trait" }];
   const left = matchCast([rec], FIND, INDEX, { title: TITLE });
   assert.deepEqual(left.report.problems, []);
@@ -255,6 +255,11 @@ test("extra.instead: a long printed item by its first words, a whole list writte
   assert.deepEqual(short.cast[0].actor.items.find((x) => x.skip), { kind: "trait", printed: "Bi...", from: null, skip: "made up" });
   const all = go([{ list: "traits", printed: "*", why: "made up", as: [{ printed: "Weapon +7", name: "Weapon", value: "+7" }] }]);
   assert.deepEqual(all.cast[0].actor.items.filter((x) => x.kind === "trait").map((x) => x.printed), ["Weapon +7"]);
+  const gone = go([{ list: "traits", printed: "*", why: "all a joke" }]);
+  assert.deepEqual(gone.cast[0].actor.items.filter((x) => x.kind === "trait"), [{ kind: "trait", printed: "*", from: null, skip: "all a joke" }]);
+  const moved = go([{ list: "traits", printed: "*", why: "made up", as: [{ list: "skills", printed: "Melee (Basic) 41", name: "Melee", spec: "Basic", value: "41" }] }]);
+  assert.ok(moved.cast[0].actor.items.some((x) => x.kind === "skill" && x.total === 41) && !moved.cast[0].actor.items.some((x) => x.kind === "trait"));
+  assert.match(go([{ list: "spells", printed: "*", why: "none there" }]).report.problems.join(), /"spells \*", which the block/);
 });
 
 test("coin is skipped however it is counted", () => {
@@ -283,6 +288,11 @@ test("people who share one sheet: it is made and checked once; two sheets of one
   assert.deepEqual(r.problems, []);
   assert.equal(r.change.check.length, 1);
   assert.match(go([one, { ...one, name: "Made-up Second", actor: { ...one.actor, numbers: { ...one.actor.numbers, ws: 99 } } }]).problems.join(), /another record's too/);
+  // the same sheet in a later part: the first part made it (the order in the cast does not matter), and lines cited apart are no difference
+  const long = { ...pack, parts: [{ n: 1 }, { n: 2 }] };
+  const two = [{ ...one, name: "Made-up Second", part: 2, actor: { ...one.actor, items: one.actor.items.map((x) => ({ ...x, outside: [1, 2] })) } }, { ...one, part: 1 }];
+  const byPart = (part) => buildChange({ pack: long, cast: two, index: INDEX, methods: METHODS_PASSED, date: "2026-11-23", part });
+  assert.deepEqual([1, 2].map((n) => [byPart(n).change.check.length, byPart(n).problems]), [[1, []], [0, []]]);
 });
 
 test("a counted trait (the Core's \"# Tentacles\") is found and named with the printed count, as the bestiaries name theirs", async () => {
@@ -333,11 +343,12 @@ test("a trait's range stays beside what it is, a trapping keeps the name it has 
 
 test("a skill's total below its characteristic is kept as the book prints it", async () => {
   const { valuePatch } = await import("../adventure/build-change.mjs");
-  const problems = [];
-  const v = (total) => valuePatch({ kind: "skill", name: "Row", printed: `Row ${total}`, characteristic: "s", total }, { s: 52 }, { index: INDEX, problems });
+  const problems = [], notes = [];
+  const v = (total) => valuePatch({ kind: "skill", name: "Row", printed: `Row ${total}`, characteristic: "s", total }, { s: 52 }, { index: INDEX, problems, notes });
   assert.deepEqual(v(51), { system: { advances: { value: 0 }, modifier: { value: -1 } } });
   assert.deepEqual(v(57), { system: { advances: { value: 5 } } });
   assert.deepEqual(problems, []);
+  assert.deepEqual(notes, ['skill "Row 51" is below S 52: see that the page prints it so']);
 });
 
 test("a base with two items of one name: the book's keeps the first by nth, the rest go from the last; none printed, all go", () => {

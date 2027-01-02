@@ -80,7 +80,9 @@ export function entryRef(index, pack, name, type, problems, who) {
 }
 
 // What goes on the item: a skill's advances, a talent's times, a trait's rating, a trapping's quantity.
-export function valuePatch(rec, numbers, { index, problems }) {
+// The item takes its printed name wherever that is not the entry's own ("Sail" from "Sail ()", "2 Tentacles" from
+// "# Tentacles", "Amulet of the Toll" from the Core's Amulet). notes: what a person should check against the page.
+export function valuePatch(rec, numbers, { index, problems, notes = null }) {
   const sys = {};
   const patch = {};
   if (rec.kind === "skill") {
@@ -92,7 +94,10 @@ export function valuePatch(rec, numbers, { index, problems }) {
         // the skill's own modifier carries the difference, so the sheet still shows the book's total
         const adv = rec.total - numbers[ch];
         sys.advances = { value: Math.max(0, adv) };
-        if (adv < 0) sys.modifier = { value: adv };
+        if (adv < 0) {
+          sys.modifier = { value: adv };
+          notes?.push(`skill "${rec.printed}" is below ${ch.toUpperCase()} ${numbers[ch]}: see that the page prints it so`);
+        }
       }
     }
   } else if (rec.kind === "talent") {
@@ -115,9 +120,7 @@ export function valuePatch(rec, numbers, { index, problems }) {
     }
   } else if (rec.qty) sys.quantity = { value: rec.qty };
   if (Object.keys(sys).length) patch.system = sys;
-  if (finalName(rec) !== rec.name || /\(\s*\)$/.test(rec.from?.name ?? "")) patch.name = finalName(rec);   // never "Sail ()"
-  if (rec.kind === "trapping" && rec.from && rec.from.name !== rec.name) patch.name = rec.name;      // "Amulet of the Toll"
-  if (rec.count && rec.from && rec.from.name !== rec.name) patch.name = finalName(rec);   // "# Tentacles" -> "2 Tentacles"
+  if (finalName(rec) !== (rec.from?.name ?? rec.name)) patch.name = finalName(rec);
   return Object.keys(patch).length ? patch : null;
 }
 
@@ -131,24 +134,27 @@ function modsOf(items) {
 
 // folders: the actor folder and the one inside it ("Adventures", then the title; the stat block trial names its own).
 export function buildChange({ pack, cast, index, methods, date, thread, trial = false, flags = {}, folders = ["Adventures", pack.title], part = null }) {
-  const problems = [], gaps = [], steps = [], check = [];
+  const problems = [], gaps = [], notes = [], steps = [], check = [];
   if (!methods.trial && !trial) throw new Error("the stat block trial has not passed yet (tools/adventure/methods.json \"trial\" is null): run it first (docs/agents/load-adventure.md)");
   const title = pack.title;
   const tag = { adventure: pack.slug, adventureLoader: pack.loader ?? "1", ...flags };
   const [top, sub] = folders;
   steps.push({ id: "folder-adventures", command: "folder.create", params: { data: { name: top, type: "Actor" } } });
   steps.push({ id: "folder-title", command: "folder.create", params: { data: { name: sub, type: "Actor", folder: { $from: "folder-adventures.folder.id" } } } });
-  const used = new Set(), made = new Map();
-  for (const r of cast) {
-    if (!r.actor || !r.actor.how || r.actor.how === "module") continue;     // a module's own sheet is never made again
+  const used = new Set();
+  // Several people on one sheet (one block the book gives them all): the sheet is made once, with the first part that
+  // has one of them. made: what each sheet holds, the earlier parts' first.
+  const holds = ({ actor: a }) => JSON.stringify([a.how, a.base ?? a.from, a.numbers, (a.items ?? []).map((it) => ({ ...it, outside: undefined }))]);
+  const mine = cast.filter((r) => r.actor?.how && r.actor.how !== "module");     // a module's own sheet is never made again
+  const made = new Map(part === null ? [] : mine.filter((r) => partOf(r, pack) < part).map((r) => [sheetNameOf(r, title), holds(r)]));
+  for (const r of mine) {
     if (part !== null && partOf(r, pack) !== part) continue;
-    // several people on one sheet (one block the book gives them all): the sheet is made once
-    const sheet = sheetNameOf(r, title), same = JSON.stringify([r.actor.how, r.actor.base ?? r.actor.from, r.actor.numbers, r.actor.items]);
+    const sheet = sheetNameOf(r, title);
     if (made.has(sheet)) {
-      if (made.get(sheet) !== same) problems.push(`${r.name}: its sheet "${sheet}" is another record's too, with other numbers or items: give it an actorName of its own`);
+      if (made.get(sheet) !== holds(r)) problems.push(`${r.name}: its sheet "${sheet}" is another record's too, with other numbers or items: give it an actorName of its own`);
       continue;
     }
-    made.set(sheet, same);
+    made.set(sheet, holds(r));
     let aid = `a-${slug(r.name, 5)}`;
     for (let n = 2; used.has(aid); n++) aid = `a-${slug(r.name, 5)}-${n}`;
     used.add(aid);
@@ -226,7 +232,7 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
         if (!way) { if (!it.skip && !it.from) gaps.push({ cast: r.name, kind: "item", item: it.printed, why: "not in the owned compendia" }); continue; }
         if (way === "hand") { gaps.push({ cast: r.name, kind: "hand", item: it.printed, why: "opens a question when made on the hidden login: needs a hand on the sheet" }); continue; }
         const sid = `${aid}-i${++i}`;
-        const vp = valuePatch(it, numbers, { index, problems: { push: (m) => problems.push(`${r.name}: ${m}`) } });
+        const vp = valuePatch(it, numbers, { index, problems: { push: (m) => problems.push(`${r.name}: ${m}`) }, notes: { push: (m) => notes.push(`${r.name}: ${m}`) } });
         if (way === "update") {
           const n = onBaseName(it);
           const nth = nthOf[n] = (nthOf[n] ?? -1) + 1;
@@ -265,7 +271,7 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
     worldCli: PINNED, pcs: [], steps, check,
     notes: `Written by tools/adventure/build-change.mjs from cast.json${gaps.length ? `; not made (gaps): ${gaps.map((g) => `${g.cast}: ${g.item}`).join("; ")}` : ""}.`,
   };
-  return { change, gaps, problems, file: `${date}-load-${pack.slug}${partTag(part)}-actors.json` };
+  return { change, gaps, problems, notes, file: `${date}-load-${pack.slug}${partTag(part)}-actors.json` };
 }
 
 // The second load file: the pack's prepared maps into a folder of their own, "Places/<Title>" (brief section 3, Maps).
@@ -354,7 +360,8 @@ async function main(argv) {
   else {
   const index = loadIndex(opt.index ?? INDEX_FILE, { details: opt.details ?? DETAILS_FILE, needDetails: true });
   const methods = readJson(opt.methods ?? METHODS_FILE);
-  const { change, gaps, problems, file } = buildChange({ pack, cast, index, methods, date, thread: opt.thread, part });
+  const { change, gaps, problems, notes, file } = buildChange({ pack, cast, index, methods, date, thread: opt.thread, part });
+  for (const n of notes) console.log(`check: ${n}`);
   for (const p of problems) console.log(`PROBLEM: ${p}`);
   if (problems.length) return 1;
   const out = opt.out ?? path.join(outDir, file);

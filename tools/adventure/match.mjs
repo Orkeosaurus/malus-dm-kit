@@ -140,17 +140,18 @@ export function mergeLists(block = {}, extra = {}) {
 // A printed item the block itself has wrong or that is no item ("extra.instead": each with why): what it is read as,
 // or nothing (then it stays in the record as skipped, with the reason). "printed" may be cut short with "..." (a
 // sentence of the book's is never copied into a pack), or "*" for a whole list the book writes as sentences.
-// -> the lists, and what was not there to read.
+// -> the lists, and what was not there to read. What an item is read as goes to its own list; with no "as" one
+// skipped record keeps the reason.
 export function readInstead(lists, extra) {
   const out = Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, [...v]])), missing = [];
   for (const x of extra?.instead ?? []) {
-    if (x.printed === "*") { out[x.list] = (x.as ?? []).map((it) => ({ ...it, outside: true })); continue; }     // the whole list
-    const is = (s) => (x.printed.endsWith("...") ? s.startsWith(x.printed.slice(0, -3)) : s === x.printed);
+    const whole = x.printed === "*";                                                                 // the whole list
+    const is = (s) => whole || (x.printed.endsWith("...") ? s.startsWith(x.printed.slice(0, -3)) : s === x.printed);
     const at = (out[x.list] ?? []).findIndex((it) => is(it.printed ?? it.name) && !it.skip);
-    if (at < 0) { missing.push(x.printed); continue; }
+    if (at < 0) { missing.push(`${x.list} ${x.printed}`); continue; }
     const here = [];
     for (const { list = x.list, ...it } of x.as ?? []) (list === x.list ? here : (out[list] ??= [])).push({ ...it, outside: true });
-    out[x.list].splice(at, 1, ...(x.as?.length ? here : [{ printed: x.printed, name: x.printed, skip: x.why }]));
+    out[x.list].splice(whole ? 0 : at, whole ? out[x.list].length : 1, ...(x.as?.length ? here : [{ printed: x.printed, name: x.printed, skip: x.why }]));
   }
   return { lists: out, missing };
 }
@@ -160,7 +161,7 @@ const blockAt = (find, lines) => (find?.blocks ?? []).find((b) => lines && b.lin
 // The whole cast: returns { cast, report } and never touches a record that has no block or a stand-in, or (with
 // only: { part, pack }) a record of another part.
 export function matchCast(cast, find, index, { title, aliases = {}, prefer = [], only = null } = {}) {
-  const report = { matched: 0, unchanged: 0, toBook: 0, items: 0, found: 0, plain: 0, gaps: [], problems: [] };
+  const report = { matched: 0, unchanged: 0, toBook: 0, items: 0, found: 0, plain: 0, gaps: [], after: [], problems: [] };
   const out = cast.map((r0) => {
     const r = JSON.parse(JSON.stringify(r0));
     if (!r.block || !r.actor || r.actor.how === "stand-in") return r;
@@ -172,6 +173,7 @@ export function matchCast(cast, find, index, { title, aliases = {}, prefer = [],
     // column ran into it), or the prose that sets one of several creatures sharing a block apart ("this one has
     // Movement 6 and a Bite +6"). Its items join the block's lists and its numbers stand over the block's.
     const extra = r.extra ?? null;
+    if (blk.after) report.after.push({ cast: r.name, line: blk.line, words: blk.after });
     const { lists, missing } = readInstead(mergeLists(blk.lists, extra?.lists), extra);
     for (const m of missing) report.problems.push(`${r.name}: extra.instead names "${m}", which the block at line ${blk.line} does not have`);
     if (!Object.keys(lists).length) report.problems.push(`${r.name}: find.py read no lists under the block at line ${blk.line} (they may run on in the other column): add its skills, traits, talents and trappings to the record's "extra" with the lines they are on`);
@@ -248,6 +250,7 @@ async function main(argv) {
   console.log(`matched ${report.matched} stat blocks (${report.unchanged} unchanged from a bestiary, ${report.toBook} differ from theirs); ` +
     `${report.items} items: ${report.found} found, ${report.plain} plain trappings, ${report.gaps.length} not in the owned compendia`);
   for (const g of report.gaps) console.log(`  gap: ${g.cast}: ${g.kind} "${g.item}"`);
+  for (const a of report.after) console.log(`  read: ${a.cast} (block at line ${a.line}): words after its last item, none of them on the sheet: "${a.words}"`);
   for (const p of report.problems) console.log(`  PROBLEM: ${p}`);
   if (opt.write) { writeFileSync(castFile, JSON.stringify(cast, null, 1) + "\n"); console.log(`wrote ${castFile}`); }
   else console.log("(nothing written: --write writes cast.json)");

@@ -161,13 +161,16 @@ def members(text):
 
 
 def with_its_ammunition(text):
-    """A trapping printed with a count of another ('Crossbow with 10 Bolts', 'Sling and 12 Lead Bullets') is two."""
-    m = re.match(r"^([^\d(][^(]*?)\s+(?:and|with)\s+(\d+\s+\S.*)$", text)
+    """A weapon printed with its ammunition ('Crossbow with 10 Bolts', 'Sling and 12 Lead Bullets') is two trappings.
+    Anything else with a count in it ('Cloak with 3 Pockets') is one thing, as printed."""
+    m = re.match(r"^([^\d(][^(]*?)\s+(?:and|with)\s+(\d+\s+(?:[\w’'-]+\s+){0,2}(?:arrow|bolt|bullet|shot|stone|ball)s?)$", text, re.I)
     return list(m.groups()) if m else [text]
 
 
 def is_prose(text):
-    """Words that are no list item: a label ('Special: ...') or a sentence (two or more plain lower-case words)."""
+    """Words that are no list item: a label ('Special: ...') or a sentence (two or more plain lower-case words outside
+    brackets: 'Lore (Tales of the road) 30' after a missing comma is an item)."""
+    text = re.sub(r"\([^()]*\)", "", text)
     return bool(re.match(r"^[\w’'-]+:", text)) or len(re.findall(r"(?<![\w’'-])[a-z][a-z’']+(?![\w’'-])", text)) >= 2
 
 
@@ -277,9 +280,10 @@ def stat_blocks(lines, pages):
                     blanks += 1
                     # the two columns' lines need not sit level: a line only the other column has does not end a list
                     # that stops in the middle
-                    if not (cur and lines[j].strip() and unfinished(cur, parts[cur])):
+                    goes_on = bool(cur and lines[j].strip() and unfinished(cur, parts[cur]))
+                    if not goes_on:
                         cur = None
-                    if blanks >= (2 if parts else 4):          # up to three blank lines before the first list
+                    if blanks >= (2 if parts and not goes_on else 4):    # up to three before the first list, or in one
                         break
                     continue
                 seg = segs[0]

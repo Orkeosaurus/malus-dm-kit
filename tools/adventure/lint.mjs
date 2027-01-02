@@ -202,7 +202,8 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
       if (!r.block) c("extra is only for a record with a block: that creature's own items or numbers printed outside it");
       if (!inBook(x.lines) || !pageOk(x.page)) c("extra: { lines: [a, b], page } inside the book, where its words are");
       if (!x.lists && !x.numbers && !x.instead) c("extra holds lists, numbers or instead");
-      for (const y of x.instead ?? []) {
+      if (x.instead !== undefined && !Array.isArray(x.instead)) c("extra.instead: a list of { list, printed, why, as? }");
+      for (const y of Array.isArray(x.instead) ? x.instead : []) {
         if (!LIST_TYPES[y?.list] || !isStr(y.printed) || !isStr(y.why)) { c("extra.instead: { list, printed, why, as? }"); continue; }
         if (y.as !== undefined && (!Array.isArray(y.as) || y.as.some((it) => !isStr(it?.printed) || !isStr(it?.name) || (it.list !== undefined && !LIST_TYPES[it.list])))) c(`extra.instead "${y.printed}": as holds items as find.py writes them, each with its list when it is another`);
       }

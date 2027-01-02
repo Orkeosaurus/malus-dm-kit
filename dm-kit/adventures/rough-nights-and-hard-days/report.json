@@ -8,7 +8,7 @@
   "scenes": 8,
   "cards": 13,
   "statBlocks": 21,
-  "sheets": 22,
+  "sheets": 21,
   "creatures": 43,
   "maps": {
    "ready": 8,
@@ -36,7 +36,7 @@
    "1": {
     "scenes": 8,
     "cards": 13,
-    "sheets": 22,
+    "sheets": 21,
     "clocks": 7
    }
   }
