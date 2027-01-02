@@ -53,7 +53,7 @@ class DMEnv(unittest.TestCase):
             cmd, kw = self.start(mode)
             self.assertEqual(kw["env"]["ENABLE_CLAUDEAI_MCP_SERVERS"], "false", mode)
             self.assertEqual(kw["env"]["MALUS_PANEL"], "1", mode)
-            self.assertIn("mcp__foundry-mcp,Read,Grep,Glob,Edit,Write", cmd)
+            self.assertEqual(cmd[cmd.index("--permission-mode") + 1], "dontAsk", mode)   # its lists: test_dm_access
             self.assertNotIn("--strict-mcp-config", cmd)   # foundry-mcp still comes from ~/.claude.json
         with open(B.LOG, encoding="utf-8") as f:
             self.assertIn("ENABLE_CLAUDEAI_MCP_SERVERS=false", f.read())
