@@ -260,6 +260,8 @@ class Check(unittest.TestCase):
     def test_the_days_of_a_span(self):
         self.assertEqual(F._days("on 28 to 30 Jahrdrung, 2511 IC"), {"28 jahrdrung", "30 jahrdrung"})
         self.assertEqual(F._days("28 Jahrdrung, 2511 IC to 30 Jahrdrung, 2511 IC"), {"28 jahrdrung", "30 jahrdrung"})
+        self.assertEqual(F._days("on 12 Nachhexen, 2511 IC"), F._days("12 Nachexen"), "Foundry's spelling and the other")
+        self.assertEqual(len(F._days("on 12 Nachhexen, 2511 IC")), 1)
 
     def test_a_reader_that_takes_it_back(self):
         ps = F.pieces("The council paid you 12 gold crowns.")

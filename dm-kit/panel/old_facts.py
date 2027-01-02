@@ -216,9 +216,9 @@ def gather(records, question, ps, extra=()):
     return R.pick(R.in_turn(each), LINES + more, CHARS + more * A_LINE, first)
 
 
-MONTHS = "Nachexen|Jahrdrung|Pflugzeit|Sigmarzeit|Sommerzeit|Vorgeheim|Nachgeheim|Erntezeit|Brauzeit|Kaldezeit|Ulriczeit|Vorhexen"
+MONTHS = "Nachh?exen|Jahrdrung|Pflugzeit|Sigmarzeit|Sommerzeit|Vorgeheim|Nachgeheim|Erntezeit|Brauzeit|Kaldezeit|Ulriczeit|Vorhexen"
 DAY = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?(?: of)? ({MONTHS})\b|\b(?:the )?(\d{{1,2}})(?:st|nd|rd|th) day of ({MONTHS})\b|"
-                 r"\b(Hexenstag|Mitterfruhl|Mitterfrühl|Sonnstill|Geheimnistag|Mittherbst|Mondstille)\b", re.I)
+                 r"\b(Hexens?tag|Mitterfruhl|Mitterfrühl|Sonnstill|Geheimnistag|Mittherbst|Mondstille)\b", re.I)
 NAME = re.compile(r"(?<![.!?:;\"“”(\[] )(?<!^)\b[A-Z][a-zà-ÿ]{2,}(?:-[A-Z]?[a-z]+)?\b")
 
 
@@ -226,9 +226,10 @@ SPAN = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?(?: to | and |\s?[-–]\s?)(?=
 
 
 def _days(text):
-    """The days it names, as "28 jahrdrung"; "28 to 30 Jahrdrung" names two."""
+    """The days it names, as "28 jahrdrung"; "28 to 30 Jahrdrung" names two. Foundry's calendar writes Nachhexen, the books'
+    readers often Nachexen: one month."""
     text = SPAN.sub(r"\1 \2 to ", str(text or ""))
-    return {" ".join(x for x in m.groups() if x).lower().replace("ü", "u") for m in DAY.finditer(text)}
+    return {" ".join(x for x in m.groups() if x).lower().replace("ü", "u").replace("hh", "h") for m in DAY.finditer(text)}
 
 
 ALONE = re.compile(r"\(private:\s*([^)]+?)\s+only\)|\b([A-Z][\w-]+) alone\b")
