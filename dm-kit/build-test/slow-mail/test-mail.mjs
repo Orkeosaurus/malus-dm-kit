@@ -21,7 +21,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { sleep, fail, info, check, finish, ev, inPage, ready, setupFight, backToStart, reloadClaude, campaign } from "../fight-engine/fight-lib.mjs";
+import { sleep, fail, info, check, finish, ev, inPage, ready, setupFight, backToStart, reloadClaude, campaign, install } from "../fight-engine/fight-lib.mjs";
 import { playerWindow } from "../player-window.mjs";
 import { cdp } from "../effects/fx-lib.mjs";
 
@@ -72,7 +72,10 @@ async function picture(W, what) {
 const { prevScene } = await ready();
 const builds = () => ev("({ mail: globalThis.MalusMail?.build ?? null, letters: globalThis.MalusLetters?.build ?? null })");
 let b = await builds();
-if ((b.mail !== MAIL || b.letters !== LETTERS) && !(await reloadClaude())) { fail("0. the Claude login came back after a reload"); finish(); }
+if (b.mail !== MAIL || b.letters !== LETTERS) {
+  if (!(await reloadClaude())) { fail("0. the Claude login came back after a reload"); finish(); }
+  await inPage(install);                                   // the reload took fight-lib's helpers with it
+}
 b = await builds();
 check(b.mail === MAIL && b.letters === LETTERS, `0. this login runs ${MAIL} and ${LETTERS}`, b);
 if (CLEANUP) { await backToStart(prevScene, { keep: false }); finish(); }
