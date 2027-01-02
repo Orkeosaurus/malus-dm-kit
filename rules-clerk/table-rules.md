@@ -126,6 +126,16 @@ automatically.
   circling in place counts as flying (a table rule). A flier that cannot fly falls as far as the DM says, and a fall from the air
   is 1d10 Damage, +3 a yard (Core p. 166); a PC's fall waits for their player: the fall, or a Fate point. Between towns a
   flying mount goes its Move in miles an hour, in a straight line, 6 hours a day (Core p. 262).
+- Spells that move somebody in one jump (Dustin, 2027-01-01, #214): Teleport, Shadowstep, Earthpool, Grey Wings, Bridge of
+  Shadows and The Hand of Gork. The caster's player clicks the spot on the map and code puts them there: past walls where
+  the spell says so (Bridge of Shadows flies over things, not through; Earthpool goes through earth and water, never stone,
+  so not past a wall and not on a map underground). It is no Move: no yards of the Round, no free attack for leaving a
+  fight. Earthpool comes up as the next Round starts, and Bridge of Shadows lands as its Round ends. Another player's
+  character goes only on their own click: "Go along" with a friend's spell; against an enemy's Grey Wings an Easy (+40)
+  Dodge Test first. No magic carries a party between towns.
+- The mine train (Dustin, 2027-01-01, #214): where the story has rails and a Mining Carriage (the Dwarfs book), a party
+  may ride one Stage of a delve: the driver's Challenging Drive Test, and on a success no Encounter roll that Stage. A
+  Critical on the carriage derails it, and it stays where it is until it is lifted back on its rails.
 - Skycraft (Dustin, 2026-12-15, #111): by the Dwarfs book. Only a character with Sail (Skycraft)
   flies one; take-off and landing are Average (+20) Sail (Skycraft) tests; only a Dwarf may buy one.
   People aboard move with the craft. Height is on the token; the air and the ground never fight in

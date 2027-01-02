@@ -303,6 +303,9 @@ export const SPELLS = {
   "Choking Shadows": [p("arms_of_hadar.dark_purple", { filter: { saturate: -1, brightness: 0.35 }, scale: 2.2, ms: 3000 }), p("smoke.puff.centered.grey", { after: 1300, scale: 1.8 })],
   "Pit of Tarnus": [area("darkness.black", { scale: 4.5, ms: 3200, below: true }), area("impact.ground_crack.orange.01", { filter: "grey", scale: 6, ms: 3200, below: true })],
   "Shadowstep": [caster("misty_step.01.blue", { filter: { saturate: -1, brightness: 0.4 }, scale: 2.4, rate: 1.1 }), caster("darkness.black", { after: 1200, scale: 1.9, ms: 2000 })],
+  // the jumps (hop.js, #214): this is where they leave; where they appear is ARRIVALS below
+  "Grey Wings": [own("swirling_feathers.outburst.01.textured", { filter: "grey", scale: 2.8 }), own("misty_step.02.blue", { filter: "grey", after: 900, scale: 2.4, rate: 1.6 })],
+  "Bridge of Shadows": [area("darkness.black", { scale: 4, ms: 3200, below: true }), own("misty_step.02.blue", { filter: { saturate: -1, brightness: 0.4 }, after: 1000, scale: 2.4, rate: 1.6 })],
   "Shroud of Invisibility": [p("smoke.puff.ring.01.white", { filter: "grey", scale: 2.2, rate: 0.8 }), p("misty_step.02.blue", { filter: "grey", after: 1000, scale: 2.4, rate: 1.6 })],
   "Mystifying Miasma": [area("fog_cloud.01.white", { filter: { saturate: -1, brightness: 0.5 }, scale: 5, ms: 3200, below: true }), area("eyes.01.dark_green.many", { filter: { saturate: -1, brightness: 1.5 }, after: 1300, scale: 4, ms: 2500 })],
   // the Arcane spells any wizard knows, in the caster's own Wind
@@ -312,6 +315,7 @@ export const SPELLS = {
   "Arrow Shield": [area("antilife_shell.blue_no_circle", { wind: 215, scale: 4, ms: 3000 })],
   "Aethyric Arms": [caster("spiritual_weapon.greatsword.01.spectral.02.green", { wind: 165, scale: 2.4, ms: 3000 })],
   "Push": [caster("thunderwave.center.blue", { wind: 200, scale: 6 }), caster("soundwave.01.blue", { wind: 220, after: 1000, scale: 6 })],
+  "Earthpool": [caster("impact.ground_crack.orange.01", { hue: 85, scale: 2.6, ms: 3000, below: true }), caster("liquid.splash.blue", { hue: -100, after: 900, scale: 2, ms: 2400 })],
   "Teleport": [caster("misty_step.01.blue", { wind: 215, scale: 2.4, rate: 1.1 }), caster("particle_burst.01.star.bluepurple", { wind: 245, after: 1700, scale: 2.2 })],
   "Flight": [caster("swirling_feathers.outburst.01.textured", { scale: 2.6 }), caster("whirlwind.bluegrey", { wind: 195, scale: 2, ms: 2900, below: true })],
   "Terrifying": [caster("icon.horror.purple", { wind: 275, scale: 1.4, ms: 3000 }), caster("template_circle.aura.01.complete.small.bluepurple", { wind: 250, scale: 3, ms: 3000, rate: 1.4, below: true })],
@@ -339,6 +343,7 @@ export const SPELLS = {
   "Blue Fire of Tzeentch": [shot("scorching_ray.01.orange", { hue: 190 }), area("flaming_sphere.blue", { after: 1300, scale: 3.6, ms: 2600, below: true })],
   "Tzeentch's Firestorm": [area("wall_of_fire.Ring.blue", { hue: 50, scale: 5, ms: 3200, below: true }), area("flaming_sphere.purple", { after: 1000, scale: 3.6, ms: 2900, below: true }), p("flaming_sphere.pink", { after: 1600, scale: 1.8, ms: 2200, below: true })],
   // the greenskins' Waaagh! and the Great Maw
+  "The Hand of Gork": [p("arcane_hand.green", { scale: 2.4, ms: 2700 }), p("smoke.puff.centered.grey", { after: 1800, scale: 2.2 })],
   "Foot of Gork": [area("arcane_hand.green", { scale: 2.6, ms: 2700, fall: 900 }), area("impact.ground_crack.orange.01", { hue: 85, after: 1650, scale: 5.5, ms: 2600, below: true })],
   "Fists of Gork": [caster("arcane_hand.green", { scale: 1.8, ms: 2800 }), caster("soundwave.01.blue", { hue: -100, after: 1200, scale: 3 })],
   "Gaze of Mork": [caster("eyes.01.dark_green.single", { hue: -40, scale: 1.8, ms: 2300 }), shot("disintegrate.green", { hue: 30, after: 1100 })],
@@ -448,6 +453,9 @@ export function dressed(x, lore, filters = {}, { first = AFTER, late = 0 } = {})
     ...(filter ? { filter } : {}), ...(x.tint ? { tint: x.tint } : {}), ...(x.fall ? { fall: x.fall } : {}), ...(x.wide ? { wide: true } : {}) };
 }
 // Every animation named here (effects-data.js databaseNames adds them to its own)
+// Where a spell that moves somebody sets them down (hop.js, #214): one of effects-data.js NAMED, played on them as they appear
+export const ARRIVALS = { teleport: "glow", shadowstep: "smoke", earthpool: "rockfall", "grey wings": "smoke", "bridge of shadows": "smoke", "the hand of gork": "rockfall" };
+export const arrivalOf = (name) => ARRIVALS[plain(name).replace(/ (?:fire|heavens|metal|beasts|life|light|death|shadow|hedgecraft|witchcraft|necromancy|daemonology)$/, "")] ?? "smoke";
 export function lookFiles() {
   const lists = [...Object.values(SETS).flatMap((s) => Object.values(s)), ...Object.values(SPELLS), ...Object.values(GODS).flatMap((g) => [g.light, g.hit]), Object.values(MISCASTS)];
   return [...new Set(lists.flat().map((x) => x.file))];

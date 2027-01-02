@@ -682,6 +682,18 @@ class TheTriggers(unittest.TestCase):
         self.assertEqual(sorted(P.events_in([tag["TAG"] + said])), ["dispel", "magic_cast"])
         self.assertEqual(sorted(P.events_in([tag["PC_TAG"] + said.replace("dispelled", "tried to dispel")])), ["dispel", "pc_cast"])
 
+    def test_hop_lines_as_hop_engine_writes_them(self):
+        """#214 Build 2: a spell that moves somebody in one jump: its answer, its refusal that asks for a place, a later line."""
+        folder = ("voice", "foundry-module", "malus-narrator")
+        js, glue, magic_js = source(*folder, "hop-engine.js"), source(*folder, "hop.js"), source(*folder, "magic-engine.js")
+        tag = re.search(r'export const TAG = "([^"]+)";', js).group(1)
+        magic = "[Magic, from the DM Helper. Rolled and applied by code: do not roll or apply any of it again.]"
+        self.assertEqual(P.events_in([tag + " Lambert's player pressed \"Go along\"."]), ["hop"])
+        self.assertIn("The jump: ${f.hop}", magic_js, "magic-engine.js changed: update pages.TRIGGERS")
+        self.assertIn("to <a token or a place of the map>", glue, "hop.js changed: update pages.TRIGGERS")
+        self.assertEqual(sorted(P.events_in([magic + " Grey Seer cast Teleport. It is cast. The jump: Grey Seer is 4 yards off now."])), ["hop", "magic_cast"])
+        self.assertEqual(P.events_in(["The jump: a long one."]), [])
+
     def test_summoning_lines_as_summon_engine_writes_them(self):
         """#176: what summoned creatures did or their end, a cast that calls some up, and one that must say which."""
         folder = ("voice", "foundry-module", "malus-narrator")

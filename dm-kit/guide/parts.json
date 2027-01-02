@@ -1160,6 +1160,14 @@
    "tool": []
   },
   {
+   "file": "guide/magic/hops.md",
+   "when": "a spell that moves somebody in one jump (Teleport, Shadowstep, Earthpool, Grey Wings, Bridge of Shadows, The Hand of Gork) is about to be cast or lands, or a `[A spell that moves somebody, from the DM Helper.` line comes in (code brings this).",
+   "event": [
+    "hop"
+   ],
+   "tool": []
+  },
+  {
    "file": "guide/magic/rituals.md",
    "when": "a Winds of Magic ritual that brings a creature (an Incarnate Elemental, the Living Swamp, Create Construct, Invocate Daemon, Create Familiar) is about to be cast or has been (code brings this).",
    "event": [

@@ -30,6 +30,11 @@ Helper's `table` (names in `digests/tables-index.md`); it keeps no Stage count.
    - **Encounter.** 1d10 (`> Roll for <PC>: 1d10, the tunnel's luck`); 8 or more: `table {name:
      "Delving Encounters Table"}`. A fight still needs a reason in the story and fair warning.
    - **Narrate** the Stage in a few beats, then `pass` its day.
+   - **The mine train (Dustin, #214).** Where your story has rails and a Mining Carriage (the Dwarfs book; where rails
+     run is yours to tell), the party may ride one Stage: `> Test for <PC>: Drive, Challenging, riding the rails` for
+     whoever drives. Passed: no Encounter roll that Stage. Failed: the Stage as usual. On a map, `cast` it by name
+     (`carts: 2` hooks carts on: +100 carried, -1 Move each). A Critical on it derails it: no `> Move:` of it works
+     until it was lifted back in the story (how is yours; no book test), then `> Do: rails <carriage>`.
 3. **A fight underground.** Say these in `> ` lines before the first blow:
    - Space: Rathole (Average Size crawls, Prone by choice; Skaven, Goblins and Contortionist or
      Strider (Rocky) Walk), Underpass (-10 to movement Tests; a Fumble may be 8 Damage to the

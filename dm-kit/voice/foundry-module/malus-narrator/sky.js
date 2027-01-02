@@ -304,6 +304,7 @@ const HERE = /^(?:here|where\s+(?:it|they|he|she)\s+(?:is|are|stands?))$/i;
 export async function moveLine(scene, p, walk) {
   const named = findToken(scene, p?.who), how = p?.how ?? {};
   if (!named) return null;
+  if (derailed(named)) return `refused: [Move] ${E.RAIL_WORDS.refused(named.name)}`;   // a mine train off its rails (#214 Build 2)
   const c0 = craftOf(named);
   if (c0) return `failed: [Move] ${named.name} is aboard ${c0.name}: the craft moves, not its people ("> Move: ${c0.name} to ...")`;
   const craft = isCraft(named), td = craft ? named : wingsOf(named), rider = craft ? null : K.riderOf(td), pilot = craft ? pilotOf(td) : null;
@@ -467,10 +468,56 @@ export async function arm(sceneId, tokenId) {
 // wreck (seen on the PC, #129). Asked when the sheet is made (Scene Maker cast, paid below) and at a later cast of a
 // sheet whose tokens are not linked to it, never for a linked one: a craft shot down in play stays down. -> true when set
 export async function whole(actor) {
-  const w = actor?.type === "vehicle" ? actor.system?.status?.wounds : null;
-  if (!w || Number(w.value) > 0 || !(Number(w.max) > 0)) return false;
+  if (actor?.type !== "vehicle") return false;
+  const fixed = await byTheBook(actor), w = actor.system?.status?.wounds;
+  if (!w || Number(w.value) > 0 || !(Number(w.max) > 0)) return fixed;
   await actor.update({ "system.status.wounds.value": Number(w.max) });
   return true;
+}
+
+// ---------------------------------------------------------------- the mine train (#214 Build 2)
+// A Mining Carriage's sheet gets the Dwarfs book's numbers, which the pack's sheet lacks (asked with whole(), so at a cast
+// and at a sale) -> true when something was set
+async function byTheBook(actor) {
+  if (!E.isMineTrain([actor.flags?.world?.[E.FLAG]?.sheet, actor.name].filter(Boolean))) return false;
+  const x = E.mineTrainSheet(), sy = actor.system ?? {}, set = {};
+  const want = { "system.characteristics.t.initial": [sy.characteristics?.t?.initial, x.t], "system.status.wounds.max": [sy.status?.wounds?.max, x.wounds],
+    "system.details.move.value": [sy.details?.move?.value, x.move], "system.status.carries.max": [sy.status?.carries?.max, x.carries], "system.vehicleType": [sy.vehicleType, x.type] };
+  for (const [k, [has, book]] of Object.entries(want)) if (typeof book === "string" ? has !== book : Number(has) !== book) set[k] = book;
+  if (!Object.keys(set).length) return false;
+  await actor.update(set);
+  return true;
+}
+export const isMineTrain = (td) => !!td && E.isMineTrain(vehicleNames(td));
+const railsOf = (td) => td?.flags?.world?.[E.RAILS] ?? {};
+export const derailed = (td) => !!railsOf(td).derailed;
+// the Scene Maker's cast, "carts: 2": each cart hooked on is +100 carried and -1 Move, on this token's own sheet -> the words
+export async function carts(sceneId, tokenId, n) {
+  const td = G().scenes.get(sceneId)?.tokens?.get?.(tokenId);
+  if (!td?.actor) return "";
+  if (!isMineTrain(td)) return `${td.name} takes no carts: only a Mining Carriage pulls them.`;
+  const x = E.mineTrainSheet({ carts: n });
+  await td.actor.update({ "system.details.move.value": x.move, "system.status.carries.max": x.carries });
+  await td.update({ [`flags.world.${E.RAILS}.carts`]: x.carts });
+  return E.RAIL_WORDS.carts(td.name, x);
+}
+// a Critical on it (fight-vehicle.js vehicleCritical): off its rails -> the words | ""
+export async function derail(td) {
+  if (!isMineTrain(td)) return "";
+  if (!derailed(td)) await td.update({ [`flags.world.${E.RAILS}.derailed`]: true });
+  return E.RAIL_WORDS.derailed(td.name);
+}
+// "> Do: rails <carriage>": the DM says it was lifted back
+export async function rails(td) {
+  if (!isMineTrain(td)) return E.RAIL_WORDS.notOne(td.name);
+  if (!derailed(td)) return E.RAIL_WORDS.onRails(td.name);
+  await td.update({ [`flags.world.${E.RAILS}.-=derailed`]: null });
+  return E.RAIL_WORDS.back(td.name);
+}
+// the table state's words (magic.js statusLine carries them to the DM Helper's status)
+export function railsStatus(scene) {
+  const off = [...(scene?.tokens ?? [])].filter((t) => derailed(t) && !t.hidden).map((t) => t.name);
+  return off.length ? E.RAIL_WORDS.status(off) : "";
 }
 
 // ---------------------------------------------------------------- buying one (shop.js offer and its bill)
@@ -569,7 +616,7 @@ export function initSky(kit) {
   catch (e) { console.warn("Malus sky | test handlers", e); }
   globalThis.MalusSky = {
     build: E.BUILD, engine: E, OPS, isCraft, flying, up, over, noWallsUp, buttonsFor, shotMods, moveLine, sheetFor, isDwarf, paid, falls: Fall.line,
-    arm, whole, vehicleNames, critLine, lines: E.S, journey,
+    arm, whole, vehicleNames, critLine, lines: E.S, journey, isMineTrain, derailed, derail, rails, carts, railsStatus,
     // the PC step (dm-kit/build-test/mounts/test-skycraft.mjs): what this window did
     test: { arms: async (name) => (await armData(name)).map((d) => d.name), coalTick: (now) => coalTick(now) },
   };

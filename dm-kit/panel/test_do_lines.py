@@ -373,6 +373,14 @@ class TestParseShort(unittest.TestCase):
             self.assertIn("falls <token>", self.p(bad)["error"], bad)
         self.assertIn("falls, steed", self.p("fals Griffon, 20")["error"], "the list of forms names it")
 
+    def test_rails(self):
+        """#214 Build 2: a derailed mine train lifted back on its rails."""
+        self.assertEqual(self.p("rails Mining Carriage"), {"form": "rails", "args": {"token": "Mining Carriage"}})
+        self.assertEqual(self.p("rails the Mining Carriage 2.")["form"], "rails")
+        for bad in ("rails", "rails Carriage, now"):
+            self.assertIn("rails <carriage>", self.p(bad)["error"], bad)
+        self.assertIn("steed, rails", self.p("rals Carriage")["error"], "the list of forms names it")
+
     def test_steed(self):
         """Flying mounts #214: a mount won in the story made a PC's own."""
         self.assertEqual(self.p("steed Miri, Griffon, reared from the egg, two winters"),

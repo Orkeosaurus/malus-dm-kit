@@ -2460,6 +2460,15 @@ switch (act) {
         }
         mountedWords += ` Mounted: ${said.join("; ")}`;
       }
+      // a mine train's carts (#214 Build 2): carts: 2 hooks them on each Mining Carriage made (+100 carried, -1 Move each; sky.js)
+      if (w.carts != null && made.length) {
+        const said = [];
+        for (const t of made) {
+          try { said.push((await globalThis.MalusSky?.carts?.(scene.id, t.id, w.carts)) || `${t.name}: its carts were not hooked on (the Malus Narrator module is not loaded in this window)`); }
+          catch (e) { said.push(`${t.name}: its carts were not hooked on (${e.message})`); }
+        }
+        mountedWords += ` Carts: ${said.join(" ")}`;
+      }
       // a vehicle's team (#131): team: "4 Draught Horse" makes the animals and puts them in harness; it is turned to where its
       // whole length has room (with no team too), before anyone gets on it
       if (land && made.length) {
@@ -2746,7 +2755,7 @@ switch (act) {
   case "summon": {
     // the creatures a spell calls up (the module's summon.js, #176): the sheet by the one import path, the nearest free squares
     // from the middle out, unlinked tokens with their own Wounds, lent to their player when they have one. JSON out.
-    //   {op: "owned", names}: which of these have a sheet; {op: "spots", at, n, size}: the nearest free squares alone, for some that
+    //   {op: "owned", names}: which of these have a sheet; {op: "spots", at, n, size, ignore}: the nearest free squares alone, for some that
     //   come along to a new map. {sceneId, creature, sheet?, n, at: {x, y} | points: [{x, y, name?, key?, exact?}],
     //   ignore: [token ids], side, lend: [user ids], flags} -> {tokens: [{id, name, x, y}], name, short} | {error}
     if (lc(a.op) === "owned") return JSON.stringify({ names: await ownedSheets([].concat(a.names ?? [])) });
@@ -2754,7 +2763,7 @@ switch (act) {
     if (!scene) return JSON.stringify({ error: "no such scene" });
     if (lc(a.op) === "spots") {
       const eng = await placer(scene, recOf(await catalogue(), scene));
-      return JSON.stringify({ points: eng.nearestFree(a.at, Math.max(1, Math.min(60, Math.trunc(Number(a.n) || 1))), Math.max(1, Number(a.size) || 1), { maxSq: 24 }).map(p => ({ x: p.x, y: p.y })) });
+      return JSON.stringify({ points: eng.nearestFree(a.at, Math.max(1, Math.min(60, Math.trunc(Number(a.n) || 1))), Math.max(1, Number(a.size) || 1), { maxSq: 24, ignore: new Set([].concat(a.ignore ?? [])) }).map(p => ({ x: p.x, y: p.y })) });
     }
     const got = await castActor(String(a.creature ?? ""));
     if (got.error) return JSON.stringify({ error: got.error.replace(/: not found, nothing placed\./, " has no owned sheet.") });

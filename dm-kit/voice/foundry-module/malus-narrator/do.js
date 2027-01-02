@@ -86,6 +86,7 @@
 //                                                aboard it (sky.js, mounts #111 Build 3), dismount from a landed one
 //   falls {token, yards | all}                   how far a flier that can no longer fly drops (#214, flight-fall.js): the
 //                                                pair comes down; only the ground hurts, and a PC's harm waits for their player
+//   rails {token}   a Mining Carriage a Critical took off its rails is back on them (#214 Build 2, sky.js)
 //   steed {pc, creature, name?, war?, how} | {pc, undo}   a mount won in the story made a PC's own (#214, mount-steed.js),
 //                                                from a creature on the map or an owned sheet; undo bins the newest
 //   hitch {animal, vehicle} | unhitch {animal}   the DM's own animal into a cart's, wagon's or coach's harness, or out of
@@ -480,6 +481,14 @@ export async function runLine(line, env) {
     const k = env.fall === undefined ? globalThis.MalusSky?.falls : env.fall;
     if (!k) return "failed: flying is not loaded in the table's window (press F5 there)";
     return String((await k(f.hit, a)) ?? "failed: no answer");
+  }
+
+  if (form === "rails") {                                   // a derailed mine train lifted back on its rails (sky.js, #214 Build 2)
+    const f = tokenNamed(a.token, false);
+    if (f.error) return `failed: ${f.error}`;
+    const k = env.rails === undefined ? globalThis.MalusSky?.rails : env.rails;
+    if (!k) return "failed: vehicles are not loaded in the table's window (press F5 there)";
+    return String((await k(f.hit)) ?? "failed: no answer");
   }
 
   if (form === "steed") {                                   // a mount of a PC's own, won in the story (mount-steed.js, #214)

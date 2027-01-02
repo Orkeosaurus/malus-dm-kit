@@ -532,9 +532,10 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
   if (!ok) { await setState(msg, { ...base, state: "told" }); return say(mode, E.answerLine(f)); }
   f.critical = kind === "cast" && !!res.critical;
   const summon = (await api.summons?.forCard?.({ item, scene, actor })) ?? null;       // what a spell that calls creatures up waits for (#176)
-  const area = summon ? null : api.areas?.forCard?.({ item, test, ct: tok, scene }) ?? null;   // what an area waits for from them (#178)
-  const self = !summon && (api.areas?.auraOnSelf?.(item) || (area ? area.need === "self" : E.isSelf(api.targetOf?.(item))));
-  const p = { ...base, state: "cast", f, self, area, summon, need: summon ? summon.need === "target" : area ? area.need === "target" : !self && E.needsTarget(api.targetOf?.(item)), boon: f.critical && res.totalPower ? "power" : null,
+  const hop = summon ? null : api.hops?.forCard?.({ item, scene }) ?? null;           // a spell that moves somebody in one jump: their click on the map (#214)
+  const area = summon || hop ? null : api.areas?.forCard?.({ item, test, ct: tok, scene }) ?? null;   // what an area waits for from them (#178)
+  const self = !summon && !hop && (api.areas?.auraOnSelf?.(item) || (area ? area.need === "self" : E.isSelf(api.targetOf?.(item))));
+  const p = { ...base, state: "cast", f, self, area, summon, hop, need: summon ? summon.need === "target" : hop ? false : area ? area.need === "target" : !self && E.needsTarget(api.targetOf?.(item)), boon: f.critical && res.totalPower ? "power" : null,
     boons: boonsOf(kind, item, res), touches: [] };
   if (before?.boon && p.boons.includes(before.boon)) p.boon = before.boon;   // their pick stands
   return settle(msg, p);
@@ -543,7 +544,7 @@ async function playerCast(msg, test, prev, { resumed = false, before = null } = 
 const oddsOf = (actor, test, item) => ({ skill: api.magickTotal?.(actor) ?? 0,
   need: api.neededFor?.(test, { cn: item?.system?.cn?.value, channelled: test.preData?.itemData?.system?.cn?.SL }) ?? 0 });
 // an area whose spot (or whose button, centred on them) is still the player's to give; a summoning's spot or its pick
-const spotDue = (p) => (p.summon ? !!api.summons?.waitsOn?.(p.summon) : !!p.area && !["self", "target"].includes(p.area.need));
+const spotDue = (p) => (p.summon ? !!api.summons?.waitsOn?.(p.summon) : p.hop ? !!api.hops?.waitsOn?.(p.hop) : !!p.area && !["self", "target"].includes(p.area.need));
 // what it still waits for; nothing left: applied now. clicked: the player's apply button (their spare SL stays spare).
 // spot: where they clicked for an area {point, tokenId, turn, choice}; for a summoning {point, pick}
 async function settle(msg, p, { clicked = false, targetIds = null, spot = null } = {}) {
@@ -554,7 +555,12 @@ async function settle(msg, p, { clicked = false, targetIds = null, spot = null }
   if (targetIds?.length) p.targets = targetIds.map((id) => scene?.tokens?.get?.(id)).filter(Boolean).map((t) => ({ id: t.id, name: t.name }));
   let targets = (p.targets ?? []).map((t) => scene?.tokens?.get?.(t.id)).filter(Boolean);
   if (p.self && tok) targets = [tok];
-  let area = null, summon = null;
+  let area = null, summon = null, hop = null;
+  if (p.hop && (spot || !spotDue(p))) {   // who it moves and where: judged again in this window
+    const got = api.hops.resolve({ item: test.item ?? test.spell, test, ct: tok, scene, hop: p.hop, targets, ...(spot ?? {}) });
+    if (got.error) return { text: `${p.spell}: ${got.error}.` };
+    ({ hop, targets } = got);
+  } else if (p.hop) targets = [];
   if (p.summon) {
     if (p.summon.need !== "target") targets = [];   // whoever they had targeted: it is on nobody
     if (spot || !spotDue(p)) {
@@ -601,9 +607,9 @@ async function settle(msg, p, { clicked = false, targetIds = null, spot = null }
     return { owed: waits, text: clicked && waits.includes("target") ? `${p.spell}: target who it is on first (hover over the token and press T), then press the button again.`
       : back && waits.includes("overcast") ? E.boughtBackText({ spell: p.spell, left: spare }) : null };
   }
-  return applyCast(msg, test, p, targets, scene, tok, area, summon);
+  return applyCast(msg, test, p, targets, scene, tok, area, summon, hop);
 }
-async function applyCast(msg, test, p, targets, scene, tok, area = null, summon = null) {
+async function applyCast(msg, test, p, targets, scene, tok, area = null, summon = null, hop = null) {
   await setState(msg, { ...p, state: "applying", waits: [] });
   const item = test.item ?? test.spell;
   const f = { ...p.f, targets: [], notes: [...(p.f.notes ?? [])] };
@@ -616,6 +622,11 @@ async function applyCast(msg, test, p, targets, scene, tok, area = null, summon 
   if (breathSpell(item) && api.breathOf) return breathDue(msg, p, f, api.breathOf(item, test, { boon: p.boon }), targets[0] ?? null);
   if (summon) {
     await api.summons.land({ mode: p.mode, scene, ct: tok, actor: test.actor, item, test, f, sl: rolledSl(test), targets, summon });
+    await setState(msg, { ...p, state: "applied", waits: [], cardId: u?.msg?.id ?? null });
+    return { applied: true, said: await say(p.mode, E.answerLine(f)) };
+  }
+  if (hop) {
+    await api.hops.land({ mode: p.mode, scene, ct: tok, actor: test.actor, item, test, f, hop });
     await setState(msg, { ...p, state: "applied", waits: [], cardId: u?.msg?.id ?? null });
     return { applied: true, said: await say(p.mode, E.answerLine(f)) };
   }
@@ -682,7 +693,7 @@ async function breathRoll(actor, cardId, p) {
   return gone?.text ? warn(gone.text) : test.roll();
 }
 // the same cast going on after the DM had its turn (a touch won, a leap): only what is new
-const goingOn = (f) => ({ ...f, mods: [], tables: [], nulled: [], dispels: [], overcast: "", critical: false, notes: [], area: null, summon: null, targets: [] });
+const goingOn = (f) => ({ ...f, mods: [], tables: [], nulled: [], dispels: [], overcast: "", critical: false, notes: [], area: null, summon: null, hop: null, targets: [] });
 // a Chain Attack's next one, the player's pick (to: a token id, or null: it leaps no further)
 async function leapTo(msg, p, to) {
   if (!to) { await setState(msg, { ...p, state: "applied", leap: null }); return {}; }
@@ -740,6 +751,7 @@ export function offers() {
       if ((p.waits ?? []).includes("boon")) {
         for (const b of p.boons ?? []) out.push({ label: `${p.spell}: ${E.BOON_SHORT[b]}`, title: `${E.BOON_NAME[b]}. A Critical Casting: the boon is your pick.`, run: () => ask({ op: "boon", id: m.id, boon: b }) });
       } else if (p.summon) out.push(...summonOffers(m, p, actor));
+      else if (p.hop) out.push(...hopOffers(m, p, actor));
       else if (spotDue(p)) out.push(...spotOffers(m, p, actor));
       else {
         const mine = myTargets();
@@ -794,6 +806,18 @@ function summonOffers(m, p, actor) {
       if (globalThis.canvas?.scene?.id !== scene.id) return warn(`Open ${scene.navName || scene.name} first: ${p.spell} was cast there.`);
       const point = await api.summons.click({ ...at, ct, scene });
       return point ? ask({ op: "apply", id: m.id, pick: b.pick, point }) : null;
+    } }));
+}
+// a jump's: the click where they appear (an area first, for a spell that takes those in one), hop.js
+function hopOffers(m, p, actor) {
+  const scene = G().scenes?.get?.(p.sceneId) ?? null, ct = scene?.tokens?.get?.(p.tokenId) ?? null, test = m.system?.test, item = test?.item ?? test?.spell;
+  if (!ct || !item) return [];
+  const mine = myTargets();
+  return api.hops.buttons({ item, test, actor: test.actor ?? actor, targets: mine }).map((b) => ({ label: b.label, title: b.title,
+    run: async () => {
+      if (globalThis.canvas?.scene?.id !== scene.id) return warn(`Open ${scene.navName || scene.name} first: ${p.spell} was cast there.`);
+      const got = await api.hops.click({ item, test, ct, scene, targets: mine, warn });
+      return got ? ask({ op: "apply", id: m.id, targets: mine.map((t) => t.id), point: got.point, area: got.area }) : null;
     } }));
 }
 // a character's casts still to be applied: the spells' names
@@ -851,7 +875,8 @@ async function touchRoll(actor, cardId, t) {
 export async function onOp(q) {
   if (q.op === "let") return (await api.onLet?.(q)) ?? {};   // "let it come": an NPC's cast (magic-dispel.js)
   if (q.op === "area") return (await api.areas?.onClick?.(q, G().users?.get?.(q.from))) ?? {};   // a standing area moved by its caster (#178)
-  if (q.op === "summon") return (await api.summons?.onClick?.(q, G().users?.get?.(q.from))) ?? {};   // their creatures: attack, stand up, wait here (#176)
+  if (q.op === "summon") return (await api.summons?.onClick?.(q, G().users?.get?.(q.from))) ?? {};
+  if (q.op === "hop") return (await api.hops?.onClick?.(q, G().users?.get?.(q.from))) ?? {};   // "Go along", "You are carried off" (#214)   // their creatures: attack, stand up, wait here (#176)
   const msg = G().messages?.get?.(q.id), p = flagOf(msg);
   if (!msg || !p) return { text: "That cast is no longer on the chat." };
   const actor = G().actors?.get?.(p.actorId), user = G().users?.get?.(q.from);
@@ -884,7 +909,7 @@ export async function onOp(q) {
       if (!(p.boons ?? []).includes(q.boon)) return { text: "That boon is not one this cast can take." };
       return (await settle(msg, { ...p, boon: q.boon, f: { ...p.f, notes: [...(p.f.notes ?? [])] } })) ?? {};
     }
-    if (q.op === "apply") return (await settle(msg, p, { clicked: true, targetIds: q.targets ?? null, spot: spotDue(p) ? { point: q.point ?? null, tokenId: q.tokenId ?? null, turn: q.turn ?? 0, choice: q.choice ?? null, pick: q.pick ?? null } : null })) ?? {};
+    if (q.op === "apply") return (await settle(msg, p, { clicked: true, targetIds: q.targets ?? null, spot: spotDue(p) ? { point: q.point ?? null, tokenId: q.tokenId ?? null, turn: q.turn ?? 0, choice: q.choice ?? null, pick: q.pick ?? null, area: q.area ?? null } : null })) ?? {};
     return { text: `"${q.op}" is no button of a cast.` };
   } finally { P.busy.delete(q.id); }
 }

@@ -56,6 +56,8 @@ culprit, asks each keeper what goes in ink, and works out what a dead dwarf leav
 "> Do: falls <token>, <N> yards | all the way" is how far a flier that can no longer fly drops, and "> Do: steed <PC>,
 <creature>[, "<its name>"][, war], <how it came>" (or "steed undo <PC>") makes a mount won in the story that PC's own (flying
 mounts #214 Build 1, brief project-files/briefs/flying-and-hops.md): malus-narrator/flight-fall.js and mount-steed.js.
+"> Do: rails <carriage>" says a Mining Carriage that a Critical took off its rails was lifted back (#214 Build 2, the same
+brief): malus-narrator/sky.js lets it move again.
 
 "> Do: hitch <animal token> to <vehicle token>" and "> Do: unhitch <animal token>" put the DM's own animals in a cart's,
 wagon's or coach's harness and take them out (driven vehicles #131 Build 1, brief project-files/briefs/driven-vehicles.md):
@@ -277,7 +279,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, drink, grudge, advantage, fate, yards, luck, influence, sound, casting, praying, interrupt, vent, dispel, area, breath, whirlwind, summon, mutate, fall, engaged, not engaged, mount, dismount, falls, steed, hitch, unhitch, in hand, crash, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, drink, grudge, advantage, fate, yards, luck, influence, sound, casting, praying, interrupt, vent, dispel, area, breath, whirlwind, summon, mutate, fall, engaged, not engaged, mount, dismount, falls, steed, rails, hitch, unhitch, in hand, crash, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -941,6 +943,17 @@ def _falls(rest):
     return {"form": "falls", "args": {"token": name, "yards": int(m.group(1))}}
 
 
+RAILS_FORM = 'write it as "rails <carriage>" (a derailed Mining Carriage that was lifted back on its rails)'
+
+
+def _rails(rest):
+    """A mine train back on its rails (hops and the mine train #214 Build 2): "rails <carriage>"."""
+    name = clean_name(rest)
+    if not name or "," in name:
+        return _err(RAILS_FORM)
+    return {"form": "rails", "args": {"token": name}}
+
+
 STEED_FORM = ('write it as "steed <PC>, <creature>[, "<its name>"][, war], <how it came>" (the creature: a token on the map, or an owned '
               'book\'s sheet), or "steed undo <PC>"')
 
@@ -1201,7 +1214,7 @@ def _summon(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "drink": _drink, "grudge": _grudge, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "fate": _fate, "yards": _yards, "influence": _influence, "sound": _sound, "luck": _luck, "mount": _mount, "dismount": _dismount, "falls": _falls, "steed": _steed, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "rails": _rails, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "drink": _drink, "grudge": _grudge, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "fate": _fate, "yards": _yards, "influence": _influence, "sound": _sound, "luck": _luck, "mount": _mount, "dismount": _dismount, "falls": _falls, "steed": _steed, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
          "casting": _standing("casting"), "praying": _standing("praying"), "interrupt": _interrupt, "vent": _vent, "dispel": _dispel, "area": _area, "breath": _breath, "whirlwind": _whirlwind, "summon": _summon}
 
 

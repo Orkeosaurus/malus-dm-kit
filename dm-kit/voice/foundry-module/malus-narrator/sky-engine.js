@@ -16,7 +16,7 @@ import { speciesKey } from "./fallen-engine.js";
 import { first } from "./aboard-engine.js";
 export { first };
 
-export const BUILD = "skycraft #111 B3 2026-12-19, #118 2026-12-20 (a vehicle shot at by its Size, a Gyrocopter's Steam Gun), #129 2026-12-23 c (its pilot for a blow at it, a new craft starts at its full Wounds), #131 2026-12-24 b (who is aboard: aboard.js), #148 2026-12-28 b (journeys by air: air.js), #214 2027-01-02 b (fliers: falls, one's own wings, walls, free ground to land on)";
+export const BUILD = "skycraft 2027-01-02 the mine train #214 B2, #111 B3 2026-12-19, #118 2026-12-20 (a vehicle shot at by its Size, a Gyrocopter's Steam Gun), #129 2026-12-23 c (its pilot for a blow at it, a new craft starts at its full Wounds), #131 2026-12-24 b (who is aboard: aboard.js), #148 2026-12-28 b (journeys by air: air.js), #214 2027-01-02 b (fliers: falls, one's own wings, walls, free ground to land on)";
 export const FLAG = "malusSky";       // a craft's TOKEN: {pilot: token id | null, coal: {at, shots, said} | null};
                                       // a bought craft's ACTOR: {owner, pilot (actor id), space, made, sheet}
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -234,6 +234,27 @@ export function bookCraft(names) {
   }
   return null;
 }
+// ---------------------------------------------------------------- the mine train (#214 Build 2)
+// A Mining Carriage by the Dwarfs book's Steamcraft table, which the pack's sheet does not carry: its numbers, and what each
+// cart hooked on changes. Rails are the DM's story; a Critical takes it off them until the DM's line says it was lifted back.
+export const RAILS = "malusRails";   // a carriage's TOKEN: {derailed: true, carts: N}
+export const MINE_TRAIN = { t: 55, wounds: 60, move: 6, carries: 200, type: "land", cart: { carries: 100, move: -1 }, carts: 6 };
+export const isMineTrain = (names) => bookCraft(names)?.[2] === "Mining Carriage";
+// its numbers with n carts hooked on (never slower than Move 1) -> {t, wounds, move, carries, type, carts}
+export function mineTrainSheet({ carts = 0 } = {}) {
+  const n = Math.max(0, Math.min(MINE_TRAIN.carts, Math.trunc(Number(carts) || 0)));
+  return { t: MINE_TRAIN.t, wounds: MINE_TRAIN.wounds, move: Math.max(1, MINE_TRAIN.move + n * MINE_TRAIN.cart.move), carries: MINE_TRAIN.carries + n * MINE_TRAIN.cart.carries, type: MINE_TRAIN.type, carts: n };
+}
+export const RAIL_WORDS = {
+  derailed: (name) => `${name} is off its rails (derailed): it does not move until it is lifted back, which is yours to tell; then "> Do: rails ${name}".`,
+  refused: (name) => `${name} is derailed: it goes nowhere until it is lifted back on its rails ("> Do: rails ${name}" says it was; how is yours to tell).`,
+  back: (name) => `ok: ${name} is back on its rails and may move again`,
+  onRails: (name) => `ok: ${name} stands on its rails already: nothing changed`,
+  notOne: (name) => `failed: ${name} is no Mining Carriage (the Dwarfs book's): only that runs on rails`,
+  carts: (name, x) => `${name} pulls ${x.carts} ${x.carts === 1 ? "cart" : "carts"}: Carries ${x.carries}, Move ${x.move}.`,
+  status: (names) => `${names.join(", ")} ${names.length === 1 ? "is" : "are"} derailed, off the rails until "> Do: rails <carriage>"`,
+};
+
 // a vehicle shot at, by its names (a list, or joined by " / ") -> {key, name, mod, yards, sheet, why}
 export function vehicleSize(name) {
   const hit = bookCraft(name);

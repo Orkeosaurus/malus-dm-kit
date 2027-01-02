@@ -260,7 +260,7 @@ export function targetText(t) {
 // f: {kind, caster, spell, test: {roll, target, sl}, cn, channelled, outcome: "cast" | "failed" | "granted" | "refused" |
 //     "channelled", mods: [..], critical, boon, tables: [{label, roll, modifier, name, text, error}], nulled: [..],
 //     overcast: "<text>", targets: [targetText's], scripted, damaging, held: {sl, cn}, sin, sinWas (at a Wrath's roll),
-//     dispels: ["<text>"], area: "<text>" (area.js), summon: "<text>" (what came, summon.js), round, next, notes: [..], pc: a player's cast from the sheet (Build 2: its own tag, the boon
+//     dispels: ["<text>"], area: "<text>" (area.js), summon: "<text>" (what came, summon.js), hop: "<text>" (who was moved, hop.js), round, next, notes: [..], pc: a player's cast from the sheet (Build 2: its own tag, the boon
 //     theirs)}; outcome "dispelled": cast, then stopped
 export function answerLine(f) {
   const out = [f.pc ? pcTag(f.kind) : TAG];
@@ -286,9 +286,10 @@ export function answerLine(f) {
   if (landed) {
     if (f.area) out.push(f.area);   // an area (area.js, #178): where it is, and who is in it untouched
     if (f.summon) out.push(`The summoning: ${f.summon}`);   // a spell that calls creatures up (summon.js, #176)
+    if (f.hop) out.push(`The jump: ${f.hop}`);   // a spell that moves somebody in one jump (hop.js, #214)
     for (const t of f.targets ?? []) out.push(targetText(t));
     if (!f.scripted && !f.damaging) out.push("No scripted effect: apply it by the spell's text.");
-    else if (!(f.targets ?? []).length && !f.area && !f.summon) out.push("No target was named, so nothing was applied: name who it is on, or apply it by the spell's text.");
+    else if (!(f.targets ?? []).length && !f.area && !f.summon && !f.hop) out.push("No target was named, so nothing was applied: name who it is on, or apply it by the spell's text.");
   }
   for (const n of f.notes ?? []) out.push(n);
   if (f.round) out.push(turnWords(f));

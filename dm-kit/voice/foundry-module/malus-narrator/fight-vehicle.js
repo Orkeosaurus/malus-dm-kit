@@ -288,7 +288,9 @@ export async function vehicleCritical(actor, { moving = null, part = null, damag
   if (hull) return { vehicle: true, on: name, text: String(await hull.critical(actor, { loc: part })) };   // drawn and put on her sheet (#131 Build 3)
   const done = W ? [part ? await W.critAt(td, { part, damage, moving: f.moving }) : ""] : null;
   if (W && !dull && (wounds(actor) > 0 || before === 0)) done.push(await W.steady(td, { moving: f.moving }));
-  return { vehicle: true, on: name, text: vehicleCrit({ name, ...f, done: done && done.filter(Boolean).join(" ") }) };
+  let rails = "";   // a Mining Carriage leaves its rails (#214 Build 2, sky.js)
+  try { rails = td ? (await sky()?.derail?.(td)) ?? "" : ""; } catch (e) { console.warn("Malus fight | a derailing", e); }
+  return { vehicle: true, on: name, text: [vehicleCrit({ name, ...f, done: done && done.filter(Boolean).join(" ") }), rails].filter(Boolean).join(" ") };
 }
 // the Critical the system calls for at 0 Wounds: on a vehicle only a boat's, and only once it was there already (Sea of Claws:
 // every hit after 0 Wounds; the hit that takes it there has a line of its own, vehicleAtZero)
