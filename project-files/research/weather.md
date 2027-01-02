@@ -4,6 +4,7 @@ Read 2027-01-02 for Dustin's "research weather" (thread "Research weather in the
 facts, numbers and pages only. Nothing was built or changed. Found by word searches of all the book texts (weather, rain, snow, storm,
 fog, exposure, cold, heat, climate, the seasons), then reading each hit; not a cover to cover read. Places' secrets and adventures' scenes
 are left out: this page is safe for a player to read.
+Dustin's reading copy, shorter: the Claude Doc "Weather in the Old World", https://claude.ai/artifact/EskHYSAp5buhtcd5TahsJN.
 
 Sources: **Core** = WFRP4e rulebook. **EiS** = Enemy in Shadows module, its "Travel" journal and its tables as they stand in the world.
 **SoC** = Sea of Claws. **DotR-C** = Death on the Reik Companion. **EiR-C** = Empire in Ruins Companion. **WoM** = Winds of Magic.
