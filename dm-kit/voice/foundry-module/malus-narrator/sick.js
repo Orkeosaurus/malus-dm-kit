@@ -263,7 +263,7 @@ async function applyBone(a, itemId, name, grade, result) {
 // What someone carries: each Critical Wound and injury on the sheet, in words
 function carrying(a) {
   const out = itemsOf(a, "injury").map((i) => `${E.carryText(injuryOf(i))}${sideAsk(i)}`);
-  for (const c of itemsOf(a, "critical")) { const row = injRows().find((r) => lc(r.name) === lc(c.name)) ?? injRows().find((r) => !r.name && r.kind === "critical"); out.push(E.carryText({ name: `${c.name} (Critical Wound)`, kind: "critical", penalty: row?.penalty ?? "" })); }
+  for (const c of itemsOf(a, "critical")) { const row = injRows().find((r) => lc(r.name) === lc(c.name)) ?? injRows().find((r) => !r.name && r.kind === "critical"); out.push(E.carryText({ name: `${c.name} (Critical Wound)`, kind: "critical", penalty: row?.penalty ?? "" }) + sideAsk(c)); }
   return out;
 }
 const dailyText = (t, result) => `${t.symptom} (${t.disease}), ${t.test} ${E.DIFF_TEXT[t.difficulty] ?? t.difficulty} (${resultText(result)})${result.ok ? ": holds" : `: ${t.fail}`}`;

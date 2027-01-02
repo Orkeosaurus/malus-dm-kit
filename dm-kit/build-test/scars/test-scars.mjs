@@ -14,7 +14,7 @@
 // Prints PASS / FAIL / INFO lines; exit 1 when any check failed.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { inPage, table, info, fail, finish, sleep, j } from "../foundry-automation/lib.mjs";
+import { inPage, table, info, fail, finish, sleep, j, headWoundThatBrings } from "../foundry-automation/lib.mjs";
 
 const CLEANUP_ONLY = process.argv.includes("--cleanup");
 const check = (what, ok, got = "") => (ok ? console.log(`PASS ${what}${got ? ` (${String(got).slice(0, 300)})` : ""}`) : fail(what, got));
@@ -85,18 +85,11 @@ if (!who) { fail("1. there is a copy with no scar of its real character's"); fin
 check("1. a copy stands on two sandbox maps or more, and has no scar yet", who.maps.length >= 2 && !who.before.state, `${who.name}: ${who.maps.join(", ")}; ${who.before.tokens.length} tokens in all`);
 
 // ---------- 2 a Critical Wound takes an eye ----------
-const eye = await inPage(async (id) => {
+const eye = await inPage(async ({ id, wound }) => {
   const T = window.__scars, copy = game.actors.get(id);
   const pack = game.packs.get("wfrp4e-core.items"), row = pack?.index.find((i) => i.type === "injury" && i.name === "Amputated Eye");
   if (!row) return { error: "no \"Amputated Eye\" in the core items" };
-  // the Critical Wound whose own script puts that injury on: read from the head's table, no name written here
-  const scripts = game.wfrp4e.config.effectScripts ?? {}, of = (s) => { const k = /^\[Script\.(\w+)\]$/.exec(String(s ?? "").trim())?.[1]; return String(k ? scripts[k] ?? "" : s ?? ""); };
-  let crit = null;
-  for (const r of game.wfrp4e.tables.findTable("crithead")?.results ?? []) {
-    let it = null;
-    try { it = r.documentUuid ? await fromUuid(r.documentUuid) : null; } catch { it = null; }
-    if (it?.effects?.some((e) => (e.system?.scriptData ?? []).some((s) => of(s.script).includes(row._id)))) { crit = it; break; }
-  }
+  const crit = wound ? await fromUuid(wound) : null;
   const has = () => copy.items.find((i) => i.type === "injury" && i.name === "Amputated Eye");
   // The system asks "Left Eye or Right Eye?" in a window; in this login nobody presses it, so the injury lands with its side
   // owed (injury-side.js, #207) and the test writes it, as the DM does on the player's word.
@@ -112,7 +105,7 @@ const eye = await inPage(async (id) => {
   if (!has()) { const o = (await pack.getDocument(row._id)).toObject(); delete o._id; o.system.location = { key: "lEye", value: "Left Eye" }; await copy.createEmbeddedDocuments("Item", [o], { skipLocationValue: true }); }
   const st = await T.until(() => (T.look(id).state?.scars?.[0]?.side ? T.look(id).state : null));
   return { how, owed, key: has()?.system.location.key, look: T.look(id), scar: st?.scars ?? null, list: globalThis.MalusScars.list() };
-}, who.id, 90000);
+}, { id: who.id, wound: await headWoundThatBrings("Amputated Eye") }, 90000);
 info(`2. the eye was lost by ${eye.how ?? "nothing"}; its side was ${eye.owed ? "owed, and written by the test" : "there"}; its place on the sheet: "${eye.key ?? ""}"`);
 check("2. one scar stands on the copy: a lost left eye, with its cause when a Critical Wound took it", eye.scar?.length === 1 && eye.scar[0].part === "eye" && eye.scar[0].side === "left" && (!/^a Critical/.test(eye.how) || !!eye.scar[0].cause), j(eye.scar ?? eye));
 check("2. and no picture changed", eye.look && j([eye.look.img, eye.look.proto, eye.look.tokens]) === j([who.before.img, who.before.proto, who.before.tokens]), j(eye.look));

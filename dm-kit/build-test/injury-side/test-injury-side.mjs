@@ -6,11 +6,13 @@
 // In the hidden login a real Critical Wound that takes an eye is put, by the fight engine, on a sandbox NPC and on one
 // "(Tutorial)" copy; the NPC loses a second eye and an ear by hand. Each injury must land by itself, with no "Location"
 // window left open: the NPC's with a side, the copy's saying that its side is owed. Then the side is written as the DM
-// does. Everything it put on the two is taken off again and their Wounds are set back; the sandbox is not reset.
+// does. A world backup first. Everything it put on the two is taken off again, their Wounds and scars are set back; the
+// sandbox is not reset.
 // Prints PASS / FAIL / INFO lines; exit 1 when any check failed.
 import fs from "node:fs";
 import path from "node:path";
-import { inPage, table, info, fail, finish, j } from "../foundry-automation/lib.mjs";
+import { pathToFileURL } from "node:url";
+import { inPage, table, info, fail, finish, j, headWoundThatBrings } from "../foundry-automation/lib.mjs";
 
 const check = (what, ok, got = "") => (ok ? console.log(`PASS ${what}${got ? ` (${String(got).slice(0, 300)})` : ""}`) : fail(what, got));
 const BUILD = /export const BUILD = "([^"]+)"/.exec(fs.readFileSync(path.resolve("dm-kit/voice/foundry-module/malus-narrator/injury-side.js"), "utf8"))?.[1];
@@ -20,7 +22,10 @@ const env = await inPage(() => ({ build: globalThis.MalusInjurySide?.BUILD ?? nu
 if (env.build !== BUILD || !env.wrapped || env.me !== "Claude") { fail("0. the hidden login runs the pushed injury-side.js and the system's question is wrapped (else: node dm-kit/panel/claude-login.mjs)", env); finish("injury side test"); }
 console.log("PASS 0. the hidden login runs the pushed injury-side.js and the system's question is wrapped");
 
-const r = await inPage(async () => {
+const pc = await import(pathToFileURL(path.resolve("tools/world-cli/pc.mjs")).href);
+info(`world backup: ${pc.backupWorld().path}`);
+
+const r = await inPage(async (wound) => {
   const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), Side = globalThis.MalusInjurySide, out = {};
   const until = async (fn, ms = 12000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) { const x = fn(); if (x) return x; } return fn(); };
   const title = game.i18n.localize("Location"), windows = () => [...foundry.applications.instances.values()].filter((a) => a.title === title).length;
@@ -29,17 +34,10 @@ const r = await inPage(async () => {
   const copy = game.actors.find((a) => a.type === "character" && a.getFlag("world", "tutorialCopy") && a.getFlag("world", "tutorialOf") && a.getFlag("world", "tutorialOf") !== a.id && mine(a) && !a.items.some((i) => i.type === "injury"));
   if (!npc || !copy) return { error: `no sandbox ${npc ? "copy" : "NPC"} without an injury: is the sandbox built and at its stocked start?` };
   const pack = game.packs.get("wfrp4e-core.items"), row = (name) => pack.index.find((i) => i.type === "injury" && i.name === name);
-  // the Critical Wound whose own script puts a lost eye on: read from the head's table, no name written here
-  const scripts = game.wfrp4e.config.effectScripts ?? {}, of = (s) => { const k = /^\[Script\.(\w+)\]$/.exec(String(s ?? "").trim())?.[1]; return String(k ? scripts[k] ?? "" : s ?? ""); };
-  let crit = null;
-  for (const t of game.wfrp4e.tables.findTable("crithead")?.results ?? []) {
-    let it = null;
-    try { it = t.documentUuid ? await fromUuid(t.documentUuid) : null; } catch { it = null; }
-    if (it?.effects?.some((e) => (e.system?.scriptData ?? []).some((s) => of(s.script).includes(row("Amputated Eye")?._id)))) { crit = it; break; }
-  }
+  const crit = wound ? await fromUuid(wound) : null;
   if (!crit) return { error: "no Critical Wound in the head's table whose script takes an eye" };
   const F = await import("/modules/malus-narrator/fight.js");
-  const open0 = windows(), was = [npc, copy].map((a) => ({ a, items: new Set(a.items.map((i) => i.id)), effects: new Set(a.effects.map((e) => e.id)), wounds: a.system.status.wounds.value }));
+  const open0 = windows(), was = [npc, copy].map((a) => ({ a, items: new Set(a.items.map((i) => i.id)), effects: new Set(a.effects.map((e) => e.id)), wounds: a.system.status.wounds.value, scars: a.getFlag("world", "malusScars") ?? null }));
   const strike = async (a) => { const o = crit.toObject(); delete o._id; o.system.location = { key: "head", value: "Head" }; return F.putCrit(a, o, { wait: 8000, take: 2000 }); };
   const hand = async (a, name) => { const o = (await pack.getDocument(row(name)._id)).toObject(); delete o._id; return Promise.race([a.createEmbeddedDocuments("Item", [o]).then(() => "landed"), sleep(8000).then(() => "waits")]); };
   const eyes = (a) => a.items.filter((i) => i.type === "injury" && i.name === "Amputated Eye"), at = (i) => i && { key: i.system.location.key, value: i.system.location.value };
@@ -67,12 +65,14 @@ const r = await inPage(async () => {
       const fx = w.a.effects.filter((e) => !w.effects.has(e.id)).map((e) => e.id);
       if (fx.length) await w.a.deleteEmbeddedDocuments("ActiveEffect", fx);
       await w.a.update({ "system.status.wounds.value": w.wounds });
+      await sleep(1500);                                 // scars.js writes its record again when the injury goes
+      if (w.scars) await w.a.setFlag("world", "malusScars", w.scars); else if (w.a.getFlag("world", "malusScars")) await w.a.unsetFlag("world", "malusScars");
     }
     await sleep(500);
-    out.back = was.every((w) => w.a.items.size === w.items.size && w.a.effects.size === w.effects.size && w.a.system.status.wounds.value === w.wounds);
+    out.back = was.every((w) => w.a.items.size === w.items.size && w.a.effects.size === w.effects.size && w.a.system.status.wounds.value === w.wounds && !!w.a.getFlag("world", "malusScars") === !!w.scars);
   }
   return out;
-}, null, 120000).catch((e) => ({ error: e.message }));
+}, await headWoundThatBrings("Amputated Eye"), 120000).catch((e) => ({ error: e.message }));
 if (r.error) { fail("1. the two sandbox sheets and the wound are there", r.error); finish("injury side test"); }
 info(`the wound: ${r.crit}; on ${r.npc} (an NPC) and ${r.copy} (a character whose player is ${r.playerIn ? "IN: the copy's checks do not count" : "out"})`);
 if (r.broke) fail("the run broke off", r.broke);
@@ -83,5 +83,5 @@ check("4. a character whose player is out: the lost eye is on the sheet, and say
 check("4. the DM's Carrying line asks for it", /left or right not settled: ask their player/.test(r.carry ?? ""), r.carry);
 check("5. the side written on the injury stays there, and nothing is owed", r.written?.key === "lEye" && r.written.value === "Left Eye" && r.stillOwed === false, j(r.written));
 check("6. no \"Location\" window is left open in the hidden login", r.windows === 0, r.windows);
-check("7. both sheets are as they were", r.back === true);
+check("7. both sheets have their own items, effects, Wounds and scars again, and no more", r.back === true);
 finish("injury side test");

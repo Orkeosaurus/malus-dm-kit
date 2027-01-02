@@ -118,3 +118,30 @@ test("a fight's Critical Wound on a character whose player is out: the blow's ow
   assert.deepEqual(at(arm.items[0]), ["lHand", "Left Hand"]);
   assert.ok(S.sideOwed(head.items[0]));
 });
+
+test("a blow gives its side once for each injury, and never to an eye: what comes by hand seconds later stands on its own", async () => {
+  table("Claude"); coin(true, true);
+  const orc = critical(actor("Orc"), "Amputated Hand", { value: "Hand" });
+  await F.putCrit(orc, { system: { location: { key: "rArm" } } }, { wait: 50 });
+  await settled();
+  assert.deepEqual(at(await orc.add("Amputated Eye")), ["lEye", "Left Eye"], "the die's, not the arm's");
+  assert.deepEqual(at(await orc.add("Amputated Hand", { value: "Hand" })), ["lHand", "Left Hand"], "the hand that is left");
+});
+
+test("a Gamemaster's window, a fight's Critical Wound on a character: the blow's own side is known, an eye's is asked", async () => {
+  table("Gamemaster");
+  const arm = critical(actor("Lambert", { pc: true }), "Amputated Hand", { value: "Hand" }), head = critical(actor("Lambert", { pc: true }), "Amputated Eye");
+  await F.putCrit(arm, { system: { location: { key: "lArm" } } }, { wait: 50 });
+  await F.putCrit(head, { system: { location: { key: "head" } } }, { wait: 50 });
+  await settled();
+  assert.deepEqual(at(arm.items[0]), ["lHand", "Left Hand"]);
+  assert.deepEqual([head.items.length, asked], [0, ["Amputated Eye"]], "somebody sits there");
+});
+
+test("an owed side: a finger is told by its own key, a copy of it says so once", async () => {
+  table("Claude");
+  const lam = actor("Lambert", { pc: true }), finger = await lam.add("Amputated Finger", { value: "Hand" });
+  finger.updateSource({ "system.location.key": `${finger.system.location.key[0]}Finger` });       // the injury's own script, after its _preCreate
+  assert.match(S.sideAsk(finger), /\{key: "lFinger", value: "Left Hand"\} or \{key: "rFinger", value: "Right Hand"\}$/);
+  assert.deepEqual(at(await lam.add("Amputated Eye", { value: "Eye (side not settled)" })), ["", "Eye (side not settled)"]);
+});

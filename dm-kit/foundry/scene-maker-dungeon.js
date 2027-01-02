@@ -1314,10 +1314,8 @@ function furnishOf(L, theme, req, r, spots, F) {
   // a cell belongs to a room when it lies inside the room's box
   const inRoom = (o, i, j) => { const x = (i + 0.5) / CELL - ox, y = (j + 0.5) / CELL - oy; return Math.abs(x - o.cx) <= o.w / 2 && Math.abs(y - o.cy) <= o.h / 2; };
   const straight = (theme.straightness ?? 0) >= 0.8;
-  // sure: a piece the room is told by: every free cell is tried, by dice of its own, so nothing else in the place moves
-  const sureDice = rng(L.seed ^ 0x5a7e);
+  // sure: a piece the room is told by: every free cell is tried
   const tryPlace = (o, P, at, key, sure = false) => {
-    const die = sure ? sureDice : r;
     const cells = [];
     const i0 = Math.max(0, C(o.cx + ox - o.w / 2)), i1 = Math.min(nx - 1, C(o.cx + ox + o.w / 2));
     const j0 = Math.max(0, C(o.cy + oy - o.h / 2)), j1 = Math.min(ny - 1, C(o.cy + oy + o.h / 2));
@@ -1329,8 +1327,8 @@ function furnishOf(L, theme, req, r, spots, F) {
     }
     if (!cells.length) return null;
     const cx = C(o.cx + ox), cy = C(o.cy + oy);
-    const order = at === "centre" ? cells.map(k => [k, Math.hypot(k % nx - cx, ((k / nx) | 0) - cy) + die() * CELL * 2]).sort((a, b) => a[1] - b[1]).map(a => a[0])
-      : cells.map(k => [k, die()]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
+    const order = at === "centre" ? cells.map(k => [k, Math.hypot(k % nx - cx, ((k / nx) | 0) - cy) + r() * CELL * 2]).sort((a, b) => a[1] - b[1]).map(a => a[0])
+      : cells.map(k => [k, r()]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
     for (const k of sure ? order : order.slice(0, 80)) {
       const i = k % nx, j = (k / nx) | 0;
       let th;
@@ -1342,9 +1340,9 @@ function furnishOf(L, theme, req, r, spots, F) {
         const n = Math.hypot(gx, gy); th = Math.atan2(-gx / n, gy / n);
       } else {
         th = (o.w >= o.h ? 0 : Math.PI / 2) + (P.w < P.h ? Math.PI / 2 : 0);
-        if (!straight) th += die.range(-0.5, 0.5);
+        if (!straight) th += r.range(-0.5, 0.5);
       }
-      if (!straight && at === "wall") th += die.range(-0.15, 0.15);
+      if (!straight && at === "wall") th += r.range(-0.15, 0.15);
       const x = (i + 0.5) / CELL, y = (j + 0.5) / CELL;
       // every cell under it must be free floor
       const cs = Math.cos(th), sn = Math.sin(th), hw = P.w / 2 + 0.05, hh = P.h / 2 + 0.05, R = Math.hypot(hw, hh);
@@ -1361,7 +1359,7 @@ function furnishOf(L, theme, req, r, spots, F) {
       if (!ok) continue;
       for (const kk of under) occ[kk] = 1;
       mark(x, y, Math.min(P.w, P.h) / 2 + 0.3);   // a little room round it
-      return { t: key, x, y, th, w: P.w, h: P.h, room: o.name, seed: Math.floor(die() * 1e9) };
+      return { t: key, x, y, th, w: P.w, h: P.h, room: o.name, seed: Math.floor(r() * 1e9) };
     }
     return null;
   };
@@ -1386,7 +1384,8 @@ function furnishOf(L, theme, req, r, spots, F) {
   const occ2Mark = (x, y, rad) => { const R = C(rad), ci = C(x), cj = C(y); for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) if (i >= 0 && j >= 0 && i < nx && j < ny) occ2[j * nx + i] = 1; };
   // squatters: their bedding, fire, loot and barricade placed first in the rooms nearest the way in
   // that they use; the builders' broken things fill in round them. Traces only: nobody is placed.
-  const sq = theme.squat, recipeOf = o => { const key = o.furnish ?? o.role; return byMaker[key] ?? recipes[key] ?? byMaker[o.type] ?? recipes[o.type] ?? []; };
+  const sq = theme.squat, keyOf = o => o.furnish ?? o.role;
+  const recipeOf = o => byMaker[keyOf(o)] ?? recipes[keyOf(o)] ?? byMaker[o.type] ?? recipes[o.type] ?? [];
   const stands = new Map();   // room -> the sure pieces that stand already: squatters settle round a hearth, not in its place (#208)
   if (sq) {
     for (const o of plan.rooms) for (const it of recipeOf(o)) if (it.sure) { const p = trySure(o, it); if (p) stands.set(o, (stands.get(o) ?? new Map()).set(it.t, p)); }
@@ -1408,9 +1407,8 @@ function furnishOf(L, theme, req, r, spots, F) {
     }
   }
   for (const o of plan.rooms) {
-    const key = o.furnish ?? o.role;
     const list = recipeOf(o);
-    const nSame = plan.rooms.filter(q => (q.furnish ?? q.role) === key).length;
+    const nSame = plan.rooms.filter(q => keyOf(q) === keyOf(o)).length;
     const got = [];
     for (const it of list) {
       const P = PIECES[it.t]; if (!P) continue;
@@ -3203,8 +3201,8 @@ function paintFilled(g, made, c, k) {
     for (const [h, o] of ways) for (let u = 0; u <= 1; u += 0.06) soft(mg, lerp(h.x, o.x, u), lerp(h.y, o.y, u), Math.max(60, h.w * 0.5), 0.2);
   };
   layMasked(g, c, k, made, () => look.earth ?? "#4b3f31", 0.62, blobs);
-  for (const o of rooms) { const r = rng(o.seed ^ 0x57), n = Math.round(o.w * o.h / PX / PX * 3.2); for (let q = 0; q < n; q++) stoneBit(g, o.x + r.range(-0.46, 0.46) * o.w, o.y + r.range(-0.46, 0.46) * o.h, r.range(7, 26), r, 0.5, made.theme); }
-  for (const [h, o] of ways) { const r = rng(h.seed ^ 0x57), n = Math.round(Math.hypot(o.x - h.x, o.y - h.y) / 14); for (let q = 0; q < n; q++) { const u = r(); stoneBit(g, lerp(h.x, o.x, u) + r.range(-0.4, 0.4) * h.w, lerp(h.y, o.y, u) + r.range(-0.4, 0.4) * h.w, r.range(7, 24), r, 0.5, made.theme); } }
+  for (const o of rooms) { const r = rng(o.seed ^ 0x57), n = Math.round(o.w * o.h / PX / PX * 3.2); for (let q = 0; q < n; q++) stoneBit(g, o.x + r.range(-0.46, 0.46) * o.w, o.y + r.range(-0.46, 0.46) * o.h, r.range(7, 26), r, IN_ROCK, made.theme); }
+  for (const [h, o] of ways) { const r = rng(h.seed ^ 0x57), n = Math.round(Math.hypot(o.x - h.x, o.y - h.y) / 14); for (let q = 0; q < n; q++) { const u = r(); stoneBit(g, lerp(h.x, o.x, u) + r.range(-0.4, 0.4) * h.w, lerp(h.y, o.y, u) + r.range(-0.4, 0.4) * h.w, r.range(7, 24), r, IN_ROCK, made.theme); } }
 }
 // the wall between such a heap and the earth behind it has given way
 function paintBreaks(g, made, c, k) {
@@ -3213,12 +3211,12 @@ function paintBreaks(g, made, c, k) {
   layMasked(g, c, k, made, () => made.theme.age.look.earth ?? "#4b3f31", 0.9, mg => { for (const w of ways) for (let d = 75; d <= 165; d += 18) for (const e of [-0.3, -0.1, 0.1, 0.3]) soft(mg, ...on(w, d, e * w[0].w), 46, 0.35); });
   for (const w of ways) { const r = rng(w[0].seed ^ 0xb4), n = Math.round(w[0].w / 6); for (let q = 0; q < n; q++) stoneBit(g, ...on(w, r.range(80, 165), r.range(-0.42, 0.42) * w[0].w), r.range(9, 30), r, 1, made.theme); const [x, y] = on(w, 72, 0); drawHeap(g, { ...w[0], x, y, w: w[0].w - 84 }, made.theme); }   // its own heap in the breach: the way stays shut
 }
-// one broken stone: the packs' where given its theme, darkened in the rock; else its shadow, its body with an edge, its lit top. light: 1 in the open, less in the rock
-const inRock = new WeakMap();   // a pack's stone with its dark wash: made once, not for every stone
-const darkStone = (img, light) => { if (light >= 1) return img; if (!inRock.has(img)) inRock.set(img, washed(img, `rgba(14,11,8,${1 - light})`)); return inRock.get(img); };
+const IN_ROCK = 0.5, rockStones = new WeakMap();   // the light on a stone in the rock; a pack's stone with its dark wash, made once and not for every stone
+const rockStone = img => { if (!rockStones.has(img)) rockStones.set(img, washed(img, `rgba(14,11,8,${1 - IN_ROCK})`)); return rockStones.get(img); };
+// one broken stone: the packs' where given its theme; else its shadow, its body with an edge, its lit top. light: 1 in the open, IN_ROCK in the rock
 function stoneBit(g, x, y, rad, r, light = 1, theme = null) {
   const art = theme && artPick(theme, "bit:rubble", Math.floor(r() * 1e9));
-  if (art) { g.save(); g.translate(x, y); g.rotate(r() * 7); drawArt(g, darkStone(art.img, light), rad * 2.3, rad * 2.3); g.restore(); return; }
+  if (art) { g.save(); g.translate(x, y); g.rotate(r() * 7); drawArt(g, light < 1 ? rockStone(art.img) : art.img, rad * 2.3, rad * 2.3); g.restore(); return; }
   const v = r.int(84, 124) * light, P = Array.from({ length: 7 }, (_, q) => { const a = q / 7 * Math.PI * 2, e = rad * r.range(0.74, 1.08); return [Math.cos(a) * e, Math.sin(a) * e]; });
   const trace = (k, dx, dy) => { g.beginPath(); P.forEach(([a, b], q) => q ? g.lineTo(x + a * k + dx, y + b * k + dy) : g.moveTo(x + a * k + dx, y + b * k + dy)); g.closePath(); };
   g.fillStyle = "rgba(0,0,0,0.45)"; trace(1, rad * 0.16, rad * 0.22); g.fill();
