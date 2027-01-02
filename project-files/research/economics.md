@@ -130,8 +130,8 @@ players who steer for rich towns and refuse bad offers (the middle result, then 
 | What a town makes, its wealth, who rules it | Only a pointer to the book's gazetteer (`digests/tables-index.md`) |
 | Cargo trading | Left out on purpose so far (vehicles, sailing, shopping, airship briefs). Opportune Trade at sea is in, as one Haggle test |
 
-**One slip to settle.** Half Status a day is the book's price for food and board together (Core p. 289). Our rule asks for it at each week's end and does not say that what was
-paid to an inn counts towards it, so a party living at an inn could be charged twice. One sentence in `guide/records/time.md` and `table-rules.md` would mend it.
+**One slip, mended 2027-01-01 (Dustin: "work on the slip").** Half Status a day is the book's price for food and board together (Core p. 289), but our rule did not say that what was
+paid to an inn counts towards it, so a party living at an inn could be charged twice. `table-rules.md` and `guide/records/time.md` now say so: only what is left is asked for.
 
 **The system's own trade engine.** WFRP4e 10.1.2 has `/trade` (`game.wfrp4e.trade`), for river and sea. The river data comes with the Death on the Reik module, which Dustin does not own;
 the sea data comes with Sea of Claws, which he does. `addTradeData` and `addGazzetteerFile` are public, so our code could hand it the river tables from his own Companion. It adds a random
@@ -141,7 +141,7 @@ the sea data comes with Sea of Claws, which he does. `addTradeData` and `addGazz
 ## 6. What could be built, in the order I would do it
 
 1. **Prices that move.** The shop keeps a price mark for a place or a stretch of time (crop failure, foul weather, fair, pedlar, new tax, Altdorf's extra tries), shows the reason on the card, and an
-   Event sets it by itself. Only section 2's numbers; anything else is the DM's own ruling, logged. Small. With it: the cost of living sentence.
+   Event sets it by itself. Only section 2's numbers; anything else is the DM's own ruling, logged. Small.
 2. **A town's money card.** On arrival the DM gets a few lines: size, wealth, what it makes and lacks, who rules, the tolls and guild rule the books give, the season. From the three gazetteers.
    Towns feel different, and the tolls and gate tax get asked for. Small to middling. It is also the data that cargo trading needs.
 3. **Cargo trading.** Finding, haggling, loading, tolls and selling by code, on carts, barges and ships. The largest, and only worth it if the players want a merchant game.

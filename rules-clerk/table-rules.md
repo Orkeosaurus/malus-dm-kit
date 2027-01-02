@@ -105,8 +105,10 @@ automatically.
   and Dustin approves it before it goes on the sheet; then the DM tells the table. The Dwarf sheet's
   own "Restitution" button adds XP by itself: let the DM propose a settled Grudge instead.
 - Cost of living (Core pp. 51, 289; Dustin, 2026-11-28, by hand): each week of game time spent in a
-  settlement, keeping up appearances costs about half your Status in coin a day; the player pays
-  from the sheet. Not paying loses 1 Standing a week (down to Brass 0), gained back at 1 a week once
+  settlement, keeping up appearances costs about half your Status in coin a day, food and board
+  included. What the PC paid that week for rooms, meals and drink counts towards it (2027-01-01): the
+  player pays only what is left, from the sheet, and nothing when it is already covered.
+  Falling short loses 1 Standing a week (down to Brass 0), gained back at 1 a week once
   paying. Not while travelling or in the wild.
 - Shopping (Core pp. 288-292; Dustin, 2026-12-03, #95): a trader's prices are the book's, and
   Availability is rolled by the book. Haggling is an Opposed Haggle Test (10% off, up to 20% with an
