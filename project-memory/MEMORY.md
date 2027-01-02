@@ -60,7 +60,7 @@
 - HOW EACH PEOPLE AND TRADE TALKS #206: all answers in 1-1 (don't re-ask), brief READY, two builds at the END after #215 (npc-speech-idea.md).
 - ONE WEATHER, WEATHER THAT COUNTS #216: all seven answers in 1-1 (don't re-ask), brief READY, two builds at the END after #206 (weather-survey.md).
 - DRUGS, CRAVING, SMOKING #217: all eight answers in 1-1 (don't re-ask), brief READY, one build at the END after #216's two (drugs-and-smoking-survey.md).
-- ARMIES, DESERTERS, BRIGANDS #218: ON HOLD until he has the module Archives of the Empire II (1-1); round 1 answered, round 2 open (armies-and-brigands-design.md).
+- ARMIES, BRIGANDS #218: round 2 asked 1-2, waiting (armies-and-brigands-design.md, mass-battle-rules.md).
 - SMALL BUGS #207, #208, #212, #213: LIVE, PASSED, closed 1-1 (small-bugs-jan2-build.md).
 - FIGHTS WITH NO PLAYER CHARACTER #226, RAW TEXT ON SCREEN #227: LIVE, PASSED, closed 1-2; his look owed (fights-without-players-build.md).
 - NOT PLACED: #84 walk-in; memory tickets #14, #15, #16, #18 set aside 12-26.
