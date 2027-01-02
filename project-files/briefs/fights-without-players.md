@@ -1,0 +1,45 @@
+# A fight with no player character in it, and the raw text across the screen (#226, #227)
+
+Dustin, 2027-01-02, out of his own sandbox fight: "im trying to have it act out a fight but the characters are just moving", and "WHATS WITH THIS GARBAGE" on a
+line of link text across the map. Causes: in the two issues. Thread "Keep fights without players going".
+
+**Goal:** four soldiers against five Greenskins, started by one line, fight to the end with nobody typing; and Theatre Inserts shows across the map only
+what a person said to the table.
+
+## A fight no player character stands in (#226)
+
+| What | As built |
+| --- | --- |
+| Which fights | `alone.js` aloneFight(): nobody's character, and no creature lent to a player, stands on the tracker, and two sides do. The sides are the hostile tokens and all others. Where the DM cast both sides alike and no character is on the map, one kind of fighter stands against another ("Soldier 1, 2" against "Greenskin 1, 2") |
+| A turn with no blow | `fight-table.js` wake() gives the DM its next turn after it, also when a reply ends on a walk. What a walk came to ("fell short") goes in the same prompt, not in one of its own |
+| What the DM reads | With nobody's character on the tracker at all, the start's note and each such prompt say that nobody is waited for: play the turns on, several in a reply, to the end |
+| Turn sheets | One for every fighter of both sides, each with the nearest three of the other side and the yards |
+| The stop | When every fighter has let a whole turn go by and nobody moved, struck or cast, the DM is given no more turns, and one line on the table says so. Also after 10 Rounds with no blow and no spell, so that running in circles ends too. The count then starts again: a word from the table buys another Round |
+| One side alone | As before (#138): nobody is woken for it |
+| A fight with a character in it | As before |
+
+**Readings taken.** "No standing PC" is as the issue has it: with the only character lying Unconscious the others fight on by themselves, but the DM is not told that nobody
+is waited for, and the tracker still stops at that character's own turn. The 10 Rounds are this build's own guard; the issue asked for the idle Round only.
+
+## What goes across the map (#227)
+
+`theatre-bar.js`, in every window. Theatre's hook takes the next message of whoever is in Narrator Mode for their words. Ours stands in front of it: a whisper, and a
+post no person typed, never reaches it; a line that does has its links by their names. Theatre's own files and the chat stay as they are. If a later Theatre
+words its hook so that ours cannot find it, the console says so and the PC test's first check fails.
+A Gamemaster whisper did reach a player's screen too, as far as the code shows: Foundry hands whispers to every window and only the chat log leaves them out. The PC test reads the bar in a player's window.
+
+**Out of scope:** #226's third point (a charge at a place is refused and drops the Round's lines): it names no fix, and with both sides' sheets the DM now has names to
+charge at. No change to the DM's guide: code's own lines say what is new.
+
+**Touches:** new alone.js, theatre-bar.js; npc.js, blows-engine.js, fight-table.js, fight-run.js, combat.js, fight.js (BUILD), narrator.js (one line).
+Tests: `tools/test/alone.test.mjs`, `tools/test/theatre-bar.test.mjs`.
+
+**The PC step** (on Dustin's own yes, at its turn in the PC line; about 40 minutes, a guess; silent, sandbox only; Foundry open at the login page, nobody in the game):
+
+1. Take the push in, deploy, `reload-gm.mjs --if-stale` (docs/agents/pc-step.md); both sound switches off if they are on. No Python changed: the bridge stays up.
+2. `node dm-kit/build-test/fights-without-players/test-theatre-bar.mjs`
+3. `node dm-kit/build-test/fights-without-players/test-alone.mjs`: its parts `play` and `hold` take real turns of the sandbox DM. One part again: `--only <part>`.
+4. What is shared still holds: `node dm-kit/build-test/die-another-day/test-die-another-day.mjs`, `node dm-kit/build-test/blows/test-blows.mjs`.
+5. The sound switches on again when it is the line's last test.
+
+**Owed by Dustin:** his own look, `project-files/playtest/sandbox-night.md`.

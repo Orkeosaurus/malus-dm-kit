@@ -24,6 +24,7 @@ import { isPC as isPartyPC, isLent, summonOf, pcOf, tutorialCopyOf, gmPCPlayerOn
 import { skips } from "./group-turn.js";   // a spell's creatures act on one turn (#176)
 import { isCounter, isFight, SCOPE } from "./rounds-engine.js";
 import { holdFor, isHeld, endMyTurn, playersAt } from "./hands.js";   // a PC's turn ends only on its player's word (#110)
+import { aloneWords } from "./blows-engine.js";
 import { createWatch, factsOf } from "./turn-check.js";   // the turn a reply gives the table is the tracker's (#141)
 import { modeOfSpace, sceneSpace } from "./space.js";
 // Turn clips: turn-<first name>.mp3 for each PC (foundry\build-combat-voice.py <first names> makes them);
@@ -396,6 +397,9 @@ export function sheetText(c, npc = globalThis.MalusNPC) {
   return sheets.length ? `\n[Turn sheets, from the DM Helper. Yours alone: never read out or shown.]\n${sheets.join("\n")}` : "";
 }
 
+// a fight no player character is in (#226): the DM is told at its start that it waits for nobody
+function aloneText(c) { try { return aloneWords(globalThis.MalusNPC?.alone?.(c)); } catch (e) { console.warn("Malus combat | no player character", e); return ""; } }
+
 // one "> Combat:" line run here, its note returned and not sent (the round counter's PC step, build-test/round-end/
 // test-counter.mjs, runs "start" and "end" in the hidden login this way)
 export const combatLine = (cmd) => run(cmd);
@@ -432,7 +436,7 @@ async function run(cmd) {
       : `Combat was already running; ${made.length} joined`;
     // Fear and Terror (#91): code starts what the creatures here cause, the warning to the table first
     const psych = await psychPart(c, scene, fresh || counter ? null : made);
-    return `${head}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${stacks}${awayText(away)}${outText(out)}${mountsText(mounts)}${rigsText(rigs)}${psych}${sheetText(c)}`;
+    return `${head}, round ${c.round}. Initiative order: ${order(c)}. It is ${c.combatant?.name}'s turn.${miss}${stacks}${awayText(away)}${outText(out)}${mountsText(mounts)}${rigsText(rigs)}${psych}${aloneText(c)}${sheetText(c)}`;
   }
   if (!c) return `"> Combat: ${cmd}" did nothing: no combat is running on ${scene.name}. Use "> Combat: start ..." first.`;
   if (isCounter(c)) {
