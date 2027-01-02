@@ -35,6 +35,7 @@ export const locationName = (key, actor = null) => (actor?.type === "vehicle" ? 
 // "furious assault": the extra attack a melee hit gives one who has the talent, for 1 Advantage, or for its Move with "by move"
 // (Core p. 138, #179)
 // "extra": one more attack this Round that a rule gives it (a trait, Frenzy); code refuses any other second one (#141)
+// "called off": the same attack, still waiting for its target's defence, strikes nobody after all (#209)
 // "ram": a cart, wagon or coach, or its driver, runs the target down (#131, vehicle-wreck.js)
 const GROUP_WORD = /^(?:(?:shoots?\s+)?into\s+(?:the|a)\s+)?(?:group|melee\s+group|crowd)$/i;
 const SECOND_WORD = /^(?:(?:a|the|its|his|her|their)\s+)?(?:second\s+strike|dual[\s-]*wield(?:er|ing)?(?:\s+strike)?|off[\s-]*hand\s+strike)$/i;
@@ -43,6 +44,7 @@ const BY_MOVE = /^(?:(?:paid|pays?|paying)\s+)?(?:by|with|for)\s+(?:(?:the|its|h
 const EXTRA_WORD = /^(?:(?:an?|its|one)\s+)?(?:extra|more|additional)(?:\s+(?:attack|action))?$/i;
 // "over": the blow goes over or through what stands between them, a fence, bars, a window (#197)
 const OVER_WORD = /^(?:reach(?:es|ing)?\s+)?(?:over|through|across)(?:\s+(?:it|the\s+.+|an?\s+.+))?$/i;
+const OFF_WORD = /^(?:(?:is|it['’]s|now)\s+)?(?:call(?:ed|s|ing)?\s+(?:it\s+)?off|cancell?ed|withdrawn|stopped)$/i;
 const RAM_WORD = /^(?:ram(?:s|ming)?|run(?:s|ning)?\s+(?:\w+\s+)?(?:down|over))(?:\s+(?:it|them))?$/i;
 // "> Attack: <NPC token>, Breath on <target token>[, fire]": the attack may stand before the "on" too, and a Ghostly Howl
 // has no target at all (#178 Build 2, fight-area.js). Only such an attack ends the name there: "Hans, the Butcher" is one
@@ -56,7 +58,7 @@ export function parseAttackLine(line) {
   const front = howl ? [] : m[1].split(PARTS), at = front.findIndex((p, i) => i > 0 && FRONT_WORD.test(p));
   const who = howl ? howl[1] : at > 0 ? front.slice(0, at).join(", ") : m[1], how = howl ? howl[2].split(PARTS) : at > 0 ? front.slice(at) : [];
   const [target, ...after] = howl ? [""] : m[2].split(PARTS), parts = [...how, ...after];
-  const a = { attacker: who.trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, furious: false, byMove: false, extra: false, moving: null, called: null, part: null, ram: false, over: false };
+  const a = { attacker: who.trim(), target: target.trim(), weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, furious: false, byMove: false, extra: false, moving: null, called: null, part: null, ram: false, over: false, off: false };
   if (!a.attacker || !(a.target || howl)) return null;
   for (let p of parts) {
     p = p.replace(/[−–]/g, "-").trim();
@@ -66,6 +68,7 @@ export function parseAttackLine(line) {
     if (odds) { a.outnumber = odds; continue; }
     const fury = p.match(FURIOUS_WORD);
     if (fury || BY_MOVE.test(p)) { a.furious ||= !!fury; a.byMove ||= !fury || !!fury[1]; continue; }
+    if (OFF_WORD.test(p)) { a.off = true; continue; }
     if (RAM_WORD.test(p)) { a.ram = true; continue; }   // a vehicle driven at someone (#131)
     const veh = vehicleWord(p);      // "moving", "standing still", "called shot at the wheels": a vehicle attacked in melee (#129)
     if (veh) { const both = veh.part && a.part ? [a.part, veh.part].join(", ") : null; Object.assign(a, veh, both ? { part: both } : {}); addModifier(a, veh.called ?? 0); continue; }   // "called shot at the wheels, from behind": both words kept

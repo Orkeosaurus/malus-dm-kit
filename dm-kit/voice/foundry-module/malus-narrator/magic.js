@@ -30,7 +30,7 @@ import * as A from "./area.js";   // everyone inside a spell's area (#178)
 import * as Summon from "./summon.js";   // creatures a spell calls up (#176)
 import { rowOf as summonRow } from "./summon-engine.js";
 
-export const BUILD = "magic 2027-01-01 c the -30 and +60 limit held at the roll, Advantage on top (#156), after #178 B2 r2 (Breath and Stream of Corruption are attacks) after #176 B2 r3 (summoning) after #178 B1 r5 (areas; a touch names itself to the second-attack stop #200), a card that cannot be read #194, after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "magic 2027-01-01 d whose turn it still is (#210), the -30 and +60 limit held at the roll, Advantage on top (#156), after #178 B2 r2 (Breath and Stream of Corruption are attacks) after #176 B2 r3 (summoning) after #178 B1 r5 (areas; a touch names itself to the second-attack stop #200), a card that cannot be read #194, after #173 (a player's spell is their Action) after #138 (nobody out by Die Another Day is a target) after #93 B2b r1 (a player's prayers, the Wrath and Sin; dispelling; the same Lore's Advantage) after B2a r4";   // change it with every push: the PC test reloads a login that runs another
 const MOD = "malus-narrator";
 const CHANNEL = "module.malus-narrator";
 const G = () => globalThis.game;
@@ -520,7 +520,7 @@ async function breathes({ mode, ct, item, tt, f, test, boon }) {
 }
 // in a fight, the round and whose turn is next, as an attack's answer gives them
 function roundOf(ct) {
-  try { const x = F().roundAndNext?.(ct.parent ?? ct.scene, ct.id) ?? {}; return x.round ? { round: x.round, next: x.next ?? null } : {}; } catch { return {}; }
+  try { const x = F().roundAndNext?.(ct.parent ?? ct.scene, ct.id) ?? {}; return x.round ? { round: x.round, next: x.next ?? null, stays: x.stays ?? null, then: x.then ?? null } : {}; } catch { return {}; }
 }
 const strip = (html) => String(html ?? "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 

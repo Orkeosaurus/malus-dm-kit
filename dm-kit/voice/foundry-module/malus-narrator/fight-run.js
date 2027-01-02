@@ -1,13 +1,14 @@
 // Fights by code (fight.js), a part: The DM's replies: read every 2 seconds, a reply's lines played in the order written.
 // fight.js holds the map of the parts and passes on what other files import.
-import { waitedLine, combatRefused, BEAT_MS, RUN_WAIT_MS } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
+import { waitedLine, combatRefused, stopNote, withNote, BEAT_MS, RUN_WAIT_MS } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 import { npcAttack } from "./fight-attack.js";
 import { secondAction } from "./fight-chain.js";
 import { namedDamage } from "./fight-harm.js";
 import { firstName, normName, fightPart, attackTarget, tokenNamed, parseAttackLine, parseDamageLine } from "./fight-lines.js";
 import { testShotRefusal } from "./fight-odds.js";
-import { playersScene, want, tellDM, BRIDGE, isTableGM, engineOn, until, fightOn, lostAction, sleep, RUN, stopAt, halted, wake, beforeIt, isPCActor } from "./fight-table.js";
-import { refusedLine, offLine, secondActionLine, beforeTurnLine, haltedLine, shortWalk, fellShort } from "./fight-words.js";
+import { callOff } from "./fight-settle.js";
+import { playersScene, want, tellDM, BRIDGE, isTableGM, engineOn, until, fightOn, lostAction, sleep, RUN, stopAt, halted, hasActed, wake, beforeIt, isPCActor } from "./fight-table.js";
+import { refusedLine, offLine, secondActionLine, beforeTurnLine, haltedLine, shortWalk, fellShort, calledOffLine, noCallOff } from "./fight-words.js";
 import { isLent, summonOf } from "./party.js";   // a spell's creatures (#176)
 import { bookmark, repliesPath, newReplies } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 
@@ -90,9 +91,43 @@ export async function pollDM() {
     try { await playReplies(replies, mode, on); } finally { lines--; }
   }
 }
+// "> Attack: <foe> on <PC>, called off" (#209): the players stopped the blow that waits for that PC's defence. Done before anything
+// else of the reply, and never behind the run that waits for that very blow: that run ends, and the DM hears which of its
+// lines were not played. A turn of its own only when the reply plays no other fight line. -> the reply without these lines
+const isOff = (line) => !!parseAttackLine(line)?.off;
+export async function callOffs(e, mode, on) {
+  const own = Array.isArray(e.orders) && e.orders.length > 0, text = String(e.text ?? "").split("\n");
+  const offs = (own ? e.orders.map((o) => String(o.line ?? "")) : text).filter(isOff);
+  if (!offs.length) return e;
+  const left = { ...e, text: text.filter((l) => !isOff(l)).join("\n"), ...(own ? { orders: e.orders.filter((o) => !isOff(o.line)) } : {}) };
+  for (const line of offs) {
+    try { await offOne(line.trim().replace(/\*+/g, ""), mode, on, !!left.orders?.length); } catch (err) {
+      console.error("Malus fight |", line, err);
+      await tellDM(mode, refusedLine(line.trim(), `it failed in Foundry (${err?.message ?? err}).`));
+    }
+  }
+  return left;
+}
+async function offOne(line, mode, on, more) {
+  if (!on) return tellDM(mode, offLine(line));
+  const a = parseAttackLine(line), scene = playersScene(), toks = scene ? scene.tokens.contents ?? [...scene.tokens] : [];
+  const from = tokenNamed(toks, a.attacker), to = tokenNamed(toks, a.target), foe = from?.name ?? a.attacker, pc = to?.name ?? a.target;
+  const waits = RUN.on && RUN.mode === mode && !RUN.stopped ? parseAttackLine(RUN.orders[RUN.i]?.line) : null;
+  const mine = !!waits && !!from && !!to && tokenNamed(toks, waits.attacker)?.id === from.id && tokenNamed(toks, waits.target)?.id === to.id;
+  const c = fightOn(scene);
+  if (mine) RUN.stopped = true;      // before the blow is let go: the run goes no further
+  if (!(from && to && await callOff(from, to))) {
+    if (mine) RUN.stopped = false;
+    return tellDM(mode, noCallOff(line, foe, pc));
+  }
+  const said = withNote(calledOffLine({ foe, pc, acted: !!c && hasActed(c, from.id) }), mine ? stopNote(RUN.orders, RUN.i) : "");
+  if (!more) return tellDM(mode, said);
+  return globalThis.DMHelperWatch?.say?.(said, mode);
+}
 async function playReplies(history, mode, on) {
-  for (const e of history) {
+  for (let e of history) {
     if (e.role !== "dm") continue;
+    e = await callOffs(e, mode, on);
     if (Array.isArray(e.orders) && e.orders.length) {   // #88: in the order written, one reply after the other (a run can take minutes)
       lines++;
       RUN.playing = RUN.playing.then(() => playOrders(e, mode, on)).catch((err) => console.error("Malus fight | run", err)).finally(() => { lines--; });

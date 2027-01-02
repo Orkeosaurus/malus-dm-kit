@@ -50,7 +50,19 @@ class SysTest {
       if (this.item.effects?.some((e) => e.name === "Rune of Fury")) this.result.canDualWield = true;
       for (const fn of W.hooks["wfrp4e:rollWeaponTest"] ?? []) fn(this);
     }
-    await W.rolled(this);
+    W.card(this);
+    await this.handleOpposed();
+    return this;
+  }
+  async handleOpposed() { return W.rolled(this); }
+  // the system's Fortune (useFortune): "reroll" is a new roll on a new card, "addSL" the same dice and one SL more
+  async useFortune(how) {
+    this.context = { ...this.context, previousMessage: this.context.messageId, ...(how === "reroll" ? { fortuneUsedReroll: true } : { fortuneUsedAddSL: true }) };
+    const sl = parseInt(this.result.SL ?? 0);
+    if (how === "reroll") return this.roll();
+    this.result = { ...this.result, SL: sl + 1 };
+    W.card(this);
+    await this.handleOpposed();
     return this;
   }
   async createOpposedMessage(target) {      // the card the one it is at answers, as the system opens it (a TokenDocument)
@@ -228,18 +240,24 @@ export function world(actors, { pilot = null, aboard = {}, boarded = null, moved
       for (const fn of hooks.createChatMessage ?? []) fn(m);
       return m;
     },
-    // the system's handleOpposed, right after a roll
-    async rolled(t) {
+    card(t) {
       const id = `roll${++seq}`;
       t.context.messageId = id;
-      const msg = W.post({ id, type: "test", system: { test: t } });
-      t.message = msg;
+      t.message = W.post({ id, type: "test", system: { test: t } });
+    },
+    // the system's handleOpposed, right after a roll
+    async rolled(t) {
+      const id = t.context.messageId;
       if (t.actor.isOpposing) {
         t.context.defending = true;
         const m = messages.get(t.actor.flags.oppose.opposeMessageId);
         m.system.opposedData.defenderMessageId = id;
         await m.system.opposedHandler.computeOpposeResult();
         await t.actor.clearOpposed();
+      } else if (t.context.defending) {     // a defence rolled again: the same attack is worked out once more
+        const m = messages.find((x) => x.type === "handler" && x.system.opposedData.defenderMessageId === t.context.previousMessage);
+        m.system.opposedData.defenderMessageId = id;
+        await m.system.opposedHandler.computeOpposeResult();
       } else if (t.item.system.isRanged && t.result.outcome === "failure") W.post({ id: `miss${++seq}`, type: "base", content: "OPPOSED.FailedRanged", flags: { "dice-so-nice": { linkedTo: id } } });   // a failed shot opens no Opposed Test
       else for (const sp of t.context.targets) await t.createOpposedMessage(scene.tokens.get(sp.token));
     },

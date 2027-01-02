@@ -8,7 +8,7 @@ import { parseAttackLine, parseDamageLine, tokenNamed } from "./fight-lines.js";
 import { luckPass } from "./fight-luck.js";
 import { meleeOthers } from "./fight-odds.js";
 import { dropBlow } from "./fight-settle.js";
-import { noteTestLine, playOrders } from "./fight-run.js";
+import { callOffs, noteTestLine, playOrders } from "./fight-run.js";
 import { G, engineOn, ownsCard, wounds, advOf, playersScene, FORCED_MS, RUN, recs, isDown, F, isTableGM, CHANNEL, drawnLate, actedOver } from "./fight-table.js";
 
 // ---------------------------------------------------------------- the PC step's test (dm-kit/build-test/fight-engine)
@@ -28,6 +28,8 @@ export const TEST_RUNS = {
       .catch((e) => console.error("Malus fight | run", e)).then(() => { F.runsDone = (F.runsDone ?? 0) + 1; F.lastRun = { n: RUN.n, told: RUN.told, stopped: RUN.stopped, i: RUN.i }; });
     return { started: true, done: F.runsDone ?? 0 };
   },
+  // the "called off" lines of a DM reply (#209), before anything else of it
+  off: async ({ line, mode = "tutorial" }) => { await callOffs({ text: line, orders: [] }, mode, engineOn()); return true; },
   runState: () => ({ on: RUN.on, done: F.runsDone ?? 0, last: F.lastRun ?? null, n: RUN.n, told: RUN.told, stopped: RUN.stopped, i: RUN.i }),
   engaged: () => globalThis.MalusNPC?.engagedState?.() ?? null,   // the Engaged pass in this window (#85): its passes, last pass and log
   owns: ({ id }) => ownsCard(G().messages.get(id)),   // would the forwarder keep this card out of the digest? (#103)

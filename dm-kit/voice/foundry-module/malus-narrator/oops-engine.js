@@ -96,3 +96,12 @@ export function orderStep({ round, at = 0, turns = [] }) {
   }
   return out;
 }
+// who begins the Round after this one, by the order that Round will have: a place in these turns (orderStep's, of this Round),
+// null when nobody stands. Before the tracker is there, for a line that says who comes next (#210)
+export function nextRoundFirst({ round, turns = [] }) {
+  const put = new Map(orderStep({ round: num(round, 1) + 1, turns }).map((x) => [x.id, x.initiative]));
+  const ini = (t) => num(put.get(t.id) ?? t.initiative, -Infinity);
+  let first = null;
+  turns.forEach((t, i) => { if (!t.out && (first === null || ini(t) > ini(turns[first]))) first = i; });
+  return first;
+}

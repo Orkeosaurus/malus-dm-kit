@@ -338,7 +338,7 @@ def pieces(text, party):
 # ---------- what the players gave ----------
 IN_A_TONGUE = re.compile(r"^\s*\[As ([^,\]]+), in [^\]]+\]\s*", re.I)       # ("[As Gundrik, in Khazalid]": chat-route.js)
 CHAT = re.compile(r"^\s*\[OOC chat\]\s*([^:\n]{1,60}?)(?:\s+as\s+([^:\n]{1,60}))?:\s*", re.I)
-FIGHT_TAIL = re.compile(r"\s*(?:The time for Fortune on this hit|The run stopped here\.|\[Turn sheets,|Next: |Advantage: )"
+FIGHT_TAIL = re.compile(r"\s*(?:The time for Fortune on this hit|The run stopped here\.|\[Turn sheets,|Next: |It is still [^.]{1,60}'s turn, until |Advantage: )"
                         r".*$", re.S)
 
 

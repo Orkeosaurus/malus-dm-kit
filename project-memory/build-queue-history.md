@@ -87,6 +87,8 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 
 **One more strike by code #179, Rune of Fury and Furious Assault (12-30 "i'd do those as seperate builds"; started 12-31 on "start the things that havent been started"; his card "Yes, when its turn comes"):** PASSED 12-31 about 3:30 AM ET (32e8f0ba, b619c00b, test fix 47775fa0); #179 and #195 closed ([[one-more-strike-build]]).
 
+**What the second practice night broke, #194 to #204, one build (12-30 "All of it, at the end of the queue"; started 12-31 on "start the things that havent been started"; his card "Yes, at its turn in the line"):** PASSED 1-1 4:12 AM ET (ac3c722, no game file mended after it; test fixes d1ed96e, 944c9bd, 7dab1d9); closed but #201, #202, #204 (#196 closed by the third practice night 1-1); what is left of them is in the next build, with #209 to #211 ([[second-night-fixes-build]]).
+
 **Three small bugs from the ideas thread (12-30 "work on em"; his cards "Yes, when it's free" and "Yes, now"):** language in the bubbles #185 and the calendar's two misplaced holidays #205 PASSED 12-31 2:41 AM ET (78a9b306, 3b250e6c, ebceb59d, cafb6657); #186 found fixed by #173; all closed ([[ideas-design]]).
 
 **One window as a player #168 (outage item 10; "recc" to all eight 12-29: one build at the END; his "swarm it", "go"):** PASSED 12-31 about 2:25 AM ET (f372aa8, test scripts 7dde313, bc48a3d); closed ([[one-window-player-build]]).

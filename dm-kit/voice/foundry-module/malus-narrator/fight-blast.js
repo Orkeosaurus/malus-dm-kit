@@ -6,7 +6,7 @@ import { tellPlayer } from "./options.js";                    // the spend remin
 import { spellHarm } from "./fight-harm.js";
 import { locationName, LOC_NAMES } from "./fight-lines.js";
 import { holdEnd } from "./fight-luck.js";
-import { fortuneOf, nameOf, isOut, isPCActor, playerName, MACHINE, G, blasted, fightOn } from "./fight-table.js";
+import { fortuneOf, nameOf, isOut, isPCActor, playerName, MACHINE, G, blasted, fightOn, harmStarts } from "./fight-table.js";
 import { misfireHoldFor, misfireHoldLine, scatterHoldLine, fmtYd } from "./fight-words.js";
 import { inGame, isPC } from "./party.js";
 
@@ -167,8 +167,10 @@ async function deckDodge(td, test, rating, amount) {
 }
 // -> the Ablaze given, 0 when the system refused it (it answers some refusals with a string, as do.js reads it)
 async function giveAblaze(actor, n) {
+  const landed = harmStarts(actor);
   try { const r = await actor.addCondition("ablaze", n); if (typeof r === "string") throw new Error(r); return n; }
   catch (e) { console.warn("Malus fight | Ablaze", e); return 0; }
+  finally { landed(); }
 }
 const ablazeFact = (n, want) => (n ? { ablaze: n } : { ablaze: 0, ablazeFailed: want });
 // A PC whose player is not in the game takes no part (procedures/whos-at-the-table.md), so no Blast finds them (#203), nor a Breath, a Vomit or a shot that spreads aimed at another, unless the DM

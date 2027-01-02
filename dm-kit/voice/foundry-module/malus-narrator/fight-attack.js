@@ -12,14 +12,15 @@ import { blowAtFallen } from "./fight-finish.js";
 import { anotherAttack, handBack, waitsForFoe } from "./fight-handback.js";
 import { reload } from "./fight-harm.js";
 import { lc, tokenNamed, normName, strip } from "./fight-lines.js";
+import { goesAside } from "./fight-aside.js";     // a roll that is no defence (#209)
 import { groupShot, straying, strayCard, meleeOthers, pickOne, howAt, shotBlocked, outOfReach, afterSetup } from "./fight-odds.js";
-import { turnBack } from "./fight-luck.js";
+import { turnBack, waitSay } from "./fight-luck.js";
 import { attackBonus, defenceChoice } from "./fight-rules.js";
 import { npcWhirlwind } from "./fight-whirl.js";
 import { dropBlow, unopposedWhy } from "./fight-settle.js";
 import { isAttack, openHandler, engineRunning, G, isRanged, playersScene, targetFor, nameOf, sceneOf, want, until, catchUp, isPCActor, modeOf, ensureOppose, rec,
   takeWanted, forced, fightOn, tokenDoc, rollerToken, sleep, engagedTokens, localized, tellDM, setFlag, gained, roundAndNext, takeTurn, noteActed, noteOwn, config, isOut, isVehicle, setupAttack } from "./fight-table.js";
-import { lateTurn, turnOf } from "./late-spend.js";   // an attack whose turn has passed (#169)
+import { lateTurn, rerolled, turnOf } from "./late-spend.js";   // an attack whose turn has passed (#169)
 import { driveDefence, meetBlow, runDown } from "./fight-vehicle.js";
 import { runDownLine, outRefusal, outNoPart, outUnhurt, strayText, shotRefusal, reachRefusal, refusedLine, unloaded, reloadLine } from "./fight-words.js";
 
@@ -53,11 +54,27 @@ export async function clearStaleOppose(actor) {
   if (m && isAttack(m.system?.opposedHandler?.attackerTest)) return false;
   try { await actor.clearOpposed?.(); return true; } catch { return false; }
 }
+// Is it a Fortune reroll (or +1 SL) of a roll that is one side of an attack with a result already? The new result is the
+// engine's to tell. (practice night, 2027-01-01: the card of the new roll woke the DM, who had nothing to tell yet)
+function rerolledSide(test) {
+  if (!rerolled(test)) return false;
+  const c = test.context ?? {}, ids = new Set([c.previousMessage, c.messageId].filter(Boolean));
+  const list = G().messages?.contents ?? [...(G().messages ?? [])];
+  for (let i = list.length - 1; ids.size && i >= Math.max(0, list.length - 150); i--) {
+    const s = list[i]?.type === "opposed" ? list[i].system : null, d = s?.opposedTestData;
+    if (!s) continue;
+    const of = (side) => d?.[`${side}TestData`]?.context?.messageId ?? s.opposedTest?.[`${side}Test`]?.context?.messageId;
+    if ((ids.has(of("defender")) || ids.has(of("attacker"))) && isAttack(s.opposedTest?.attackerTest)) return true;
+  }
+  return false;
+}
 // Is this roll the defence against, or the start of, an attack the engine resolves? (panel.js: then the engine
 // reports it, so the roll itself does not go to the DM as well)
 export function engineTakes(test) {
   if (!engineRunning() || !test?.actor) return false;
   if (isAttack(test) && (test.context?.targets?.length ?? 0) > 0) return true;
+  if (rerolledSide(test)) return true;        // Fortune on a roll of a blow already opposed: the engine tells how it ended (#202)
+  if (goesAside(test)) return false;          // a Charm, an owed Endurance Test: the DM hears it, and the blow waits on (#209)
   const id = test.actor.flags?.oppose?.opposeMessageId;
   const m = test.actor.isOpposing || test.context?.defending ? openHandler(id) : null;
   return !!m && isAttack(m.system?.opposedHandler?.attackerTest);
@@ -199,7 +216,7 @@ export async function onHandler(msg) {
     await G().messages.get(id).system.opposedHandler.resolveUnopposed();
     return;
   }
-  if (isPCActor(actor)) { r.waitingFor = actor.uuid; return; }   // Rule Zero: their player defends (Defend button or sheet)
+  if (isPCActor(actor)) { r.waitingFor = actor.uuid; waitSay(r, by?.name ?? nameOf(A.actor), actor, target.name); return; }   // Rule Zero: their player defends (Defend button or sheet)
   const choice = isSpewed(A) ? defencesTo(A, defenceOptions(actor))[0] : defenceChoice(defenceOptions(actor), { ...how, override: w?.defend });
   if (!choice) return;
   await until(() => actor.flags?.oppose, 3000);
@@ -208,7 +225,7 @@ export async function onHandler(msg) {
 
 export async function rollDefence(actor, opt, handlerId, { open = false } = {}) {
   await ensureOppose(actor, handlerId);
-  const ctx = { skipDialog: true, skipTargets: true, ...(open ? { fields: { rollMode: "publicroll" } } : {}) };
+  const ctx = { skipDialog: true, skipTargets: true, malusAside: "defence", ...(open ? { fields: { rollMode: "publicroll" } } : {}) };
   let test;
   if (opt.kind === "drive") test = await actor.setupSkill(opt.item, ctx);   // the driver of a vehicle struck at (#129)
   else if (opt.kind === "dodge") test = await actor.setupSkill(opt.item ?? "Dodge", ctx);

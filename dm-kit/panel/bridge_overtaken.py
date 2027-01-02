@@ -92,11 +92,11 @@ class OvertakenPart:
 
     # ---------- the reply that was overtaken ----------
     def _news(self):
-        """(a fight has begun, [results of asked tests]) of what waits for the DM's next turn."""
+        """(a fight has begun, [results of asked tests], {PCs whose attack is told}) of what waits for the DM's next turn."""
         with self.inbox.mutex:
             waiting = [it for x in self.inbox.queue for it in GA.expand(x)]
         said = [str(it[1]) for it in waiting if it[0] == "roll"]
-        return any(SC.FIGHT_STARTED.match(t) for t in said), [t for t in said if t in self.asked_news]
+        return any(SC.FIGHT_STARTED.match(t) for t in said), [t for t in said if t in self.asked_news], OV.strikers(said, self._pc_names())
 
     def _overtaken(self, text):
         """Why these words of the running turn must not be shown any more, or None. A whisper's answer, the fight desk's
@@ -104,10 +104,10 @@ class OvertakenPart:
         if (not str(text or "").strip() or self.turn_desk is not None or self.turn_whisper or self.held_back
                 or self.turn_kind not in ("player", "raw", "roll") or W.is_quiet_reply(text)):
             return None
-        start, results = self._news()
+        start, results, blows = self._news()
         if start and self._briefed(text):
             start = False                                    # the fight desk's fight: its brief must arrive
-        return OV.wrong_now(text, start, results, self.turn_asked)
+        return OV.wrong_now(text, start, results, self.turn_asked, blows, RF.starts_fight(text))
 
     def _briefed(self, text):
         return bool(self.turn_brief or FD.take_brief(str(text or ""))[1])

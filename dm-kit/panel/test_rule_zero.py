@@ -105,6 +105,11 @@ class TestGiven(unittest.TestCase):
                                "At the table: Lee, as Marten: moved Marten's token to the well",
                                "Kim, in the table chat: whose turn is it?"])
 
+    def test_whose_turn_it_is_is_no_word_of_the_players(self):        # (#210)
+        head = "[Fight, from the DM Helper.] Marten missed. Round 2."
+        for tail in (" Next: Goblin 1's turn.", " It is still Marten (Tutorial)'s turn, until their player ends it; after it comes Goblin 1."):
+            self.assertEqual(Z.given([{"role": "roll", "text": head + tail}], PARTY)[1], ["Dice and rules, by code: Marten missed. Round 2."])
+
     def test_blow_lines_are_no_reply(self):
         old, new = Z.given([typed("Ysolde", "Kim", "I hit it."), {"role": "dm", "desk": "blow", "text": "It howls."}], PARTY)
         self.assertEqual((old, len(new)), ([], 1))

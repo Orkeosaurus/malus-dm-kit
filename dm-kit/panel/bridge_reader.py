@@ -517,6 +517,9 @@ class ReaderPart:
             kept = WN.take(last, False)[0]
             if kept or early or self.early_sent:     # (a reply that is nothing else is still the table's answer)
                 last = self._cut_working_notes(last, False)
+            elif self.turn_kind == "roll" and WN.only_waits(last):
+                B.log(f"the DM only waits for a blow's dice ({self.mode}), not shown: {last[:200]}")
+                last = "> (quiet)"                   # code tells how the blow ends (#202)
         return "\n\n".join(t for t in (early, last) if t)
 
     def _early_beat(self):

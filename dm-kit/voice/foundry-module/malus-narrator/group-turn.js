@@ -46,8 +46,12 @@ export function goesOn(c, id, { done = [], acted = () => false } = {}) {
   if (done === true || !isUp(c, id)) return null;
   const left = groupLines(c, c.combatant).filter((x) => !isOut(x) && tokenId(x) !== id && !done.includes(tokenId(x)) && !acted(tokenId(x)));
   if (!left.length) return null;
-  const rec = globalThis.MalusSummon?.recOf?.(groupOf(c.combatant));
-  return rec ? `${rec.caster}'s ${nounOf(rec).one} group` : c.combatant.name;
+  return turnName(c);
+}
+// whose turn it is, in words: "Cult Magus's Skeleton group", or the one fighter's name
+export function turnName(c) {
+  const rec = globalThis.MalusSummon?.recOf?.(groupOf(c?.combatant));
+  return rec ? `${rec.caster}'s ${nounOf(rec).one} group` : c?.combatant?.name ?? null;
 }
 
 // Foundry picks the next line in one go, before it waits for anything, going past the defeated: while it picks, the lines
