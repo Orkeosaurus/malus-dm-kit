@@ -27,6 +27,11 @@ His words: "4: skip this. recc for everything else", then "for 4, do more book r
 7. **The mine train ("recc"):** a small version, as the book's ride through part of an Underway trip, with derailing.
 8. **The queue ("recc"):** at the end, flying first, then hops and the train.
 
+Small calls the design made, then told him; "recc" on 2027-01-01, 10:13 PM ET: a PC's fall waits for their player (the fall or a
+Fate point); a hop moves nobody else's character without that player's own click; fliers cross walls outdoors only; circling in
+place counts as flying. Earthpool was told to him the wrong way round ("you can go through" a wall). The rule is the book's, not
+through stone, as written under Hops below; he was told so the same night.
+
 ## What the books say (own words; the page is the source)
 
 | Thing | Rule | Where |
