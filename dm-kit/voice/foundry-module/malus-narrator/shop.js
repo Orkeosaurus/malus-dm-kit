@@ -26,6 +26,7 @@
 //     haggle {pc, sl, vs, trader?, vsSkill?, selling?}   an Opposed Haggle Test's result by the book (Core p. 291,
 //                                                   Dealmaker p. 135): what to put in the offer. Until tests by code's
 //                                                   Build 2 (#90) reads the opposed line itself, the DM gives both SLs.
+//   weeks(space, ctx)        time has passed: what a PC's week in a town comes to, as lines for the DM (#215)
 //   coin(actor, bp, reason)  the "> Do: coin" line (do.js): coin a PC earned onto the sheet by the system's own credit,
 //                            and a whisper to that player. Never a minus: coin leaves a sheet only by its player's click.
 //   settle({user, bp, ...})  upkeep.js hands over a "Paid by" card: a bill of ours that it answers is marked paid.
@@ -49,7 +50,7 @@ import { tableGM as isTable } from "./table.js";   // which window acts as the t
 
 export const BUILD = E.BUILD;
 const MOD = "malus-narrator";
-const STORE = "malusShop";        // the space's DM Helper journal: {stock: [], offers: [], bills: [], keeps: [{id: a PC, day}]}
+const STORE = "malusShop";        // the space's DM Helper journal: {stock: [], offers: [], bills: [], keeps: [{id: a PC, day, at, since}]}
 const SALES = "malusSales";       // a seller's actor: [{id, itemId, name, bp, stage, by?, at}]
 const OFFER = "malusOffer";       // on an offered item's data (flags.world): {id, buyer}; the bought item carries it
 const ALIAS = "The market";
@@ -526,23 +527,51 @@ function plainBill(a) {
 }
 // a PC's keep for so many days (Core pp. 51, 289): what is left once what they paid for a bed, food and drink is counted
 // -> the same, with kept(), which writes down what was counted; done: the answer, when there is nothing to ask
+const keepRec = (st, pc) => st.keeps.find((k) => k.id === pc.id) ?? { id: pc.id, day: null };
+const putKeep = (st, rec) => { st.keeps = [...st.keeps.filter((k) => k.id !== rec.id), rec]; };
 function keepBill(st, pc, a, ctx) {
   const days = Number(a.keep), day = today(ctx), status = ctx?.statusOf?.(pc), name = first(pc.name);
-  if (!(Number.isInteger(days) && days > 0 && days <= 60)) return { error: "bill's keep: the days to count, like keep: 7" };
+  if (!(Number.isInteger(days) && days > 0 && days <= E.KEEP_MAX)) return { error: "bill's keep: the days to count, like keep: 7" };
   if (day === null) return { error: "bill's keep: the calendar's day could not be read" };
   if (!status) return { error: `${pc.name} has no Status on the sheet (Career > Status)` };
   const ate = [...st.offers, ...st.bills].filter((x) => (x.buyer ?? x.actor) === pc.id && x.living > 0 && Number.isFinite(x.day));
-  const r = E.keepOf({ status, days, today: day, last: st.keeps.find((k) => k.id === pc.id)?.day ?? null, paid: ate.filter((x) => x.paid).map((x) => ({ id: x.id, bp: x.living, day: x.day, nights: x.nights, used: x.used, late: x.late })) });
+  const r = E.keepOf({ status, days, today: day, last: keepRec(st, pc).day ?? null, paid: ate.filter((x) => x.paid).map((x) => ({ id: x.id, bp: x.living, day: x.day, nights: x.nights, used: x.used, late: x.late })) });
   if (!r.days) return { done: `${name}'s keep is worked out up to today already: nothing more to ask.` };
   const what = r.days === 1 ? "a day's keep" : `${r.days} days' keep`, open = ate.filter((x) => !x.paid && x.day >= day - r.days);
   const tail = ` ${name}: ${what}${r.days < days ? " since it was last worked out" : ""} at ${status.tier} ${status.standing} (half the Status a day, Core p. 289): ${E.coinText(r.need)}. ` +
     `Paid for rooms, food and drink in that time: ${E.coinText(r.paid)}.${open.length ? ` Not counted until it is paid: ${open.map((x) => `${x.label ?? x.for} (${E.coinText(x.bp)})`).join(", ")}.` : ""}`;
   const kept = () => {
     for (const k of ["offers", "bills"]) st[k] = st[k].map((x) => (x.id in r.used ? { ...x, used: r.used[x.id] } : open.some((o) => o.id === x.id) ? { ...x, late: true } : x));
-    st.keeps = [...st.keeps.filter((k) => k.id !== pc.id), { id: pc.id, day }];
+    putKeep(st, { ...keepRec(st, pc), day });
   };
-  return { bp: r.due, what, card: `${what} in town${r.paid ? `, less ${E.coinText(r.paid)} you paid for rooms, food and drink` : ""}`, tail, kept,
+  return { bp: r.due, need: r.need, paid: r.paid, what, card: `${what} in town${r.paid ? `, less ${E.coinText(r.paid)} you paid for rooms, food and drink` : ""}`, tail, kept,
     ...(r.due ? {} : { done: `${tail.trim()} Nothing is left to ask, so no card was posted: say so and ask for nothing.` }) };
+}
+// Time has passed from the day ctx.from to ctx.today (dm-helper.js `pass`, or a hand on the calendar), and the DM forgets a
+// week's keep when nothing names it. Each PC a week or more in a town since the last count: all of it paid for already, it is counted
+// here; something left, the bill to send. ctx.pcs: the space's PCs; ctx.wild: food is being counted, so they are where none is sold.
+// Nothing is posted and no coin moves. -> [line for the DM]
+async function weeks(space, ctx) {
+  const day = today(ctx), from = Number(ctx?.from), at = new Map(), lines = [];
+  if (day === null || !(from < day)) return lines;
+  const known = { ...ctx, placeKnown: ctx.placeKnown && !!E.sizeOf(ctx.placeSize) };      // a place record with a size is a settlement's
+  for (const pc of (ctx.pcs ?? []).filter(tracked)) at.set(pc, ctx.wild ? null : (await here(space, { who: pc.name }, known)).name);
+  const st = storeOf(space), was = JSON.stringify(st);
+  for (const [pc, town] of at) {
+    const { rec, due } = E.stayOf(keepRec(st, pc), { at: town, from, today: day });
+    if (rec.at || st.keeps.some((k) => k.id === pc.id)) putKeep(st, rec);
+    const b = due && cardWindow(pc) ? keepBill(st, pc, { keep: due }, ctx) : null, name = first(pc.name);
+    if (!b || b.error || !b.need) continue;
+    if (b.bp) lines.push(`Keep: ${name} owes ${E.coinText(b.bp)} for ${due} days in ${town} (${E.coinText(b.need)}${b.paid ? `, less ${E.coinText(b.paid)} paid for rooms, food and drink` : ""}). ` +
+      `Send the bill with your answer: {action: "shop", op: "bill", to: "${name}", keep: ${due}}. (Not for days on the road or in the wild.)`);
+    else {
+      b.kept();
+      lines.push(`Keep: ${name}'s ${due} days in ${town} come to ${E.coinText(b.need)}, all of it covered by the rooms, food and drink already paid for. ` +
+        "It is counted: send no bill, and tell the player in a word that nothing more is owed.");
+    }
+  }
+  if (JSON.stringify(st) !== was) await saveStore(space, st);
+  return lines;
 }
 async function bill(space, a, ctx) {
   const pc = pcNamed(a.to, space);
@@ -820,7 +849,7 @@ function drawSale(msg, el) {
 
 export function initShop() {
   if (globalThis.MalusShop) return;
-  globalThis.MalusShop = { BUILD, S, act, coin, settle, openBills, purse, addCoin, itemIndex, lookUp, pressSell, pcNamed };
+  globalThis.MalusShop = { BUILD, S, act, weeks, coin, settle, openBills, purse, addCoin, itemIndex, lookUp, pressSell, pcNamed };
   Hooks.on("renderChatMessageHTML", (msg, el) => {
     try { trimItemCard(msg, el, !!G().user?.isGM); guardPay(msg, el); drawSale(msg, el); } catch (e) { console.warn("Malus shop | a card", e); }
   });

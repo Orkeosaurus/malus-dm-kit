@@ -1004,10 +1004,12 @@ function mailCtx(j, now = game.time.worldTime) {
   return { sandbox: SANDBOX, bridgeJSON, now, hour: DAYS.sph, dayOf, dateText, travel: globalThis.MalusTravel, handed,
     load: () => foundry.utils.deepClone(j?.getFlag?.("world", "dmHelperMail") ?? null), save: box => j.update({ "flags.world.dmHelperMail": box }) };
 }
-// shopping (#95) and prices that move (#215): the day, the map's place with its record (place {name, size}), a PC's Status
+// shopping (#95) and prices that move (#215): the day, the map's place with its record (place {name, size}), a PC's Status, the
+// PCs, and whether food is being counted (they are where none is sold)
 function townCtx(j, place = null, now = game.time.worldTime) {
   const placeName = String(place ?? playersScene()?.name ?? "").trim() || null, rec = placeName ? pageFor(j, placeName)?.getFlag("world", "dmHelper") : null;
-  return { today: dayOf(now), dateText: dateText(dayOf(now)), dayText: dateText, placeName, placeKnown: !!rec, placeSize: rec?.size ?? null, statusOf };
+  return { today: dayOf(now), dateText: dateText(dayOf(now)), dayText: dateText, placeName, placeKnown: !!rec, placeSize: rec?.size ?? null, statusOf,
+    pcs: partyActors({}), wild: !!j?.getFlag?.("world", "dmHelperFood")?.on };
 }
 // food and water (issue #80): who food.js counts in this space, and the calendar's day
 function foodCtx(j) {
@@ -1955,7 +1957,11 @@ switch (act) {
     let prices = [];
     try { if (globalThis.MalusMarket?.days && secs > 0) prices = (await globalThis.MalusMarket.days(SPACE, townCtx(j, null, from + secs))).map(x => ({ ...x, light: true })); }
     catch (e) { prices = [{ d: toDay, t: from + secs, line: `Prices: not looked at for this stretch (${e.message}); market {op: "list"} shows them.`, light: true }]; }
-    const lines = [...dayLines, ...lit, ...food, ...sick, ...drunk, ...mail, ...prices].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
+    // a week in a town: what each PC's keep comes to (#215)
+    let keep = [];
+    try { if (globalThis.MalusShop?.weeks && secs > 0) keep = (await globalThis.MalusShop.weeks(SPACE, { ...townCtx(j, null, from + secs), from: dayOf(from) })).map(line => ({ d: toDay, t: from + secs, line, light: true })); }
+    catch (e) { keep = [{ d: toDay, t: from + secs, line: `Keep: not worked out for this stretch (${e.message}); after a week in a town, shop {op: "bill", to, keep: 7}.`, light: true }]; }
+    const lines = [...dayLines, ...lit, ...food, ...sick, ...drunk, ...mail, ...prices, ...keep].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
     await setTime(j, toDay);              // before the clock moves, so upkeep.js finds nothing left to report
     await game.time.advance(secs);
     // what a fight left on the map that is up has aged with the time that passed (battlefields that remember, #189)
@@ -2004,6 +2010,9 @@ switch (act) {
     try { const sc = game.scenes.active, m = sc && inSpace(sc) ? await globalThis.MalusMarks?.returned?.(sc) : ""; if (m) food.push(m); }
     catch (e) { console.warn("DM Helper | marks", e); }
     const t = timeOf(j), now = today();
+    // a week in a town (#215)
+    try { if (globalThis.MalusShop?.weeks && Number.isFinite(t?.lastDay)) food.push(...(await globalThis.MalusShop.weeks(SPACE, { ...townCtx(j), from: t.lastDay }))); }
+    catch (e) { food.push(`Keep: not worked out for the time that passed (${e.message}).`); }
     if (!Number.isFinite(t?.lastDay)) { await setTime(j, now); return food.join("\n"); }
     if (now === t.lastDay) return food.join("\n");
     if (now < t.lastDay) { await setTime(j, now); return [`Time moved back to ${dateText(now)}: nothing offstage or in the wage ledger was undone.`, ...food].join("\n"); }

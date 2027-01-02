@@ -24,7 +24,7 @@ marked price, the card tells the buyer why, and the answer gives you both prices
 - **An inn:** `inn: {room: "common" | "private", nights, meals, ales, stables?, quality?}`. `meals` and `ales` in all, or "2 a day";
   `stables`: how many animals; `quality`: "poor" (half) or "fine" (double).
 - **A week in town:** `keep: 7` (the days to count): half their Status a day, less what they paid in those days for rooms, food and
-  drink by our cards. Nothing left: it says so and posts no card; say so, and ask for nothing.
+  drink by our cards. Nothing left: it says so and posts no card; say so, and ask for nothing. `pass` names it after a week (`Keep:`).
 - **Tolls,** one card for the whole road, sent to whoever pays: `tolls: {miles, people, animals?, towns?, rate?}`. A gate every 30 miles and at
   each town they enter (`towns`: how many, or their names, for a town may have its own price). `rate`: 1 to 4 pennies a
   leg, 2 if you don't say. On a river the boat pays instead (`guide/vehicles/river-boats.md`).

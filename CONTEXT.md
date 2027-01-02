@@ -149,7 +149,7 @@ _Avoid_: mark alone (that is the world timeline's word, and a battlefield's for 
 
 **Keep**:
 What a PC's cost of living comes to for a stretch of days in town, less what they paid in it for rooms, food and drink
-(`shop bill {keep: 7}`).
+(`shop bill {keep: 7}`; `pass` names it after a week in one town, the `Keep:` line).
 _Avoid_: upkeep (the day engine, `upkeep.js`), rent
 
 **Hand-over line**:
