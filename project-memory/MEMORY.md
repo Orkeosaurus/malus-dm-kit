@@ -59,7 +59,7 @@
 - PRICES THAT MOVE, TOWN CARDS #215: all answers in 1-1 (don't re-ask), brief READY, two builds at the END after #214 (economics-survey.md).
 - HOW EACH PEOPLE AND TRADE TALKS #206: all answers in 1-1 (don't re-ask), brief READY, two builds at the END after #215 (npc-speech-idea.md).
 - ONE WEATHER, WEATHER THAT COUNTS #216: all seven answers in 1-1 (don't re-ask), brief READY, two builds at the END after #206 (weather-survey.md).
-- DRUGS, SMOKING, ADDICTION: researched 1-1, eight questions asked, his answers not in, nothing built (drugs-and-smoking-survey.md).
+- DRUGS, CRAVING, SMOKING #217: all eight answers in 1-1 (don't re-ask), brief READY, one build at the END after #216's two (drugs-and-smoking-survey.md).
 - NOT PLACED: #84 walk-in; memory tickets #14, #15, #16, #18 set aside 12-26.
 - OWED BY DUSTIN: real-fight checks #40, #52, #33 (fight desk stays sandbox only until he plays a fight); #43 music tracks; #59 effects; a look at a sandbox night for most builds since 12-04; a MAGI vote seen before the campaign switch goes on. Each build file says what; ALL of it on one page for one evening, repo project-files/playtest/sandbox-night.md (12-28; add a new build's owed look there).
 - GUIDE (dm-kit/CLAUDE.md) #108 LIVE: cap = size + 8 KB (now 128,000), a build adds ONE line and never trims, how-to goes in look-up parts (guide-room-design.md, index-detail-vehicles-magi.md).
