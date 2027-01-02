@@ -1,0 +1,69 @@
+{
+ "build": "adventure-loader",
+ "thread": "Finish the three adventure packs",
+ "why": "Load One Shots of the Reikland: its prepared maps into the scene folder Places/One Shots of the Reikland (adventure pack dm-kit/adventures/one-shots-of-the-reikland/)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "folder-places",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "Places",
+     "type": "Scene"
+    }
+   }
+  },
+  {
+   "id": "folder-title",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "One Shots of the Reikland",
+     "type": "Scene",
+     "folder": {
+      "$from": "folder-places.folder.id"
+     }
+    }
+   }
+  },
+  {
+   "id": "move-1",
+   "command": "scene.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Walled farm"
+     }
+    },
+    "patch": {
+     "folder": {
+      "$from": "folder-title.folder.id"
+     }
+    }
+   },
+   "note": "Walled farm"
+  }
+ ],
+ "check": [
+  {
+   "read": "scene.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Walled farm",
+      "in": "One Shots of the Reikland"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "scene.name": "Walled farm"
+    }
+   },
+   "note": "Walled farm: the one scene of that exact name, in Places/One Shots of the Reikland"
+  }
+ ],
+ "notes": "Run after prepare-maps.mjs has prepared the maps (docs/agents/load-adventure.md)."
+}

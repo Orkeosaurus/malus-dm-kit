@@ -33,7 +33,7 @@
 - POWER BACK 12-29 10:35 PM ET (Dustin "i have power"); asked whether to start the PC test line; first PC step: compare world with J: backup (pc-unclean-restarts.md, outage-work-plan.md).
 - BUILD QUEUE: what is open and waiting, build-queue.md; how each finished build went, build-queue-history.md.
 - EVERY DESIGN BELOW HAS HIS ANSWERS ("recc"): don't re-ask; read its design file. A finished build's state, commits and owed looks are in its build file and in the index-detail file named on its line.
-- PRACTICE FIGHT NIGHT: three nights played and read, 12-29, 12-30, 1-1 (practice-fight-night-build.md). All their faults are mended, LIVE, PASSED 1-1 (#194 to #204, #209 to #211); #201, #202, #204 stay open until a fourth night, only on his yes (second-night-fixes-build.md). Slips #169-#173: LIVE, PASSED 12-30; why the Foundry link dropped (fight-slips-build.md).
+- PRACTICE FIGHT NIGHT: four nights played and read, 12-29 to 1-1 (practice-fight-night-build.md). #194 to #200, #203, #204, #209 to #211 mended and closed; the rest of #201 and #202 and #219 to #223 cloud-done 1-1, NOT on main, PC test owed (second-night-fixes-build.md). Slips #169-#173: LIVE, PASSED 12-30; why the Foundry link dropped (fight-slips-build.md).
 - CAMPAIGN REHEARSAL: all its fixes #139-#143, #145-#147 LIVE, PASSED, closed 12-30 (campaign-rehearsal-build.md).
 - MEMORY FIX (map #3): LIVE and DONE 12-30 (his card "Done, keep #177 for later"; map closed): old sessions filed by code, same size at session 100; 1 to 3 small slips in 20 old-fact answers stay as #177, not placed; Check Malus's reading row stays yellow; #175 not placed (memory-test-build.md). ENCUMBRANCE NaN: fixed, LIVE 12-30 (encumbrance-nan-fix.md).
 - BUG HUNT 1 (fight and vehicle code): fixes #150-#152, #161-#163 LIVE, PASSED 12-30, closed; a PC test must not find new chat cards by time alone; #193 filed, not placed (bug-hunt-dec28.md).
@@ -61,6 +61,7 @@
 - ONE WEATHER, WEATHER THAT COUNTS #216: all seven answers in 1-1 (don't re-ask), brief READY, two builds at the END after #206 (weather-survey.md).
 - DRUGS, CRAVING, SMOKING #217: all eight answers in 1-1 (don't re-ask), brief READY, one build at the END after #216's two (drugs-and-smoking-survey.md).
 - ARMIES, DESERTERS, BRIGANDS #218: ON HOLD until he has the module Archives of the Empire II (1-1); round 1 answered, round 2 open (armies-and-brigands-design.md).
+- SMALL BUGS #207, #208, #212, #213: LIVE, PASSED, closed 1-1 (small-bugs-jan2-build.md).
 - NOT PLACED: #84 walk-in; memory tickets #14, #15, #16, #18 set aside 12-26.
 - OWED BY DUSTIN: real-fight checks #40, #52, #33 (fight desk stays sandbox only until he plays a fight); #43 music tracks; #59 effects; a look at a sandbox night for most builds since 12-04; a MAGI vote seen before the campaign switch goes on. Each build file says what; ALL of it on one page for one evening, repo project-files/playtest/sandbox-night.md (12-28; add a new build's owed look there).
 - GUIDE (dm-kit/CLAUDE.md) #108 LIVE: cap = size + 8 KB (now 128,000), a build adds ONE line and never trims, how-to goes in look-up parts (guide-room-design.md, index-detail-vehicles-magi.md).

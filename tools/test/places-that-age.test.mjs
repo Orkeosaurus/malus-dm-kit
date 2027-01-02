@@ -147,6 +147,19 @@ test("an age that cannot be drawn is said, never an error", () => {
   assert.match(m.theme.notes.join("; "), /ages\.js/, "the ladder did not load");
 });
 
+test("what a room is told by is in the picture: a hold's kitchen has its hearth, a hideout's common room its fire, squatters or not (#208)", () => {
+  for (let seed = 1; seed <= 12; seed++) for (const [role, thing, req] of [["kitchen", "hearth", { by: "dwarf" }], ["kitchen", "hearth", { by: "dwarf", state: "abandoned" }],
+    ["kitchen", "hearth", { by: "dwarf", age: 300, now: "skaven" }], ["common room", "firepit", { by: "human", purpose: "hideout" }]]) {
+    const m = make({ place: "Told", kind: "dungeon", seed, ...req }), rooms = m.plan.rooms.filter((o) => o.role === role);
+    for (const o of rooms) {
+      assert.ok(m.things.some((t) => t.t === thing && t.room === o.name), `${o.use}, seed ${seed}, ${JSON.stringify(req)}`);
+      assert.ok(o.things.includes(D.PIECES[thing].label), "and the answer names it");
+      if (req.by === "dwarf") for (const t of m.things) if (t.t === "hearth" || t.t === "forge") assert.ok(Math.abs(Math.sin(2 * t.th)) < 1e-6, "what is built into a straight wall stays square to it, however old");
+    }
+    assert.ok(rooms.length, `seed ${seed}: there is a ${role}`);
+  }
+});
+
 test("squatters keep their traces: bedding and fires stay, their rooms stay dry and are not filled in", () => {
   for (let i = 0; i < 12; i++) {
     const m = make({ place: `Squat ${i}`, kind: "dungeon", by: "human", now: "goblin", age: "millennia", size: "large" });

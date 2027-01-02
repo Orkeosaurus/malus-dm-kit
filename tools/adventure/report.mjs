@@ -15,7 +15,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { runAsMain } from "../run-as-main.mjs";
-import { cardShowsPlay, cardSlug, cli, fileHash, isMarkdown, packDir, parseHead, partOf, readPack, sceneParts, sealList, writePack } from "./pack.mjs";
+import { cardShowsPlay, cardSlug, cli, fileHash, isMarkdown, packDir, parseHead, partOf, readPack, sceneParts, sealList, sheetNameOf, writePack } from "./pack.mjs";
 
 export const GAP_KINDS = {
   item: ["stat block item not in your modules", "stat block items not in your modules"],
@@ -53,7 +53,7 @@ export function countPack(p) {
     scenes: p.scenes.length,
     cards: cast.filter((r) => r.card).length,
     statBlocks: new Set(cast.filter((r) => r.block).map((r) => r.block.lines.join("-"))).size,
-    sheets: cast.filter((r) => r.actor).length,
+    sheets: sheetsOf(cast, p.pack),
     creatures: cast.filter((r) => r.actor).reduce((s, r) => s + Number(r.count ?? 1), 0),
     maps,
     handouts: Array.isArray(p.handouts) ? p.handouts.length : 0,
@@ -72,6 +72,9 @@ export function countPack(p) {
   };
 }
 
+// How many sheets these records stand on: several people may share one.
+const sheetsOf = (cast, pack) => new Set(cast.filter((r) => r.actor).map((r) => sheetNameOf(r, pack?.title))).size;
+
 // Per loaded part: its scenes, its cast with a card or a sheet, and its clocks (a record's part, else the first part).
 function partCounts(p) {
   const out = {};
@@ -79,7 +82,7 @@ function partCounts(p) {
   for (const x of (p.pack?.parts ?? []).filter((y) => y.loaded).sort((a, b) => a.n - b.n)) {
     const mine = (p.cast ?? []).filter((r) => partOf(r, p.pack) === x.n);
     out[x.n] = { scenes: [...sp.values()].filter((n) => n === x.n).length, cards: mine.filter((r) => r.card).length,
-      sheets: mine.filter((r) => r.actor).length, clocks: (Array.isArray(p.clocks) ? p.clocks : []).filter((c) => partOf(c, p.pack) === x.n).length };
+      sheets: sheetsOf(mine, p.pack), clocks: (Array.isArray(p.clocks) ? p.clocks : []).filter((c) => partOf(c, p.pack) === x.n).length };
   }
   return out;
 }

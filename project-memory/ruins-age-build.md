@@ -12,7 +12,7 @@ Design and his answers: [[ideas-design]].
 **LIVE, PASSED 1-1 about 6:43 AM ET, third PC run** (cb82e796, pictures mended in 3df909b9 and 02deda14; his card "Yes, at its turn in the line"),
 #190 closed. The scripted checks passed each time; only LOOKING at the pictures found the faults (art never loaded, a shut passage that looked open,
 statues drowned). Also closed a gap beside wide Dwarf doors, older than this build: a map already made keeps it until made again.
-Left: #208 (needs-triage, not placed): a small Dwarf kitchen told with a hearth it lacks, hard-edged dust, plain stones in filled rooms.
+#208 (a small kitchen without its hearth, hard-edged dust, plain stones in filled rooms): LIVE, PASSED, closed 1-1 ([[small-bugs-jan2-build]]).
 
 **To look at pictures without the PC:** the packs' art can't be fetched in the cloud; stand-in art drawn after what the PC saw showed every
 fault just as well. The full-size look at 2 or 3 maps on the PC is the real test.

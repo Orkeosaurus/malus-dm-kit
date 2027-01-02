@@ -25,9 +25,13 @@ runs, five fights of 30 turns need `--cap 150` (#204).
 4e15b36, 24373ce; his card 7:09 PM ET "Yes, at its turn in the line"). #209, #210, #211 closed. Brief, "After the third practice night".
 While a blow waits for a PC's defence only a weapon, Melee, Dodge (or steering) answers it, or a Skill the DM's line calls "as a defence";
 `> Attack: <foe> on <PC>, called off` takes it back; the line says "It is still X's turn" until X's player ends it.
-**STILL OPEN: #201, #202, #204**, all built; only a fourth practice night, on his own yes, shows them with the DM in the loop.
-**OWED:** his own look, `project-files/playtest/sandbox-night.md`, stop 2. #213 (the unit tests count turns into a guided tutorial under way on the
-PC) filed 1-1, not placed.
+**FOURTH PRACTICE NIGHT PLAYED 1-1 9:45 to 10:43 PM ET** ([[practice-fight-night-build]]): #204 proved and closed. **STILL OPEN: #201, #202**, a part
+left of each (at the end of each issue, with causes); new: #219 to #223. His card 10:53 PM ET **"Build them now"**: one build for all seven,
+same thread, brief `fourth-night-slips.md`: **CLOUD-DONE 1-1, branch claude/project-thread-r6xktb, NOT on main**; its PC test
+(`build-test/fourth-night/test-fourth-night.mjs`) has HIS YES, with a FIFTH practice night right after it (card 11:19 PM ET, "Yes, and a fifth night after it"), at its turn in the PC line, after flying. After it #219 to #223 can close but for #219 and #222, which
+with #201 and #202 want a practice night. `test_do_lines` (early beat and whisper) and `test_meaning_bridge` fail now and then on a busy machine, on main
+too: run them again alone.
+**OWED:** his own look, `project-files/playtest/sandbox-night.md`, stop 2.
 **Limit:** #203 part 6 (prose about Bleeding that is not on the sheet) has nothing built, only noted in the brief.
 
 **Causes worth keeping:** #198: the Core module's own Oops! table has its first three rows misplaced; ours is a world copy, so a module

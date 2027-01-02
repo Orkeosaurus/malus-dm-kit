@@ -124,8 +124,18 @@ import dm_stopped as DS  # noqa: E402
 import origins as OG  # noqa: E402
 
 PORT = 30777
-STATE_FILES = {"campaign": os.path.join(HERE, "state.json"),
-               "tutorial": os.path.join(HERE, "state-tutorial.json")}
+
+
+def live_statedir(name):
+    """Where the bridge keeps its state (everything in the panel folder that is not a setting): the panel folder when the
+    bridge runs, a fresh folder of its own when it is only imported (the panel's unit tests). A test run on the PC used to
+    count its turns into the guided tutorial under way there (#213)."""
+    return HERE if name == "__main__" else tempfile.mkdtemp(prefix="malus-bridge-test-state-")
+
+
+STATE_DIR = live_statedir(__name__)
+STATE_FILES = {"campaign": os.path.join(STATE_DIR, "state.json"),
+               "tutorial": os.path.join(STATE_DIR, "state-tutorial.json")}
 SANDBOX_PROMPT = ("SANDBOX MODE. This conversation is the test sandbox, not the campaign. Before anything "
                   "else, read sandbox/SANDBOX.md and follow it: it lists the only ways the sandbox differs "
                   "from CLAUDE.md, and everything else in CLAUDE.md applies here exactly as in the campaign, "
@@ -178,7 +188,7 @@ ALERT_LOG = os.path.join(LOGDIR, "alerts.log")
 PROMPT_LOG = os.path.join(LOGDIR, "prompts.log")
 LOCAL_CONFIG = os.path.join(HERE, "local-config.json")
 SCREEN_LOG = os.path.join(LOGDIR, "screen.log")
-SCRIBE_DIR = os.path.join(HERE, "scribe")
+SCRIBE_DIR = os.path.join(STATE_DIR, "scribe")
 ENGINE = None    # the local model process (local_model.Engine), made in main()
 SCRIBE = None    # the scribe (scribe.Scribe), made in main()
 NPC_DIR = os.path.join(DM_DIR, "npcs")
@@ -186,8 +196,8 @@ NPCS = None      # the campaign conversation's card recall (npc_cards.Recall), m
 # Loaded adventures (issue #55, the table half; adventures.py): the packs, and the DM Helper's copy of which are
 # waiting, started or finished (POST /adventures), kept on disk so a restarted bridge knows. Campaign only.
 ADVENTURE_DIR = os.path.join(DM_DIR, "adventures")
-ADVENTURE_STATE_FILE = os.path.join(HERE, "state-adventures.json")
-NEMESIS_STATE_FILE = os.path.join(HERE, "state-nemeses.json")   # the DM Helper's copy of the living nemeses (nemeses.py, #98)
+ADVENTURE_STATE_FILE = os.path.join(STATE_DIR, "state-adventures.json")
+NEMESIS_STATE_FILE = os.path.join(STATE_DIR, "state-nemeses.json")   # the DM Helper's copy of the living nemeses (nemeses.py, #98)
 NEMESIS_STATE = {"campaign": [], "tutorial": []}
 NEMESIS_LOCK = threading.Lock()
 ADVENTURE_STATE = {}   # mode -> {slug: {state, part, visited, startedOn}}
@@ -223,19 +233,19 @@ WC_NONE = {"block": "", "npcs": [], "handed": [], "place": None, "wanted": []}
 # on each use). The model loads in the background in main() and is never downloaded by the bridge; MEANING stays None
 # in the unit tests, so a test run on the PC never loads it. Runtime state (card vectors, its status): panel\cache\.
 WORLD_CONFIG = os.path.join(HERE, "world-config.json")
-MEANING_CACHE = os.path.join(HERE, "cache")
+MEANING_CACHE = os.path.join(STATE_DIR, "cache")
 NPC_REL = {"campaign": "npcs\\", "tutorial": "sandbox\\npcs\\"}
 MEANING = None
 # The Tone line (tone.py, #114 Build 2): Dustin's mood line at the end of every story prompt until he clears it, one a
 # mode, kept in panel\tone.json (runtime state). TONE_SEEN: whether the last prompt of each sort carried it (GET /tone,
 # the PC test): {mode: {"story" | "startup" | "handover" | "desk": {"t", "kind", "tone"}}}, never a prompt's text.
 # Bound to its file only in main(), so a unit test run on the PC never meets a Tone Dustin has set.
-TONE_FILE = os.path.join(HERE, "tone.json")
+TONE_FILE = os.path.join(STATE_DIR, "tone.json")
 TONE = TN.Tone(None)
 TONE_SEEN = {}
 # The guided tutorial (issue #101): its start set and lessons, and the run's record while one runs (tutorial_run.py)
 TUTORIAL_DIR = os.path.join(SANDBOX_DIR, "tutorial")
-TUTORIAL_RUN_FILE = os.path.join(HERE, "tutorial-run.json")
+TUTORIAL_RUN_FILE = os.path.join(STATE_DIR, "tutorial-run.json")
 TUTORIAL_LOCK = threading.Lock()
 CAMPAIGN_LOG = os.path.join(DM_DIR, "campaign-log.md")
 FINDINGS_DIR = os.path.join(SANDBOX_DIR, "findings")
@@ -243,8 +253,8 @@ NPCS_SANDBOX = None    # the sandbox conversation's card recall, made in main()
 FINDINGS_LOCK = threading.Lock()
 CLERK = None     # the rules clerk (rules_clerk.Clerk), made in main()
 RULES_LOG = os.path.join(LOGDIR, "rules.log")
-RULES_STORE = os.path.join(HERE, "rules.json")
-RULES_GAPS = os.path.join(HERE, "rules-gaps.jsonl")   # questions the books couldn't answer, no names (#109)
+RULES_STORE = os.path.join(STATE_DIR, "rules.json")
+RULES_GAPS = os.path.join(STATE_DIR, "rules-gaps.jsonl")   # questions the books couldn't answer, no names (#109)
 TABLE_RULES = os.path.join(DM_DIR, "table-rules.md")
 LOOKS = {"campaign": LK.Checker("campaign"), "tutorial": LK.Checker("tutorial")}   # the token-looks safety net
 HEALTH = {"t": 0.0, "health": None}   # the last health block from health.js
@@ -286,7 +296,7 @@ def practice_notes():
     """The stand-ins' notes (issue #100 Build 3): players/practice/, beside the players' own."""
     return TS.Notes(os.path.join(TASTES.folder, "practice"), config_path=TASTES.config_path)
 
-TASTES_STATE = os.path.join(HERE, "state-tastes.json")     # which session dates have been read, and the tries
+TASTES_STATE = os.path.join(STATE_DIR, "state-tastes.json")     # which session dates have been read, and the tries
 TASTES_LOG = os.path.join(LOGDIR, "tastes.log")             # never a note's text, never an answer's words
 TASTES_TRIED = set()            # (mode, date) tried this bridge run: one try a run, three in all
 TASTES_TRIES = 3
@@ -354,7 +364,7 @@ AWARDS_LOG = os.path.join(LOGDIR, "awards.log")
 
 
 def awards_path(mode):
-    return os.path.join(HERE, f"state-awards-{'tutorial' if mode == 'tutorial' else 'campaign'}.json")
+    return os.path.join(STATE_DIR, f"state-awards-{'tutorial' if mode == 'tutorial' else 'campaign'}.json")
 
 
 def awards_book(mode):
@@ -381,7 +391,7 @@ BLOW_HOLD = {}                  # mode -> (set, until[, mute]): the PC test's ow
 ROLL_HOLD = {}                  # mode -> {set?, wait?, timeout?, until}: the PC test's own switch (POST /rolldesk),
                                 # memory only; it can hold a mode with the DM, never switch one on
 
-HANDOVER_DIR = os.path.join(HERE, "handover")    # the campaign's note; the sandbox's lives in SANDBOX_DIR
+HANDOVER_DIR = os.path.join(STATE_DIR, "handover")    # the campaign's note; the sandbox's lives in SANDBOX_DIR
 
 
 def note_path(mode):
@@ -447,10 +457,10 @@ ACTION_LOG_DIR = os.path.join(FOUNDRY_DATA, "malus-log")     # log.js's files: t
 # Private whispers to one player (see bridge_routes.py's docstring). An unclosed block runs to the end of the
 # reply, so a forgotten [/whisper] never leaks a secret to the table; or to the next [whisper ...], so the next
 # player's secret never goes to this one (test_whisper_blocks.py; roll_desk.WHISPER is the same pattern).
-WHISPER_FILE = os.path.join(HERE, "whispers.json")
+WHISPER_FILE = os.path.join(STATE_DIR, "whispers.json")
 WHISPER_BLOCK = re.compile(r"\[whisper\s*(?:to\s+)?([^\]]*)\]\s*(.*?)\s*(?:\[/whisper\]|(?=\[whisper\b)|$)", re.S | re.I)
 WHISPER_LOCK = threading.Lock()
-DARK_FILE = os.path.join(HERE, "state-dark-voice.json")    # Corruption whispers (dark_voice.py, #187): each session's count
+DARK_FILE = os.path.join(STATE_DIR, "state-dark-voice.json")    # Corruption whispers (dark_voice.py, #187): each session's count
 DARK_LOCK = threading.Lock()
 WHISPER_PROMPT = ("[Private whisper from {who}. Only you and {pc}'s player can see it; the other players "
                   "must not learn it. Answer {pc} inside a [whisper {pc}] ... [/whisper] block. Everything "
@@ -503,7 +513,7 @@ from bridge_seat import (TABLE_READERS, table_heard, foundry_up, login_start, lo
     seat_test)  # noqa: E402
 from bridge_gate import gate_system, gate_status, gate_hold, gate_kill, GatePart  # noqa: E402
 from bridge_rule_zero import (TurnGone, rule_zero_crew, rule_zero_held, rule_zero_status, rule_zero_hold, rule_zero_kill,  # noqa: E402
-                              RuleZeroPart)
+                              read_record, read_filed, old_records, RuleZeroPart)
 from bridge_old_facts import (old_facts_crew, old_facts_held, old_facts_status, old_facts_hold, mode_records,  # noqa: E402
                               OldFactsPart)
 from bridge_turns import TurnsPart  # noqa: E402

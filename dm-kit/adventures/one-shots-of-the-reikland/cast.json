@@ -1,0 +1,3027 @@
+[
+ {
+  "name": "Henrietta Garland",
+  "card": "henrietta-garland",
+  "count": 1,
+  "block": {
+   "lines": [
+    423,
+    429
+   ],
+   "page": 9
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Halfling"
+   },
+   "numbers": {
+    "m": 3,
+    "ws": 25,
+    "bs": 45,
+    "s": 28,
+    "t": 31,
+    "i": 34,
+    "ag": 25,
+    "dex": 35,
+    "int": 45,
+    "wp": 35,
+    "fel": 45,
+    "w": 9
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Size (Small)",
+     "name": "Size",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Size"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Small",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Ranged (Sling) +7",
+     "name": "Ranged",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Ranged (Range)"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "label": "Sling",
+     "onBase": true,
+     "baseItem": "Ranged (25)"
+    },
+    {
+     "kind": "skill",
+     "printed": "Bribery 55",
+     "name": "Bribery",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Bribery"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 55,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Gossip 65",
+     "name": "Gossip",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Gossip"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 65,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Perception 44",
+     "name": "Perception",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Perception"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 44,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Ranged (Sling) 75",
+     "name": "Ranged (Sling)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Ranged (Sling)"
+     },
+     "type": "skill",
+     "characteristic": "bs",
+     "total": 75
+    },
+    {
+     "kind": "trapping",
+     "printed": "Pipe and Tobacco",
+     "name": "Pipe and Tobacco",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Pipe and Tobacco"
+     },
+     "type": "trapping"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Sling",
+     "name": "Sling",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Sling"
+     },
+     "type": "weapon"
+    },
+    {
+     "kind": "trapping",
+     "printed": "12 Lead Bullets",
+     "name": "Lead Bullet",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lead Bullet"
+     },
+     "type": "ammunition",
+     "qty": 12
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "actorName": "Henrietta Garland (One Shots of the Reikland)"
+ },
+ {
+  "name": "Unkindness of Ravens",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    375,
+    383
+   ],
+   "page": 9
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-zoo.actors",
+    "name": "Nightraven Flock"
+   },
+   "numbers": {
+    "m": 2,
+    "ws": 25,
+    "bs": null,
+    "s": 6,
+    "t": 15,
+    "i": 25,
+    "ag": 40,
+    "dex": null,
+    "int": 15,
+    "wp": 20,
+    "fel": 15,
+    "w": 10
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Fear 2",
+     "name": "Fear",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Fear"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 2,
+     "spec": "2",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Fly 150",
+     "name": "Flight",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Flight"
+     },
+     "type": "trait",
+     "alias": "Fly is a Flight (tools/adventure/aliases.json)",
+     "effects": 1,
+     "spec": "150",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Skittish",
+     "name": "Skittish",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Skittish"
+     },
+     "type": "trait"
+    },
+    {
+     "kind": "trait",
+     "printed": "Swarm",
+     "name": "Swarm",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Swarm"
+     },
+     "type": "trait",
+     "effects": 1,
+     "mods": {
+      "ws": 10
+     },
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Beak and claws) +1",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+1",
+     "label": "Beak and claws",
+     "onBase": true,
+     "baseItem": "Weapon (Talons)"
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "actorName": "Unkindness of Ravens (One Shots of the Reikland)"
+ },
+ {
+  "name": "Kurgorn Three-Eyes",
+  "card": "kurgorn-three-eyes",
+  "count": 1,
+  "block": {
+   "lines": [
+    412,
+    413
+   ],
+   "page": 9
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-zoo.actors",
+    "name": "Undead Knight (Wight)"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 75,
+    "bs": null,
+    "s": 40,
+    "t": 50,
+    "i": 30,
+    "ag": 30,
+    "dex": 30,
+    "int": 45,
+    "wp": 55,
+    "fel": 25,
+    "w": 19
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Armour 3",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "3",
+     "outside": [
+      415,
+      429
+     ],
+     "onBase": true,
+     "baseItem": "Armour (8)"
+    },
+    {
+     "kind": "trait",
+     "printed": "Champion",
+     "name": "Champion",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Champion"
+     },
+     "type": "trait",
+     "effects": 1,
+     "outside": [
+      415,
+      429
+     ],
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Dark Vision",
+     "name": "Dark Vision",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Dark Vision"
+     },
+     "type": "trait",
+     "outside": [
+      415,
+      429
+     ],
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Fear 3",
+     "name": "Fear",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Fear"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 2,
+     "spec": "3",
+     "outside": [
+      415,
+      429
+     ],
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Painless",
+     "name": "Painless",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Painless"
+     },
+     "type": "trait",
+     "outside": [
+      415,
+      429
+     ],
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Spellcaster (Arcane, Necromancy)",
+     "name": "Spellcaster",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Spellcaster"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Arcane, Necromancy",
+     "outside": [
+      415,
+      429
+     ]
+    },
+    {
+     "kind": "trait",
+     "printed": "Undead",
+     "name": "Undead",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Undead"
+     },
+     "type": "trait",
+     "outside": [
+      415,
+      429
+     ],
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Sword) +8",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+8",
+     "label": "Sword",
+     "outside": [
+      415,
+      429
+     ],
+     "onBase": true,
+     "baseItem": "Weapon (Wight Blade)"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Band of the Three-Eyed",
+     "name": "Band of the Three-Eyed",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed",
+     "outside": [
+      415,
+      429
+     ]
+    },
+    {
+     "kind": "spell",
+     "printed": "Reanimate",
+     "name": "Reanimate",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Reanimate"
+     },
+     "type": "spell",
+     "outside": [
+      415,
+      429
+     ]
+    },
+    {
+     "kind": "spell",
+     "printed": "Screaming Skull",
+     "name": "Screaming Skull",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Screaming Skull"
+     },
+     "type": "spell",
+     "effects": 1,
+     "outside": [
+      415,
+      429
+     ]
+    },
+    {
+     "kind": "spell",
+     "printed": "Vanhel’s Call",
+     "name": "Vanhel's Call",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Vanhel's Call"
+     },
+     "type": "spell",
+     "outside": [
+      415,
+      429
+     ]
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "extra": {
+   "lines": [
+    415,
+    429
+   ],
+   "page": 9,
+   "lists": {
+    "traits": [
+     {
+      "printed": "Armour 3",
+      "name": "Armour",
+      "value": "3"
+     },
+     {
+      "printed": "Champion",
+      "name": "Champion"
+     },
+     {
+      "printed": "Dark Vision",
+      "name": "Dark Vision"
+     },
+     {
+      "printed": "Fear 3",
+      "name": "Fear",
+      "value": "3"
+     },
+     {
+      "printed": "Painless",
+      "name": "Painless"
+     },
+     {
+      "printed": "Spellcaster (Arcane, Necromancy)",
+      "name": "Spellcaster",
+      "spec": "Arcane, Necromancy"
+     },
+     {
+      "printed": "Undead",
+      "name": "Undead"
+     },
+     {
+      "printed": "Weapon (Sword) +8",
+      "name": "Weapon",
+      "spec": "Sword",
+      "value": "+8"
+     }
+    ],
+    "trappings": [
+     {
+      "printed": "Band of the Three-Eyed",
+      "name": "Band of the Three-Eyed"
+     }
+    ],
+    "spells": [
+     {
+      "printed": "Reanimate",
+      "name": "Reanimate"
+     },
+     {
+      "printed": "Screaming Skull",
+      "name": "Screaming Skull"
+     },
+     {
+      "printed": "Vanhel’s Call",
+      "name": "Vanhel's Call"
+     }
+    ]
+   }
+  },
+  "actorName": "Kurgorn Three-Eyes (One Shots of the Reikland)"
+ },
+ {
+  "name": "Zombie",
+  "card": null,
+  "count": 8,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Zombie"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland"
+ },
+ {
+  "name": "Malthus Brunner",
+  "card": "malthus-brunner",
+  "count": 1,
+  "block": {
+   "lines": [
+    764,
+    777
+   ],
+   "page": 16
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 44,
+    "bs": 61,
+    "s": 38,
+    "t": 47,
+    "i": 32,
+    "ag": 31,
+    "dex": 42,
+    "int": 27,
+    "wp": 56,
+    "fel": 47,
+    "w": 16
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Armour (Leather Jack) 1",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "1",
+     "label": "Leather Jack"
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Club) +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "label": "Club",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Silvered Sword) +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "label": "Silvered Sword"
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Pistol) +9",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+9",
+     "label": "Pistol"
+    },
+    {
+     "kind": "skill",
+     "printed": "Charm 56",
+     "name": "Charm",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Charm"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 56,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Consume Alcohol 55",
+     "name": "Consume Alcohol",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Consume Alcohol"
+     },
+     "type": "skill",
+     "characteristic": "t",
+     "total": 55,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Heal 37",
+     "name": "Heal",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Heal"
+     },
+     "type": "skill",
+     "effects": 1,
+     "characteristic": "int",
+     "total": 37
+    },
+    {
+     "kind": "skill",
+     "printed": "Intimidate 51",
+     "name": "Intimidate",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Intimidate"
+     },
+     "type": "skill",
+     "characteristic": "s",
+     "total": 51,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Intuition 41",
+     "name": "Intuition",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Intuition"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 41,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Torture) 45",
+     "name": "Lore",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore ()"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 45,
+     "spec": "Torture"
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Witches) 55",
+     "name": "Lore",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore ()"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 55,
+     "spec": "Witches"
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Basic) 65",
+     "name": "Melee (Basic)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Basic)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 65
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Brawling) 55",
+     "name": "Melee (Brawling)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Brawling)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 55
+    },
+    {
+     "kind": "skill",
+     "printed": "Perception 41",
+     "name": "Perception",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Perception"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 41,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Ranged (Blackpowder) 75",
+     "name": "Ranged (Blackpowder)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Ranged (Blackpowder)"
+     },
+     "type": "skill",
+     "characteristic": "bs",
+     "total": 75
+    },
+    {
+     "kind": "talent",
+     "printed": "Dual Wielder",
+     "name": "Dual Wielder",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Dual Wielder"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Menacing",
+     "name": "Menacing",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Menacing"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Public Speaker",
+     "name": "Public Speaker",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Public Speaker"
+     },
+     "type": "talent"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Club",
+     "name": "Hand Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Hand Weapon"
+     },
+     "type": "weapon",
+     "outside": [
+      764,
+      777
+     ]
+    },
+    {
+     "kind": "trapping",
+     "printed": "Silvered Sword",
+     "name": "Hand Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Hand Weapon"
+     },
+     "type": "weapon",
+     "outside": [
+      764,
+      777
+     ]
+    },
+    {
+     "kind": "trapping",
+     "printed": "Leather Jack",
+     "name": "Leather Jack",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Leather Jack"
+     },
+     "type": "armour"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Kindling",
+     "name": "Kindling",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Pistol",
+     "name": "Pistol",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Pistol"
+     },
+     "type": "weapon",
+     "note": "2 entries named \"Pistol\"; took wfrp4e-core's"
+    },
+    {
+     "kind": "trapping",
+     "printed": "12 shots",
+     "name": "Bullet and Powder",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Bullet and Powder"
+     },
+     "type": "ammunition",
+     "note": "2 entries named \"Bullet and Powder\"; took wfrp4e-core's",
+     "qty": 12,
+     "outside": [
+      764,
+      777
+     ]
+    },
+    {
+     "kind": "trapping",
+     "printed": "Rope",
+     "name": "Rope",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2,
+  "actorName": "Malthus Brunner (One Shots of the Reikland)",
+  "extra": {
+   "lines": [
+    764,
+    777
+   ],
+   "page": 16,
+   "instead": [
+    {
+     "list": "trappings",
+     "printed": "Hand Weapons (Club, Silvered Sword)",
+     "why": "two weapons in one bracket",
+     "as": [
+      {
+       "printed": "Club",
+       "name": "Hand Weapon"
+      },
+      {
+       "printed": "Silvered Sword",
+       "name": "Hand Weapon"
+      }
+     ]
+    },
+    {
+     "list": "trappings",
+     "printed": "12 shots",
+     "why": "a pistol's shots are the Core's Bullet and Powder",
+     "as": [
+      {
+       "printed": "12 shots",
+       "name": "Bullet and Powder"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "Sebastien Lang",
+  "card": "sebastien-lang",
+  "count": 1,
+  "block": {
+   "lines": [
+    778,
+    782
+   ],
+   "page": 16
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 35,
+    "s": 35,
+    "t": 35,
+    "i": 35,
+    "ag": 35,
+    "dex": 35,
+    "int": 35,
+    "wp": 45,
+    "fel": 35,
+    "w": 13
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Spellcaster (Chaos)",
+     "name": "Spellcaster",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Spellcaster"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Chaos",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Dagger) +6",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+6",
+     "label": "Dagger",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Basic) 55",
+     "name": "Melee (Basic)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Basic)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 55
+    },
+    {
+     "kind": "skill",
+     "printed": "Language (Magick) 75",
+     "name": "Language (Magick)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Language (Magick)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 75
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Chaos) 55",
+     "name": "Lore",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore ()"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 55,
+     "spec": "Chaos"
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "actorName": "Cultist of the Pouncing Pegasus (One Shots of the Reikland)",
+  "part": 2
+ },
+ {
+  "name": "Harald",
+  "card": "harald",
+  "count": 1,
+  "block": {
+   "lines": [
+    778,
+    782
+   ],
+   "page": 16
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 35,
+    "s": 35,
+    "t": 35,
+    "i": 35,
+    "ag": 35,
+    "dex": 35,
+    "int": 35,
+    "wp": 45,
+    "fel": 35,
+    "w": 13
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Spellcaster (Chaos)",
+     "name": "Spellcaster",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Spellcaster"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Chaos",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Dagger) +6",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+6",
+     "label": "Dagger",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Basic) 55",
+     "name": "Melee (Basic)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Basic)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 55
+    },
+    {
+     "kind": "skill",
+     "printed": "Language (Magick) 75",
+     "name": "Language (Magick)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Language (Magick)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 75
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Chaos) 55",
+     "name": "Lore",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore ()"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 55,
+     "spec": "Chaos"
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "actorName": "Cultist of the Pouncing Pegasus (One Shots of the Reikland)",
+  "part": 2
+ },
+ {
+  "name": "Maria Bauer",
+  "card": "maria-bauer",
+  "count": 1,
+  "block": {
+   "lines": [
+    778,
+    782
+   ],
+   "page": 16
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 35,
+    "s": 35,
+    "t": 35,
+    "i": 35,
+    "ag": 35,
+    "dex": 35,
+    "int": 35,
+    "wp": 45,
+    "fel": 35,
+    "w": 13
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Spellcaster (Chaos)",
+     "name": "Spellcaster",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Spellcaster"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Chaos",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Dagger) +6",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+6",
+     "label": "Dagger",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Basic) 55",
+     "name": "Melee (Basic)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Basic)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 55
+    },
+    {
+     "kind": "skill",
+     "printed": "Language (Magick) 75",
+     "name": "Language (Magick)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Language (Magick)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 75
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Chaos) 55",
+     "name": "Lore",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore ()"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 55,
+     "spec": "Chaos"
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "actorName": "Cultist of the Pouncing Pegasus (One Shots of the Reikland)",
+  "part": 2
+ },
+ {
+  "name": "Grumbles the Bear",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    785,
+    794
+   ],
+   "page": 16
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Bear"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": null,
+    "s": 55,
+    "t": 45,
+    "i": 20,
+    "ag": 25,
+    "dex": 15,
+    "int": 10,
+    "wp": 15,
+    "fel": null,
+    "w": 56
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Armour 1",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "1",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Bestial",
+     "name": "Bestial",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Bestial"
+     },
+     "type": "trait",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Bite+9",
+     "name": "Bite",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Bite"
+     },
+     "type": "trait",
+     "effects": 1,
+     "spec": "+9",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Night Vision",
+     "name": "Night Vision",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Night Vision"
+     },
+     "type": "trait",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Size (Enormous)",
+     "name": "Size",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Size"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Enormous",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Skittish",
+     "name": "Skittish",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Skittish"
+     },
+     "type": "trait",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Stride",
+     "name": "Stride",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Stride"
+     },
+     "type": "trait",
+     "effects": 1,
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon+8",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+8",
+     "onBase": true
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2,
+  "actorName": "Grumbles the Bear (One Shots of the Reikland)"
+ },
+ {
+  "name": "Disc of Tzeentch",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    793,
+    796
+   ],
+   "page": 16
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-wom.actors",
+    "name": "Library Disc of Tzeentch"
+   },
+   "numbers": {
+    "m": 1,
+    "ws": 40,
+    "bs": null,
+    "s": 51,
+    "t": 56,
+    "i": 55,
+    "ag": 44,
+    "dex": 25,
+    "int": 44,
+    "wp": 58,
+    "fel": null,
+    "w": 20
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Armour 1",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "1",
+     "onBase": true,
+     "baseItem": "Armour (5)"
+    },
+    {
+     "kind": "trait",
+     "printed": "Corruption (Moderate)",
+     "name": "Corruption",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Corruption"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Moderate",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Daemonic 9+",
+     "name": "Daemonic",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Daemonic"
+     },
+     "type": "trait",
+     "effects": 1,
+     "spec": "9+",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Fear 2",
+     "name": "Fear",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Fear"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 2,
+     "spec": "2",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Flight 50",
+     "name": "Flight",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Flight"
+     },
+     "type": "trait",
+     "effects": 1,
+     "spec": "50",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Night Vision",
+     "name": "Night Vision",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Night Vision"
+     },
+     "type": "trait"
+    },
+    {
+     "kind": "trait",
+     "printed": "Unstable",
+     "name": "Unstable",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Unstable"
+     },
+     "type": "trait",
+     "effects": 1,
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon+9",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+9",
+     "onBase": true,
+     "baseItem": "Weapon (Bite)"
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2,
+  "actorName": "Disc of Tzeentch (One Shots of the Reikland)"
+ },
+ {
+  "name": "Daemonette of Slaanesh",
+  "card": null,
+  "count": 7,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Daemonette of Slaanesh"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Human",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Felda Gretsch",
+  "card": "felda-gretsch",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Joli Gretsch",
+  "card": "joli-gretsch",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Helga Schauer",
+  "card": "helga-schauer",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Helga Brun",
+  "card": "helga-brun",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Hilde",
+  "card": "hilde",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Old Hamish",
+  "card": "old-hamish",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Ludi",
+  "card": "ludi",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Albert Blofeld",
+  "card": "albert-blofeld",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Hansel Fleischer",
+  "card": "hansel-fleischer",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Gunther Hollendaz",
+  "card": "gunther-hollendaz",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 2
+ },
+ {
+  "name": "Krezok Soulflayer",
+  "card": "krezok-soulflayer",
+  "count": 1,
+  "block": {
+   "lines": [
+    1145,
+    1156
+   ],
+   "page": 23
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Bray-Shaman"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 40,
+    "bs": null,
+    "s": 34,
+    "t": 45,
+    "i": 40,
+    "ag": 35,
+    "dex": 25,
+    "int": 37,
+    "wp": 50,
+    "fel": 30,
+    "w": 16
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Corruption (Minor)",
+     "name": "Corruption",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Corruption"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Minor",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Fury",
+     "name": "Fury",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Fury"
+     },
+     "type": "trait",
+     "effects": 1,
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Horns +6",
+     "name": "Horns",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Horns (Feature)"
+     },
+     "type": "trait",
+     "spec": "+6",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Night Vision",
+     "name": "Night Vision",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Night Vision"
+     },
+     "type": "trait",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Spellcaster (Beasts, Chaos)",
+     "name": "Spellcaster",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Spellcaster"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "Beasts, Chaos",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon +8",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+8",
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Basic) 55",
+     "name": "Melee (Basic)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Basic)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 55
+    },
+    {
+     "kind": "skill",
+     "printed": "Language (Reikspiel) 43",
+     "name": "Language (Reikspiel)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Language (Reikspiel)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 43,
+     "outside": [
+      1145,
+      1156
+     ]
+    },
+    {
+     "kind": "skill",
+     "printed": "Language (Magick) 75",
+     "name": "Language (Magick)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Language (Magick)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 75
+    },
+    {
+     "kind": "skill",
+     "printed": "Channelling (Dhar) 75",
+     "name": "Channelling (Dhar)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Channelling (Dhar)"
+     },
+     "type": "skill",
+     "characteristic": "wp",
+     "total": 75
+    },
+    {
+     "kind": "talent",
+     "printed": "Instinctive Diction 2",
+     "name": "Instinctive Diction",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Instinctive Diction"
+     },
+     "type": "talent",
+     "effects": 1,
+     "times": 2
+    },
+    {
+     "kind": "trapping",
+     "printed": "Clothing made of Furs and Tanned Human Skin",
+     "name": "Clothing made of Furs and Tanned Human Skin",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Assorted Spell Ingredients",
+     "name": "Assorted Spell Ingredients",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Silver Hammer Pendant",
+     "name": "Silver Hammer Pendant",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3,
+  "actorName": "Krezok Soulflayer (One Shots of the Reikland)",
+  "extra": {
+   "lines": [
+    1145,
+    1156
+   ],
+   "page": 23,
+   "instead": [
+    {
+     "list": "skills",
+     "printed": "Language (Reikspeil) 43",
+     "why": "a slip of print for Reikspiel",
+     "as": [
+      {
+       "printed": "Language (Reikspiel) 43",
+       "name": "Language",
+       "spec": "Reikspiel",
+       "value": "43"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "name": "Ungor",
+  "card": null,
+  "count": 8,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Ungor"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Minotaur",
+  "card": null,
+  "count": 8,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Minotaur"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Gor",
+  "card": null,
+  "count": 7,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Gor"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Else Frink",
+  "card": "else-frink",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Father Stihlman",
+  "card": "father-stihlman",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Klaus Bahlk",
+  "card": "klaus-bahlk",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Old Hob",
+  "card": "old-hob",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Artur Tanner",
+  "card": "artur-tanner",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 3
+ },
+ {
+  "name": "Squitshank",
+  "card": "squitshank",
+  "count": 1,
+  "block": {
+   "lines": [
+    1497,
+    1511
+   ],
+   "page": 29
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Stormvermin"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 65,
+    "bs": null,
+    "s": 51,
+    "t": 56,
+    "i": 55,
+    "ag": 44,
+    "dex": 25,
+    "int": 44,
+    "wp": 58,
+    "fel": null,
+    "w": 20
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Armour 4",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "4",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Clever",
+     "name": "Clever",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Clever"
+     },
+     "type": "trait",
+     "effects": 1,
+     "mods": {
+      "int": 20,
+      "i": 10
+     }
+    },
+    {
+     "kind": "trait",
+     "printed": "Elite",
+     "name": "Elite",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Elite"
+     },
+     "type": "trait",
+     "effects": 1,
+     "mods": {
+      "ws": 20,
+      "bs": 20,
+      "wp": 20
+     }
+    },
+    {
+     "kind": "trait",
+     "printed": "Leader",
+     "name": "Leader",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Leader"
+     },
+     "type": "trait",
+     "effects": 1,
+     "mods": {
+      "fel": 10,
+      "wp": 10
+     }
+    },
+    {
+     "kind": "trait",
+     "printed": "Night Vision",
+     "name": "Night Vision",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Night Vision"
+     },
+     "type": "trait",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Stealthy",
+     "name": "Stealthy",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Stealthy"
+     },
+     "type": "trait",
+     "effects": 1
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Sword) +9",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+9",
+     "label": "Sword",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Amulet of Dead Echoes",
+     "name": "Amulet of Dead Echoes",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Amulet"
+     },
+     "type": "trapping",
+     "outside": [
+      1503,
+      1511
+     ]
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4,
+  "actorName": "Squitshank (One Shots of the Reikland)",
+  "extra": {
+   "lines": [
+    1503,
+    1511
+   ],
+   "page": 29,
+   "lists": {
+    "trappings": [
+     {
+      "printed": "Amulet of Dead Echoes",
+      "name": "Amulet of Dead Echoes"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "name": "Clanrat",
+  "card": null,
+  "count": 5,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Clanrat"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4
+ },
+ {
+  "name": "Rat Ogre",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actor": {
+   "how": "unchanged",
+   "from": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Rat Ogre"
+   }
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4
+ },
+ {
+  "name": "Tomas Grunwel",
+  "card": "tomas-grunwel",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4
+ },
+ {
+  "name": "Herbert Harzert",
+  "card": "herbert-harzert",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4
+ },
+ {
+  "name": "Lise Duschen",
+  "card": "lise-duschen",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4
+ },
+ {
+  "name": "Gustav Klosch",
+  "card": "gustav-klosch",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 4
+ },
+ {
+  "name": "Heinrich Cristoff von Trapp",
+  "card": "heinrich-von-trapp",
+  "count": 1,
+  "block": {
+   "lines": [
+    1848,
+    1861
+   ],
+   "page": 36
+  },
+  "extra": {
+   "lines": [
+    1848,
+    1861
+   ],
+   "page": 36,
+   "instead": [
+    {
+     "list": "trappings",
+     "printed": "Hidden Shiv (Dagger)",
+     "why": "a hidden dagger",
+     "as": [
+      {
+       "printed": "Hidden Shiv (Dagger)",
+       "name": "Dagger"
+      }
+     ]
+    },
+    {
+     "list": "trappings",
+     "printed": "3 Fake Gold Crowns...",
+     "why": "false coin, kept as a thing and not as money",
+     "as": [
+      {
+       "printed": "3 Fake Gold Crowns",
+       "name": "3 Fake Gold Crowns"
+      }
+     ]
+    }
+   ]
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 34,
+    "bs": 25,
+    "s": 34,
+    "t": 35,
+    "i": 55,
+    "ag": 45,
+    "dex": 37,
+    "int": 45,
+    "wp": 28,
+    "fel": 56,
+    "w": 11
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Weapon (Shiv) +6",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+6",
+     "label": "Shiv",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "skill",
+     "printed": "Athletics 55",
+     "name": "Athletics",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Athletics"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 55,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Bribery 50",
+     "name": "Bribery",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Bribery"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 50,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Charm 68",
+     "name": "Charm",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Charm"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 68,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Entertain (Storytelling) 66",
+     "name": "Entertain (Storytelling)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Entertain (Storytelling)"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 66
+    },
+    {
+     "kind": "skill",
+     "printed": "Gossip 66",
+     "name": "Gossip",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Gossip"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 66,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Haggle 65",
+     "name": "Haggle",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Haggle"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 65,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Perform (Dance) 55",
+     "name": "Perform",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Perform ()"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 55,
+     "spec": "Dance"
+    },
+    {
+     "kind": "skill",
+     "printed": "Sleight of Hand 48",
+     "name": "Sleight of Hand",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Sleight of Hand"
+     },
+     "type": "skill",
+     "characteristic": "dex",
+     "total": 48
+    },
+    {
+     "kind": "talent",
+     "printed": "Etiquette (Nobles)",
+     "name": "Etiquette",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Etiquette"
+     },
+     "type": "talent",
+     "asks": true,
+     "effects": 1,
+     "spec": "Nobles"
+    },
+    {
+     "kind": "talent",
+     "printed": "Mimic",
+     "name": "Mimic",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Mimic"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Public Speaker",
+     "name": "Public Speaker",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Public Speaker"
+     },
+     "type": "talent"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Fine Clothing",
+     "name": "Fine Clothing",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "money",
+     "printed": "1d10 Silver Shillings",
+     "from": null,
+     "skip": "coin is no item on a sheet: it goes on the person's card"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Hidden Shiv (Dagger)",
+     "name": "Dagger",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Dagger"
+     },
+     "type": "weapon",
+     "note": "2 entries named \"Dagger\"; took wfrp4e-core's",
+     "outside": [
+      1848,
+      1861
+     ]
+    },
+    {
+     "kind": "trapping",
+     "printed": "3 Fake Gold Crowns",
+     "name": "Fake Gold Crowns",
+     "from": null,
+     "qty": 3,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed",
+     "outside": [
+      1848,
+      1861
+     ]
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5,
+  "actorName": "Heinrich Cristoff von Trapp (One Shots of the Reikland)"
+ },
+ {
+  "name": "Karl",
+  "card": "karl",
+  "count": 1,
+  "block": {
+   "lines": [
+    1862,
+    1872
+   ],
+   "page": 36
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 42,
+    "bs": 37,
+    "s": 49,
+    "t": 35,
+    "i": 30,
+    "ag": 45,
+    "dex": 34,
+    "int": 33,
+    "wp": 34,
+    "fel": 43,
+    "w": 13
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Armour (Leather Jack) 1",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "1",
+     "label": "Leather Jack"
+    },
+    {
+     "kind": "trait",
+     "printed": "Ranged (Crossbow) +9",
+     "name": "Ranged",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Ranged (Range)"
+     },
+     "type": "trait",
+     "spec": "+9",
+     "label": "Crossbow",
+     "onBase": true,
+     "baseItem": "Ranged (50)"
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Mace) +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "label": "Mace",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "skill",
+     "printed": "Athletics 55",
+     "name": "Athletics",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Athletics"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 55,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Charm 45",
+     "name": "Charm",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Charm"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 45,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Gossip 50",
+     "name": "Gossip",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Gossip"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 50,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Haggle 65",
+     "name": "Haggle",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Haggle"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 65,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Intuition 35",
+     "name": "Intuition",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Intuition"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 35,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Basic) 55",
+     "name": "Melee (Basic)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Basic)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 55
+    },
+    {
+     "kind": "skill",
+     "printed": "Outdoor Survival 40",
+     "name": "Outdoor Survival",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Outdoor Survival"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 40,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Perception 45",
+     "name": "Perception",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Perception"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 45,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Ranged (Crossbow) 41",
+     "name": "Ranged (Crossbow)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Ranged (Crossbow)"
+     },
+     "type": "skill",
+     "characteristic": "bs",
+     "total": 41
+    },
+    {
+     "kind": "talent",
+     "printed": "Break and Enter",
+     "name": "Break and Enter",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Break and Enter"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Strike to Stun",
+     "name": "Strike to Stun",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Strike to Stun"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Marksman",
+     "name": "Marksman",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Marksman"
+     },
+     "type": "talent",
+     "effects": 1,
+     "mods": {
+      "bs": 5
+     }
+    },
+    {
+     "kind": "trapping",
+     "printed": "Leather Jack",
+     "name": "Leather Jack",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Leather Jack"
+     },
+     "type": "armour"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Rope",
+     "name": "Rope",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Manacles",
+     "name": "Manacles",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Manacles"
+     },
+     "type": "trapping"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Warrant Papers",
+     "name": "Warrant Papers",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5,
+  "actorName": "Karl (One Shots of the Reikland)"
+ },
+ {
+  "name": "Hugo",
+  "card": "hugo",
+  "count": 1,
+  "block": {
+   "lines": [
+    1862,
+    1872
+   ],
+   "page": 36
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 42,
+    "bs": 37,
+    "s": 49,
+    "t": 35,
+    "i": 30,
+    "ag": 45,
+    "dex": 34,
+    "int": 33,
+    "wp": 34,
+    "fel": 43,
+    "w": 13
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Armour (Leather Jack) 1",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "1",
+     "label": "Leather Jack"
+    },
+    {
+     "kind": "trait",
+     "printed": "Ranged (Crossbow) +9",
+     "name": "Ranged",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Ranged (Range)"
+     },
+     "type": "trait",
+     "spec": "+9",
+     "label": "Crossbow",
+     "onBase": true,
+     "baseItem": "Ranged (50)"
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Mace) +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "label": "Mace",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "skill",
+     "printed": "Athletics 55",
+     "name": "Athletics",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Athletics"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 55,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Charm 45",
+     "name": "Charm",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Charm"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 45,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Gossip 50",
+     "name": "Gossip",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Gossip"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 50,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Haggle 65",
+     "name": "Haggle",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Haggle"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 65,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Intuition 35",
+     "name": "Intuition",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Intuition"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 35,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Basic) 55",
+     "name": "Melee (Basic)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Basic)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 55
+    },
+    {
+     "kind": "skill",
+     "printed": "Outdoor Survival 40",
+     "name": "Outdoor Survival",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Outdoor Survival"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 40,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Perception 45",
+     "name": "Perception",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Perception"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 45,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Ranged (Crossbow) 41",
+     "name": "Ranged (Crossbow)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Ranged (Crossbow)"
+     },
+     "type": "skill",
+     "characteristic": "bs",
+     "total": 41
+    },
+    {
+     "kind": "talent",
+     "printed": "Break and Enter",
+     "name": "Break and Enter",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Break and Enter"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Strike to Stun",
+     "name": "Strike to Stun",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Strike to Stun"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Marksman",
+     "name": "Marksman",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Marksman"
+     },
+     "type": "talent",
+     "effects": 1,
+     "mods": {
+      "bs": 5
+     }
+    },
+    {
+     "kind": "trapping",
+     "printed": "Leather Jack",
+     "name": "Leather Jack",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Leather Jack"
+     },
+     "type": "armour"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Rope",
+     "name": "Rope",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Manacles",
+     "name": "Manacles",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Manacles"
+     },
+     "type": "trapping"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Warrant Papers",
+     "name": "Warrant Papers",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    }
+   ]
+  },
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5,
+  "actorName": "Hugo (One Shots of the Reikland)"
+ },
+ {
+  "name": "Luther Limburg",
+  "card": "luther-limburg",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5
+ },
+ {
+  "name": "Rita Limburg",
+  "card": "rita-limburg",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5
+ },
+ {
+  "name": "Hari Limburg",
+  "card": "hari-limburg",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5
+ },
+ {
+  "name": "Angie Limburg",
+  "card": "angie-limburg",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5
+ },
+ {
+  "name": "Aunt Mags",
+  "card": "aunt-mags",
+  "count": 1,
+  "block": null,
+  "actor": null,
+  "folder": "Adventures/One Shots of the Reikland",
+  "part": 5
+ }
+]

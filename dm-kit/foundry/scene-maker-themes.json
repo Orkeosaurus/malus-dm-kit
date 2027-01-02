@@ -4596,7 +4596,8 @@
    {
     "t": "firepit",
     "n": 1,
-    "at": "centre"
+    "at": "centre",
+    "sure": true
    },
    {
     "t": "table",
@@ -4624,7 +4625,8 @@
    {
     "t": "hearth",
     "n": 1,
-    "at": "wall"
+    "at": "wall",
+    "sure": true
    },
    {
     "t": "cauldron",

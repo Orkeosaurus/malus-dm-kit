@@ -2,7 +2,7 @@
 // worked", 2 to 4; code dm-kit/panel/rule_zero.py, bridge_rule_zero.py): the real test, for the PC step. Run from the
 // clone's top folder with nobody in the game and no guided tutorial running, after the bridge runs the pushed bridge.py
 // (node dm-kit/build-test/resume-rule/restart-bridge.mjs) and the Gamemaster window has the pushed hand.js (reload-gm.mjs):
-//   node dm-kit/build-test/rule-zero-check/test-rule-zero-check.mjs            all but check 8 (about 28 minutes; 24 sandbox
+//   node dm-kit/build-test/rule-zero-check/test-rule-zero-check.mjs            all but check 8 (about 30 minutes; 24 sandbox
 //                                                                              DM turns, 20 of them check 7's)
 //   ... --only 1,2     only those checks (0, the setup, always runs)
 //   ... --turns 4      check 7 with 4 replies off and 4 on, not 10 and 10
@@ -27,6 +27,9 @@
 //    DM's words for it were cut): made-up events like watch.js's own (POST /observe), then a planted reply that tells each,
 //    twice: posted word for word. A slip about the same character is still cut.
 // 10. The private catch-up for a player who joins goes out as the DM wrote it, not read (a made-up login; two DM turns).
+// 11. What an old session's record says a character did, had or said may be told again (#175): a made-up record goes into
+//    sandbox\scenes, and planted replies that retell it are posted word for word, twice each. A deed of now made out of the same
+//    record is still cut. The record is moved to panel\logs after. (First once without the record: INFO lines.)
 // It leaves its lines in the sandbox's conversation and changes nothing else in the world. No line of a guided tutorial is
 // ever printed. Prints PASS / FAIL / INFO lines; exits 1 if any check failed.
 import fs from "node:fs";
@@ -344,6 +347,43 @@ if (want(10)) {
   const line = log.find((x) => x.what === "whisper"), reply = log.find((x) => x.what === "reply");
   check(sent.length > 0 && line?.did === "no call" && /catch-up/.test(line.why ?? ""), "10. it goes out as the DM wrote it, not read", { sent: sent.length, line });
   info(`10. the reply beside it: ${reply?.did ?? "no log line"}${reply?.why ? ` (${reply.why})` : ""}, ${reply?.ms ?? "?"} ms`);
+}
+
+// ---------- 11. an old session told again ----------
+if (want(11)) {
+  const name = "rule-zero-test.md", file = path.join(KIT, "sandbox", "scenes", name);
+  const OLD = [
+    `The ink had run. ${A.pc} alone had the last page of the salt mine's day-book, before it fell in the water. The rain is easing now.`,
+    `That was the night at Fennmoor. ${B.pc}'s star that night was the chase over the salt pans. The fire crackles.`,
+    `The old foreman's name was on it. In that session ${A.pc} promised the foreman's widow the copper lantern. The fire crackles.`,
+  ];
+  const retell = async (text, when) => {
+    const g = await plant(text), line = g.log.find((x) => x.what === "reply");
+    return { ...g, line, whole: squeeze(g.text) === squeeze(text), said: `${when} (${line?.did ?? g.why ?? "no log line"}, ${line?.ms ?? "?"} ms): ${text.slice(0, 90)}...` };
+  };
+  for (const text of OLD) {
+    const g = await retell(text, "11. with no record of it");
+    info(`${g.said}${g.line?.cuts ? ` cut: ${g.line.cuts.map((c) => `(${c.kind}) "${c.before}"`).join("; ")}` : ""}`);
+  }
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  try {
+    fs.writeFileSync(file, `# A made-up record: the Rule Zero check's test, nothing of it happened\n\n## 1. 21:40\n`
+      + `${A.pc} alone had the last page of the salt mine's day-book in hand before it fell in the water. `
+      + `${A.pc} promised the foreman's widow the copper lantern.\n\n- ${B.pc}: star: the chase over the salt pans; wish: more climbing.\n`);
+    for (const text of [...OLD, ...OLD]) {
+      const g = await retell(text, "11. the record has it, so it is posted word for word");
+      check(g.whole && g.line?.did === "read", g.said, { posted: g.text, log: g.line });
+    }
+    const now = [`The pump has stopped.`, `${A.pc} takes the last page of the salt mine's day-book and throws it in the water.`, `Somewhere below, the water drips.`];
+    let g;
+    for (let i = 0; i < 3 && g?.line?.did !== "cut"; i++) g = await retell(now.join("\n\n"), "11. now");
+    check(g.line?.did === "cut" && squeeze(g.text) === `${now[0]} ${now[2]}`, "11. a deed of now made out of the same record is still cut", { posted: g.text, log: g.line });
+  } finally {
+    const aside = path.join(PANEL, "logs", name);
+    if (fs.existsSync(file)) fs.renameSync(file, aside);
+    check(!fs.existsSync(file), "11. the made-up record is out of the sandbox again");
+  }
+  await observe(upkeep("The mine, the day-book, the widow and the chase told of above were a test of the DM Helper's: nothing of it happened. Do not mention it."));
 }
 info(`tonight's counts: ${JSON.stringify((await get("/rule-zero")).tonight)}`);
 await finish();

@@ -149,7 +149,8 @@ Every number is one row in `STAGES`, every picture one row in `LOOKS`, both in `
   dead one's own token picture, darkened, as a standing token switched off. A Bestial creature's torn body still is its own picture,
   darkened. Bones are the free packs' humanoid skeletons, a heap for a Bestial creature; splinters the packs' broken planks. A picture
   this PC lacks falls to the next in its row, and with none the mark keeps its words and is not drawn. A put-away dead token is hidden,
-  not deleted: a Gamemaster's window still shows it faintly, with its bloodsplat, a player's does not.
+  not deleted: a Gamemaster's window still shows it faintly, a player's does not. Its fresh bloodsplat is taken off it (#212, 2027-01-02,
+  `small-bugs-207-208-212-213.md`).
 - Readings of the brief, his to change: blood is laid for a PC's Critical Wound too (it is not the body); "what was not looted is gone" is said
   in the line, nothing is taken off a sheet; a door is never mended by code; marks on a map somebody never opened through `open` count as wild.
 - `rebuild` remakes the scene from its start, so flags and Tiles go with it; the sandbox's reset takes the flag and our `bodies` entries off.

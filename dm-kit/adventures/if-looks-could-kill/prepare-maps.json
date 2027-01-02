@@ -1,0 +1,56 @@
+[
+ {
+  "scene": "foundering",
+  "place": "Wrecked barge on the river",
+  "call": {
+   "action": "open",
+   "place": "Wrecked barge on the river",
+   "map": "rapids-wreck",
+   "go": false
+  }
+ },
+ {
+  "scene": "the-camp",
+  "place": "Work camp by the lake",
+  "call": {
+   "action": "make",
+   "place": "Work camp by the lake",
+   "kind": "camp",
+   "by": "human",
+   "only": true,
+   "rooms": [
+    {
+     "name": "heraldic tent",
+     "use": "a large tent hung with heraldry"
+    },
+    {
+     "name": "great wagon",
+     "use": "a rich, stately living wagon"
+    },
+    {
+     "name": "foreman's tent",
+     "use": "a small tent beside a raised wooden platform"
+    },
+    {
+     "name": "workers' wagons",
+     "use": "old roofed living wagons and tents of the labourers"
+    },
+    {
+     "name": "building site",
+     "use": "stacks of timber and brick and half-built scaffolding"
+    }
+   ],
+   "go": false
+  }
+ },
+ {
+  "scene": "the-tarn",
+  "place": "Tarn in the swamp",
+  "call": {
+   "action": "open",
+   "place": "Tarn in the swamp",
+   "map": "forest-pond",
+   "go": false
+  }
+ }
+]

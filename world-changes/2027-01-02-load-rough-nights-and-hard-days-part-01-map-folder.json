@@ -1,0 +1,69 @@
+{
+ "build": "adventure-loader",
+ "thread": "Finish the three adventure packs",
+ "why": "Load Rough Nights and Hard Days: its prepared maps into the scene folder Places/Rough Nights and Hard Days (adventure pack dm-kit/adventures/rough-nights-and-hard-days/)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "folder-places",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "Places",
+     "type": "Scene"
+    }
+   }
+  },
+  {
+   "id": "folder-title",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "Rough Nights and Hard Days",
+     "type": "Scene",
+     "folder": {
+      "$from": "folder-places.folder.id"
+     }
+    }
+   }
+  },
+  {
+   "id": "move-1",
+   "command": "scene.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "The Three Feathers"
+     }
+    },
+    "patch": {
+     "folder": {
+      "$from": "folder-title.folder.id"
+     }
+    }
+   },
+   "note": "The Three Feathers"
+  }
+ ],
+ "check": [
+  {
+   "read": "scene.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "The Three Feathers",
+      "in": "Rough Nights and Hard Days"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "scene.name": "The Three Feathers"
+    }
+   },
+   "note": "The Three Feathers: the one scene of that exact name, in Places/Rough Nights and Hard Days"
+  }
+ ],
+ "notes": "Run after prepare-maps.mjs has prepared the maps (docs/agents/load-adventure.md)."
+}
