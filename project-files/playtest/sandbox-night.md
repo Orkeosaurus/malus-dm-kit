@@ -291,11 +291,12 @@ night" is ticked.
   village: after a day somebody has cleaned up and only stains are left. Say if blood reads as blood and a scorch as a burn, and
   whether the DM told you what lay there without telling you what your character smelt or felt.
 
-- [ ] **A letter that takes days** (#183). Press "Papers" on the DM window, then "Write a letter", and write to somebody
-      in another town. Press "Send" on the letter and say a line to the DM: it should play where you hand it in and what it
-      costs. Then let some days go by on the road. Look for: the letter leaves your hands and says where it went; nobody tells you
-      where it is; an answer comes days later, and it sounds as if they read what you wrote. Say if the form is a
-      bother to write in, and whether an answer after days of travel is worth the wait.
+- **A letter that takes days** (#183, on your PC since 1-1): at any sandbox night. Press "Papers" on the DM window, then "Write a letter", and write to somebody
+  in another town. Press "Send" on the letter and say a line to the DM: it should play where you hand it in and what it
+  costs. Then let some days go by on the road. Look for: the letter leaves your hands and says where it went; nobody tells you
+  where it is; an answer comes days later, and it sounds as if they read what you wrote. Say if the form is a
+  bother to write in, whether an answer after days of travel is worth the wait, and whether any paper you open reads well
+  (its buttons now stand in a dark strip above the page).
 
 - **Holy days** (#191, on your PC since 1-1): at any sandbox night. Say "make it the day before Mitterfruhl, and we sleep till
   morning", then go among people. Somebody should bring the day up by themselves, in passing, and say what they do on it. Say if it

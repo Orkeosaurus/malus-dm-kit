@@ -73,6 +73,7 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 
 **Airship journeys #148 (12-27 "recc" to all 14: two builds at the END):**
 - B1 journeys by air: PASSED 12-30 4:50 AM ET (ca0c4f4 to 2b29e4a, test fixes 521cee8, b3003c9; his "go code issued"; [[airship-journeys-build]]).
+- B2 air fights: PASSED 12-30 7:25 AM ET (805bec9, PC fixes 26126d9, 50ecb33, 0fee78b, notes 05fcdfb; his "run it"); #148 closed ([[airship-journeys-build]]).
 
 **Practice fight night's slips #169 to #173 (12-30 "swarm it", his "go"):** PASSED 12-30 about 8 AM ET (19f4c69, #170 mended in c50c503; the link drops' cause found, one MCP setting 30 to 45; [[fight-slips-build]]).
 
@@ -84,6 +85,11 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 - B3 spot sounds on made maps: PASSED 1-1 about 5:36 AM ET (123c4ff, no game file mended after it, test fix de6503a; his card "Yes, at its turn in the line" after its video, his typed "yes to the download"); #174 stays open for B2's four files ([[spot-sounds-build]]).
 
 **Spell effects by Wind and by spell #180 (12-30 "file as a future issue", "recc" to six; his card "Good, test it when its turn comes"):** PASSED 12-30 about 10:40 PM ET (86289bc0, fixes e78b6ebe, 3f9d824b); closed ([[spell-looks-design]]).
+
+**Areas and several targets by code #178 (12-30 "please make the building of it a priority"; three builds, first in the queue):**
+- B1 spells and prayers: PASSED 12-31 about 1:35 AM ET (6c53132a, PC fixes a6869383, cf9456a9; his cards "Yes, run it when the PC is free" and "Yes, open it, I'll leave it be"); #178 stays open for B2 ([[area-of-effect-build]]).
+- B3 area-sized pictures: PASSED 12-31 about 2:55 AM ET (236be76, first run; his card "Yes, test when its turn comes" after its video; [[area-pictures-build]]).
+- B2 creatures and guns: PASSED 1-1 about 3:40 AM ET (9e4a8205, test fixes 47a56a7b, a92aee35, PC fix 1b94d3bc; on his "unpause and swarm it" 1-1 2:52 AM ET); #178 closed ([[area-creatures-guns-build]]).
 
 **One more strike by code #179, Rune of Fury and Furious Assault (12-30 "i'd do those as seperate builds"; started 12-31 on "start the things that havent been started"; his card "Yes, when its turn comes"):** PASSED 12-31 about 3:30 AM ET (32e8f0ba, b619c00b, test fix 47775fa0); #179 and #195 closed ([[one-more-strike-build]]).
 
@@ -102,3 +108,8 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 **The 12-30 ideas, eight builds at the END (1-1 3:35 AM ET, "recc" to all 14 questions):**
 - 1 Holy days #191: PASSED 1-1, third run (d0028df, aa3250a, PC fix 08f6342, on main as 2e166d7; his card "Yes, at its turn in the line"); closed ([[holy-days-build]]).
 - 2 Drunk mode #182: PASSED 1-1 about 5:48 AM ET (81897e9, bc82b96, on main since 1ead341, no game file mended after it; test fixes 7e1cefe, 87150fa, 1615f9d; his card "Yes, at its turn in the line"); closed; its speech bubble slurred too PASSED 1-1 about 8:30 PM ET (9ece872; his card "Yes, at the end of the PC line") ([[drunk-mode-build]]).
+- 3 Ruins that show their age #190: PASSED 1-1 about 6:43 AM ET, third run (on main since cb82e796, pictures mended in 3df909b9, 02deda14; his card "Yes, at its turn in the line"; who lives in an old Dwarf hold added on his words 4:38 AM ET); closed; #208 filed ([[ruins-age-build]]).
+- 4 Battlefields that remember #189: PASSED 1-1 about 7:40 PM ET, fourth run (on main since d1ccd9d, tiles paired by id and pictures mended in 50e44ea, 9660c2d; his card "Yes, at its turn in the line"); closed; #212 filed ([[battlefields-build]]).
+- 5 Slow mail #183: PASSED 1-1 about 9:43 PM ET, second run (7b17c31, e230d7a, on main since 4521651, PC fix e9b1441: an open paper's own lines squeezed every paper; his card "Yes, at its turn in the line"); closed ([[slow-mail-build]]).
+- 6 Scars that show #181: PASSED 1-1 about 6:11 AM ET, second run (75b23f0, e643404, on main since 5af043d, no game file mended after it; test fix 7d70ba0; his card "Yes, at its turn in the line"); closed ([[scars-build]]).
+- 7 Corruption whispers #187: PASSED 1-1 about 6:36 AM ET, second run (f708cd5, PC fix 031aeec, on main as 9edf66d; his card "Yes, at its turn in the line"); closed ([[corruption-whispers-build]]).
