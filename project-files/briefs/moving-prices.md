@@ -1,6 +1,6 @@
 # Brief: prices that move, and a town's money card
 
-Status: **Build 1 LIVE, PC test PASSED 2027-01-02** ("Build 1 as built" below); Build 2 READY, after it. Dustin took every recommended answer of round 1 on 2027-01-01 10:12 PM ET ("recc to prices that move and town cards"); question 5 he had settled
+Status: **Build 1 LIVE, PC test PASSED 2027-01-02** ("Build 1 as built" below); **Build 2 coded in the cloud 2027-01-02, its PC test waits on Dustin's yes** ("Build 2 as built" below). Dustin took every recommended answer of round 1 on 2027-01-01 10:12 PM ET ("recc to prices that move and town cards"); question 5 he had settled
 at 10:09 PM ("work on the slip"). Don't re-ask.
 Two builds, each with its own PC test. They go at the END of the queue, after #214's two. Build 2 starts when Build 1 is on main.
 Design thread: "Research the Old World's economics" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
@@ -98,6 +98,25 @@ for `shop.md` had no room. What the brief left open, settled here (all ours, all
 - **Altdorf:** `double` works on the day the roll failed, one thing a day; found so, the offer asks double as long as that roll stands (a week).
 - A place the maps don't know (a tavern, a market square) is taken to stand in the town the party is in, so that town's prices hold there.
 - `market clear {all: true}` is for a new campaign.
+
+## Build 2 as built (2027-01-02, thread "Build town cards", on Fable)
+
+Coded in the cloud on branch `claude/project-thread-ap4guw`, NOT on main until its PC test (`dm-kit/build-test/moving-prices/test-town-cards.mjs`) has passed on Dustin's yes. Cloud checks pass.
+
+The data is `dm-kit/foundry/towns.json`: 86 places (the Reikland 56, Bögenhafen's lands 6, Auerswald's 7, the Duchy of Middenheim 17), each with its book and page; Altdorf's market rule and Middenheim's gate moved there from `market.json`.
+The card's rules are in `market-engine.js` (`findTown`, `townCard`, `newTown`, `seaTown`), the Foundry half in `market.js` (`town`, `dropped`, `sizeAt`, `cardAt`). The DM's page is `guide/records/town-card.md`; the guide's Records row names it.
+What the brief left open, settled here (all ours, all easy to change):
+
+- **Wealth in words** follows the table the gazetteers themselves point to (Companion p. 71): 1 poor, 2 average, 3 bustling, 4 prosperous; 5 (Altdorf, Middenheim), which that table lacks, reads "the richest there is". The Size is the book's own column,
+  with the count beside it, even where the two disagree (Castle Reikguard: "a town of 300").
+- **What a card always has:** size, people, wealth, what it makes, ruler, ferry or lock, its book. While the 400 characters last, in this order: what is dear now, where a second book differs, the town's rules, its note.
+- **Once a stay** is kept for each PC: a card comes when a PC's drop ends at a town where no other PC of the party already is by their own last drop. All gone and back again is a new stay. The DM's own `journey set` brings no card.
+- **A named place no book lists** is asked about once, ever, unless its name is a river's, a wood's or a land's (the patterns of `party-map.json`). An answer is not forced: the line only says how.
+- **A made-up town is kept on the DM Helper journal's market flag** (`malusMarket.towns`), not on the place's record: the sandbox has its own and its reset clears them. `again: true` with all of it replaces one made up wrongly.
+- **The shop's size:** a size given in the call, then the town's (the map's place by name, else where the party is), then the place record's. The `place` action takes the town's size only for the town's own name, so an inn is no city.
+- **Not taken from a book:** Hope Square's second trade in the gazetteer is left off its card (it reads as an adventure's secret), and Bögenhafen's card has only what its public pages say.
+- **Sea ports** are read from `game.wfrp4e.trade.gazetteers.maritime` as the system's code reads it; the PC test prints what it really holds before a card is trusted.
+- Known gap: when the party is split, `stock` with no place asks where most of the party is, not where the shopper is; `place: "<town>"` says it.
 
 ## Out of scope
 

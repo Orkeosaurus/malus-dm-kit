@@ -71,6 +71,8 @@ const before = await campaign(), ownBefore = await store("DM Helper");
 const setup = await setupFight({ tracker: false });
 if (setup.error) { fail("set-up", setup.error); await backToStart(prevScene, { keep: true }); finish(); }
 const A = setup.pc;
+// what an earlier run with --keep left (a stay, a made-up town) would change what the drops bring: the sandbox's own store starts empty
+await inPage(async () => { await game.journal.getName("DM Helper (Sandbox)")?.unsetFlag("world", "malusMarket"); return true; });
 await inPage(() => {
   globalThis.__townSaid = [];
   const W = globalThis.DMHelperWatch;
@@ -106,19 +108,21 @@ try {
   const d3 = await drop(A.id, TOWN), l3 = await said();
   check(!d3.error && d3.place === TOWN, `3. ${A.name}'s token dropped at ${TOWN}`, d3);
   check(l3.length === 1 && l3[0][0] === MODE && l3[0][1].startsWith(`Town card, ${TOWN} (you alone): `), "3. its card goes to the sandbox's DM, once", l3);
-  const d3b = await drop(A.id, TOWN, 1), l3b = await said();
-  check(!d3b.error && l3b.length === 0, "3. a second drop in the same town brings no card", [d3b, l3b]);
+  const d3b = await drop(A.id, TOWN, 2), l3b = await said();
+  if (d3b.ev && d3b.place === TOWN) check(l3b.length === 0, "3. a second drop in the same town brings no card", [d3b, l3b]);
+  else info(`3. a second drop in the same town could not be tried (two squares off is ${d3b.ev ? `at ${d3b.place ?? "no named place"}` : "a nudge, not a drop"}): ${J(d3b)}`);
   check((await chat()) === chat0, "3. and nothing was posted in chat: no player sees a card", [chat0, await chat()]);
   info(`3. the card: ${l3[0]?.[1] ?? "(none)"}`);
 
   // ---------- 5. the town's size (before the party leaves it) ----------
+  await inPage((at) => MalusTravel.set("sandbox", { who: "party", at, why: "the town cards test" }), TOWN);   // the shop asks where the party is, not one PC
   const s5 = await shop({ op: "stock", item: "Rations, 1 day" });
   check(/in a town/.test(s5), `5. stock with no size, in ${TOWN}: a town`, s5);
 
   // ---------- 4. a place no book lists ----------
-  const open = await inPage(async (cands) => { for (const n of cands) { const r = await MalusTravel.resolvePoint("sandbox", n).catch(() => null); if (r?.w && !(await MalusMarket.cardAt("sandbox", [r.name]))) return r.name; } return null; },
+  const open = await inPage(async (cands) => { for (const n of cands) { const r = await MalusTravel.resolvePoint("sandbox", n).catch(() => null); if (r?.w && !(await MalusMarket.cardAt("sandbox", [r.name])) && MalusTravel.travelScenes("sandbox").some((s) => MalusTravel.worldToScene(s, r.w)?.inside)) return r.name; } return null; },
     ["Nuln", "Helmgart", "Carroburg", "Wissenburg", "Delberz", "Grissenwald", "Kreutzhofen", "Marienburg", "Talabheim", "Averheim"]);
-  if (!open) fail("4. a named place on the travel maps that no book lists", "none of the ten tried");
+  if (!open) fail("4. a named place on the sandbox's travel maps that no book lists", "none of the ten tried");
   else {
     const d4 = await drop(A.id, open), l4 = await said();
     check(!d4.error && l4.length === 1 && l4[0][1].startsWith(`Town card: "${d4.place}" is in no gazetteer you own`), `4. a drop at ${open}: the DM is asked to make it up`, [d4, l4]);

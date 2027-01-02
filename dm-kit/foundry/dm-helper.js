@@ -1500,14 +1500,14 @@ switch (act) {
     let rec = page?.getFlag("world", "dmHelper");
     if (rec && !a.reroll && !a.more) {
       let card = "";
-      try { card = await globalThis.MalusMarket?.cardAt?.(SPACE, [a.name], townCtx(j, a.name)) ?? ""; } catch (e) { console.warn("DM Helper | the town's card", e); }
+      try { card = await globalThis.MalusMarket?.cardAt?.(SPACE, [a.name], { today: townCtx(j).today }) ?? ""; } catch (e) { console.warn("DM Helper | the town's card", e); }
       return `${rec.name} (${rec.size}), as rolled before:\n` + (rec.hirelings.map(brief).join("\n") || "nobody for hire") + (card ? `\n${card}` : "");
     }
     // a town the owned gazetteers list (or the DM made up) has its own size and money card (#215 Build 2, market.js)
     let town = null, card = "";
-    try { town = await globalThis.MalusMarket?.sizeAt?.(SPACE, { placeName: a.name }, { party: false }) ?? null; if (town) card = await globalThis.MalusMarket.cardAt(SPACE, [a.name], townCtx(j, a.name)) ?? ""; }
+    try { town = await globalThis.MalusMarket?.sizeAt?.(SPACE, { placeName: a.name }, { party: false }) ?? null; if (town) card = await globalThis.MalusMarket.cardAt(SPACE, [a.name], { today: townCtx(j).today }) ?? ""; }
     catch (e) { console.warn("DM Helper | the town's card", e); }
-    const raw = String(a.size ?? rec?.size ?? town?.size ?? "village").toLowerCase();
+    const raw = String(a.size ?? town?.size ?? rec?.size ?? "village").toLowerCase();
     const size = SIZE_ALIAS[raw] ?? raw;
     if (!SIZES[size]) return "size must be farm, hamlet, village, town or city";
     const weights = cfgOf(j).hirelingWeights?.[size] ?? WEIGHTS[size];
@@ -2695,8 +2695,9 @@ switch (act) {
     if (!SH?.act) return "Shopping: not loaded (the Malus Narrator module's shop.js). Reload the window (F5) after a deploy.";
     const { action, space, ...rest } = a;
     const ctx = townCtx(await journal(), a.place);
-    // a listed town (or one the DM made up) gives the place its size, so stock needs none (#215 Build 2)
-    if (!ctx.placeSize) { try { ctx.placeSize = (await globalThis.MalusMarket?.sizeAt?.(SPACE, ctx))?.shop ?? null; } catch (e) { console.warn("DM Helper | the town's size", e); } }
+    // a listed town (or one the DM made up) gives the place its size, so stock needs none; the book's size wins over
+    // a place record's, and a size the DM gives in the call wins over both (#215 Build 2)
+    try { ctx.placeSize = (await globalThis.MalusMarket?.sizeAt?.(SPACE, ctx))?.shop ?? ctx.placeSize; } catch (e) { console.warn("DM Helper | the town's size", e); }
     return String(await SH.act(SPACE, rest, ctx));
   }
 

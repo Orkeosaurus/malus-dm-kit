@@ -24,7 +24,7 @@ const OPS = 'market ops: mark {kind: "crop" | "weather" | "fair" | "dear", place
 const one = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 const no = (why) => `Refused: ${why.replace(/\.$/, "")}. Nothing was changed.`;
 const journalOf = (space) => globalThis.game.journal?.getName?.(helperJournalName(space)) ?? null;
-// the store: {marks, towns: the towns the DM made up, asked: the unlisted places it was asked about, stay: the town whose card the last drop brought}
+// the store: {marks, towns: the towns the DM made up, asked: the unlisted places it was asked about, stay: {PC's id: the place their last drop ended at}}
 const storeOf = (space) => journalOf(space)?.getFlag?.("world", FLAG) ?? {};
 const marksOf = (space) => [...(storeOf(space).marks ?? [])];
 async function put(space, patch) {
@@ -87,13 +87,22 @@ async function townOf(space, names) {
   const made = E.findTown(storeOf(space).towns, names);
   return made ? { town: made, listed: false } : null;
 }
+// the game day as the DM Helper last gave it (a drop comes with no calendar of its own); -1 until then: every mark counts
+let lastDay = -1;
+const dayOf = (ctx) => { if (Number.isFinite(ctx?.today)) lastDay = ctx.today; return lastDay; };
+// a printed name that is no settlement (a river, a wood, a land: the party's map keeps the patterns, party-map.json)
+async function noSettlement(name) {
+  let never = [];
+  try { never = (await globalThis.MalusPartyMap?.loadData?.())?.never ?? []; } catch (e) { /* then every name may be one */ }
+  return never.some((p) => { try { const r = new RegExp(p, "i"); return r.test(one(name)) || r.test(E.fold(name)); } catch (e) { return false; } });
+}
 const partyAt = (space) => Promise.resolve(globalThis.MalusTravel?.whereIs?.(space, "party")).catch(() => null);
 // the card with what is dear there now. Marks count by the town's spot on the travel maps; a town the maps don't know
-// has the party's spot when they stand in it, else its name alone.
+// has the party's spot when the party stands in it (by the travel maps, or ctx.sceneName: the map they are on), else its name alone.
 async function cardOf(space, t, ctx = {}) {
   const r = await Promise.resolve(globalThis.MalusTravel?.resolvePoint?.(space, t.name)).catch(() => null), party = await partyAt(space);
-  const on = r?.w && E.findTown([t], [r.name]) ? r.w : null, there = !!E.findTown([t], [party?.name, ctx.placeName]);
-  const marks = await marksAt(space, { names: [t.name, ...(t.also ?? [])], near: on ?? (there ? party?.w ?? null : null) }, { today: ctx.today ?? -1 });
+  const on = r?.w && E.findTown([t], [r.name]) ? r.w : null, there = !!E.findTown([t], [party?.name, ctx.sceneName]);
+  const marks = await marksAt(space, { names: [t.name, ...(t.also ?? [])], near: on ?? (there ? party?.w ?? null : null) }, { today: dayOf(ctx) });
   return E.townCard(t, marks);
 }
 // the town the map's place or the party stands in -> {name, size: "hamlet" ... "city" | null, shop: "village" | "town" | "city" | null} | null
@@ -106,14 +115,18 @@ export async function cardAt(space, names, ctx = {}) {
   const hit = await townOf(space, names);
   return hit ? await cardOf(space, hit.town, ctx) : null;
 }
-// A drop on a travel map (travel.js's event; place: the named place it landed at, or null): the town's card goes to the DM's
-// next digest, once a stay; a named place no book lists is asked about once. Nothing goes to a player. -> the line | null
+// A drop on a travel map (travel.js's event; place: the named place it landed at, or null; actorId: whose token): the town's
+// card goes to the DM's next digest, once a stay: not again while that PC or another of the party is still there. A named
+// place no book lists is asked about once, unless its name is no settlement's. Nothing goes to a player. -> the line | null
 export async function dropped(space, ev = {}) {
-  const st = storeOf(space), name = one(ev.place), hit = name ? await townOf(space, [name]) : null, key = E.fold(hit?.town.name ?? name) || null;
-  if (key === (st.stay ?? null)) return null;
-  const ask = !!name && !hit && !(st.asked ?? []).includes(key);
-  await put(space, { stay: key, ...(ask ? { asked: [...(st.asked ?? []), key] } : {}) });
-  const line = hit ? `${await cardOf(space, hit.town)} ${E.CARD_USE}` : ask ? E.askTown(name) : null;
+  const st = storeOf(space), stay = { ...(st.stay ?? {}) }, who = String(ev.actorId ?? "party");
+  const name = one(ev.place), hit = name ? await townOf(space, [name]) : null, key = E.fold(hit?.town.name ?? name) || null;
+  if (key === (stay[who] ?? null)) return null;
+  const held = !!key && Object.entries(stay).some(([id, k]) => id !== who && k === key);      // someone of the party is there already
+  const ask = !!name && !hit && !held && !(st.asked ?? []).includes(key) && !(await noSettlement(name));
+  if (key) stay[who] = key; else delete stay[who];
+  await put(space, { stay, ...(ask ? { asked: [...(st.asked ?? []), key] } : {}) });
+  const line = hit && !held ? `${await cardOf(space, hit.town)} ${E.CARD_USE}` : ask ? E.askTown(name) : null;
   if (line) globalThis.DMHelperWatch?.say?.(line, space === "sandbox" ? "tutorial" : "campaign");
   return line;
 }
@@ -123,7 +136,7 @@ async function town(space, a, ctx) {
   if (!name) return no(making ? "a town you make up needs its name" : 'market town needs name: "<the town>" (the party is at no place the travel maps know)');
   const hit = await townOf(space, [name]);
   if (!making) {
-    if (hit) return `${await cardOf(space, hit.town, ctx)}\n${E.CARD_USE}`;
+    if (hit) return `${await cardOf(space, hit.town, { ...ctx, sceneName: ctx.placeName })}\n${E.CARD_USE}`;
     return `${E.askTown(name)}${seaPorts().length ? "" : " (No sea port is listed: the system's trade data holds none.)"}`;
   }
   if (hit?.listed) return no(`${hit.town.name} is a listed town (${hit.town.from}): its card stands as the book has it. market {op: "town", name: "${hit.town.name}"} shows it`);
@@ -161,6 +174,7 @@ export async function over(space, ctx) {
   return `Food is at its listed price again in ${[...new Set(gone.map((m) => m.place))].join(", ")} (${gone.map((m) => E.KINDS[m.kind].say).join(", ")}: until the adventure ended, Core p. 193).`;
 }
 export async function days(space, ctx) {
+  dayOf(ctx);
   const marks = marksOf(space), on = E.live(marks, ctx.today);
   if (on.length === marks.length) return [];
   await save(space, on);
@@ -168,6 +182,7 @@ export async function days(space, ctx) {
 }
 
 export async function act(space, a = {}, ctx = {}) {
+  dayOf(ctx);
   const op = E.fold(a.op || "list");
   if (op === "list") {
     const on = E.live(marksOf(space), ctx.today);

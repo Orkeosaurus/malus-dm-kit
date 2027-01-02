@@ -395,23 +395,48 @@ test("a listed or made-up town gives the place its size, so stock needs none", a
 });
 
 test("a drop that ends at a town: its card to the DM once a stay, an unlisted place asked about once, nothing to a player", async () => {
-  const w = table(), lines = said(), drop = (place, space = "campaign") => globalThis.MalusMarket.dropped(space, { place });
+  const w = table(), lines = said(), drop = (place, actorId = "aM", space = "campaign") => globalThis.MalusMarket.dropped(space, { place, actorId });
+  globalThis.MalusPartyMap = { loadData: async () => ({ never: ["^the\\s", "(wald|gebirge)$", "\\b(river|forest)\\b"] }) };
   assert.match(await drop("Kemperbad"), /^Town card, Kemperbad \(you alone\): .* never read it out\. Wealth changes no shop price\.$/);
-  assert.equal(await drop("Kemperbad"), null, "the second PC's drop in the same town");
-  assert.equal(await drop(null), null, "the road");
+  assert.equal(await drop("Kemperbad"), null, "the same PC moved within the town");
+  assert.equal(await drop("Kemperbad", "aG"), null, "the second PC's drop in the same town");
+  assert.equal(await drop(null), null, "one of them takes the road");
+  assert.equal(await drop("kemperbad"), null, "and comes back while the other is still there");
   assert.equal(await drop(null), null);
-  assert.match(await drop("kemperbad"), /^Town card, Kemperbad/, "back again is a new stay");
-  assert.match(await drop("Hexenwald"), /^Town card: "Hexenwald" is in no gazetteer you own/);
-  assert.equal(await drop("Ubersreik") === null, false);
-  assert.equal(await drop("Hexenwald"), null, "asked once, ever");
-  await w.market({ op: "town", name: "Hexenwald", size: "hamlet", wealth: 1, makes: "timber" });
-  await drop(null);
-  assert.match(await drop("Hexenwald"), /^Town card, Hexenwald \(you alone\): a hamlet, poor, made up by you/);
+  assert.equal(await drop(null, "aG"), null, "both gone");
+  assert.match(await drop("kemperbad", "aG"), /^Town card, Kemperbad/, "back again is a new stay");
+  assert.match(await drop("Hexendorf"), /^Town card: "Hexendorf" is in no gazetteer you own/);
+  assert.match(await drop("Ubersreik"), /^Town card, Ubersreik/);
+  assert.equal(await drop("Hexendorf"), null, "asked once, ever");
+  for (const n of ["The Grey Mountains", "Reikwald", "River Teufel"]) assert.equal(await drop(n), null, `${n} is no settlement`);
+  await w.market({ op: "town", name: "Hexendorf", size: "hamlet", wealth: 1, makes: "timber" });
+  assert.match(await drop("Hexendorf"), /^Town card, Hexendorf \(you alone\): a hamlet, poor, made up by you/);
   assert.deepEqual(lines.map(([mode]) => mode), ["campaign", "campaign", "campaign", "campaign", "campaign"]);
-  assert.match(await drop("Altdorf", "sandbox"), /^Town card, Altdorf/);
+  assert.match(await drop("Altdorf", "aM", "sandbox"), /^Town card, Altdorf/);
   assert.equal(lines.at(-1)[0], "tutorial", "the sandbox's DM gets its own");
   assert.equal(w.cards.length + w.pays.length, 0, "nothing is posted to the table");
-  delete globalThis.DMHelperWatch;
+  delete globalThis.DMHelperWatch; delete globalThis.MalusPartyMap;
+});
+
+test("a card's marks are its own town's, and a mark that has run out is not on it", async () => {
+  const w = table({ at: "Altdorf" });
+  const j = w.journals[0];
+  j.createEmbeddedDocuments = async (type, docs) => { for (const d of docs) j.pages.push({ ...clone(d), getFlag: (sc, k) => clone(d.flags?.[sc]?.[k]), update: async () => {} }); };
+  await w.market({ op: "mark", kind: "fair", days: 2 });
+  assert.match(await w.market({ op: "town" }), /^Town card, Altdorf .*Dear now: all goods, double, the fair is on/);
+  assert.doesNotMatch(await w.run({ action: "place", name: "Autler", extra: -99 }), /Dear now/, "a town the maps don't know, asked about from Altdorf");
+  assert.match(await w.run({ action: "place", name: "Autler" }), /^Autler \(village\), as rolled before:[^]*Town card, Autler/);
+  assert.doesNotMatch(await w.run({ action: "place", name: "Autler" }), /Dear now/);
+  w.time.worldTime += 3 * DAY;                        // the calendar moved by a hand that told nobody: the fair's mark still stands in the store
+  await w.market({ op: "list" });
+  assert.doesNotMatch(await globalThis.MalusMarket.dropped("campaign", { place: "Altdorf", actorId: "aM" }), /Dear now/);
+});
+
+test("the book's size wins over a place record's", async () => {
+  const w = table({ at: "Altdorf", scene: "The Drunken Hart" }), j = w.journals[0];
+  j.pages.push({ name: "The Drunken Hart", getFlag: () => ({ name: "The Drunken Hart", size: "hamlet", hirelings: [] }), update: async () => {} });
+  globalThis.MalusShop.S.forced = [99];
+  assert.match(await w.shop({ op: "stock", item: "Pistol" }), /in a city: /);
 });
 
 test("a sea port is read from the system's trade data when it holds one", async () => {

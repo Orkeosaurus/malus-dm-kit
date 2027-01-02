@@ -58,6 +58,8 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
       night with two meals". Look for: the rations' card asks 4/- and says why, the inn's card says food and drink are dear and
       the room costs what it always did, and Pay takes exactly what the card says. Then say "test order: the harvest mark is
       over" and buy rations again: 2/-.
+- [ ] **A town's money card** (#215 Build 2; only once its PC test has passed and it is on main). Drag your token to Kemperbad on the travel map and ask "what do I see as we come in, and what is
+  this place known for?". The DM should show the town (its trade, who rules it, the ferry) without reading a card out, and you should see no card in chat.
 - [ ] **How people talk** (#114). Talk to Marta, Udo and Wilma in turn. Look for: each has their own
       way of speaking and keeps it, and the narrator voices each line.
 - [ ] **A stranger with a rolled character** (#96). Ask "who else is in the common room?" and talk

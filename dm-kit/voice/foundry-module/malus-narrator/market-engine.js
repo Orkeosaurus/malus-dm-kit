@@ -108,7 +108,8 @@ export function townCard(t, marks = []) {
     t.wants?.length ? `Wants ${and(t.wants)}.` : "", t.spare?.length ? `Has ${and(t.spare)} to spare.` : ""];
   const dear = marks.length ? `Dear now: ${marks.map((m) => `${m.what === "food" ? "food" : "all goods"}, ${times(m.by)}, ${m.why}`).join("; ")}.` : "";
   const tail = ` [${[t.from, ...second("from")].join("; ")}]`;
-  const more = [dear, ...(t.rules ?? []).map(dot), t.note ? dot(t.note) : "", ...second("makes").map((x) => dot(`By the second book it ${x}`)), ...second("ruler").map((x) => dot(`By the second book ruled by ${x}`))];
+  // what is dear first, then where a second book differs, then the town's rules and its note
+  const more = [dear, ...second("ruler").map((x) => dot(`Or ruled by ${x}`)), ...second("makes").map((x) => dot(`Or it ${x}`)), ...(t.rules ?? []).map(dot), t.note ? dot(t.note) : ""];
   let body = must.filter(Boolean).join(" ");
   for (const x of more.filter(Boolean)) if (`${body} ${x}${tail}`.length <= CARD_MAX) body += ` ${x}`;
   const out = `${body}${tail}`;

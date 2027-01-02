@@ -211,6 +211,7 @@ test("what a card says", () => {
   const bog = card("Bögenhafen", [{ what: "goods", by: 20, why: "the river is low" }]);
   assert.match(bog, /a town of 10,500 \(or about 10,000\), bustling\. .* Dear now: all goods, 20% more, the river is low\./, "where two books differ, both are given");
   assert.match(bog, /\[Death on the Reik Companion p\. 77; Enemy in Shadows, "Bögenhafen Today" and "Town Rulers"\]$/);
+  assert.match(card("Bögenhafen"), /Ruled by Graf Wilhelm von Saponatheim\. Or ruled by its own town council, a free town in all but name/, "the second book's ruler is not what is cut");
 });
 test("a town the DM makes up, and a sea port from the system's trade data", () => {
   assert.match(M.newTown({ name: "Ostdorf", size: "village" }).error, /needs name, size .* wealth .* and makes/);
