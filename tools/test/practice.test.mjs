@@ -74,6 +74,11 @@ test("#110 follow-up: sheetAttack reads a stand-in's attack from the sheet as a 
   assert.deepEqual(E.sheetAttack("attack the goblin archer", ws, mine), { i: 0, on: "goblin archer" });   // the first melee weapon
   assert.deepEqual(E.sheetAttack("shoot at Goblin 2", ws, mine), { i: 2, on: "Goblin 2" });   // a shot: the first ranged one
   assert.deepEqual(E.sheetAttack("Ranged (Bow)", ws, mine), { i: 2, on: "" });
+  // the Skill named as if it were the weapon, and nothing in hand (practice night, 2027-01-01, #223)
+  assert.deepEqual(E.sheetAttack("attack with Melee (Basic) at Goblin", [], { ...mine, unarmed: true }), { i: -1, on: "Goblin" });
+  assert.equal(E.sheetAttack("attack with Pistol at Goblin", [], { ...mine, unarmed: true }), null);
+  assert.match(E.noSuchWeapon("attack with Pistol at Goblin", [{ name: "Dagger" }]), /^you hold nothing for "attack with Pistol at Goblin" \(in hand: Dagger\)\. Bare hands always work: roll "Unarmed at <foe>"$/);
+  assert.equal(E.noSuchWeapon("Percepton", []), null);
   assert.deepEqual(E.sheetAttack("shoot the troll", ws, mine), { i: 2, on: "troll" });
   assert.deepEqual(E.sheetAttack("Melee (Basic)", ws, mine), { i: 0, on: "" });
   assert.deepEqual(E.sheetAttack("Shortbow at the bandit", ws, mine), { i: 2, on: "bandit" });

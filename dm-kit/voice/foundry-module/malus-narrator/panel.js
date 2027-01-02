@@ -754,12 +754,12 @@ function putExtended(x, e) {
 // the panel rolled the plain characteristic, 30 points lower, and told nobody)
 const askedWhich = new Set();
 function askWhich(x, e) {
-  const key = `${e.t ?? ""}|${x.line}`;
+  const key = `${e.t ?? ""}|${x.line ?? x.name}`;
   if (x.on || !tableGM() || askedWhich.has(key) || Date.now() - x.seen > 60000) return;   // (an old line, read again after F5)
   const who = askedOf(x).map((a) => ({ name: a.name, many: resolve(a, x.name).many })).filter((p) => p.many);
   if (!who.length) return;
   askedWhich.add(key);
-  tellTests(whichLine({ line: x.line, who }), tutorial() ? "sandbox" : "campaign", true);
+  tellTests(whichLine({ line: x.line ?? x.name, who }), tutorial() ? "sandbox" : "campaign", true);
 }
 
 // World rolls the DM hands to a player (CLAUDE.md "World rolls go to a player"):

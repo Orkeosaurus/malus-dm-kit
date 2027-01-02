@@ -362,6 +362,16 @@ class BetweenRuns(Table):
         finally:
             B.PRACTICE, self.dm.mode = was, mode
 
+    def test_the_last_words_of_a_run_are_not_answered_in_the_next(self):      # practice night, 2027-01-01, 22:00:44 (#223)
+        was, B.DMS["tutorial"] = B.DMS.get("tutorial"), self.dm
+        self.addCleanup(lambda: B.DMS.update(tutorial=was) if was else B.DMS.pop("tutorial"))
+        fresh = []
+        self.dm.new_session = lambda: fresh.append(1)
+        self.dm.inbox.put(("player", "Lambert croaks for linen."))
+        self.dm.gather.lines.append({"item": ("player", "Leave the arm."), "t": 0, "key": "b", "name": "Bo", "pc": "Gundrik", "at": 0})
+        B.practice_fresh("a practice run starts")
+        self.assertEqual((fresh, self.dm.inbox.empty(), self.dm.gather.open()), ([1], True, False))
+
 
 if __name__ == "__main__":
     unittest.main()

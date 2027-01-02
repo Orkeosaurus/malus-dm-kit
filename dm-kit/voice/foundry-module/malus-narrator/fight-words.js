@@ -193,7 +193,7 @@ export const fellShort = (line, fact) => `${TAG} "${line}" fell short: ${fact}`;
 
 // ---------------------------------------------------------------- a PC's death, and Fate (#138, fate.js; Core p. 170)
 export const fateLines = (pc) => `"> Do: fate ${pc}, another day" (Die Another Day: out of this encounter) or "> Do: fate ${pc}, missed" (How Did That Miss?: they fight on)`;
-const fateSaves = (pc) => `Fate can save them (the player's choice). Once they named the option: ${fateLines(pc)}.`;
+const fateSaves = (pc) => `Fate can save them (the player's choice). Once they named the option (in the chat: there is no button for it): ${fateLines(pc)}.`;
 export const deathLine = (pc) => `${pc}'s Critical Wound is Death: ${fateSaves(pc)}`;
 const out = (pc) => `${pc} is out of this encounter by Die Another Day (Core p. 170)`;
 export const outUnhurt = (pc) => `${out(pc)}: nothing in it can hurt them.`;

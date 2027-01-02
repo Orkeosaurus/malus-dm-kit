@@ -250,6 +250,12 @@ class Gather:
                        "together_lines": 0}
 
     # --- what the bridge asks ---
+    def forget(self):
+        """What is held goes to nobody (a practice run's last words, once it is over). -> how many lines"""
+        with self.lock:
+            n, self.lines, self.waited = len(self.lines), [], []
+        return n
+
     def open(self):
         return bool(self.lines)
 

@@ -41,7 +41,7 @@ import { tableUser, tableGM as isTable, press, onPress } from "./table.js";   //
 import { namesEffect } from "./round-end-engine.js";
 import { take } from "./taken.js";                       // one mark per test window, shared with round-end.js and fight.js
 
-export const BUILD = "tests-by-code 2026-12-31 b2r11, a value read back from a roll the book's limit held (#156), a player's summoned creature is no PC (#176), an NPC mends a vehicle, patches a boat (#131), a rule may leave part of a result to the DM (#93), a PC's rule window owed (#94)";
+export const BUILD = "tests-by-code 2027-01-02 b2r12, a hidden side's numbers are not told #219, a Skill of two kinds is asked about #220, a value read back from a roll the book's limit held (#156), a player's summoned creature is no PC (#176), an NPC mends a vehicle, patches a boat (#131), a rule may leave part of a result to the DM (#93), a PC's rule window owed (#94)";
 const MOD = "malus-narrator";
 const KEY = "owedTests";
 const CHANNEL = "module.malus-narrator";

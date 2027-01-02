@@ -87,8 +87,11 @@ NAME_WORD = r"(?!(?:was|were|is|did|does|not|never|already|had|has)\b)[^\s:.]+"
 # result for a weapon it rolled ("rolled an attack with Shortbow at ...")
 ATTACK_ROLL = re.compile(r"\battack|\bstrike\b|\bswing\b|\bstab\b|\bslash\b|\bbash\b|\bshoot\b|\bshot\b|\bfire\b|\bmelee\b|\branged\b|\bbrawl|\bunarmed\b|\bpunch",
                          re.I)
-# #88 B2's fact on a sheet attack's roll line when code kept nothing (blows-engine.js sheetFact)
-CODE_LEFT_IT = re.compile(r"Code resolved nothing", re.I)
+# code's fact on a roll's line when it kept nothing of a sheet attack (#88 B2), or when a Melee or Ranged Skill was rolled by
+# itself, a shot with no pistol left (#222) (blows-engine.js sheetFact, skillAlone)
+CODE_LEFT_IT = re.compile(r"Code resolved nothing|not an attack, and it cannot become one", re.I)
+# a stand-in's answer to a foe's attack: it was asked, so the line that attacks was carried out before it
+ANSWERED = re.compile(r"^(?:picked a defence|chose: |pressed (?:Reroll|\+1 SL))", re.I)
 ALL_PCS = re.compile(r"\b(?:everyone|everybody|all|each|the party|the group)\b", re.I)
 AGAINST = re.compile(r"\bagainst\b", re.I)
 OPPOSED_TOLD = re.compile(r"\[Opposed Test, Core p\. 153", re.I)   # code's own outcome on a roll (tests-engine.js opposedText)
@@ -890,7 +893,8 @@ def check_whispers(rec, sc=None):
 
 
 def check_late_lines(rec, sc=None):
-    """A reply's lines carried out (the first thing a GM did after it) more than LATE seconds after the reply (#52)."""
+    """A reply's lines carried out (the first thing a GM did after it) more than LATE seconds after the reply (#52). What a
+    stand-in answered to first (a defence, a hit to take) was there for it to answer: its own thinking is not counted (#223)."""
     out = []
     events = sorted((ev for ev in rec.get("events") or [] if ev.get("gm") and ev.get("kind") != "chat"),
                     key=lambda ev: ev.get("t") or 0)
@@ -903,6 +907,8 @@ def check_late_lines(rec, sc=None):
         if first is None:
             continue
         lag = (first.get("t") or 0) - t
+        if any(t <= (a.get("t") or 0) <= t + lag and ANSWERED.match(str(a.get("result") or "")) for a in rec.get("actions") or []):
+            continue
         if LATE < lag < 600:
             out.append(_f("late-lines", "slip", f"a reply's lines were carried out {round(lag)} s after it", acts[0], t))
     return out

@@ -129,13 +129,18 @@ class PracticeTastes:
 
 def practice_fresh(why):
     """Each run, and the table after a night, starts on a fresh sandbox conversation: the last one's fight desk and
-    its brief go with it (a desk left running turned the next night down)."""
+    its brief go with it (a desk left running turned the next night down), and so do the stand-ins' last words, still
+    waiting for a turn when their run ended: the next run's first reply answered them (#223)."""
     d = B.DMS.get("tutorial")
     if d is None:
         return
     try:
+        with d.inbox.mutex:
+            left = len(d.inbox.queue)
+            d.inbox.queue.clear()
+        left += d.gather.forget()
         d.new_session()
-        B.practice_log(f"practice: a fresh sandbox conversation ({why})")
+        B.practice_log(f"practice: a fresh sandbox conversation ({why}{f'; {left} line(s) of the last one let go' if left else ''})")
     except Exception as e:
         B.practice_log(f"practice: no fresh sandbox conversation ({why}): {e!r}"[:300])
 
