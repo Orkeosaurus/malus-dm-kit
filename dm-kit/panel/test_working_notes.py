@@ -133,7 +133,8 @@ class Take(unittest.TestCase):
             for before in (True, False):
                 self.assertEqual(WN.take(f"{said}\n\n{ask}", before)[0], f"{left}\n\n{ask}".strip(), said)
         for text in ("Nothing is said for a long breath.", "He tells you nothing until you pay.", "> Nothing is told until you choose.", "Until the rain stops, nothing moves on the road.",
-                     "The code of the pass is simple: nobody draws first.", "> The boat can be loaded once it lands.",
+                     "The code of the pass is simple: nobody draws first.", "The goblin waits for an opening. When it comes, the blow is low and fast.", "Nothing is told of the old king until the third cup.",
+                     "> The boat can be loaded once it lands.",
                      "> Goblin 1's blow on Gundrik is waiting on Bo's defence.", '{Wilma} "Nothing is told until you pay!"',
                      "> Test for Lambert: Cool, Average (+20), once it lands"):
             for before in (True, False):

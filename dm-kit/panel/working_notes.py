@@ -39,13 +39,13 @@ WORKINGS = re.compile(r"\bcannot (?:read|set) propert(?:y|ies)\b|\bis not (?:def
                       r"|\bFoundry (?:has |had )?(?:errored|threw|crashed|failed)\b|`(?:status|refresh|tokens?|say)`"
                       r"|\btracker (?:never|did not|didn['’]t|hasn['’]t|has not) start", re.I)
 # code's word to the DM alone, said on: a sentence of it, the end of one, and "..., once it lands" after a word that something waits
-ALONE = re.compile(r"\bnothing (?:more |else |further )?(?:is|will be|gets) told\b(?=.*\b(?:until|till|yet|once)\b)|\b(?:until|till|once)\b.*\bnothing (?:more |else |further )?(?:is|will be|gets) told\b"
+ALONE = re.compile(r"\bnothing (?:more |else |further )?(?:is|will be|gets) told\b(?! of (?!it\b))(?=.*\b(?:until|till|yet|once)\b)|\b(?:until|till|once)\b.*\bnothing (?:more |else |further )?(?:is|will be|gets) told\b"
                    r"|^tell nothing\b|\bI(?:['’]m| am|['’]ll| will) (?:be )?(?:say|tell)(?:ing)? nothing\b.*\b(?:yet|until|till)\b"
                    r"|^code (?:will |then )?(?:tells?|lands?|rolls?|applies|apply) ", re.I)
 TAIL = re.compile(r",? (?:and|so|but) (?:nothing (?:more |else |further )?(?:is|will be) told\b|I(?:['’]m| am) (?:saying|telling) nothing\b"
                   r"|(?:that|the|its|his|her|their) (?:results?|rolls?|dice) (?:is|are) still to come\b).*$", re.I)
-WAITS = re.compile(r"\bstill (?:to come|open|coming)\b|\b(?:waits?|waiting) (?:on|for)\b", re.I)
-ONCE = re.compile(r"\b(?:once|until|when|as soon as) (?:it|that|the (?:result|roll|dice|blow|shot)) (?:lands?|comes?(?: in)?|is in)\b", re.I)
+WAITS = re.compile(r"(?=.*\b(?:results?|(?:re-?)?rolls?|dice|Fortune)\b).*(?:\bstill (?:to come|open|coming)\b|\b(?:waits?|waiting) (?:on|for)\b)", re.I)
+ONCE = re.compile(r"\b(?:once|until|when|as soon as) (?:it|that|the (?:result|roll|dice)) (?:lands?|comes?(?: in)?|is in)\b", re.I)
 PLAYED = re.compile(r"^\s*>\s*\**\s*(?:Combat|Attack|Test\b[^:]*|Roll for\b[^:]*|Damage|Heal|Do|Move|NPC|Cast|Channel|Pray|Table|XP|Stakes)\s*\**\s*:", re.I)
 # the things the DM works on, said as such
 THINGS = r"(?:maps?|tokens?|scenes?|fight|combat|tracker|encounter|ambush|sheets?|foes?|actors?)"
@@ -86,7 +86,7 @@ NOTES = [re.compile(p, re.I) for p in (
     r"\bthe helper (?:still |now )?(?:shows|says|reports|puts|lists|refuses|answers)\b",
     # "Setting out the road and the thieves now: a one-line note first, then the tools.", "Placing the goblins: the first cast ..."
     r"^" + FIRST + r"(?:setting (?:up|out)|placing|putting|moving|adding|starting|loading|casting|building) [^:,.!?]{1,60}: .*"
-    r"\b(?:tools?|tokens?|tracker|(?:first|last|second) (?:cast|try)|starting (?:the )?(?:combat|fight)|(?:is|are) placed)\b",
+    r"\b(?:tools?|tokens?|tracker|(?:first|last|second) (?:cast|try) (?:put|set|missed|failed|did)|starting (?:the )?(?:combat|fight)|(?:is|are) placed)\b",
     r"\bI(?:['’]m| am) (?:checking|placing|moving|putting) (?:them|it|that|this|where|both|the)\b.*\b(?:tokens?|so (?:that )?I can|(?:to|at|on) the (?:\w+ )?spots?)\b",
     r"\bI(?:['’]m| am) starting (?:the )?(?:combat|fight|tracker)\b",
     r"\bas the brief (?:has|says|asks|wants|puts)\b",
