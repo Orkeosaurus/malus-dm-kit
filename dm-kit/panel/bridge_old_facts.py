@@ -18,10 +18,6 @@ import watch as W
 
 import bridge as B
 
-KINDS = ("player", "raw")        # the turns whose answers are read
-KEEP, KEEP_ALL = 20000, 60000    # characters of one tool answer, and of a turn's, that the check may search
-TONIGHT = 160                    # the newest entries of the table's history it may search
-
 
 def old_facts_crew():
     """The check's own warm processes (main()). They start with the first question about the past."""
@@ -123,7 +119,7 @@ class OldFactsPart:
     def _of_waits(self):
         """This turn's answer is about the past and will be read: its first words wait for the rest."""
         try:
-            return (self.turn_kind in KINDS and self.turn_desk is None and self.old_facts_cfg()[0] == "on"
+            return (self.turn_kind in F.TURNS and self.turn_desk is None and self.old_facts_cfg()[0] == "on"
                     and R.reaches_back(self.of["question"]))
         except Exception as e:
             B.log(f"old facts ({self.mode}): {e!r}")
@@ -133,7 +129,7 @@ class OldFactsPart:
         """The DM calls a tool: one that looks into old records has its answer read."""
         if F.looked_up(name, args) and not self.of["touched"]:
             self.of["touched"] = True
-            if self.turn_kind in KINDS and self.old_facts_cfg()[0] == "on":
+            if self.turn_kind in F.TURNS and self.old_facts_cfg()[0] == "on":
                 B.OLD_FACTS.wake()                   # warm by the time the answer is written
 
     def _of_result(self, ev):
@@ -141,7 +137,7 @@ class OldFactsPart:
         files themselves are searched where they stand."""
         try:
             for c in (ev.get("message") or {}).get("content") or []:
-                if not isinstance(c, dict) or c.get("type") != "tool_result" or self.of["chars"] >= KEEP_ALL:
+                if not isinstance(c, dict) or c.get("type") != "tool_result" or self.of["chars"] >= F.KEEP_ALL:
                     continue
                 name, args = (self.tools or {}).get(c.get("tool_use_id"), ("", None))
                 args = args if isinstance(args, dict) else {}
@@ -150,7 +146,7 @@ class OldFactsPart:
                 body = c.get("content")
                 if isinstance(body, list):
                     body = "\n".join(x.get("text", "") for x in body if isinstance(x, dict))
-                body = str(body or "")[:KEEP]
+                body = str(body or "")[:F.KEEP]
                 inner = args.get("args") if isinstance(args.get("args"), dict) else {}
                 where = f"DM Helper: {inner['action']}" if inner.get("action") else name.replace("mcp__foundry-mcp__", "")
                 self.of["kept"].append((where, body))
@@ -169,8 +165,8 @@ class OldFactsPart:
         mine = prompt.replace(self.of["question"], "") + "\n" + str(self.reading_status or "")
         out += [R.Line("the DM's own lists", "", s, "tool") for s in mine.splitlines() if R.stems(s) and not s.startswith("[As ")]
         with self.lock:
-            told = [e for e in self.state["history"] if isinstance(e, dict) and not e.get("private") and not e.get("secret")][-TONIGHT:]
-            whispers = list(self.state.get("whispers") or [])[-TONIGHT:]
+            told = [e for e in self.state["history"] if isinstance(e, dict) and not e.get("private") and not e.get("secret")][-F.TONIGHT:]
+            whispers = list(self.state.get("whispers") or [])[-F.TONIGHT:]
         who = {"dm": "the game master said", "player": "a player said", "roll": "the dice"}
         for e in told:
             if e.get("role") in who and str(e.get("text") or "") not in self.of["prompt"]:
@@ -186,7 +182,7 @@ class OldFactsPart:
         the DM writes them again (of_owed); on that second try, themselves without what is still wrong. Raises only TurnGone."""
         try:
             what, seconds = self.old_facts_cfg()
-            if what != "on" or self.turn_desk is not None or self.turn_kind not in KINDS or W.is_quiet_reply(text):
+            if what != "on" or self.turn_desk is not None or self.turn_kind not in F.TURNS or W.is_quiet_reply(text):
                 return text
             question, asker = self.of["question"], self.of["asker"]
             why = "its second try" if self.of_again else F.due(question, self.of["touched"], text)

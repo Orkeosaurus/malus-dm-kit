@@ -48,6 +48,9 @@ PIECES = 14                      # sentences of one reply at most
 LINES, CHARS = 18, 5000          # record lines in the prompt at most
 KINDS = ("adds", "whose", "hints", "held")
 NOTHING = "nothing to read"
+TURNS = ("player", "raw")        # the kinds of turn whose answers are read
+KEEP, KEEP_ALL = 20000, 60000    # characters of one tool answer, and of a turn's, that the check may search
+TONIGHT = 160                    # the newest entries of the table's history it may search
 
 
 def config(c):
