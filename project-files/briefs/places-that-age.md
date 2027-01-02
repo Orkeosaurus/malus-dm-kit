@@ -172,7 +172,7 @@ three faults, mended: `pass` did not age the map, a raised body could come back,
   once and never again. Tiles are now paired with their marks by the id each Tile carries, not by the order their ids came back in.
 - Third, 50e44ea: all pass. Blood and skeletons read right; the torn bodies read as standing tokens switched off, the small bones as
   pebbles, the big scorch as a tree's shadow.
-- **Fourth, 9660c2d: PASSED**, 45 checks, the sandbox check green (220 lines,  among them), and every mark of ours good
+- **Fourth, 9660c2d: PASSED**, 45 checks, the sandbox check green (220 lines, `sm-marks-list` among them), and every mark of ours good
   enough for the table: a lying torn body, a charred scorch, bones, a small heap of bones, a broken plank. Left, #212: a Gamemaster's
   window still shows the hidden dead faintly under Monk's Bloodsplats' fresh red splat at every age; a player's should not (read in
   that module's code, not yet seen in a player's window). Small things seen and kept: the door's splinters are one plank at every age;
