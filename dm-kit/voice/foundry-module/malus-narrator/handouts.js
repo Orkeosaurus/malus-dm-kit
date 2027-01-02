@@ -323,6 +323,15 @@ async function sync(handouts) {
 const party = () => game.actors.filter((a) => a.type === "character" && !isTutorialCopy(a) && isPC(a)).map((a) => a.name);
 const uncovered = new WeakSet();   // sheets whose viewer pressed Show (for that viewing)
 const unfolded = new WeakSet();    // sheets whose viewer pressed Show on the other PCs' notes
+// What our own lines on an open paper stand in: a strip between the window's title and the paper. Foundry lays a journal
+// window's content out side by side, so a line put in there takes the paper's own width (slow mail's PC test, #183).
+function barsOf(el, box) {
+  el.querySelectorAll(".mdm-paper-bars").forEach((x) => x.remove());
+  const bars = document.createElement("div");
+  bars.className = "mdm-paper-bars";
+  box !== el && box.parentElement ? box.before(bars) : box.prepend(bars);
+  return bars;
+}
 
 function onRender(app, el) {
   const entry = app?.document;
@@ -331,7 +340,8 @@ function onRender(app, el) {
   el = el instanceof HTMLElement ? el : el?.[0];
   const box = el?.querySelector?.(".window-content") ?? el;
   if (!box) return;
-  box.querySelectorAll(":scope > .mdm-paper-where, :scope > .mdm-paper-cover, :scope > .mdm-paper-hear").forEach((x) => x.remove());
+  box.querySelectorAll(":scope > .mdm-paper-cover").forEach((x) => x.remove());
+  const bars = barsOf(el, box);
   box.classList.remove("mdm-paper-covered");
   const viewerPC = pcOf(game.user)?.name ?? null;
   const claude = game.user.name === "Claude";
@@ -354,18 +364,17 @@ function onRender(app, el) {
     d.querySelectorAll(".mdm-paper-pass button").forEach((b) => {
       b.onclick = (ev) => { ev.preventDefault(); passDialog(entry, b.dataset.op).catch((e) => console.error("Malus DM | papers", e)); };
     });
-    box.prepend(d);
+    bars.append(d);
   }
   // a picture that is nothing but writing, for a viewer whose PC cannot read its language (Build 2, part G)
   // (by a class on the sheet, so a page drawn after this hook is caught too)
   box.classList.remove("mdm-paper-unreadable");
-  box.querySelectorAll(":scope > .mdm-paper-unread-why, :scope > .mdm-paper-notefold").forEach((x) => x.remove());
   if (f.written && f.lang && !canRead({ gm: game.user.isGM, key: f.lang.key, literate: game.polyglot?.literateLanguages })) {
     box.classList.add("mdm-paper-unreadable");
     const n = document.createElement("p");
     n.className = "mdm-paper-unread-why";
     n.innerHTML = `<i class="fas fa-eye-low-vision"></i> ${esc(unreadText(f.lang.label))}`;
-    box.prepend(n);
+    bars.prepend(n);
   }
   // another PC's note on a Gamemaster login: folded, as a covered paper is (Build 2, part H)
   const fold = (entry.pages ?? []).filter((pg) => pg.getFlag?.("world", NOTE)?.pc && !unfolded.has(app)
@@ -376,19 +385,20 @@ function onRender(app, el) {
     d.innerHTML = `<style>${fold.map((pg) => `[data-page-id="${pg.id}"]:is(article,section,.journal-entry-page) > :not(header){display:none !important}`).join("")}</style>` +
       `<i class="fas fa-eye-slash"></i> ${esc(fold.map((pg) => pg.name).join(", "))}: hidden here, so each stays that character's. <a>Show</a>`;
     d.querySelector("a").onclick = (ev) => { ev.preventDefault(); unfolded.add(app); d.remove(); };
-    box.prepend(d);
+    bars.prepend(d);
   }
   const cover = coverText({ gm: game.user.isGM, claude: game.user.name === "Claude", gmPC: gmPC()?.name ?? null,
     readers: f.readers, party: party(), all: !!f.all || !!f.pinned });
   const readable = canRead({ gm: game.user.isGM, key: f.lang?.key, literate: game.polyglot?.literateLanguages });
-  const hearBar = () => { if (canHear({ claude, hasText: f.hasText, all: !!f.all, covered: false, readable })) hearButton(box, entry, f); };
+  const hearBar = () => { if (canHear({ claude, hasText: f.hasText, all: !!f.all, covered: false, readable })) hearButton(bars, entry, f); };
   if (!cover || uncovered.has(app)) { hearBar(); return; }
   box.classList.add("mdm-paper-covered");                // every part of the paper hidden, however far it scrolls
+  bars.hidden = true;                                    // and our own lines on it
   const c = document.createElement("div");
   c.className = "mdm-paper-cover";
   c.innerHTML = `<p><i class="fas fa-eye-slash"></i> ${esc(cover)}</p><p class="mdm-paper-cover-why">Covered on this screen, ` +
     `so someone playing from it does not read another character's paper.</p><button type="button"><i class="fas fa-eye"></i> Show</button>`;
-  c.querySelector("button").onclick = (ev) => { ev.preventDefault(); uncovered.add(app); c.remove(); box.classList.remove("mdm-paper-covered"); hearBar(); };
+  c.querySelector("button").onclick = (ev) => { ev.preventDefault(); uncovered.add(app); c.remove(); box.classList.remove("mdm-paper-covered"); bars.hidden = false; hearBar(); };
   box.prepend(c);
   box.scrollTop = 0;
 }
@@ -418,7 +428,7 @@ function onChat(msg, el) {
 let hearing = null;                         // {sound, id, src}: the paper playing in this window, and only here
 const stopHearing = () => { try { hearing?.sound?.stop?.(); } catch { /* gone */ } hearing = null; document.querySelectorAll(".mdm-paper-hear button").forEach(resetHear); };
 const resetHear = (b) => { b.disabled = false; b.dataset.state = ""; b.innerHTML = '<i class="fas fa-volume-high"></i> Read it to me'; };
-function hearButton(box, entry, f) {
+function hearButton(bars, entry, f) {
   const d = document.createElement("div");
   d.className = "mdm-paper-hear";
   d.innerHTML = '<button type="button"></button><span class="mdm-paper-hear-why"></span>';
@@ -426,8 +436,7 @@ function hearButton(box, entry, f) {
   resetHear(b);
   if (hearing?.id === f.id) { b.dataset.state = "playing"; b.innerHTML = '<i class="fas fa-stop"></i> Stop'; }
   b.onclick = (ev) => { ev.preventDefault(); hear(b, why, f).catch((e) => { why.textContent = String(e?.message ?? e); resetHear(b); }); };
-  const where = box.querySelector(":scope > .mdm-paper-where");
-  where ? where.after(d) : box.prepend(d);
+  bars.append(d);
 }
 // Never by itself: only a press. The clip is asked of the table's window, made once per paper and rev, and played here.
 async function hear(b, why, f) {
@@ -766,7 +775,7 @@ export const papersStatusLine = (sandbox = false) => statusLine(journalPapers(),
 
 // ---------- the PC step's test (dm-kit/build-test/handouts/test-handouts.mjs): what a window shows of a paper ----------
 const CHANNEL = "module.malus-narrator";
-export const BUILD = 6;                    // the test checks it runs this build (5: Build 3's PC-step fixes; 6: letters and broken seals, #183)
+export const BUILD = 7;                    // the test checks it runs this build (6: letters and broken seals, #183; 7: our lines above the paper, not beside it)
 const opened = new Set();                  // journal ids this window opened by itself (sync), for the test
 const RUNS = {
   // open the paper here as a person would; say what the window shows: the where line, the cover, and after Show
@@ -926,20 +935,26 @@ export function initHandouts() {
     @media (max-width:600px){.malus-broadsheet .mh-columns{column-count:1}}
     .malus-people h2{font-family:"Modesto Condensed",var(--font-serif,Georgia),serif;font-size:26px;margin:0 0 8px;border:none;color:#3a2814}
     .malus-people img.mh-portrait{float:right;max-width:140px;max-height:180px;margin:0 0 8px 12px;border:1px solid #7a6440}
-    .mdm-paper-where{font-style:italic;padding:4px 10px;margin:0 0 6px;border-left:3px solid #7a6440;background:#7a644022}
+    .application:has(> .mdm-paper-bars){display:flex;flex-direction:column}
+    .mdm-paper-bars + .window-content{flex:1 1 0;min-height:0}
+    .mdm-paper-bars{flex:0 0 auto;display:flex;flex-direction:column;gap:4px;padding:6px 10px;background:#2a2118;color:#f0e6d0;border-bottom:1px solid #7a6440}
+    .mdm-paper-bars:empty,.mdm-paper-bars[hidden]{display:none}
+    .mdm-paper-bars a{color:#e8c98a}.mdm-paper-bars button{background:#e9dcbc;color:#2a1f14;border:1px solid #7a6440}
+    .mdm-paper-bars button:hover{background:#fff3d6;color:#2a1f14}.mdm-paper-bars button i{color:inherit}
+    .mdm-paper-where{font-style:italic;padding:0 0 0 8px;margin:0;border-left:3px solid #b08d57}
     .mdm-paper-covered > :not(.mdm-paper-cover){visibility:hidden !important}
-    .mdm-paper-covered{overflow:hidden !important}
-    .mdm-paper-cover{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:200px;
+    .mdm-paper-covered{overflow:hidden !important;position:relative}
+    .mdm-paper-cover{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:200px;
       gap:8px;background:var(--color-cool-5, #1b1712);color:var(--color-light-1, #eee);text-align:center;padding:20px}
     .mdm-paper-cover p{margin:0;font-size:16px}.mdm-paper-cover .mdm-paper-cover-why{font-size:12px;opacity:.75}
     .mdm-paper-cover button{width:auto;padding:2px 14px}
     .mdm-paper-line{margin:0 0 4px}
     .mdm-paper-where{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
-    .mdm-paper-pass{display:flex;gap:6px;font-style:normal}.mdm-paper-pass button{width:auto;padding:0 10px;line-height:24px}
+    .mdm-paper-pass{display:flex;flex-wrap:wrap;gap:6px;font-style:normal}.mdm-paper-pass button{width:auto;padding:0 10px;line-height:24px}
     .malus-handout .mh-seen{font-style:italic;color:#5a4630;border-bottom:1px solid #7a644066;padding:0 0 6px;margin:0 0 10px}
     .malus-handout.mh-note{background:#f1e6cc;font-size:15px}
     .mdm-paper-unreadable img{filter:blur(7px) sepia(.4);pointer-events:none}
-    .mdm-paper-unread-why{font-style:italic;text-align:center;margin:6px 0}
+    .mdm-paper-unread-why{font-style:italic;margin:0}
     .mdm-papers{list-style:none;padding:0;margin:0 0 8px}.mdm-papers li{margin:2px 0}.mdm-papers a{cursor:pointer}
     @font-face{font-family:"MalusHandNeat";src:url("${font("pinyon-script.woff2")}") format("woff2");font-display:swap}
     @font-face{font-family:"MalusHandRough";src:url("${font("caveat-brush.woff2")}") format("woff2");font-display:swap}
@@ -972,7 +987,7 @@ export function initHandouts() {
     .mh-seal-broken .mh-seal{position:absolute;top:2px;left:6px;margin:0;clip-path:polygon(0 0,58% 0,44% 22%,60% 41%,40% 60%,55% 79%,46% 100%,0 100%);transform:rotate(-7deg)}
     .mh-seal-broken .mh-seal + .mh-seal{left:15px;top:5px;clip-path:polygon(58% 0,100% 0,100% 100%,46% 100%,55% 79%,40% 60%,60% 41%,44% 22%);transform:rotate(9deg)}
     .malus-handout img.mh-seal-icon{width:40px;height:40px;border:none;margin:0;opacity:.5;filter:brightness(.2) drop-shadow(1px 1px 0 #fff6)}
-    .mdm-paper-hear{display:flex;align-items:center;gap:8px;margin:0 0 6px}.mdm-paper-hear button{width:auto;padding:0 12px;line-height:24px}
+    .mdm-paper-hear{display:flex;align-items:center;gap:8px;margin:0}.mdm-paper-hear button{width:auto;padding:0 12px;line-height:24px}
     .mdm-paper-hear-why{font-style:italic;font-size:13px}`;
   document.head.appendChild(css);
   setInterval(tick, 4000);

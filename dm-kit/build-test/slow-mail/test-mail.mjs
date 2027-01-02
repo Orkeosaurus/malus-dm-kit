@@ -52,15 +52,18 @@ const helper = (args) => inPage(async (a) => String(await game.macros.getName("D
 const pass = (args) => helper({ action: "pass", rest: "rough", ...args });
 const served = async (id) => ((await bridge(`/handouts?mode=${MODE}`)).handouts ?? []).find((h) => h.id === `sandbox-${id}`);
 const place = (who, at) => inPage(({ who, at }) => MalusTravel.set("sandbox", { who, at, why: "the slow mail test" }), { who, at });
-// what a window has of a paper: the journal it may open, and the open sheet
+// what a window has of a paper: the journal it may open, and the open sheet; laid: where our lines and the page stand in it
 const paperIn = (W, id) => W.run((id) => {
   const j = game.journal.find((x) => x.getFlag("world", "handout")?.id === `sandbox-${id}` && x.testUserPermission(game.user, "OBSERVER"));
   const el = j?.sheet?.rendered ? (j.sheet.element instanceof HTMLElement ? j.sheet.element : j.sheet.element?.[0]) : null;
-  return j ? { title: j.name, open: !!el, where: el?.querySelector(".mdm-paper-where > span")?.textContent?.trim() ?? null, send: !!el?.querySelector('[data-op="send"]'),
+  const at = (q) => { const b = el?.querySelector(q)?.getBoundingClientRect(); return b ? { left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom), width: Math.round(b.width) } : null; };
+  return j ? { title: j.name, open: !!el, laid: { lines: at(".mdm-paper-bars"), content: at(".window-content"), page: at(".malus-handout") }, where: el?.querySelector(".mdm-paper-where > span")?.textContent?.trim() ?? null, send: !!el?.querySelector('[data-op="send"]'),
     broken: el?.querySelectorAll(".mh-seal-broken .mh-seal").length ?? 0, seen: el?.querySelector(".mh-seen")?.textContent?.trim() ?? null, text: j.pages.contents[0]?.text?.content?.replace(/<[^>]+>/g, " ") ?? "" } : null;
 }, id);
-const opened = (W, id) => W.run(async (id) => { const j = game.journal.find((x) => x.getFlag("world", "handout")?.id === `sandbox-${id}`); await j?.sheet?.render(true); await new Promise((r) => setTimeout(r, 1000)); return !!j; }, id);
-const feed = (W) => W.run(() => ({ chat: game.messages.filter((m) => m.visible).length, papers: game.journal.filter((j) => j.getFlag("world", "handout") && j.testUserPermission(game.user, "OBSERVER")).map((j) => [j.name, j.getFlag("world", "handout").gone ?? null]).sort() }));
+// readable: our lines above the paper, not beside it, and the page wide enough to read and not cut off (seen squeezed 2027-01-01)
+const readable = (x) => { const { lines, content, page } = x?.laid ?? {}; return !!lines && !!content && !!page && lines.bottom <= content.top + 1 && page.width >= 320 && page.right <= content.right + 1; };
+// (the calendar posts a public weather card as the clock moves: not ours)
+const feed = (W) => W.run(() => ({ chat: game.messages.filter((m) => m.visible && !/weather/i.test(`${m.speaker?.alias ?? ""} ${m.content}`)).length, papers: game.journal.filter((j) => j.getFlag("world", "handout") && j.testUserPermission(game.user, "OBSERVER")).map((j) => [j.name, j.getFlag("world", "handout").gone ?? null]).sort() }));
 async function picture(W, what) {
   try {
     const got = await cdp(W.page(), "Page.captureScreenshot", { format: "png" }), file = path.join(os.tmpdir(), `malus-mail-${what}.png`);
@@ -122,6 +125,8 @@ try {
   const mine = await waitFor(async () => { const x = await paperIn(P, id); return x?.open && x.send ? x : null; }) ?? await paperIn(P, id);
   check(mine?.open && mine.where === "In your hands" && mine.send, "1. it opened there, in their hands, with Send on it", mine);
   check((await paperIn(Q, id)) === null, `1. and ${B.player} has nothing of it`);
+  check(readable(mine), "1. and the page can be read: our lines above it, not beside it", mine?.laid);
+  await sleep(6000);                                       // the notice at the top of the window has gone
   await picture(P, "letter");
 
   // ---------- 2. Send ----------
@@ -178,6 +183,8 @@ try {
   info(`the DM's line: ${J(handed.facts)}`);
   const got = await waitFor(async () => { const x = await paperIn(P, answerId); return x?.open && x.broken ? x : null; }, 20000) ?? await paperIn(P, answerId);
   check(got?.broken === 2 && got.seen === "The seal is broken." && got.where === "In your hands", "6. it opens on their screen with its seal broken", got);
+  check(readable(got), "6. and its page can be read", got?.laid);
+  await sleep(6000);
   await picture(P, "broken-seal");
   check((await paperIn(Q, answerId)) === null, `6. and not on ${B.player}'s`);
 
