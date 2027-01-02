@@ -7,14 +7,15 @@
 //   node dm-kit/build-test/moving-prices/test-market.mjs --keep     the sandbox left as the test left it
 // Needs: the Malus world and the test sandbox, the DM bridge, the travel maps, and a sandbox copy whose player logs in without a
 // password from a headless Edge (../player-window.mjs). In the sandbox only; its clock moves about three weeks and its reset
-// puts all of it back. Two DM turns (step 7), no other.
+// puts all of it back. Two DM turns (step 7; four when the DM asks back), no other.
 //   1. the food list's names are the compendia's own
 //   2. an Event of 50 marks the town; rations at double, the reason on the player's card, Pay takes it
 //   3. an inn's bill: the room as it was, the meals double; `over`: rations at the list price again
 //   4. a fair of two days: a sword at double; two days on by `pass`, not
 //   5. 60 miles on foot to a town for three: one toll card with its parts
 //   6. Altdorf: a failed roll tried again at double, which the offer carries
-//   7. a real DM turn each: a PC who paid a week's inn is asked for nothing more; one who slept rough is asked for the whole
+//   7. a real DM turn each, the DM passing the week itself: a PC who paid a week's inn is asked for nothing more; one who
+//      paid for nothing is asked for the whole, on one card
 //   8. the campaign's own prices, bills and purses are untouched
 // Prints PASS / FAIL / INFO lines and exits 1 if any check failed. The pictures it takes are named in the output: look at them.
 import fs from "node:fs";
@@ -183,30 +184,39 @@ try {
   // ---------- 7. the cost of living, by the DM ----------
   if (QUICK) info("7. the two DM turns left out (--quick)");
   else {
-    const T = player(setup, MODE), bills = async () => (await store()).shop?.bills ?? [];
+    // the DM moves the week itself, as it does at the table: `pass` brings the rule (guide/records/time.md) with its answer
+    const T = player(setup, MODE), bills = async () => ((await store()).shop?.bills ?? []).filter((b) => b.actor === A.id);
+    const counted = async () => (await store()).shop?.keeps?.find((k) => k.id === A.id)?.day ?? null, now = () => inPage(() => game.time.worldTime);
     const status = await inPage((id) => { const s = game.actors.get(id).system.details.status; return { tier: { b: "Brass", s: "Silver", g: "Gold" }[s.tier], standing: Number(s.standing) }; }, A.id);
     const whole = E.keepOf({ status, days: 7, today: 7 }).need;
     info(`7. ${AN}'s Status: ${J(status)}; a week's keep ${coin(whole)}`);
+    await inPage(async (id) => { await window.__ft.hub()?.tokens.get(id)?.delete(); return true; }, setup.foe.token);   // no Bandit beside a PC who spends a quiet week
     await shop({ op: "bill", to: A.name, keep: 1 });       // the days of the steps above are worked out: the week starts today
     await card("pay");
+    // one week told to the DM: it moves the clock and works the keep out, asked once more when it only asked back
+    async function week(words) {
+      const day = await counted(), at = await now(), had = (await bills()).length, said = [];
+      let done = null;
+      for (const t of [words, "Nothing else: no light burning, nobody to see. Let the whole week go by, please."]) {
+        const r = await T.nextReply(await T.say(t));
+        said.push(r?.text ?? "(no reply)");
+        if ((done = await waitFor(async () => (await counted()) > day, 45000, 1500))) break;
+        if (await now() - at >= 6 * 86400) break;          // the clock has moved: saying it again would pass a second week
+      }
+      await sleep(3000);
+      return { day, counted: await counted(), moved: Math.round((await now() - at) / 864) / 100, asked: (await bills()).slice(had), text: said.join("\n---\n") };
+    }
     await shop({ op: "bill", to: A.name, inn: { room: "private", nights: 7, meals: "2 a day" } });
     await pays(await card("pay"), ROOMS * 7 + 14 * 12, "7. a week at the inn");
-    await pass({ days: 7 });
-    const had = (await bills()).length;
-    const one = await T.nextReply(await T.say(`A week has gone by in ${TOWN}. I had a private room at the inn all week and paid for it. (DM, what do I owe for keeping up appearances this week?)`));
-    info(`7. the DM, the week paid: ${one?.text ?? "(no reply)"}`);
-    const after = (await bills()).slice(had);
-    check(!!one && !after.length, "7. a PC who paid a week's inn gets no card for more", after);
-    check(/nothing|covered|no more|not a (?:penny|coin)|already paid/i.test(one?.text ?? ""), "7. and the DM says nothing is owed", one?.text);
-    info(`7. worked out by code: ${J((await store()).shop?.keeps)}`);
-    await shop({ op: "bill", to: A.name, keep: 7 });       // if the DM only said so, the count still starts anew here
-    await pass({ days: 7 });
-    const n = (await bills()).length;
-    const two = await T.nextReply(await T.say(`Another week has gone by in ${TOWN}. I slept in doorways, paid for no room and bought no food. (DM, what do I owe for keeping up appearances this week?)`));
-    info(`7. the DM, slept rough: ${two?.text ?? "(no reply)"}`);
-    const asked = (await bills()).slice(n);
-    check(asked.length === 1 && asked[0].bp === whole, `7. one who paid for nothing is asked for the whole, ${coin(whole)}, by one card`, asked);
-    check(!/^\s*>\s*Do:\s*coin/im.test(two?.text ?? "") , "7. and the DM takes no coin itself", two?.text);
+    const one = await week(`I spend a quiet week at the inn here in ${TOWN}, in the private room and with the meals I have just paid for. Nothing else. Let the seven days go by.`);
+    info(`7. the DM, the week paid (${one.moved} days by the clock): ${one.text}`);
+    check(one.counted === one.day + 7, "7. the DM lets a week go by and has code work out the week's keep", one);
+    check(!one.asked.length, "7. a PC who paid a week's inn gets no card for more", one.asked);
+    const two = await week(`I stay another quiet week in ${TOWN}. I have paid for no room and no meals this time. Nothing else. Let the next seven days go by.`);
+    info(`7. the DM, nothing paid (${two.moved} days by the clock): ${two.text}`);
+    check(two.asked.length === 1 && two.asked[0].bp === whole, `7. one who paid for nothing is asked for the whole, ${coin(whole)}, by one card`, two);
+    check(!/^\s*>\s*Do:\s*coin/im.test(two.text), "7. and the DM takes no coin itself", two.text);
+    await picture("keep");
   }
 
   // ---------- 8. the campaign's ----------

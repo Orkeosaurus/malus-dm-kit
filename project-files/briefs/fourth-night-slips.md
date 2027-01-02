@@ -64,3 +64,6 @@ The blows test's 13 FAILs of the first run all passed after a put-back: the Band
 
 **Traps:** the unit tests are run as one suite, never in groups at once: a test cut off that way wrote its made-up ruling (the wet rope) into the live `sandbox/sandbox-log.md`.
 The scribe takes a PC test's fights down in the sandbox's notes of the day, and `as-it-was.mjs` does not put that file back. The sandbox reset before the fifth night clears both.
+
+**The fifth practice night** was played right after it (2027-01-02, 7:57 to 8:42 AM ET): #201, #219 and #222 proved and closed, #202 down to five notes in new words, #230 to #235 filed.
+What it showed is in `practice-fight-night.md`, "The fifth night".
