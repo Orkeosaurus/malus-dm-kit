@@ -14,6 +14,8 @@
 // goes back. Prints PASS / FAIL / INFO lines; exits 1 if any check failed.
 import path from "node:path";
 import fs from "node:fs";
+import crypto from "node:crypto";
+import { cdp } from "../effects/fx-lib.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -119,25 +121,37 @@ const back = (what, days) => inPage(async ({ place, days }) => {
     foes: [1, 2, 3].map((i) => s.tokens.find((x) => x.name === `zz Fallen ${i}`)).map((x) => (x ? (x.hidden ? "put away" : "standing") : "DELETED")), clock: game.time.worldTime };
 }, { place: `zz Marks test ${what}`, days }, 120000).catch((e) => ({ error: `the check broke off: ${e.message}` }));
 
-// a picture of the place as the hidden login sees it (nobody else is shown it)
+// a picture of the place as the hidden login's own screen shows it (nobody else is shown it): the place is put up in that
+// window only, the view moved onto the marks, Foundry's panels hidden for the moment, and the browser photographs itself.
+// (r2 read the picture out of the canvas instead: only the part of the map then on screen was painted, four times the same.)
+const seen = [];
 const shot = async (what, name) => {
-  const b64 = await inPage(async ({ place }) => {
+  const place = `zz Marks test ${what}`;
+  const up = await inPage(async ({ place }) => {
     const s = game.scenes.find((x) => x.name === place), was = canvas.scene?.id ?? null, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     try {
       if (canvas.scene?.id !== s.id) { await s.view(); for (let i = 0; i < 80 && (canvas.scene?.id !== s.id || !canvas.ready); i++) await sleep(250); }
       await sleep(1500);
       const ms = globalThis.MalusMarks.dataOf(s).list, cx = ms.reduce((a, m) => a + m.x, 0) / (ms.length || 1), cy = ms.reduce((a, m) => a + m.y, 0) / (ms.length || 1);
-      await canvas.animatePan({ x: cx || s.dimensions.width / 2, y: cy || s.dimensions.height / 2, scale: 0.9, duration: 0 });
-      await sleep(800);
-      const url = await canvas.app.renderer.extract.base64(canvas.stage, "image/jpeg", 0.85);
-      return String(url).replace(/^data:image\/\w+;base64,/, "");
-    } catch (e) { return `ERR ${e.message}`; }
-    finally { if (was && was !== s.id) await game.scenes.get(was)?.view(); }
-  }, { place: `zz Marks test ${what}` }, 120000).catch((e) => `ERR ${e.message}`);
-  if (/^ERR/.test(b64) || b64.length < 2000) { info(`no picture of ${name} (${b64.slice(0, 120)}): open "zz Marks test ${what}" in Foundry and look there`); return; }
+      await canvas.animatePan({ x: cx || s.dimensions.width / 2, y: cy || s.dimensions.height / 2, scale: 1, duration: 0 });
+      for (const id of ["interface", "ui-left", "ui-right", "ui-top", "ui-bottom", "hud", "notifications"]) { const el = document.getElementById(id); if (el) { el.dataset.marksShot = el.style.visibility; el.style.visibility = "hidden"; } }
+      await sleep(1200);
+      return { was, at: [Math.round(canvas.stage.pivot.x), Math.round(canvas.stage.pivot.y)], scene: canvas.scene?.name };
+    } catch (e) { return { error: e.message, was }; }
+  }, { place }, 120000).catch((e) => ({ error: e.message }));
+  let b64 = "";
+  if (!up.error) { try { b64 = (await cdp(found.page, "Page.captureScreenshot", { format: "jpeg", quality: 90 })).data ?? ""; } catch (e) { up.error = e.message; } }
+  await inPage(async ({ place, was }) => {
+    for (const el of document.querySelectorAll("[data-marks-shot]")) { el.style.visibility = el.dataset.marksShot; delete el.dataset.marksShot; }
+    const s = game.scenes.find((x) => x.name === place); if (was && s && was !== s.id) await game.scenes.get(was)?.view();
+  }, { place, was: up.was ?? null }, 60000).catch(() => null);
+  if (up.error || b64.length < 2000) { info(`no picture of ${name} (${String(up.error ?? "empty").slice(0, 120)}): open "${place}" in Foundry and look there`); return; }
   fs.mkdirSync(path.join(HERE, "shots"), { recursive: true });
   fs.writeFileSync(path.join(HERE, "shots", `${name}.jpg`), Buffer.from(b64, "base64"));
-  info(`picture: ${path.join(HERE, "shots", `${name}.jpg`)}`);
+  info(`picture: ${path.join(HERE, "shots", `${name}.jpg`)} (${up.scene}, the view on ${up.at})`);
+  const sum = crypto.createHash("sha256").update(b64).digest("hex");
+  check(up.scene === place && !seen.includes(sum), `3. ${name}: the picture is of this place and is not the same as one before it`);
+  seen.push(sum);
 };
 
 for (const [what, args] of PLACES) {
