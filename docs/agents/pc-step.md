@@ -58,7 +58,8 @@ is outside it and puts an approval prompt in front of Dustin.
    `J:\Malus Backups\`, never on B: with the world itself and never on C:; a copy made by hand goes in its `malus-world-builds`. (A database that a put-back moved aside
    stays on B:, in `B:\Malus\FoundryVTT\set-aside`: `docs/agents/world-put-back.md`. The one
    other exception is the weekly zip in OneDrive, `tools/weekly-copy.mjs`, which OneDrive empties once it is online.)
-   - Unit tests: `python -m unittest discover -s dm-kit/panel -p "test_*.py"`.
+   - Unit tests: `python -m unittest discover -s dm-kit/panel -p "test_*.py"`. Not while a guided tutorial is under way: they count their turns
+     into its record (#213).
    - Foundry test scripts come with the push, under `dm-kit/build-test/<build>/`, written by the
      cloud build to drive the hidden Claude login (`tools/claude-login.mjs`). The PC step runs
      them: `node dm-kit/build-test/<build>/<script>`.

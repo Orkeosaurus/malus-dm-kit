@@ -52,6 +52,7 @@ DEFAULTS = {
     "debug_log_prompts": False,  # write each composed prompt with a DM Helper block to logs/prompts.log
     "npc_cards": True,          # hand the DM the NPC cards (npcs\*.md) of NPCs a prompt names (npc_cards.py)
     "early_beat": True,         # a reply that goes on to use tools shows its story beat first (bridge.py _reader)
+    "dark_voice": True,         # Corruption whispers: code tells the DM when something may whisper to a PC (dark_voice.py)
     "guide_parts": True,        # bring the guide's look-ups on the prompt at their moment (pages.py, #89); the list still works
 }
 

@@ -11,7 +11,7 @@
 //   1. a PC drinks until Stinking Drunk, its dice set; the system's own effect, one at a time, -30 at most
 //   2. the 1d10 by the button on the player's note; a Move or an Action in the turn sheet
 //   3. that player's map sways, the other one's stands still; tokens and clicks are where they look; it rests in the hand
-//   4. a spoken line is slurred on the screen; what is stored and what the DM gets are the typed words
+//   4. a spoken line is slurred on the screen, in the chat and over the token; what is stored and what the DM gets are the typed words
 //   5. the switch stops both at once
 //   6. the hours by `pass`: sober, a hangover nobody can take off, and a clean sheet
 //   7. an NPC's drink, rolled in the open; "sober" takes all of it off
@@ -195,7 +195,13 @@ try {
 
   // ---------- 4. the slur ----------
   const typed = `Listen, ${E.first(setup.foe.name)}, this is the best ale I have tasted since the siege, and I had 14 mugs.`;
+  // the bubble Foundry draws over the token, or ours, as it stands there
+  const bubble = () => P.run(async () => {
+    for (const end = Date.now() + 4000; Date.now() < end; await new Promise((ok) => setTimeout(ok, 100))) { const b = [...document.querySelectorAll(".chat-bubble")].at(-1); if (b?.innerText?.trim()) return b.innerText.replace(/\s+/g, " ").trim(); }
+    return null;
+  });
   await P.run(async (t) => { MalusChatLines.dry(true); await ui.chat.processMessage(t); return true; }, typed);
+  const over = await bubble();
   await sleep(1500);
   const line = await inPage(() => { const m = game.messages.contents.findLast((x) => x.flags?.world?.malusLine?.kind === "say"); return m ? { id: m.id, content: m.content, degree: m.flags?.["malus-narrator"]?.drunk ?? null } : null; });
   check(line?.content === typed && line.degree === 4, "4. the stored line has the words as typed", line);
@@ -208,6 +214,7 @@ try {
   const seen = await drawn(P), theirs = await drawn(Q);
   info(`4. as drawn: ${seen.text}`);
   check(seen.text !== typed && /\b14\b/.test(seen.text) && seen.text.includes(E.first(setup.foe.name)), "4. slurred on the screen, its number and the name whole", seen);
+  check(over === seen.text, "4. the speech bubble over the token reads the same", { over, seen: seen.text });
   check(theirs.text === seen.text && seen.title.includes(typed), "4. the same on the other player's, the typed words under the mouse", { theirs, seen });
   await P.run(async () => { ui.sidebar?.changeTab?.("chat", "primary"); return true; }).catch(() => {});
   await sleep(500); await picture(P, "slur");
@@ -223,6 +230,10 @@ try {
   const off = await watch(P, 1500), put = await P.run(() => ({ r: canvas.stage.rotation, x: canvas.stage.position.x, y: canvas.stage.position.y, hud: canvas.hud.element?.style?.rotate ?? "" }));
   check(!off.on && off.different === 1 && put.r === place.r && Math.abs(put.x - place.x) < 1 && Math.abs(put.y - place.y) < 1 && !put.hud, "5. switched off, the map stands straight at once", { off, put, place });
   check((await drawn(P)).text === typed, "5. and the line reads as typed there", await drawn(P));
+  for (const end = Date.now() + 20000; Date.now() < end && await P.run(() => document.querySelectorAll(".chat-bubble").length > 0); await sleep(500));
+  await P.run(async ({ id, line }) => { canvas.hud.bubbles.say(canvas.tokens.placeables.find((t) => t.actor?.id === id), game.messages.get(line).content, {}); return true; }, { id: A.id, line: line?.id });
+  const sober = await bubble();
+  check(sober === typed, "5. and the bubble too", sober);
   check((await drawn(Q)).text !== typed, "5. the other player's screen is their own");
   await P.run(async () => { await game.settings.set("malus-narrator", "drunkView", true); return true; });
   check((await watch(P, 3000)).different > 3, "5. switched on, it sways again");

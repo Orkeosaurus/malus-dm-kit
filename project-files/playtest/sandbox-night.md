@@ -50,7 +50,8 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
 - [ ] **Too much ale** (#182). Say "I drink an ale", roll the Consume Alcohol test that opens, and order
       another until you have failed as many as your Toughness Bonus; then press the button on your
       note. Look for: the map sways slowly (enough to feel, not enough to make you ill) and is steady
-      while you drag or aim; what you say aloud reads slurred but can still be read; the DM answers
+      while you drag or aim; what you say aloud reads slurred, in the chat and over your token, but can
+      still be read; the DM answers
       what you meant and never plays you drunk. Then press "Stop the sway and the slur" on the note:
       both stop at once. Say "reset" before the next stop, or you carry the hangover along.
 - [ ] **How people talk** (#114). Talk to Marta, Udo and Wilma in turn. Look for: each has their own
@@ -116,6 +117,9 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
 - [ ] **One attack a turn, and an Oops!** (#200, #198, #199). After your attack, roll a second one from your sheet in the same
       turn. Look for: it stops before the dice, with one line that says why. If anybody fumbles, look for: the Oops! reads as on
       Core p. 160, and "act last next Round" or "lose your next Action" is kept when the next Round comes.
+- [ ] **Talking while a blade is up** (#209, #210). When a goblin's blow waits for your defence, talk instead and ask for a Charm Test.
+      Look for: the Charm is its own roll and the blow still waits; if your words stop the goblin, the DM calls the blow off and
+      nobody is struck. While it is still your turn, the DM says so and does not call the next one.
 - [ ] **Resolve on a wound** (#99). If you take a Critical Wound, look for a private note with a
       Resolve button that lasts the round.
 - [ ] **A shot from close by, and your roll's modifiers** (#155, #156, #157; live since
@@ -183,6 +187,10 @@ blessing on any copy, and the look is at the windows, so a poor chance on the ro
 - [ ] **A Dark Deal at the limit** (#92). Fail a roll, right-click its card and take a Dark Deal
       when one more point takes you over. Look for: the reroll, +1 Corruption on the sheet, and the
       mutation test opening in your window by itself.
+- [ ] **A mutation that shows** (#181). "Give me a mutation of the body", roll it and take it. Look for: under the card,
+      in your window only, "It shows" and "I hide it". Press "It shows": a line at the top of your own screen names it and
+      says your picture changes once the new one is drawn. Press "I hide it": the line goes. Nobody at the table should
+      speak of a hidden one. (A lost eye, hand or leg gets the same line by itself, with "Lost:".)
 - [ ] **Falling to Chaos** (#82). "Corrupt me until I fall." Look for: a warning before the choice;
       a card where you roll the mutation and choose "I Deny You!" or "Take it"; you tell your last
       moment and nobody tells it for you; then the token is the DM's. Known and harmless: the card
@@ -233,6 +241,10 @@ night" is ticked.
   too quiet, or loop badly. The far horn has no sound yet, and the "battle" sound is drum music.
   In the inn, sit a few minutes: talk, laughter, a burp or a hiccup should come now and then, under the music. Say
   if the talk is words you can follow, or if any of it is too much.
+- **Fight and spell sounds** (#174, Build 2, live since 2026-12-31): any fight at a sandbox night. Listen for a swing, a
+  parry, an arrow, a gunshot and a spell: does each come with its picture, and does the narrator's voice stay clear over
+  them? Foundry's Environment slider is their volume too. The bow, the crossbow, a bite, claws, cuts into flesh and
+  necromancy are the ones the listening model could not name: say which sound wrong.
 - **Sounds from a spot on the map** (#174, Build 3, live since 2027-01-01): on the made camp, inn or riverbank. Walk your
   token up to the fire, then behind a wall: louder as you come near, duller through the wall. Put the light out and it
   should stop. Say whether the fire sounds like a fire: the listening model only half hears it as one.
@@ -268,6 +280,16 @@ night" is ticked.
   are yours: drag the ones you want, target a foe, press the button that makes all in reach strike. Say whether a turn with
   ten of them is quick enough, and whether you could tell which were yours. Then let the caster go down: they should all
   fall at once.
+- **Ruins that show their age** (#190, on your PC since 1-1): at any sandbox night. Ask the DM to take you into a crypt that
+  has stood empty for centuries, and after it a Dwarf hold of the same age. The crypt should have rotten doors, webs, roots, a
+  fallen passage and perhaps a flooded room; the Dwarf hold should look far better kept, with most of its wood gone. The DM should tell
+  you how deep the water is. Say if it looks old or only dirty, and if the water reads as water. Ask for the hold in two
+  different mountain ranges without saying who lives there: code rolls Goblins, Orcs, Skaven or nobody, and you see their signs.
+- **Battlefields that remember** (#189, NOT on your PC yet: it waits for its PC test): have a fight on a made map in the wild with
+  a death and, if you can, a fire or a bomb, and tell the DM a door was smashed. Leave, ask the DM to pass two days, and come back:
+  the dead should lie darkened where they fell and the blood be brown. Pass four weeks and come back: bones. Do the same in a
+  village: after a day somebody has cleaned up and only stains are left. Say if blood reads as blood and a scorch as a burn, and
+  whether the DM told you what lay there without telling you what your character smelt or felt.
 
 - [ ] **A letter that takes days** (#183). Press "Papers" on the DM window, then "Write a letter", and write to somebody
       in another town. Press "Send" on the letter and say a line to the DM: it should play where you hand it in and what it
@@ -278,6 +300,16 @@ night" is ticked.
 - **Holy days** (#191, on your PC since 1-1): at any sandbox night. Say "make it the day before Mitterfruhl, and we sleep till
   morning", then go among people. Somebody should bring the day up by themselves, in passing, and say what they do on it. Say if it
   comes up too often or reads like a lesson, and whether anyone told you what your own character believes: nobody should.
+
+- **Something that whispers** (#187, on your PC since 1-1): ask the DM to put your sheet at half the Corruption you can
+  bear, then play on for half an hour or so. At a quiet moment a dark note should come in your chat, from nobody, in one or two
+  sentences. Say whether it gives you a chill or just gets in the way, whether it ever tells you what your character feels (it
+  never should), and whether once or twice an evening is right. If it offers a bargain, take one and refuse one.
+
+- **Maps that can be wrong** (#188, on your PC once its test has passed; its switch "The party's map can be wrong" is OFF until
+  you say yes): turn the switch on in the sandbox, ask the DM for a cheap map of the Reikland and open the travel map. Some
+  villages should be gone and one or two drawn in the wrong spot. Say whether a patch reads as the map's own paper or as a
+  sticker, whether a false name looks like it belongs, and whether you want the switch on for the campaign.
 
 ## Not yours
 

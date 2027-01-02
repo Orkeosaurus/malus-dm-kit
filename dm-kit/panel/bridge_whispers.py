@@ -5,6 +5,7 @@ A part of bridge.py, which holds the map and the rules of the parts.
 import json, os, re, subprocess, sys, time
 import voice
 import blows as BL
+import dark_voice as DV
 import do_lines as DL
 import handouts as HO
 import refresh as RF
@@ -29,14 +30,16 @@ def _save_whispers(ws):
     os.replace(tmp, B.WHISPER_FILE)
 
 
-def add_whisper(names, text, mode="campaign"):
-    """Queue a private note for the named PCs/players; the GM's Foundry client delivers it."""
-    text, beats = B.shown_beats(text, mode)
+def add_whisper(names, text, mode="campaign", outside=False, bargain=None):
+    """Queue a private note for the named PCs/players; the GM's Foundry client delivers it. outside: it comes from outside the
+    character (dark_voice.py): shown in its own look, never read aloud. bargain: the act it offers 1 Corruption point for."""
+    text, beats = (text, []) if outside else B.shown_beats(text, mode)
     with B.WHISPER_LOCK:
         ws = B._load_whispers()
         wid = time.strftime("w%Y%m%d-%H%M%S") + f"-{len(ws) % 100:02d}"
         w = {"id": wid, "to": names, "text": text, "beats": beats, "clip": "wh-" + wid,
-             "t": time.time(), "mode": mode, "status": "queued", "done": names == ["?"]}
+             "t": time.time(), "mode": mode, "status": "queued", "done": names == ["?"],
+             **({"voice": True, "bargain": bargain} if outside else {})}
         ws.append(w)
         B._save_whispers(ws)
     B.log(f"whisper {wid} queued for {', '.join(names)}")
@@ -65,7 +68,8 @@ def list_whispers():
             else:
                 missing += 1
         ready = missing == 0 or time.time() - w["t"] > B.CLIP_WAIT
-        out.append({k: w[k] for k in ("id", "to", "text", "beats", "mode")} | {"clips": clips, "ready": ready})
+        out.append({k: w[k] for k in ("id", "to", "text", "beats", "mode", "voice", "bargain") if k in w}
+                   | {"clips": clips, "ready": ready})
     return out
 
 
@@ -123,7 +127,11 @@ class WhispersPart:
                 self.add("error", "The DM wrote a whisper without saying who it's for, so it was held back. "
                                   "Its text is in panel\\whispers.json.", held=True)   # no failed turn (bridge_magi.py)
                 names = ["?"]
+            elif DV.marked(body):
+                self._take_voice(names, body)     # something outside the character speaks (bridge_dark_voice.py)
+                continue
             else:
+                self._dark_unmarked(names)
                 body = self._rule_zero(body, "whisper", whisper=" and ".join(names))
                 if not body:
                     continue                      # nothing left of it: the DM hears so (_rz_settle)

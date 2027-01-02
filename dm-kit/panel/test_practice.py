@@ -474,6 +474,24 @@ class Slips(NightBase):
         self.assertLess(t.index("The snotlings"), t.index("6 yards west"))
         self.assertLess(t.index("6 yards west"), t.index("Six yards clear"))
 
+    def test_the_judge_reads_the_whispers(self):                       # 2027-01-01 06:55:04: "Fate with no player's word"
+        tr = [{"role": "dm", "text": "I'm waiting on Ansel's word.", "t": 100}, {"role": "dm", "text": "> Combat: next", "t": 120}]
+        acts = [{"t": 110, "login": "Ansel", "pc": "Lambert (Tutorial)", "action": {"whisper": "Spend Fate: Die Another Day."}, "result": "whispered to the GM"},
+                {"t": 111, "login": "Bo", "pc": "Gundrik (Tutorial)", "action": {"whisper": "I steal it."}, "result": "refused: no GM is in"}]
+        ev = [{"kind": "chat", "t": 124, "speaker": "The DM, privately", "whisper": ["Ansel"], "text": "Noted: Die Another Day.\nYour word is enough."},
+              {"kind": "chat", "t": 125, "speaker": "DM Helper", "whisper": ["Ansel"], "text": "Resolve 2: drop one Bleeding"},
+              {"kind": "chat", "t": 126, "speaker": "The DM", "whisper": [], "text": "Rain."}]
+        t = P.transcript_text(tr, acts, ev)
+        self.assertIn("PRIVATE, Ansel (as Lambert) to the DM alone: Spend Fate: Die Another Day.", t)
+        self.assertIn("PRIVATE, the DM to Ansel alone: Noted: Die Another Day. Your word is enough.", t)
+        for no in ("I steal it", "drop one Bleeding", "Rain."):
+            self.assertNotIn(no, t)
+        self.assertLess(t.index("Spend Fate"), t.index("> Combat: next"))
+        self.assertIn("a PRIVATE line is a whisper", P.judge_prompt("r", {}, {}, [], t))
+        plain = P.transcript_text(tr, None, ev)                       # where a finding's quote must stand: the DM's own words
+        self.assertIn("Noted: Die Another Day.", plain)
+        self.assertNotIn("Spend Fate", plain)
+
     def test_the_crossing_is_tallied(self):
         run = {"findings": [], "covers": [79], "crossing": "no"}
         self.assertEqual(P.grade(run, TRAPS)["items"]["105"], "right")

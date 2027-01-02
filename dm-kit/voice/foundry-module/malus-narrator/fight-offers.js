@@ -10,7 +10,7 @@ import { howAt } from "./fight-odds.js";
 import { longerWait, defencesAgainst } from "./fight-rules.js";
 import { settle } from "./fight-settle.js";
 import { driverDefence } from "./fight-vehicle.js";
-import { G, MOD, YOUNG_MS, engineRunning, isAttack, applying, isPCActor, CHANNEL, isTableGM, recs, nameOf, ensureOppose } from "./fight-table.js";
+import { G, MOD, YOUNG_MS, engineRunning, isAttack, applying, isPCActor, CHANNEL, isTableGM, recs, nameOf, ensureOppose, isDropped } from "./fight-table.js";
 
 // ---------------------------------------------------------------- the guard (every client)
 // Find the result message an applyDamage call is for (each one embeds both tests' data).
@@ -95,7 +95,7 @@ export function onChoice({ handlerId, choice }) {
 export function seeHandler(m) {
   const h = m?.system?.opposedHandler;
   const d = m?.system?.opposedData ?? {};
-  if (!h || d.resultMessageId || d.defenderMessageId || d.unopposed) { if (offers.delete(m.id)) changed(); return; }
+  if (!h || d.resultMessageId || d.defenderMessageId || d.unopposed || isDropped(m)) { if (offers.delete(m.id)) changed(); return; }
   const A = h.attackerTest, t = h.target;
   if (!isAttack(A) || !t?.actor) return;
   const drive = driverDefence(A, t);   // a blow at a moving vehicle is its driver's to oppose (#129)

@@ -214,9 +214,11 @@ async function matchReal(copy) {
   const real = realOf(copy);
   if (!real) return `${copy.name}: its real PC is gone; left as it is`;
   const id = copy.id;
+  const S = globalThis.MalusScars, wore = S?.wears?.(copy);   // its tokens stay, in the old copy's picture: a scar of its own, or the real one's since (#181)
   await copy.delete();
-  await makeCopy(real, id);
-  return `${firstWord(real.name)}'s copy matches the real sheet again`;
+  const made = await makeCopy(real, id);
+  const left = wore ? await S.redress(made, wore) : "";
+  return `${firstWord(real.name)}'s copy matches the real sheet again${left ? `. ${left}` : ""}`;
 }
 
 // ---------- the date ----------
@@ -478,6 +480,10 @@ async function restoreScene(scene) {
   const no = await restoreType(scene, "Note", scene.notes, st.notes);
   const upd = { "environment.darknessLevel": st.darkness };
   if (st.sm) upd["flags.world.sceneMaker"] = st.sm;
+  // what the fights left (battlefields that remember, #189): the Tiles went with restoreType; the record and its bodies go here
+  const mn = scene.flags?.["malus-narrator"] ?? {};
+  if (mn.marks) upd["flags.malus-narrator.-=marks"] = null;
+  if ((mn.bodies ?? []).some(b => b.mark)) upd["flags.malus-narrator.bodies"] = mn.bodies.filter(b => !b.mark);
   await scene.update(upd);
   const mute = await restoreSounds(scene, st);
   try { if (scene.getFlag("fxmaster", "effects") || scene.getFlag("fxmaster", "presets")) await DT({ action: "fx", scene: scene.name, preset: "off" }); } catch (e) { /* no FX module */ }
@@ -580,7 +586,7 @@ async function restoreActor(x) {
     await restoreEmbedded(x, "ActiveEffect", st.effects);
     const fw = x.flags?.world ?? {};
     if (fw.malusFood !== undefined || fw.malusFoodRolled !== undefined) await x.update({ "flags.world.-=malusFood": null, "flags.world.-=malusFoodRolled": null });   // food and water (#80)
-    for (const k of ["corruptionTested", "corruptionDue"]) if (fw[k] !== undefined) await x.unsetFlag("world", k);   // Corruption's marks (#92)
+    for (const k of ["corruptionTested", "corruptionDue", "corruptionCause", "darkBargain"]) if (fw[k] !== undefined) await x.unsetFlag("world", k);   // Corruption's marks (#92)
     return true;
   } catch (e) { say(`WARNING: ${x.name}'s sheet not fully back: ${e.message}`); return false; }
 }

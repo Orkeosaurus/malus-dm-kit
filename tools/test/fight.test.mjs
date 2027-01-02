@@ -15,7 +15,7 @@ const F = await import(MOD("fight.js"));
 // ---------- the DM's lines ----------
 test("parseAttackLine: attacker, target, weapon, modifier with its reason, free and charge", () => {
   assert.deepEqual(F.parseAttackLine("> Attack: Bandit 2 on Gundrik"),
-    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, furious: false, byMove: false, extra: false, moving: null, called: null, part: null, ram: false, over: false });
+    { attacker: "Bandit 2", target: "Gundrik", weapon: null, modifier: 0, notes: [], free: false, charge: false, group: false, outnumber: null, second: false, furious: false, byMove: false, extra: false, moving: null, called: null, part: null, ram: false, over: false, off: false });
   const a = F.parseAttackLine("> **Attack:** Bandit Leader on Miri, Crossbow, -10 long range, +20 aimed, charge");
   assert.equal(a.attacker, "Bandit Leader");
   assert.equal(a.target, "Miri");
@@ -476,7 +476,8 @@ test("engineTakes: an attack with a target, or a defence against an open attack,
   const actor = (opp) => ({ isOpposing: !!opp, flags: opp ? { oppose: { opposeMessageId: opp } } : {} });
   assert.equal(F.engineTakes({ actor: actor(), item: { type: "weapon" }, context: { targets: [{ token: "t" }] } }), true);
   assert.equal(F.engineTakes({ actor: actor(), item: { type: "weapon" }, context: { targets: [] } }), false, "an untargeted swing goes to the DM as before");
-  assert.equal(F.engineTakes({ actor: actor("h1"), item: { type: "skill" }, context: { targets: [] } }), true, "a Dodge against an attack");
+  assert.equal(F.engineTakes({ actor: actor("h1"), item: { type: "skill", name: "Dodge" }, context: { targets: [] } }), true, "a Dodge against an attack");
+  assert.equal(F.engineTakes({ actor: actor("h1"), item: { type: "skill", name: "Charm" }, context: { targets: [] } }), false, "a Charm beside it: the DM's (#209)");
   assert.equal(F.engineTakes({ actor: actor("h2"), item: { type: "skill" }, context: { targets: [] } }), false, "a Cool test against a Charm");
   assert.equal(F.engineTakes({ actor: actor("h3"), item: { type: "skill" }, context: { targets: [] } }), false, "a stale flag from a finished attack");
   assert.equal(F.engineTakes({ actor: actor("gone"), item: { type: "skill" }, context: { targets: [] } }), false);

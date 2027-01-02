@@ -17,13 +17,13 @@ import { furiousStep, furiousTest } from "./fight-furious.js";
 import { moveAdvantage, undoAdvantage, critical, oops, atZero, failed } from "./fight-harm.js";
 import { locationName, lc } from "./fight-lines.js";
 import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off a roll (#156)
-import { luckHold, poolsOf, lateBack, turnBack, holdSay, lateSkill, holdEnd } from "./fight-luck.js";
+import { luckHold, poolsOf, lateBack, turnBack, holdSay, lateSkill, holdEnd, waitEnd } from "./fight-luck.js";
 import { meleeOthers } from "./fight-odds.js";
 import { offer } from "./fight-offers.js";
 import { condsNow } from "./fight-rounds.js";
 import { DEAR_MS, holdFor, groupHit, parseApplied, locOfTable, advantageMoves, endSurprise, misfireOf, strayShot } from "./fight-rules.js";
 import { nameOf, isRanged, G, wounds, fortuneOf, tbOf, isPCActor, isAttack, sceneOf, modeOf, rec, setFlag, targetTokenId, autoRoll, advOf, until, afterCrits,
-  playersScene, sleep, tellDM, fightOn, afterBlow, applying, roundAndNext, withSheets, combatantOf, tokenFacts, rollerToken, noteOwn, told, isVehicle, isOut, recs, RUN, stopAt } from "./fight-table.js";
+  playersScene, sleep, tellDM, fightOn, afterBlow, endsTurn, harmStarts, applying, roundAndNext, withSheets, combatantOf, tokenFacts, rollerToken, noteOwn, told, isVehicle, isOut, recs, RUN, stopAt } from "./fight-table.js";
 import { nerveNotes } from "./fight-nerve.js";
 import { airAtZero, airHit, blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { whirlwindHits, whirled, whirlsLetGo } from "./fight-whirl.js";   // Whirlwind of Death (#178)
@@ -65,6 +65,7 @@ export async function onResult(msg) {
   const hid = msg.system?.handlerId;
   if (!ot || !hid || !isAttack(ot.attackerTest)) return;
   const r = rec(hid);
+  waitEnd(r);
   r.mode ??= modeOf(sceneOf(ot.defenderTest?.context?.speaker) ?? sceneOf(ot.attackerTest?.context?.speaker));
   if (r.applied) {   // a reroll after the hit was applied: the first result stands, and the spend is given back (#105 B1)
     await setFlag(msg, { state: "late" });
@@ -149,6 +150,7 @@ export async function dropBlow(r) {
   if (r.luck) r.luck.done = true;
   r.dropped = r.applied = true;
   offer({ done: r.id });
+  waitEnd(r);
   holdEnd(r);
   if (RUN.on && !r.area) RUN.n++;
   await setFlag(G().messages.get(r.id), { state: "dropped", at: Date.now() });
@@ -165,6 +167,18 @@ export async function letGo(td, { waiting = true } = {}) {
     n++;
   }
   return n;
+}
+
+// The DM's "> Attack: Goblin 1 on <PC>, called off" (#209: the players talked it down while its blow waited): those of this foe's
+// that wait for this one's defence. One defended already, or a hit, is played out. -> how many
+export async function callOff(from, to) {
+  const off = [...recs.values()].filter((r) => !r.applied && !r.settling && !r.result && r.attackerTokenId === from?.id && targetTokenId(r.id) === to?.id);
+  for (const r of off) {
+    const who = (r.waitingFor && globalThis.fromUuidSync?.(r.waitingFor)) || to.actor;
+    if (who?.flags?.oppose?.opposeMessageId === r.id) await who.clearOpposed?.();
+    await dropBlow(r);
+  }
+  return off.length;
 }
 
 // The table is cleared for another fight (a practice night between two runs, #204): every blow of this mode that has not landed
@@ -185,6 +199,8 @@ export async function letAllGo(mode = "tutorial") {
   return n;
 }
 
+// the line of a blow: code moves the tracker on right after one it tells itself, so the turn that stands until then is not said (#210)
+const lineFor = (f, blow, scene) => resultLine(endsTurn(blow, fightOn(scene)) ? { ...f, stays: null } : f);
 export async function settle(hid) {
   const r = rec(hid);
   if (r.settling) r.asked = r.result;      // a reroll that lands while the result before it is being told: settled after it (below)
@@ -197,6 +213,7 @@ export async function settle(hid) {
   clearTimeout(r.timer);
   offer({ done: hid });
   holdEnd(r);
+  let landed = () => {};
   try {
     const msg = G().messages.get(r.result);
     const ot = msg?.system?.opposedTest;
@@ -207,6 +224,7 @@ export async function settle(hid) {
     const vehicle = struckVehicle(A, hid), way = vehicle ? r.blow ??= blowOf(A, vehicle) : null;
     const sum = vehicle ? await onTheVehicle(ot, vehicle) : ot, res = sum.result ?? {};
     const atk = A.actor, opp = D.actor, def = vehicle?.actor ?? opp;
+    landed = harmStarts(def, atk);
     const conds0 = condKey(condsNow(atk)) + "|" + condKey(condsNow(def));   // a Condition that comes or goes makes it no routine blow (#88)
     // a held hit with nobody left to take it (a test's clean-up, #103 A5), or on one who is out of the encounter (#138)
     if ((r.held && defenderGone(def, r.defTokenId ?? targetTokenId(hid), sceneOf(D.context?.speaker) ?? sceneOf(A.context?.speaker)))
@@ -351,6 +369,7 @@ export async function settle(hid) {
     // one is Engaged with an opponent (Core p. 159), not with a thing. Noted before the turn sheets are made: they say who (#133)
     const melee = !isRanged(A.item) && !vehicle && !isSpewed(A);
     if (melee) await meleeResolved({ attacker: atk, defender: def, winner: f.winner, hit: !!f.hit, free: !!r.free, handlerId: hid, scene });
+    landed();
     Object.assign(f, roundAndNext(scene, A.context?.speaker?.token));
     if (!r.applied) await setFlag(G().messages.get(hid), { state: f.winner === "attacker" ? "applied" : "miss", at: Date.now() });
     if (melee && !whirled(A)) {   // a vehicle falls to no Deathblow, and a Whirlwind of Death allows no other special attack
@@ -372,8 +391,6 @@ export async function settle(hid) {
     if (!r.free && (isPCActor(atk) || isLent(rollerToken(A)))) noteOwn(scene, rollerToken(A)?.id);   // (one a player's spell called up too, #176)
     if (r.area && !r.applied && isPCActor(atk)) await markTurn(A, own, poolsOf(atk));
     if (await toldTogether(r, f)) return;     // one line for all it took in (#178)
-    const line = resultLine(f);
-    r.line = line;
     let blow = null;
     try {   // the result as data, with the rule that says whether code may tell it (#88); facts that cannot be read wake the holder
       const aTok = A.context?.speaker?.token ?? null, dTok = targetTokenId(hid) ?? D.context?.speaker?.token ?? null;
@@ -388,6 +405,7 @@ export async function settle(hid) {
           atkIn: !!combatantOf(scene?.tokens?.get?.(aTok)), defIn: !!combatantOf(scene?.tokens?.get?.(dTok)) }) });
     } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
     if (!r.applied && !r.stray && isPCActor(atk)) await markTurn(A, own, poolsOf(atk));   // how long Fortune may still change this miss (#169)
+    const line = r.line = lineFor(f, blow, scene);
     const ans = await tellDM(r.mode, withSheets(line, f), blow);
     if (blow) await afterBlow(r.mode, blow, ans, scene);
   } catch (e) {
@@ -396,6 +414,7 @@ export async function settle(hid) {
     await failed(r.mode, e, r.applied, r.card, r.blastSaid);
     await leftOut(r);
   } finally {      // (whichever way it was told, alone or in the line of an attack at several)
+    landed();
     r.settling = false;
     if (r.asked && r.asked !== about && r.asked === r.result) await settle(hid);
   }
@@ -550,7 +569,7 @@ export async function onFailedShot(msg) {
     } catch (e) { console.warn("Malus fight | blow facts", e); blow = null; }
     const mode = modeOf(td.parent);
     if (isPCActor(A.actor)) { await markTurn(A, turn, poolsOf(A.actor)); noteOwn(td.parent, me?.id); }
-    const ans = await tellDM(mode, withSheets(resultLine(f), f), blow);
+    const ans = await tellDM(mode, withSheets(lineFor(f, blow, td.parent), f), blow);
     if (blow) await afterBlow(mode, blow, ans, td.parent);
   }
   // its target gone from the map while it waited: the misfire still lands, and is told by itself

@@ -1,11 +1,10 @@
 # Brief: drunk mode (the book's drinking by code, and a map that sways)
 
-Status: **CODED, NOT TESTED ON THE PC.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+Status: **LIVE, PASSED on the PC 2027-01-01 about 5:48 AM ET.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
 One build, the second of the eight; the order is in `holy-days.md`.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issue: #182.
-Coded in the cloud 2027-01-01 on branch `claude/project-thread-d7bscr`, not on `main` yet: its PC test
-(`dm-kit/build-test/drunk-mode/test-drunk.mjs`) waits for its place in the PC line and Dustin's yes.
+PC test: `dm-kit/build-test/drunk-mode/test-drunk.mjs`, 56 of 56 (his card "Yes, at its turn in the line"). His look at a sandbox night is owed.
 
 ## Goal
 
@@ -72,3 +71,7 @@ New `drunk.js`, `drunk-engine.js`; `do.js`, `do_lines.py`, `do.json`, `dm-helper
 - **The switch** also decides how others' slurred lines look on that screen: off, every line reads as typed.
 - **A Fortune reroll** of a drinking Test is put right by code, an earlier drink's too: the failure it gave goes, with the
   Stinking Drunk it brought.
+- **The speech bubble** over the token, and the line at the bottom of the screen, read slurred like the chat, by the same switch
+  (`drawnText` in `drunk-view.js`, asked by `bubbles.js`). The brief did not name them, and the first build left them plain; Claude's
+  choice while Dustin was away, 2027-01-01, his yes the same day. LIVE, PASSED on the PC 2027-01-01 about 8:30 PM ET (9ece872):
+  `test-drunk.mjs` 58 of 58, `dm-kit/build-test/bubbles/test-bubbles.mjs` 15 of 15.

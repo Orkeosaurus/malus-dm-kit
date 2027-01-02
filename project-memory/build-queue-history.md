@@ -80,12 +80,16 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 
 **Background sounds #174 (12-27 "lets add background sounds"; "recc" 12-30; three builds):**
 - B1 nature and weather beds, door sounds, the DM's sound lines, with the WFRP4e Sounds pack: PASSED 12-30 about 11:05 AM ET (92028ec, test fixes a8264cd; his "looks good send it" after its video); switched ON; #174 stays open for B2 and B3 ([[background-sounds-build]]).
-- B2 fight and spell sounds: PASSED 12-31 about 3:15 AM ET (91d3668, first run; his card "Yes, when it's free" after its video); four gun and cannon files wait for his yes to the download ([[fight-sounds-build]]).
+- B2 fight and spell sounds: PASSED 12-31 about 3:15 AM ET (91d3668, first run; his card "Yes, when it's free" after its video); the four gun and cannon files in and checked 1-1 7:15 PM ET on his typed "yes"; #174 closed ([[fight-sounds-build]]).
 - B3 spot sounds on made maps: PASSED 1-1 about 5:36 AM ET (123c4ff, no game file mended after it, test fix de6503a; his card "Yes, at its turn in the line" after its video, his typed "yes to the download"); #174 stays open for B2's four files ([[spot-sounds-build]]).
 
 **Spell effects by Wind and by spell #180 (12-30 "file as a future issue", "recc" to six; his card "Good, test it when its turn comes"):** PASSED 12-30 about 10:40 PM ET (86289bc0, fixes e78b6ebe, 3f9d824b); closed ([[spell-looks-design]]).
 
 **One more strike by code #179, Rune of Fury and Furious Assault (12-30 "i'd do those as seperate builds"; started 12-31 on "start the things that havent been started"; his card "Yes, when its turn comes"):** PASSED 12-31 about 3:30 AM ET (32e8f0ba, b619c00b, test fix 47775fa0); #179 and #195 closed ([[one-more-strike-build]]).
+
+**What the second practice night broke, #194 to #204, one build (12-30 "All of it, at the end of the queue"; started 12-31 on "start the things that havent been started"; his card "Yes, at its turn in the line"):** PASSED 1-1 4:12 AM ET (ac3c722, no game file mended after it; test fixes d1ed96e, 944c9bd, 7dab1d9); closed but #201, #202, #204 (#196 closed by the third practice night 1-1); what is left of them is in the next build, with #209 to #211 ([[second-night-fixes-build]]).
+
+**What the third practice night broke, #209 to #211 and the rest of #201, #202, #204, one build (the coordinator's go 1-1; his card "Yes, at its turn in the line"):** PASSED 1-1 8:07 PM ET (e4f3c16, c22cbe1, 37c0037, on main since f341f94, no game file mended after it; test fixes 3f243ac, 4e15b36, 24373ce); #209 to #211 closed, the other three wait for a fourth practice night; #213 filed ([[second-night-fixes-build]]).
 
 **Three small bugs from the ideas thread (12-30 "work on em"; his cards "Yes, when it's free" and "Yes, now"):** language in the bubbles #185 and the calendar's two misplaced holidays #205 PASSED 12-31 2:41 AM ET (78a9b306, 3b250e6c, ebceb59d, cafb6657); #186 found fixed by #173; all closed ([[ideas-design]]).
 
@@ -94,3 +98,7 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 **Summoning spells by code #176, both builds in one test (12-30 "recc", at the END; started 12-31 on "start the things that havent been started"; his card "Yes, at its turn in the line"):** PASSED 12-31 about 5:10 AM ET (8b25145, PC fixes 2ca7114 to 33c006f; on the way a Fear once overcome is remembered for the encounter, #91's fault, fad9a0b); closed ([[summoning-build]]).
 
 **The rules audit's slips #153 to #160 (12-29 "swarm it"; PC test on his "unpause and swarm it", 1-1 2:52 AM ET):** PASSED 1-1 5:13 AM ET (1fe29f37, no game file mended after it; test fixes 9d0b826c, 53ea59bb, 433ddc92); all closed ([[rules-slips-build]]).
+
+**The 12-30 ideas, eight builds at the END (1-1 3:35 AM ET, "recc" to all 14 questions):**
+- 1 Holy days #191: PASSED 1-1, third run (d0028df, aa3250a, PC fix 08f6342, on main as 2e166d7; his card "Yes, at its turn in the line"); closed ([[holy-days-build]]).
+- 2 Drunk mode #182: PASSED 1-1 about 5:48 AM ET (81897e9, bc82b96, on main since 1ead341, no game file mended after it; test fixes 7e1cefe, 87150fa, 1615f9d; his card "Yes, at its turn in the line"); closed; its speech bubble slurred too PASSED 1-1 about 8:30 PM ET (9ece872; his card "Yes, at the end of the PC line") ([[drunk-mode-build]]).

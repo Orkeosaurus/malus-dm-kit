@@ -18,6 +18,7 @@
 //   - a fight's end: the system's "End Combat - Corruption" whisper is dropped before it is made; when a creature with
 //     the Corruption trait fought, the DM is told who had real contact with it (melee blows, wounded in melee) and who
 //     did not (Enemy in Shadows, "How Much Corruption?"). Nothing is started by code (the DM decides).
+//   - what a PC's last points came from (a test's source) is kept on the PC, for what may whisper to them (dark-voice.js, #187).
 // What runs where: the line, the results, the whispers and the fight's end run in the table GM's window (the Gamemaster
 // login, else the hidden Claude login); the guard on the system's own test is in every window.
 // Rule Zero: code never rolls or fails a PC's test and never chooses a Dark Deal or Dark Whispers: those are the
@@ -32,13 +33,14 @@ import { whisperPlayers } from "./fallen.js";
 import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, tableDue } from "./table.js";   // which window acts as the table (#135)
 
-export const BUILD = "corruption 2026-12-15";
+export const BUILD = "corruption 2027-01-01";
 const MOD = "malus-narrator";
 const KEY = "corruptionGroups";      // world setting: the groups of tests the DM's lines gave, the last few
 const KEEP = 12;
 const BRIDGE = "http://127.0.0.1:30777";
 const MARK = "corruptionTested";     // a PC's world flag: the count after the last test for mutation was rolled
 const DUE = "corruptionDue";         // a PC's world flag: over the limit while its player was away
+const CAUSE = "corruptionCause";     // a PC's world flag: what its last points came from (dark-voice.js tells the DM, #187)
 const CONTACT = "malusContact";      // a fight's world flag: the blows that touched a tainted token
 export const ASKER = "corruption";
 export const MUTATE = "corruption-mutate";
@@ -80,6 +82,12 @@ async function tell(text, space, now = true) {
   try {
     await fetch(BRIDGE + "/round-end", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, mode, now: !!now }) });
   } catch (e) { console.warn("Malus corruption | couldn't reach the DM", e); }
+}
+// what the last points came from: a test's source, or nothing known (a Dark Deal, the DM's sheet line)
+async function setCause(actor, text) {
+  const was = actor?.getFlag?.("world", CAUSE) ?? null;
+  if (!actor || was === (text || null)) return;
+  if (text) await actor.setFlag("world", CAUSE, text); else await actor.unsetFlag("world", CAUSE);
 }
 async function whisper(actor, text) {
   C.whispers = [...C.whispers, { at: Date.now(), actorId: actor.id, text }].slice(-30);
@@ -165,8 +173,8 @@ async function settle(actor, want, ms = C.settleMs) {
 
 // the engine's handler, by name: a PC's Corruption test was rolled (the table GM's window)
 async function onRolled({ entry, actor, result }) {
-  rolling.add(entry?.id);
-  try { return await landRolled({ entry, actor, result }); } finally { rolling.delete(entry?.id); }
+  rolling.add(entry?.id); landing.add(actor?.id);
+  try { return await landRolled({ entry, actor, result }); } finally { rolling.delete(entry?.id); landing.delete(actor?.id); }
 }
 async function landRolled({ entry, actor, result }) {
   const strength = entry?.test?.options?.corruption ?? E.STRENGTHS.find((s) => new RegExp(`\\(${s}\\)`, "i").test(entry?.why ?? "")) ?? "minor";
@@ -175,6 +183,7 @@ async function landRolled({ entry, actor, result }) {
   const before = mine[0]?.members.find((m) => m.entryId === entry.id)?.before ?? valueOf(actor);
   const now = gain ? await settle(actor, Math.max(0, before + gain)) : valueOf(G().actors.get(actor?.id) ?? actor);
   const max = maxOf(G().actors.get(actor?.id) ?? actor);
+  if (gain) await setCause(G().actors.get(actor?.id) ?? actor, String(mine[0]?.source ?? "").slice(0, 120));
   say(`rolled ${actor?.name}: ${strength}, ${result.ok ? "passed" : "failed"} ${result.sl} SL, +${gain}, now ${now} of ${max}`);
   if (!mine.length) {           // its group is gone (a reload of an old world): the engine's own line carries it
     return gain ? `+${gain} Corruption by the system, now ${now} of ${max}; their player was told privately.` : "No Corruption.";
@@ -203,6 +212,7 @@ async function landRolled({ entry, actor, result }) {
 // the group's line goes when nobody else is owed. The engine takes an entry off the list just before its handler
 // runs, so this looks a moment later and leaves alone the results landing here.
 const rolling = new Set();           // entry ids whose result is landing here (onRolled)
+const landing = new Set();           // and the PCs whose they are: a gain of theirs now is the test's
 let dropTimer = null;
 function onOwedChanged() {
   if (!isTable()) return;
@@ -276,6 +286,7 @@ async function onUpdateActor(actor, changes, options) {
   }
   if (options?.skipCorruption) return;   // a test for mutation's loss, the card's give-back: no line, no new test
   if (old === undefined || v === old) return;
+  if (v > old && !landing.has(actor.id)) await setCause(actor, null);
   await whisper(actor, E.privateLine({ value: v, max }));
   if (v > old) await checkLimit(actor);
 }
@@ -291,6 +302,7 @@ export async function afterSheet(actor, before, after) {
     if (actor.getFlag?.("world", DUE)) await actor.unsetFlag("world", DUE);
     await tests()?.dropOwed?.({ actor, asker: MUTATE });
   }
+  if (after > before) await setCause(actor, null);
   if (after !== before) await whisper(actor, E.privateLine({ value: after, max }));
   const head = `ok: ${who}'s Corruption is ${after} of ${max}${after !== before ? " (their player was told privately)" : ""}`;
   if (!(after > before) || !(after > max)) return head;

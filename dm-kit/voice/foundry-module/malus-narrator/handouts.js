@@ -554,6 +554,9 @@ async function mapPicture(h) {
   }
   g.drawImage(img, box.sx, box.sy, box.side, box.side, 0, 0, MAP_OUT, MAP_OUT);
   g.filter = "none"; g.globalAlpha = 1;
+  // the party's own map (#188): a piece cut from it has the same wrong spots as the table's map
+  const PM = globalThis.MalusPartyMap, piece = { mapId: map.id, space, scale: iw / 100 * MAP_OUT / box.side, toPx: (u) => markAt(u, box, { imgW: iw, imgH: ih, out: MAP_OUT }) };
+  try { await PM?.paintPiece?.(g, { ...piece, stage: "paper" }); } catch (e) { console.warn("Malus DM | the party's map on a map piece", e); }
   if (sketch) {
     g.globalCompositeOperation = "multiply"; g.fillStyle = "#dcc79a"; g.fillRect(0, 0, MAP_OUT, MAP_OUT);
     g.globalCompositeOperation = "source-over";
@@ -561,6 +564,7 @@ async function mapPicture(h) {
     rg.addColorStop(0, "rgba(228,211,168,0)"); rg.addColorStop(1, "rgba(228,211,168,1)");
     g.fillStyle = rg; g.fillRect(0, 0, MAP_OUT, MAP_OUT);
   }
+  try { await PM?.paintPiece?.(g, { ...piece, stage: "ink" }); } catch (e) { console.warn("Malus DM | the party's map on a map piece", e); }
   // the marks: ink crosses with their labels in the rough hand
   try { await document.fonts.load('40px "MalusHandRough"'); } catch { /* the fallback face */ }
   for (const k of m.marks ?? []) {

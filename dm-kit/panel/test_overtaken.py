@@ -23,6 +23,12 @@ STILL = ("Gundrik's Stealth holds perfectly.\n\nAnsel, Lambert still has his Ste
 STARTED = "Combat started, round 1. Initiative order: 1. Lambert (33), 2. Road thief 1 (30). It is Lambert's turn."
 START = "The thieves come level with the rocks.\n\n> Combat: start Road thief"
 TWICE = "Combat didn't start last time, so I'm starting it again.\n\n> Combat: start Road thief"
+SPOTTED = "Gundrik rolled Perception Test: 12 against 30, +2 SL, Success. 'Yes.'."
+OLD_ROLL = ("Gundrik's eye slides over the cart and finds nothing. The goblin behind it holds still and keeps quiet.\n\n"
+            "> Gundrik is Surprised: no Move, no Action and no defence until the Round ends.")
+STRUCK = ("[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Orc 1 (Dagger): "
+          "83 against 85 (+0 SL). Orc 1 did not defend (Unconscious). Hit, body: 5 damage, 1 after armour and Toughness. Round 4.")
+GOBLIN = "[Fight, from the DM Helper.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 86 against 55 (-3 SL)."
 
 _TMP = tempfile.TemporaryDirectory()
 _SAVED = {}
@@ -60,6 +66,24 @@ class Words(unittest.TestCase):
         self.assertTrue(OV.wrong_now(STILL, results=["x"]))
         self.assertIsNone(OV.wrong_now("Rain.", results=["x"]))
         self.assertIsNone(OV.wrong_now(STILL))
+
+    def test_a_reply_that_tells_what_the_rerolled_one_did(self):        # 2027-01-01 07:24:25
+        self.assertTrue(OV.wrong_now(OLD_ROLL, results=[SPOTTED]))
+        self.assertTrue(OV.wrong_now("> Gundrik rolled -5 SL to the goblin's -0 SL.", results=[SPOTTED]))
+        self.assertIsNone(OV.wrong_now(OLD_ROLL, results=[LAMBERT]))    # somebody else's roll
+        self.assertIsNone(OV.wrong_now("Gundrik, do you walk on?", results=[SPOTTED]))
+
+    def test_an_answer_to_a_roll_starts_no_fight_again(self):           # 07:24:32: the DM's correction was hidden
+        self.assertIsNone(OV.wrong_now("Gundrik spotted them.", start=True, about=True, starts=False))
+        self.assertTrue(OV.wrong_now("Gundrik spotted them.", start=True, about=True, starts=True))
+        self.assertTrue(OV.wrong_now("Nobody has moved yet.", start=True, starts=False))
+
+    def test_a_turn_asked_for_whose_attack_is_in(self):                 # 07:11:52
+        self.assertEqual(OV.strikers([STRUCK, GOBLIN], ["Lambert (Tutorial)", "Goblinbane Axe", ""]), {"Lambert"})
+        for text in ("Lambert, it's your turn. What do you do?", "It's Lambert's turn."):
+            self.assertTrue(OV.wrong_now(text, blows={"Lambert"}), text)
+            self.assertIsNone(OV.wrong_now(text, blows={"Gundrik"}), text)
+        self.assertIsNone(OV.wrong_now("Lambert shakes the mud off. Rain falls.", blows={"Lambert"}))
 
     def test_the_note_says_what_was_read(self):
         self.assertIn("Your last reply was NOT shown", OV.note("the fight has begun"))
@@ -203,6 +227,16 @@ class Overtaken(Table):
         self.assertEqual(self.told()[-1], "Two.")
         self.assertEqual(self.turn("Three.", kind="roll", prompt=AGAIN, meanwhile=late), "overtaken")
 
+    def test_the_first_roll_is_not_told_over_its_reroll(self):          # 2027-01-01 07:24:25: the turn began on the player's words
+        self.turn(ASK.replace("Stealth (Rural)", "Perception"))
+        said = {0: [lambda: self.dm.say(SPOTTED, "roll", user_id="u0", roll={"src": "opposed", "actor": "Gundrik", "skill": "Perception", "reroll": True})]}
+        self.assertEqual(self.turn(OLD_ROLL, meanwhile=said), "overtaken")
+        self.assertNotIn("Surprised", " ".join(self.told()))
+
+    def test_a_turn_is_not_asked_for_over_the_attack_that_is_in(self):  # 07:11:52
+        said = {0: [lambda: self.dm.say(STRUCK, "roll", blow=None)]}
+        self.assertEqual(self.turn("Lambert, it's your turn. What do you do?", kind="roll", prompt="[Round end]", meanwhile=said), "overtaken")
+
     def test_an_answer_about_something_else_is_shown(self):
         self.turn(ASK)
         out = self.turn("The rope is hemp, forty feet of it.", meanwhile={0: [lambda: self.roll(LAMBERT)]})
@@ -233,6 +267,14 @@ class Fight(Table):
         self.assertTrue(self.dm.fight_said)                             # what the table read of it counts
         self.assertIn("after your first words", self.dm._take_prefix())
         self.assertEqual(self.queued(), [STARTED])
+
+    def test_the_answer_to_a_roll_is_shown_though_its_fight_has_begun(self):   # 2027-01-01 07:24:32
+        self.turn(ASK)
+        self.roll(GUNDRIK)
+        self.roll(LAMBERT)
+        self.queued()
+        out = self.turn("Lambert is not Surprised after all.", kind="roll", prompt=f"[Roll made in Foundry] {LAMBERT}", meanwhile={0: [self.start]})
+        self.assertEqual((out, self.told()[-1]), ("spoke", "Lambert is not Surprised after all."))
 
     def test_the_rest_of_the_reply_waits_for_the_tracker(self):         # the word was four to five seconds late
         threading.Timer(0.4, self.start).start()

@@ -48,9 +48,13 @@ const buttons = () => buttonEls().map((b) => b.textContent.trim());
 // attack card's Dual Wield counts, the second strike being its player's to take (#122)
 const DUAL = /dual.?wield/i;
 const ofDual = (b) => DUAL.test(`${b.textContent} ${b.dataset?.action ?? ""}`);
-// the second strike is its own player's: the other one pressed it too, and nothing came of it (#204)
+// the second strike is its own player's: the other one pressed it too, and nothing came of it (#204). The button sits on the
+// result's card, which speaks for the one who was struck: whose attack it was is in its test
 function mineCard(el) {
   const m = game.messages?.get?.(el.dataset?.messageId), pc = currentPC();
+  let striker = null;
+  try { striker = m?.system?.opposedTest?.attackerTest?.actor?.id ?? null; } catch {}   // (a card whose actor is gone may throw)
+  if (striker) return !!pc && striker === pc.id;
   return !m || (pc && m.speaker?.actor ? m.speaker.actor === pc.id : m.author?.id === game.user.id);
 }
 function cardEls() {

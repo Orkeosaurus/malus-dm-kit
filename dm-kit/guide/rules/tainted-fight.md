@@ -20,4 +20,4 @@ The test is yours to call, and only for real contact.
   back, if the contact still counts.
 - **A test for mutation** follows by itself when a count goes over the limit: code opens it in the player's window
   and tells you the result. A fail brings the player's mutation card: wait for it (`guide/corruption/mutation.md`).
-- Dark Deals stay the player's (they press it on their own roll); Dark Whispers stay your offer in a whisper.
+- Dark Deals stay the player's (they press it on their own roll); Dark Whispers: `guide/corruption/exposure.md`.

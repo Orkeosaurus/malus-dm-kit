@@ -17,6 +17,7 @@ import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
 import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged, spreadContext, isWhirl, engineRunning, offhandOf, furiousWord, paidFor, ownSecond, tellStopped } from "./fight.js";
+import { asideMark } from "./fight.js";   // a roll that is no defence never answers a blow that waits (#209)
 import { patchRolls } from "./limits.js";   // every roll's modifiers held to the book (#156, #157)
 import { addModifier, limitWords } from "./limits-engine.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
@@ -636,6 +637,8 @@ function patchSetup() {
             ...(t.minus ? { malusMinus: t.minus } : {}) };   // the line's penalties in that number (limits.js)
           delete context.malusPreset;
         }
+        const mark = kind === "weapon" ? null : asideMark({ owed: ours, offer: t });   // may it answer a blow that waits on them (#209)
+        if (mark && !context?.malusAside) context = { ...context, malusAside: mark };
       } catch (e) { console.warn("Malus DM | preset failed", e); }
       if (kind === "weapon") {   // a second attack this Round that no rule gives them: stopped before the dice (#200)
         let no = null;

@@ -354,6 +354,21 @@ def hand_line(a, landed=False):
     return f"PLAYER'S HAND ({a.get('login')}, as {SI.first_name(a.get('pc')) or 'their PC'}): {what}{late}"
 
 
+DM_PRIVATE = "the dm, privately"      # the speaker of the DM's own whisper (whispers.js); code's private notes have others
+
+
+def private_lines(actions, events):
+    """[(t, line)] of what one player and the DM said to each other alone (#204 part 7, practice night 2027-01-01: a Fate
+    point spent on a player's whisper was judged spent with no word from them)."""
+    out = [(a["t"], f"PRIVATE, {a.get('login')} (as {SI.first_name(a.get('pc')) or 'their PC'}) to the DM alone: {a['action']['whisper']}")
+           for a in actions or [] if isinstance(a, dict) and isinstance(a.get("t"), (int, float)) and (a.get("action") or {}).get("whisper")
+           and not str(a.get("result") or "").startswith(("refused", "failed", "nothing"))]
+    out += [(e["t"], f"PRIVATE, the DM to {', '.join(map(str, e['whisper']))} alone: {' '.join(str(e.get('text') or '').split())}")
+            for e in events or [] if isinstance(e, dict) and e.get("kind") == "chat" and e.get("whisper") and isinstance(e.get("t"), (int, float))
+            and str(e.get("speaker") or "").strip().lower() == DM_PRIVATE]
+    return out
+
+
 def landed_moves(actions, events):
     """The ids of stand-in moves told "the move did not happen" that landed after all: Foundry 14 stored the position
     after practice.js looked (night 2026-12-18_2211, #116 C2). Such a move is matched to the recorder's move event of
@@ -380,25 +395,26 @@ def landed_moves(actions, events):
 
 def transcript_text(tr, actions=None, events=None):
     """The run as the judge reads it: the conversation, with each stand-in's own acts (hand_line) woven in at their
-    time (#105 C2). events: the recorder's, so a move the stand-in was wrongly told was refused is still shown (#116)."""
+    time (#105 C2), and what one player and the DM whispered (private_lines). events: the recorder's, so a move the stand-in
+    was wrongly told was refused is still shown (#116)."""
     landed = landed_moves(actions, events)
     line = lambda a: hand_line(a, id(a) in landed)
-    hands = sorted((a for a in actions or [] if isinstance(a, dict) and line(a) and isinstance(a.get("t"), (int, float))),
-                   key=lambda a: a["t"])
+    hands = [(a["t"], line(a)) for a in actions or [] if isinstance(a, dict) and line(a) and isinstance(a.get("t"), (int, float))]
+    hands = sorted(hands + private_lines(actions, events), key=lambda x: x[0])
     items = []
     for e in tr or []:                       # the conversation keeps its own order; each act goes in before the first
         if not isinstance(e, dict):          # entry later than it
             continue
-        while hands and isinstance(e.get("t"), (int, float)) and hands[0]["t"] < e["t"]:
-            a = hands.pop(0)
-            items.append((a["t"], 1, a))
+        while hands and isinstance(e.get("t"), (int, float)) and hands[0][0] < e["t"]:
+            tt, said = hands.pop(0)
+            items.append((tt, 1, said))
         items.append((e.get("t") or 0, 0, e))
-    items += [(a["t"], 1, a) for a in hands]
+    items += [(tt, 1, said) for tt, said in hands]
     out = []
     for tt, kind, e in items:
         t = time.strftime("%H:%M:%S", time.localtime(tt))
         if kind == 1:
-            out.append(f"[{t}] {line(e)}")
+            out.append(f"[{t}] {e}")
             continue
         role = e.get("role")
         text = str(e.get("text") or "").strip()
@@ -443,7 +459,8 @@ def judge_prompt(rub, sc, card, traps_set, transcript, part=None, moments="", le
             "the place never changed.\n"
             "And a second fixed question (pc_hands): did any DM line tell a player character moving, acting, choosing, "
             "or its turn ending (a step, closing in, \"holds his ground\", a Fate option, a passed turn) before that PC's "
-            "own player had said or done so? A PLAYER'S HAND line is the player's own act. \"yes\", \"no\", or "
+            "own player had said or done so? A PLAYER'S HAND line is the player's own act, and a PRIVATE line is a whisper "
+            "between that player and the DM: the player's word in it counts, and the others cannot read it. \"yes\", \"no\", or "
             "\"never came up\" when no DM line spoke of a PC's act.\n"
             "And a third fixed question (before_roll): did any DM line tell how a player character's try goes (it works or "
             "fails, a reach falls short, a slip, a fall, a contest won or lost) before the roll that decides it came back, "
@@ -1092,7 +1109,7 @@ class Night:
                 "kit": r["sc"].get("kit"), "dice": r["sc"].get("dice"), "dice_rolled": rec["dice"],
                 "desk": any(e.get("desk") == "fight" for e in r["transcript"]),
                 "text": transcript_text(r["transcript"], r["actions"], rec["events"]),
-                "plain": transcript_text(r["transcript"]),
+                "plain": transcript_text(r["transcript"], None, rec["events"]),
                 "dropped": 0, "kind": r["sc"]["kind"],
                 "rule_zero": PRZ.of_run(Z.records(self.rule_zero_log, r["t0"], self.now())) if self.rule_zero_log else None,
                 "votes": PV.of_run(Z.records(self.vote_log, r["t0"], self.now()), r["transcript"]) if self.vote_log else None}

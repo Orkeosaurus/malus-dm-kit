@@ -128,6 +128,9 @@ function wallUpdate(wall, changes, opts, userId) {
   }
 }
 
+// what whispered to a PC (dark-voice.js, #187) is that player's alone: players read this log with a bug report
+const words = (msg, n) => (msg.flags?.world?.malusWhisper?.voice ? "(its words are kept out of this log)" : strip(msg.content, n));
+
 function chat(msg) {
   const speaker = msg.speaker?.alias || game.actors.get(msg.speaker?.actor)?.name || msg.author?.name || "?";
   const by = msg.author?.name ?? "?";
@@ -141,7 +144,7 @@ function chat(msg) {
       + (r.critical ? `, ${strip(r.critical, 40)}` : "") + (r.fumble ? `, ${strip(r.fumble, 40)}` : ""));
   }
   for (const roll of msg.rolls ?? []) { try { bits.push(`roll ${roll.formula} = ${roll.total}`); } catch {} }
-  const text = strip(msg.content, r ? 200 : 600);
+  const text = words(msg, r ? 200 : 600);
   const flav = !r && msg.flavor ? `${strip(msg.flavor, 80)}: ` : "";
   write(`[${by}] chat${to}${blind} ${speaker}: ${flav}${bits.join("; ")}${bits.length && text ? " | " : ""}${text}`);
 }
@@ -205,8 +208,8 @@ export async function initLog() {
   for (const j of game.journal) remember(j);
 
   Hooks.on("createChatMessage", (m) => chat(m));
-  Hooks.on("updateChatMessage", (m, ch, o, userId) => { if ("content" in ch) write(`[${who(userId)}] chat message edited: ${strip(m.content, 200)}`); });
-  Hooks.on("deleteChatMessage", (m, o, userId) => clearOut(o, userId) || write(`[${who(userId)}] chat message deleted: ${strip(m.content, 120)}`));
+  Hooks.on("updateChatMessage", (m, ch, o, userId) => { if ("content" in ch) write(`[${who(userId)}] chat message edited: ${words(m, 200)}`); });
+  Hooks.on("deleteChatMessage", (m, o, userId) => clearOut(o, userId) || write(`[${who(userId)}] chat message deleted: ${words(m, 120)}`));
   Hooks.on("createToken", (t, o, userId) => { remember(t); write(`[${who(userId)}] placed token ${label(t)} on ${sceneOf(t)} at (${yd(t._source?.x ?? t.x, t.parent)},${yd(t._source?.y ?? t.y, t.parent)})${t.hidden ? " hidden" : ""}`); });
   Hooks.on("updateToken", tokenUpdate);
   Hooks.on("deleteToken", (t, o, userId) => { shadow.delete(t.uuid); write(`[${who(userId)}] removed token ${label(t)} from ${sceneOf(t)}`); });

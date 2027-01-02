@@ -84,7 +84,7 @@ MAX_PART_BYTES = 3072        # the brief's 3 KB: the cap test fails a bigger par
 EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "world_news", "fear",
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
-          "magic_cast", "pc_cast", "pc_pray", "dispel", "area", "area_attack", "summon", "ritual", "tainted", "infection", "sickness", "drinking", "mail", "carrying", "rolled", "mount", "mount_fight",
+          "magic_cast", "pc_cast", "pc_pray", "dispel", "area", "area_attack", "summon", "ritual", "tainted", "dark_voice", "infection", "sickness", "drinking", "mail", "carrying", "rolled", "mount", "mount_fight",
           "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "air_journey", "air_fight", "vehicle", "wreck", "vehicle_blow",
           "boat", "boat_trouble",
           "world_card", "scene_seam",
@@ -153,6 +153,8 @@ TRIGGERS = {
     "summon": re.compile(r"\[Summoning, from the DM Helper\.|\[Magic, from the DM Helper[^\]\n]*\][^\n]*(?:\bThe summoning: |\bbring <one of them>)"),
     # corruption-engine.js taintedLine: a fight with a Corruption-trait creature ended (#92)
     "tainted": re.compile(r"\[Fight's end, from the DM Helper: Tainted: "),
+    # dark_voice.nudge: something may whisper to a PC whose Corruption has climbed (#187)
+    "dark_voice": re.compile(r"^- Something may whisper to [^\n]+ now \(Corruption \d+ of \d+", re.M),
     # sick-engine.js fightEndText: the infection tests a fight's end gave, a Disease-trait creature named (#94 B2)
     "infection": re.compile(r"\[Fight's end, from the DM Helper: (?:Infection|Disease): "),
     # sick.js's dawn and clock lines when a hand moved the calendar (the digest), and do_lines.fact_line for the

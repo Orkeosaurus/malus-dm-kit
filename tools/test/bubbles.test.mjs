@@ -129,3 +129,36 @@ test("the same words said by someone else in the common tongue are not hidden", 
   w.bubbles.say(TOKEN, `<p>${SECRET}</p>`, {});
   assert.ok(w.said[0].includes(SECRET));
 });
+
+// ---------- a drunk character's line (#182) ----------
+// drunk-view.js knows how this window draws it (drunk.test.mjs); here a stand-in that marks what it was asked for.
+test("a drunk character's line reads in the bubble and at the bottom as it does in the chat", () => {
+  globalThis.MalusDrunk = { drawnText: (m, t) => (m.flags?.["malus-narrator"]?.drunk ? t.replace(/s/g, "sh") : t) };
+  try {
+    const at = { speaker: { actor: "gundrik", token: "t1", scene: "here" } }, flags = { "malus-narrator": { drunk: 4 } };
+    const said = "So this is 1 < 3 ales", content = "<p>So this is 1 &lt; 3 ales</p>";
+    const w = windowOf({ token: TOKEN, messages: [spoken(null, { ...at, content: "<p>It is.</p>" }), spoken(null, { ...at, content, flags })] });
+    B.cutBubbles();
+    w.bubbles.say(TOKEN, content, {});
+    assert.equal(w.said[0].replace("&lt;", "<"), said.replace(/s/g, "sh"), "slurred, and a typed < stays words");
+    assert.ok(w.said[0].includes("&lt;"));
+    w.bubbles.say(TOKEN, "<p>It is.</p>", {});
+    assert.equal(w.said[1], "<p>It is.</p>", "a sober line is left as it came");
+    // no token named, but the speaker stands here: our own bubble goes the same way, and is slurred once
+    const line = spoken(null, { flags, content: "<p>It is.</p>" }), own = windowOf({ token: TOKEN, messages: [line] });
+    B.cutBubbles();
+    assert.equal(B.handle(line), "bubble");
+    assert.deepEqual(own.said, ["It ish."]);
+    // a long one is cut after it is slurred
+    const long = `<p>${"This is so. ".repeat(20)}</p>`, l = windowOf({ token: TOKEN, messages: [spoken(null, { ...at, content: long, flags })] });
+    B.cutBubbles();
+    l.bubbles.say(TOKEN, long, {});
+    assert.ok(l.said[0].startsWith("Thish ish sho.") && l.said[0].endsWith("…") && l.said[0].length <= B.MAX + 1, l.said[0]);
+    // nobody's token here: the line at the bottom
+    windowOf();
+    const made = [], el = document.createElement;
+    document.createElement = (...a) => { made.push(el(...a)); return made.at(-1); };
+    assert.equal(B.handle(line), "line");
+    assert.equal(made.at(-1).text(), "It ish.");
+  } finally { delete globalThis.MalusDrunk; }
+});

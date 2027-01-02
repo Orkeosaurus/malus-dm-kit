@@ -11,7 +11,7 @@ import { keepOops } from "./fight-oops.js";
 import { fightSettled, settledInfo } from "./fight-settle.js";
 import { critAtZero, vehicleCritical, vehicleAtZero, airAtZero } from "./fight-vehicle.js";
 import { advOf, gained, G, CHANNEL, sleep, isPCActor, rollerOf, nameOf, config, until, MACHINE, wounds, fightOn, tellDM, tbOf, afterCrits, playersScene, recs,
-  roundAndNext, tokenFacts, isVehicle, isOut } from "./fight-table.js";
+  roundAndNext, tokenFacts, isVehicle, isOut, harmStarts } from "./fight-table.js";
 import { TAG, deathLine, unloaded, failLine, heldRefusal, damageLine, refusedLine, outRefusal, outUnhurt } from "./fight-words.js";
 
 const CRIT_WAIT_MS = 4000;         // a Critical Wound's item is waited for this long (its own test may be open)
@@ -102,6 +102,15 @@ export async function putCrit(actor, data, { wait = CRIT_WAIT_MS, take = CRIT_TA
   return autoRolled ? { landed: true, autoRolled: true } : { landed: true };
 }
 
+// A Condition without a number, put on once. A Critical Wound brings its own a moment after it lands (Death its dead, Unconscious a
+// Prone): a second one put on beside it stayed when the first was taken off (#211)
+const critAt = new WeakMap(), BRINGS_MS = 800;   // actor -> when a Critical Wound last landed on them
+async function putOnce(actor, id) {
+  const has = () => !!actor.hasCondition?.(id);
+  if (has() || (Date.now() - (critAt.get(actor) ?? 0) < 5000 && await until(has, BRINGS_MS, 40))) return;
+  try { await actor.addCondition(id); } catch {}
+}
+
 // a Critical Wound: roll its table in the open, show the card, put it on the actor (its Wounds and effects apply)
 export async function critical(actor, loc, modifier = 0) {
   if (isVehicle(actor)) return vehicleCritical(actor);   // no Critical Wound on a vehicle (#129)
@@ -129,7 +138,8 @@ export async function critical(actor, loc, modifier = 0) {
     out.death = lc(out.wounds) === "death";
     out.pc = isPCActor(actor);
     out.uuid = actor.uuid;
-    if (out.death && !out.pc) { try { await actor.addCondition("dead"); } catch {} }   // the bloodsplat (CLAUDE.md "Dead NPCs")
+    critAt.set(actor, Date.now());
+    if (out.death && !out.pc) await putOnce(actor, "dead");   // the bloodsplat (CLAUDE.md "Dead NPCs")
     return out;
   } catch (e) {
     console.error("Malus fight | critical", e);
@@ -174,7 +184,7 @@ export async function oops(actor, { td = null, acted = false } = {}) {
 export async function atZero(actor, before, notes, scene, moving = null) {   // moving: a vehicle's, as the blow at it went (#129)
   if (!(before > 0 && wounds(actor) === 0)) return;
   if (isVehicle(actor)) { await vehicleAtZero(actor, notes, moving); return; }
-  if (!actor.hasCondition?.("prone")) { try { await actor.addCondition("prone"); } catch {} }
+  await putOnce(actor, "prone");
   const pc = isPCActor(actor);
   notes.push(`${nameOf(actor)} is at 0 Wounds: Prone${pc ? "" : ", and marked defeated on the tracker"} (Core p. 172).`);
   if (pc) return;
@@ -224,6 +234,10 @@ export async function hurt(tok, words) {
 const ignoring = (what) => { const T = config().DAMAGE_TYPE ?? {}; return { armour: T.IGNORE_AP, toughness: T.IGNORE_TB, all: T.IGNORE_ALL }[what] ?? null; };
 // d: parseDamageLine's record. -> damageLine's record, without the Round | null: nothing to apply
 async function harmBy(tok, d, scene) {
+  const landed = harmStarts(tok.actor);
+  try { return await harmOf(tok, d, scene); } finally { landed(); }
+}
+async function harmOf(tok, d, scene) {
   const actor = tok.actor;
   // a fall (Core p. 166): Toughness Bonus counts, armour never; by its yards code rolls the 1d10 in the open, and a fall
   // names no hit location, so the system rolls one (only a Critical Wound uses it)
@@ -270,6 +284,7 @@ export async function spellHarm(tok, amount, { test = null, item = null, loc = "
   const actor = tok?.actor, out = { amount, loc: locationName(loc, actor), crits: [], notes: [] };
   if (!actor) return { ...out, error: "no actor on that token" };
   if (isOut(tok)) return { ...out, before: wounds(actor), after: wounds(actor), lost: 0, notes: [outUnhurt(tok.name)] };   // a spell on its way when they left (#138)
+  const landed = harmStarts(actor);
   try {
     const before = wounds(actor);
     const type = ignoring(ignore);
@@ -290,5 +305,5 @@ export async function spellHarm(tok, amount, { test = null, item = null, loc = "
   } catch (e) {
     console.error("Malus fight | spell harm", e);
     return { ...out, error: String(e?.message ?? e) };
-  }
+  } finally { landed(); }
 }

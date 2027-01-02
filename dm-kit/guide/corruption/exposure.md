@@ -17,9 +17,12 @@ Toughness Bonus code opens the test for mutation in the player's window and tell
 (`guide/corruption/mutation.md`). A fight with a tainted creature: `guide/rules/tainted-fight.md`.
 
 ## Dark Whispers, the limits, dangerous knowledge (Core pp. 182-185)
-- Dark Whispers: in a whisper, ask the player whether they'll let the darkness twist one action
-  (let an enemy escape, fall asleep on watch) to lose 1 Corruption point. They may refuse. On their yes:
-  `> Do: sheet <PC>, corruption -1` (code tells them the new count).
+- Whispers: from half of that limit code tells you when something may whisper to a PC ("Something may
+  whisper to ..."): write it with that answer, never unasked. `[whisper <PC>]`, "Voice: <one or two sentences>", `[/whisper]`. Keep one
+  voice for each PC in your notes, fitting how the points came. It speaks to them, never for them.
+- Dark Whispers (p. 183), once a session: a last line in it, "Bargain: <one act>" (let an enemy escape, fall
+  asleep on watch). Code shows it with take it or refuse, and takes the 1 point. The player plays the act;
+  on a refusal nothing follows, and you never press.
 - More Corruption than Willpower Bonus + Toughness Bonus: a Challenging (+0) Endurance test at
   once, opened by code; on a fail the PC mutates (p. 183), by the player's mutation card. A pass leaves
   the count over the limit, and the next gain brings the test again.
