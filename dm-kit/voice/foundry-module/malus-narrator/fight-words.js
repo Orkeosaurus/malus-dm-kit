@@ -4,7 +4,7 @@ import { fireWords } from "./blast-engine.js";   // scatter #120, Blast #121
 import { PASSED } from "./late-spend.js";   // a Fortune spend after the hit landed (#105)
 import { signed } from "./fight-lines.js";
 import { DEAR_MS } from "./fight-rules.js";
-import { turnWords } from "./rounds-engine.js";   // whose turn, as the tracker stands (#210)
+import { ALONE, turnWords } from "./rounds-engine.js";   // whose turn, as the tracker stands (#210)
 
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 // "Lambert fell 4 yards (Core p. 166), landed +1 SL: counted as 2 yards. Rolled 1d10 + 6: 7 + 6 = 13."
@@ -38,7 +38,7 @@ export function reachRefusal(who, at, { yards, why, left = {} }) {
 export const HOLD_HEAD = "[Fight, from the DM Helper.]";
 export function holdLine({ pc, player, seconds, moment = false } = {}) {
   const why = moment ? "they asked for a moment; up to 2 minutes" : `they may spend Fortune; up to ${Math.max(1, Math.round(Number(seconds) || 0))} seconds`;
-  return `${HOLD_HEAD} A hit on ${pc} waits on ${player} (${why}). Code lands it and tells you what it did. Until that line comes: apply nothing (no "> Damage:"), do not tell the hit, and do not say what a spend would change (their private note says it).`;
+  return `${HOLD_HEAD} A hit on ${pc} waits on ${player} (${why}). Code lands it and tells you what it did. Until that line comes: apply nothing (no "> Damage:"), do not tell the hit, and do not say what a spend would change (their private note says it). ${ALONE}`;
 }
 export const heldRefusal = (what, token) => `${HOLD_HEAD} "${what}" did nothing: the hit on ${token} was held for its player and code applies it once (its own line says what it did). For other harm, write the line again.`;
 // What an attack's card said, for the line when code cannot finish it (the card itself stays out of the digest).
@@ -161,7 +161,7 @@ export function damageLine(f) {
 export const runDownLine = (text, f) => `${TAG} ${text} ${roundText(f)}`;
 export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`;
 // a blow that still waits for a player's defence (#209): the DM's digest while it does, and the DM's own line that calls it off
-export const waitLine = ({ foe, pc, player }) => `${HOLD_HEAD} ${foe}'s attack on ${pc} waits for ${player} to defend: tell nothing of how it ends. No other roll of ${pc}'s answers it, unless you let a Skill defend (Core p. 159): "> Test for ${pc}: Charm, as a defence". If what the players say or do stops the blow, call it off: "> Attack: ${foe} on ${pc}, called off".`;
+export const waitLine = ({ foe, pc, player }) => `${HOLD_HEAD} ${foe}'s attack on ${pc} waits for ${player} to defend: tell nothing of how it ends. No other roll of ${pc}'s answers it, unless you let a Skill defend (Core p. 159): "> Test for ${pc}: Charm, as a defence". If what the players say or do stops the blow, call it off: "> Attack: ${foe} on ${pc}, called off". ${ALONE}`;
 export const calledOffLine = ({ foe, pc, acted = false }) => `${TAG} ${foe}'s attack on ${pc} is called off: it strikes nobody, nobody defends against it, and nothing is applied.${acted ? ` ${foe}'s Action this Round is made all the same.` : ""}`;
 export const noCallOff = (what, foe, pc) => refusedLine(what, `no attack of ${foe}'s waits for ${pc}'s defence now. One that is defended, or has hit, is played out.`);
 // a foe's second "> Attack:" in one Round (#141, fight-chain.js secondAction)
@@ -254,7 +254,7 @@ export function misfireAloneLine(f) {
 // The DM's digest while a PC's misfire waits (as holdLine for a held hit)
 export function misfireHoldLine({ pc, player, weapon, seconds } = {}) {
   return `${HOLD_HEAD} ${pc}'s ${weapon || "weapon"} misfired, and it waits on ${player} (they may spend Fortune to reroll the shot; up to ${Math.max(1, Math.round(Number(seconds) || 0))} seconds). ` +
-    `Code lands it and tells you what it did. Until that line comes: apply nothing (no "> Damage:"), do not tell the misfire, and do not say what a spend would change (their private note says it).`;
+    `Code lands it and tells you what it did. Until that line comes: apply nothing (no "> Damage:"), do not tell the misfire, and do not say what a spend would change (their private note says it). ${ALONE}`;
 }
 
 // ---------------------------------------------------------------- scatter and Blast (Core pp. 163, 297, 295; #120, #121)
@@ -339,7 +339,7 @@ export function blastText(b) {
 // The DM's digest while a PC's missed Blast weapon waits on their Fortune before it scatters (as misfireHoldLine)
 export function scatterHoldLine({ pc, player, weapon, seconds } = {}) {
   return `${HOLD_HEAD} ${pc}'s ${weapon || "weapon"} missed and will scatter and go off where it lands, and it waits on ${player} (they may spend Fortune to reroll the throw; up to ${Math.max(1, Math.round(Number(seconds) || 0))} seconds). ` +
-    `Code lands it and tells you what it did. Until that line comes: apply nothing (no "> Damage:"), do not tell where it lands, and do not say what a spend would change (their private note says it).`;
+    `Code lands it and tells you what it did. Until that line comes: apply nothing (no "> Damage:"), do not tell where it lands, and do not say what a spend would change (their private note says it). ${ALONE}`;
 }
 // What activated it (deathblowWhy's answer), in the line's words
 const DEATHBLOW_WHY = { kill: (d) => `${d} fell to a single blow`, swarm: () => "a Swarm's strike (p. 342)", size: () => "a strike on a smaller foe (Size, p. 341)" };

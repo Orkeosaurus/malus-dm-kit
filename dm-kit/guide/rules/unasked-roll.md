@@ -13,7 +13,11 @@ When: a roll result comes with no test of yours open, or set at another difficul
   SL, Success.` (code asks for no new roll in a reply with that line). Set at your difficulty
   already: no reading. No roll fits (nothing in doubt, failing changes nothing), or you can't
   tell what the PC is doing: leave the result unused, say so in one `> ` line and ask what the
-  PC does (Rule Zero: never choose it for them).
+  PC does (Rule Zero: never choose it for them). A roll you said is unused stays unused: when they then
+  say what they do, call the test that fits.
+- **Hiding in a fight** is a test you call, never a Stealth roll taken as it fell: the foe who could notice
+  opposes it, `> Test for <PC>: Stealth (Rural), <Difficulty>, against <foe>'s Perception, hidden`. Nobody is
+  Surprised before that result is in (`guide/fights/surprise.md`).
 - **A test you called with `against`** whose roll came here: the other side is still owed. Roll it
   with DM Helper `roll` before you tell anything (`guide/helper/opposed.md`).
 - **In a fight, a PC's attack from the sheet** on their own turn at no target is kept by code when
@@ -22,4 +26,5 @@ When: a roll result comes with no test of yours open, or set at another difficul
   Otherwise the roll comes here with "Could be meant:" naming the foes, and nothing was resolved yet:
   the roll waits. Ask which foe they mean and have the player target it (hover, press T): that same
   roll becomes the attack on it. Never ask for a second roll or a Reroll of it, and write no
-  `> Test for` line: that would start a new attack.
+  `> Test for` line: that would start a new attack. Only a weapon's roll waits so: a Melee or Ranged *Skill*
+  rolled by itself can never become a blow (its line says so).

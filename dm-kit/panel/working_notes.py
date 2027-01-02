@@ -6,16 +6,18 @@ while the tools run (bridge_reader.py _early_beat), and those notes went out as 
 at a time:
   - in what the DM wrote before a tool call, any sentence that is about the DM's own work;
   - anywhere in it, a sentence that says the table waits for a roll or a blow's result (#202): code tells that result itself;
+  - anywhere in it, a "> " line too, what code says to the DM alone while a hit, a shot or a spell waits on its player, said
+    on to the table ("Nothing is told until it comes."): the sentence, or only the end of one;
   - in the rest of the reply only one about a glitch of the machinery ("A glitch had put two of them on top of the
     party ...", "Combat didn't start last time, so I'm starting it again."): there the DM talks to the table, and "I'll set
     the map" or an answer about Foundry is said to them;
-  - on a "> " line of its own words (never a line code plays) the workings of the game: an error's text, a tool's name, a
+  - on a "> " line of its own words (never a line code plays) also the workings of the game: an error's text, a tool's name, a
     tracker that did not start (#202). The line goes; one that speaks to a player loses only those sentences.
 Never read: a line code plays, an NPC's tagged or quoted speech, a [block] (a whisper, a note for the records, a brief), a
 question, and a sentence that speaks to a player about the machinery ("your token").
 The fight desk and the roll desk have a check of their own (fight_desk.py self_talk). What was cut is in bridge.log.
 Pure: test_working_notes.py runs with no Claude, on the lines and the story of the practice fight nights of 2026-12-29 and
-2026-12-30.
+2026-12-30 and of 2027-01-01.
 """
 import re
 
@@ -36,6 +38,14 @@ WAITING = re.compile(r"\b(?:the )?table (?:is )?(?:waits?|waiting|holds its brea
 WORKINGS = re.compile(r"\bcannot (?:read|set) propert(?:y|ies)\b|\bis not (?:defined|a function|iterable)\b|\bundefined\b|\b(?:Type|Reference|Range)Error\b"
                       r"|\bFoundry (?:has |had )?(?:errored|threw|crashed|failed)\b|`(?:status|refresh|tokens?|say)`"
                       r"|\btracker (?:never|did not|didn['’]t|hasn['’]t|has not) start", re.I)
+# code's word to the DM alone, said on: a sentence of it, the end of one, and "..., once it lands" after a word that something waits
+ALONE = re.compile(r"\bnothing (?:more |else |further )?(?:is|will be|gets) told\b(?=.*\b(?:until|till|yet|once)\b)|\b(?:until|till|once)\b.*\bnothing (?:more |else |further )?(?:is|will be|gets) told\b"
+                   r"|^tell nothing\b|\bI(?:['’]m| am|['’]ll| will) (?:be )?(?:say|tell)(?:ing)? nothing\b.*\b(?:yet|until|till)\b"
+                   r"|^code (?:will |then )?(?:tells?|lands?|rolls?|applies|apply) ", re.I)
+TAIL = re.compile(r",? (?:and|so|but) (?:nothing (?:more |else |further )?(?:is|will be) told\b|I(?:['’]m| am) (?:saying|telling) nothing\b"
+                  r"|(?:that|the|its|his|her|their) (?:results?|rolls?|dice) (?:is|are) still to come\b).*$", re.I)
+WAITS = re.compile(r"\bstill (?:to come|open|coming)\b|\b(?:waits?|waiting) (?:on|for)\b", re.I)
+ONCE = re.compile(r"\b(?:once|until|when|as soon as) (?:it|that|the (?:result|roll|dice|blow|shot)) (?:lands?|comes?(?: in)?|is in)\b", re.I)
 PLAYED = re.compile(r"^\s*>\s*\**\s*(?:Combat|Attack|Test\b[^:]*|Roll for\b[^:]*|Damage|Heal|Do|Move|NPC|Cast|Channel|Pray|Table|XP|Stakes)\s*\**\s*:", re.I)
 # the things the DM works on, said as such
 THINGS = r"(?:maps?|tokens?|scenes?|fight|combat|tracker|encounter|ambush|sheets?|foes?|actors?)"
@@ -74,6 +84,12 @@ NOTES = [re.compile(p, re.I) for p in (
     # "Checking where the goblins actually stand, since the helper still shows them behind a wall."
     r"^" + FIRST + TELLS + r"(?:re-?)?checking (?:where|whether|if|how far|what) [^,]*(?:, (?:since|because|as|so|before|then)\b.*)?$",
     r"\bthe helper (?:still |now )?(?:shows|says|reports|puts|lists|refuses|answers)\b",
+    # "Setting out the road and the thieves now: a one-line note first, then the tools.", "Placing the goblins: the first cast ..."
+    r"^" + FIRST + r"(?:setting (?:up|out)|placing|putting|moving|adding|starting|loading|casting|building) [^:,.!?]{1,60}: .*"
+    r"\b(?:tools?|tokens?|tracker|(?:first|last|second) (?:cast|try)|starting (?:the )?(?:combat|fight)|(?:is|are) placed)\b",
+    r"\bI(?:['’]m| am) (?:checking|placing|moving|putting) (?:them|it|that|this|where|both|the)\b.*\b(?:tokens?|so (?:that )?I can|(?:to|at|on) the (?:\w+ )?spots?)\b",
+    r"\bI(?:['’]m| am) starting (?:the )?(?:combat|fight|tracker)\b",
+    r"\bas the brief (?:has|says|asks|wants|puts)\b",
     # "Per the guide, a generic foe is ..."
     r"^(?:as )?per the (?:guide|kit|instructions|brief)\b",
 )]
@@ -105,18 +121,41 @@ def only_waits(text):
     return bool(cut) and not left and all(WAITING.search(" ".join(s.replace("*", " ").split())) for s in cut)
 
 
-def _workings(line):
-    """What a "> " line of the DM's own words keeps when it tells the workings of the game: (the line or "", [what goes])."""
-    if not WORKINGS.search(line) or not line.lstrip().startswith(">") or PLAYED.match(line):
-        return line, []
+def _own(line):
+    """(the mark a line of the DM's own words begins with, its words), or None for one that is never read."""
+    if PLAYED.match(line):
+        return None
     m = re.match(r"\s*>\s*(?:\([^)\n]{1,20}\)\s*)?", line)
-    head, body = line[:m.end()], line[m.end():]
-    spans = RZ._sentences(body)
-    if not TO_A_PLAYER.search(body) and "?" not in body:
-        return "", [body.strip()]
-    gone = [(x, y) for x, y in spans if WORKINGS.search(body[x:y])]
-    left = " ".join(body[x:y] for x, y in spans if (x, y) not in gone)
-    return (head + left + "\n" * line.endswith("\n") if left else ""), [body[x:y] for x, y in gone]
+    head, body = (line[:m.end()], line[m.end():]) if m else ("", line)
+    return None if SPEECH.match(body) else (head, body)
+
+
+def _said(line, head, body, judge):
+    """(the line without what judge picks of its sentences, [those]). judge([sentence]) -> [what goes of it: all, its end, or ""]."""
+    said = [body[x:y] for x, y in RZ._sentences(body)]
+    gone = judge(said)
+    if not any(gone):
+        return line, []
+    left = " ".join(w if not g else w[:-len(g)].rstrip(" ,;") + "." for w, g in zip(said, gone) if w != g)
+    return (head + left + "\n" * line.endswith("\n") if left else ""), [g.strip(" ,") for g in gone if g]
+
+
+def _aside(said):
+    """What goes of each sentence of a "> " line: the workings of the game, and code's word to the DM alone."""
+    return [s if WORKINGS.search(s) else g for s, g in zip(said, _alone(said))]
+
+
+def _alone(said):
+    """What goes of each sentence: code's word to the DM alone. One that speaks to a player ("until you choose") stays."""
+    out = []
+    for i, s in enumerate(said):
+        tail = TAIL.search(s)
+        if s.endswith("?") or TO_A_PLAYER.search(tail.group() if tail else s):
+            out.append("")
+            continue
+        whole = (ALONE.search(s) and not (tail and not re.match(r"(?:code|tell) ", s, re.I)) or i and WAITS.search(said[i - 1]) and ONCE.search(s))
+        out.append(s if whole else tail.group() if tail else "")
+    return out
 
 
 def _blocks(text):
@@ -141,28 +180,35 @@ def open_block(text):
     return bool(b) and b[-1][1] == len(text or "") and not re.search(r"\[\s*/[^\]\n]*\]\s*$", text or "")
 
 
-def take(text, before_tool=True):
-    """(the text without the DM's notes to itself, [the notes])."""
+def _walk(text, read):
+    """(the text with each line as read((mark, words), line) leaves it, [what went]). Never read: a line code plays, one
+    inside a [block], an NPC's speech."""
     text = str(text or "")
     keep, cut, blocks = [], [], _blocks(text)
     at = 0
     for line in text.splitlines(keepends=True):
         a, at = at, at + len(line)
-        inside = any(x < at and a < y for x, y in blocks)
-        if not line.strip() or SPEECH.match(line) or inside:
-            line, gone = (line, []) if inside else _workings(line)
-            cut += gone
-            keep += [line] * bool(line)
-            continue
-        spans = RZ._sentences(line)
-        gone = [(x, y) for x, y in spans if is_note(line[x:y], before_tool)]
-        if not gone:
-            keep.append(line)
-            continue
-        cut += [line[x:y] for x, y in gone]
-        left = " ".join(line[x:y] for x, y in spans if (x, y) not in gone)
-        if left:
-            keep.append(left + "\n" * line.endswith("\n"))
+        own = None if not line.strip() or any(x < at and a < y for x, y in blocks) else _own(line)
+        left, gone = read(own, line) if own else (line, [])
+        cut += gone
+        keep += [left] * bool(left)
     if not cut:
         return text, []
     return re.sub(r"\n{3,}", "\n\n", "".join(keep)).strip(), cut
+
+
+def without(text, judge):
+    """(the text without the sentences judge picks, [those]). judge([the sentences of a line]) -> [does it go?]"""
+    return _walk(text, lambda own, line: _said(line, *own, lambda said: [s if g else "" for s, g in zip(said, judge(said))]))
+
+
+def take(text, before_tool=True):
+    """(the text without the DM's notes to itself, [the notes])."""
+    def read(own, line):
+        head, body = own
+        if head and WORKINGS.search(body) and not TO_A_PLAYER.search(body) and "?" not in body:
+            return "", [body.strip()]                   # an aside about the workings that speaks to nobody: all of it
+        if head:
+            return _said(line, head, body, _aside)
+        return _said(line, head, body, lambda said: [s if is_note(s, before_tool) else g for s, g in zip(said, _alone(said))])
+    return _walk(text, read)

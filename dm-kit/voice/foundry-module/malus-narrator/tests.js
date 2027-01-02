@@ -105,7 +105,7 @@ export function onResult(asker, fn) { if (asker && typeof fn === "function") han
 
 // ---------------------------------------------------------------- telling the DM
 function emit(m) { try { G().socket.emit(CHANNEL, { tests: m }); } catch (e) { console.warn("Malus tests | socket", e); } }
-async function tell(text, space, now) {
+export async function tell(text, space, now) {
   const mode = modeOfSpace(space);
   T.lines = [...T.lines, { at: Date.now(), mode, now: !!now, text }].slice(-30);
   if (T.quiet) return;   // the PC step: kept here for its checks, nothing to the DM
@@ -142,9 +142,17 @@ async function setup(actor, spec, extra) {
   const ctx = context(spec, extra);
   if (spec.extended) return actor.setupExtendedTest(actor.items.get(spec.extended), ctx);
   if (spec.characteristic) return actor.setupCharacteristic(spec.characteristic, ctx);
-  const names = [...(actor.itemTypes?.skill ?? actor.items?.filter?.((i) => i.type === "skill") ?? [])].map((i) => i.name);
-  return actor.setupSkill(E.skillOn(names, spec.skill) ?? spec.skill, ctx);   // not on the sheet: the system rolls its characteristic
+  const { name, many } = E.pickSkill(skillsOn(actor), spec.skill);
+  return actor.setupSkill(name ?? many?.[0] ?? spec.skill, ctx);   // not on the sheet: the system rolls its characteristic
 }
+// a sheet's skills as tests-engine.js pickSkill reads them
+export const skillsOn = (actor) => [...(actor?.itemTypes?.skill ?? actor?.items?.filter?.((i) => i.type === "skill") ?? [])]
+  .map((i) => ({ name: i.name, advances: i.system?.advances?.value ?? null }));
+// why code rolls nothing on a name of the DM's: the sheet has several kinds of that Skill (#220), or null
+const whichKind = (actor, name) => {
+  const { many } = actor && name != null && !E.charKey(name) ? E.pickSkill(skillsOn(actor), name) : {};
+  return many ? `${E.kindsText([{ name: nameOf(actor), many }])}: name the one it is` : null;
+};
 // An NPC's test, rolled at once: the system's own roll, no dialog, public (hidden: to the Claude login alone).
 // {state: "rolled", result} or {state: "refused", why}
 export async function rollNPC(actor, given, { roll: dice = null } = {}) {
@@ -379,6 +387,8 @@ export async function dmRoll(a = {}, { scene = null, space = null } = {}) {
   if (actor && a.test != null && [...(actor.itemTypes?.weapon ?? [])].some((w) => lc(w.name) === lc(a.test))) return "refused: an attack is an `> Attack:` line, never this roll";
   const spec = E.cleanSpec({ ...(a.target != null ? { target: a.target } : { skill: a.test }), difficulty: a.difficulty, modifier: a.mod ?? a.modifier, why: a.why, hidden: a.hidden });
   if (spec.error) return `refused: ${spec.error}`;
+  const which = whichKind(actor, a.test);
+  if (which) return `refused: ${which}`;
   const r = await rollNPC(a.target != null && !actor ? null : actor, { ...spec, who: name });
   if (r.state !== "rolled") return `failed: ${r.why}`;
   const test = a.target != null ? "d100" : E.testName(spec);
@@ -411,7 +421,7 @@ export function testedValue(actor, name) {
     const k = E.charKey(name);
     if (k) return Number(actor?.system?.characteristics?.[k]?.value) || null;
     const skills = [...(actor?.itemTypes?.skill ?? actor?.items?.filter?.((i) => i.type === "skill") ?? [])];
-    const on = E.skillOn(skills.map((i) => i.name), name);
+    const on = E.pickSkill(skillsOn(actor), name).name;
     const it = on ? skills.find((i) => i.name === on) : null;
     return Number(it?.system?.total?.value ?? it?.system?.value) || null;
   } catch { return null; }
@@ -494,6 +504,8 @@ async function takeOpposed(m) {
         if (who.error) return fail(who.error);
         if (isPlayers(who.actor)) return pcAgainstPc(m, a, who);
         actor = who.actor; name = who.name;
+        const which = whichKind(actor, ag.test);
+        if (which) return fail(which);
         const r = await rollNPC(actor, { skill: ag.test, ...them, hidden: m.offer.hidden, why: `against ${firstOf(m.name)}'s ${m.test}` });
         if (r.state !== "rolled") return fail(r.why);
         b = { name, test: E.testName(E.cleanSpec({ skill: ag.test })), ...r.result, value: testedValue(actor, ag.test) ?? baseOf(r.result.target, them) };
@@ -527,7 +539,8 @@ async function pcAgainstPc(m, a, who) {
     const sides = [...(standing.data.sides ?? []).filter((s) => s.name !== m.name), a];
     await save(list().map((e) => (e.id === standing.id ? { ...e, why: `Opposed Test: against ${sides.map((s) => `${firstOf(s.name)}'s`).join(" and ")} ${m.test}`, data: { ...e.data, sides } } : e)));
   } else {
-    const r = await giveTest(who.actor, { skill: ag.test, difficulty: m.offer.them?.difficulty ?? m.offer.difficulty ?? "challenging",
+    const which = whichKind(who.actor, ag.test);
+    const r = which ? { why: which } : await giveTest(who.actor, { skill: ag.test, difficulty: m.offer.them?.difficulty ?? m.offer.difficulty ?? "challenging",
       modifier: m.offer.them?.modifier ?? 0, why: `Opposed Test: against ${A}'s ${m.test}`, asker: "opposed", data: { key, sides: [a] } });
     if (r.state === "away") return sendRoll(`${m.text}\n[Opposed Test, Core p. 153: the other side is ${B}'s ${ag.test}, and ${B}'s player is away: nobody rolls it. Rule it when they are back, or call it another way. Nobody typed this.]`, fields, m.by, m.space);
     if (r.state !== "owed") return sendRoll(`${m.text}\n[Opposed Test: ${B}'s side could not be given (${r.why ?? r.state}): call it as their own > Test line and compare by Core p. 153. Nobody typed this.]`, fields, m.by, m.space);

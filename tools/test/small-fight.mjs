@@ -132,7 +132,7 @@ export function actor(name, { type = "npc", size = "avg", wounds = 12, t = 30, w
     get isOpposing() { return !!this.flags.oppose; },
     getFlag: () => undefined, testUserPermission: (u) => u.id === owner, has: (n, kind) => (kind === "talent" && talents.includes(n) ? { name: n } : null),
     async setFlag(m, k, v) { (this.flags[m] ??= {})[k] = structuredClone(v); }, async unsetFlag(m, k) { delete this.flags[m]?.[k]; },
-    hasSystemEffect(k) { return this.conds.has(k); }, async addSystemEffect(k) { this.conds.add(k); }, speakerData: (td) => ({ token: td.id, scene: "s1", alias: td.name }), convertHitLoc: (l) => l,
+    hasSystemEffect(k) { return this.conds.has(k); }, async addSystemEffect(k) { this.conds.add(k); }, async removeSystemEffect(k) { this.conds.delete(k); }, speakerData: (td) => ({ token: td.id, scene: "s1", alias: td.name }), convertHitLoc: (l) => l,
     hasCondition(k) { return this.conds.has(k); },
     async addCondition(k, n = 1) { this.conds.add(k); (this.put ??= []).push([k, n]); },
     async update(p) {

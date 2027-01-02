@@ -120,7 +120,7 @@ test("Opposed: the other side's difficulty, hidden to the Claude login, a bare n
   await T.opposed(rolled(miri), offer({ against: { who: "Orc Boss", test: "Cool" }, them: { difficulty: "average", modifier: 0 }, hidden: true, difficulty: "hard" }),
     { text: "Miri rolled.", fields: { skill: "Perception" } });
   assert.deepEqual(ROLLS[0].slice(3, 5), ["average", "gmroll"]);
-  assert.match(SENT[0].text, /\(hidden: the Claude login's alone; never read its numbers out\)/);
+  assert.match(SENT[0].text, /\(hidden: the Claude login's alone: you hear who won, never by what numbers\)/);
   await T.opposed(rolled(miri), offer({ at: 2, against: { who: "Orc Boss", test: "Cool" }, difficulty: "hard" }), { text: "x", fields: { skill: "Cool" } });
   assert.equal(ROLLS[1][3], "hard", "no difficulty for them: the PC's");
   globalThis.MalusTests.forced.push({ roll: 50 });
@@ -249,6 +249,17 @@ test("notice: the PCs' own sheets, whispered to the Claude login alone, everyone
   const six = await T.notice({ who: "Miri and Lambert", test: "Sixth Sense", cost: false }, { scene });
   assert.match(six, /Unseen Intuition \(Sixth Sense\) \(the Claude login's alone: no player saw a die\): Miri: no Sixth Sense; Lambert \d+ against 41/);
   assert.match(await T.notice({ who: "Dagna, Zed", test: "Intuition", cost: false }, { scene }), /Dagna: away, not rolled; Zed: no PC by that name/);
+});
+
+test("a Skill the other side has in two kinds is not rolled on its characteristic: the DM hears which there are (#220)", async () => {
+  const { T, miri, orc, scene } = await world();
+  for (const [name, adv] of [["Stealth", 0], ["Stealth (Rural)", 10], ["Stealth (Urban)", 15]]) orc.items.push({ id: name, type: "skill", name, system: { advances: { value: adv }, total: { value: 30 + adv } } });
+  await T.opposed(rolled(miri), offer({ against: { who: "Orc Boss", test: "Stealth" }, hidden: true }), { text: "Miri rolled Cool.", fields: { skill: "Cool" } });
+  assert.match(SENT[0].text, /code could not roll the other side \(Orc has Stealth \(Urban\) and Stealth \(Rural\): name the one it is\)/);
+  assert.match(await T.dmRoll({ who: "Orc Boss", test: "Stealth" }, { scene }), /^refused: Orc has Stealth \(Urban\) and Stealth \(Rural\)/);
+  assert.deepEqual(ROLLS, []);
+  await T.dmRoll({ who: "Orc Boss", test: "Stealth (Rural)" }, { scene });
+  assert.equal(ROLLS[0][2], "Stealth (Rural)");
 });
 
 test("isUnseen: a hidden roll's test is marked, so no window makes a note, a tip or a turn of it", async () => {

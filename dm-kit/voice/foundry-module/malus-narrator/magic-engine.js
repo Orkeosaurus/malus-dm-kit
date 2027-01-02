@@ -5,7 +5,7 @@
 // gets. magic.js does what these say in Foundry. Test: tools/test/magic-engine.test.mjs.
 // Campaign-neutral: no caster, spell, lore, god or place is named here.
 import { addModifier } from "./limits-engine.js";   // a line's penalties kept apart, for the book's limit (#156)
-import { turnWords } from "./rounds-engine.js";     // whose turn, as the tracker stands (#210)
+import { ALONE, turnWords } from "./rounds-engine.js";   // a line that is not for the table (#202); whose turn, as the tracker stands (#210)
 
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const signed = (n) => `${Number(n) >= 0 ? "+" : ""}${Number(n)}`;
@@ -440,7 +440,7 @@ export const comingLine = ({ caster, labels = [], seconds }) =>
 // the DM's digest while it waits (as fight.js misfireHoldLine)
 export const holdLine = ({ kind = "cast", caster, player, spell, labels = [], seconds }) =>
   `${kind === "pray" ? PRAY_WAIT_TAG : WAIT_TAG} ${caster}'s ${spell} failed and ${listWords(labels.map(aOrThe))} waits on ${player ?? "their player"} (they may reroll; up to ${Math.max(1, Math.round(Number(seconds) || 0))} seconds). ` +
-  `Code rolls it and tells you. Until that line comes: tell nothing of ${kind === "pray" ? "the prayer or the Wrath" : "the cast or the miscast"}, and apply nothing.`;
+  `Code rolls it and tells you. Until that line comes: tell nothing of ${kind === "pray" ? "the prayer or the Wrath" : "the cast or the miscast"}, and apply nothing. ${ALONE}`;
 
 // a +1 SL (Fortune) or an edit after the DM had the roll's result, or after code had applied it
 export const wrathDoneText = "The Wrath of the Gods came for the first roll: no second one for the reroll.";

@@ -59,7 +59,7 @@ import { areasOpen, tokenGone } from "./fight-area.js";
 import { defenceOptions, clearStaleOppose, preparePCAttack, onHandler, rollDefence, sheetCaseOf, keepSheetAttack, touchAttack, breathe, breathPlan, breathRoll } from "./fight-attack.js";
 import { patchAside } from "./fight-aside.js";
 import { misfireHolds, misfireRerolled } from "./fight-blast.js";
-import { dualMark, strikeToCome, onStopped } from "./fight-chain.js";
+import { dualMark, strikeToCome, onStopped, onSecondDown } from "./fight-chain.js";
 import { foeNames, partyFacts, threatLine } from "./fight-finish.js";
 import { turnPassed } from "./fight-handback.js";
 import { critReply, critAsk, critical, failed, hurt, spellHarm } from "./fight-harm.js";
@@ -76,7 +76,7 @@ import { TEST_RUNS, asked, ask, onTestAsk } from "./fight-test.js";
 import { isWhirl, onWhirl, whirlPick, whirlSwept, whirlWaits } from "./fight-whirl.js";
 import { busy, handOver, onPress } from "./table.js";   // the table's window: its start, and what it hands on (#135)
 export { TAG, shotRefusal, HOLD_HEAD, holdLine, heldRefusal, cardText, failLine, resultLine, damageLine, refusedLine, unloaded, reloadLine, misfireHoldFor,
-  misfireText, misfireAloneLine, misfireHoldLine, scatterText, blastText, scatterHoldLine, deathblowNote, strayText, groupText, offLine, outWhy, deathLine, fateLines } from "./fight-words.js";
+  misfireText, misfireAloneLine, misfireHoldLine, scatterText, blastText, scatterHoldLine, waitLine, deathblowNote, strayText, groupText, offLine, outWhy, deathLine, fateLines } from "./fight-words.js";
 export { REROLL_MS, DEAR_MS, MOMENT_MS, defencesAgainst, attackWeapon, defenceChoice, parseApplied, locOfTable, advantageMoves, decayAtRoundEnd,
   outnumberedLost, nextUp, nextIndex, attackBonus, endSurprise, longerWait, heldHit, holdFor, misfireOf, deathblowWhy, deathblowStep, MELEE_SHOT, groupBonus,
   strayShot, groupHit, advantageAfterLoss, OUTNUMBERED } from "./fight-rules.js";
@@ -84,7 +84,7 @@ export { normName, firstName, strip, locationKey, locationName, parseAttackLine,
   attackTarget, tokenNamed } from "./fight-lines.js";
 export { engineOn, engineRunning, ownsCard, registerFightSettings, afterCrits, hasPistol, isOut, takeTurn, noteActed, noteOwn } from "./fight-table.js";
 export { tellDM, spentAction, roundAndNext, withSheets, isDown, until, F, RUN } from "./fight-table.js";   // for a group's blows (summon-fight.js, #176)
-export { defenceOptions, clearStaleOppose, engineTakes, preparePCAttack, isStraying, rollDefence, sheetCaseOf, keepSheetAttack, sheetRoll, npcAttack,
+export { defenceOptions, clearStaleOppose, engineTakes, preparePCAttack, isStraying, rollDefence, sheetCaseOf, keepSheetAttack, sheetRoll, aloneSkill, npcAttack,
   touchAttack } from "./fight-attack.js";
 export { asideMark, goesAside } from "./fight-aside.js";
 export { anotherAttack, targetsChanged } from "./fight-handback.js";
@@ -94,7 +94,7 @@ export { aimAtAll, areaOf, smokeRises, spreadContext, spreadWords } from "./figh
 export { smokeGone } from "./fight-smoke.js";
 export { breathOfSpell } from "./fight-area-engine.js";
 export { isWhirl } from "./fight-whirl.js";
-export { offhandOf, secondAction, deathblow, dualMark, ownSecond, tellStopped } from "./fight-chain.js";
+export { offhandOf, secondAction, deathblow, dualMark, ownSecond, secondAtDown, tellStopped } from "./fight-chain.js";
 export { FURIOUS_FLAG, furiousAttack, furiousPays, furiousWord, paidFor } from "./fight-furious.js";
 export { shotBlocked, shotBlockedFor, closeShot, pointBlank, testShotRefusal, meleeOthers, groupShot, unsayEngaged, unsayLine, sayModifier, strayCard, offhandOdds, heldOdds,
   rangedLabel, vehicleOdds, afterSetup } from "./fight-odds.js";
@@ -156,6 +156,7 @@ export function initFight() {
   H.on("deleteCombat", (c) => { if (watching()) keepUp.end(c); if (isTableGM()) onCombatEnd(c).catch(() => {}); });
   busy("a fight", () => linesPlaying() || holdsHit() || areasOpen() || whirlWaits() || misfireHolds.size > 0);
   onPress("malusStopped", onStopped);   // a player's second attack stopped before its dice (#200)
+  onPress("malusSecondDown", onSecondDown);   // ... and a second strike at one who is down (#221)
   handOver("fight", () => [...gained], (ids) => { for (const id of ids) gained.add(id); });   // who gained Advantage this Round
   handOver("fight actions", actedOver, takeActed);   // who has had their Action: foes (#141), and a PC by their own attack or spell (#173)
   G().socket.on(CHANNEL, (msg) => {

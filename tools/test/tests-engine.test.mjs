@@ -49,7 +49,7 @@ test("cleanSpec and entryOf: a rule's own options for the system's test (Corrupt
   assert.equal(entry("o8", gun, fear()).test.options, undefined);
 });
 
-test("difficultyKey, charKey, isAttack, skillOn", () => {
+test("difficultyKey, charKey, isAttack, pickSkill", () => {
   assert.equal(E.difficultyKey(""), "challenging");
   assert.equal(E.difficultyKey("Average (+20)"), "average");
   assert.equal(E.difficultyKey("very easy"), "veasy");
@@ -57,10 +57,19 @@ test("difficultyKey, charKey, isAttack, skillOn", () => {
   assert.equal(E.charKey("Weapon Skill"), "ws"); assert.equal(E.charKey("Cool"), null);
   assert.ok(E.isAttack("Attack")); assert.ok(E.isAttack("Melee (Basic)")); assert.ok(E.isAttack("ranged (bow) test"));
   assert.ok(!E.isAttack("Cool")); assert.ok(!E.isAttack("Dodge"));
-  assert.equal(E.skillOn(["Cool", "Melee (Basic)"], "cool test"), "Cool");
-  assert.equal(E.skillOn(["Lore (Reikland)"], "Lore"), "Lore (Reikland)");
-  assert.equal(E.skillOn(["Lore (Reikland)", "Lore (Law)"], "Lore"), null, "two specialisations: not picked");
-  assert.equal(E.skillOn(["Cool"], "Charm"), null);
+  const on = (names, want) => E.pickSkill(names.map((n) => (Array.isArray(n) ? { name: n[0], advances: n[1] } : { name: n })), want);
+  assert.deepEqual(on(["Cool", "Melee (Basic)"], "cool test"), { name: "Cool" });
+  assert.deepEqual(on(["Lore (Reikland)"], "Lore"), { name: "Lore (Reikland)" });
+  assert.deepEqual(on(["Lore (Reikland)", "Lore (Law)"], "Lore"), { many: ["Lore (Reikland)", "Lore (Law)"] }, "two kinds: the DM says which (#220)");
+  assert.deepEqual(on(["Cool"], "Charm"), {});
+  const sheet = [["Stealth", 0], ["Stealth (Underground)", 0], ["Stealth (Rural)", 20], ["Stealth (Urban)", 30], ["Ride (Horse)", 0]];
+  assert.deepEqual(on(sheet, "Stealth"), { many: ["Stealth (Urban)", "Stealth (Rural)"] }, "the plain one of the sheet is no answer");
+  assert.deepEqual(on(sheet.slice(0, 3), "stealth"), { name: "Stealth (Rural)" }, "the one kind with advances");
+  assert.deepEqual(on(sheet.slice(0, 2), "Stealth"), { name: "Stealth" });
+  assert.deepEqual(on(sheet, "Stealth (Rural)"), { name: "Stealth (Rural)" });
+  assert.deepEqual(on(sheet, "Ride"), { name: "Ride (Horse)" });
+  assert.match(E.whichLine({ line: "> Test for Gundrik: Stealth,  hidden", who: [{ name: "Gundrik (Tutorial)", many: ["Stealth (Urban)", "Stealth (Rural)"] }] }),
+    /^\[Test, from the DM Helper\.\] "> Test for Gundrik: Stealth, hidden" does not say which: Gundrik has Stealth \(Urban\) and Stealth \(Rural\)\. Nobody has rolled it\./);
 });
 
 test("lineDifficulty: the difficulty a Test line names, never a reason that only opens with such a word (#162)", () => {
@@ -233,7 +242,13 @@ test("opposedText: one line the DM reads, the other side's roll and the outcome"
   const b = { name: "Sergeant Holst", test: "Cool", sl: -1, ok: false, roll: 55, target: 46, value: 46, outcome: "Failure" };
   const t = E.opposedText({ a, b, out: E.opposedOutcome(a, b), byCode: true });
   assert.match(t, /^\[Opposed Test, Core p\. 153: code rolled Sergeant Holst's Cool 46: rolled 55, -1 SL, Failure \(in the open\)\. Gundrik wins by 2 SL \(\+1 against -1\)\./);
-  assert.match(E.opposedText({ a, b, out: E.opposedOutcome(a, b), byCode: true, hidden: true }), /\(hidden: the Claude login's alone; never read its numbers out\)/);
+  // a hidden side: who won, and none of its numbers (#219)
+  const unseen = (x) => E.opposedText({ a, b: { ...b, ...x }, out: E.opposedOutcome(a, { ...b, ...x }), byCode: true, hidden: true });
+  assert.match(unseen({}), /^\[Opposed Test, Core p\. 153: code rolled Sergeant Holst's Cool \(hidden: the Claude login's alone: you hear who won, never by what numbers\)\. Gundrik wins, clearly\. Tell/);
+  assert.match(unseen({ sl: 7, ok: true }), /Sergeant Holst wins, by far\./);
+  assert.match(unseen({ sl: 1, ok: true }), /A tie, and Gundrik wins it on the higher skill\./);
+  assert.match(unseen({ bare: true, target: 45, sl: 2 }), /code rolled a d100 for the other side \(hidden/);
+  for (const x of [{}, { sl: 7 }, { sl: 1 }, { bare: true, target: 45, sl: 2 }, { roll: 11, critical: true, ok: true }]) assert.doesNotMatch(unseen(x).replace(/Core p\. 153|a d100/g, ""), /\d/);
   const tie = E.opposedText({ a, b: { ...b, sl: 1, ok: true }, out: E.opposedOutcome(a, { ...b, sl: 1, ok: true }), byCode: true });
   assert.match(tie, /Equal SL \(\+1\): Gundrik wins on the higher Charm \(52 against 46\)/);
   const st = E.opposedText({ a, b: { ...b, sl: 1, value: 52 }, out: E.opposedOutcome(a, { ...b, sl: 1, value: 52 }) });

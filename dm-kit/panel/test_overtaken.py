@@ -28,6 +28,11 @@ OLD_ROLL = ("Gundrik's eye slides over the cart and finds nothing. The goblin be
             "> Gundrik is Surprised: no Move, no Action and no defence until the Round ends.")
 STRUCK = ("[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.] Lambert (Tutorial) attacked Orc 1 (Dagger): "
           "83 against 85 (+0 SL). Orc 1 did not defend (Unconscious). Hit, body: 5 damage, 1 after armour and Toughness. Round 4.")
+ENDED = ("[Fight, from the DM Helper.] Ansel ended Lambert (Tutorial)'s turn. It is Gundrik (Tutorial)'s turn, a PC's: wait for their player.")
+SCATTERS = ("[Fight, from the DM Helper.] Lambert (Tutorial)'s Bomb missed and will scatter and go off where it lands, and it waits on Ansel (they "
+            "may spend Fortune to reroll the throw; up to 30 seconds).")
+MISFIRED = ("[Fight, from the DM Helper.] Gundrik (Tutorial)'s Pistol misfired, and it waits on Bo (they may spend Fortune to reroll the shot; "
+            "up to 30 seconds).")
 GOBLIN = "[Fight, from the DM Helper.] Goblin 2 attacked Lambert (Tutorial) (Weapon): 86 against 55 (-3 SL)."
 
 _TMP = tempfile.TemporaryDirectory()
@@ -84,6 +89,27 @@ class Words(unittest.TestCase):
             self.assertTrue(OV.wrong_now(text, blows={"Lambert"}), text)
             self.assertIsNone(OV.wrong_now(text, blows={"Gundrik"}), text)
         self.assertIsNone(OV.wrong_now("Lambert shakes the mud off. Rain falls.", blows={"Lambert"}))
+
+    def test_a_turn_that_is_over_and_a_shot_that_waits_are_in_too(self):     # 2027-01-01 21:47:47
+        pcs = ["Lambert (Tutorial)", "Gundrik (Tutorial)"]
+        self.assertEqual([OV.strikers([t], pcs) for t in (ENDED, SCATTERS, MISFIRED)], [{"Lambert"}, {"Lambert"}, {"Gundrik"}])
+        self.assertEqual(OV.strikers(["[Fight, from the DM Helper.] Bo Smith ended Gundrik (Tutorial)'s turn."], pcs), {"Gundrik"})
+        self.assertEqual(OV.strikers(["[Fight, from the DM Helper.] A hit on Lambert (Tutorial) waits on Ansel (they may spend Fortune)."], pcs), set())
+        self.assertIsNone(OV.wrong_now("Lambert's turn is over. The goblins stir.", blows={"Lambert"}))     # that is so
+        self.assertIsNone(OV.wrong_now("Lambert ends his turn.\n\nAfter Lambert's turn the goblins stir.", blows={"Lambert"}))
+
+    def test_only_the_wrong_sentences_go(self):
+        left, cut = OV.trim("The goblins howl.\n\nAnsel, it is Lambert's turn. What does he do?\n\n> Retreat and parley are open to you.", blows={"Lambert"})
+        self.assertEqual(left, "The goblins howl.\n\n> Retreat and parley are open to you.")
+        self.assertEqual(cut, ["Ansel, it is Lambert's turn.", "What does he do?"])
+        left, cut = OV.trim("> Lambert is caught. Gundrik and Lambert are both Surprised.\n\n> Combat: start Goblin", results=[SPOTTED], pcs=["Gundrik", "Lambert"])
+        self.assertEqual((left, cut), ("> Lambert is caught.\n\n> Combat: start Goblin", ["Gundrik and Lambert are both Surprised."]))
+        left, cut = OV.trim(STILL, results=[LAMBERT], pcs=["Gundrik", "Lambert"])
+        self.assertEqual(left, "Gundrik's Stealth holds perfectly.")
+        for text in ("> Test for Lambert: Stealth, Average (+20)", "{Goblin} \"It is Lambert's turn to die!\"", "[whisper to Ansel]\nIt is Lambert's turn.\n[/whisper]",
+                     "Gundrik's Stealth roll is still open.", "Bo, it is Gundrik's turn. What does he do?"):
+            self.assertEqual(OV.trim(text, results=[LAMBERT], blows={"Lambert"}, pcs=["Gundrik", "Lambert"]), (text, []), text)
+        self.assertEqual(OV.trim("Lambert's turn. Ansel?", blows={"Lambert"})[0], "")
 
     def test_the_note_says_what_was_read(self):
         self.assertIn("Your last reply was NOT shown", OV.note("the fight has begun"))
@@ -236,6 +262,22 @@ class Overtaken(Table):
     def test_a_turn_is_not_asked_for_over_the_attack_that_is_in(self):  # 07:11:52
         said = {0: [lambda: self.dm.say(STRUCK, "roll", blow=None)]}
         self.assertEqual(self.turn("Lambert, it's your turn. What do you do?", kind="roll", prompt="[Round end]", meanwhile=said), "overtaken")
+
+    def test_the_reply_after_one_held_back_loses_what_is_wrong(self):   # 2027-01-01 21:47:47
+        ended = {0: [lambda: self.dm.say(ENDED, "roll")]}
+        self.assertEqual(self.turn("Lambert, it's your turn.", meanwhile=ended), "overtaken")
+        self.queued()
+        out = self.turn("> (OOC) The goblins are the three tokens east of the board.\n\nAnsel, it is Lambert's turn. What does he do?", meanwhile=ended)
+        self.assertEqual((out, self.told()[-1]), ("spoke", "> (OOC) The goblins are the three tokens east of the board."))
+        self.assertIn("it is Lambert's turn", self.dm._take_prefix())            # the DM is told which words nobody read
+        out = self.turn("Ansel, it is Lambert's turn. What does he do?", meanwhile=ended)
+        self.assertEqual(out, "overtaken")                              # the turn before was shown: as ever
+        self.assertEqual(self.turn("Ansel, it is Lambert's turn. What does he do?", meanwhile=ended), "overtaken")    # nothing of it is left
+
+    def test_a_shot_that_waits_on_fortune_takes_only_the_question(self):    # no news has the DM's next turn yet: the rest is shown
+        hold = {"kind": "hold", "t": time.time(), "mode": "campaign", "id": "scatter:m1", "line": SCATTERS, "until": time.time() + 30}
+        out = self.turn("The goblins jeer.\n\nAnsel, it is Lambert's turn. What does he do?", meanwhile={0: [lambda: self.dm.events.append(hold)]})
+        self.assertEqual((out, self.told()[-1]), ("spoke", "The goblins jeer."))
 
     def test_an_answer_about_something_else_is_shown(self):
         self.turn(ASK)

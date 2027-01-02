@@ -152,3 +152,11 @@ export function sheetFact({ pc = "", why = "", could = [], at = "", by = "engage
   if (why === "failed") return `${head} At ${at}, ${found}, but code could not set the attack up (${error}).${tail}`;
   return `${head} Could be meant: no foe, as ${pc} is Engaged with none and targets none${near.length ? ` (nearest: ${near.join(", ")})` : ""}.${wait}`;
 }
+// A Melee or Ranged Skill rolled by itself in a fight is no attack and can never become one: the DM promised a player that it would
+// once they targeted a foe, and their Turn and a Fortune point went for nothing (practice night, 2027-01-01, #222). fact: the words
+// added to the roll's line; player: what its player reads
+export const attackSkill = (name) => String(name ?? "").trim().match(/^(?:melee|ranged)\b(?:\s*\([^)]*\))?/i)?.[0] ?? null;
+export const skillAlone = ({ pc = "", skill = "" } = {}) => ({
+  fact: ` (That is the Skill alone, with no weapon: not an attack, and it cannot become one, whoever they target. No attack of ${pc}'s is made yet. If they meant a blow, say so, and have their player roll the weapon itself on their Turn, by the button of your "> Test for ${pc}: Attack on <token>" line or from the sheet with the foe targeted.)`,
+  player: `That was the ${skill} Skill alone, not an attack: nothing was struck. For a blow on your Turn, target the foe (hover over it and press T) and click the weapon on your sheet, or press your attack button.`,
+});

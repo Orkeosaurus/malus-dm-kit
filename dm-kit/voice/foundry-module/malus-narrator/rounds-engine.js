@@ -23,6 +23,8 @@ export const isCounter = (c) => !!counterOf(c);
 // a fight: a started encounter that is not the counter (every "is a fight on?" in the module asks this)
 export const isFight = (c) => !!c?.started && !isCounter(c);
 
+// The end of every line that says something waits: the DM said them on to the table (practice night, 2027-01-01, #202)
+export const ALONE = "This line is yours alone: write none of it for the table.";
 // The end of a line of the DM's: the Round and whose turn. f: {round, next, stays, then} (fight-table.js roundAndNext). stays: the
 // player's turn the tracker stands on, for the DM who read "Next: Lambert's turn" gave it out while the tracker waited for
 // Gundrik's player (third practice night, #210); then: who comes after it. Not fight.js's: a spell's line ends so too

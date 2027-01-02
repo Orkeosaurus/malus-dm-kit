@@ -1,6 +1,6 @@
 // Fights by code (fight.js), a part: An attack begins: the DM's line, a PC's button, a roll from the sheet, a stray shot, a touch; and the defence rolled for it.
 // fight.js holds the map of the parts and passes on what other files import.
-import { sheetCase, sheetFoe, sheetFact } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
+import { attackSkill, sheetCase, sheetFoe, sheetFact, skillAlone } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 import { rangedSkill, untrainedRefusal } from "./ranged-skill.js";   // which skill shoots a ranged weapon (#118)
 import { weaponFacts, offhandBook, secondRefusal } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
 import { areaOf, breathItem, costOf, defencesTo, firstChoice, goesOut, howl, isSpewed, joinArea, markArea, planBreath, planSpew, planSpread, setAside, setupSpew, spreadWords, tooShort, traitAsked } from "./fight-area.js";   // Breath, Vomit, Howl and Spread (#178 Build 2)
@@ -61,12 +61,17 @@ function rerolledSide(test) {
   const c = test.context ?? {}, ids = new Set([c.previousMessage, c.messageId].filter(Boolean));
   const list = G().messages?.contents ?? [...(G().messages ?? [])];
   for (let i = list.length - 1; ids.size && i >= Math.max(0, list.length - 150); i--) {
-    const s = list[i]?.type === "opposed" ? list[i].system : null, d = s?.opposedTestData;
-    if (!s) continue;
-    const of = (side) => d?.[`${side}TestData`]?.context?.messageId ?? s.opposedTest?.[`${side}Test`]?.context?.messageId;
-    if ((ids.has(of("defender")) || ids.has(of("attacker"))) && isAttack(s.opposedTest?.attackerTest)) return true;
+    if (list[i]?.type === "opposed" && sideOf(list[i].system, ids)) return true;
   }
   return false;
+}
+// Is one of these rolls a side of this result of an attack? Its data says so; the system's own reading of an old result may
+// throw once a fighter of it is gone, and the player's roll was lost with it (practice night, 2027-01-01 22:15:04, #201)
+function sideOf(s, ids) {
+  try {
+    const d = s?.opposedTestData, of = (side) => (d ? d[`${side}TestData`] : s?.opposedTest?.[`${side}Test`])?.context?.messageId;
+    return (ids.has(of("defender")) || ids.has(of("attacker"))) && isAttack(s.opposedTest?.attackerTest);
+  } catch { return false; }
 }
 // Is this roll the defence against, or the start of, an attack the engine resolves? (panel.js: then the engine
 // reports it, so the roll itself does not go to the DM as well)
@@ -308,6 +313,13 @@ export function sheetRoll(test) {
   const { td } = sheetCaseOf(test);
   anotherAttack(test);   // an earlier roll at nobody waits no more
   return td ? keepSheetAttack(test, td) : null;
+}
+
+// ... and a Melee or Ranged Skill of a PC's in a fight that is nobody's defence and answers no line of the DM's: no attack (#222).
+// skill: what was rolled, by its name. -> {fact, player} (blows-engine.js skillAlone) | null
+export function aloneSkill(test, skill) {
+  const name = attackSkill(skill), td = name && engineRunning() && isPCActor(test?.actor) && !isAttack(test) ? rollerToken(test) : null;
+  return td && fightOn(td.parent)?.combatants?.find?.((cb) => cb.tokenId === td.id) ? skillAlone({ pc: String(test.actor.name ?? td.name).split(" ")[0], skill: name }) : null;
 }
 
 // -------- the DM's lines
