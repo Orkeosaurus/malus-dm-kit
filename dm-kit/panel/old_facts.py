@@ -342,7 +342,7 @@ AND_MORE = re.compile(r"\band (?:what|who|whom|whose|where|when|how|why|which|di
 SOURCE = R.stems("card cards session sessions note notes record records file files log list lists clock clocks write-up writeup line lines IC says")
 KNOWS = re.compile(r"\b(?:ask|know[ns]?|knew|tells?|told|say|says|said|saw|sees?|seen|reads?|hears?|heard|learnt|learned|remembers?|shares?|notice[ds]?)\b", re.I)
 TELLS = re.compile(r"\b(?:sa(?:id|ys?|w)|tells?|told|asks?|asked|hears?|heard|see[ns]?|kn[eo]ws?|promise[ds]?|swore|swears|admits?|admitted|showe?[dn]|shows|gives|gave)\b", re.I)
-NOT_KNOWN = re.compile(r"\bI (?:do not|don['’]t) know\b|\bI have (?:nothing|no)\b", re.I)
+NOT_KNOWN = re.compile(r"\bI (?:do not|don['’]t) know\b|\bI have (?:nothing|no)\b|\b(?:nobody|no one) has told (?:you|your character)\b", re.I)
 SEARCHED = re.compile(r"\W*I(?:['’]ve| have)? (?:\w+ )?(?:search|look|check|went|gone|read)", re.I)
 SEARCH = SOURCE | R.stems("search searched looked checked went read find found ledger accounts account sandbox folder scenes scene cards chapters")
 CLAUSE = re.compile(r"[;:()]|, (?:and|but|so|for) ")
@@ -350,7 +350,8 @@ IN_ALL = re.compile(r"\b(?:in all|all told|altogether|in total|a total of|togeth
 
 
 def _plain(text):
-    return f" {' '.join(w.lower() for w in R.WORD.findall(str(text or '')))} "
+    """Its words in their order, without the articles: "for the wound salve" and "for wound salve" are one."""
+    return f" {' '.join(w for w in (x.lower() for x in R.WORD.findall(str(text or ''))) if w not in ('the', 'a', 'an'))} "
 
 
 class Against:
@@ -452,7 +453,7 @@ class Against:
         if (LACKS.search(lack) or NOT_KNOWN.search(lack)) and not all(VALUE.fullmatch(w) for w in R.WORD.findall(words or "a lack")):
             return False                   # ("nothing in my records shows it paid": that a line does have it would be "held")
         return not (self._added_up(words, p) or self._its_place(words, said.cited) or self._given(words, p)
-                    or any(_bears(self._every(), s) for s in (p.text, *parts)) or _bears(self._unseen(), words))
+                    or any(_bears(self._every(), s, words) for s in (p.text, *parts)) or _bears(self._unseen(), words))
 
     def _every(self):
         return itertools.chain(self.records.lines(), self.extra)
@@ -491,12 +492,13 @@ def _hard(text):
     return {R.stem(w) for w in R.WORD.findall(text) if w[0].isdigit() or w[0].isupper() and w.lower() not in R.SMALL} - SOURCE
 
 
-def _bears(lines, text):
+def _bears(lines, text, words=""):
     """One of these lines has as good as all of this: every name and number, a word for telling, seeing or knowing where it
-    has one, a "not" too, and four words in five."""
+    has one, a "not" too, and four words in five; and of the words the reader doubts, more than two in three."""
     want, hard = R.stems(text) - SOURCE, _hard(text)
-    signs, least = [bool(w.search(text)) for w in (DENIES, TELLS)], max(4, 0.8 * len(want))
+    signs, least, doubted = [bool(w.search(text)) for w in (DENIES, TELLS)], max(4, 0.8 * len(want)), R.stems(words)
     return any(len(want & x.stems) + len(want & x.named - x.stems) >= least and hard <= (x.stems | x.named)
+               and 3 * len(doubted - x.stems - x.named) <= max(0, len(doubted) - 1)
                and signs == [bool(w.search(x.text)) for w in (DENIES, TELLS)] for x in lines)
 
 

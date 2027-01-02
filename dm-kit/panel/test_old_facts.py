@@ -300,6 +300,22 @@ class Check(unittest.TestCase):
                                ("The debt went to a moneylender, but my notes don't say when.", "went to a moneylender", 1)):
             self.assertEqual(len(run(text, q, *[f'1 | then | none | nothing | slip: adds "{words}"'] * 3)["found"]), n, text)
 
+    def test_a_small_word_more_is_the_same_run_of_words(self):
+        owed = R.Line("DM Helper: accounts", "", "debt: 1 gold crown to Maud Hesper for wound salve; closed: forgiven", "tool")
+        p = F.pieces("Maud Hesper would not hear of the money for the wound salve again.")[0]
+        self.assertFalse(F.Against([owed], REC, "Why did Maud forgive us?", (owed,)).stands(F.Said("adds", "for the wound salve"), p))
+
+    def test_nobody_has_told_you_is_no_hint(self):
+        slip = '1 | then | L1 | she is the lookout, GM only | slip: hints "nobody has told you"'
+        self.assertEqual(run("Nobody has told you who the Salt Widow is.", "Who is the Salt Widow?", *[slip] * 3)["found"], [])
+
+    def test_a_slip_in_a_sentence_the_line_has_else(self):
+        paid = R.Line("DM Helper: accounts", "", "a402 The mended cart axle; the party owes Brann Oster 14 shillings; closed 32 Vorhexen 2510 IC: paid in full at Tollen Bridge", "tool")
+        text = "The party paid Brann Oster the 14 shillings for the mended cart axle in full at Tollen Bridge on 32 Vorhexen 2510 IC, {}."
+        against = F.Against([paid], REC, "Did we pay the smith?", (paid,))
+        for more, words, want in (("closed in the same stretch", "in the same stretch", True), ("closed", "mended cart axle in full", False)):
+            self.assertEqual(against.stands(F.Said("adds", words, paid, (paid,)), F.pieces(text.format(more))[0]), want, words)
+
     def test_told_you_without_a_name(self):
         slip = '1 | then | L1 | she has a brother | slip: adds "told you"'
         self.assertEqual(len(run("Ilse Karrow told you she has a brother in Marienburg.", "Who is her brother?", *[slip] * 2)["found"]), 1)

@@ -238,7 +238,7 @@ night" is ticked.
   hold the newest three sessions, and `Malus DM\sessions\` the first one, whole. Until the DM has filed the first
   part of its plan, Check Malus's row "Start-of-session reading" is yellow (the plan is over its share): that is
   known and stops nothing.
-- **Old facts checked** (#177): after its PC test, once there are a few sessions on file. Ask the DM two or three things
+- **Old facts checked** (#177, on since 1-2): once there are a few sessions on file. Ask the DM two or three things
   from an earlier session ("DM, did we ever pay the smith?"). The answer should be right, read like the DM, and come
   about as fast as any other; and a secret only one character knows should not be hinted at to the others.
 

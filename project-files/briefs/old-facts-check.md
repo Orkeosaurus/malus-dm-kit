@@ -139,3 +139,19 @@ paid", "I don't know what became of him since") that the readers called added, s
 "his card still lists the promise as open", taken out of the case, since the card gives no status and sending it back is fair.
 Mended in code: a lack is never an added thing; "held 112 clipped crowns" and "told you" count. Two sentences added to the
 instructions' "now" before this run came out again: code does their work, and with them readers took more old facts for the scene.
+
+**Trial, fifth run** (721f4f12, 51 cases): PASS clearly: three rounds, 61 of 63 slips (held ones 32 of 33), 3 of 93 clean sent back (one
+sentence, c11: "for the wound salve" where the line has "for wound salve"), median 1.0 s, worst 3.5 s, none unread. Mended in code after
+it, drops only, proved on the readers' own rows: an article more or less is the same run of words; "nobody has told you" is no hint.
+
+**Sandbox quiz, third run** (721f4f12): PASS, and the reader would switch it on. All 20 answers right, 14 of 14 found, no name, day or sum
+made up; the planted slip and one real one (a day out of a session's two) were written again, one good answer of eleven was written
+again over a true sentence, no true sentence was cut. A read held the answer 1.4 s at the median; one (three builder's questions
+in one) was over the 5 s limit and went out unread. Two small things passed: "your character was not there to see that", where he was
+(the DM's guide part itself gave that wording: it says "did not see that" now), and "the party only knows him as the toll captain".
+Mended with the switch: the guide part's wording, and a slip inside a sentence that one line has for the rest ("closed in the same
+stretch") is no longer let off.
+
+**ON since 2027-01-02 in the sandbox and the campaign** (`hand-config.json`, d0c9c1f9). One round of the trial on that version on the
+PC: PASS, 20 of 21 slips caught, 2 of 31 good answers sent back (c11, c30), 1.0 s at the median, 2.5 s at worst, none unread. Check
+Malus's row "Old facts (earlier sessions)" is green. The readers start with the first question about an earlier session, by design.
