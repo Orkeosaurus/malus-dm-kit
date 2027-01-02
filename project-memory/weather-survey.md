@@ -8,8 +8,14 @@ metadata:
 Dustin 2027-01-02 (1-1 about 10:16 PM ET): "research weather". Full notes with numbers and pages: repo `project-files/research/weather.md`
 (safe for a player to read). Short reading copy: Claude Doc https://claude.ai/artifact/EskHYSAp5buhtcd5TahsJN. Ran on Opus 5.6, not Fable.
 
-**State:** seven questions asked in the thread 1-1, each with a recommended answer; HIS ANSWERS ARE NOT IN. Nothing built, no brief, no issue.
-Once he answers: a brief, a spec issue, two builds at the END of the queue: (1) one weather, (2) weather that counts.
+**State:** Dustin 1-1 10:25 PM ET "recc" to all seven (don't re-ask). Brief READY: `project-files/briefs/weather.md`, spec #216,
+two builds at the END of the queue after #206's. Nothing built. The brief's "small calls" were told to him with it; his word changes any of them.
+
+**His answers:** two builds at the END of the queue: (1) one weather, (2) weather that counts. Simple Weather switched off, not removed. Drawn each
+dawn, once a Stage on a played journey. North and south: Middenland, Hochland, Ostermark +10; Nordland, Ostland +20; Kislev, Norsca +30; Averland,
+Wissenland -10; Border Princes -20; Tilea, Estalia -30; the rest 0. Fights, never both books: Rain shots -10; Downpour shots -20, physical tests
+and blows -10; Blizzard no shooting, blows -20; Snow nothing unless the DM calls it deep (-30). A cloak counts as a coat in rain and downpour, not
+in snow or blizzard; each player told once before a cold or wet journey what they lack. Tomorrow's sky: one Outdoor Survival test a day, +0, true.
 
 **Worth knowing:**
 - The game has TWO land weathers that do not know each other: the Simple Weather module's public card at dawn (°F, one mild forest for the whole
