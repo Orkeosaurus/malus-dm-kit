@@ -339,6 +339,15 @@
    ]
   },
   {
+   "file": "guide/records/town-card.md",
+   "when": "a `Town card` line comes (a token was dropped at a town, or with a `place` answer), or you want to know what a town lives on.",
+   "event": [],
+   "tool": [
+    "DM Helper/market/town",
+    "DM Helper/place"
+   ]
+  },
+  {
    "file": "guide/records/world-chain.md",
    "when": "the party's deeds in play really removed or hurt someone or something the world's events need; a `World, here` line names a region's state; a timeline figure might come on stage; the world ends; a new campaign.",
    "event": [],

@@ -12,6 +12,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const MOD = (f) => pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator", f)).href;
 const M = await import(MOD("market-engine.js")), E = await import(MOD("shop-engine.js"));
 const DATA = JSON.parse(readFileSync(path.join(ROOT, "dm-kit/foundry/market.json"), "utf8"));
+const TOWNS = JSON.parse(readFileSync(path.join(ROOT, "dm-kit/foundry/towns.json"), "utf8")).towns;
+DATA.towns = TOWNS;      // as market.js hands them to the shop
 const NEVER = [...DATA.rooms, ...DATA.stables];
 const mark = (a, day = 100) => M.newMark(a, day).mark;
 
@@ -155,4 +157,72 @@ test("Altdorf's market: an Exotic thing on 10, a fail that stands one day", () =
   assert.ok(E.stands(fail, 100, true) && !E.stands(fail, 101, true) && E.stands(fail, 101));
   assert.ok(E.stands({ ...fail, inStock: true }, 106, true));
   assert.match(E.stockResult({ item: "Pistol", rarity: "rare", size: "city", chance: 45, roll: 80, daily: "Altdorf's own rule" }).text, /Not in stock\. They may try again tomorrow \(Altdorf's own rule\)\.$/);
+});
+
+// ---------- a town's money card (Build 2): dm-kit/foundry/towns.json ----------
+const BOOKS = /^(Death on the Reik Companion|Power Behind the Throne Companion) p\. \d+$/;
+test("every town has a book and a page, a size, and no name twice", () => {
+  assert.equal(TOWNS.length, 86, "the three gazetteers of the Reik (28 + 28 + 13) and the Duchy of Middenheim (17)");
+  const seen = new Set();
+  for (const t of TOWNS) {
+    assert.match(t.from, BOOKS, t.name);
+    assert.ok(Number.isInteger(t.size) && t.size >= 0 && t.size <= 4, `${t.name}: size`);
+    assert.ok(t.wealth === null || (Number.isInteger(t.wealth) && t.wealth >= 1 && t.wealth <= 5), `${t.name}: wealth`);
+    assert.ok(Array.isArray(t.makes) && t.ruler && t.land, `${t.name}: makes, ruler, land`);
+    for (const o of t.other ?? []) assert.ok(o.from, `${t.name}: the second book is named`);
+    if (t.rule) assert.ok(t.rule.from && t.rules?.length, `${t.name}: a rule for code has its book and its words for the card`);
+    for (const n of [t.name, ...(t.also ?? [])]) { assert.ok(!seen.has(M.fold(n)), `${n} twice`); seen.add(M.fold(n)); }
+  }
+});
+test("a town by another spelling; the rules code reads come from the town's own row", () => {
+  assert.equal(M.findTown(TOWNS, ["bogenhafen"]).name, "Bögenhafen");
+  assert.equal(M.findTown(TOWNS, ["The Drunken Hart", "Weißbruck"]).name, "Weissbruck");
+  assert.equal(M.findTown(TOWNS, ["Castle Grauenberg"]).name, "Castle Grauenburg");
+  assert.equal(M.findTown(TOWNS, ["Übersreik"]).name, "Ubersreik");
+  assert.equal(M.findTown(TOWNS, ["Nuln", null]), null);
+  assert.equal(M.findTown(null, ["Altdorf"]), null);
+  assert.deepEqual(TOWNS.filter((t) => t.rule).map((t) => t.name), ["Altdorf", "Middenheim"]);
+  assert.deepEqual([1, 2, 3, 4, 0].map((size) => M.shopSize({ size })), ["village", "village", "town", "city", null]);
+});
+test("a card of 400 characters at most for every town, each with its book", () => {
+  for (const t of TOWNS) {
+    const bare = M.townCard(t), dear = M.townCard(t, [{ what: "food", by: 100, why: "the harvest failed here" }, { what: "goods", by: 100, why: "the fair is on" }]);
+    for (const c of [bare, dear]) {
+      assert.ok(c.length <= M.CARD_MAX, `${t.name}: ${c.length}`);
+      assert.ok(c.startsWith(`Town card, ${t.name} (you alone): `) && c.endsWith("]") && c.includes(t.from), c);
+      assert.doesNotMatch(c, /undefined|null|NaN|\.\.|  /, c);
+    }
+    assert.match(dear, /Dear now: food, double, the harvest failed here; all goods, double, the fair is on\./, "what is dear now is never what is cut");
+  }
+});
+test("what a card says", () => {
+  const card = (n, marks) => M.townCard(M.findTown(TOWNS, [n]), marks);
+  assert.equal(card("Kemperbad", [{ what: "food", by: 100, why: "the harvest failed here" }]),
+    "Town card, Kemperbad (you alone): a town of 9,600, prosperous. Makes arms, wine and brandy; a trade town. Ruled by its own town council, as a free town. Ferry. " +
+    "Dear now: food, double, the harvest failed here. Its brandy is held the Empire's finest. [Death on the Reik Companion p. 76]");
+  assert.equal(card("Furtild"), "Town card, Furtild (you alone): a hamlet of 90, poor. Feeds itself, with nothing to sell. Ruled by the Emperor. [Death on the Reik Companion p. 75]");
+  assert.match(card("Blutroch"), /: nobody lives here\. Ruled by the Emperor\. Empty: the Red Pox killed it in 2511\. \[/);
+  assert.match(card("Castle Reikguard"), /a town of 300, prosperous\. A seat of government\. /, "the Size as printed, the count beside it");
+  assert.match(card("Weissbruck"), /Makes luxuries; a trade village\. .* Ferry\. Lock\. /);
+  assert.match(card("Brass Keep"), /: a village\. A seat of government\./, "no count and no wealth where the book has none");
+  assert.match(card("Nordringen"), /a town of under 250, average\./);
+  assert.match(card("Middenheim"), /a city of 40,000, the richest there is\. Makes services; a trade city and a seat of government\. .*a shilling a leg/);
+  assert.match(card("Altdorf"), /tried again the next day/);
+  const bog = card("Bögenhafen", [{ what: "goods", by: 20, why: "the river is low" }]);
+  assert.match(bog, /a town of 10,500 \(or about 10,000\), bustling\. .* Dear now: all goods, 20% more, the river is low\./, "where two books differ, both are given");
+  assert.match(bog, /\[Death on the Reik Companion p\. 77; Enemy in Shadows, "Bögenhafen Today" and "Town Rulers"\]$/);
+});
+test("a town the DM makes up, and a sea port from the system's trade data", () => {
+  assert.match(M.newTown({ name: "Ostdorf", size: "village" }).error, /needs name, size .* wealth .* and makes/);
+  assert.match(M.newTown({ name: "Ostdorf", size: "metropolis", wealth: 2, makes: "grain" }).error, /size/);
+  assert.match(M.newTown({ name: "Ostdorf", size: "village", wealth: 6, makes: "grain" }).error, /wealth/);
+  const t = M.newTown({ name: " Ostdorf ", size: "Village", wealth: 2, makes: "Grain, wool and trade", ruler: "Baron Ott" }).town;
+  assert.deepEqual(t, { name: "Ostdorf", size: 2, people: null, wealth: 2, makes: ["grain", "wool"], trade: true, ruler: "Baron Ott", made: true, from: "made up at this table" });
+  assert.equal(M.townCard(t), "Town card, Ostdorf (you alone): a village, average, made up by you. Makes grain and wool; a trade village. Ruled by Baron Ott. [made up at this table]");
+  assert.match(M.townCard(M.newTown({ name: "Sumpf", size: 1, wealth: 1, makes: "nothing" }).town), /a hamlet, poor, made up by you\. Feeds itself, with nothing to sell\. \[/);
+  const port = M.seaTown({ name: "Marienburg", size: 4, w: 5, produces: ["trade", "luxuries (Spices)", "fish"], surplus: ["saltfish +20"], demand: ["timber +10", "grain +30"], isTrade: true },
+    { fish: "Fish", saltfish: "Saltfish", timber: "Timber", grain: "Grain", luxuries: "Luxuries" });
+  assert.equal(M.townCard(port), "Town card, Marienburg (you alone): a city, the richest there is. Makes spices and fish; a trade city. Wants timber and grain. Has saltfish to spare. [Sea of Claws, by the system's trade data]");
+  assert.equal(M.seaTown({}), null);
+  assert.match(M.townCard(M.seaTown({ name: "Norden", size: "town", w: "?" })), /^Town card, Norden \(you alone\): a town\. \[Sea/, "what the data does not hold is left out");
 });

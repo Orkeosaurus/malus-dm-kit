@@ -19,6 +19,7 @@ marked price, the card tells the buyer why, and the answer gives you both prices
   highest price mark alone counts. Rooms, stabling, fares, wages and what a PC sells never move. A holy day changes no price.
 - A pedlar asks 10% more: `offer {..., trader: "pedlar"}`. Look-ups, as tool calls: `{action: "market", op: "list"}`, `{op: "clear", place, kind?}`.
 - Altdorf has its own market rules; `stock` says them (a second try the same day at double the price: `double: true`).
+- What a town lives on, its gate and its market rule: its money card, `{action: "market", op: "town", name?}` (`guide/records/town-card.md`).
 
 **Three bills code adds up** (`{action: "shop", op: "bill", to, ...}`, one pay card each; the player presses Pay):
 - **An inn:** `inn: {room: "common" | "private", nights, meals, ales, stables?, quality?}`. `meals` and `ales` in all, or "2 a day";

@@ -1005,6 +1005,8 @@ async function dragged(scene, td, actor, user, space) {
   try { bad = await globalThis.MalusPartyMap?.dropPlan?.(scene) ?? null; } catch (e) { bad = null; }
   const ev = dragEvent({ scene, actor, user, st, w, old, sc, space, bad });
   globalThis.DMHelperWatch?.travel?.(ev);
+  // a drop that ends at a town brings the DM its money card, once a stay (#215 Build 2, market.js); never in the travel test's own run
+  try { if (!testOn()) await globalThis.MalusMarket?.dropped?.(space, ev); } catch (e) { console.warn("Malus Travel | the town's card", e); }
   return ev;
 }
 function dragEvent({ scene, actor, user, st, w, old, sc, space, bad = null }) {
@@ -1014,7 +1016,7 @@ function dragEvent({ scene, actor, user, st, w, old, sc, space, bad = null }) {
   const apart = G.apart(w, pts, sc.gap);
   const still = apart && others.length ? G.groups(pts, sc.gap).map((g) => ({ who: g.map((i) => first(others[i].name)), at: G.shortPlace(G.centroid(g.map((i) => pts[i])), names, sc) })) : null;
   const active = game.scenes.active, miles = old ? sc.miles(old, w) : null;
-  return { kind: "travel", mode: space === "sandbox" ? "tutorial" : "campaign", scene: scene.name, map: t.title ?? scene.name,
+  return { kind: "travel", place: G.placeWords(w, names, sc).at?.name ?? null, mode: space === "sandbox" ? "tutorial" : "campaign", scene: scene.name, map: t.title ?? scene.name,
     token: actor.name, pc: first(actor.name), actorId: actor.id, by: user?.name ?? "?", gm: !!user?.isGM,
     asPlayer: !!user?.isGM && gmPC()?.id === actor.id,
     at: bad ? globalThis.MalusPartyMap.dropWords(bad, w, G.placeWords(w, names, sc), sc.reach) : G.placeWords(w, names, sc).words, from: old ? G.shortPlace(old, names, sc) : null,

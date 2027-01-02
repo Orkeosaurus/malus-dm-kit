@@ -512,7 +512,7 @@ async function innCard(space, pc, a, ctx) {
 async function tollCard(a) {
   const data = await marketData(), b = E.tolls(a.tolls, (name) => M.townRule(data, [name])?.leg ?? null);
   if (b.error) return { error: `bill's tolls: ${b.error}` };
-  const own = Object.keys(data?.towns ?? {}).filter((t) => data.towns[t].leg);
+  const own = (data?.towns ?? []).filter((t) => t.rule?.leg).map((t) => t.name);      // towns.json's rows (#215 Build 2)
   return { ...b, card: `${b.what}: ${b.parts.join("; ")}`,
     tail: ` ${b.parts.join("; ")}.${Number(a.tolls.towns) > 0 && own.length ? ` (A gate with a price of its own, ${own.join(", ")}, is asked when towns names it.)` : ""}` };
 }

@@ -1,7 +1,12 @@
 // Malus Narrator: prices that move (issue #215, brief project-files/briefs/moving-prices.md): the marks and the place.
 // The rules are market-engine.js (pure, tested), the lists dm-kit/foundry/market.json. The marks live on the space's DM
 // Helper journal (flags.world.malusMarket), beside the shop's own store, so the sandbox has its own and a reset clears them.
-//   act(space, args, ctx)    the DM Helper's `market`: mark {kind, place?, what?, by?, why?, days?} | list | clear {place, kind?} or {all: true} | over
+// Build 2, a town's money card: the towns are dm-kit/foundry/towns.json (the owned gazetteers), the sea's ports the system's
+// own trade data (Sea of Claws), and a town the DM made up, kept on the same flag (towns). The DM alone gets a card.
+//   act(space, args, ctx)    the DM Helper's `market`: mark {kind, place?, what?, by?, why?, days?} | list | clear {place, kind?} or {all: true} | over |
+//                            town {name?} (its card) or {name, size, wealth, makes, ruler?} (a town no book lists, made up once)
+//   dropped(space, ev)       a PC's token was dropped on a travel map (travel.js): the town's card to the DM, once a stay
+//   sizeAt(space, ctx), cardAt(space, names, ctx)   for dm-helper.js: the size the shop takes the place for, and the `place` answer's card
 //   event(space, total, args, ctx)   the Events table was read (`downtime {op: "event"}`): a failed harvest or foul weather sets its mark
 //   over(space, ctx)         an adventure ended: its harvest and weather marks are off ("" when there were none)
 //   days(space, ctx)         time has come to ctx.today: what ended by the calendar, [{d, line}]
@@ -12,26 +17,32 @@
 import * as E from "./market-engine.js";
 import { helperJournalName } from "./space.js";
 
-export const BUILD = "prices that move 2027-01-02 (#215)";
+export const BUILD = "town cards 2027-01-02 (#215 Build 2)";
 const FLAG = "malusMarket";
-const OPS = 'market ops: mark {kind: "crop" | "weather" | "fair" | "dear", place?, what?: "food" | "goods", by?: 10 to 100, why?, days?} | list | clear {place, kind?} or {all: true} | over';
+const OPS = 'market ops: mark {kind: "crop" | "weather" | "fair" | "dear", place?, what?: "food" | "goods", by?: 10 to 100, why?, days?} | list | clear {place, kind?} or {all: true} | over | ' +
+  'town {name?} (its money card) or {name, size, wealth: 1 to 5, makes, ruler?} (a town no book lists, made up once)';
 const one = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 const no = (why) => `Refused: ${why.replace(/\.$/, "")}. Nothing was changed.`;
 const journalOf = (space) => globalThis.game.journal?.getName?.(helperJournalName(space)) ?? null;
-const marksOf = (space) => [...(journalOf(space)?.getFlag?.("world", FLAG)?.marks ?? [])];
-async function save(space, marks) {
+// the store: {marks, towns: the towns the DM made up, asked: the unlisted places it was asked about, stay: the town whose card the last drop brought}
+const storeOf = (space) => journalOf(space)?.getFlag?.("world", FLAG) ?? {};
+const marksOf = (space) => [...(storeOf(space).marks ?? [])];
+async function put(space, patch) {
   const j = journalOf(space);
   if (!j) throw new Error(`no "${helperJournalName(space)}" journal`);
-  await j.update({ [`flags.world.${FLAG}`]: { marks } });
+  await j.update({ [`flags.world.${FLAG}`]: { ...storeOf(space), ...patch } });
 }
+const save = (space, marks) => put(space, { marks });
 
-// dm-kit/foundry/market.json, once a window; null when it cannot be read (shop.js says so: nothing is guessed)
+// dm-kit/foundry/market.json with towns.json's rows as its `towns`, once a window; null when the lists cannot be read
+// (shop.js says so: nothing is guessed). Without towns.json the prices still move; no town has a card or a rule of its own.
 let DATA = null;
 export async function marketData() {
   if (DATA) return DATA;
+  const read = async (f) => { const r = await fetch(`worlds/${globalThis.game.world.id}/dm-helper/${f}?t=${Date.now()}`, { cache: "no-store" }); return r.ok ? await r.json() : null; };
   try {
-    const r = await fetch(`worlds/${globalThis.game.world.id}/dm-helper/market.json?t=${Date.now()}`, { cache: "no-store" });
-    DATA = r.ok ? await r.json() : null;
+    const lists = await read("market.json"), towns = lists ? await read("towns.json").catch(() => null) : null;
+    DATA = lists ? { ...lists, towns: Array.isArray(towns?.towns) ? towns.towns : [] } : null;
   } catch (e) { console.warn("Malus DM | market: its lists", e); }
   return DATA;
 }
@@ -61,6 +72,67 @@ export async function marksAt(space, at, ctx) {
     const miles = ch && m.w && at.near ? globalThis.MalusTravel.geo.milesBetween(ch.maps, ch.mpp, m.w, at.near).miles : null;
     return miles !== null ? miles <= E.REACH : at.names.some((n) => E.fold(n) === E.fold(m.place));
   });
+}
+
+// ---------- a town's money card (Build 2) ----------
+// the sea's ports, as the system's trade data holds them now (Sea of Claws fills it); [] when it holds none
+function seaPorts() {
+  const T = globalThis.game.wfrp4e?.trade, list = T?.gazetteers?.maritime;
+  return (Array.isArray(list) ? list : []).map((p) => E.seaTown(p, T?.tradeData?.maritime?.cargoTypes ?? {})).filter(Boolean);
+}
+// a town by any name: the owned gazetteers first, then the sea's ports, then what the DM made up -> {town, listed} | null
+async function townOf(space, names) {
+  const book = E.findTown((await marketData())?.towns, names) ?? E.findTown(seaPorts(), names);
+  if (book) return { town: book, listed: true };
+  const made = E.findTown(storeOf(space).towns, names);
+  return made ? { town: made, listed: false } : null;
+}
+const partyAt = (space) => Promise.resolve(globalThis.MalusTravel?.whereIs?.(space, "party")).catch(() => null);
+// the card with what is dear there now. Marks count by the town's spot on the travel maps; a town the maps don't know
+// has the party's spot when they stand in it, else its name alone.
+async function cardOf(space, t, ctx = {}) {
+  const r = await Promise.resolve(globalThis.MalusTravel?.resolvePoint?.(space, t.name)).catch(() => null), party = await partyAt(space);
+  const on = r?.w && E.findTown([t], [r.name]) ? r.w : null, there = !!E.findTown([t], [party?.name, ctx.placeName]);
+  const marks = await marksAt(space, { names: [t.name, ...(t.also ?? [])], near: on ?? (there ? party?.w ?? null : null) }, { today: ctx.today ?? -1 });
+  return E.townCard(t, marks);
+}
+// the town the map's place or the party stands in -> {name, size: "hamlet" ... "city" | null, shop: "village" | "town" | "city" | null} | null
+// party: false asks for the named place alone (the `place` action: an inn is no city because it stands in one)
+export async function sizeAt(space, ctx = {}, { party = true } = {}) {
+  const hit = (ctx.placeName ? await townOf(space, [ctx.placeName]) : null) ?? (party ? await townOf(space, [(await partyAt(space))?.name]) : null);
+  return hit ? { name: hit.town.name, size: E.TOWN_SIZES[hit.town.size] || null, shop: E.shopSize(hit.town) } : null;
+}
+export async function cardAt(space, names, ctx = {}) {
+  const hit = await townOf(space, names);
+  return hit ? await cardOf(space, hit.town, ctx) : null;
+}
+// A drop on a travel map (travel.js's event; place: the named place it landed at, or null): the town's card goes to the DM's
+// next digest, once a stay; a named place no book lists is asked about once. Nothing goes to a player. -> the line | null
+export async function dropped(space, ev = {}) {
+  const st = storeOf(space), name = one(ev.place), hit = name ? await townOf(space, [name]) : null, key = E.fold(hit?.town.name ?? name) || null;
+  if (key === (st.stay ?? null)) return null;
+  const ask = !!name && !hit && !(st.asked ?? []).includes(key);
+  await put(space, { stay: key, ...(ask ? { asked: [...(st.asked ?? []), key] } : {}) });
+  const line = hit ? `${await cardOf(space, hit.town)} ${E.CARD_USE}` : ask ? E.askTown(name) : null;
+  if (line) globalThis.DMHelperWatch?.say?.(line, space === "sandbox" ? "tutorial" : "campaign");
+  return line;
+}
+async function town(space, a, ctx) {
+  const making = ["size", "wealth", "makes", "ruler"].some((k) => a[k] !== undefined && a[k] !== null && a[k] !== "");
+  const name = one(a.name ?? a.place) || (making ? "" : (await partyAt(space))?.name ?? (ctx.placeKnown ? ctx.placeName : ""));
+  if (!name) return no(making ? "a town you make up needs its name" : 'market town needs name: "<the town>" (the party is at no place the travel maps know)');
+  const hit = await townOf(space, [name]);
+  if (!making) {
+    if (hit) return `${await cardOf(space, hit.town, ctx)}\n${E.CARD_USE}`;
+    return `${E.askTown(name)}${seaPorts().length ? "" : " (No sea port is listed: the system's trade data holds none.)"}`;
+  }
+  if (hit?.listed) return no(`${hit.town.name} is a listed town (${hit.town.from}): its card stands as the book has it. market {op: "town", name: "${hit.town.name}"} shows it`);
+  if (hit && !a.again) return no(`${hit.town.name} was made up before and is kept: market {op: "town", name: "${hit.town.name}"} shows it (again: true with all of it replaces what you made up)`);
+  const made = E.newTown({ ...a, name });
+  if (made.error) return no(made.error);
+  const st = storeOf(space);
+  await put(space, { towns: [...(st.towns ?? []).filter((t) => t !== hit?.town && E.fold(t.name) !== E.fold(name)), made.town], asked: (st.asked ?? []).filter((k) => k !== E.fold(name)) });
+  return `Kept. ${await cardOf(space, made.town, ctx)}\nThe shop takes ${made.town.name} for a ${E.shopSize(made.town)} from now on. Its story goes on a world card; log it ([note ruling]).`;
 }
 
 // ---------- the marks ----------
@@ -117,11 +189,12 @@ export async function act(space, a = {}, ctx = {}) {
     await save(space, marks.filter((m) => !gone.includes(m)));
     return `Cleared in ${gone[0].place}: ${gone.map((m) => E.KINDS[m.kind].say).join(", ")}. The listed prices hold again.`;
   }
+  if (op === "town") return await town(space, a, ctx);
   if (op === "over") return (await over(space, ctx)) || "No harvest or weather mark was on. (A fair ends by its days, a shortage by its days or clear.)";
   return OPS;
 }
 
 export function initMarket() {
-  globalThis.MalusMarket = { BUILD, act, event, over, days };
+  globalThis.MalusMarket = { BUILD, act, event, over, days, dropped, sizeAt, cardAt };
   console.log(`Malus DM | prices that move ready (${BUILD})`);
 }

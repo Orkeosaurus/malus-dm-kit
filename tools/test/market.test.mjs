@@ -12,6 +12,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const MOD = (f) => pathToFileURL(path.join(ROOT, "dm-kit/voice/foundry-module/malus-narrator", f)).href;
 const CODE = readFileSync(path.join(ROOT, "dm-kit/foundry/dm-helper.js"), "utf8");
 const DATA = JSON.parse(readFileSync(path.join(ROOT, "dm-kit/foundry/market.json"), "utf8"));
+const TOWNS = JSON.parse(readFileSync(path.join(ROOT, "dm-kit/foundry/towns.json"), "utf8"));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const DAY = 86400, HOUR = 3600, clone = (v) => (v === undefined ? undefined : structuredClone(v));
 const setPath = (o, k, v) => { const p = k.split("."); let x = o; for (const s of p.slice(0, -1)) x = x[s] ??= {}; x[p.at(-1)] = v; };
@@ -28,7 +29,7 @@ const thing = (id, name, price, rarity = "common", type = "trapping") => ({ _id:
 const ENTRIES = [thing("i1", "Rations, 1 day", { ss: 2 }), thing("i2", "Room, private/night", { ss: 10 }), thing("i3", "Sword", { gc: 1 }, "common", "weapon"),
   thing("i4", "Spyglass", { gc: 10 }, "exotic"), thing("i5", "Pistol", { gc: 8 }, "rare", "weapon")];
 // miles on a flat map; Nearby is 20 miles from Ubersreik, Farther 21
-const PLACES = { Ubersreik: [0, 0], Nearby: [20, 0], Farther: [21, 0], Altdorf: [200, 0], Bogenhafen: [0, 90] };
+const PLACES = { Ubersreik: [0, 0], Nearby: [20, 0], Farther: [21, 0], Altdorf: [200, 0], Bogenhafen: [0, 90], Kemperbad: [300, 0], Ostdorf: [400, 0] };
 
 function table({ at = "Ubersreik", scene = "The map", status = { tier: "s", standing: 4 }, online = true } = {}) {
   const journalOf = (name) => {
@@ -54,7 +55,7 @@ function table({ at = "Ubersreik", scene = "The map", status = { tier: "s", stan
     tables: { getName: () => null }, settings: { get: () => null },
     wfrp4e: { config: {}, tables: { findTable: async () => ({ results: [{ range: [1, 100], text: "Something befalls you" }] }) } } };
   const pack1 = { slug: "mill", title: "The Mill", parts: [{ n: 1, file: "parts/01.md", loaded: true }], scenes: [], clocks: [] };
-  const fetch = async (url) => (/market\.json/.test(url) ? { ok: true, json: async () => DATA } : /adventures/.test(url) ? { ok: true, json: async () => ({ ok: true, packs: [pack1], state: {} }) }
+  const fetch = async (url) => (/market\.json/.test(url) ? { ok: true, json: async () => DATA } : /towns\.json/.test(url) ? { ok: true, json: async () => TOWNS } : /adventures/.test(url) ? { ok: true, json: async () => ({ ok: true, packs: [pack1], state: {} }) }
     : { ok: false, status: 404, json: async () => null, text: async () => "" });
   const foundry = { utils: { deepClone: clone } };
   const itemModel = { create: async (it) => {
@@ -346,4 +347,87 @@ test("Altdorf: an Exotic thing on 10, a fail may be tried the next day, one fail
   await u.shop({ op: "stock", item: "Pistol", size: "city" });
   assert.match(await u.shop({ op: "stock", item: "Pistol", size: "city", double: true }), /^double is a town's own rule/);
   assert.match(await u.shop({ op: "stock", item: "Spyglass", size: "city" }), /not in stock in a city: only if you say so/);
+});
+
+// ---------- a town's money card (Build 2) ----------
+const said = () => { const lines = []; globalThis.DMHelperWatch = { say: (line, mode) => { lines.push([mode, line]); return "queued"; } }; return lines; };
+
+test("market town: a listed town's card with what is dear there now, to the DM alone", async () => {
+  const w = table({ at: "Kemperbad" });
+  const r = await w.market({ op: "town" });
+  assert.match(r, /^Town card, Kemperbad \(you alone\): a town of 9,600, prosperous\. .*\[Death on the Reik Companion p\. 76\]\nShow it in the scene and answer questions from it; never read it out\. Wealth changes no shop price\.$/);
+  assert.doesNotMatch(r, /Dear now/);
+  await w.market({ op: "mark", kind: "crop" });
+  assert.match(await w.market({ op: "town", name: "kemperbad" }), /Ferry\. Dear now: food, double, the harvest failed here\./);
+  assert.doesNotMatch(await w.market({ op: "town", name: "Altdorf" }), /Dear now/, "a harvest 100 miles off is not Altdorf's");
+  assert.match(await w.market({ op: "town", name: "Middenheim" }), /a shilling a leg/, "a town the travel maps don't know has its card all the same");
+  assert.equal(w.cards.length, 0, "no card is posted: the answer is the DM's own");
+});
+
+test("a town no book lists: asked once, made up once and kept; a listed town is refused", async () => {
+  const w = table({ at: "Ostdorf" });
+  assert.match(await w.market({ op: "town" }), /^Town card: "Ostdorf" is in no gazetteer you own\. .*market \{op: "town", name: "Ostdorf", size: .*\(No sea port is listed: the system's trade data holds none\.\)$/);
+  assert.match(await w.market({ op: "town", name: "Ostdorf", size: "village" }), /^Refused: a town you make up needs name, size .*Nothing was changed\.$/);
+  const made = await w.market({ op: "town", name: "Ostdorf", size: "village", wealth: 2, makes: "grain, wool", ruler: "Baron Ott" });
+  assert.match(made, /^Kept\. Town card, Ostdorf \(you alone\): a village, average, made up by you\. Makes grain and wool\. Ruled by Baron Ott\. \[made up at this table\]\nThe shop takes Ostdorf for a village from now on\./);
+  assert.equal(w.store().malusMarket.towns.length, 1);
+  assert.match(await w.market({ op: "town", name: "ostdorf" }), /^Town card, Ostdorf .*made up by you/, "kept");
+  assert.match(await w.market({ op: "town", name: "Ostdorf", size: "town", wealth: 4, makes: "wine" }), /^Refused: Ostdorf was made up before and is kept/);
+  assert.match(await w.market({ op: "town", name: "Ostdorf", size: "town", wealth: 4, makes: "wine", again: true }), /^Kept\. Town card, Ostdorf \(you alone\): a town, prosperous/);
+  assert.equal(w.store().malusMarket.towns.length, 1, "replaced, not doubled");
+  assert.match(await w.market({ op: "town", name: "Bögenhafen", size: "city", wealth: 5, makes: "gold" }), /^Refused: Bögenhafen is a listed town \(Death on the Reik Companion p\. 77\): its card stands as the book has it/);
+  await w.market({ op: "mark", kind: "fair" });
+  assert.equal(w.store().malusMarket.towns.length, 1, "a price mark keeps the towns");
+  assert.equal(w.store().malusMarket.marks.length, 1);
+  assert.equal(w.store("DM Helper (Sandbox)").malusMarket, undefined, "the sandbox has its own");
+});
+
+test("a listed or made-up town gives the place its size, so stock needs none", async () => {
+  const w = table({ at: "Kemperbad", scene: "The Drunken Hart" });
+  globalThis.MalusShop.S.forced = [99];
+  assert.match(await w.shop({ op: "stock", item: "Pistol" }), /in a town: /, "where the party stands");
+  assert.match(await w.shop({ op: "stock", item: "Pistol", place: "Altdorf" }), /in a city: /, "the place the DM names");
+  assert.match(await w.shop({ op: "stock", item: "Spyglass", size: "village" }), /in a village: /, "a size the DM gives wins");
+  w.spots.party = "Farther";
+  assert.match(await w.shop({ op: "stock", item: "Sword" }), /^Refused: size needed|size needed: village, town or city/, "no town, no size");
+  await w.market({ op: "town", name: "Farther", size: "hamlet", wealth: 1, makes: "nothing" });
+  assert.match(await w.shop({ op: "stock", item: "Sword" }), /in a village/, "a hamlet counts as a village");
+});
+
+test("a drop that ends at a town: its card to the DM once a stay, an unlisted place asked about once, nothing to a player", async () => {
+  const w = table(), lines = said(), drop = (place, space = "campaign") => globalThis.MalusMarket.dropped(space, { place });
+  assert.match(await drop("Kemperbad"), /^Town card, Kemperbad \(you alone\): .* never read it out\. Wealth changes no shop price\.$/);
+  assert.equal(await drop("Kemperbad"), null, "the second PC's drop in the same town");
+  assert.equal(await drop(null), null, "the road");
+  assert.equal(await drop(null), null);
+  assert.match(await drop("kemperbad"), /^Town card, Kemperbad/, "back again is a new stay");
+  assert.match(await drop("Hexenwald"), /^Town card: "Hexenwald" is in no gazetteer you own/);
+  assert.equal(await drop("Ubersreik") === null, false);
+  assert.equal(await drop("Hexenwald"), null, "asked once, ever");
+  await w.market({ op: "town", name: "Hexenwald", size: "hamlet", wealth: 1, makes: "timber" });
+  await drop(null);
+  assert.match(await drop("Hexenwald"), /^Town card, Hexenwald \(you alone\): a hamlet, poor, made up by you/);
+  assert.deepEqual(lines.map(([mode]) => mode), ["campaign", "campaign", "campaign", "campaign", "campaign"]);
+  assert.match(await drop("Altdorf", "sandbox"), /^Town card, Altdorf/);
+  assert.equal(lines.at(-1)[0], "tutorial", "the sandbox's DM gets its own");
+  assert.equal(w.cards.length + w.pays.length, 0, "nothing is posted to the table");
+  delete globalThis.DMHelperWatch;
+});
+
+test("a sea port is read from the system's trade data when it holds one", async () => {
+  const w = table({ at: "Ubersreik" });
+  w.game.wfrp4e.trade = { gazetteers: { maritime: [{ name: "Marienburg", size: 4, w: 5, produces: ["trade", "fish"], surplus: ["fish +10"], demand: [], isTrade: true }] }, tradeData: { maritime: { cargoTypes: { fish: "Fish" } } } };
+  assert.match(await w.market({ op: "town", name: "Marienburg" }), /^Town card, Marienburg \(you alone\): a city, the richest there is\. Makes fish; a trade city\. Has fish to spare\. \[Sea of Claws, by the system's trade data\]/);
+  assert.match(await w.market({ op: "town", name: "Marienburg", size: "city", wealth: 5, makes: "fish" }), /^Refused: Marienburg is a listed town/);
+  assert.doesNotMatch(await w.market({ op: "town", name: "Nowhere" }), /No sea port is listed/);
+});
+
+test("the place answer carries a listed town's card and takes its size; an inn in a city is no city", async () => {
+  const w = table({ at: "Altdorf" });
+  const j = w.journals[0];
+  j.createEmbeddedDocuments = async (type, docs) => { for (const d of docs) j.pages.push({ ...clone(d), getFlag: (sc, k) => clone(d.flags?.[sc]?.[k]), update: async () => {} }); };
+  const r = await w.run({ action: "place", name: "Kemperbad", extra: -99 });
+  assert.match(r, /^Kemperbad \(town\): 0 for hire\nnobody for hire\nTown card, Kemperbad \(you alone\): a town of 9,600/);
+  assert.match(await w.run({ action: "place", name: "Kemperbad" }), /^Kemperbad \(town\), as rolled before:\nnobody for hire\nTown card, Kemperbad/);
+  assert.match(await w.run({ action: "place", name: "The Drunken Hart", extra: -99 }), /^The Drunken Hart \(village\): 0 for hire\nnobody for hire$/);
 });
