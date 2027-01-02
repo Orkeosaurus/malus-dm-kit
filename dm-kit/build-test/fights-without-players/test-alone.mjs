@@ -1,6 +1,6 @@
 // A fight no player character stands in (#226): the PC step's test in Foundry, in the sandbox only, with no player in the game. On a bare
 // field of its own (flag world.aloneTest, 50 yards by 24; binned at the end, never deleted) two Core "Human" soldiers and two Core "Goblin".
-//   node dm-kit/build-test/fights-without-players/test-alone.mjs [--only engine,play,hold] [--minutes 20] [--keep] [--cleanup]
+//   node dm-kit/build-test/fights-without-players/test-alone.mjs [--only engine,play,hold] [--minutes 20] [--reset] [--keep] [--cleanup]
 // Run from the clone's top folder, after the push is in and the table's window reloaded. play and hold use the real sandbox DM.
 //   engine  no DM turn: the start's note, both sides' sheets, the next fighter after a turn with no blow, the stop after one idle Round
 //   play    one line to the DM, and nobody types again: the fight goes on to its end
@@ -151,8 +151,10 @@ await quiet(false).catch(() => null);
 if (!KEEP) {
   // off the tracker first, so nothing of it reaches the sandbox DM
   await inPage(async () => { for (const c of game.combats.filter((c) => c.scene?.getFlag("world", "aloneTest"))) await c.delete(); return true; });
-  const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000).catch((e) => `failed: ${e.message}`);
-  info(`sandbox reset: ${rs.split("\n")[0]}`);
+  if (process.argv.includes("--reset")) {     // not by itself: a reset clears what Dustin left in the sandbox (as-it-was.mjs)
+    const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000).catch((e) => `failed: ${e.message}`);
+    info(`sandbox reset: ${rs.split("\n")[0]}`);
+  }
   const back = prevScene?.id ?? null;
   await inPage(async (id) => { const s = game.scenes.get(id); if (s && !s.active && !s.getFlag("world", "aloneTest")) { await s.activate(); return s.name; }
     const hub = window.__ft.hub(); if (game.scenes.active?.getFlag("world", "aloneTest") && hub) await hub.activate(); return hub?.name; }, back);

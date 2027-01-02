@@ -41,11 +41,14 @@ in place of the PCs, `alone ? p.name`, the cut at `NEAREST`).
 **The PC step** (on Dustin's own yes, at its turn in the PC line; about 40 minutes, a guess; silent, sandbox only; Foundry open at the login page, nobody in the game):
 
 1. Take the push in, deploy, `reload-gm.mjs --if-stale` (docs/agents/pc-step.md); both sound switches off if they are on. No Python changed: the bridge stays up.
-2. `node dm-kit/build-test/fights-without-players/test-alone.mjs`: it backs the world up first; its parts `play` and `hold` take real turns of the sandbox DM. One part
+2. `node dm-kit/build-test/fights-without-players/as-it-was.mjs --save`: his own sandbox evening is kept (the stopped fight on "The pass road" too). **No test
+   here runs the sandbox reset**, which would clear it: so `--keep` on the three shared tests.
+3. `node dm-kit/build-test/fights-without-players/test-alone.mjs`: it backs the world up first; its parts `play` and `hold` take real turns of the sandbox DM. One part
    again: `--only <part>`.
-3. `node dm-kit/build-test/fights-without-players/test-theatre-bar.mjs`
-4. What is shared still holds: `node dm-kit/build-test/die-another-day/test-die-another-day.mjs`, `node dm-kit/build-test/blows/test-blows.mjs`,
-   `node dm-kit/build-test/magic/test-summoning.mjs`.
-5. The sound switches on again when it is the line's last test.
+4. `node dm-kit/build-test/fights-without-players/test-theatre-bar.mjs`
+5. What is shared still holds: `node dm-kit/build-test/die-another-day/test-die-another-day.mjs --keep`, `node dm-kit/build-test/blows/test-blows.mjs --keep`,
+   `node dm-kit/build-test/magic/test-summoning.mjs --keep`.
+6. `node dm-kit/build-test/fights-without-players/as-it-was.mjs --back`: the tests' tokens and fights go, his copies, tokens and scene stand as they stood.
+7. The sound switches on again when it is the line's last test.
 
 **Owed by Dustin:** his own look, `project-files/playtest/sandbox-night.md`.
