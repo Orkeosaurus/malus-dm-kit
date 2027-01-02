@@ -7,28 +7,25 @@
   },
   "scenes": 8,
   "cards": 13,
-  "statBlocks": 21,
-  "sheets": 21,
+  "statBlocks": 0,
+  "sheets": 27,
   "creatures": 43,
   "maps": {
-   "ready": 8,
+   "ready": 0,
    "made": 0,
    "built": 0,
-   "book": 0,
+   "book": 8,
    "words": 0
   },
   "handouts": 0,
   "clocks": 7,
   "conclusions": 4,
-  "routes": 31,
+  "routes": 30,
   "routesOurs": 0,
-  "gaps": {
-   "hand": 13,
-   "item": 2
-  },
+  "gaps": {},
   "needsDustin": 0,
   "quiz": {
-   "right": 19,
+   "right": 20,
    "of": 20,
    "invented": 0
   },
@@ -36,13 +33,15 @@
    "1": {
     "scenes": 8,
     "cards": 13,
-    "sheets": 21,
+    "sheets": 27,
     "clocks": 7
    }
-  }
+  },
+  "module": true,
+  "moduleSheets": 28
  },
  "checks": {
-  "numbers": "not run"
+  "numbers": "matched"
  },
  "gapTitles": []
 }

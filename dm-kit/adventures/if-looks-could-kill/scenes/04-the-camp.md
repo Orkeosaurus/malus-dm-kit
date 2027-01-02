@@ -8,12 +8,11 @@ mood: campfire
 ---
 ## What is here
 
-- Some 30 acres between river and lake: scrub, rock, fog (p. 10).
-- `building site`: timber and brick, half-built scaffolding, diggings too near the river and full of water (pp. 10-11).
-- `workers' wagons`: the crew's old roofed wagons and tents (p. 10).
-- `heraldic tent`: large, far left: the employer's (p. 10).
-- `great wagon`: rich, on the right: the partner's (p. 10).
-- `foreman's tent`: small, in the middle, by a raised platform (p. 10).
+- Some 30 acres between river and lake: scrub, rock, fog (p. 10). The map: no water.
+- `building site` (drawn as a dark tent): timber, brick, half-built scaffolding, flooded diggings too near the river (pp. 10-11).
+- `workers' wagons` (open shelters on the map, like the next): the crew's, old, and tents (p. 10).
+- `great wagon`: the partner's; `heraldic tent`: the employer's (p. 10).
+- `foreman's tent`: small, by a raised platform (p. 10).
 - Beyond: tall black stones in the mist (p. 10): `06-the-stones.md`.
 
 ## Who is here at the start

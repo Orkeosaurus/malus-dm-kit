@@ -91,10 +91,12 @@ const sheetOf = (name) => inPage((n) => { const a = window.__sk.tok(n)?.actor; r
   crits: (a.itemTypes.critical ?? []).length, prone: !!a.hasCondition?.("prone"), oppose: !!a.flags?.oppose, length: a.system.details?.length?.value ?? null } : null; }, name);
 const engineLines = async (t0) => ((await ev(`MalusFight.ask("state")`, 15000).catch(() => null))?.lines ?? []).filter((l) => l.at >= t0).map((l) => String(l.text));
 // every blow starts the same: the goblin with no Advantage (a hit gives it one, and its next target number moves), the
-// vehicle at full Wounds, or at `wounds`
+// vehicle at full Wounds, or at `wounds`. It stands at the vehicle's left side first: a melee attack needs its foe in reach (#197)
 const startOver = (at, wounds = null) => inPage(async ({ by, at, wounds }) => {
   const a = window.__sk.tok(by)?.actor, v = window.__sk.tok(at)?.actor;
   if (a) await a.update({ "system.status.advantage.value": 0 });
+  const g = window.__sk.tok(by), t = window.__sk.tok(at);
+  if (g && t) await g.update({ x: t.x - g.width * g.parent.grid.size, y: t.y }, { animate: false });
   if (v) await v.update({ "system.status.wounds.value": wounds ?? Number(v.system.status.wounds.max) });
   await window.__sk.sleep(500);
   return true;
@@ -244,6 +246,10 @@ const STATE = `(() => ({ world: game.world?.id ?? null, ready: !!game.ready, gm:
 // bins the test's scene, and the craft a copy bought during it (never deleted; the cast sheets stay for the next cast)
 async function cleanup({ by, since }) {
   const out = [], at = new Date().toISOString().slice(0, 10);
+  // no start given (--cleanup): what was bought since the test's scene was made, so a copy's own craft stay; no scene, no craft
+  const from = since ?? Math.min(...game.scenes.filter((x) => x.getFlag("world", "skycraftTest") && !x.getFlag("world", "buildBin")).map((s) => s._stats?.createdTime ?? Infinity));
+  // a fight the round counter opened on the test's map (an effect with Rounds on a copy there), one an earlier run left too
+  for (const c of game.combats.filter((x) => x.scene?.getFlag("world", "skycraftTest"))) { await c.delete(); out.push("took the test's fight off the tracker"); }
   const folder = game.folders.find((f) => f.type === "Scene" && f.name === "Build bin") ?? (await Folder.create({ name: "Build bin", type: "Scene" }));
   for (const s of game.scenes.filter((x) => x.getFlag("world", "skycraftTest") && !x.getFlag("world", "buildBin"))) {
     if (s.active) { out.push(`"${s.name}" is the active scene: activate another and run --cleanup again`); continue; }
@@ -251,7 +257,7 @@ async function cleanup({ by, since }) {
     out.push(`binned scene "${s.name}" (with its ${s.tokens.size} token(s))`);
   }
   // run 2: only a craft a copy bought (its flag's "made" time): "?? 0" once binned every sandbox actor on --cleanup
-  const boughtSince = (x) => { const m = x.getFlag("world", "malusSky")?.made; return typeof m === "number" && m > 0 && m >= (since ?? Infinity); };
+  const boughtSince = (x) => { const m = x.getFlag("world", "malusSky")?.made; return typeof m === "number" && m > 0 && m >= from; };
   for (const a of game.actors.filter((x) => x.getFlag("world", "sandbox") && !x.getFlag("world", "buildBin") && boughtSince(x))) out.push(`binned the test's craft "${await window.__sk.binActor(a, by)}"`);
   return out.length ? out : ["nothing to bin"];
 }
@@ -290,7 +296,7 @@ if (!s0.gm) { console.log("FAIL the hidden Claude login is not a Gamemaster here
 if (s0.players.length) { console.log(`FAIL players are in the game (${s0.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }
 await inPage(install);
 if (CLEANUP) {
-  for (const l of await inPage(cleanup, { by: "skycraft test (#111)", since: 0 })) info(`clean-up: ${l}`);
+  for (const l of await inPage(cleanup, { by: "skycraft test (#111)" })) info(`clean-up: ${l}`);
   finish();
 }
 try {
@@ -753,8 +759,8 @@ try {
   // the balloon moved by its pilot's player: both carried, each keeping its spot aboard
   info(`11. the pilot's player moves the balloon 6 squares: ${await PD.drag(bal.id, bal.x + 600, bal.y + 200)}`);
   const b11b = await settled(() => tokId(bal.id), 20000), h11b = await settled(() => tokId(H.token), 20000), d11b = await settled(() => tokId(D.token), 20000);
-  const dx = b11b.x - b11.x, dy = b11b.y - b11.y;
-  check(dx === 600 && dy === 200 && h11b.x - h11.x === dx && h11b.y - h11.y === dy && d11b.x - dd11.x === dx && d11b.y - dd11.y === dy,
+  const dx = b11b.x - b11.x, dy = b11b.y - b11.y;   // (a mouse drag may end a pixel off: 599, 2027-01-02)
+  check(Math.abs(dx - 600) <= 3 && Math.abs(dy - 200) <= 3 && h11b.x - h11.x === dx && h11b.y - h11.y === dy && d11b.x - dd11.x === dx && d11b.y - dd11.y === dy,
     "11. the War Balloon moved, both copies carried with it", { balloon: [dx, dy], h: [h11b.x - h11.x, h11b.y - h11.y], d: [d11b.x - dd11.x, d11b.y - dd11.y] });
   // #129: a blow at the moving balloon is its pilot's to oppose, and the pilot is a player's: never rolled by code (Rule Zero)
   {
@@ -779,7 +785,8 @@ try {
     const p3 = await blow(line11, BALLOON, [{ roll: 3 }], { player: async () => ({ said: await act("^Don't defend") }) });
     check(/did not defend \(its driver did not oppose the blow\)/.test(p3.told) && !!p3.hit && p3.before.w - p3.after.w === p3.hit.lost, "11. #129: \"Don't defend\" from the player's own window: an undefended blow", p3);
     const dAfter = await sheetD();
-    check(dAfter.w === dBefore.w && !dAfter.oppose, "11. #129: the pilot lost no Wounds, and no defence is left open on them", { dBefore, dAfter });
+    if (dBefore.oppose) info("11. a defence was open on the pilot's sheet before these blows (from an earlier test or an evening kept): only a new one counts");
+    check(dAfter.w === dBefore.w && (!dAfter.oppose || dBefore.oppose), "11. #129: the pilot lost no Wounds, and no defence is left open on them", { dBefore, dAfter });
   }
   info(`11. ${H.name} gets off: ${await PH.press(H.id, "alight", bal.id)}`);
   info(`11. ${D.name} gets off: ${await PD.press(D.id, "alight", bal.id)}`);

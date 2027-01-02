@@ -79,7 +79,34 @@
    "mode": "journal",
    "include_titles": "^Appendices: (Gory Riches|Potions and Unguents|Weapons and Armour|Magical Items)$",
    "exclude_stat_blocks": true
+  },
+  {
+   "key": "archives-1",
+   "title": "Archives of the Empire Vol. I (Halfling clan skills and talents, Eonir characters, the careers Ghost Strider, Fieldwarden, Karak Ranger and Badger Rider, Eonir, Dwarf and Halfling weapons). One file per journal page",
+   "cite": "Archives of the Empire Vol. I, '{title}'",
+   "file": "foundry_wfrp4e-archives1.txt",
+   "mode": "journal",
+   "include_titles": "^Halfling Clans of the Reikland$|^Halfling Clans of the Reikland: Thorncobble$|^A Guide to the Laurelorn: The Eonir$|^Appendix: (Careers|Ghost Strider|Fieldwarden|Karak Ranger|Badger Rider|Weapons)$",
+   "exclude_stat_blocks": true
+  },
+  {
+   "key": "archives-2",
+   "title": "Archives of the Empire Vol. II (what an Ogre hireling costs, Ogre equipment and magic, finding and identifying magical items, scrolls, staffs, wands, rings, talismans). One file per journal page",
+   "cite": "Archives of the Empire Vol. II, '{title}'",
+   "file": "foundry_wfrp4e-archives2.txt",
+   "mode": "journal",
+   "include_titles": "^Gold and Grub: Ogres of the Empire: Toothsome Compensation$|^Grabbing A Bite: Ogre Player Characters: (Ogre Equipment|Ogre Magic)$|^A Touch of Magic: Magical Items and Artifice: (Magical Items and Artifice|Finding a Magical Artefact|Magical Weapons|Magical Armour|Magical Shields|Scrolls|Staffs|Wands|Rings|Talismans|Oddities)$",
+   "exclude_stat_blocks": true
+  },
+  {
+   "key": "archives-3",
+   "title": "Archives of the Empire Vol. III (the cults of Handrich, Solkan and Rhya with their priest careers and miracles, the Lore of Hedgecraft, animal familiars, Cants, Altdorf character origins). One file per journal page",
+   "cite": "Archives of the Empire Vol. III, '{title}'",
+   "file": "foundry_wfrp4e-archives3.txt",
+   "mode": "journal",
+   "include_titles": "^The Cult of Handrich: (Priest of Handrich|Miracles of Handrich)$|^Minor Gods, Folk Worship & Hedgecraft: (Priest of Solkan|Miracles of Solkan|Lore of Hedgecraft)$|^The Cult of Rhya: (Strictures and Beliefs|Priestess of Rhya|Miracles)$|^Animal Familiars(: (Magical Traditions|Finding a Gifted Animal|Power Familiar))?$|^Altdorf — A World to Itself$|^Alternative Channelling: Cants$",
+   "exclude_stat_blocks": true
   }
  ],
- "left_out": "the Core Bestiary and Game Master chapters, every adventure and campaign book, creature and NPC statistics (any page with a profile is dropped), the Dwarf holds gazetteer, kings, Karak Norn and the Skaven adventure, the Dwarf campaign NPCs and monsters, the Winds of Magic story, nemesis and location pages, the Sea of Claws coasts, history and bestiary (its Norse Characters rules are kept), every Imperial Zoo creature and expedition page, and every book not listed above."
+ "left_out": "the Core Bestiary and Game Master chapters, every adventure and campaign book, creature and NPC statistics (any page with a profile is dropped), the Dwarf holds gazetteer, kings, Karak Norn and the Skaven adventure, the Dwarf campaign NPCs and monsters, the Winds of Magic story, nemesis and location pages, the Sea of Claws coasts, history and bestiary (its Norse Characters rules are kept), every Imperial Zoo creature and expedition page, the Archives of the Empire lore chapters (clans, Karak Azgaraz, the Laurelorn, the Grand Provinces, the Mootland, Imperial Dwarfs, Ogre history, astrology, the Great Hospice, the Old Faith and minor gods) and their optional rules that are not switched on at this table (Ogre player characters, star signs, commissioning magical items, the Theatre of War, psychological disorders, Enterprises, Suits of Steel; Alternative Channelling is the Winds of Magic rule already listed), Rough Nights & Hard Days (an adventure book), and every book not listed above."
 }

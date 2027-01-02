@@ -1,5 +1,5 @@
-When: a skycraft (gyrocopter, gyrobomber, war balloon, airship) is bought, boarded, flown, shot at, hit or out of coal, a flier goes up, or you cast an NPC crew.
-# Skycraft and fliers (Dwarfs: Forged in Legend; Core Flight)
+When: a skycraft (gyrocopter, gyrobomber, war balloon, airship) is bought, boarded, flown, shot at, hit or out of coal, or you cast an NPC crew.
+# Skycraft (Dwarfs: Forged in Legend)
 - **Who flies:** only a character with advances in Sail (Skycraft). Anyone may meet one or ride in one. Only a Dwarf
   buys one: `offer {to, items: [{item: "Gyrocopter"}]}` makes the pay card at the Dwarfs sheet's price (code refuses
   anyone else). Paid, code makes the craft, theirs. Where one can be had is the story's.
@@ -24,5 +24,4 @@ When: a skycraft (gyrocopter, gyrobomber, war balloon, airship) is bought, board
 - **NPC crew:** `cast {who: [{name: "Gyrocopter", crew: "Dwarf Engineer"}]}` (a list: the first with Sail flies),
   `> Do: mount <NPC> on <craft>`, `> Do: dismount <NPC>`. Fly it: `> Move: Gyrocopter to the ridge, 30 yards up`
   (its pilot's test rolled), `> Move: Gyrocopter to the yard, land`. A craft a PC pilots is never yours to move.
-- **Fliers** (Flight trait): `> Move: Griffon to here, 20 yards up` or `..., land`, no test. A PC's flying mount
-  has Fly up and Land on their panel.
+- **Fliers** (Flight trait, a flying mount, the Flight spell): `flying.md`.

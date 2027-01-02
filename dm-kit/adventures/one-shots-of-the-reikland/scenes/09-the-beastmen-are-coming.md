@@ -9,7 +9,7 @@ mood: village
 ## What is here
 
 - `tavern`: The Crooked Crook, timber; the party wakes in its upper rooms (p. 18).
-- The street between, and `temple`: stone, stout doors, iron bars on the windows, right across the street (p. 18).
+- The street between (`square`, by the well), and `temple`: stone, stout doors, iron bars on the windows, right across the street (p. 18). The map gives both the same roof: tell the stone and the bell tower.
 - A smell like wet dog and a slaughterhouse; smoke; a crude horn and howls (p. 18).
 
 ## Who is here at the start
@@ -25,8 +25,8 @@ mood: village
 {"action": "cast", "who": [
  {"name": "Human (One Shots of the Reikland)", "count": 1, "at": "temple", "hidden": false, "side": "friendly", "card": "father-stihlman", "as": "Priest at the temple doors"},
  {"name": "Human (One Shots of the Reikland)", "count": 1, "at": "temple", "hidden": false, "side": "friendly", "card": "else-frink", "as": "Militia captain"},
- {"name": "Human (One Shots of the Reikland)", "count": 1, "at": "tavern", "hidden": false, "side": "friendly", "card": "artur-tanner", "as": "Limping farmer"},
- {"name": "Ungor (One Shots of the Reikland)", "count": 5, "at": "tavern", "hidden": false, "side": "hostile", "label": "Small horned beastman"}
+ {"name": "Human (One Shots of the Reikland)", "count": 1, "at": "square", "hidden": false, "side": "friendly", "card": "artur-tanner", "as": "Limping farmer"},
+ {"name": "Ungor (One Shots of the Reikland)", "count": 5, "at": "the road", "hidden": false, "side": "hostile", "label": "Small horned beastman"}
 ]}
 ```
 

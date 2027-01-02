@@ -210,6 +210,37 @@ test("move walks an NPC round the bar and out of the open door; a locked door st
   assert.match(role, /behind the bar/, role);
 });
 
+test("move: a flier off the ground outdoors goes straight over the walls, its doors left shut (#214)", async () => {
+  const scene = makeScene(); world(scene);
+  const npc = await tok(scene, "Barkeep", 450, 220, { flags: { world: { sceneMaker: { placed: 1 } } } }), asked = [], calls = [];
+  npc.move = async (wps, o) => { calls.push([wps.length, o]); Object.assign(npc, { x: wps.at(-1).x, y: wps.at(-1).y }); return true; };
+  globalThis.MalusSky = { over: (t, o) => { asked.push([t.name, o.fly]); return true; } };
+  try {
+    const r = await SM({ action: "move", place: "The Bell", who: "Barkeep", to: "store room", line: true, by: "dm", fly: true });
+    assert.match(r, /^ok: Barkeep walked [\d.]+ yards to /, r);
+    assert.doesNotMatch(r, /through/, "no door on its way, the locked one neither");
+    assert.deepEqual(asked, [["Barkeep", true]]);
+    assert.equal(calls[0][0], 1, "one straight leg");
+    assert.deepEqual(calls[0][1].constrainOptions, { ignoreWalls: true, ignoreCost: true });
+  } finally { delete globalThis.MalusSky; }
+});
+
+test("move: a flier that lands where it ends comes down beside its foe, not over anybody (#214)", async () => {
+  const over = (a, b) => a.x < b.x + b.width * 100 && b.x < a.x + a.width * 100 && a.y < b.y + b.height * 100 && b.y < a.y + a.height * 100;
+  const go = async (more) => {
+    const scene = makeScene(); world(scene);
+    const big = Object.assign(await tok(scene, "Griffon", 300, 500, { flags: { world: { sceneMaker: { placed: 1 } } } }), { width: 2, height: 2, elevation: 20 });
+    const foe = await tok(scene, "Miri", 700, 600, { actorId: "pcA" }), horse = Object.assign(await tok(scene, "Horse", 700, 600), { width: 2, height: 2 });
+    big.move = async (wps) => { Object.assign(big, { x: wps.at(-1).x, y: wps.at(-1).y }); return true; };
+    globalThis.MalusSky = { over: () => true };
+    try { return { r: await SM({ action: "move", place: "The Bell", who: "Griffon", to: "Miri", line: true, by: "dm", ...more }), on: [foe, horse].filter((t) => over(big, t)).map((t) => t.name) }; }
+    finally { delete globalThis.MalusSky; }
+  };
+  const lands = await go({ lands: true }), stays = await go({});
+  assert.match(lands.r, /^ok/, lands.r); assert.deepEqual(lands.on, [], lands.r);
+  assert.match(stays.r, /^ok/, stays.r); assert.ok(stays.on.length, "one that stays up there may be over them");
+});
+
 test("move starts from where the token is stored, not where a covered window still draws it (#84, a walk-in still playing)", async () => {
   const scene = makeScene(); world(scene);
   const npc = await tok(scene, "Barkeep", 450, 220, { flags: { world: { sceneMaker: { placed: 1 } } } });

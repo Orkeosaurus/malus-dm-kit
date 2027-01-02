@@ -25,3 +25,4 @@ When: a player buys, rides, leads, leaves or sells a horse or other mount, a mou
 - **NPCs:** `> Do: mount <NPC token> on <mount token>` (beside it, mount not smaller) and `> Do: dismount <NPC
   token>`; the pair then moves as one in Scene Maker walks. A PC named is refused, as is a walk of a mount a PC rides.
 - **Shooting from the saddle:** Up in Arms' arcs are your ruling in words; no facing is tracked.
+- **A mount no market sells** (a Griffon, a Demigryph), won in the story, and a flying one: `flying.md`.

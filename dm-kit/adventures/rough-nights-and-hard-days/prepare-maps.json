@@ -1,12 +1,1 @@
-[
- {
-  "scene": "the-inn-at-dusk",
-  "place": "The Three Feathers",
-  "call": {
-   "action": "open",
-   "place": "The Three Feathers",
-   "map": "timber-inn",
-   "go": false
-  }
- }
-]
+[]

@@ -1,0 +1,1078 @@
+{
+ "build": "flying-mounts",
+ "thread": "Build flying mounts",
+ "why": "Put back the 41 sandbox sheets that the mounted fights test's own --cleanup put in the Build bin by mistake on 2027-01-02 (about 4:30 AM ET)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "read-gundrik-tutorial",
+   "read": "actor.get",
+   "params": {
+    "actorId": "weudLiYQ2OmYAB1M"
+   }
+  },
+  {
+   "id": "back-gundrik-tutorial",
+   "unbin": {
+    "actor": {
+     "$from": "read-gundrik-tutorial.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-lambert-tutorial",
+   "read": "actor.get",
+   "params": {
+    "actorId": "hFdRfbQxlxzEMBCJ"
+   }
+  },
+  {
+   "id": "back-lambert-tutorial",
+   "unbin": {
+    "actor": {
+     "$from": "read-lambert-tutorial.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-miri-tutorial",
+   "read": "actor.get",
+   "params": {
+    "actorId": "q6fPSJg2JRRebB0t"
+   }
+  },
+  {
+   "id": "back-miri-tutorial",
+   "unbin": {
+    "actor": {
+     "$from": "read-miri-tutorial.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-genevieve-weilhoffer",
+   "read": "actor.get",
+   "params": {
+    "actorId": "SiGbhK8PZWw9tj18"
+   }
+  },
+  {
+   "id": "back-genevieve-weilhoffer",
+   "unbin": {
+    "actor": {
+     "$from": "read-genevieve-weilhoffer.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-gerlinde-ferlleben",
+   "read": "actor.get",
+   "params": {
+    "actorId": "BqIEtHrKjWIIHllL"
+   }
+  },
+  {
+   "id": "back-gerlinde-ferlleben",
+   "unbin": {
+    "actor": {
+     "$from": "read-gerlinde-ferlleben.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-giant-rat",
+   "read": "actor.get",
+   "params": {
+    "actorId": "IOVsAS0JkP9BWAQ1"
+   }
+  },
+  {
+   "id": "back-giant-rat",
+   "unbin": {
+    "actor": {
+     "$from": "read-giant-rat.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-horse",
+   "read": "actor.get",
+   "params": {
+    "actorId": "v4ohH81ORHKGZVXU"
+   }
+  },
+  {
+   "id": "back-horse",
+   "unbin": {
+    "actor": {
+     "$from": "read-horse.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-marta-holz",
+   "read": "actor.get",
+   "params": {
+    "actorId": "LSHxE76MOhhdWsmP"
+   }
+  },
+  {
+   "id": "back-marta-holz",
+   "unbin": {
+    "actor": {
+     "$from": "read-marta-holz.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-udo-brenner",
+   "read": "actor.get",
+   "params": {
+    "actorId": "3nAP54fCElXx0F4w"
+   }
+  },
+  {
+   "id": "back-udo-brenner",
+   "unbin": {
+    "actor": {
+     "$from": "read-udo-brenner.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-wilma-rook",
+   "read": "actor.get",
+   "params": {
+    "actorId": "XwH713R6HPRICdX7"
+   }
+  },
+  {
+   "id": "back-wilma-rook",
+   "unbin": {
+    "actor": {
+     "$from": "read-wilma-rook.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-barge",
+   "read": "actor.get",
+   "params": {
+    "actorId": "fhQTXp1c40jmwCa5"
+   }
+  },
+  {
+   "id": "back-barge",
+   "unbin": {
+    "actor": {
+     "$from": "read-barge.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-black-orc",
+   "read": "actor.get",
+   "params": {
+    "actorId": "RxfCgIzFi0ZN7Y3e"
+   }
+  },
+  {
+   "id": "back-black-orc",
+   "unbin": {
+    "actor": {
+     "$from": "read-black-orc.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-bloodletter-of-khorne",
+   "read": "actor.get",
+   "params": {
+    "actorId": "PV5L5OkYMfo6WLzT"
+   }
+  },
+  {
+   "id": "back-bloodletter-of-khorne",
+   "unbin": {
+    "actor": {
+     "$from": "read-bloodletter-of-khorne.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-cart",
+   "read": "actor.get",
+   "params": {
+    "actorId": "E4Aialp5KAcAdhJR"
+   }
+  },
+  {
+   "id": "back-cart",
+   "unbin": {
+    "actor": {
+     "$from": "read-cart.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-chair",
+   "read": "actor.get",
+   "params": {
+    "actorId": "UK51wvkIItVnjg1Z"
+   }
+  },
+  {
+   "id": "back-chair",
+   "unbin": {
+    "actor": {
+     "$from": "read-chair.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-coach",
+   "read": "actor.get",
+   "params": {
+    "actorId": "9JJiy1xZ0jLgKt8v"
+   }
+  },
+  {
+   "id": "back-coach",
+   "unbin": {
+    "actor": {
+     "$from": "read-coach.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-combat-familiar",
+   "read": "actor.get",
+   "params": {
+    "actorId": "wvOeuOcfmJ9isiQ6"
+   }
+  },
+  {
+   "id": "back-combat-familiar",
+   "unbin": {
+    "actor": {
+     "$from": "read-combat-familiar.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-construct",
+   "read": "actor.get",
+   "params": {
+    "actorId": "rXWSY1ZDs2RKgDl7"
+   }
+  },
+  {
+   "id": "back-construct",
+   "unbin": {
+    "actor": {
+     "$from": "read-construct.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-draught-horse",
+   "read": "actor.get",
+   "params": {
+    "actorId": "rCumX814N5cqnKk8"
+   }
+  },
+  {
+   "id": "back-draught-horse",
+   "unbin": {
+    "actor": {
+     "$from": "read-draught-horse.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-dwarf",
+   "read": "actor.get",
+   "params": {
+    "actorId": "1suq9FSanIGuUumd"
+   }
+  },
+  {
+   "id": "back-dwarf",
+   "unbin": {
+    "actor": {
+     "$from": "read-dwarf.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-fenbeast",
+   "read": "actor.get",
+   "params": {
+    "actorId": "J7gYUCqijJOTtlzP"
+   }
+  },
+  {
+   "id": "back-fenbeast",
+   "unbin": {
+    "actor": {
+     "$from": "read-fenbeast.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-forest-goblin",
+   "read": "actor.get",
+   "params": {
+    "actorId": "xjoGn0Y0sTOkD748"
+   }
+  },
+  {
+   "id": "back-forest-goblin",
+   "unbin": {
+    "actor": {
+     "$from": "read-forest-goblin.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-giant-rat-swarm",
+   "read": "actor.get",
+   "params": {
+    "actorId": "IP83tT3PLNmC1Ehm"
+   }
+  },
+  {
+   "id": "back-giant-rat-swarm",
+   "unbin": {
+    "actor": {
+     "$from": "read-giant-rat-swarm.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-giant-wolf",
+   "read": "actor.get",
+   "params": {
+    "actorId": "M7x01zo1IaCkHYxz"
+   }
+  },
+  {
+   "id": "back-giant-wolf",
+   "unbin": {
+    "actor": {
+     "$from": "read-giant-wolf.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-goblin",
+   "read": "actor.get",
+   "params": {
+    "actorId": "T7BZ1o5907JK9sDL"
+   }
+  },
+  {
+   "id": "back-goblin",
+   "unbin": {
+    "actor": {
+     "$from": "read-goblin.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-gyrocopter",
+   "read": "actor.get",
+   "params": {
+    "actorId": "DfC4V8xa60y9AZtj"
+   }
+  },
+  {
+   "id": "back-gyrocopter",
+   "unbin": {
+    "actor": {
+     "$from": "read-gyrocopter.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-handcart",
+   "read": "actor.get",
+   "params": {
+    "actorId": "Od52PCNhdFL7hzXX"
+   }
+  },
+  {
+   "id": "back-handcart",
+   "unbin": {
+    "actor": {
+     "$from": "read-handcart.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-human",
+   "read": "actor.get",
+   "params": {
+    "actorId": "918WjOfinQ88MsUR"
+   }
+  },
+  {
+   "id": "back-human",
+   "unbin": {
+    "actor": {
+     "$from": "read-human.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-incarnate-elemental-of-fire",
+   "read": "actor.get",
+   "params": {
+    "actorId": "ohaoqVfTFetHlShW"
+   }
+  },
+  {
+   "id": "back-incarnate-elemental-of-fire",
+   "unbin": {
+    "actor": {
+     "$from": "read-incarnate-elemental-of-fire.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-light-wagon",
+   "read": "actor.get",
+   "params": {
+    "actorId": "aQrtT2ao1gp3zgrI"
+   }
+  },
+  {
+   "id": "back-light-wagon",
+   "unbin": {
+    "actor": {
+     "$from": "read-light-wagon.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-minor-elemental",
+   "read": "actor.get",
+   "params": {
+    "actorId": "CY6VokYFobmc498M"
+   }
+  },
+  {
+   "id": "back-minor-elemental",
+   "unbin": {
+    "actor": {
+     "$from": "read-minor-elemental.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-necromancer-career-3",
+   "read": "actor.get",
+   "params": {
+    "actorId": "yGEg32KSkIMlgKE2"
+   }
+  },
+  {
+   "id": "back-necromancer-career-3",
+   "unbin": {
+    "actor": {
+     "$from": "read-necromancer-career-3.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-ogre",
+   "read": "actor.get",
+   "params": {
+    "actorId": "dflVs7YM1gEHk0g5"
+   }
+  },
+  {
+   "id": "back-ogre",
+   "unbin": {
+    "actor": {
+     "$from": "read-ogre.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-orc",
+   "read": "actor.get",
+   "params": {
+    "actorId": "wVGjiGgmN7Z3vjQU"
+   }
+  },
+  {
+   "id": "back-orc",
+   "unbin": {
+    "actor": {
+     "$from": "read-orc.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-patrol-boat",
+   "read": "actor.get",
+   "params": {
+    "actorId": "zpSeBzcZRzwZVO8K"
+   }
+  },
+  {
+   "id": "back-patrol-boat",
+   "unbin": {
+    "actor": {
+     "$from": "read-patrol-boat.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-riding-horse",
+   "read": "actor.get",
+   "params": {
+    "actorId": "oxJYRwGG9BljuTYe"
+   }
+  },
+  {
+   "id": "back-riding-horse",
+   "unbin": {
+    "actor": {
+     "$from": "read-riding-horse.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-shadowsteed",
+   "read": "actor.get",
+   "params": {
+    "actorId": "KviGmNFHtMEkvIH1"
+   }
+  },
+  {
+   "id": "back-shadowsteed",
+   "unbin": {
+    "actor": {
+     "$from": "read-shadowsteed.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-skeleton",
+   "read": "actor.get",
+   "params": {
+    "actorId": "ERjThwqyj1HLQN0a"
+   }
+  },
+  {
+   "id": "back-skeleton",
+   "unbin": {
+    "actor": {
+     "$from": "read-skeleton.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-skiff",
+   "read": "actor.get",
+   "params": {
+    "actorId": "s5upx90zOQsjHnUm"
+   }
+  },
+  {
+   "id": "back-skiff",
+   "unbin": {
+    "actor": {
+     "$from": "read-skiff.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-snotling",
+   "read": "actor.get",
+   "params": {
+    "actorId": "uJEYlk4zZvm50HnA"
+   }
+  },
+  {
+   "id": "back-snotling",
+   "unbin": {
+    "actor": {
+     "$from": "read-snotling.actor.id"
+    }
+   }
+  },
+  {
+   "id": "read-zombie",
+   "read": "actor.get",
+   "params": {
+    "actorId": "fyq7AivXfRWCkTxH"
+   }
+  },
+  {
+   "id": "back-zombie",
+   "unbin": {
+    "actor": {
+     "$from": "read-zombie.actor.id"
+    }
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "weudLiYQ2OmYAB1M"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Gundrik (Tutorial)"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "hFdRfbQxlxzEMBCJ"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Lambert (Tutorial)"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "q6fPSJg2JRRebB0t"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Miri (Tutorial)"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "SiGbhK8PZWw9tj18"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Genevieve Weilhoffer"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "BqIEtHrKjWIIHllL"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Gerlinde Ferlleben"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "IOVsAS0JkP9BWAQ1"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Giant Rat"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "v4ohH81ORHKGZVXU"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Horse"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "LSHxE76MOhhdWsmP"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Marta Holz"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "3nAP54fCElXx0F4w"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Udo Brenner"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "XwH713R6HPRICdX7"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Wilma Rook"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "fhQTXp1c40jmwCa5"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Barge"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "RxfCgIzFi0ZN7Y3e"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Black Orc"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "PV5L5OkYMfo6WLzT"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Bloodletter of Khorne"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "E4Aialp5KAcAdhJR"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Cart"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "UK51wvkIItVnjg1Z"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Chair"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "9JJiy1xZ0jLgKt8v"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Coach"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "wvOeuOcfmJ9isiQ6"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Combat Familiar"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "rXWSY1ZDs2RKgDl7"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Construct"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "rCumX814N5cqnKk8"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Draught Horse"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "1suq9FSanIGuUumd"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Dwarf"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "J7gYUCqijJOTtlzP"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Fenbeast"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "xjoGn0Y0sTOkD748"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Forest Goblin"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "IP83tT3PLNmC1Ehm"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Giant Rat Swarm"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "M7x01zo1IaCkHYxz"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Giant Wolf"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "T7BZ1o5907JK9sDL"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Goblin"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "DfC4V8xa60y9AZtj"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Gyrocopter"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "Od52PCNhdFL7hzXX"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Handcart"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "918WjOfinQ88MsUR"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Human"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "ohaoqVfTFetHlShW"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Incarnate Elemental of Fire"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "aQrtT2ao1gp3zgrI"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Light Wagon"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "CY6VokYFobmc498M"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Minor Elemental"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "yGEg32KSkIMlgKE2"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Necromancer (career 3)"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "dflVs7YM1gEHk0g5"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Ogre"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "wVGjiGgmN7Z3vjQU"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Orc"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "zpSeBzcZRzwZVO8K"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Patrol Boat"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "oxJYRwGG9BljuTYe"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Riding Horse"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "KviGmNFHtMEkvIH1"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Shadowsteed"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "ERjThwqyj1HLQN0a"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Skeleton"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "s5upx90zOQsjHnUm"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Skiff"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "uJEYlk4zZvm50HnA"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Snotling"
+    }
+   }
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "fyq7AivXfRWCkTxH"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Zombie"
+    }
+   }
+  }
+ ],
+ "notes": "The ids are the PC's own report of what the clean-up binned, read from the world, not typed from memory: several older binned sheets share these names, so a name would hit more than one. The test's own warhorse stays in the bin. The sandbox's copies are no player characters; nothing of the campaign is named."
+}

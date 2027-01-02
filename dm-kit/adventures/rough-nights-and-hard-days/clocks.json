@@ -2,7 +2,7 @@
  {
   "name": "The agent in the household",
   "goal": "Put the champion out of the trial",
-  "source": "Rough Nights and Hard Days, pp. 13-16",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Events, 10:10 p.m. to 2:00 a.m.",
   "steps": [
    {
     "text": "10:10 p.m.: a drugged mug goes to the champion's table",
@@ -29,7 +29,7 @@
  {
   "name": "The couple and the servant",
   "goal": "Keep the affair secret",
-  "source": "Rough Nights and Hard Days, pp. 12-13",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Plot Summaries, Plot 2; Events, 10:00 to 11:05 p.m.",
   "steps": [
    {
     "text": "10:00 p.m.: a household servant threatens the husband on the stair",
@@ -51,10 +51,10 @@
  {
   "name": "The scholars and the lawyer",
   "goal": "Force a favour from the lawyer",
-  "source": "Rough Nights and Hard Days, pp. 12-14",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Plot Summaries, Plot 3; Events, 10:45 to 11:50 p.m.",
   "steps": [
    {
-    "text": "10:45 p.m.: one calls on him and is killed",
+    "text": "10:45: one calls on him and is killed",
     "trace": "raised voices, then silence",
     "inDays": 0
    },
@@ -78,7 +78,7 @@
  {
   "name": "The betrothed",
   "goal": "Catch the couple and whip the man",
-  "source": "Rough Nights and Hard Days, p. 14",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Plot Summaries, Plot 4; Events, 11:30 p.m.",
   "steps": [
    {
     "text": "11:30 p.m.: he and three hired men force the door and start upstairs",
@@ -90,10 +90,10 @@
  {
   "name": "The coffin",
   "goal": "Get the passenger onto a boat in the morning",
-  "source": "Rough Nights and Hard Days, pp. 12-16, 27",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Plot Summaries, Plot 5; Events, 9:35 p.m. to dawn",
   "steps": [
    {
-    "text": "9:35 p.m.: three robed men bring a coffin to their room",
+    "text": "9:35: three robed men bring a coffin to their room",
     "trace": "a coffin carried upstairs",
     "inDays": 0
    },
@@ -112,7 +112,7 @@
  {
   "name": "The rider",
   "goal": "Take the wanted man's head",
-  "source": "Rough Nights and Hard Days, pp. 12-16, 27",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Plot Summaries, Plot 6; Events, 10:15 p.m. to dawn; A Day at the Trials > Plot Summaries",
   "steps": [
    {
     "text": "10:15 p.m.: she pays the landlord for what the robed men said",
@@ -134,7 +134,7 @@
  {
   "name": "The Gnome",
   "goal": "Steal whatever is loose",
-  "source": "Rough Nights and Hard Days, pp. 10, 12, 14",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Plot Summaries, Plot 7; Events",
   "steps": [
    {
     "text": "All night, whenever nobody knows where he is",

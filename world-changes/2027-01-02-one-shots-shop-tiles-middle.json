@@ -1,0 +1,134 @@
+{
+ "build": "adventure-loader",
+ "thread": "Finish the three adventure packs",
+ "why": "A ready map's three tiles stand by their middle, but their anchor still says the corner: right only while the Isometric Perspective module sets every drawn anchor to the middle. With the anchor in the middle too they are right with the module or without it.",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "tile-1",
+   "command": "scene.tile.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Cheesemonger's shop",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "tileId": "VQmfyeD2zXkMBIGF",
+    "patch": {
+     "x": 1500,
+     "y": 1200,
+     "texture": {
+      "anchorX": 0.5,
+      "anchorY": 0.5
+     }
+    }
+   }
+  },
+  {
+   "id": "tile-2",
+   "command": "scene.tile.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Cheesemonger's shop",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "tileId": "zE1Vre5ZQcrRbkEQ",
+    "patch": {
+     "x": 2750,
+     "y": 950,
+     "texture": {
+      "anchorX": 0.5,
+      "anchorY": 0.5
+     }
+    }
+   }
+  },
+  {
+   "id": "tile-3",
+   "command": "scene.tile.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Cheesemonger's shop",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "tileId": "S1J91aPrq7NxGrcw",
+    "patch": {
+     "x": 2500,
+     "y": 1688,
+     "texture": {
+      "anchorX": 0.5,
+      "anchorY": 0.5
+     }
+    }
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "scene.tile.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Cheesemonger's shop",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "tileId": "VQmfyeD2zXkMBIGF"
+   },
+   "expect": {
+    "equals": {
+     "tile.x": 1500,
+     "tile.y": 1200,
+     "tile.texture.anchorX": 0.5,
+     "tile.texture.anchorY": 0.5
+    }
+   }
+  },
+  {
+   "read": "scene.tile.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Cheesemonger's shop",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "tileId": "zE1Vre5ZQcrRbkEQ"
+   },
+   "expect": {
+    "equals": {
+     "tile.x": 2750,
+     "tile.y": 950,
+     "tile.texture.anchorX": 0.5,
+     "tile.texture.anchorY": 0.5
+    }
+   }
+  },
+  {
+   "read": "scene.tile.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Cheesemonger's shop",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "tileId": "S1J91aPrq7NxGrcw"
+   },
+   "expect": {
+    "equals": {
+     "tile.x": 2500,
+     "tile.y": 1688,
+     "tile.texture.anchorX": 0.5,
+     "tile.texture.anchorY": 0.5
+    }
+   }
+  }
+ ]
+}

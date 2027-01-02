@@ -172,7 +172,7 @@ globalThis.fromUuidSync = (u) => globalThis.game.actors.findLast((a) => a.uuid =
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
 globalThis.Folder = { create: async (d) => { const f = { id: id("f"), ...d }; globalThis.game.folders.push(f); return f; } };
 globalThis.Actor = { create: async (d) => {
-  const a = actor(d.name, { type: d.type, flags: d.flags?.world ?? {}, owners: Object.keys(d.ownership ?? {}).filter((k) => k !== "default"), vehicle: { move: 20 }, items: d.items ?? [], status: d.system?.status ?? {}, size: d.system?.details?.size?.value });
+  const a = actor(d.name, { type: d.type, flags: d.flags?.world ?? {}, owners: Object.keys(d.ownership ?? {}).filter((k) => k !== "default"), vehicle: { move: 20 }, move: d.system?.details?.move?.value, items: d.items ?? [], status: d.system?.status ?? {}, size: d.system?.details?.size?.value });
   a.prototypeToken = { ...d.prototypeToken, toObject() { return { ...this }; } };
   return a;
 } };

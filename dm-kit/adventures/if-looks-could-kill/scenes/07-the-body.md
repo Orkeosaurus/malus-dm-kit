@@ -9,7 +9,7 @@ mood: campfire
 ## What is here
 
 - `heraldic tent`: empty. Grass pressed flat in a line runs from it to the riverbank close by, with prints of huge three-toed feet, each almost a yard long, in the mud along it (p. 17).
-- The riverbank (no spot: the edge nearest the tent): a stand of bulrushes, and the body in it (p. 17).
+- The riverbank (not on the map: its south edge, by the tent): a stand of bulrushes, and the body in it (p. 17).
 - Over the river to the west: the swamp (p. 17).
 
 ## Who is here at the start

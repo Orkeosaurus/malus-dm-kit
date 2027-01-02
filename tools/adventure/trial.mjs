@@ -23,7 +23,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { runAsMain } from "../run-as-main.mjs";
-import { ALIASES_FILE, CHARS, DETAILS_FILE, INDEX_FILE, KEYS, LOADER_VERSION, ROOT, cli, loadIndex, lookup, pick, readJson, tryJson } from "./pack.mjs";
+import { ALIASES_FILE, CHARS, DETAILS_FILE, INDEX_FILE, KEYS, LOADER_VERSION, ROOT, cli, isBlankGroup, loadIndex, lookup, pick, readJson, tryJson } from "./pack.mjs";
 import { matchCast } from "./match.mjs";
 import { buildChange, finalName, wayFor, woundsByFormula } from "./build-change.mjs";
 
@@ -85,7 +85,7 @@ export function pickItems(index) {
   // the base's own: its rated trait (Weapon first, the one every block prints) and a skill no other entry specialises
   const ratedTraits = human.items.filter(([, t, spec]) => t === "trait" && /^\+?\d+$/.test(spec));
   const plainSkills = human.items.filter(([n, t]) => t === "skill" && core.some((e) => e.n === n && e.c) && !core.some((e) => e.t === "skill" && e.n.startsWith(`${n} (`)));
-  const blank = pickOr("blank grouped skill", first((e) => e.t === "skill" && free(e) && !e.ask && e.c && /^.+? \(\s*\)$/.test(e.n), ["Lore ()"]));
+  const blank = pickOr("blank grouped skill", first((e) => e.t === "skill" && free(e) && !e.ask && e.c && isBlankGroup(e.n), ["Lore ()"]));
   if (blank && core.some((e) => e.n === `${blankBase(blank.n)} (${BLANK_SPEC})`)) throw new Error(`"${blankBase(blank.n)} (${BLANK_SPEC})" is in the Core packs: pick another made-up specialisation`);
   return {
     human, humanPack: humanHit.pack, notes,

@@ -14,7 +14,7 @@
 
 import { astounding } from "./tests-engine.js";
 
-export const BUILD = "mounts B2, a Fumble is Astounding #159 2026-12-31, after a spell's steeds #176 B1 r1, after a team in harness, boats #131 B3 2026-12-27 d";
+export const BUILD = "mounts B2, flying mounts #214 2027-01-02, a Fumble is Astounding #159 2026-12-31, after a spell's steeds #176 B1 r1, after a team in harness, boats #131 B3 2026-12-27 d";
 export const FLAG = "malusMount";      // on an owned animal's actor: {owner, state, place, carer, item, space, neglect, made}
 export const STATES = ["ridden", "led", "left", "hitched"];   // hitched: in harness to a vehicle (vehicle-own.js)
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -30,11 +30,14 @@ export const SHEET_PACKS = Object.keys(PACK_TITLE);   // in this order: the firs
 // a market name that is not a sheet's own: Core's "Hunting Dog" is Enemy in Shadows' "Dog"
 // and Enemy in Shadows' trapping "Donkey or Mule" is its Donkey (the Core list sells the Mule by its own name)
 export const ALIASES = { "hunting dog": "dog", "donkey or mule": "donkey" };
+// The DM's "steed" line alone (#214) reads the Imperial Zoo's sheets too, after the others: no market sells from it
+export const ZOO = "wfrp4e-zoo.actors";
+export const STEED_PACKS = [...SHEET_PACKS, ZOO];
 // index: [{pack, id, name, type}] (the owned Actor packs' indexes) -> the entry the animal is made from, or null
-export function sheetFor(name, index) {
+export function sheetFor(name, index, packs = SHEET_PACKS) {
   const n = ALIASES[norm(name)] ?? norm(name);
   if (!n) return null;
-  for (const pack of SHEET_PACKS) {
+  for (const pack of packs) {
     const hit = (index ?? []).find((e) => e.pack === pack && e.type === "creature" && norm(e.name) === n);
     if (hit) return hit;
   }
@@ -47,9 +50,9 @@ export function animalOf(item, index) {
   return sheetFor(item.name, index);
 }
 // "Did you mean": the sheets whose name holds a word of this one (a refusal names them)
-export function nearSheets(name, index) {
+export function nearSheets(name, index, packs = SHEET_PACKS) {
   const words = norm(name).split(/[^a-z]+/).filter((w) => w.length > 2 && !["the", "and"].includes(w));
-  return [...new Set((index ?? []).filter((e) => SHEET_PACKS.includes(e.pack) && e.type === "creature"
+  return [...new Set((index ?? []).filter((e) => packs.includes(e.pack) && e.type === "creature"
     && words.some((w) => norm(e.name).includes(w))).map((e) => e.name))].slice(0, 6);
 }
 export const animalName = (pc, sheet) => `${first(pc)}'s ${sheet}`;
@@ -63,6 +66,31 @@ export function freeName(name, taken = []) {
 // a thing bought that reads as an animal but has no sheet: refused, and the digest says so
 export const ANIMAL_WORDS = /\b(horse|pony|mule|donkey|destrier|warhorse|ox|oxen|dog|hound|boar|wolf|demigryph|griffon|pegasus|squig|spider|camel|mount)\b/i;
 export const looksAnimal = (item) => !!item && ANIMAL_ITEM_TYPES.has(item.type) && ANIMAL_WORDS.test(String(item.name ?? "")) && !/\b(saddle|harness|barding|feed|fodder|shoe|whistle|collar|leash)\b/i.test(String(item.name ?? ""));
+// A mount broken to the saddle (#214): a sheet's data with Trained (Broken, Mount) on, (War) too with war, beside whatever
+// training it had switched on. One Trained trait comes out of it, whichever way the sheet kept its words; what a book offers
+// as a choice and nobody took stays out. data: an actor's toObject() -> the same, changed
+export function breakIn(data, { war = false } = {}) {
+  const items = data.items ?? [], off = new Set(data.system?.excludedTraits ?? []);
+  const mine = items.filter((i) => i.type === "trait" && /^trained\b/i.test(String(i.name ?? ""))), on = mine.filter((i) => !off.has(i._id) && i.system?.disabled !== true);
+  const words = [];
+  const add = (w) => { const s = String(w ?? "").trim(); if (s && !words.some((x) => norm(x) === norm(s))) words.push(s); };
+  for (const i of on) for (const w of `${i.system?.specification?.value ?? ""},${/\(([^)]*)\)/.exec(i.name)?.[1] ?? ""}`.split(/[,;/]+/)) add(w);
+  for (const w of ["Broken", "Mount", ...(war ? ["War"] : [])]) add(w);
+  const base = on[0] ?? mine[0] ?? { name: "Trained", type: "trait", system: {} };
+  const one = { ...base, name: "Trained", system: { ...base.system, disabled: false, specification: { ...(base.system?.specification ?? {}), value: words.join(", ") } } };
+  data.items = [...items.filter((i) => !mine.includes(i)), one];
+  if (data.system?.excludedTraits) data.system.excludedTraits = data.system.excludedTraits.filter((i) => !mine.some((t) => t._id === i));
+  return data;
+}
+// its training in words, as the line tells it: "Trained (Broken, Mount, War)"
+export const trainedWords = (data) => { const t = (data.items ?? []).find((i) => i.type === "trait" && i.name === "Trained"); return t ? `Trained (${t.system?.specification?.value ?? ""})` : "untrained"; };
+// A Core sheet whose Move is not the book's: the Griffon's is 6 (Core p. 321; the Zoo's sheet has it so), its Foundry sheet says 4
+const BOOK_MOVE = { "wfrp4e-core.actors": { griffon: 6 } };
+export function byTheBook(data, sheet = {}) {
+  const move = BOOK_MOVE[sheet.pack]?.[norm(sheet.name)], d = data.system?.details?.move;
+  if (move && d) d.value = move;
+  return data;
+}
 // The Up in Arms "Hit Location - Quadruped" table (the system key `quadruped`) is for an animal on four legs
 export const FOUR_LEGS = /\b(horse|pony|mule|donkey|destrier|warhorse|ox|dog|boar|hog|wolf|demigryph)\b/i;
 export const fourLegged = (name) => FOUR_LEGS.test(String(name ?? ""));
@@ -71,8 +99,24 @@ export const QUADRUPED = "quadruped";
 // ---------------------------------------------------------------- sizes (game.wfrp4e.config.actorSizeNums)
 export const SIZES = ["tiny", "ltl", "sml", "avg", "lrg", "enor", "mnst"];
 export const sizeStep = (key) => { const i = SIZES.indexOf(String(key ?? "avg")); return i < 0 ? 3 : i; };
+// a sheet's data not made an actor yet: its Size trait tells, since the Imperial Zoo's and some of Up in Arms' store "avg"
+// beside it and the system reads the trait only once the actor is there (seen on the PC, 2027-01-01)
+const SIZE_WORDS = { tiny: "tiny", little: "ltl", small: "sml", average: "avg", large: "lrg", enormous: "enor", monstrous: "mnst" };
+export function sizeOfData(data = {}) {
+  const off = new Set(data.system?.excludedTraits ?? []);
+  const t = [...(data.items ?? [])].find((i) => i.type === "trait" && /^size\b/i.test(String(i.name ?? "")) && !off.has(i._id) && i.system?.disabled !== true);
+  return SIZE_WORDS[norm(t?.system?.specification?.value || /\(([^)]*)\)/.exec(t?.name ?? "")?.[1] || "")] ?? String(data.system?.details?.size?.value ?? "avg");
+}
 // a mount must not be smaller than its rider (the system's sheet drop refuses it too)
 export const mayRide = (riderSize, mountSize) => sizeStep(mountSize) >= sizeStep(riderSize);
+// Which Ride a Test on a mount asks for (#214): the speciality that names it (Ride (Pegasus) on a Pegasus), when its rider has
+// it; with several and none of them its own, Ride (Horse), since a bare "Ride" finds a speciality only where there is one.
+// skills: the rider's skill names; names: every name the mount goes by, in one string -> a skill's name | null (plain Ride)
+export function rideFor(skills = [], names = "") {
+  const all = skills.map((s) => ({ s: String(s), of: /^ride\s*\((.+)\)$/i.exec(String(s).trim())?.[1]?.trim().toLowerCase() })).filter((x) => x.of);
+  const own = all.find((x) => x.of !== "horse" && String(names).toLowerCase().includes(x.of));
+  return (own ?? (all.length > 1 ? all.find((x) => x.of === "horse") : null))?.s ?? null;
+}
 // A fall from a mount (Up in Arms, "My Province for a Horse!"): 2 yards, and 1 more for each size step above Average
 // (a Large horse: 3 yards)
 export const fallYards = (mountSize) => 2 + Math.max(0, sizeStep(mountSize) - sizeStep("avg"));
@@ -225,6 +269,15 @@ export const L = {
   led: (pc, animal) => `${first(pc)} leads ${animal} again.`,
   carer: (pc, animal, carer) => `${animal} (${first(pc)}'s) is looked after by ${carer === "owner" ? first(pc) : carer === "stable" ? "the stable" : carer === "nobody" ? "nobody" : carer} from now.`,
   sold: (pc, animal) => `${animal} is sold: ${first(pc)}'s link to it is cleared and its sheet went to the Build bin (never deleted).`,
+  flight: ({ miles, pairs, d }) => `By air, ${miles} miles in a straight line (the region map's own distance, not the road's). ${pairs.map((p) => `${first(p.pc)} on ${p.animal} (Move ${p.move})`).join("; ")}: ` +
+    `${d.mph} miles an hour${pairs.length > 1 ? ", the slowest's Move" : ""}, ${FLY_HOURS} hours a day (Core p. 262), ${d.day} miles a day.`,
+  flightPlan: (d, call) => `${d.days === 1 ? `There in ${d.all} hour${d.all === 1 ? "" : "s"}` : `There in ${d.days} days, the last ${d.rest} hour${d.rest === 1 ? "" : "s"}`}. \`pass\` the hours as they are flown. To press on past ${FLY_HOURS} hours in a day: ${call}; each hour more is Fatigued and an Endurance Test, by code. ` +
+    "On the way, trouble on the ground is a sight below unless it can fly or shoot that high.",
+  flightDay: (d, hours) => `${hours} hour${hours === 1 ? "" : "s"} flown today: ${d.flown} miles${d.left > 0 ? `, ${d.left} still to go` : ", and they are there"}.${d.over ? ` ${d.over} hour${d.over === 1 ? "" : "s"} pushed past ${FLY_HOURS}:` : ""}`,
+  flightNot: (names, by) => `${names.join(" and ")} ${names.length === 1 ? "has" : "have"} no flying mount, and a flight is only for those who do. Name who flies ahead: travel {miles, by: "${by}", actors: ["<who flies>"]}; the rest go by road.`,
+  given: ({ pc, animal, sheet, from, trained, where, how }) => `${first(pc)}'s ${sheet} is theirs: "${animal}" was made from ${from}, ${trained}, owned by their player${where}. How it came: ${how}.`,
+  givenPC: (pc, animal) => `${animal} is yours. Rename it on its sheet if you like. When ${first(pc)} stands beside it on a map outdoors, your panel shows Mount.`,
+  givenBack: (pc, animal, token) => `${animal} is no longer ${first(pc)}'s: its sheet is in the Build bin${token ? `, and ${token} stands on its map again as it was` : ""}.`,
   dead: (pc, animal) => `${animal} (${first(pc)}'s) is dead: its sheet is marked dead and ${first(pc)}'s link to it cleared; its packs stay on ${first(pc)}'s sheet.`,
   carryRefused: (pc, animal) => `${animal} moved without ${first(pc)}, who is on it (code never moves a PC: Rule Zero). Only ${first(pc)}'s ` +
     `player moves them; their drag of ${first(pc)} brings ${animal} back under them, or they Dismount.`,
@@ -281,6 +334,16 @@ export function paceHours({ pace = "walk", hours = 0, tb = 0, move = 4, rests = 
   const p = PACE[pace] ? pace : "walk", h = Math.max(0, Number(hours) || 0);
   const limit = paceLimit(p, tb, rests), mph = (Number(move) || 0) * PACE[p];
   return { pace: p, mph, limit, over: Math.max(0, Math.ceil(h - limit - 1e-9)), miles: Math.round(mph * h * 10) / 10 };
+}
+// A journey on flying mounts (#214; Dustin: "its Move, in a straight line"): its Move in miles an hour and 6 hours a day (Core
+// p. 262), the slowest setting the pace. miles: the straight way; hours: flown this day, null for the plan alone
+// -> {mph, day: miles a day, all: hours in all, days, rest: hours on the last day, flown, left, over: whole hours pushed past 6}
+export const FLY_HOURS = 6;
+export function flightDays({ miles = 0, move = 0, hours = null } = {}) {
+  const m = Math.max(0, Number(miles) || 0), mph = Math.max(0, Number(move) || 0), one = (n) => Math.round(n * 10) / 10;
+  if (!(m > 0) || !(mph > 0)) return null;
+  const all = m / mph, days = Math.ceil(all / FLY_HOURS - 1e-9), h = hours === null ? 0 : Math.max(0, Number(hours) || 0), flown = Math.min(m, mph * h);
+  return { mph, day: mph * FLY_HOURS, all: one(all), days, rest: one(all - (days - 1) * FLY_HOURS), flown: one(flown), left: one(m - flown), over: Math.max(0, Math.ceil(Math.min(h, all) - FLY_HOURS - 1e-9)) };
 }
 // One hour pushed past the limit: Fatigued and a Challenging (+0) Endurance test; a failure adds Fatigued and a Riding
 // Mishap. Fatigued past TB: the animal collapses (Stunned, Prone) and a final Challenging Endurance test, failure its
@@ -446,13 +509,14 @@ export const shockDamage = (sb) => 4 + Math.max(0, Number(sb) || 0);
 
 // ---------------------------------------------------------------- the fight's buttons (the player's panel)
 // riding: {id, name, attacks (it attacks as its rider chooses), attacked (it has this turn), broken (its Broken now),
-// calmed (the Calm test was asked this turn)}; myTurn: it is this PC's turn in a fight
+// calmed (the Calm test was asked this turn), fall (in the air: what the fall from here does, in words, #214)}; myTurn:
+// it is this PC's turn in a fight
 export function fightButtons({ riding = null, myTurn = false } = {}) {
   if (!riding || !myTurn) return [];
   const out = [];
   if (riding.broken > 0) {
     if (!riding.calmed) out.push({ op: "calm", id: riding.id, label: `Calm ${riding.name} (Ride)`, title: `${riding.name} is Broken and will bolt with you. A Challenging (+0) Ride Test: a pass takes 1 Broken off it, and 1 more for each SL.` });
-    out.push({ op: "jump", id: riding.id, label: "Jump off", title: `Throw yourself from the saddle: a fall, and you are Prone where you land. ${riding.name} runs on without you.` });
+    out.push({ op: "jump", id: riding.id, label: "Jump off", title: `Throw yourself from the saddle: a fall, and you are Prone where you land. ${riding.fall ? `${riding.fall} ${riding.name} flies on without you.` : `${riding.name} runs on without you.`}` });
     return out;
   }
   if (riding.attacks && !riding.attacked) out.push({ op: "attack", id: riding.id, label: `${riding.name}: attack`, title: `${riding.name} attacks your target with its own weapon, as its own Action (target the foe first). Once a turn.` });
@@ -484,12 +548,13 @@ export const F = {
   rallyFailed: (mount, n) => `${mount} failed its Cool Test: still Broken ${n}.`,
   bolting: (pc, mount, n) => `${mount} is Broken ${n} under ${first(pc)}: their panel offers Calm (a Challenging Ride Test) and Jump off. ` +
     `If it is still Broken when their choice is made or their turn ends, code runs it away with ${first(pc)} on it (one of Dustin's two exceptions to "code never moves a PC"; a runaway or crashing vehicle is the other).`,
-  boltPlayer: (mount) => `${mount} is Broken and will bolt with you on it. Your panel: Calm it (a Ride Test) or Jump off. If you do neither, it runs when your turn ends.`,
+  boltPlayer: (mount, fall = "") => `${mount} is Broken and will bolt with you on it. Your panel: Calm it (a Ride Test) or Jump off${fall ? ` (${fall})` : ""}. If you do neither, it ${fall ? "flies off" : "runs"} when your turn ends.`,
+  jumpSure: (mount, fall) => `${fall} Press Jump off again to leave ${mount} all the same.`,
   calmOwed: (pc, mount) => `${first(pc)} owes a Challenging (+0) Ride Test to calm ${mount}.`,
   calmed: (rider, mount) => `${rider} calmed ${mount}: it is Broken no more and does not bolt.`,
   calmPart: (rider, mount, left) => `${rider}'s Ride Test left ${mount} Broken ${left}.`,
   calmFailed: (rider, mount) => `${rider} failed to calm ${mount}.`,
-  bolted: ({ mount, rider, yards, foe, pc }) => `${mount} bolted ${yd(yards)} away from ${foe}${rider ? `, carrying ${rider}${pc ? " (code moved the PC with it, as a bolting mount does)" : ""}` : ", riderless"}. ` +
+  bolted: ({ mount, rider, yards, foe, pc, up = 0 }) => `${mount} bolted ${yd(yards)}${up > 0 ? ` through the air, ${yd(up)} up,` : ""} away from ${foe}${rider ? `, carrying ${rider}${pc ? " (code moved the PC with it, as a bolting mount does)" : ""}` : ", riderless"}. ` +
     `A flight out of a melee is yours to rule (Core p. 165); tell where they are now.`,
   noBolt: (mount, rider, why) => `${mount} is Broken${rider ? ` under ${rider}` : ""} and should bolt, but code found ${why}: tell where it runs, or that it only rears and turns.`,
   jumped: (pc, mount) => `${first(pc)}'s player had ${first(pc)} jump off ${mount}.`,

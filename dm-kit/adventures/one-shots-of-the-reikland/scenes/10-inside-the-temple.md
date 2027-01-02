@@ -10,7 +10,7 @@ mood: temple
 
 - `chapel`: the nave, packed with survivors; barred doors and windows; lookouts (p. 19).
 - `cell 1`: stands for the book's cellar, where the wounded are taken (p. 19).
-- `east hall`: use for the priest's office at the rear (p. 20).
+- `cell 6`: use for the priest's office at the rear (p. 20).
 - `store room` (the book's area 9): food and healer's stores (p. 20). The temple is also the militia's training hall: spears, shields and hand weapons lie ready; blessed oil makes rough Incendiaries (Core p. 295). No secret way out. Damaging the temple (the altar as a barricade, a statue broken for shot) horrifies everyone (p. 20).
 - The pigeon coop: at the rear, outside, among the Beastmen (p. 20).
 

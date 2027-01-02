@@ -1,0 +1,1056 @@
+{
+ "build": "adventure-loader",
+ "thread": "Finish the three adventure packs",
+ "why": "Load Rough Nights and Hard Days: read back the module's own sheets and scenes the pack uses, by id and by name; nothing is changed (adventure pack dm-kit/adventures/rough-nights-and-hard-days/)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "read-1",
+   "read": "actor.get",
+   "params": {
+    "actorId": "J8AHNs6dcy40mhXr"
+   },
+   "note": "Maria-Ulrike von Liebwitz"
+  },
+  {
+   "id": "read-2",
+   "read": "actor.get",
+   "params": {
+    "actorId": "hDdur1pQxsvvWzXd"
+   },
+   "note": "Gustaf Rechtshandler"
+  },
+  {
+   "id": "read-3",
+   "read": "actor.get",
+   "params": {
+    "actorId": "jCSHbThjx9ti6rR1"
+   },
+   "note": "Bruno Franke"
+  },
+  {
+   "id": "read-4",
+   "read": "actor.get",
+   "params": {
+    "actorId": "eOlJad1Pky9vNevM"
+   },
+   "note": "Dominique Herveaux"
+  },
+  {
+   "id": "read-5",
+   "read": "actor.get",
+   "params": {
+    "actorId": "15Gl7uqdvONEUNAJ"
+   },
+   "note": "Bodyguards and Men-At-Arms"
+  },
+  {
+   "id": "read-6",
+   "read": "actor.get",
+   "params": {
+    "actorId": "1j08h1HYbNWMF3qE"
+   },
+   "note": "Handmaids and Servants"
+  },
+  {
+   "id": "read-7",
+   "read": "actor.get",
+   "params": {
+    "actorId": "1j08h1HYbNWMF3qE"
+   },
+   "note": "Hans Erpresser"
+  },
+  {
+   "id": "read-8",
+   "read": "actor.get",
+   "params": {
+    "actorId": "8xawBmyhzCFVRCSY"
+   },
+   "note": "Gunni Mohrdorfer"
+  },
+  {
+   "id": "read-9",
+   "read": "actor.get",
+   "params": {
+    "actorId": "meBFhv03FOIxxEuv"
+   },
+   "note": "Bart Fehrwalder"
+  },
+  {
+   "id": "read-10",
+   "read": "actor.get",
+   "params": {
+    "actorId": "xpRHuMinqcOTfLhL"
+   },
+   "note": "Hans-Frederick Born"
+  },
+  {
+   "id": "read-11",
+   "read": "actor.get",
+   "params": {
+    "actorId": "VWyYqfsr3Zd6aySO"
+   },
+   "note": "Ursula Kopfgeld"
+  },
+  {
+   "id": "read-12",
+   "read": "actor.get",
+   "params": {
+    "actorId": "YW7PY6OHt5krs2pj"
+   },
+   "note": "Josef Aufwiegler"
+  },
+  {
+   "id": "read-13",
+   "read": "actor.get",
+   "params": {
+    "actorId": "c1xQoGCb6RoiTpx8"
+   },
+   "note": "Freidrich von Pfeifraucher"
+  },
+  {
+   "id": "read-14",
+   "read": "actor.get",
+   "params": {
+    "actorId": "RVDzvuNLOyMHpboL"
+   },
+   "note": "Hanna Lastkahn"
+  },
+  {
+   "id": "read-15",
+   "read": "actor.get",
+   "params": {
+    "actorId": "qKIlKSoDoQYCTMGE"
+   },
+   "note": "Uncle Mho"
+  },
+  {
+   "id": "read-16",
+   "read": "actor.get",
+   "params": {
+    "actorId": "0SY3YBbsrNa6bvZ6"
+   },
+   "note": "Crazy Larz"
+  },
+  {
+   "id": "read-17",
+   "read": "actor.get",
+   "params": {
+    "actorId": "Wnn6QYqqbvG5gotp"
+   },
+   "note": "Big 'Curls'"
+  },
+  {
+   "id": "read-18",
+   "read": "actor.get",
+   "params": {
+    "actorId": "1gLZGKozh6nrBjGr"
+   },
+   "note": "Thomas Prahmhandler"
+  },
+  {
+   "id": "read-19",
+   "read": "actor.get",
+   "params": {
+    "actorId": "0Lk2REtzh9XVM8nB"
+   },
+   "note": "Allrella"
+  },
+  {
+   "id": "read-20",
+   "read": "actor.get",
+   "params": {
+    "actorId": "Q5nA8TjPG9UfgBUa"
+   },
+   "note": "Elphoise"
+  },
+  {
+   "id": "read-21",
+   "read": "actor.get",
+   "params": {
+    "actorId": "N5yE3yifdjZ77UKU"
+   },
+   "note": "Helga"
+  },
+  {
+   "id": "read-22",
+   "read": "actor.get",
+   "params": {
+    "actorId": "vuLTDr9TzyBQVyhH"
+   },
+   "note": "Glimbrin Oddsocks"
+  },
+  {
+   "id": "read-23",
+   "read": "actor.get",
+   "params": {
+    "actorId": "GckXBXqFfX3niw51"
+   },
+   "note": "Coachman"
+  },
+  {
+   "id": "read-24",
+   "read": "actor.get",
+   "params": {
+    "actorId": "w0lTr0FORohrZjlg"
+   },
+   "note": "Boatman"
+  },
+  {
+   "id": "read-25",
+   "read": "actor.get",
+   "params": {
+    "actorId": "Rbful1SWQ9liRKFk"
+   },
+   "note": "Hans Orf"
+  },
+  {
+   "id": "read-26",
+   "read": "actor.get",
+   "params": {
+    "actorId": "XDRhpsdxuqgCL3jk"
+   },
+   "note": "Mercinellin Thorncobble"
+  },
+  {
+   "id": "read-27",
+   "read": "actor.get",
+   "params": {
+    "actorId": "L0m0ZXE3UOGrWW2h"
+   },
+   "note": "Servants, Cleaners, and Similar"
+  },
+  {
+   "id": "read-28",
+   "read": "actor.get",
+   "params": {
+    "actorId": "pwoTTFN0FAQ66Vhv"
+   },
+   "note": "Ol' Bess"
+  },
+  {
+   "id": "read-29",
+   "read": "scene.get",
+   "params": {
+    "sceneId": "v4GeyV3QckfV0cdh"
+   },
+   "note": "The Three Feathers"
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "J8AHNs6dcy40mhXr"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Maria-Ulrike von Liebwitz"
+    }
+   },
+   "note": "Maria-Ulrike von Liebwitz: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Maria-Ulrike von Liebwitz"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "J8AHNs6dcy40mhXr"
+    }
+   },
+   "note": "Maria-Ulrike von Liebwitz: the one actor named \"Maria-Ulrike von Liebwitz\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "hDdur1pQxsvvWzXd"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Gustaf Rechtshandler"
+    }
+   },
+   "note": "Gustaf Rechtshandler: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gustaf Rechtshandler"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "hDdur1pQxsvvWzXd"
+    }
+   },
+   "note": "Gustaf Rechtshandler: the one actor named \"Gustaf Rechtshandler\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "jCSHbThjx9ti6rR1"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Bruno Franke"
+    }
+   },
+   "note": "Bruno Franke: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Bruno Franke"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "jCSHbThjx9ti6rR1"
+    }
+   },
+   "note": "Bruno Franke: the one actor named \"Bruno Franke\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "eOlJad1Pky9vNevM"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Dominique Herveaux"
+    }
+   },
+   "note": "Dominique Herveaux: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Dominique Herveaux"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "eOlJad1Pky9vNevM"
+    }
+   },
+   "note": "Dominique Herveaux: the one actor named \"Dominique Herveaux\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "15Gl7uqdvONEUNAJ"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Bodyguards and Men-At-Arms"
+    }
+   },
+   "note": "Bodyguards and Men-At-Arms: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Bodyguards and Men-At-Arms"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "15Gl7uqdvONEUNAJ"
+    }
+   },
+   "note": "Bodyguards and Men-At-Arms: the one actor named \"Bodyguards and Men-At-Arms\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "1j08h1HYbNWMF3qE"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Handmaids and Servants"
+    }
+   },
+   "note": "Handmaids and Servants: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Handmaids and Servants"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "1j08h1HYbNWMF3qE"
+    }
+   },
+   "note": "Handmaids and Servants: the one actor named \"Handmaids and Servants\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "1j08h1HYbNWMF3qE"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Handmaids and Servants"
+    }
+   },
+   "note": "Hans Erpresser: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Handmaids and Servants"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "1j08h1HYbNWMF3qE"
+    }
+   },
+   "note": "Hans Erpresser: the one actor named \"Handmaids and Servants\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "8xawBmyhzCFVRCSY"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Gunni Mohrdorfer"
+    }
+   },
+   "note": "Gunni Mohrdorfer: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gunni Mohrdorfer"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "8xawBmyhzCFVRCSY"
+    }
+   },
+   "note": "Gunni Mohrdorfer: the one actor named \"Gunni Mohrdorfer\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "meBFhv03FOIxxEuv"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Bart Fehrwalder"
+    }
+   },
+   "note": "Bart Fehrwalder: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Bart Fehrwalder"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "meBFhv03FOIxxEuv"
+    }
+   },
+   "note": "Bart Fehrwalder: the one actor named \"Bart Fehrwalder\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "xpRHuMinqcOTfLhL"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Hans-Frederick Born"
+    }
+   },
+   "note": "Hans-Frederick Born: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Hans-Frederick Born"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "xpRHuMinqcOTfLhL"
+    }
+   },
+   "note": "Hans-Frederick Born: the one actor named \"Hans-Frederick Born\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "VWyYqfsr3Zd6aySO"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Ursula Kopfgeld"
+    }
+   },
+   "note": "Ursula Kopfgeld: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Ursula Kopfgeld"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "VWyYqfsr3Zd6aySO"
+    }
+   },
+   "note": "Ursula Kopfgeld: the one actor named \"Ursula Kopfgeld\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "YW7PY6OHt5krs2pj"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Josef Aufwiegler"
+    }
+   },
+   "note": "Josef Aufwiegler: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Josef Aufwiegler"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "YW7PY6OHt5krs2pj"
+    }
+   },
+   "note": "Josef Aufwiegler: the one actor named \"Josef Aufwiegler\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "c1xQoGCb6RoiTpx8"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Freidrich von Pfeifraucher"
+    }
+   },
+   "note": "Freidrich von Pfeifraucher: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Freidrich von Pfeifraucher"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "c1xQoGCb6RoiTpx8"
+    }
+   },
+   "note": "Freidrich von Pfeifraucher: the one actor named \"Freidrich von Pfeifraucher\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "RVDzvuNLOyMHpboL"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Hanna Lastkahn"
+    }
+   },
+   "note": "Hanna Lastkahn: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Hanna Lastkahn"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "RVDzvuNLOyMHpboL"
+    }
+   },
+   "note": "Hanna Lastkahn: the one actor named \"Hanna Lastkahn\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "qKIlKSoDoQYCTMGE"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Uncle Mho"
+    }
+   },
+   "note": "Uncle Mho: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Uncle Mho"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "qKIlKSoDoQYCTMGE"
+    }
+   },
+   "note": "Uncle Mho: the one actor named \"Uncle Mho\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "0SY3YBbsrNa6bvZ6"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Crazy Larz"
+    }
+   },
+   "note": "Crazy Larz: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Crazy Larz"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "0SY3YBbsrNa6bvZ6"
+    }
+   },
+   "note": "Crazy Larz: the one actor named \"Crazy Larz\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "Wnn6QYqqbvG5gotp"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Big 'Curls'"
+    }
+   },
+   "note": "Big 'Curls': the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Big 'Curls'"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "Wnn6QYqqbvG5gotp"
+    }
+   },
+   "note": "Big 'Curls': the one actor named \"Big 'Curls'\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "1gLZGKozh6nrBjGr"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Thomas Prahmhandler"
+    }
+   },
+   "note": "Thomas Prahmhandler: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Thomas Prahmhandler"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "1gLZGKozh6nrBjGr"
+    }
+   },
+   "note": "Thomas Prahmhandler: the one actor named \"Thomas Prahmhandler\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "0Lk2REtzh9XVM8nB"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Allrella"
+    }
+   },
+   "note": "Allrella: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Allrella"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "0Lk2REtzh9XVM8nB"
+    }
+   },
+   "note": "Allrella: the one actor named \"Allrella\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "Q5nA8TjPG9UfgBUa"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Elphoise"
+    }
+   },
+   "note": "Elphoise: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Elphoise"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "Q5nA8TjPG9UfgBUa"
+    }
+   },
+   "note": "Elphoise: the one actor named \"Elphoise\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "N5yE3yifdjZ77UKU"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Helga"
+    }
+   },
+   "note": "Helga: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Helga"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "N5yE3yifdjZ77UKU"
+    }
+   },
+   "note": "Helga: the one actor named \"Helga\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "vuLTDr9TzyBQVyhH"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Glimbrin Oddsocks"
+    }
+   },
+   "note": "Glimbrin Oddsocks: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Glimbrin Oddsocks"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "vuLTDr9TzyBQVyhH"
+    }
+   },
+   "note": "Glimbrin Oddsocks: the one actor named \"Glimbrin Oddsocks\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "GckXBXqFfX3niw51"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Coachman"
+    }
+   },
+   "note": "Coachman: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Coachman"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "GckXBXqFfX3niw51"
+    }
+   },
+   "note": "Coachman: the one actor named \"Coachman\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "w0lTr0FORohrZjlg"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Boatman"
+    }
+   },
+   "note": "Boatman: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Boatman"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "w0lTr0FORohrZjlg"
+    }
+   },
+   "note": "Boatman: the one actor named \"Boatman\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "Rbful1SWQ9liRKFk"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Hans Orf"
+    }
+   },
+   "note": "Hans Orf: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Hans Orf"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "Rbful1SWQ9liRKFk"
+    }
+   },
+   "note": "Hans Orf: the one actor named \"Hans Orf\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "XDRhpsdxuqgCL3jk"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Mercinellin 'Seedling' Thorncobble"
+    }
+   },
+   "note": "Mercinellin Thorncobble: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Mercinellin 'Seedling' Thorncobble"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "XDRhpsdxuqgCL3jk"
+    }
+   },
+   "note": "Mercinellin Thorncobble: the one actor named \"Mercinellin 'Seedling' Thorncobble\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "L0m0ZXE3UOGrWW2h"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Servants, Cleaners, and Similar"
+    }
+   },
+   "note": "Servants, Cleaners, and Similar: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Servants, Cleaners, and Similar"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "L0m0ZXE3UOGrWW2h"
+    }
+   },
+   "note": "Servants, Cleaners, and Similar: the one actor named \"Servants, Cleaners, and Similar\""
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": "pwoTTFN0FAQ66Vhv"
+   },
+   "expect": {
+    "equals": {
+     "actor.name": "Ol' Bess"
+    }
+   },
+   "note": "Ol' Bess: the module's sheet, by its link's id"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Ol' Bess"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "actor.id": "pwoTTFN0FAQ66Vhv"
+    }
+   },
+   "note": "Ol' Bess: the one actor named \"Ol' Bess\""
+  },
+  {
+   "read": "scene.get",
+   "params": {
+    "sceneId": "v4GeyV3QckfV0cdh"
+   },
+   "expect": {
+    "equals": {
+     "scene.name": "The Three Feathers"
+    }
+   },
+   "note": "The Three Feathers: the module's own scene, by its link's id"
+  },
+  {
+   "read": "scene.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "The Three Feathers"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "scene.id": "v4GeyV3QckfV0cdh"
+    }
+   },
+   "note": "The Three Feathers: the one scene of that exact name"
+  }
+ ],
+ "notes": "Written by tools/adventure/build-change.mjs: 28 module sheets, 1 module scenes. Reads only."
+}

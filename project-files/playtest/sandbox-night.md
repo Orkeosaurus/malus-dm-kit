@@ -321,6 +321,12 @@ night" is ticked.
   villages should be gone and one or two drawn in the wrong spot. Say whether a patch reads as the map's own paper or as a
   sticker, whether a false name looks like it belongs, and whether you want the switch on for the campaign.
 
+- **A ride on a Griffon** (#214, on your PC since 2027-01-02): at any sandbox night. Ask the DM for a Griffon of your
+  own, reared from the egg, then for a fight outdoors near a building. Mount, press Fly, and drag yourself over the roof at the foe:
+  you should get its 80 yards, no wall in the way, and land beside them. Go up again and let somebody knock you out of the
+  saddle: the DM should ask whether you take the fall or spend a Fate point, and nothing should be on your sheet before you
+  say. Say if being up there reads clearly on the map, and if the warning about the fall is too much or just right.
+
 ## Not yours
 
 These are owed, but by practice nights with the stand-ins, not by you: the stand-ins' hands (#138),

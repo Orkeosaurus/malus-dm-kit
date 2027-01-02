@@ -81,6 +81,9 @@ test("normName and pick: case, the, bold and quotes ignored; one, none and sever
   assert.equal(D.pick(things, "t1", "token", "").hit.id, "t1", "by id");
   assert.equal(D.pick(things, "Hooded", "token", "").hit.id, "t3", "the one name that starts with it");
   assert.match(D.pick(things, "Bandit", "token", ' on "Inn"').error, /^2 tokens answer to "Bandit" on "Inn": Bandit 1 \(t1\), Bandit 2 \(t2\)/);
+  const hers = [{ id: "p", name: "Miri Starling" }, { id: "h", name: "Miri's Riding Horse" }];
+  assert.equal(D.pick(hers, "Miri", "actor", "").hit.id, "p", "her horse does not answer to her name");
+  assert.equal(D.pick(hers, "Miri's", "actor", "").hit.id, "h");
   assert.match(D.pick(things, "Bandti 2", "token", "").error, /^no token "Bandti 2"/);
 });
 

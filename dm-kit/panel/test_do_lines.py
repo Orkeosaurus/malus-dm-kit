@@ -363,6 +363,29 @@ class TestParseShort(unittest.TestCase):
         for bad in ("> Do: mount Goblin 2", "> Do: mount Goblin 2, Goblin 3 on Giant Wolf", "> Do: dismount"):
             self.assertIn("error", DL.parse(bad), bad)
 
+    def test_falls(self):
+        """Flying mounts #214: how far a flier that can no longer fly drops; its rider with it."""
+        self.assertEqual(self.p("falls Mina's Pegasus, 20 yards"), {"form": "falls", "args": {"token": "Mina's Pegasus", "yards": 20}})
+        self.assertEqual(self.p("falls the **Griffon**, 1 yard")["args"], {"token": "Griffon", "yards": 1})
+        for far in ("all the way", "all the way down.", "to the ground"):
+            self.assertEqual(self.p(f"falls Griffon 2, {far}"), {"form": "falls", "args": {"token": "Griffon 2", "all": True}})
+        for bad in ("falls", "falls Griffon", "falls Griffon, far", "falls Griffon, 0 yards", "falls Griffon, Wyvern, 20 yards", "falls Griffon, 9000"):
+            self.assertIn("falls <token>", self.p(bad)["error"], bad)
+        self.assertIn("falls, steed", self.p("fals Griffon, 20")["error"], "the list of forms names it")
+
+    def test_steed(self):
+        """Flying mounts #214: a mount won in the story made a PC's own."""
+        self.assertEqual(self.p("steed Miri, Griffon, reared from the egg, two winters"),
+                         {"form": "steed", "args": {"pc": "Miri", "creature": "Griffon", "how": "reared from the egg, two winters"}})
+        self.assertEqual(self.p('steed Miri, the Demigryph, "Old Sorrow", war, broken at the Knights\' yard.')["args"],
+                         {"pc": "Miri", "creature": "Demigryph", "name": "Old Sorrow", "war": True, "how": "broken at the Knights' yard"})
+        self.assertEqual(self.p('steed Miri, Pegasus, war, “Snow, the Second”, a gift of the Elector')["args"],
+                         {"pc": "Miri", "creature": "Pegasus", "name": "Snow, the Second", "war": True, "how": "a gift of the Elector"})
+        self.assertEqual(self.p("steed Miri, Griffon, war booty from the camp")["args"], {"pc": "Miri", "creature": "Griffon", "how": "war booty from the camp"})
+        self.assertEqual(self.p("steed undo Miri Starling"), {"form": "steed", "args": {"pc": "Miri Starling", "undo": True}})
+        for bad in ("steed", "steed Miri", "steed Miri, Griffon", "steed Miri, Griffon, war", 'steed Miri, Griffon, "Beak"', "steed undo", "steed undo Miri, Gundrik"):
+            self.assertIn("how it came", self.p(bad)["error"], bad)
+
     def test_hitch_and_unhitch(self):
         # driven vehicles #131 Build 1: the DM's own teams; vehicle.js refuses a player's animal (Rule Zero)
         self.assertEqual(DL.parse("> Do: hitch Draught Horse 2 to the Coach"), {"form": "hitch", "args": {"animal": "Draught Horse 2", "vehicle": "Coach"}})
@@ -649,6 +672,8 @@ class TestChores(unittest.TestCase):
         self.assertEqual(DL.results_of('["ok", "failed: x"]', 3), ["ok", "failed: x", "failed: no result came back for this line"])
         self.assertIsNone(DL.results_of("error: boom", 1))
         self.assertIsNone(DL.results_of('{"ok": 1}', 1))
+        long = "ok: " + "a pair's fall with its Critical " * 24 + "Their player chooses, never you."
+        self.assertEqual(DL.results_of(json.dumps([long]), 1), [long], "its last words say who chooses (#214)")
 
     def test_other_kinds_still_cut_to_500(self):
         q = TH.Chores()

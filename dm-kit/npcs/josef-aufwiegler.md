@@ -5,10 +5,10 @@ role: the body in the coffin
 place: the Three Feathers
 status: alive
 met: false
-source: Rough Nights and Hard Days, pp. 10, 14, 16, 19 (block p. 19)
+source: Rough Nights and Hard Days, A Rough Night at The Three Feathers > Plot Summaries, Events; book p. 19
 adventure: rough-nights-and-hard-days
 voice:
-actor: Josef Aufwiegler (Rough Nights and Hard Days)
+actor: Josef Aufwiegler
 group:
 seen_as: Fourth robed man
 seen_token: agitator
@@ -16,21 +16,22 @@ token:
 ---
 ## At the table
 - Spelled and addressed as: Josef Aufwiegler
-- Tell: confused, drugged, panicking (p. 19)
+- Tell: confused, drugged, panicking (book p. 19)
 - First line: none given in the book
 
 ## How they talk
 - Speech: the book gives none
 
 ## Wants
-- Out (p. 19).
+- Out (book p. 19).
 
 ## Knows
-- Who he paid to carry him to safety (p. 19).
+- Who he paid to carry him to safety (book p. 19).
 
 ## Secrets
-- An agitator wanted for stirring up riots in Nuln (p. 19).
-- Did not expect to be drugged or boxed (p. 19).
+- An agitator wanted for stirring up riots in Nuln (book p. 19).
+- Did not expect to be drugged or boxed (book p. 19).
+- His drug was measured for a boat that is half a day late, so he comes round in the night (Plot Summaries, Plot 5).
 
 ## Feels about each PC
 
