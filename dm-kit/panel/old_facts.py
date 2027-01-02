@@ -216,9 +216,9 @@ def gather(records, question, ps, extra=()):
     return R.pick(R.in_turn(each), LINES + more, CHARS + more * A_LINE, first)
 
 
-MONTHS = "Nachexen|Jahrdrung|Pflugzeit|Sigmarzeit|Sommerzeit|Vorgeheim|Nachgeheim|Erntezeit|Brauzeit|Kaldezeit|Ulriczeit|Vorhexen"
+MONTHS = "Nachh?exen|Jahrdrung|Pflugzeit|Sigmarzeit|Sommerzeit|Vorgeheim|Nachgeheim|Erntezeit|Brauzeit|Kaldezeit|Ulriczeit|Vorhexen"
 DAY = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?(?: of)? ({MONTHS})\b|\b(?:the )?(\d{{1,2}})(?:st|nd|rd|th) day of ({MONTHS})\b|"
-                 r"\b(Hexenstag|Mitterfruhl|Mitterfrühl|Sonnstill|Geheimnistag|Mittherbst|Mondstille)\b", re.I)
+                 r"\b(Hexens?tag|Mitterfruhl|Mitterfrühl|Sonnstill|Geheimnistag|Mittherbst|Mondstille)\b", re.I)
 NAME = re.compile(r"(?<![.!?:;\"“”(\[] )(?<!^)\b[A-Z][a-zà-ÿ]{2,}(?:-[A-Z]?[a-z]+)?\b")
 
 
@@ -226,9 +226,10 @@ SPAN = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?(?: to | and |\s?[-–]\s?)(?=
 
 
 def _days(text):
-    """The days it names, as "28 jahrdrung"; "28 to 30 Jahrdrung" names two."""
+    """The days it names, as "28 jahrdrung"; "28 to 30 Jahrdrung" names two. Foundry's calendar writes Nachhexen, the books'
+    readers often Nachexen: one month."""
     text = SPAN.sub(r"\1 \2 to ", str(text or ""))
-    return {" ".join(x for x in m.groups() if x).lower().replace("ü", "u") for m in DAY.finditer(text)}
+    return {" ".join(x for x in m.groups() if x).lower().replace("ü", "u").replace("hh", "h") for m in DAY.finditer(text)}
 
 
 ALONE = re.compile(r"\(private:\s*([^)]+?)\s+only\)|\b([A-Z][\w-]+) alone\b")
@@ -375,10 +376,15 @@ class Against:
 
     def meant(self, said, p):
         """The slip by its right name. Readers see a wrong sum and call it "held" or "hints"; a sentence that says no lack, or a
-        builder's answer, can be neither. Who did it, with no character of the players in it, is an added thing as well."""
+        builder's answer, can be neither. They quote the sentence's sum or name, which the line has not, or the line's own.
+        Who did it, with no character of the players in it, is an added thing as well."""
         cannot = not LACKS.search(p.text) if said.kind == "held" else self.builder if said.kind == "hints" else False
-        if cannot and said.words and R.stems(said.words) <= R.stems(p.text) and all(VALUE.fullmatch(w) for w in R.WORD.findall(said.words)):
-            return said._replace(kind="adds")
+        if cannot and said.words:
+            has, sums = {w for x in said.cited for w in x.stems | x.named}, set(re.findall(r"\d+", said.words))
+            if R.stems(said.words) <= R.stems(p.text) and _hard(said.words) - has:
+                return said._replace(kind="adds")
+            if sums and sums <= has and not sums & set(re.findall(r"\d+", p.text)) and re.search(r"\d", p.text):
+                return said._replace(kind="adds", words="")
         if said.kind == "whose" and said.line is not None and not (self._pcs_in(said.words or p.text) or ALL_OF_US.match(said.words or p.text) or _alone(said.line)):
             return said._replace(kind="adds", words=said.words or p.text)
         return said
@@ -426,18 +432,25 @@ class Against:
         table and have as good as all of the sentence. Another character of the players in it: for the readers to say."""
         if self.builder:
             return False
-        if not said.cited or self._pcs_in(p.text) - {self.asker}:
+        if self._pcs_in(p.text) - {self.asker}:
+            return True
+        if NOT_KNOWN.search(p.text):
+            return False
+        if not said.cited:
             return True
         want, has = R.stems(p.text) - SOURCE, {w for x in said.cited for w in x.stems | x.named | R.stems(x.where())}
         plain = len(want & has) >= 0.7 * len(want) and not any(x.gm or _alone(x) for x in said.cited)
-        return not plain and not NOT_KNOWN.search(p.text)
+        return not plain
 
     # ---------- an added thing ----------
     def _adds(self, said, p):
         words = said.words
-        if words and R.stems(words) <= SOURCE or not said.cited and self.to_npc:
+        if words and R.stems(words) <= SOURCE and not TELLS.search(words) or not said.cited and self.to_npc:
             return False                   # ("He", "You did", "his card": nothing that a line could have or lack; what an NPC
         parts = [s for s in CLAUSE.split(p.text) if words in s] if words else []                       # answers is made up now)
+        lack = next((s for s in CLAUSE.split(p.text) if words[:20] in s), p.text)
+        if (LACKS.search(lack) or NOT_KNOWN.search(lack)) and not all(VALUE.fullmatch(w) for w in R.WORD.findall(words or "a lack")):
+            return False                   # ("nothing in my records shows it paid": that a line does have it would be "held")
         return not (self._added_up(words, p) or self._its_place(words, said.cited) or self._given(words, p)
                     or any(_bears(self._every(), s) for s in (p.text, *parts)) or _bears(self._unseen(), words))
 
@@ -457,8 +470,8 @@ class Against:
 
     def _its_place(self, words, cited):
         """It says where the line stands ("in session 18, on 28 to 30 Jahrdrung"). One day of a session's several is no place."""
-        days = _days(words)
-        return bool(words) and any(R.stems(words) - SOURCE <= R.stems(x.where()) and (not days or days == _days(x.where())) for x in cited)
+        days, new = _days(words), R.stems(words) - SOURCE
+        return bool(new) and any(new <= R.stems(x.where()) and (not days or days == _days(x.where())) for x in cited)
 
     def _given(self, words, p):
         """These words stand in a line of the same thing: a name, a day or a sum in one the readers were not shown, or a longer
@@ -473,11 +486,15 @@ class Against:
         return len(new) > 1 and any(new <= x.stems and about & (x.stems | x.named) and run in _plain(x.text) for x in self._every())
 
 
+def _hard(text):
+    """The stems of its names and numbers."""
+    return {R.stem(w) for w in R.WORD.findall(text) if w[0].isdigit() or w[0].isupper() and w.lower() not in R.SMALL} - SOURCE
+
+
 def _bears(lines, text):
     """One of these lines has as good as all of this: every name and number, a word for telling, seeing or knowing where it
     has one, a "not" too, and four words in five."""
-    want = R.stems(text) - SOURCE
-    hard = {R.stem(w) for w in R.WORD.findall(text) if w[0].isdigit() or w[0].isupper() and w.lower() not in R.SMALL} - SOURCE
+    want, hard = R.stems(text) - SOURCE, _hard(text)
     signs, least = [bool(w.search(text)) for w in (DENIES, TELLS)], max(4, 0.8 * len(want))
     return any(len(want & x.stems) + len(want & x.named - x.stems) >= least and hard <= (x.stems | x.named)
                and signs == [bool(w.search(x.text)) for w in (DENIES, TELLS)] for x in lines)

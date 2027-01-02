@@ -132,3 +132,10 @@ added thing; who alone saw it, named to another's player, needs no reader; a hin
 the scene; what the DM says of its own search is no old fact; "his card" brings the card of the one just named; each sentence
 brings two lines. The second quiz's two answers are cases c30 and c31 (51 cases). The instructions were not tuned on a held case;
 two of the code rules (a wrong sum under a wrong name, the character who alone saw it) also decide held cases s15 and s11.
+
+**Trial, fourth run** (247be415, 51 cases): PASS by one answer: three rounds, 57 of 63 slips (held ones 28 of 33), 9 of 93 clean sent
+back, median 0.9 s on a busy PC. The nine were three sentences, three times each: two true lacks ("nothing in my records shows it
+paid", "I don't know what became of him since") that the readers called added, since the lines say nothing of them; and c31's
+"his card still lists the promise as open", taken out of the case, since the card gives no status and sending it back is fair.
+Mended in code: a lack is never an added thing; "held 112 clipped crowns" and "told you" count. Two sentences added to the
+instructions' "now" before this run came out again: code does their work, and with them readers took more old facts for the scene.
