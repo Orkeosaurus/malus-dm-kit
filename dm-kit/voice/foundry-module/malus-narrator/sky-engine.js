@@ -118,6 +118,15 @@ export function drop(elevation, { yards = null, all = false } = {}) {
   return { fell: Math.round(n * 10) / 10, left: Math.round((from - n) * 10) / 10 };
 }
 
+// the Rounds an effect has left, from its duration as Foundry reads it (v14 counts in units; before it, by type) -> a number | null
+export function roundsLeft(d, source, { roundTime = 6 } = {}) {
+  const left = Number(d?.remaining), by = String(d?.units ?? d?.type ?? "");
+  if (!Number.isFinite(left)) return null;
+  if (/^(rounds?|turns?)$/.test(by)) return Math.max(0, Math.ceil(left));
+  const counted = Number(source?.rounds) > 0 || Number(source?.turns) > 0 || /^rounds?$/.test(String(source?.units ?? ""));
+  return by === "seconds" && counted ? Math.max(0, Math.ceil(left / (Number(roundTime) || 6))) : null;
+}
+
 // ---------------------------------------------------------------- a shot (Core, Flight)
 // Shots at a flier count one range band further; a flier's own ranged attacks are -20 while flying. bands: the weapon's
 // system.range.bands (the system's own numbers); distance: yards, as the system measures it; engaged: the shooter is
@@ -358,8 +367,8 @@ export const S = {
   fallPC: ({ who, full, yards }) => `${who} falls ${yd(yards)} to the ground. Their player chooses, never you: the fall ("> Damage: ${full}, fall of ${yd(yards)}": ${fallDamage(yards)}), or a Fate point ("> Do: fate ${full}, missed"). Nothing is on their sheet until then.`,
   fallPlayer: (who, yards) => `${who} is falling ${yd(yards)} (${fallDamage(yards)}, less their Toughness Bonus). Take the fall, or spend a Fate point and it misses: tell the DM which.`,
   deadPC: (who, yards) => `${who}'s body falls ${yd(yards)} to the ground.`,
-  thrownHigh: ({ rider, mount, why, yards, dragged = false }) => `${rider} falls from ${mount} (${why}), ${yd(yards)} up; ${mount} is still in the air, riderless.${dragged ? " An Astounding Failure: Being Dragged (Enemy in Shadows Companion) is yours to rule up here." : ""}`,
-  endsSoon: (who, yards) => `${who}'s Flight ends at the end of this Round, and ${who} is ${yd(yards)} up. Land before it does: ${fallWarning(yards)}`,
+  thrownHigh: ({ rider, mount, why, yards, dragged = false, stays = true }) => `${rider} falls from ${mount} (${why}), ${yd(yards)} up.${stays ? ` ${mount} is still in the air, riderless.` : ""}${dragged ? " An Astounding Failure: Being Dragged (Enemy in Shadows Companion) is yours to rule up here." : ""}`,
+  endsSoon: (who, yards) => `${who}'s Flight ends within a Round, and ${who} is ${yd(yards)} up. Land before it does: ${fallWarning(yards)}`,
   armed: (craft, names) => `${craft} carries its ${names.join(" and ")} (Dwarfs), on the craft's sheet: whoever is aboard fires it from there, with Ranged (Engineering).`,
   ruleZero: (pc, craft) => `${first(pc)} pilots ${craft}: only their player flies it (Rule Zero).`,
 };

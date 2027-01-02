@@ -73,6 +73,14 @@ export const SIZES = ["tiny", "ltl", "sml", "avg", "lrg", "enor", "mnst"];
 export const sizeStep = (key) => { const i = SIZES.indexOf(String(key ?? "avg")); return i < 0 ? 3 : i; };
 // a mount must not be smaller than its rider (the system's sheet drop refuses it too)
 export const mayRide = (riderSize, mountSize) => sizeStep(mountSize) >= sizeStep(riderSize);
+// Which Ride a Test on a mount asks for (#214): the speciality that names it (Ride (Pegasus) on a Pegasus), when its rider has
+// it; with several and none of them its own, Ride (Horse), since a bare "Ride" finds a speciality only where there is one.
+// skills: the rider's skill names; names: every name the mount goes by, in one string -> a skill's name | null (plain Ride)
+export function rideFor(skills = [], names = "") {
+  const all = skills.map((s) => ({ s: String(s), of: /^ride\s*\((.+)\)$/i.exec(String(s).trim())?.[1]?.trim().toLowerCase() })).filter((x) => x.of);
+  const own = all.find((x) => x.of !== "horse" && String(names).toLowerCase().includes(x.of));
+  return (own ?? (all.length > 1 ? all.find((x) => x.of === "horse") : null))?.s ?? null;
+}
 // A fall from a mount (Up in Arms, "My Province for a Horse!"): 2 yards, and 1 more for each size step above Average
 // (a Large horse: 3 yards)
 export const fallYards = (mountSize) => 2 + Math.max(0, sizeStep(mountSize) - sizeStep("avg"));
@@ -446,13 +454,14 @@ export const shockDamage = (sb) => 4 + Math.max(0, Number(sb) || 0);
 
 // ---------------------------------------------------------------- the fight's buttons (the player's panel)
 // riding: {id, name, attacks (it attacks as its rider chooses), attacked (it has this turn), broken (its Broken now),
-// calmed (the Calm test was asked this turn)}; myTurn: it is this PC's turn in a fight
+// calmed (the Calm test was asked this turn), fall (in the air: what the fall from here does, in words, #214)}; myTurn:
+// it is this PC's turn in a fight
 export function fightButtons({ riding = null, myTurn = false } = {}) {
   if (!riding || !myTurn) return [];
   const out = [];
   if (riding.broken > 0) {
     if (!riding.calmed) out.push({ op: "calm", id: riding.id, label: `Calm ${riding.name} (Ride)`, title: `${riding.name} is Broken and will bolt with you. A Challenging (+0) Ride Test: a pass takes 1 Broken off it, and 1 more for each SL.` });
-    out.push({ op: "jump", id: riding.id, label: "Jump off", title: `Throw yourself from the saddle: a fall, and you are Prone where you land. ${riding.name} runs on without you.` });
+    out.push({ op: "jump", id: riding.id, label: "Jump off", title: `Throw yourself from the saddle: a fall, and you are Prone where you land. ${riding.fall ? `${riding.fall} ${riding.name} flies on without you.` : `${riding.name} runs on without you.`}` });
     return out;
   }
   if (riding.attacks && !riding.attacked) out.push({ op: "attack", id: riding.id, label: `${riding.name}: attack`, title: `${riding.name} attacks your target with its own weapon, as its own Action (target the foe first). Once a turn.` });
@@ -484,12 +493,13 @@ export const F = {
   rallyFailed: (mount, n) => `${mount} failed its Cool Test: still Broken ${n}.`,
   bolting: (pc, mount, n) => `${mount} is Broken ${n} under ${first(pc)}: their panel offers Calm (a Challenging Ride Test) and Jump off. ` +
     `If it is still Broken when their choice is made or their turn ends, code runs it away with ${first(pc)} on it (one of Dustin's two exceptions to "code never moves a PC"; a runaway or crashing vehicle is the other).`,
-  boltPlayer: (mount) => `${mount} is Broken and will bolt with you on it. Your panel: Calm it (a Ride Test) or Jump off. If you do neither, it runs when your turn ends.`,
+  boltPlayer: (mount, fall = "") => `${mount} is Broken and will bolt with you on it. Your panel: Calm it (a Ride Test) or Jump off${fall ? ` (${fall})` : ""}. If you do neither, it ${fall ? "flies off" : "runs"} when your turn ends.`,
+  jumpSure: (mount, fall) => `${fall} Press Jump off again to leave ${mount} all the same.`,
   calmOwed: (pc, mount) => `${first(pc)} owes a Challenging (+0) Ride Test to calm ${mount}.`,
   calmed: (rider, mount) => `${rider} calmed ${mount}: it is Broken no more and does not bolt.`,
   calmPart: (rider, mount, left) => `${rider}'s Ride Test left ${mount} Broken ${left}.`,
   calmFailed: (rider, mount) => `${rider} failed to calm ${mount}.`,
-  bolted: ({ mount, rider, yards, foe, pc }) => `${mount} bolted ${yd(yards)} away from ${foe}${rider ? `, carrying ${rider}${pc ? " (code moved the PC with it, as a bolting mount does)" : ""}` : ", riderless"}. ` +
+  bolted: ({ mount, rider, yards, foe, pc, up = 0 }) => `${mount} bolted ${yd(yards)}${up > 0 ? ` through the air, ${yd(up)} up,` : ""} away from ${foe}${rider ? `, carrying ${rider}${pc ? " (code moved the PC with it, as a bolting mount does)" : ""}` : ", riderless"}. ` +
     `A flight out of a melee is yours to rule (Core p. 165); tell where they are now.`,
   noBolt: (mount, rider, why) => `${mount} is Broken${rider ? ` under ${rider}` : ""} and should bolt, but code found ${why}: tell where it runs, or that it only rears and turns.`,
   jumped: (pc, mount) => `${first(pc)}'s player had ${first(pc)} jump off ${mount}.`,

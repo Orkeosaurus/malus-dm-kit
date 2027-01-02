@@ -24,7 +24,8 @@ const SETTLE_MS = 300;              // a trait taken off by a spell's end: the s
 const G = () => globalThis.game;
 const fights = () => globalThis.MalusFight;
 const { elev, put, aboardOf } = Aboard;
-let K = null, H = {};               // mount.js's kit; the hands handed over: {off, stepAside, pairOf, flightOf, under, buried}
+export const DOWNS = E.DOWN_STATUSES;
+let K = null, H = {};               // mount.js's kit; the hands handed over: {off, stepAside, pairOf, flightOf, under}
 
 const has = (a, id) => { try { return !!(a?.statuses?.has?.(id) || a?.hasCondition?.(id)); } catch { return false; } };
 const up = (td) => E.upOf(elev(td));
@@ -34,6 +35,11 @@ const joined = (...xs) => xs.filter(Boolean).join(" ");
 const dbg = (what, more) => { try { K.note(`fall: ${what}`, more); const t = globalThis.MalusTests; if (t && Array.isArray(t.log)) t.log = [...t.log, { at: Date.now(), what: `fall ${what} ${JSON.stringify(more).slice(0, 300)}` }].slice(-60); } catch {} };
 const tell = (line, actor) => { if (!line) return; K.say(line, K.spaceOf(actor)); dbg("told", { text: line.slice(0, 240) }); };
 export const highUp = (td) => E.high(elev(td));
+// what a fall from where it is does, for its player, or "" (low: a saddle's own fall)
+export const warning = (td) => (td && highUp(td) ? E.fallWarning(Math.round(elev(td))) : "");
+export const winged = (td) => !!H.flightOf?.(td?.actor);
+// the yards its Flight takes it this Turn
+export const flightOf = (td) => { try { return Number(allowanceFor(td).fly) || 0; } catch { return 0; } };
 
 // ---------------------------------------------------------------- who is up there
 // a token that flies, or flew until its Flight went: no vehicle, nobody aboard one, no rider (the mount is the flier)
@@ -49,8 +55,8 @@ function riderWith(t) {
   const was = t.parent?.tokens?.get?.(flagOf(t)?.rider);
   return was && up(was) && !K.ridesOn(was) && !aboardOf(was) ? was : null;
 }
-// why it cannot fly now, in words | null. turn: the fighter whose Turn it is (a mount's rider: an Oops! is theirs)
-function unable(t, turn = t) {
+// why it cannot fly now (or take to the air), in words | null. turn: the fighter whose Turn it is (a mount's rider: an Oops! is theirs)
+export function unable(t, turn = t) {
   const a = allowanceFor(turn, t.actor);
   return E.grounded({ down: E.DOWN_STATUSES.filter((s) => has(t.actor, s)), flight: H.flightOf(t.actor), fly: ["none", "stand"].includes(a.move) ? 0 : 1, note: a.notes?.[0] });
 }
@@ -67,8 +73,8 @@ async function trouble(t, why, { rider = riderWith(t), lost = false } = {}) {
   await t.setFlag("world", FLAG, { why, lost: lost || !!was.lost, rider: rider?.id ?? null });
   tell(E.S.grounded({ who: t.name, yards: elev(t), why, rider: rider?.name ?? null }), rider?.actor ?? t.actor);
 }
-// it is down, or up again by its own wings: nothing is owed
-export async function clear(td) {
+// it is down: nothing is owed
+async function clear(td) {
   const t = live(td);
   toldOf.delete(t.id);
   if (flagOf(t)) await t.unsetFlag("world", FLAG);
@@ -91,11 +97,11 @@ function onFlightGone(item) {
 
 // ---------------------------------------------------------------- a Turn starts
 // the Rounds a spell's Flight has left -> a number | null (none counts it, or the fight does not)
-function flightLeft(actor, c) {
+function flightLeft(actor) {
   try {
     const t = [...(actor?.items ?? [])].find((i) => i.type === "trait" && E.hasFlight([i.name]) && i.flags?.wfrp4e?.fromEffect);
     const e = t ? actor.effects?.get?.(t.flags.wfrp4e.fromEffect) ?? null : null;
-    return e ? E.roundsLeft(e.duration, e._source?.duration, { round: c.round }) : null;
+    return e ? E.roundsLeft(e.duration, e._source?.duration, { roundTime: globalThis.CONFIG?.time?.roundTime }) : null;
   } catch { return null; }
 }
 const warned = new Set();           // the fights' Rounds an end was told in, by token
@@ -106,7 +112,7 @@ async function turnStarts(c) {
   if (!t || !flier(t)) return;
   const why = unable(t, td);
   if (why) { await trouble(t, why); return; }
-  const left = flightLeft(t.actor, c), key = `${c.id}:${t.id}:${c.round}`;
+  const left = flightLeft(t.actor), key = `${c.id}:${t.id}:${c.round}`;
   if (left !== 1 || warned.has(key)) return;
   warned.add(key);
   const line = E.S.endsSoon(t.name, elev(t));
@@ -157,24 +163,22 @@ export async function line(named, a = {}) {
     const on = H.under(t).filter((x) => x.id !== rider?.id).map((x) => x.name);
     if (rider) await H.off(rider, t);
     for (const x of both) await put(x, { elevation: 0 });
-    await clear(t);
     const own = await strikes(live(t), fell), his = rider ? await strikes(live(rider), fell) : "";
     if (rider && !has(t.actor, "dead") && !has(t.actor, "unconscious") && !has(t.actor, "prone")) await H.stepAside(live(rider), live(t));
-    if (has(t.actor, "dead")) await H.buried?.(t.actor);
     K.drawSoon();
     return `ok: ${joined(E.S.fellDown({ who: t.name, fell, rider: rider?.name ?? null, on }), own, his)}`;
   } finally { setTimeout(() => { for (const x of both) falling.delete(x.id); }, 3000); }
 }
 // a rider who leaves the saddle up there (mount-fight.js thrown): from where the token is, the mount left up, riderless
 // -> the DM's line
-export async function thrownHigh({ rider, mount }, why, { dragged = false } = {}) {
+export async function thrownHigh({ rider, mount }, why, { dragged = false, stays = true } = {}) {
   const yards = Math.round(elev(mount)), ra = rider.actor;
   await H.off(rider, mount);
   await put(rider, { elevation: 0 });
   const harm = await strikes(live(rider), yards);
   if (!K.playsPC(ra) && !has(ra, "prone") && !has(ra, "dead")) { try { await ra.addCondition("prone"); } catch (e) { console.warn("Malus flight | Prone", e); } }
   dbg("thrown", { rider: rider.name, mount: mount.name, yards });
-  return joined(E.S.thrownHigh({ rider: rider.name, mount: mount.name, why, yards, dragged }), harm);
+  return joined(E.S.thrownHigh({ rider: rider.name, mount: mount.name, why, yards, dragged, stays }), harm);
 }
 
 // ---------------------------------------------------------------- wiring (mount.js initMount hands the kit over)
@@ -187,4 +191,5 @@ export function initFall(kit, hands = {}) {
   Hk.on("deleteItem", onFlightGone);
   Hk.on("updateItem", (i, ch) => { if (ch?.system?.disabled === true || ch?.["system.disabled"] === true) onFlightGone(i); });
   Hk.on("updateCombat", onUpdateCombat);
+  Hk.on("updateToken", (td, ch) => { if (K.tableGM() && "elevation" in (ch ?? {}) && !up(td) && (toldOf.has(td.id) || flagOf(td))) clear(td).catch((x) => console.warn("Malus flight | landed", x)); });
 }

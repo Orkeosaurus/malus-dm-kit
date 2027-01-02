@@ -28,6 +28,7 @@ import { HAND_METHODS, markedOp } from "./hands-engine.js";
 import * as Fight from "./mount-fight.js";   // mounted fights (Build 2)
 import * as Spell from "./mount-spell.js";   // a steed a spell calls up (#176)
 import * as Sky from "./sky.js";             // skycraft and flying (Build 3)
+import * as Fall from "./flight-fall.js";    // a flier that comes down hard (#214)
 import * as Aboard from "./aboard.js";       // who is aboard a vehicle (#131)
 import * as Land from "./vehicle.js";        // carts, wagons, coaches: on the map (#131)
 import * as Own from "./vehicle-own.js";     // the same, a player's own
@@ -340,6 +341,7 @@ export async function press(pc, op, args = {}) {
     if (Land.harnessOf(m)) return `${animal.name} is in harness: Unhitch it first.`;
     if (!E.touching(boxOf(td), boxOf(m), S_OF(scene))) return `${first(pc.name)} is not beside ${animal.name}.`;
     if (Sky.up(m)) return `${animal.name} is in the air: it comes down first.`;
+    if (Sky.up(td)) return `${first(pc.name)} is in the air: Land first.`;
     if (Land.harnessOf(td)) return `${first(pc.name)} is at the handles of a vehicle: let go of them first.`;
     if (Aboard.aboardOf(td)) return `${first(pc.name)} is aboard ${Aboard.on(td)?.name ?? "a vehicle"}: get off it first.`;
     const a = boxOf(td), b = boxOf(m);
@@ -764,6 +766,7 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
   if (form === "dismount") {
     const on = ridesOn(rider) ?? rider.flags?.wfrp4e?.mount, m = on ? scene.tokens.get(on) : null;
     if (!m) return `refused: ${rider.name} is on no mount`;
+    if (Sky.up(m)) return `refused: ${m.name} is in the air: bring it down first ("> Move: ${m.name} to here, land")`;
     const taken = [...scene.tokens].filter((t) => t.id !== rider.id && t.id !== m.id && !gone(t)).map(boxOf);
     const spot = E.freeBeside({ box: boxOf(m), size: { w: boxOf(rider).w, h: boxOf(rider).h }, S: S_OF(scene), bounds: boundsOf(scene), taken, walls: wallsOf(scene), rings: 2 });
     if (!spot) return `failed: no free square beside ${m.name}: move someone first`;
@@ -779,6 +782,7 @@ export async function line(form, a, { scene, isPlayerToken, pick } = {}) {
   if (Aboard.kindOf(m)) return Aboard.npcBoard(rider, m);   // aboard a vehicle
   if (isPlayerToken(m) || owned(m.actor)) return `refused: ${m.name} is a player's animal: only its own player's PC rides it (Rule Zero)`;
   if (!E.mayRide(sizeOf(rider.actor), sizeOf(m.actor))) return `refused: ${m.name} is smaller than ${rider.name}: a mount is never smaller than its rider`;
+  if (Sky.up(m) !== Sky.up(rider)) return `refused: ${(Sky.up(m) ? m : rider).name} is in the air: it comes down first ("> Move: ${(Sky.up(m) ? m : rider).name} to here, land")`;
   if (!E.touching(boxOf(rider), boxOf(m), S_OF(scene))) return `refused: ${rider.name} is not beside ${m.name}: walk them there first ("> Move: ${rider.name} to ${m.name}")`;
   await seatNPC(rider, m);
   return `ok: ${E.L.npcMounted(rider.name, m.name)}`;
@@ -844,6 +848,7 @@ export function initMount() {
   try { spell = Spell.initMountSpell(K); } catch (e) { console.error("Malus mount | a spell's steeds failed to load", e); }
   try { Aboard.initAboard(K); } catch (e) { console.error("Malus mount | people aboard failed to load", e); }
   try { Sky.initSky(K); } catch (e) { console.error("Malus mount | skycraft failed to load", e); }
+  try { Fall.initFall(K, { off: Fight.off, stepAside: Fight.stepAside, pairOf: Fight.pairNow, flightOf: Sky.flightOf, under: Sky.under }); } catch (e) { console.error("Malus mount | falls from the air failed to load", e); }
   try { Land.initVehicle(K); Own.initOwn(K); Road.initRoad(K); Wreck.initWreck(K); Boat.initBoat(K); Ships.initShips(K); } catch (e) { console.error("Malus mount | vehicles failed to load", e); }
   globalThis.MalusMount = {
     ...fight, ...spell, pair,

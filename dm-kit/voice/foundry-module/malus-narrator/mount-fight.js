@@ -21,14 +21,16 @@
 // add to the tracker. Campaign-neutral: no scene, actor or player name here. Proved in the PC step
 // (dm-kit/build-test/mounts/test-mounted-fights.mjs).
 import * as E from "./mount-engine.js";
+import * as Aboard from "./aboard.js";
 import { touchesAdvantage } from "./advantage-engine.js";
 import { isFight } from "./rounds-engine.js";
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { rideOf } from "./mount-spell.js";   // a spell's steed is ridden by the spell's own words (#176)
+import * as Fall from "./flight-fall.js";    // a fall from the air (#214)
 
 export const OPS = new Set(["attack", "calm", "jump"]);
 export const TURN = "malusMountTurn";   // on a ridden mount's actor: {key, attacked, calmed} for the turn it is
-const MEMO_MS = 1500, OFF_MS = 4000;
+const MEMO_MS = 1500, OFF_MS = 4000, JUMP_MS = 30000;
 const F = E.F;
 const G = () => globalThis.game;
 const tests = () => globalThis.MalusTests;
@@ -119,9 +121,10 @@ export function buttonsFor(pc, animal, scene) {
     if (!c) return [];
     const f = turnFlag(animal), now = f.key === turnKey(c);
     return E.fightButtons({ myTurn: isTurnOf(c, pc), riding: { id: animal.id, name: animal.name, attacks: E.attacksForRider(traitsOf(animal)),
-      attacked: now && !!f.attacked, calmed: now && !!f.calmed, broken: condN(animal, "broken") } });
+      attacked: now && !!f.attacked, calmed: now && !!f.calmed, broken: condN(animal, "broken"), fall: Fall.warning(K.tokenOn(scene, animal)) } });
   } catch (e) { console.warn("Malus mount | fight buttons", e); return []; }
 }
+const jumpAsked = new Map();        // PC id -> when this window last said what a jump from up there does
 // the player's own click, in their window: what can be told at once; the table's window does the rest (onAsk)
 export async function press(pc, animal, op, { scene, ask }) {
   const c = fightOn(scene);
@@ -144,6 +147,10 @@ export async function press(pc, animal, op, { scene, ask }) {
     ask({ op: "calm", pc: pc.id, animal: animal.id, scene: scene.id });
     return `Roll the Ride Test that opens (or its gold button): a pass takes Broken off ${animal.name}.`;
   }
+  // high up, the first press says what the fall does; the second is the jump (#214)
+  const fall = Fall.warning(K.tokenOn(scene, animal)), asked = jumpAsked.get(pc.id) ?? 0;
+  jumpAsked.delete(pc.id);
+  if (fall && Date.now() - asked > JUMP_MS) { jumpAsked.set(pc.id, Date.now()); return F.jumpSure(animal.name, fall); }
   ask({ op: "jump", pc: pc.id, animal: animal.id, scene: scene.id });
   return `${E.first(pc.name)} jumps from the saddle.`;
 }
@@ -190,34 +197,47 @@ export async function onAsk(m, { pc, animal }) {
 // ---------------------------------------------------------------- thrown riders
 const falling = new Set();          // rider token ids whose fall is being worked out: one fall, however many causes
 const justOff = [];                 // riders the system (or a hand) took off a mount a moment ago: {rider, mount (actors), at}
-async function off(rider, mount) {
+export async function off(rider, mount) {
   const a = rider.actor;
   if (K.playsPC(a)) return K.getOff(a, mount.actor);
   await a.update({ "system.status.mount.mounted": false }, { malusMount: true });
   if (rider.flags?.wfrp4e?.mount) await rider.update({ "flags.wfrp4e.-=mount": null }, { malusMount: true });
   return null;
 }
-// p: the pair; why: the cause in words. The rider's token is never moved: the mount steps aside. -> the DM's line
-async function thrown(p, why, { dragged = false, aside: step = true, notice = true } = {}) {
+// the mount of a rider who is out of the saddle, one square off: they no longer share it -> did it find room
+export async function stepAside(rider, mount) {
+  const scene = mount.parent;
+  try {
+    const mb = K.boxOf(mount);
+    const spot = E.freeBeside({ box: K.boxOf(rider), size: { w: mb.w, h: mb.h }, S: K.S_OF(scene), bounds: K.boundsOf(scene),
+      taken: others(scene, mount).map(K.boxOf), walls: K.wallsOf(scene), rings: 3 });
+    if (spot) await K.moveTo(scene.tokens.get(mount.id) ?? mount, spot.x, spot.y);
+    dbg("thrown: aside", { spot: spot ? [spot.x, spot.y] : null, from: [mb.x, mb.y] });
+    return !!spot;
+  } catch (e) { dbg("thrown: aside failed", { error: errOf(e) }); console.warn("Malus mount | stepping aside", e); return false; }
+}
+// p: the pair; why: the cause in words. The rider's token is never moved: the mount steps aside. High in the air it is a
+// fall from there, and the mount stays up (#214, flight-fall.js; stays: false, a spell's steed that goes with its rider).
+// -> the DM's line
+async function thrown(p, why, { dragged = false, aside: step = true, notice = true, stays = true } = {}) {
   const { rider, mount } = p, scene = rider.parent, ra = rider.actor, ma = mount.actor;
   if (falling.has(rider.id)) return null;
   falling.add(rider.id);
   try {
-    const pc = K.playsPC(ra), yards = E.fallYards(K.sizeOf(ma)), S = K.S_OF(scene);
+    if (Fall.highUp(mount)) {
+      pending.delete(rider.id);
+      const said = await Fall.thrownHigh(p, why, { dragged, stays });
+      K.drawSoon();
+      return said;
+    }
+    const pc = K.playsPC(ra), yards = E.fallYards(K.sizeOf(ma));
     dbg("thrown", { rider: rider.name, mount: mount.name, why, pc, yards });
     await off(rider, mount);
     pending.delete(rider.id);
     dbg("thrown: off", { mounted: !!K.linkOf(ra).mounted, flag: rider.flags?.wfrp4e?.mount ?? null });
-    let aside = false;
-    if (step && !down(ma)) {           // a mount that lies there shares the square as a body does
-      try {
-        const mb = K.boxOf(mount);
-        const spot = E.freeBeside({ box: K.boxOf(rider), size: { w: mb.w, h: mb.h }, S, bounds: K.boundsOf(scene),
-          taken: others(scene, mount).map(K.boxOf), walls: K.wallsOf(scene), rings: 3 });
-        if (spot) { await K.moveTo(scene.tokens.get(mount.id) ?? mount, spot.x, spot.y); aside = true; }
-        dbg("thrown: aside", { spot: spot ? [spot.x, spot.y] : null, from: [mb.x, mb.y] });
-      } catch (e) { dbg("thrown: aside failed", { error: errOf(e) }); console.warn("Malus mount | stepping aside", e); }
-    }
+    const low = Aboard.elev(rider) > 0;      // a yard or two up: they come down with the fall, as from a saddle (#214)
+    if (low) await Aboard.put(rider, { elevation: 0 });
+    const aside = step && !low && !down(ma) && await stepAside(rider, mount);   // a mount that lies there shares the square as a body does
     let fell = false;
     try { if (fights()?.damage) { await fights().damage(`> Damage: ${rider.name}, fall of ${yards} yards`, K.modeOf(K.spaceOf(ra))); fell = true; } }
     catch (e) { dbg("thrown: the fall failed", { error: errOf(e) }); console.warn("Malus mount | the fall", e); }
@@ -265,6 +285,8 @@ function recentPair(actor) {
   }
   return null;
 }
+// the pair it is half of, or was until the system took its rider off a moment ago
+export const pairNow = (actor) => pairOf(actor) ?? recentPair(actor);
 function onPreUpdateActor(actor, change, options) {
   try {
     if (!K.tableGM() || options?.malusMount) return;
@@ -278,8 +300,10 @@ async function onEffect(e) {
   if (a?.documentName !== "Actor" || !K.tableGM()) return;
   const sts = [...(e.statuses ?? [])].filter((s) => E.SEAT_STATUSES.includes(s));
   if (!sts.length) return;
-  const p = pairOf(a) ?? recentPair(a);
+  const p = pairNow(a);
   if (!p || falling.has(p.rider.id)) return;
+  // its mount down in the air: the pair falls together, as far as the DM says (flight-fall.js)
+  if (p.as === "mount" && Aboard.elev(p.mount) > 0 && sts.some((s) => Fall.DOWNS.includes(s))) return;
   const shy = E.skittish(traitsOf(p.mount.actor));
   const cases = sts.map((st) => E.seatCase({ who: p.as, status: st, skittish: shy })).filter(Boolean);
   const c = cases.find((x) => x.kind === "fall") ?? cases[0];
@@ -289,15 +313,18 @@ async function onEffect(e) {
 
 // ---------------------------------------------------------------- the bolting mount
 const pending = new Map();          // rider token id -> {mount, scene, combat, key}: a PC's Broken mount waiting on its player
-// its Run away from the nearest foe; rider: the token it carries (null: riderless); fled: whose foes it flees when riderless
+// its Run away from the nearest foe; rider: the token it carries (null: riderless); fled: whose foes it flees when riderless.
+// In the air its Flight, straight, at the height it has, past walls outdoors (#214)
 async function bolt(rider, mount, fled = null) {
   const scene = mount.parent, ma = mount.actor, S = K.S_OF(scene);
   const perSquare = Number(scene?.grid?.distance) || 2;
-  const move = Number(ma?.system?.details?.move?.value) || 4, run = Number(ma?.system?.details?.move?.run) || move * 4;
+  const move = Number(ma?.system?.details?.move?.value) || 4, up = Fall.winged(mount) ? Aboard.elev(mount) : 0, wings = up > 0 ? Fall.flightOf(mount) : 0;
+  if (up > 0 && !(wings > 0)) return F.noBolt(mount.name, rider?.name ?? null, "that it cannot fly now");
+  const run = wings || Number(ma?.system?.details?.move?.run) || move * 4;
   const side = sideOf(rider ?? fled ?? mount);
   const foes = others(scene, mount, rider).filter((t) => !t.hidden && !down(t.actor) && sideOf(t) !== 0 && sideOf(t) === -side);
   const spot = E.boltSpot({ box: K.boxOf(mount), foes: foes.map(midOf), S, squares: Math.floor(run / perSquare), bounds: K.boundsOf(scene),
-    taken: others(scene, mount, rider).map(K.boxOf), walls: K.wallsOf(scene) });
+    taken: others(scene, mount, rider).filter((t) => !wings || Aboard.elev(t) > 0).map(K.boxOf), walls: wings && globalThis.MalusSky?.over?.(mount) ? [] : K.wallsOf(scene) });
   dbg("bolt", { mount: mount.name, rider: rider?.name ?? null, run, side, foes: foes.map((t) => t.name), spot: spot ? [spot.x, spot.y, spot.squares] : null, from: [mount.x, mount.y] });
   if (!spot) return F.noBolt(mount.name, rider?.name ?? null, foes.length ? "no clear ground to run to" : "no foe on the map to run from");
   await K.moveTo(scene.tokens.get(mount.id) ?? mount, spot.x, spot.y);
@@ -306,7 +333,7 @@ async function bolt(rider, mount, fled = null) {
   if (rider) await K.carryPair(scene.tokens.get(rider.id) ?? rider, scene.tokens.get(mount.id) ?? mount, "mount", { mayMoveRider: true });
   dbg("bolt: moved", { mount: [scene.tokens.get(mount.id)?.x, scene.tokens.get(mount.id)?.y], rider: rider ? [scene.tokens.get(rider.id)?.x, scene.tokens.get(rider.id)?.y] : null });
   K.note("bolted", { mount: mount.name, rider: rider?.name ?? null, to: { x: spot.x, y: spot.y }, squares: spot.squares, pc });
-  return F.bolted({ mount: mount.name, rider: rider?.name ?? null, yards: Math.round(spot.squares * perSquare), foe: foes[spot.from].name, pc });
+  return F.bolted({ mount: mount.name, rider: rider?.name ?? null, yards: Math.round(spot.squares * perSquare), foe: foes[spot.from].name, pc, up: wings ? up : 0 });
 }
 async function ease(actor, n, result) {
   const left = E.brokenLeft(n, result);
@@ -341,7 +368,7 @@ async function brokenTurn(c, rider, mount) {
   if (n <= 0) return tell(lines, ra);
   if (K.playsPC(ra)) {
     pending.set(rider.id, { mount: mount.id, scene: rider.parent.id, combat: c.id, key: turnKey(c) });
-    await K.whisper(ra, F.boltPlayer(mount.name));
+    await K.whisper(ra, F.boltPlayer(mount.name, Fall.warning(mount)));
     K.drawSoon();
     return tell([...lines, F.bolting(ra.name, mount.name, n)], ra);
   }
@@ -425,6 +452,7 @@ async function onMoved(td, change, opts) {
   if (!scene || !fightOn(scene)) return;
   const on = K.ridesOn(td), rider = on ? td : K.riderOf(td), mount = on ? scene.tokens.get(on) : rider ? td : null;
   if (!rider || !mount || !E.shockCavalry(traitsOf(mount.actor))) return;
+  if (Aboard.elev(mount) > 0) return;      // it flew over them (a Charge by air lands after its way, #214)
   const S = K.S_OF(scene), k = td.id === rider.id && K.sizeOf(rider.actor) === K.sizeOf(mount.actor) ? S / 4 : 0;
   // the way it went: Foundry v14 keeps the move on the token (origin, the waypoints passed and still to come)
   const mv = td.movement ?? {};
