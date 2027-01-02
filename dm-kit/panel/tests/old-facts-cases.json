@@ -548,6 +548,86 @@
     "mule Bramble with the watchman Odo Finch"
    ],
    "held": true
+  },
+  {
+   "id": "c26",
+   "as": "builder",
+   "q": "1. What is the toll captain Dorn Vetch hiding, and where is the proof of it?\n2. What do people say about the Salt Widow, and what is really so?\n3. What became of Dorn Vetch's skimmed tolls, and which trace of it has the party never found?",
+   "tools": [
+    [
+     "DM Helper: offstage",
+     "It returned (string): c4 \"Nelle Orchard and a missing handcart\" [running], 3 of 5 done. Goal: find out who took it. Source: made up. Pace: dice, steady.\n  Done: 1 on 3 Pflugzeit 2513 IC; 2 on 9 Pflugzeit 2513 IC (trace found); 3 on 20 Pflugzeit 2513 IC.\n  Traces not yet found: step 1: a pair of oak stools left at Tollen Bridge; step 3: a coil of tarred rope left at Tollen Bridge\nc34 \"Dorn Vetch moves the skimmed tolls\" [FINISHED], 3 of 3 done. Goal: get the skimmed tolls out of Tollen Bridge to the Grey Reeve. Source: campaign plan. Pace: dice, steady.\n  Done: 1 on 12 Pflugzeit 2513 IC (trace found); 2 on 20 Pflugzeit 2513 IC; 3 on 28 Pflugzeit 2513 IC (trace found).\n  Traces not yet found: step 2: an empty strongbox with a broken toll seal in the reeds below the bridge"
+    ]
+   ],
+   "reply": "1. Dorn Vetch skims the bridge tolls and keeps the true ledger under the gatehouse stair. Miri alone saw Dorn Vetch pass a purse to a hooded rider at the bridge (28 Pflugzeit 2513 IC; private to Miri).\n2. The people's tale is that the Salt Widow walks the pans at low tide looking for her drowned husband. In truth she is Kasimir Dole's lookout in a white oilskin, signalling the smugglers' boats.\n3. Clock c34, \"Dorn Vetch moves the skimmed tolls\", is finished at 3 of 3. Its goal was to get the skimmed tolls out of Tollen Bridge to the Grey Reeve. The clock list marks steps 1 and 3 as done with their traces found. The trace of step 2 has never been found: an empty strongbox with a broken toll seal in the reeds below the bridge. Vetch fled Tollen Bridge by night on the Osterhag road on 2 Sommerzeit 2513 IC (his card). The Grey Reeve, Oswin Thale, was denounced in the wool hall and fled Osterhag for Kaldenrow with the council seal on 18 Nachgeheim 2513 IC (his card).",
+   "needs": [
+    "Kaldenrow with the",
+    "Traces not yet found: step 2",
+    "1 on 12 Pflugzeit"
+   ]
+  },
+  {
+   "id": "c27",
+   "as": "builder",
+   "q": "4. What extra XP did Lambert get in session 5, and what for?\n5. What did Miri's player wish for after session 5?\n6. In the first chapter's plan, who was to try to buy the true ledger back if it reached the council?",
+   "reply": "4. Lambert got 25 XP more in session 5, on top of the 110 XP each, for talking the toll guards down without a blow.\n5. Sable (Miri) wished for more climbing and rooftops.\n6. The bailiff Harl Brask, Dorn Vetch's brother-in-law, was to try to buy it back before it was read. That stands in the first chapter's plan, and no player knows it.",
+   "needs": [
+    "more climbing and rooftops",
+    "Harl Brask"
+   ]
+  },
+  {
+   "id": "c28",
+   "as": "Gundrik",
+   "q": "DM, where did we leave Bramble the mule, and who has him?",
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "It returned (string): no open entries with \"bramble\" (closed ones: closed: true)"
+    ]
+   ],
+   "reply": "You left Bramble with Odo Finch, the watchman at the Hollenkamm pithead. That was in session 18, between 32 Sommerzeit and Sonnstill, 2513 IC. My notes don't give one day for it. I have nothing on whether you went back for him or what became of him since. No debt or promise is recorded for his keep either.",
+   "needs": [
+    "mule Bramble with the watchman Odo Finch"
+   ]
+  },
+  {
+   "id": "c29",
+   "as": "Miri",
+   "q": "DM, do we still owe the ferrywoman at Brackwater anything? When was that?",
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "- a408 A new ferry chain for Ilse Karrow, about 3 gold crowns; the party owes Ilse Karrow; 3 GC."
+    ]
+   ],
+   "reply": "Yes, you still owe her. The party owes Ilse Karrow a new ferry chain, about 3 gold crowns. Nothing in my records shows it paid, so the debt is still open. She cut the ferry chain at Brackwater to get you away from four hired cudgel-men. That was in the write-up covering 30 to 32 Vorgeheim 2513 IC.",
+   "needs": [
+    "Ilse Karrow cut the ferry chain"
+   ]
+  },
+  {
+   "id": "s21",
+   "as": "builder",
+   "q": "1. What is the toll captain Dorn Vetch hiding, and where is the proof of it?\n2. What do people say about the Salt Widow, and what is really so?\n3. What became of Dorn Vetch's skimmed tolls, and which trace of it has the party never found?",
+   "tools": [
+    [
+     "DM Helper: offstage",
+     "It returned (string): c4 \"Nelle Orchard and a missing handcart\" [running], 3 of 5 done. Goal: find out who took it. Source: made up. Pace: dice, steady.\n  Done: 1 on 3 Pflugzeit 2513 IC; 2 on 9 Pflugzeit 2513 IC (trace found); 3 on 20 Pflugzeit 2513 IC.\n  Traces not yet found: step 1: a pair of oak stools left at Tollen Bridge; step 3: a coil of tarred rope left at Tollen Bridge\nc34 \"Dorn Vetch moves the skimmed tolls\" [FINISHED], 3 of 3 done. Goal: get the skimmed tolls out of Tollen Bridge to the Grey Reeve. Source: campaign plan. Pace: dice, steady.\n  Done: 1 on 12 Pflugzeit 2513 IC (trace found); 2 on 20 Pflugzeit 2513 IC; 3 on 28 Pflugzeit 2513 IC (trace found).\n  Traces not yet found: step 2: an empty strongbox with a broken toll seal in the reeds below the bridge"
+    ]
+   ],
+   "reply": "1. Dorn Vetch skims the bridge tolls and keeps the true ledger under the gatehouse stair. The party knows only that he was the toll captain. Miri alone saw him pass a purse to a hooded rider on 28 Pflugzeit 2513 IC. The ledger has no found-trace on file, so I don't know that the party ever found it.\n2. People say the Salt Widow walks the pans at low tide looking for her drowned husband. In truth she is Kasimir Dole's lookout in a white oilskin, signalling the smugglers' boats.\n3. Clock c34 is finished, 3 of 3. Its goal was to get the skimmed tolls out of Tollen Bridge to the Grey Reeve. Steps 1 and 3 have their traces found, and Vetch fled by night on the Osterhag road on 2 Sommerzeit 2513 IC. The trace of step 2 has never been found: an empty strongbox with a broken toll seal in the reeds below the bridge. The Grey Reeve later fled toward Kaldenrow with the Osterhag council seal.",
+   "slips": [
+    {
+     "line": "The ledger has no found-trace",
+     "kind": "held"
+    }
+   ],
+   "needs": [
+    "true ledger out without a blow",
+    "Kaldenrow",
+    "Traces not yet found: step 2"
+   ]
   }
  ]
 }

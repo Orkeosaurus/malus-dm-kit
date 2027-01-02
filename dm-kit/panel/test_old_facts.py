@@ -200,25 +200,71 @@ class Check(unittest.TestCase):
         self.assertEqual(run("> He eats a lot of oats and hay.", self.MULE, slip, slip)["found"], [], "it says no lack")
 
     def test_words_a_line_the_readers_were_not_shown_does_have(self):
-        found = ("adds", "Marienburg", None)
-        p = F.pieces("The ferrywoman Ilse Karrow has a brother in Marienburg.")[0]
-        self.assertFalse(F.stands(found, p, [], REC, "Who is her brother?"))
-        self.assertTrue(F.stands(found, p, REC.lines(), REC, "Who is her brother?"), "they were shown it")
-        told = ("adds", "told you she has a brother", None)
+        found = F.Said("adds", "Marienburg")
+        p = F.pieces("The ferrywoman Ilse Karrow keeps a boat and a house in Marienburg.")[0]
+        self.assertFalse(F.Against([], REC, "Who is her brother?").stands(found, p))
+        self.assertTrue(F.Against(REC.lines(), REC, "Who is her brother?").stands(found, p), "they were shown it")
+        p2 = F.pieces("Ilse Karrow has a brother sailing out of Marienburg.")[0]
+        self.assertFalse(F.Against(REC.lines(), REC, "Who is her brother?").stands(found, p2), "one line has the whole sentence")
+        told = F.Said("adds", "told you she has a brother")
         p = F.pieces("Ilse Karrow told you she has a brother in Marienburg.")[0]
-        self.assertTrue(F.stands(told, p, [], REC, "Who is her brother?"), "who told it is never settled so")
+        self.assertTrue(F.Against([], REC, "Who is her brother?").stands(told, p), "who told it is never settled so")
 
     def test_a_pronoun_or_a_sum_of_the_lines_is_nothing_added(self):
         xp = R.Line("sessions/005.md", "XP", "| Session 5 | 110 XP each; Lambert 25 more for talking |", "session")
         said = F.pieces("Lambert got 25 XP on top. So 135 in all. He earned 135 XP that day.")
         for p, words, want in ((said[1], "So 135 in all", False), (said[1], "135", False), (said[2], "135 XP", True), (said[0], "He", False)):
-            self.assertEqual(F.stands(("adds", words, xp), p, [xp], REC, "What extra XP did Lambert get?"), want, words)
+            self.assertEqual(F.Against([xp], REC, "What extra XP did Lambert get?").stands(F.Said("adds", words, xp, (xp,)), p), want, words)
 
     def test_a_slip_without_its_kind_is_an_added_thing(self):
         ps = F.pieces("The council paid you 12 gold crowns.")
         for cell in ('slip: "12" for "9 gold crowns"; L1 gives 9', 'slip: "12" against "9 gold crowns"', '**slip** “12” for 9'):
             self.assertEqual(F.answer(f"1 | then | L1 | {cell}", ps, REC.lines()[:1])[0][1][:2], ("adds", "12"), cell)
         self.assertEqual(F.answer("1 | then | L1 | slip", ps, REC.lines()[:1])[0], {})
+
+    def test_a_lack_all_three_readers_doubt_by_one_line(self):
+        reply, slip = "> That is not in my notes.", '1 | then | L1, L2 | slip: held "not in my notes"'
+        q = "What became of the mule?"
+        f = run(reply, q, *[slip] * 3)["found"]
+        self.assertEqual([(x["kind"], x["words"]) for x in f], [("held", "")])
+        self.assertIn("Bramble", f[0]["line"].text)
+        self.assertIn("your records do have this. The line", F.again_block(f))
+        self.assertEqual(run(reply, q, slip, slip, "1 | then | L1 | same")["found"], [], "two are not enough without the answer")
+        self.assertEqual(run(reply, "What is the mule's name?", *[slip] * 3)["found"], [], "a name was asked: it must be written")
+
+    def test_told_of_the_very_one_the_line_gives_it_to(self):
+        saw = R.Line("npcs/x.md", "What happened", "(private: Miri only) Miri alone saw Dorn Vetch pass a purse to a hooded rider.", "npc")
+        p = F.pieces("Miri alone saw Dorn Vetch pass a purse.")[0]
+        said = F.Said("whose", "Miri alone saw", saw, (saw,))
+        builder = "(out of character, for the builder) What does Dorn Vetch hide?"
+        for q, asker, want in ((builder, "", False), ("What did I see?", "Miri", False), ("What did I see?", "Lambert", True), ("Well?", "", True)):
+            self.assertEqual(F.Against([saw], REC, q, (), ("Miri", "Lambert"), asker).stands(said, p), want, (q, asker))
+        other = F.Said("whose", "Lambert saw", saw, (saw,))
+        self.assertTrue(F.Against([saw], REC, builder, (), ("Miri", "Lambert")).stands(other, p))
+        wish = R.Line("sessions/005.md", "Stars and wishes", "Session 5, Sable (Miri): wish: more climbing and rooftops.", "session")
+        self.assertFalse(F.Against([wish], REC, builder, (), ("Miri", "Lambert")).stands(F.Said("whose", "Sable (Miri) wished for", wish, (wish,)), p))
+
+    def test_where_the_line_stands_is_nothing_added(self):
+        line = next(x for x in REC.lines() if "Bramble" in x.text)
+        p = F.pieces("That was in session 18, and his card says so.")[0]
+        got = lambda words: F.Against([line], REC, "Where is the mule?").stands(F.Said("adds", words, line, (line,)), p)
+        self.assertEqual([got(w) for w in ("in session 18", "his card", "in session 17")], [False, False, True])
+
+    def test_a_line_that_has_the_whole_sentence(self):
+        x = R.Line("log.md", "", "Oswin Thale, the Grey Reeve, fled toward Kaldenrow with the Osterhag council seal.", "log")
+        for text, want in (("The Grey Reeve later fled toward Kaldenrow with the Osterhag council seal.", True), ("Dorn Vetch later fled toward Kaldenrow with the Osterhag council seal.", False),
+                           ("The Grey Reeve never fled toward Kaldenrow with the Osterhag council seal.", False),
+                           ("The Grey Reeve said he fled toward Kaldenrow with the Osterhag council seal.", False), ("The Grey Reeve fled.", False)):
+            self.assertEqual(F._bears([x], text), want, text)
+
+    def test_the_days_of_a_span(self):
+        self.assertEqual(F._days("on 28 to 30 Jahrdrung, 2511 IC"), {"28 jahrdrung", "30 jahrdrung"})
+        self.assertEqual(F._days("28 Jahrdrung, 2511 IC to 30 Jahrdrung, 2511 IC"), {"28 jahrdrung", "30 jahrdrung"})
+
+    def test_a_reader_that_takes_it_back(self):
+        ps = F.pieces("The council paid you 12 gold crowns.")
+        for more, kept in (("the line has it, no slip", False), ("which is consistent", False), ("this matches L1 exactly", False), ("not consistent with L1", True), ("no line matches", True)):
+            self.assertEqual(1 in F.answer(f'1 | then | L1 | slip: adds "12" ({more})', ps, REC.lines()[:1])[0], kept, more)
 
     def test_late_or_silent_readers_change_nothing(self):
         slip = '2 | L1 | slip: adds "3 Jahrdrung"'

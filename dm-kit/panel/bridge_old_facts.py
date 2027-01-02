@@ -174,10 +174,10 @@ class OldFactsPart:
         the prompt, what the table heard and did tonight."""
         out = []
         for where, body in self.of["kept"]:
-            out += [R.Line(where, "", s, "tool") for s in re.split(r"\\n|\n", body) if R.stems(s)]
+            out += R.listed(where, body)
         prompt = re.sub(re.escape(R.HEAD[:30]) + r".*?" + re.escape(R.TAIL[-20:]), "", self.of["prompt"], flags=re.S)
         mine = prompt.replace(self.of["question"], "") + "\n" + str(self.reading_status or "")
-        out += [R.Line("the DM's own lists", "", s, "tool") for s in mine.splitlines() if R.stems(s) and not s.startswith("[As ")]
+        out += R.listed("the DM's own lists", "\n".join(s for s in mine.splitlines() if not s.startswith("[As ")))
         with self.lock:
             told = [e for e in self.state["history"] if isinstance(e, dict) and not e.get("private") and not e.get("secret")][-F.TONIGHT:]
             whispers = list(self.state.get("whispers") or [])[-F.TONIGHT:]

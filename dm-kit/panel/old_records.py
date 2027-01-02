@@ -90,6 +90,30 @@ class Line:
         return at + (" (GM only)" if self.gm and "GM only" not in self.text else "")
 
 
+# ---------- what stands in no file, cut into lines ----------
+HEAD_OF = re.compile(r"""(?:It returned \([^)]*\):\s*)?(?:[-*]\s+)?(\w+ "[^"]+"|[^|:(.;]{3,80})""")
+
+
+def listed(where, body):
+    """A tool's answer, or a list code put on the DM's prompt, as Lines. A row set in under another ("  Traces not yet found:
+    ...", below its clock) stands under that one's name; a row too long for one line is cut at its bars, and each part
+    stands under the first."""
+    out, head = [], ""
+    for raw in re.split(r"\\n|\n", str(body or "").replace('\\"', '"')):
+        row, inner = raw.strip(), raw[:1].isspace()
+        if not inner:
+            m = HEAD_OF.match(row)
+            head = m.group(1).strip() if m else ""
+        parts = [row]
+        if len(row) > LINE_CHARS:
+            parts = [s for cell in row.split(" | ") for s in (re.split(r"(?<=\.); ", cell) if len(cell) > LINE_CHARS else [cell])]
+        for i, part in enumerate(parts):
+            if stems(part):
+                under = head if inner or i else ""
+                out.append(Line(where, under, part, "tool", stems(under)))
+    return out
+
+
 # ---------- a file, cut into lines ----------
 SENTENCE = re.compile(r"(?<=[.!?…])[\"”’')\]]*\s+(?=[\"“‘'(\[]*[^\W_a-z])")
 SHORT = re.compile(r"(?:\b(?:Mr|Mrs|Ms|Dr|St|vs|pp?|etc|No)|\b[A-Z]|\be\.g|\bi\.e)\.$")
@@ -235,6 +259,21 @@ class Records:
         """How telling a word is: 0 for one no line holds, most for one that stands in a single line."""
         n = self.count.get(w, 0)
         return math.log(1 + len(self.all) / n) if n else 0.0
+
+    def still(self):
+        """These records as they stand now, for one answer's many searches: the files are looked at once."""
+        return _Still(self.lines(), self.weight)
+
+
+class _Still:
+    def __init__(self, lines, weight):
+        self.all, self.weight = lines, weight
+
+    def lines(self):
+        return self.all
+
+    def still(self):
+        return self
 
 
 def same(new, shown):

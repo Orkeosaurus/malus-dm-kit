@@ -122,6 +122,16 @@ class Find(Files):
     def test_nothing_speaks_of_it(self):
         self.assertEqual(self.found("How much did we get for the silver candlesticks in Saltreach?"), [])
 
+    def test_a_tools_answer_keeps_each_row_under_its_own_name(self):
+        body = ('It returned (string): c4 \\"A handcart\\" [running], 1 of 5 done.\\n  Traces not yet found: step 1: a pair of stools\n'
+                'c34 "The skimmed tolls" [FINISHED], 3 of 3 done.\n  Traces not yet found: step 2: an empty strongbox')
+        got = R.listed("DM Helper: offstage", body)
+        self.assertEqual([x.under for x in got], ["", 'c4 "A handcart"', "", 'c34 "The skimmed tolls"'])
+        self.assertIn("toll", got[3].named)
+        long = "- Dorn Vetch (toll captain; gone) | Wants: " + "to be left out of it " * 12 + "| Lately: " + "He fled by night. " * 12
+        got = R.listed("the DM's own lists", long)
+        self.assertEqual([x.under for x in got], ["", "Dorn Vetch", "Dorn Vetch"])
+
     def test_lines_the_bridge_hands_in_are_searched_too(self):
         owed = R.Line("DM Helper: accounts", "", "debt: the party owes Anselm Kray 12 shillings for lamp oil", "tool")
         self.assertEqual(R.find(self.r, "Did we ever pay Anselm Kray for the oil?", extra=[owed])[0].text, owed.text)

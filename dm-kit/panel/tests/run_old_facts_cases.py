@@ -34,7 +34,7 @@ def records(folder):
 
 
 def extra(case):
-    out = [R.Line(where, "", text, "tool") for where, text in case.get("tools") or []]
+    out = [x for where, body in case.get("tools") or [] for x in R.listed(where, body)]
     return out + [R.Line("tonight at the table", "the game master said", s, "tool") for t in case.get("tonight") or [] for s in R.sentences(t)]
 
 

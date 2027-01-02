@@ -55,8 +55,9 @@ sentence: now (the scene under way) or then, the lines it rests on, and play, sa
 Two must agree. Code counts as one reader when it sees a day no line gives for the thing, a name in no record, or another
 player character named who alone saw it. Code also drops what cannot be: a detail added to the scene under way, a lack where
 the sentence says none or for which the reader has no answer to show, a hint when the builder asks, one character's
-knowledge in a sentence that denies it or that tells what the party did, a name, day or sum that a line the readers were not
-shown does have, and words that stand in a record line to the letter. Time limit 5 s; late, an error or no warm process: the answer goes out as written.
+knowledge in a sentence that denies it, that tells what the party did or that gives it to that very character, a name, day or sum that a line the readers were not
+shown does have, where a line stands ("in session 18"), and what one record line bears whole. "Not in my notes" also counts
+when all three readers doubt it by one line, though none writes the answer. Time limit 5 s; late, an error or no warm process: the answer goes out as written.
 
 **On a slip** nothing of the reply is filed, run or shown. Right after the turn, before any line that waits, the DM gets the
 sentence, what is wrong with it and the record line, and writes it again. That answer is read too; what is still wrong is cut.
@@ -84,7 +85,7 @@ New: the files named above, `dm-kit/panel/tests/old-facts-cases.json`, `tests/ru
 ## How to check it worked
 
 Cloud: the Python suites, the node tests, the code checker. `node dm-kit/build-test/old-facts-check/trial.mjs --lines`: code
-finds the record line every one of the 44 cases needs.
+finds the record line every one of the 49 cases needs.
 
 PC, in the one PC line, with Dustin's yes, no player in the game:
 1. `node dm-kit/build-test/old-facts-check/trial.mjs --once`, then without the flag (real Haiku, no Foundry, no DM turn; about
@@ -112,3 +113,12 @@ cases is a `held` one.
 case: a slip row without its kind is an added thing (a wrong sum got by so, two rounds of three); a pronoun alone ("He") and a
 right sum of a line's numbers ("135 in all") are nothing added. Left as it is, since it is a held case: "not in my notes" where a
 line has it (s9), for which readers write the answer's own words and not the line's.
+
+**Sandbox quiz, first run** (d2fc9f0d, no scribe notes): 20 answers read strictly against the record by a reader: nothing
+invented, 14 of 14 found, 6 of 6 refused, none unread; the planted slip was written again and never seen; a read held the answer
+1.2 s at the median (3.0 s the longest, for three builder's questions in one). Not good enough to switch on: of 11 sentences
+flagged only the planted one was wrong, 3 of 11 first answers went back for true ones, and 4 true sentences were cut. And "I don't know that the party
+ever found it" got through though session 13 has it. Mended in the cloud: a clock's rows stand under its name (two clocks' traces
+were mixed up); a long answer gets a line more for each sentence; a session's own span of days is no added day; "Miri alone saw
+it", told to the builder, gives it to nobody else; a reader that takes its slip back does not count; the four drops above. Its
+five answers are cases c26 to c29 and s21 now (49 cases).
