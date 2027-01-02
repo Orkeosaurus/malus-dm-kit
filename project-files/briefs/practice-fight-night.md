@@ -262,3 +262,14 @@ player), #211 (five small ones). All three, and what was left of #201, #202 and 
 **Faults of the checks themselves:** "a PC's turn was passed by Claude" twice was the order changing for the one who acts last; "22 yd, Run 16" was measured
 from where the covered window had the token drawn. Both stand-ins stood still for 123 seconds twice (07:09:32, 07:17:32), with nothing in the
 bridge's log: cause not found.
+
+## The fourth night (Dustin's card 2027-01-01 9:27 PM ET, "Yes, at the end of the PC line")
+
+To prove the last three with the real DM: #201 (a reply told against news that came in meanwhile), #202 ("the table waits for the result") and #204 (the
+stand-ins' Dual Wield button, the judge reads whispers, two checks that failed for nothing). The same night shows #209 to #211 in play: a roll beside a
+waiting blow, "called off", "It is still X's turn". Thread "Fix what the second practice night broke". The same PC step as the third night's, with
+`--seed 44` and the newest main; about an hour, a guess. Foundry open at the login page, nobody logged in. No music.
+
+**It worked when**, read in the cloud: no reply tells a roll that was just rerolled, calls a player's turn whose attack is in, or hides an answer the table
+needs; no sentence says that the table waits for dice; a stand-in with two weapons presses the Dual Wield button; a whispered "yes" to Fate counts for the
+judge; the order put anew is no "turn passed". Proved ones are closed, what breaks is filed.
