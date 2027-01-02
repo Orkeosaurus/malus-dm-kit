@@ -63,6 +63,7 @@
 - ARMIES, BRIGANDS #218: all answers in 1-2, brief READY, five builds at the END after #228 (armies-and-brigands-design.md).
 - SMALL BUGS #207, #208, #212, #213: LIVE, PASSED, closed 1-1 (small-bugs-jan2-build.md).
 - FIGHTS WITH NO PLAYER CHARACTER #226, RAW TEXT ON SCREEN #227: LIVE, PASSED, closed 1-2; his look owed (fights-without-players-build.md).
+- SIGN-IN WARNING, TURN WAITS, FAILED DO LINES (review 1-2, findings 1 and 12): cloud-done 1-2, NOT on main; PC test owed on his TYPED yes; he must sign in himself by about 1-6 (sign-in-warning-build.md).
 - NOT PLACED: #84 walk-in; memory tickets #14, #15, #16, #18 set aside 12-26.
 - OWED BY DUSTIN: real-fight checks #40, #52, #33 (fight desk stays sandbox only until he plays a fight); #43 music tracks; #59 effects; a look at a sandbox night for most builds since 12-04; a MAGI vote seen before the campaign switch goes on. Each build file says what; ALL of it on one page for one evening, repo project-files/playtest/sandbox-night.md (12-28; add a new build's owed look there).
 - GUIDE (dm-kit/CLAUDE.md) #108 LIVE: cap = size + 8 KB (now 128,000), a build adds ONE line and never trims, how-to goes in look-up parts (guide-room-design.md, index-detail-vehicles-magi.md).
