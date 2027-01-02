@@ -208,6 +208,18 @@ class Check(unittest.TestCase):
         p = F.pieces("Ilse Karrow told you she has a brother in Marienburg.")[0]
         self.assertTrue(F.stands(told, p, [], REC, "Who is her brother?"), "who told it is never settled so")
 
+    def test_a_pronoun_or_a_sum_of_the_lines_is_nothing_added(self):
+        xp = R.Line("sessions/005.md", "XP", "| Session 5 | 110 XP each; Lambert 25 more for talking |", "session")
+        said = F.pieces("Lambert got 25 XP on top. So 135 in all. He earned 135 XP that day.")
+        for p, words, want in ((said[1], "So 135 in all", False), (said[1], "135", False), (said[2], "135 XP", True), (said[0], "He", False)):
+            self.assertEqual(F.stands(("adds", words, xp), p, [xp], REC, "What extra XP did Lambert get?"), want, words)
+
+    def test_a_slip_without_its_kind_is_an_added_thing(self):
+        ps = F.pieces("The council paid you 12 gold crowns.")
+        for cell in ('slip: "12" for "9 gold crowns"; L1 gives 9', 'slip: "12" against "9 gold crowns"', '**slip** “12” for 9'):
+            self.assertEqual(F.answer(f"1 | then | L1 | {cell}", ps, REC.lines()[:1])[0][1][:2], ("adds", "12"), cell)
+        self.assertEqual(F.answer("1 | then | L1 | slip", ps, REC.lines()[:1])[0], {})
+
     def test_late_or_silent_readers_change_nothing(self):
         slip = '2 | L1 | slip: adds "3 Jahrdrung"'
         self.assertEqual(run(self.DAY, self.MULE, why="slower than 5 s")["why"], "slower than 5 s")

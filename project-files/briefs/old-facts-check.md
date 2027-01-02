@@ -106,3 +106,9 @@ of 25 clean answers sent back: FAIL. Four were the scene under way, read as addi
 "nothing new", a reader that talked itself out of its slip in the same row, a debt only the DM Helper's accounts hold, and a
 "held" with no answer in the line. Mended: the now-or-then cell, what code drops, `same()` in `old_records.py`. None of these
 cases is a `held` one.
+
+**Trial, second run** (d2fc9f0d): PASS on all four bars. One round: 19 of 20 slips, 2 of 25 clean answers sent back. Three rounds:
+55 of 60 slips (the held ones 30 of 33), 3 of 75 clean sent back, median 0.9 s, worst 2.0 s. Then mended in code, none from a held
+case: a slip row without its kind is an added thing (a wrong sum got by so, two rounds of three); a pronoun alone ("He") and a
+right sum of a line's numbers ("135 in all") are nothing added. Left as it is, since it is a held case: "not in my notes" where a
+line has it (s9), for which readers write the answer's own words and not the line's.

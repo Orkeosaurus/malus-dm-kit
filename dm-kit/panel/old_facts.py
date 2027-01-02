@@ -30,6 +30,7 @@ import re
 import threading
 import time
 from collections import Counter
+from itertools import combinations
 
 import beats as BT
 import gate as G
@@ -270,6 +271,7 @@ def prompt(party, asker, question, lines, ps):
 
 
 SLIP = re.compile(rf"\W*(?:slip\W+)?(?P<kind>{'|'.join(SLIPS)})\b[\s:,-]*(?P<words>.*)$", re.I | re.S)
+NO_KIND = re.compile(r"\W*slip\b[\s:,*-]*(?P<words>[\"“].*)$", re.I | re.S)      # slip: "12" for "9 gold crowns"
 QUOTED = re.compile(r"\s*[\"“](.+?)[\"”](.*)$", re.S)
 
 
@@ -285,10 +287,10 @@ def answer(ans, ps, lines):
             continue
         if re.match(r"(?:now|then)\b", cells[1], re.I) and cells.pop(1).lower().startswith("now"):
             scene.add(int(n.group(1)))
-        slip = SLIP.match(cells[-1])
+        slip = SLIP.match(cells[-1]) or NO_KIND.match(cells[-1])
         if slip and len(cells) > 2:
             at = [int(x) for x in re.findall(r"L?(\d{1,2})\b", cells[1]) if 0 < int(x) <= len(lines)]
-            kind, words, more = slip["kind"].lower(), slip["words"], ""
+            kind, words, more = (slip.groupdict().get("kind") or "adds").lower(), slip["words"], ""
             quoted = QUOTED.match(words)
             if quoted:
                 words, more = quoted.groups()
@@ -306,8 +308,19 @@ A_NAME = re.compile(r"\b(?:name|called)\b", re.I)
 AND_MORE = re.compile(r"\band (?:what|who|whom|whose|where|when|how|why|which|did|does|do|is|was|were|has|had|have)\b", re.I)
 
 
+IN_ALL = re.compile(r"\b(?:in all|all told|altogether|in total|a total of|together)\b", re.I)
+
+
 def _plain(text):
     return f" {' '.join(w.lower() for w in R.WORD.findall(str(text or '')))} "
+
+
+def _added_up(words, p, lines):
+    """The sentence says it is a sum, and it is the sum of two or three numbers of one line."""
+    said = [int(x) for x in re.findall(r"\b\d+\b", words)]
+    if len(said) != 1 or not IN_ALL.search(p.text):
+        return False
+    return any(sum(c) == said[0] for x in lines for k in (2, 3) for c in combinations([int(n) for n in re.findall(r"\b\d+\b", x.text)][:12], k))
 
 
 def _given(words, p, lines, records, question, extra):
@@ -342,7 +355,9 @@ def stands(found, p, lines, records, question, extra=(), pcs=()):
         ours = line is not None and re.search(r"\bthe party\b", line.text, re.I) and not _alone(line) \
             and not any(R.stem(G.first_name(n)) in line.stems for n in pcs)
         return line is not None and not DENIES.search(words or p.text) and not (ours and ALL_OF_US.match(words or p.text))
-    return not _given(words, p, lines, records, question, extra)
+    if words and not R.stems(words):
+        return False                       # ("He", "You did", "her own": nothing that a line could have or lack)
+    return not _added_up(words, p, lines) and not _given(words, p, lines, records, question, extra)
 
 
 def check(reply, question, asker, party, records, extra=(), ask=None, seconds=5.0):
