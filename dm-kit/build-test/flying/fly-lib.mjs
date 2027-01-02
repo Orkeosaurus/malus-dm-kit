@@ -132,9 +132,10 @@ export async function cleanup(by = "flying test (#214)") {
     return out.length ? out : ["nothing to bin"];
   }, by);
 }
-export async function end({ prevScene, before }, { keep = false } = {}) {
+// reset: false leaves the sandbox as it is (an evening of Dustin's there: build-test/fights-without-players/as-it-was.mjs puts it back)
+export async function end({ prevScene, before }, { keep = false, reset = true } = {}) {
   await ev(`MalusFight.ask("quiet", false)`, 15000).catch(() => null);
-  if (!keep) {
+  if (!keep && reset) {
     const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000).catch((e) => `failed: ${e.message}`);
     info(`sandbox reset: ${rs.split("\n").slice(0, 3).join(" | ")}`);
   }

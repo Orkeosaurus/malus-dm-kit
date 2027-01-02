@@ -3,12 +3,14 @@
 //   node dm-kit/build-test/flying/test-flying.mjs                 everything, on a scene and sheets of its own; bins them
 //   node dm-kit/build-test/flying/test-flying.mjs --only speed    one part: steed speed falls bolt spell journey
 //   node dm-kit/build-test/flying/test-flying.mjs --cleanup       bins what a stopped run left
+//   --no-reset with any of them: no sandbox reset at the end, when Dustin's own evening stands there (as-it-was.mjs, #226)
 // A sandbox copy is played from a headless window logged in as its player: every move and press of the copy's is made there
 // (Rule Zero). The DM's lines go through the bridge as the DM writes them. No DM turn, no sound, sandbox only.
 import { sleep, info, fail, check, finish, ev, inPage, playerWindow, J, begin, end, cleanup, startFight, fresh, drag, press, where, doLine, digest, newLine, waitFor } from "./fly-lib.mjs";
 
 const argv = process.argv.slice(2), ONLY = argv.includes("--only") ? argv[argv.indexOf("--only") + 1] : null, want = (k) => !ONLY || ONLY === k;
-if (argv.includes("--cleanup")) { await end(await begin()); finish(); }
+const RESET = { reset: !argv.includes("--no-reset") };
+if (argv.includes("--cleanup")) { await end(await begin(), RESET); finish(); }
 const LOADED = "!!globalThis.MalusSky?.falls && !!globalThis.MalusMount?.steed && !!globalThis.MalusMoveLimit";
 const T = await begin({ flagBuild: LOADED });
 const pc = T.set.pc, W = playerWindow({ port: 9351, ready: LOADED }), FIRST = pc.name.split(/\s+/)[0], SNOW = "zz Snow";
@@ -311,7 +313,7 @@ finally {
   await fightOver().catch(() => null);
   await made([SNOW, "zz Aquila", "zz Beak"]).catch(() => null);
   await W.close();
-  await end(T);
+  await end(T, RESET);
 }
 info("then the tests of what it touched: test-mounts.mjs, test-mounted-fights.mjs, test-skycraft.mjs, test-summon-steeds (see the brief), and the Sandbox check");
 finish();

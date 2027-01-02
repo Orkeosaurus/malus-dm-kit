@@ -146,6 +146,16 @@ Readings and small calls, told here, not asked; he may change any:
   to 4 yards), never a fall from the sky: the Riding Mishap table was not written for the air.
 - **The DM's guide:** a new part, `guide/mounts/flying.md`, brought by code when somebody flies who is no craft.
 
+### Build 1's PC step (Dustin's yes: his card, 2027-01-01 11:13 PM ET; silent, sandbox only, about 45 minutes, a guess)
+
+1. Merge main in, push to main, then `docs/agents/pc-step.md`: game off, sync, deploy, `reload-gm.mjs --if-stale`. Both sound switches off. The bridge restarted
+   (`node dm-kit/build-test/resume-rule/restart-bridge.mjs`: `pages.py` and `do_lines.py` changed).
+2. An evening of Dustin's own in the sandbox is kept first: `node dm-kit/build-test/fights-without-players/as-it-was.mjs --save`, and no test here resets the sandbox.
+3. `node dm-kit/build-test/flying/test-flying.mjs --no-reset`, one part again with `--only <part>`.
+4. What it touched still holds, each with `--keep`: `mounts/test-mounts.mjs`, `mounts/test-mounted-fights.mjs`, `mounts/test-skycraft.mjs`,
+   `move-limit/test-move-limit.mjs`, `magic/test-summoning.mjs --only 1,2,4,5,6`; then the first three again with `--cleanup`.
+5. `as-it-was.mjs --back`. The Sandbox check is left out: it resets the sandbox. The sound switches stay off for the next test in the line.
+
 ## Build 2: hops and the train
 
 ### Hops (new `hop-engine.js`, `hop.js`)
