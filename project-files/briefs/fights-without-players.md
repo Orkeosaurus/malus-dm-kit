@@ -46,8 +46,9 @@ in place of the PCs, `alone ? p.name`, the cut at `NEAREST`).
 3. `node dm-kit/build-test/fights-without-players/test-alone.mjs`: it backs the world up first; its parts `play` and `hold` take real turns of the sandbox DM. One part
    again: `--only <part>`.
 4. `node dm-kit/build-test/fights-without-players/test-theatre-bar.mjs`
-5. What is shared still holds: `node dm-kit/build-test/die-another-day/test-die-another-day.mjs --keep`, `node dm-kit/build-test/blows/test-blows.mjs --keep`,
-   `node dm-kit/build-test/magic/test-summoning.mjs --keep`.
+5. What is shared still holds: `as-it-was.mjs --aside` first (his stopped fight on the hub waits on another map's tracker, nothing deleted), then
+   `node dm-kit/build-test/die-another-day/test-die-another-day.mjs --keep`, `node dm-kit/build-test/blows/test-blows.mjs --keep`,
+   `node dm-kit/build-test/magic/test-summoning.mjs --keep --only 1,2,4,5,6` (its part 7 moves the sandbox's clock by a day and touches nothing of this build).
 6. `node dm-kit/build-test/fights-without-players/as-it-was.mjs --back`: the tests' tokens and fights go, his copies, tokens and scene stand as they stood.
 7. The sound switches on again when it is the line's last test.
 
