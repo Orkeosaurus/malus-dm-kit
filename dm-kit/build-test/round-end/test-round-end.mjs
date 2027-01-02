@@ -175,11 +175,14 @@ async function setE1(N) {
 
 // check 6: the engine's attack, its Advantage; then Prone; then a fresh 2 for the round-end loss
 async function attack(N) {
-  const rt = window.__re;
+  const rt = window.__re, by = rt.tok(N.atk), at = rt.tok(N.def), t0 = Date.now();
+  await at.update({ x: by.x + rt.hub().grid.size, y: by.y });   // side by side: a foe's melee attack from further off is refused (#197)
+  await rt.sleep(1500);
   await MalusFight.ask("force", [{ roll: 5 }, { roll: 94 }]);   // the attacker hits, the defender fails
   const r = await MalusFight.attack(`> Attack: ${N.atk} on ${N.def}`, "tutorial");
   await rt.sleep(8000);
-  return { r, atk: rt.snap(N.atk), def: rt.snap(N.def) };
+  const said = ((await MalusFight.ask("state"))?.lines ?? []).filter((l) => l.at >= t0).map((l) => String(l.text).slice(0, 200));
+  return { r, said, atk: rt.snap(N.atk), def: rt.snap(N.def) };
 }
 async function prone(N) {
   const rt = window.__re, a = rt.tok(N.atk).actor;
@@ -402,7 +405,7 @@ try {
   if (want(6)) {
     const E2 = await inPage(fight, { flag: "E2", names: [N.atk, N.def] }, 60000);
     const at = await inPage(attack, N, 60000);
-    fact("6", `the engine's attack: ${j(at.r)}; RE Attacker Advantage ${at.atk.adv}, RE Defender ${at.def.adv}, Wounds ${at.def.wounds}`);
+    fact("6", `the engine's attack: ${j(at.r)} ${j(at.said)}; RE Attacker Advantage ${at.atk.adv}, RE Defender ${at.def.adv}, Wounds ${at.def.wounds}`);
     check(at.atk.adv === 1 && at.def.adv === 0, "6. one won Opposed Test gives the winner +1, not +2, and the loser 0", { atk: at.atk.adv, def: at.def.adv });
     const pr = await inPage(prone, N, 30000);
     check(pr.before.adv > 0 && pr.after.adv === 0 && !!pr.after.conds.prone, `6. Prone given in the fight: Advantage ${pr.before.adv} -> ${pr.after.adv}`, pr);
