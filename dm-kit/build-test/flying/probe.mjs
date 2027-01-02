@@ -92,6 +92,22 @@ try {
   info(`3. as the Rounds go by: ${J(rounds)}`);
   await inPage(async (id) => { const a = game.actors.get(id); for (const e of a.effects.filter((e) => /flight/i.test(e.name))) await e.delete(); await window.__fl.sleep(1000); const left = a.items.filter((i) => /^flight/i.test(i.name)); if (left.length) await a.deleteEmbeddedDocuments("Item", left.map((i) => i.id)); return left.length; }, pc.id);
 
+  // ---------- 4. the owned sheets a flying mount can come from (the "steed" line) ----------
+  const sheets = await inPage(async () => {
+    const out = [], want = /pegasus|gr[iy]ff?on|gryph|hippogr|wyvern|manticore|riding horse|warhorse/i;
+    for (const p of game.packs.filter((p) => p.documentName === "Actor" && /^wfrp4e-/.test(p.collection))) {
+      const all = [...await p.getIndex({ fields: ["type"] })], hits = all.filter((e) => want.test(e.name));
+      if (!hits.length) { if (/zoo|core/.test(p.collection)) out.push({ pack: p.collection, sheets: all.length, hits: 0 }); continue; }
+      for (const e of hits.slice(0, 8)) {
+        const d = (await p.getDocument(e._id)).toObject();
+        out.push({ pack: p.collection, name: d.name, type: d.type, size: d.system?.details?.size?.value, move: d.system?.details?.move?.value, hit: d.system?.details?.hitLocationTable?.value, excluded: d.system?.excludedTraits?.length ?? null,
+          traits: d.items.filter((i) => i.type === "trait" && /trained|flight|skittish|size/i.test(i.name)).map((i) => `${i.name}|${i.system?.specification?.value ?? ""}|${(d.system?.excludedTraits ?? []).includes(i._id) || i.system?.disabled ? "off" : "on"}|fx ${i.effects?.length ?? 0}`) });
+      }
+    }
+    return out;
+  }, null, 60000);
+  for (const x of sheets) info(`4. a sheet: ${J(x)}`);
+
   // ---------- how Foundry decides about walls, for the build (names and the lines that speak of them) ----------
   const src = await W.run(() => {
     const classes = { Token: foundry.canvas.placeables.Token, TokenDocument: foundry.documents.TokenDocument, TokenLayer: foundry.canvas.layers.TokenLayer }, re = /ignoreWalls|unconstrainedMovement|_getDragConstrainOptions|testCollision|checkCollision/;

@@ -28,6 +28,19 @@ export const ev = (expr, ms = 60000) => evaluate(found.page, expr, ms);
 // run fn(arg) in the hidden login's page; fn must be self-contained (it is sent as source text)
 export const inPage = (fn, arg = null, ms = 120000) => ev(`(${fn.toString()})(${JSON.stringify(arg)})`, ms);
 
+// the core pack's Critical Wound to the head whose own script puts this injury on ("Amputated Eye"): its uuid, or null. Read
+// from the head's table in the hidden login, so no wound's name is written in a test
+export const headWoundThatBrings = (injury) => inPage(async (injury) => {
+  const row = game.packs.get("wfrp4e-core.items")?.index.find((i) => i.type === "injury" && i.name === injury); if (!row) return null;
+  const scripts = game.wfrp4e.config.effectScripts ?? {}, of = (s) => { const k = /^\[Script\.(\w+)\]$/.exec(String(s ?? "").trim())?.[1]; return String(k ? scripts[k] ?? "" : s ?? ""); };
+  for (const r of game.wfrp4e.tables.findTable("crithead")?.results ?? []) {
+    let it = null;
+    try { it = r.documentUuid ? await fromUuid(r.documentUuid) : null; } catch { it = null; }
+    if (it?.effects?.some((e) => (e.system?.scriptData ?? []).some((s) => of(s.script).includes(row._id)))) return it.uuid;
+  }
+  return null;
+}, injury);
+
 export const STATE = `(() => ({ world: game.world?.id ?? null, ready: !!game.ready, self: game.user?.name, gm: !!game.user?.isGM,
   players: game.users.filter((u) => u.active && !u.isGM).map((u) => u.name),
   gms: game.users.filter((u) => u.active && u.isGM).map((u) => u.name),

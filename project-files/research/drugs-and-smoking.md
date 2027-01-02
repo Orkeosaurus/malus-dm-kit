@@ -110,6 +110,8 @@ What craving would mean at the table, by my sums (a Difficult Test at each dose;
 
 ## 7. Questions for Dustin, round 1 (2027-01-02)
 
+**Answered 2027-01-01 10:34 PM ET: "recc" to all eight.** The build brief is `project-files/briefs/drugs.md`, spec issue #217; where the two differ, the brief wins.
+
 1. Build it, as one build at the end of the queue? *Recommended: yes.*
 2. Addiction? *Recommended: yes, for the two the book names. At each dose a Difficult (-10) Willpower Test. Failed: a craving. Each dawn without a dose a
    Challenging (+0) Willpower Test; failed, -10 Intelligence, Willpower and Fellowship that day. Three passed Tests and it is over. It never makes a PC do anything.*

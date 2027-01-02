@@ -24,8 +24,9 @@ import { modeOfSpace, helperJournalName, isSandboxActor, sceneSpace } from "./sp
 import { isFight } from "./rounds-engine.js";
 import { parseCoin, coinText } from "./shop-engine.js";
 import { playersOf, gmPC, gmUser, isTutorialCopy, claimUserOf, isPC } from "./party.js";
+import { sideAsk } from "./injury-side.js";   // a lost eye that came while its player was out (#207)
 
-export const BUILD = "sick 2026-12-30 b, a Fumble is Astounding #159, a blow How Did That Miss? undid is off the fight's record #171; sea";
+export const BUILD = "sick 2027-01-02, an injury whose side is still to be said #207; a Fumble is Astounding #159, a blow How Did That Miss? undid is off the fight's record #171; sea";
 const BRIDGE = "http://127.0.0.1:30777";
 const CHANNEL = "module.malus-narrator";
 const MACHINE = { "malus-narrator": { machine: true } };   // a post no person typed (chat-kind.js)
@@ -261,8 +262,8 @@ async function applyBone(a, itemId, name, grade, result) {
 }
 // What someone carries: each Critical Wound and injury on the sheet, in words
 function carrying(a) {
-  const out = injuriesOf(a).map((i) => E.carryText(i));
-  for (const c of itemsOf(a, "critical")) { const row = injRows().find((r) => lc(r.name) === lc(c.name)) ?? injRows().find((r) => !r.name && r.kind === "critical"); out.push(E.carryText({ name: `${c.name} (Critical Wound)`, kind: "critical", penalty: row?.penalty ?? "" })); }
+  const out = itemsOf(a, "injury").map((i) => `${E.carryText(injuryOf(i))}${sideAsk(i)}`);
+  for (const c of itemsOf(a, "critical")) { const row = injRows().find((r) => lc(r.name) === lc(c.name)) ?? injRows().find((r) => !r.name && r.kind === "critical"); out.push(E.carryText({ name: `${c.name} (Critical Wound)`, kind: "critical", penalty: row?.penalty ?? "" }) + sideAsk(c)); }
   return out;
 }
 const dailyText = (t, result) => `${t.symptom} (${t.disease}), ${t.test} ${E.DIFF_TEXT[t.difficulty] ?? t.difficulty} (${resultText(result)})${result.ok ? ": holds" : `: ${t.fail}`}`;

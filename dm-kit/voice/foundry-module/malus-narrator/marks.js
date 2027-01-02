@@ -20,6 +20,7 @@ import { isCounter } from "./rounds-engine.js";
 
 export const BUILD = E.BUILD;
 const MOD = "malus-narrator", KEY = "marks", TILE = "mark";
+const SPLATS = "monks-bloodsplats", SPLAT = "splat";   // the module that draws the fresh dead; our note of the splat a token had
 const G = () => globalThis.game;
 const NPC = () => globalThis.MalusNPC ?? {};
 const isTable = () => !!globalThis.MalusFight?.tableGM?.();
@@ -164,8 +165,22 @@ export async function lay(combat) {
 const factsOf = (scene) => { const f = scene?.flags?.world?.sceneMaker ?? {}; return { indoor: !!f.indoor, underground: !!f.underground, make: f.make ?? null, town: !!f.town, ...(typeof f.peopled === "boolean" ? { peopled: f.peopled } : {}) }; };
 const settingFor = (scene, d) => (d.said && d.setting ? d.setting : E.settingOf(factsOf(scene)));
 async function away(td, way) {
-  try { if (NPC().putAway) await NPC().putAway(td, { by: "marks", way }); else await td.update({ hidden: true }); return true; }
+  try { if (NPC().putAway) await NPC().putAway(td, { by: "marks", way }); else await td.update({ hidden: true }); }
   catch (e) { warn(e, "a body put away"); return false; }
+  await noSplat(td);
+  return true;
+}
+// A Gamemaster's window still draws a hidden token faintly, and Monk's Bloodsplats its fresh red splat with it, over bones a
+// year old (#212). So a body put away is given that module's own kind "none", and gets its own kind back when it comes back.
+async function noSplat(td) {
+  if (!G()?.modules?.get?.(SPLATS)?.active || typeof td.flags?.[MOD]?.[SPLAT] === "string") return;
+  const own = td.flags?.[SPLATS]?.["bloodsplat-type"] ?? "";
+  try { await td.update({ [`flags.${MOD}.${SPLAT}`]: own, [`flags.${SPLATS}.bloodsplat-type`]: "none" }); } catch (e) { warn(e, "a splat taken off"); }
+}
+async function ownSplat(td) {
+  const own = td.flags?.[MOD]?.[SPLAT];
+  if (typeof own !== "string") return;
+  await td.update({ [`flags.${MOD}.-=${SPLAT}`]: null, ...(own ? { [`flags.${SPLATS}.bloodsplat-type`]: own } : { [`flags.${SPLATS}.-=bloodsplat-type`]: null }) });
 }
 // Time's work on this map, and the DM's one line for it ("" when nothing of a fight is here).
 export async function returned(scene, { quiet = false } = {}) {
@@ -261,6 +276,8 @@ export function initMarks() {
   H.on("malusAreaLands", safe("a spell's area", (x) => { if (x?.what !== "area" || !fiery(x)) return;
     note(G()?.scenes?.get?.(x.sceneId), "scorch", pointOf(x.shape), { r: x.shape?.r ?? 2 }); }));
   H.on("malusBlast", safe("a Blast", (x) => note(G()?.scenes?.get?.(x?.sceneId), "scorch", pointOf(x), { r: x?.rating ?? 2 })));
+  // a body that was put away stands on the map again (raised, or the DM brought it back): it bleeds as any other
+  H.on("updateToken", safe("a body back", (td, change) => { if (change?.hidden === false) ownSplat(td).catch((e) => warn(e, "a splat given back")); }));
   H.on("deleteCombat", (c) => { if (isTable() && !isCounter(c)) inTurn(() => lay(c)).catch((e) => warn(e, "a fight's end")); });
   console.log("Malus DM | battlefields that remember ready");
   return globalThis.MalusMarks;

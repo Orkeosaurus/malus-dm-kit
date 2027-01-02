@@ -112,7 +112,7 @@ class StoryPrompts(ToneCase):
 
     def test_a_test_never_meets_the_kits_own_file(self):
         self.assertIsNone(self.saved_tone.path)                      # bound only in main(), the running bridge
-        self.assertEqual(bridge.TONE_FILE, os.path.join(bridge.HERE, "tone.json"))
+        self.assertEqual(bridge.TONE_FILE, os.path.join(bridge.STATE_DIR, "tone.json"))
 
 
 class Endpoints(ToneCase):

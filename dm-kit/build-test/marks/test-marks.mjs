@@ -137,17 +137,18 @@ const shot = async (what, name) => {
       await canvas.animatePan({ x: cx || s.dimensions.width / 2, y: cy || s.dimensions.height / 2, scale: 1, duration: 0 });
       // everything but the map itself: panels, and every window that happens to be open in that login (they covered the marks once)
       if (!document.getElementById("marks-shot-style")) { const st = document.createElement("style"); st.id = "marks-shot-style"; st.textContent = "body > :not(#board) { visibility: hidden !important; }"; document.head.append(st); }
-      // the put-away dead are hidden tokens: a Gamemaster login still draws them faintly (with their bloodsplats), a player's does not
-      for (const t of s.tokens) if (t.hidden && t.object) t.object.renderable = false;
       await sleep(1200);
-      return { was, at: [Math.round(canvas.stage.pivot.x), Math.round(canvas.stage.pivot.y)], scene: canvas.scene?.name };
+      // who wears a bloodsplat on this Gamemaster login's own screen: nothing is hidden by hand here (#212)
+      const splat = (t) => !!t.object?.bloodsplat && t.object.bloodsplat !== "loading" && !t.object.bloodsplat.destroyed && t.object.bloodsplat.visible;
+      const dead = s.tokens.filter((t) => t.actor?.hasCondition?.("dead"));
+      return { was, at: [Math.round(canvas.stage.pivot.x), Math.round(canvas.stage.pivot.y)], scene: canvas.scene?.name, splats: !!game.modules.get("monks-bloodsplats")?.active,
+        lying: dead.filter((t) => !t.hidden).map(splat), away: dead.filter((t) => t.hidden).map(splat) };
     } catch (e) { return { error: e.message, was }; }
   }, { place }, 120000).catch((e) => ({ error: e.message }));
   let b64 = "";
   if (!up.error) { try { b64 = (await cdp(found.page, "Page.captureScreenshot", { format: "jpeg", quality: 90 })).data ?? ""; } catch (e) { up.error = e.message; } }
   await inPage(async ({ place, was }) => {
     document.getElementById("marks-shot-style")?.remove();
-    for (const t of canvas.scene?.tokens ?? []) if (t.object) t.object.renderable = true;
     const s = game.scenes.find((x) => x.name === place); if (was && s && was !== s.id) await game.scenes.get(was)?.view();
   }, { place, was: up.was ?? null }, 60000).catch(() => null);
   if (up.error || b64.length < 2000) { info(`no picture of ${name} (${String(up.error ?? "empty").slice(0, 120)}): open "${place}" in Foundry and look there`); return; }
@@ -157,6 +158,9 @@ const shot = async (what, name) => {
   const sum = crypto.createHash("sha256").update(b64).digest("hex");
   check(up.scene === place && !seen.includes(sum), `3. ${name}: the picture is of this place and is not the same as one before it`);
   seen.push(sum);
+  if (!up.splats) info(`${name}: Monk's Bloodsplats is off in this world: no splat to look for`);
+  else if (name.endsWith("fresh")) check(up.lying.length === 2 && up.lying.every(Boolean), `3. ${name}: the two fresh dead lie as bloodsplats`, up.lying);
+  else check(up.away.length === 2 && !up.away.some(Boolean), `3. ${name}: no fresh bloodsplat over the two put away, in a Gamemaster's window (#212)`, up.away);
 };
 
 for (const [what, args] of PLACES) {
@@ -192,5 +196,5 @@ for (const [what, args] of PLACES) {
   check(year.clock === clock, `3. ${what}: the game's clock did not move`, [clock, year.clock]);
 }
 check((await inPage(() => game.scenes.active?.id ?? null)) === active, "4. the scene the table sees did not change");
-info("Look at the four pictures in shots/. Fresh: the dead lie as the table's bloodsplats, blood reads as blood, a scorch as a burn on the ground, the door's splinters as broken wood. Two days: the dead lie darkened where they fell, the blood is brown. Four weeks: bones. A year: a few small bones and the splinters, nothing else.");
+info("Look at the four pictures in shots/. Fresh: the dead lie as the table's bloodsplats, blood reads as blood, a scorch as a burn on the ground, the door's splinters as broken wood. Two days: the dead lie darkened where they fell, the blood is brown. Four weeks: bones. A year: a few small bones and the splinters, nothing else. The put-away tokens themselves show faintly: a Gamemaster's window draws hidden ones, a player's does not.");
 done();
