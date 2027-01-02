@@ -57,7 +57,8 @@ Events also touch coin itself: false silver costs a fifth of what is banked or e
 - **Who takes:** Emperor, province, town and lord each take their own. Nobles pay almost nothing, towns and guilds buy exemptions, so the poor carry it. New taxes
   come so often that cheats pose as collectors (EiS, "Taxes And Revenue").
 - **Poll tax:** at least 10/- a year for each Doomed person, so from age 10 (EiS). That is eleven weeks' spare coin for Brass 1, under two for Silver 1.
-- **Road tolls:** usually 1 to 4 pennies a leg, more at bridges and locks (EiS, "Road Wardens"). Middenheim's viaducts ask a shilling a leg (Midd).
+- **Road tolls:** a gate every 20 to 40 miles, usually 1 to 4 pennies for each leg that walks through, more at bridges and locks (EiS, "Road Wardens"). So 2 to 8d a person and
+  4 to 16d a horse, at each gate. Middenheim's viaducts ask "a shilling a leg", 2/- a person (Midd, "Tolls and Fees").
 - **River tolls:** every 20 to 30 miles; a few shillings to 1 GC for a small barge, 6 to 12 GC for the largest (DotR-C ch. 4). Optional: 1% of a cargo's value.
   Contraband is taken, with a fine of 5 to 50 GC or half its worth. Bretonnian brandy is the usual contraband.
 - **Gate tax:** charged on people who do not live there, going in and out; no amount given (EiS). Goods sold are taxed too.
@@ -139,6 +140,8 @@ the sea data comes with Sea of Claws, which he does. `addTradeData` and `addGazz
 "Trading Places" (a river trade module) states Foundry 12 to 13 only: not for us as it stands.
 
 ## 6. What could be built, in the order I would do it
+
+**Picked by Dustin 2027-01-01: 1 and 2.** Brief `project-files/briefs/moving-prices.md`, spec #215. Cargo trading was not picked.
 
 1. **Prices that move.** The shop keeps a price mark for a place or a stretch of time (crop failure, foul weather, fair, pedlar, new tax, Altdorf's extra tries), shows the reason on the card, and an
    Event sets it by itself. Only section 2's numbers; anything else is the DM's own ruling, logged. Small.

@@ -62,6 +62,9 @@ plays a game on the PC; it resumes only on his word.
 - **Flying, hops and the mine train #214, two builds at the END, in this order** (Dustin 1-1 10:06 PM ET, "recc"; briefs/flying-and-hops.md READY, [[flying-and-magic-travel-survey]]; his yes before each PC test):
   1. Flying: sky*.js, move-limit*.js, mount*.js, fight-attack.js, do.js, do_lines.py, dm-helper.js, new flight-fall.js.
   2. Hops and the mine train: magic*.js, spell-looks.js, scene-maker.js, do.js, do_lines.py, new hop*.js. Starts after 1 is on main.
+- **Prices that move and town cards #215, two builds at the END, after #214's, in this order** (Dustin 1-1 10:12 PM ET, "recc"; briefs/moving-prices.md READY, [[economics-survey]]; his yes before each PC test):
+  1. Prices: dm-helper.js, do.json, do_lines.py, shop*.js, new market*.js, market.json, a guide row, guide parts, table-rules.md x2. Its PC test also owes one real DM turn on the cost of living.
+  2. Town cards: dm-helper.js, market*.js, travel.js, new towns.json, a new guide part. Starts after 1 is on main.
 - Local AI DM #104 (Dustin 12-10 "recc"; briefs/local-ai-dm.md, [[local-dm-offload-design]]): ALL ON HOLD since 12-23 ("until i get a hard drive"). When it comes back: Build 1 (memory test + model trial) touches no shared file and runs as soon as the PC is free; Builds 2 to 5 at the END, in order (library, rolls/nudges/watches, notes + handover note, remaining helpers); Build 6 is gated and needs its own design round first ([[local-ai-dm-build]]).
 
 **Parked:** tightened English rewrite of the guide #117 (first pass only 2%; his card 12-19 "Move more to look-ups"; branch claude/project-thread-vzx3zx, [[guide-tightening-design]]). The DM's clerk #58 (his card 12-30 "Set aside, count again in the campaign": look-ups are 0.2% of the DM's usage; recount after the first few campaign nights, within 30 days of them; [[dm-clerk-build]]).
