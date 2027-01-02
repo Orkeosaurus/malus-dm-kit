@@ -249,6 +249,14 @@ one line a read, with the words: no page shows them.
   POST /rule-zero     the PC test: {mode, set: off|watch|cut, seconds, limit?} its own switch for a while, with its own time
                       limit; {kill: true} ends the warm processes; {mode: tutorial, plant: "<a reply>"} shows that reply in
                       the sandbox by the DM's road, while the test's switch is held
+  POST /hand-state    users also carry species and career ("the dwarf" is Gundrik)
+  POST /hand-state    dark: [{pc, user, value, max, cause, off, owed, open}], the PCs with Corruption whose players are in
+                      (dark_voice.py, #187): a line on a player's prompt says when something may whisper to one
+  POST /dark-voice    {mode, op: "answer", pc, act, state: taken | refused, value, max}  from dark-voice.js: a player answered a
+                      bargain, the DM's next prompt says so. op "state" -> {session, rows, told, calm}: this session's count,
+                      the PCs as last reported. For the PC test, in the sandbox only: op "ask" {pc}, "shift" {minutes}, "reset"
+  POST /hand-state    fight: {round, turn, pc, next, nextPC}, Foundry's tracker, or null (tracker.py, #141): the line on
+                      every prompt in a fight, and the player a silent fight waits for
 
 Old facts (2027-01, brief project-files/briefs/old-facts-check.md, issue #177; old_records.py, old_facts.py, bridge_old_facts.py):
 a player's question about an earlier session gets the record lines that speak of it on the DM's prompt, found by code; warm
@@ -258,14 +266,6 @@ words: no page shows them.
   GET  /old-facts     its switches, whether it is warm, tonight's counts: read, again, cut, not read
   POST /old-facts     the PC test: {mode, set: off|search|on, seconds, plant?} its own switch for a while; plant (the sandbox
                       only) is a sentence put to the end of the next answer that is read
-  POST /hand-state    users also carry species and career ("the dwarf" is Gundrik)
-  POST /hand-state    dark: [{pc, user, value, max, cause, off, owed, open}], the PCs with Corruption whose players are in
-                      (dark_voice.py, #187): a line on a player's prompt says when something may whisper to one
-  POST /dark-voice    {mode, op: "answer", pc, act, state: taken | refused, value, max}  from dark-voice.js: a player answered a
-                      bargain, the DM's next prompt says so. op "state" -> {session, rows, told, calm}: this session's count,
-                      the PCs as last reported. For the PC test, in the sandbox only: op "ask" {pc}, "shift" {minutes}, "reset"
-  POST /hand-state    fight: {round, turn, pc, next, nextPC}, Foundry's tracker, or null (tracker.py, #141): the line on
-                      every prompt in a fight, and the player a silent fight waits for
 
 The MAGI vote (2026-12-24, brief project-files/briefs/magi-vote.md, issue #113; magi_vote.py, bridge_vote.py): a big call
 (a death the DM would choose, a ruling, one of five plot turns) goes to three minds: the DM's own pick (Casper), a one-shot

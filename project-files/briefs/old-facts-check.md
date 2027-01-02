@@ -17,9 +17,13 @@ wording alone does not end it. After this build such a detail does not reach the
 3. Strict on names, days, sums, and who did, said, saw or knows something. Loose wording passes.
 4. On in the sandbox and the campaign together once its PC test has passed.
 
-Settled while building, all easy to change: when nothing but the slip is left the second time, the answer goes out as
-written and is logged; an answer that says "not in my notes" is never cut, only written again; the first words of an
-answer about the past wait for the rest (no early beat), so nothing goes out unread.
+Settled while building, all easy to change:
+- When nothing a table can read is left without the slip the second time, the answer goes out as written and is logged.
+- An answer that says "not in my notes" is never cut, only written again.
+- The first words of an answer about the past wait for the rest (no early beat), so nothing goes out unread.
+- When the second try brings nothing (the DM stopped, or had no more to say), the first answer is shown without its slip.
+- A sentence that is cut leaves the reply's notes for the files too.
+- A past-tense question about what the table heard a moment ago ("what was that noise?") is play and is not read.
 
 ## What it does
 
@@ -29,14 +33,17 @@ a question in the past tense) has the mode's own record files searched: the log,
 finds session 5; "the ferrywoman" finds what is filed under her name. The best eight lines (2,200 characters; half as much
 again for two questions) go on the DM's prompt as `[Old records ...]`, each with where it stands and whether it is GM only.
 7,500 lines of a 100-session record: read in 0.3 s the first time, searched in 10 ms. What a character asks somebody in the
-scene ("I ask the guard what he saw last night") does not reach back: the DM makes that up as the story goes.
+scene ("I ask the guard what he saw last night") does not reach back: the DM makes that up as the story goes. Nor does a
+past-tense question with no telling word that the DM's last words did not have ("where did the rat go?"), unless it asks for
+a day or the turn before was about an old session too ("and who was with us?").
 
 **The check** (`old_facts.py`, `hand/old-facts.md`, `bridge_old_facts.py`). Read are the answers to a question that reaches
 back, those of a turn in which the DM looked into old records, and those that say the notes lack something; players' lines
 and whispers only, never the fight desk. Each sentence that could tell a fact is numbered (not: lines a machine reads, notes,
-an NPC's tagged speech, questions). Code gathers the record lines for the question and for each sentence, and adds what no
-file holds: this turn's tool answers (the DM Helper's accounts and clocks), the lists on the prompt, what the table heard
-tonight. Three warm Haikus fill one row a sentence: play, same, unsure, or a slip of four kinds:
+an NPC's tagged speech, questions; of more than 20 the most telling 20, and the log says how many were left). Code gathers
+the record lines for the question and for each sentence, and adds what no file holds: this turn's tool answers (the DM
+Helper's accounts and clocks), the lists on the prompt, what the table heard tonight. Three warm Haikus fill one row a
+sentence: play, same, unsure, or a slip of four kinds:
 
 | Kind | What |
 | --- | --- |

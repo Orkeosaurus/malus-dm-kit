@@ -18,10 +18,12 @@ import table_hand as TH
 from test_do_lines import TXT, BridgeBase, FakeProc, RESULT, assistant
 
 ASK = "[As Marten Rook, played by Lee] Where did we leave the mule?"
+HIDES = "[As Marten Rook, played by Lee] What is Odo hiding?"
 DAY = "It was on 3 Jahrdrung."
 GOOD = "You left Bramble with Odo Finch at the pithead."
 LOG = "# Log\n## Session log\n### Session 18 (2025-05-24; 1 Jahrdrung 2513 IC to 3 Jahrdrung 2513 IC)\nThe party left their mule Bramble with the watchman Odo Finch at the pithead.\n"
 OPEN = {"type": "tool_use", "name": "Grep", "id": "g1", "input": {"pattern": "mule", "path": "sandbox/sessions"}}
+LOOK = {"type": "tool_use", "name": "Read", "id": "l1", "input": {"file_path": "sandbox/npcs/odo.md"}}
 LIST = {"type": "tool_use", "name": "mcp__foundry-mcp__run", "id": "a1", "input": {"macroId": "x", "args": {"action": "accounts", "op": "list", "closed": True}}}
 
 
@@ -57,7 +59,7 @@ class FakeCrew:
 
 
 class Base(BridgeBase):
-    HELD = ("OLD_FACTS", "OLD_FACTS_LOG", "OLD_RECORDS", "RULE_ZERO", "HAND_CONFIG", "SANDBOX_DIR", "SANDBOX_LOG", "TUTORIAL_RUN_FILE")
+    HELD = ("OLD_FACTS", "OLD_FACTS_LOG", "MODE_RECORDS", "RULE_ZERO", "HAND_CONFIG", "SANDBOX_DIR", "SANDBOX_LOG", "TUTORIAL_RUN_FILE")
 
     def setUp(self):
         super().setUp()
@@ -68,7 +70,7 @@ class Base(BridgeBase):
         os.makedirs(bridge.SANDBOX_DIR)
         with open(bridge.SANDBOX_LOG, "w", encoding="utf-8") as f:
             f.write(LOG)
-        bridge.OLD_RECORDS, bridge.OLD_FACTS_LOG = {}, os.path.join(self.tmp, "old-facts.log")
+        bridge.MODE_RECORDS, bridge.OLD_FACTS_LOG = {}, os.path.join(self.tmp, "old-facts.log")
         bridge.OLD_FACTS_HOLD.clear()
         bridge.RULE_ZERO = None
         self.switch("on")
@@ -96,7 +98,8 @@ class Base(BridgeBase):
         said = self.answers.pop(0)
         events = said if isinstance(said, list) else [assistant(TXT(said))]
         self.dm.turn_done.clear()
-        threading.Thread(target=self.dm._reader, args=(FakeProc(events + [dict(RESULT)]),), daemon=True).start()
+        done = [] if events[-1].get("type") == "result" else [dict(RESULT)]
+        threading.Thread(target=self.dm._reader, args=(FakeProc(events + done),), daemon=True).start()
 
     def say(self, text, *answers, kind="player", whisper=None):
         self.answers = list(answers)
@@ -104,6 +107,11 @@ class Base(BridgeBase):
 
     def shown(self):
         return [e["text"] for e in self.dm.state["history"] if e["role"] == "dm"]
+
+    def whispers(self):
+        with open(bridge.WHISPER_FILE, encoding="utf-8") as f:
+            sent = json.load(f)
+        return [w["text"] for w in (sent if isinstance(sent, list) else sent["whispers"])]
 
     def log(self):
         return Z.records(bridge.OLD_FACTS_LOG)
@@ -132,7 +140,7 @@ class TheSearch(Base):
         self.assertEqual((self.crew.reads, len(self.shown())), ([], 2))
 
     def test_the_guides_steps_ride_along(self):
-        self.assertEqual(PG.events_in([R.block(R.find(bridge.old_records("tutorial"), "Where is the mule Bramble?"))]), ["old_records"])
+        self.assertEqual(PG.events_in([R.block(R.find(bridge.mode_records("tutorial"), "Where is the mule Bramble?"))]), ["old_records"])
 
 
 class TheAnswer(Base):
@@ -176,17 +184,79 @@ class TheAnswer(Base):
 
     def test_a_search_makes_an_answer_one_about_the_past(self):
         self.say("[As Marten Rook, played by Lee] What is Odo hiding?", [assistant(TXT("The rain falls on the yard."), OPEN), answered(OPEN, "x"), assistant(TXT(DAY))], GOOD)
-        self.assertEqual(self.shown(), ["The rain falls on the yard.", GOOD], "its early words stay, the rest is written again")
-        self.assertIn('The table has read the start of it ("The rain falls on the yard.")', self.prompts[1])
+        self.assertEqual(self.shown(), [GOOD])
+
+    def test_what_went_out_before_the_search_stays_and_the_rest_is_written_again(self):
+        self.say(HIDES, [assistant(TXT("The rain falls on the yard."), LOOK), answered(LOOK, "x"), assistant(OPEN), answered(OPEN, "x"), assistant(TXT(DAY))], GOOD)
+        self.assertEqual(self.shown(), ["The rain falls on the yard.", GOOD])
+        self.assertIn('Its start ("The rain falls on the yard.") is out already', self.prompts[1])
         self.assertIn("Write only the rest again", self.prompts[1])
+
+    def test_a_whisper_that_is_out_already_is_never_asked_for_again(self):
+        early = "[whisper Ysolde]\nYou notice the lock is scratched.\n[/whisper]"
+        self.say(HIDES, [assistant(TXT(early), LOOK), answered(LOOK, "x"), assistant(OPEN), answered(OPEN, "x"), assistant(TXT(f"{GOOD} {DAY}"))], GOOD)
+        self.assertIn("never send those again", self.prompts[1])
+        self.assertNotIn("None of it was shown", self.prompts[1])
+        self.assertEqual((self.whispers(), self.shown()), (["You notice the lock is scratched."], [GOOD]))
+
+    def test_nothing_goes_out_unread_between_two_searches_nor_on_the_second_try(self):
+        more = dict(OPEN, id="g2")
+        self.say(HIDES, [assistant(OPEN), answered(OPEN, "x"), assistant(TXT(f"{GOOD} {DAY}"), more), answered(more, "y"), assistant(TXT("What do you do next?"))],
+                 [assistant(TXT(f"{GOOD} {DAY}"), dict(LOOK, id="l2")), answered(dict(LOOK, id="l2"), "y"), assistant(TXT("The rain falls on the yard."))])
+        self.assertEqual(self.shown(), [f"{GOOD}\n\nThe rain falls on the yard."])
+
+    def test_code_asks_and_no_player_does(self):
+        self.say("[Ready check, from the DM Helper: everyone is ready. Begin.]", [assistant(OPEN), answered(OPEN, "x"), assistant(TXT(f"{GOOD} {DAY}"))], kind="raw")
+        self.assertEqual((self.shown(), self.crew.reads), ([f"{GOOD} {DAY}"], []))
+
+    def test_a_question_about_the_scene_under_way_is_play(self):
+        self.say("[As Marten Rook, played by Lee] I listen.", "A noise comes from the mule.")
+        self.say("[As Marten Rook, played by Lee] What was that noise?", f"Only the mule. {DAY}")
+        self.assertEqual((len(self.shown()), self.crew.reads), (2, []))
+
+    def test_a_follow_up_to_an_old_question_is_one_too(self):
+        self.say(ASK, GOOD)
+        self.say("[As Marten Rook, played by Lee] Who was with us?", "Odo Finch was.")
+        self.assertEqual(len(self.crew.reads), 2)
+
+    def test_an_answer_the_rule_zero_check_has_written_again_is_read(self):
+        cut, real = [], self.dm._rule_zero
+
+        def rule_zero(text, what, whisper=None):
+            if cut:
+                return text
+            cut.append(text)
+            self.dm.turn_cuts.append({"cuts": [{"kind": "acts", "before": text, "after": "", "words": ""}], "whisper": None, "empty": True})
+            return ""
+        self.dm._rule_zero = rule_zero
+        self.say(ASK, GOOD, f"{GOOD} {DAY}")
+        self.dm._rule_zero = real
+        self.assertEqual((self.shown(), [x["did"] for x in self.log()]), ([GOOD], ["read", "cut"]))
+
+    def test_a_second_try_that_brings_nothing_leaves_the_first_answer(self):
+        self.dm.kill = lambda *a, **k: None
+        for again in ("> (quiet)", [dict(RESULT, is_error=True, result="usage limit reached")]):
+            self.dm.state["history"], self.dm.turn_outcome = [], None
+            self.say(ASK, f"{GOOD} {DAY}", again)
+            self.assertEqual(self.shown(), [GOOD], again)
+            self.assertFalse(self.dm.of_again or self.dm.of_passed or self.dm.snapshot()["busy"])
+
+    def test_nor_does_a_new_session_bring_it_back(self):
+        real = self.dm._one
+
+        def one(item, held=None):
+            real(item, held)
+            if self.dm.of_again:
+                self.dm.state = {**self.dm.state, "history": []}
+        self.dm._one = one
+        self.say(ASK, f"{GOOD} {DAY}", "> (quiet)")
+        self.assertEqual(self.shown(), [])
 
     def test_a_whispers_answer_stays_a_whisper(self):
         text = bridge.WHISPER_PROMPT.format(who="Lee", pc="Marten Rook", text="Where did we leave the mule?")
         self.say(text, f"[whisper Marten]\n{GOOD} {DAY}\n[/whisper]", f"[whisper Marten]\n{GOOD}\n[/whisper]", kind="raw", whisper="Marten Rook")
         self.assertEqual(self.crew.reads[0]["asker"], "Marten")
-        with open(bridge.WHISPER_FILE, encoding="utf-8") as f:
-            sent = json.load(f)
-        self.assertEqual([w["text"] for w in (sent if isinstance(sent, list) else sent["whispers"])], [GOOD])
+        self.assertEqual(self.whispers(), [GOOD])
         self.assertEqual(self.shown(), [])
 
     def test_what_the_dms_tools_answered_is_a_record_too(self):
@@ -199,7 +269,7 @@ class TheAnswer(Base):
         self.dm.add("dm", "Brann Oster waves from the forge.")
         self.dm.add("note", "Brann Oster is a spy.", secret=True)
         self.dm.add("dm", "Brann Oster serves the burgomaster.", private=True)
-        self.say("[As Marten Rook, played by Lee] What did Brann Oster do?", "Brann Oster waved from the forge.")
+        self.say("[As Marten Rook, played by Lee] Where did we meet Brann Oster?", "Brann Oster waved from the forge.")
         said = " ".join(x.text for x in self.crew.reads[0]["extra"])
         self.assertIn("waves from the forge", said)
         self.assertNotIn("spy", said)

@@ -148,6 +148,16 @@ class ReachesBack(unittest.TestCase):
                   "I ask him where he was last week"):
             self.assertFalse(R.reaches_back(s), s)
 
+    def test_a_question_about_the_scene_under_way_does_not(self):
+        now = R.stems("The goblin falls. Something scrapes at the wall, a noise like a rat. The rat runs for the door.")
+        for s in ("What was that noise?", "Where did the rat go?", "What did he say?", "Was he there?"):
+            self.assertFalse(R.reaches_back(s, now), s)
+        for s in ("What is on the left wall?", "How much is left in my purse?", "Is he still alive?", "What have I got in my pack?", "I go back in the tavern."):
+            self.assertFalse(R.reaches_back(s), s)
+        for s in ("Where did we leave the mule?", "When was that?", "Did we ever fight a goblin?", "Who told us of the rat?", "How much do we owe the smith?",
+                  "What do we know about the burgomaster?", "Have we met her before?"):
+            self.assertTrue(R.reaches_back(s, now), s)
+
 
 class Block(Files):
     def test_the_lines_with_their_places(self):

@@ -317,7 +317,7 @@ RULE_ZERO_HOLD = {}             # mode -> {set: off | watch | cut, limit: second
 OLD_FACTS = None                # F.Crew, made in main()
 OLD_FACTS_LOG = os.path.join(LOGDIR, "old-facts.log")
 OLD_FACTS_HOLD = {}             # mode -> {set: off | search | on, until, plant: a sentence for the next answer}
-OLD_RECORDS = {}                # mode -> R.Records (bridge_old_facts.old_records)
+MODE_RECORDS = {}               # mode -> its record files, R.Records (bridge_old_facts.mode_records)
 # The MAGI vote on big calls (magi_vote.py, #113): its settings, its log (whole votes, plot secrets among them: no page and
 # no report quotes a plot vote from it), the PC test's own switch (POST /magi), gone when the bridge restarts
 MAGI_CONFIG = V.CONFIG_PATH
@@ -504,7 +504,7 @@ from bridge_seat import (TABLE_READERS, table_heard, foundry_up, login_start, lo
 from bridge_gate import gate_system, gate_status, gate_hold, gate_kill, GatePart  # noqa: E402
 from bridge_rule_zero import (TurnGone, rule_zero_crew, rule_zero_held, rule_zero_status, rule_zero_hold, rule_zero_kill,  # noqa: E402
                               RuleZeroPart)
-from bridge_old_facts import (old_facts_crew, old_facts_held, old_facts_status, old_facts_hold, old_records,  # noqa: E402
+from bridge_old_facts import (old_facts_crew, old_facts_held, old_facts_status, old_facts_hold, mode_records,  # noqa: E402
                               OldFactsPart)
 from bridge_turns import TurnsPart  # noqa: E402
 from bridge_prompt import PromptPart  # noqa: E402
@@ -639,11 +639,13 @@ class DM(SayPart, GatePart, RuleZeroPart, OldFactsPart, TurnsPart, PromptPart, R
         "rz_told": list,
         "rz_owed": lambda: None,
         "rz_again": lambda: False,
-        # old facts (bridge_old_facts.py): what this turn asks, by whom, whether the DM looked into old records, what its
-        # tools answered and its prompt; the item that has an answer written again, and whether this turn is that second try
-        "of": lambda: {"question": "", "asker": "", "touched": False, "kept": [], "chars": 0, "prompt": ""},
+        # old facts (bridge_old_facts.py): what this turn asks, by whom, whether it reaches back, whether the DM looked into old
+        # records, what its tools answered and its prompt; an answer to be written again {item, first, whisper}, whether this
+        # turn is that second try, and whether its words were read already
+        "of": lambda: {"question": "", "asker": "", "back": False, "touched": False, "kept": [], "chars": 0, "prompt": ""},
         "of_owed": lambda: None,
         "of_again": lambda: False,
+        "of_passed": lambda: False,
         # Corruption whispers (bridge_dark_voice.py): lines for the DM's own next prompt, whom this prompt asked a voice for
         "dark_told": list,
         "dark_asked": lambda: None,

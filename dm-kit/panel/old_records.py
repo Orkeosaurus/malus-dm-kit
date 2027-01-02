@@ -9,7 +9,7 @@ puts the lines that speak of it on the DM's prompt. The same search finds the li
   find()     the lines that share the most telling words with a question. A rare word (a name, "candlesticks") weighs
              more than a common one ("party"), by how many lines hold it; a card's own name counts for each of its lines
   search()   find() for each question in a player's words
-  reaches_back()  a player's line asks about something that is over
+  reaches_back()  a player's line asks about something that is over, not about the scene under way
   block()    the lines as the DM's prompt carries them
 
 Only files the DM itself may read. The accounts and the clocks live in Foundry's journal: what the DM Helper answered is
@@ -28,10 +28,12 @@ NEED = 0.6                       # the least a best line must have, as a share o
                                  # rare word, or two less rare ones
 NAMED = 0.5                      # a word of a card's own name that its line does not say counts this much
 SESSION = 4.0                    # what a line of the very session asked for ("in session 5") gets on top
-GM_HEADS = re.compile(r"^(?:secrets?|truth)\b", re.I)
-GM_LINE = re.compile(r"^\(GM\)")
+GM_HEADS = re.compile(r"(?:^|, )(?:secrets?|truth|wants|feels about|gm)\b", re.I)
+GM_LINE = re.compile(r"^(?:[-*]\s+)?\(GM\)")
+HIDDEN = re.compile(r":\s*(?:hides|lies)\b", re.I)         # a card's "Knows" line: "<fact>: hides"
 LOG_SKIP = ("next up", "house rules", "table agreement")          # parts of the log that are no record of play
-KINDS = {"log": 0, "session": 1, "npc": 2, "world": 3, "scene": 4, "chapter": 5, "arc": 6, "plan": 7, "recap": 8}
+KINDS = {"log": 0, "session": 1, "npc": 2, "world": 3, "scene": 4, "chapter": 5, "arc": 6, "plan": 7, "recap": 8,
+         "tool": 9}      # (tool: a line the bridge hands in, of no file)
 
 WORD = re.compile(r"[^\W_]+(?:['’-][^\W_]+)*")
 SMALL = set("""a about after again against all also an and any anyone are as at away back be because been before being but by can
@@ -69,14 +71,19 @@ def stems(text):
 
 class Line:
     """One line of the records. file: where it stands ("sessions\\018-2025-05-24.md"); under: its heading there; kind:
-    KINDS; of: the words of its card's own name, which count for the line; session: its session's number; front: a
+    KINDS; named: the words of its card's own name, which count for the line; session: its session's number; front: a
     card's own first line (its name, role and place); gm: it stands where the DM keeps what no player knows."""
-    __slots__ = ("file", "under", "text", "kind", "stems", "of", "session", "front", "gm")
+    __slots__ = ("file", "under", "text", "kind", "stems", "named", "session", "front", "gm")
 
-    def __init__(self, file, under, text, kind, of=(), session=None, front=False):
+    def __init__(self, file, under, text, kind, named=(), session=None, front=False, gm=False):
         self.file, self.under, self.text, self.kind = file, under, text, kind
-        self.stems, self.of, self.session, self.front = stems(text), frozenset(of), session, front
-        self.gm = kind in ("arc", "plan") or bool(GM_HEADS.search(under) or GM_LINE.search(text))
+        self.stems, self.named, self.session, self.front = stems(text), frozenset(named), session, front
+        self.gm = gm or kind in ("arc", "plan") or bool(GM_HEADS.search(under) or GM_LINE.search(text)
+                                                       or (kind == "npc" and HIDDEN.search(text)))
+
+    def size(self):
+        """The characters it takes on a prompt, about."""
+        return min(len(self.text), LINE_CHARS) + len(self.where()) + 6
 
     def where(self):
         at = f"{self.file}, {self.under}" if self.under else self.file
@@ -140,14 +147,14 @@ def cut(file, kind, text):
             return []
         title = str(d.get("title") or "")
         return [Line(file, title, s, kind) for p in re.split(r"\n\s*\n", str(d.get("text") or "")) for s in sentences(p)]
-    of, out, skip = set(), [], False
+    named, out, skip = set(), [], False
     if kind in ("npc", "world"):
         f, text = _front(text)
         name = f.get("name") or os.path.splitext(os.path.basename(file))[0]
-        of = stems(name) | stems(f.get("aliases"))
+        named = stems(name) | stems(f.get("aliases"))
         said = "; ".join(f"{k} {f[k]}" for k in CARD_FIELDS if f.get(k))
         if said:
-            out.append(Line(file, "", f"{name}: {said}", kind, of, front=True))
+            out.append(Line(file, "", f"{name}: {said}", kind, named, front=True))
     session, number = "", None
     for under, t, head in _blocks(text):
         if head:
@@ -166,7 +173,11 @@ def cut(file, kind, text):
             bits = [re.sub(r"^[-*]\s+", "", t)]
         else:
             bits = sentences(t)
-        out += [Line(file, place, b, kind, of, n) for b in bits if stems(b) and not NO_RECORD.match(b)]
+        gm = False
+        for b in bits:
+            gm = gm or bool(GM_LINE.match(b))                       # ("(GM)": the rest of its paragraph too)
+            if stems(b) and not NO_RECORD.match(b):
+                out.append(Line(file, place, b, kind, named, n, gm=gm))
     return out
 
 
@@ -215,7 +226,7 @@ class Records:
                 self.all = [x for _, got in seen.values() for x in got]
                 self.count = {}
                 for x in self.all:
-                    for w in x.stems | x.of:
+                    for w in x.stems | x.named:
                         self.count[w] = self.count.get(w, 0) + 1
             self.seen = seen
             return self.all
@@ -231,12 +242,34 @@ def same(new, shown):
     return bool(new.stems) and len(new.stems & shown.stems) >= 0.85 * len(new.stems)
 
 
+def pick(ranked, most, chars, out=()):
+    """out, and the first of these lines that say something new, up to most lines and chars characters in all."""
+    out = list(out)
+    used = sum(x.size() for x in out)
+    for x in ranked:
+        if len(out) >= most:
+            break
+        if any(x is y or same(x, y) for y in out):
+            continue
+        used += x.size()
+        if out and used > chars:
+            break
+        out.append(x)
+    return out
+
+
+def in_turn(lists):
+    """Every list's first line, then every list's second, and so on."""
+    for rank in range(max(map(len, lists), default=0)):
+        yield from (got[rank] for got in lists if rank < len(got))
+
+
 def _score(x, want, weight):
     inside = want & x.stems
-    return sum(weight[w] for w in inside) + NAMED * sum(weight[w] for w in (want & x.of) - inside), bool(inside)
+    return sum(weight[w] for w in inside) + NAMED * sum(weight[w] for w in (want & x.named) - inside), bool(inside)
 
 
-def find(records, question, extra=(), most=LINES, chars=CHARS, need=NEED, skip=()):
+def find(records, question, extra=(), most=LINES, chars=CHARS, skip=()):
     """The lines of the records, and of extra (Lines the bridge hands in), that speak of this question, the best first:
     [Line]. [] when no line shares enough with it. skip: words that say little here (the PCs' own names)."""
     lines = list(records.lines()) + list(extra)
@@ -252,29 +285,19 @@ def find(records, question, extra=(), most=LINES, chars=CHARS, need=NEED, skip=(
     # names count from here on, so what other files tell of them by name is found too
     fronts = sorted(((_score(x, want, weight)[0], x) for x in lines if x.front and want & x.stems), key=lambda p: -p[0])
     top = fronts[0][0] if fronts else 0
-    about = set().union(*(x.of for s, x in fronts[:3] if s >= 0.75 * top and s >= need * rare)) - want
+    about = set().union(*(x.named for s, x in fronts[:3] if s >= 0.75 * top and s >= NEED * rare)) - want
     weight.update({w: NAMED * records.weight(w) for w in about})
     got = []
     for x in lines:
         s, says = _score(x, want | about, weight)
         if asked:
             s = s + SESSION if x.session in asked else s * 0.5
-        if s > 0 and (says or x.of & about or x.session in asked):
+        if s > 0 and (says or x.named & about or x.session in asked):
             got.append((s, x))
     got.sort(key=lambda p: (-p[0], KINDS.get(p[1].kind, 9), p[1].file))
-    if not got or got[0][0] < need * rare:
+    if not got or got[0][0] < NEED * rare:
         return []
-    out, used = [], 0
-    for s, x in got:
-        if s < ENOUGH * got[0][0] or len(out) >= most:
-            break
-        if any(same(x, y) for y in out):
-            continue
-        used += min(len(x.text), LINE_CHARS) + len(x.where()) + 6
-        if out and used > chars:
-            break
-        out.append(x)
-    return out
+    return pick((x for s, x in got if s >= ENOUGH * got[0][0]), most, chars)
 
 
 def asks(text):
@@ -289,35 +312,36 @@ def search(records, text, extra=(), most=LINES, chars=CHARS, skip=()):
     each = [find(records, q, extra, most, chars, skip=skip) for q in asks(text)[:6]]
     if len([g for g in each if g]) > 1:
         most, chars = most * 3 // 2, chars * 3 // 2
-    out, used = [], 0
-    for rank in range(max(map(len, each), default=0)):
-        for got in each:
-            if rank < len(got) and len(out) < most and used < chars and not any(got[rank] is x or same(got[rank], x) for x in out):
-                out.append(got[rank])
-                used += min(len(got[rank].text), LINE_CHARS) + len(got[rank].where()) + 6
-    return out
+    return pick(in_turn(each), most, chars)
 
 
 # ---------- does a line ask about the past? ----------
-BACK = re.compile(
-    r"\b(?:remember|recall|remind (?:me|us)|back (?:in|at|when|then)|last (?:time|session|week|month)|(?:the )?other (?:day|night|week)|"
-    r"(?:in|from|since|after|before) session|session \d+|sessions? ago|(?:days?|weeks?|months?|years?) ago|earlier|"
-    r"(?:did|have|had|has|do|are|is|were|was)(?:n['’]?t)? (?:we|i|they|he|she|it|you) (?:ever|still|already)|"
-    r"didn['’]?t (?:we|i|they|he|she|you)|used to|(?:that|the) time (?:we|when|i)|which session|when did)\b", re.I)
-PAST = re.compile(
-    r"\b(?:what|who|whom|whose|where|when|why|which|how)\b[^.?!]{0,60}?\b(?:did|was|were|had|happened|became|said|told|gave|left|got|"
-    r"found|sold|paid|promised|owed?)\b|^\W*(?:did|was|were|had)\b", re.I)
+BACK = re.compile(                # words that say so by themselves, in a question or not
+    r"\b(?:remember|recall|remind (?:me|us)|back (?:when|then)|last (?:time|session|week|month)|(?:the )?other (?:day|night|week)|"
+    r"(?:in|from|since|after|before) session|session \d+|sessions? ago|(?:days?|weeks?|months?|years?) ago|"
+    r"(?:did|have|had|has)(?:n['’]?t)? (?:we|i|they|he|she|it|you) ever|used to|(?:that|the) time (?:we|when|i)|which session)\b", re.I)
+PAST = re.compile(                # a question that may be about what is over, or about the scene under way
+    r"\b(?:what|who|whom|whose|where|when|why|which|how)\b[^.?!]{0,60}?\b(?:did|was|were|had)\b|"
+    r"\b(?:who|what|which)\b(?: (?!(?:is|are|am|do|does|can|could|should|shall|will|would|have|has|may|might|must|if)\b)[\w'’-]+){0,3} "
+    r"(?:happened|became|said|told|gave|left|got|found|sold|paid|promised|owed)\b|^\W*(?:did|was|were|had)(?:n['’]?t)?\b|"
+    r"\b(?:do|does) (?:\w+ ){1,3}(?:still )?owe\b|\b(?:do|does|did|have|has|had|are)(?:n['’]?t)? (?:we|i|they|he|she|it|you) (?:still|already)\b|"
+    r"\b(?:have|has|had|did)(?:n['’]?t)? (?:we|i|they|he|she|you) (?!got\b)\w+|\bwhat (?:do|did) (?:we|i) know (?:about|of)\b|"
+    r"\b(?:earlier|back (?:in|at))\b", re.I)
+SURELY = re.compile(r"\bwhen\b|\b(?:what|which) (?:day|date|year|month)\b|\bwho (?:\w+ )?told\b", re.I)
 
 
 SPEECH = re.compile(r"[\"“”][^\"“”\n]*(?:[\"“”]|$)", re.M)
 TO_AN_NPC = re.compile(r"(?:^|(?<=[.!?\n]))[^\S\n]*(?:then |and |so )?I (?:ask|tell|say|question|shout|whisper|call|beg|demand|press)\b(?! (?:you|the DM|the GM)\b)[^.!?\n]*[.!?]?", re.I)
 
 
-def reaches_back(line):
+def reaches_back(line, now=None):
     """A player's line that asks about what is over: words that say so, or a question in the past tense. What the character
-    asks somebody in the scene ("did you see him last night?", I ask the guard ...) is play, and its answer is made up."""
+    asks somebody in the scene ("did you see him last night?", I ask the guard ...) is play, and its answer is made up.
+    now: the telling words of what the table heard just now (stems); a past-tense question that has no other ("what was that
+    noise?", "did I hit him?") is about the scene under way, unless it asks for a day or who told them. None: not looked at."""
     s = TO_AN_NPC.sub(" ", SPEECH.sub(" ", str(line or "")))
-    return bool(BACK.search(s)) or any(PAST.search(q) for q in re.findall(r"[^.?!\n]+\?", s))
+    return bool(BACK.search(s)) or any(PAST.search(q) and (now is None or bool(SURELY.search(q)) or not stems(q) <= now)
+                                       for q in re.findall(r"[^.?!\n]+\?", s))
 
 
 HEAD = ("[Old records, searched by code because a player's words reach back. Nobody typed this; it is yours alone, secrets "

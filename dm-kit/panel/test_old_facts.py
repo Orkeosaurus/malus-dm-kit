@@ -20,7 +20,7 @@ class Files(R.Records):
         super().__init__("nowhere")
         self.all = [x for name, (kind, text) in files.items() for x in R.cut(name, kind, text)]
         for x in self.all:
-            for w in x.stems | x.of:
+            for w in x.stems | x.named:
                 self.count[w] = self.count.get(w, 0) + 1
 
     def lines(self):
@@ -71,10 +71,20 @@ class Asked(unittest.TestCase):
 
 class Due(unittest.TestCase):
     def test_by_the_question_the_search_or_the_answer(self):
-        self.assertTrue(F.due("Did we ever pay the smith?", False, "Yes."))
-        self.assertTrue(F.due("What is he hiding?", True, "A ledger."))
-        self.assertTrue(F.due("What is his name?", False, "> That is not in my notes."))
-        self.assertIsNone(F.due("I open the door.", False, "It creaks open on a dark room."))
+        self.assertTrue(F.due("Did we ever pay the smith?", True, False, "Yes."))
+        self.assertTrue(F.due("What is he hiding?", False, True, "A ledger."))
+        self.assertTrue(F.due("What is his name?", False, False, "> That is not in my notes."))
+        self.assertIsNone(F.due("I open the door.", False, False, "It creaks open on a dark room."))
+        self.assertIsNone(F.due("", False, True, "Last time you left the mule."), "code's own prompt: no player asked")
+
+    def test_an_answer_that_says_its_notes_lack_something(self):
+        for s in ("That is not in my notes.", "That isn't in my notes.", "My notes don't say who it was.", "The records are silent on that.", "I have no record of him.",
+                  "Nothing in your notes says so.", "It was never written down.", "That never came up at the table.", "I don't have a name for the rider.",
+                  "Her card doesn't say.", "There is nothing on file about a Bramblequist.", "The session log never names him."):
+            self.assertTrue(F.LACKS.search(s), s)
+        for s in ("He never said a word and turns away.", "Nobody touches the cards on the table.", "You do not throw another log on the fire.",
+                  "Nothing but ash where the log burned.", "The card sharp does not look up.", "No light falls in the room.", "He does not write."):
+            self.assertFalse(F.LACKS.search(s), s)
 
     def test_what_counts_as_looking_into_old_records(self):
         for name, args in (("Read", {"file_path": r"J:\kit\sandbox\sessions\018-2025-05-24.md"}), ("Grep", {"pattern": "mule", "path": "scenes"}),
@@ -162,7 +172,8 @@ class Check(unittest.TestCase):
     def test_a_hint_is_one_only_for_a_players_ears(self):
         slip = '1 | L1 | slip: hints "ask Miri"'
         self.assertEqual(len(run("You may want to ask Miri about the purse.", "What passed at the bridge?", slip, slip, asker="Lambert")["found"]), 1)
-        self.assertEqual(run("You may want to ask Miri about the purse.", "What passed at the bridge?", slip, slip, asker="")["found"], [])
+        self.assertEqual(len(run("You may want to ask Miri about the purse.", "What passed at the bridge?", slip, slip, asker="")["found"]), 1, "two players at once")
+        self.assertEqual(run("You may want to ask Miri about the purse.", "(for Claude's builder; no player sees it) What passed at the bridge?", slip, slip, asker="")["found"], [])
 
     def test_notes_that_do_have_it(self):
         slip = '1 | L1 | slip: held "not in my notes"'
@@ -172,11 +183,11 @@ class Check(unittest.TestCase):
     def test_words_a_line_the_readers_were_not_shown_does_have(self):
         found = ("adds", "Marienburg", None)
         p = F.pieces("The ferrywoman Ilse Karrow has a brother in Marienburg.")[0]
-        self.assertFalse(F.stands(found, p, [], REC, "Who is her brother?", "Miri"))
-        self.assertTrue(F.stands(found, p, REC.lines(), REC, "Who is her brother?", "Miri"), "they were shown it")
+        self.assertFalse(F.stands(found, p, [], REC, "Who is her brother?"))
+        self.assertTrue(F.stands(found, p, REC.lines(), REC, "Who is her brother?"), "they were shown it")
         told = ("adds", "told you she has a brother", None)
         p = F.pieces("Ilse Karrow told you she has a brother in Marienburg.")[0]
-        self.assertTrue(F.stands(told, p, [], REC, "Who is her brother?", "Miri"), "who told it is never settled so")
+        self.assertTrue(F.stands(told, p, [], REC, "Who is her brother?"), "who told it is never settled so")
 
     def test_late_or_silent_readers_change_nothing(self):
         slip = '2 | L1 | slip: adds "3 Jahrdrung"'
@@ -206,7 +217,7 @@ class After(unittest.TestCase):
         self.assertIn("None of it was shown, and nothing in it was run or filed", b)
         self.assertIn('- "That was on 3 Jahrdrung.": no record line gives "w".', b)
         self.assertIn("The line (sessions\\018.md, Session 18", b)
-        self.assertIn('The table has read the start of it ("You left Bramble', F.again_block([self.found(self.REPLY, 2)], shown="You left Bramble with Odo Finch."))
+        self.assertIn('Its start ("You left Bramble with Odo Finch.") is out already, its whispers, notes and Do lines too', F.again_block([self.found(self.REPLY, 2)], shown="You left Bramble with Odo Finch."))
 
     def test_a_sentence_is_cut_whole(self):
         self.assertEqual(F.without(self.REPLY, [self.found(self.REPLY, 2)])[0], "You left Bramble with Odo Finch.\n\nHe is at the pithead.\n\n> Do: note it")
@@ -219,7 +230,21 @@ class After(unittest.TestCase):
     def test_never_down_to_nothing_and_never_a_lack(self):
         one = "That was on 3 Jahrdrung, at the pithead."
         self.assertEqual(F.without(one, [self.found(one, 1)]), (one, []))
+        for rest in ("\n\n> Test for Miri: Lore (+0)", "\n[note log]\nThe mule stays.\n[/note]"):
+            self.assertEqual(F.without(one + rest, [self.found(one + rest, 1)]), (one + rest, []))
+        self.assertEqual(F.without(one + " What do you do?", [self.found(one + " What do you do?", 1)])[0], "What do you do?")
         self.assertEqual(F.without(self.REPLY, [self.found(self.REPLY, 2, "held")]), (self.REPLY, []))
+
+    def test_what_is_cut_is_not_filed_either(self):
+        reply = "You left Bramble with Odo. That was on 3 Jahrdrung.\n[note log]\nThe party asked about the mule. They left it on 3 Jahrdrung.\n[/note]\n[card Odo]\nmet 3 Jahrdrung\n[/card]"
+        f = {**self.found(reply, 2), "words": "3 Jahrdrung"}
+        self.assertEqual(F.without(reply, [f])[0], "You left Bramble with Odo.\n[note log]\nThe party asked about the mule.\n[/note]")
+
+    def test_a_long_answers_barest_sentences_are_left_out_and_the_log_says_so(self):
+        reply = " ".join("It was a long and dull road." for _ in range(F.PIECES + 3)) + " That was on 3 Jahrdrung."
+        r = run(reply, Check.MULE, "x")
+        self.assertIn("That was on 3 Jahrdrung.", r["prompt"])
+        self.assertEqual((r["unread"], F.record(r, reply)["unread"], r["prompt"].count("dull road")), (4, 4, F.PIECES - 1))
 
     def test_the_log_and_its_counts(self):
         r = run(Check.DAY, Check.MULE, *['2 | L1 | slip: adds "3 Jahrdrung"'] * 2)
@@ -289,7 +314,7 @@ class TheTrial(unittest.TestCase):
             ps = F.pieces(c["reply"])
             for s in c.get("slips", []):
                 self.assertEqual(sum(s["line"] in p.text for p in ps), 1, (c["id"], s["line"]))
-                self.assertIn(s["kind"], F.KINDS)
+                self.assertIn(s["kind"], F.SLIPS)
 
     def test_the_bar(self):
         slip, clean = {"id": "a", "slips": [{"line": "on 3 Jahrdrung", "kind": "adds"}]}, {"id": "b"}

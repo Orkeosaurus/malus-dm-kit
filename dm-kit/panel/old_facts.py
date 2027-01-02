@@ -8,7 +8,7 @@ Haiku holds each of its sentences against the record lines code found (old_recor
   looked_up() a tool call of the DM that looks into old records
   due()      why this reply is read, or None: the question reaches back, the DM looked into old records, or it says its
              notes lack something
-  pieces()   the reply's sentences that could tell a fact, numbered. Never: a line a machine reads, a note for the files,
+  pieces()   the reply's sentences that could tell a fact, numbered, most_telling() of them read. Never: a line a machine reads, a note for the files,
              an NPC's tagged speech (an NPC may lie), a question
   gather()   the record lines that speak of the question and of each sentence
   prompt()   who plays whom, who asks what, the lines (L1, L2 ...), the sentences; all data
@@ -40,13 +40,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TEXT_PATH = os.path.join(os.path.dirname(HERE), "hand", "old-facts.md")
 JOB = G.Job("oldfacts", "old-facts-system.md", "This is a start-up check, not an answer. Answer exactly: OK",
             "answers about old sessions go out as written until the count falls", False, 1)   # (its answers hold story)
-READERS, NEED = 3, 2
+READERS, NEED = 3, 2             # so many read at once; so many must find the same
 MODES = ("off", "search", "on")  # search: code hands the DM the record lines with the question, no Haiku reads the answer
 DEFAULTS = TH.DEFAULTS["old_facts"]
 IDLE_SECONDS = 600
-PIECES = 14                      # sentences of one reply at most
+PIECES = 20                      # sentences of one reply at most: a longer one's barest are left out, and its log line says so
 LINES, CHARS = 18, 5000          # record lines in the prompt at most
-KINDS = ("adds", "whose", "hints", "held")
+SLIPS = ("adds", "whose", "hints", "held")
 NOTHING = "nothing to read"
 TURNS = ("player", "raw")        # the kinds of turn whose answers are read
 KEEP, KEEP_ALL = 20000, 60000    # characters of one tool answer, and of a turn's, that the check may search
@@ -71,6 +71,7 @@ def config(c):
 
 
 def mode_of(c, mode):
+    """off | search | on for this mode."""
     return config(c)["tutorial" if mode == "tutorial" else "campaign"]
 
 
@@ -102,14 +103,20 @@ def looked_up(name, args):
     return (inner.get("action") == "accounts" and bool(inner.get("closed"))) or (inner.get("action") == "offstage" and bool(inner.get("all")))
 
 
-LACKS = re.compile(r"\b(?:not|nothing|nobody|no (?:word|record|line|mention|trace|note|name|entry))\b[^.!?]{0,40}\b(?:notes?|records?|cards?|files?|log)\b|"
-                   r"\b(?:notes?|records?|cards?|files?|log)\b[^.!?]{0,30}\b(?:don['’]?t|do not|doesn['’]?t|does not|never|no(?:thing|body)?|lacks?|"
-                   r"silent|isn['’]?t|aren['’]?t)\b|\bnever (?:written|recorded|noted|came up|said)\b", re.I)
+NOTES = (r"(?:(?:my|our|your|the|any|these|those) (?:(?:own|old|session|campaign|story) )*(?:notes?|records?|files?|write-ups?)|"
+         r"my (?:\w+ )?(?:cards?|log)|(?:his|her|their|its) card|(?:session|campaign) log|(?:on|in) (?:file|record))\b")
+LACKS = re.compile(r"(?:\b(?:not|nothing|nobody|none|never|no)\b|n['’]t\b)[^.!?]{0,40}\b" + NOTES + r"|\b" + NOTES +
+                   r"[^.!?]{0,30}(?:\b(?:not|never|no(?:thing|body|ne)?|lacks?|silent)\b|n['’]t\b)|"
+                   r"\bno (?:record|note|entry|mention)s? (?:of|that|says)\b|\b(?:never|nothing|not|nobody|n['’]t) (?:\w+ )?(?:written|recorded|noted) ?(?:down)?\b|"
+                   r"\b(?:that|it|this) (?:never|has not|hasn['’]t) (?:came|come) up\b|"
+                   r"\bI (?:have nothing|(?:don['’]t|do not) have (?:anything|any|a name|that|it))\b", re.I)
 
 
-def due(question, touched, reply):
-    """Why this reply is read, or None."""
-    if question and R.reaches_back(question):
+def due(question, back, touched, reply):
+    """Why the answer to these players' words is read, or None. back: they reach back. Code's own prompts ask nothing."""
+    if not question:
+        return None
+    if back:
         return "the question reaches back"
     if touched:
         return "the DM looked into old records"
@@ -136,13 +143,24 @@ def _blank(text, a, b):
     return text[:a] + re.sub(r"[^\n]", " ", text[a:b]) + text[b:]
 
 
-def pieces(reply):
-    """The numbered sentences of a reply (PIECES at most)."""
+def _told(reply):
+    """The reply with what no table reads as the DM's own word blanked out, every other letter in its place."""
     text = str(reply or "")
     for m in BLOCK.finditer(text):
         text = _blank(text, *m.span())
     for m in BT.TAG.finditer(text):
         text = _blank(text, *m.span())
+    return text
+
+
+def _telling(p):
+    """How much a slip in it would matter: a day, a number, a name or a lack first, then by its telling words."""
+    return bool(re.search(r"\d", p.text) or _days(p.text) or NAME.search(p.text) or LACKS.search(p.text)), len(R.stems(p.text))
+
+
+def pieces(reply):
+    """The numbered sentences of a reply that could tell a fact."""
+    text = _told(reply)
     out, to, at = [], "", 0
     for line in text.split("\n"):
         here, at = at, at + len(line) + 1
@@ -161,24 +179,25 @@ def pieces(reply):
                 continue
             a += len(MARKS.match(s).group(0)) if MARKS.match(s).end() < len(s) else 0
             s = line[a:b].rstrip()
-            if len(R.WORD.findall(s)) < (3 if R.stems(s) else 4) or re.search(r"\?[\"”’')\]*_]*$", s) or len(out) >= PIECES:
+            if len(R.WORD.findall(s)) < (3 if R.stems(s) else 4) or re.search(r"\?[\"”’')\]*_]*$", s):
                 continue
             out.append(Piece(len(out) + 1, s, here + a, here + a + len(s), to))
     return out
 
 
+def most_telling(ps, most=PIECES):
+    """These sentences, or the most telling of them when they are more than the readers can go through in time."""
+    if len(ps) <= most:
+        return ps
+    kept = sorted(ps, key=_telling, reverse=True)[:most]
+    return [p for p in ps if p in kept]
+
+
 # ---------- the lines it is held against ----------
 def gather(records, question, ps, extra=()):
     """The record lines that speak of the question, then those each sentence of the answer brings (Lines)."""
-    out = R.search(records, question, extra, most=10, chars=CHARS * 0.6)
-    used = sum(min(len(x.text), R.LINE_CHARS) + len(x.where()) for x in out)
-    more = [R.find(records, p.text, extra, most=4) for p in ps]
-    for rank in range(4):                          # (each sentence's best line before any second one)
-        for got in more:
-            if rank < len(got) and len(out) < LINES and used < CHARS and not any(got[rank] is x or R.same(got[rank], x) for x in out):
-                out.append(got[rank])
-                used += min(len(out[-1].text), R.LINE_CHARS) + len(out[-1].where())
-    return out
+    first = R.search(records, question, extra, most=10, chars=CHARS * 0.6)
+    return R.pick(R.in_turn([R.find(records, p.text, extra, most=4) for p in ps]), LINES, CHARS, first)
 
 
 MONTHS = "Nachexen|Jahrdrung|Pflugzeit|Sigmarzeit|Sommerzeit|Vorgeheim|Nachgeheim|Erntezeit|Brauzeit|Kaldezeit|Ulriczeit|Vorhexen"
@@ -196,12 +215,12 @@ def doubts(ps, lines, records, question, known=(), extra=()):
     its words or as the one day of its session (a session's span gives no day to one event). A name: it stands in no
     record, not in tonight's play, not among the players and their characters, nor in the question."""
     out = {}
-    spoken = R.stems(question) | {w for k in known for w in R.stems(k)} | {w for x in extra for w in x.stems | x.of}
+    spoken = R.stems(question) | {w for k in known for w in R.stems(k)} | {w for x in extra for w in x.stems | x.named}
     for p in ps:
         words, days = R.stems(p.text), _days(p.text)
         if days:
             dated = {w for d in days for w in R.stems(d)}
-            near = [x for x in lines if (words - dated) & (x.stems | x.of)]
+            near = [x for x in lines if (words - dated) & (x.stems | x.named)]
             given = set()
             for x in near:
                 head = _days(x.under)
@@ -233,7 +252,7 @@ def prompt(party, asker, question, lines, ps):
     return "\n".join(parts)
 
 
-SLIP = re.compile(rf"\W*(?:slip\W+)?(?P<kind>{'|'.join(KINDS)})\b[\s:,-]*(?P<words>.*)$", re.I | re.S)
+SLIP = re.compile(rf"\W*(?:slip\W+)?(?P<kind>{'|'.join(SLIPS)})\b[\s:,-]*(?P<words>.*)$", re.I | re.S)
 
 
 def answer(ans, ps, lines):
@@ -256,30 +275,32 @@ def answer(ans, ps, lines):
 VALUE = re.compile(r"(?:[A-Z0-9]\S*|gold|crowns?|shillings?|penn(?:y|ies)|pence|of|the|an?|on|in|at|and|to|XP)")
 
 
-def stands(found, p, lines, records, question, asker, extra=()):
+def stands(found, p, lines, records, question, extra=()):
     """This finding holds after what code can see for itself: a lack needs a sentence that says one and a line that has it;
-    a hint needs a PC's player who asks; a name, a day or a sum that stands in a line of the same thing, which the readers
+    a hint is none for the builder; a name, a day or a sum that stands in a line of the same thing, which the readers
     were not shown, is no slip (who did or said it is never settled so)."""
     kind, words, line = found
     if kind == "held":
         return line is not None and bool(LACKS.search(p.text))
     if kind == "hints":
-        return bool(asker)
+        return not BUILDER.search(str(question or ""))
     if kind == "whose":
         return line is not None
     new = R.stems(words)
     if not new or not new <= R.stems(p.text) or not all(VALUE.fullmatch(w) for w in R.WORD.findall(words)):
         return True
     about = (R.stems(p.text) | R.stems(question)) - new
-    return not any(new <= (x.stems | x.of) and len(about & (x.stems | x.of)) >= 2 and not any(x is y for y in lines)
+    return not any(new <= (x.stems | x.named) and len(about & (x.stems | x.named)) >= 2 and not any(x is y for y in lines)
                    for x in list(records.lines()) + list(extra))
 
 
-def check(reply, question, asker, party, records, extra=(), ask=None, seconds=5.0, need=NEED):
+def check(reply, question, asker, party, records, extra=(), ask=None, seconds=5.0):
     """One answer held against the records. ask(prompt, seconds) -> (each reader's answer or None, ms, why it failed).
-    -> {found: [{n, kind, words, before, line}], lines, pieces, answers, ms, dropped, why (None: it was read)}"""
-    ps = pieces(reply)
-    r = {"found": [], "pieces": ps, "lines": [], "answers": [], "ms": 0, "dropped": 0, "why": None}
+    -> {found: [{n, kind, words, before, line, a, b}], lines, answers, ms, why (None: it was read), unread: the sentences left
+    out, dropped: the rows that were none}"""
+    told = pieces(reply)
+    ps = most_telling(told)
+    r = {"found": [], "lines": [], "answers": [], "ms": 0, "why": None, "unread": len(told) - len(ps), "dropped": 0}
     if not ps:
         return {**r, "why": NOTHING}
     began = time.monotonic()
@@ -291,14 +312,14 @@ def check(reply, question, asker, party, records, extra=(), ask=None, seconds=5.
     r["ms"] = ms + round(took * 1000)
     reads = [answer(a, ps, lines) for a in r["answers"] if a is not None]
     r["dropped"] = sum(d for _, d in reads)
-    if not r["why"] and len(reads) < need:
+    if not r["why"] and len(reads) < NEED:
         r["why"] = f"{len(reads)} of {len(r['answers'])} readers answered"
     if r["why"]:
         return r
     for p in ps:
         told = [f[p.n] for f, _ in reads if p.n in f]
-        told = [f for f in told if stands(f, p, lines, records, question, asker, extra)]
-        if not told or len(told) + (p.n in code) < need:
+        told = [f for f in told if stands(f, p, lines, records, question, extra)]
+        if not told or len(told) + (p.n in code) < NEED:
             continue
         kind = Counter(k for k, _, _ in told).most_common(1)[0][0]
         words = next((w for k, w, _ in told if k == kind and w), "")
@@ -360,10 +381,9 @@ class Crew:
         return check(reply, question, asker, party, records, extra, ask, seconds)
 
 
-def gate(usage_log=None, log=None, start=None, per_hour=None, system=None, spawn=None, job=JOB):
+def gate(usage_log=None, log=None, per_hour=None, job=JOB):
     """One of the check's own warm Haikus (gate.Gate)."""
-    return G.Gate(system=system or (lambda: Z.system_text(TEXT_PATH)), spawn=spawn, usage_log=usage_log, log=log, start=start,
-                  per_hour=per_hour or (lambda: DEFAULTS["per_hour"]), job=job)
+    return G.Gate(system=lambda: Z.system_text(TEXT_PATH), usage_log=usage_log, log=log, per_hour=per_hour or (lambda: DEFAULTS["per_hour"]), job=job)
 
 
 # ---------- what becomes of a finding ----------
@@ -374,7 +394,7 @@ WRONG = {"adds": "no record line gives {words}. Say it as the line has it, or le
 
 
 def again_block(found, shown="", whisper=None):
-    """The DM's own turn: it writes the answer again, once. shown: what of it the table has read already (an early beat)."""
+    """The DM's own turn: it writes the answer again, once. shown: what of it is out already (an early beat)."""
     rows = []
     for f in found[:5]:
         words = f'"{G._one(f["words"], 120)}"' if f["words"] else "this"
@@ -382,7 +402,8 @@ def again_block(found, shown="", whisper=None):
                     + (f' The line ({f["line"].where()}): "{R.clip(f["line"].text, 300)}"' if f["line"] is not None else ""))
     what = f"answer to {whisper}" if whisper else "answer"
     if shown:
-        start = f'The table has read the start of it ("{G._one(shown, 160)}"). The rest was not shown, and nothing in the rest was run or filed'
+        start = (f'Its start ("{G._one(shown, 160)}") is out already, its whispers, notes and Do lines too: never send those again. '
+                 "The rest was not shown, and nothing in the rest was run or filed")
         write = "Write only the rest again now"
     else:
         start = "None of it was shown, and nothing in it was run or filed"
@@ -392,9 +413,28 @@ def again_block(found, shown="", whisper=None):
             "(`guide/records/old-facts.md`, steps 3 and 4). Do not mention this.]")
 
 
+def _readable(reply):
+    """Something is left that a table can read: not only machine lines, notes and whisper marks."""
+    return any(re.search(r"[^\W_]", WHISPER.sub("", line)) for line in _told(reply).split("\n") if not MACHINE.match(line)) or bool(BT.TAG.search(str(reply)))
+
+
+def _unfiled(reply, words):
+    """The reply's notes and cards without the sentences that hold these words: what is cut is not filed either."""
+    def clean(m):
+        head, body, tail = re.match(r"(\[[^\]]*\])(.*?)(\[\s*/[^\]]*\])?$", m.group(0), re.S).groups()
+        rows = []
+        for row in body.split("\n"):
+            kept = [x for x in R.SENTENCE.split(row) if words.lower() not in x.lower()]
+            if kept or not row.strip():
+                rows.append(row if len(kept) == len(R.SENTENCE.split(row)) else " ".join(kept))
+        body = "\n".join(rows)
+        return head + body + (tail or "") if body.strip() else ""
+    return BLOCK.sub(clean, reply)
+
+
 def without(reply, found):
-    """The reply without the sentences still wrong ("held" ones stay: nothing false is told of the world), or as it was when
-    nothing a table can read would be left. -> (the reply, the findings that were cut)"""
+    """The reply without the sentences still wrong, in its notes too ("held" ones stay: nothing false is told of the world), or
+    as it was when nothing a table can read would be left. -> (the reply, the findings that were cut)"""
     cut = sorted((f for f in found if f["kind"] != "held"), key=lambda f: -f["a"])
     out = str(reply or "")
     for f in cut:
@@ -404,26 +444,34 @@ def without(reply, found):
             a, b = line, len(out) if "\n" not in out[b:] else out.index("\n", b)      # alone on its line: its marks go too
         else:
             b += len(out[b:]) - len(out[b:].lstrip(" \t"))
+            if out[b:b + 1] in ("", "\n"):
+                a = len(out[:a].rstrip(" \t"))
         out = out[:a] + out[b:]
-    out = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", out).strip()
-    return (out, cut) if cut and pieces(out) else (str(reply or ""), [])
+    if not cut or not _readable(out):
+        return str(reply or ""), []
+    for words in (f["words"] for f in cut if f["kind"] == "adds" and len(f["words"]) > 2):
+        out = _unfiled(out, words)
+    return re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", out).strip(), cut
 
 
 # ---------- the log ----------
 def record(r, reply, **more):
     """One read as a line of old-facts.log. It holds story: no page shows it. did: read, again (the DM writes it again), cut,
-    not read (why says what for) or no call."""
-    did = more.pop("did", None) or ("no call" if r["why"] == NOTHING else "not read" if r["why"] else "found" if r["found"] else "read")
-    out = {"did": did, **more, "why": r["why"], "ms": r["ms"], "reply": Z._lines(reply, 3000),
+    as written (a slip, and nothing would be left without it), not read (why says what for) or no call."""
+    did = more.pop("did", None) or ("no call" if r["why"] == NOTHING else "not read" if r["why"] else "read")
+    out = {"did": did, **more, "why": r["why"], "ms": r["ms"], "unread": r["unread"] or None, "dropped": r["dropped"] or None, "reply": Z._lines(reply, 3000),
            "found": [{"n": f["n"], "kind": f["kind"], "words": f["words"], "before": f["before"],
                       "line": f"{f['line'].where()}: {R.clip(f['line'].text)}" if f["line"] is not None else None} for f in r["found"]],
            "lines": [f"{x.where()}: {R.clip(x.text, 160)}" for x in r["lines"]], "answers": [G._one(a, 900) for a in r["answers"]]}
     return {k: v for k, v in out.items() if v not in (None, [], "")}
 
 
+READ = ("read", "again", "cut", "as written")
+
+
 def tally(recs):
     """{read, again, cut, not_read, ms: the median} of these lines."""
     did = Counter(x.get("did") for x in recs)
-    ms = sorted(x.get("ms") or 0 for x in recs if x.get("did") in ("read", "again", "cut", "found"))
-    return {"read": did["read"] + did["again"] + did["cut"] + did["found"], "again": did["again"], "cut": did["cut"],
+    ms = sorted(x.get("ms") or 0 for x in recs if x.get("did") in READ)
+    return {"read": sum(did[k] for k in READ), "again": did["again"], "cut": did["cut"],
             "not_read": did["not read"], "ms": ms[len(ms) // 2] if ms else 0}

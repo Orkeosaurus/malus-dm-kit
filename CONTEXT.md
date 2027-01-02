@@ -413,8 +413,9 @@ sees it (`dm-kit/panel/old_facts.py`, issue #177). A slip sends the answer back 
 _Avoid_: memory check, fact checker
 
 **Old records**:
-The record lines code finds for a player's question about an earlier session and puts on the DM's prompt
-(`dm-kit/panel/old_records.py`).
+The files that hold what earlier sessions left: the log, `sessions\`, `scenes\`, `arc\`, `chapters.md`, the plan, the
+recaps and the cards. Code searches them for a player's question about an earlier session and puts the lines that speak of
+it on the DM's prompt (`dm-kit/panel/old_records.py`).
 
 **Rule Zero check**:
 The read of the DM's words before the table sees them, which cuts what speaks, acts, moves, thinks or chooses for a
@@ -438,8 +439,8 @@ _Avoid_: the AI, the bot, the helpers, the scribe (one of its jobs)
 
 **Balthasar 2**:
 Haiku 5.5; the mother (balance: the players, pacing, fairness; settles a split). Today the gatekeeper, the
-Rule Zero check, the table hand, the rules clerk and the roll and fight desks (`gate.py`, `rule_zero.py`,
-`table_hand.py`, `rules_clerk.py`, `roll_desk.py`, `fight_desk.py`).
+Rule Zero check, the old facts check, the table hand, the rules clerk and the roll and fight desks (`gate.py`,
+`rule_zero.py`, `old_facts.py`, `table_hand.py`, `rules_clerk.py`, `roll_desk.py`, `fight_desk.py`).
 _Avoid_: the AI, the bot, the helpers, Haiku (the model, not the mind)
 
 **Casper 3**:
