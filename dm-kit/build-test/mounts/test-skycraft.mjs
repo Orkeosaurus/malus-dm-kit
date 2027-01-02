@@ -244,6 +244,8 @@ const STATE = `(() => ({ world: game.world?.id ?? null, ready: !!game.ready, gm:
 // bins the test's scene, and the craft a copy bought during it (never deleted; the cast sheets stay for the next cast)
 async function cleanup({ by, since }) {
   const out = [], at = new Date().toISOString().slice(0, 10);
+  // no start given (--cleanup): what was bought since the test's scene was made, so a copy's own craft stay; no scene, no craft
+  const from = since ?? Math.min(...game.scenes.filter((x) => x.getFlag("world", "skycraftTest") && !x.getFlag("world", "buildBin")).map((s) => s._stats?.createdTime ?? Infinity));
   const folder = game.folders.find((f) => f.type === "Scene" && f.name === "Build bin") ?? (await Folder.create({ name: "Build bin", type: "Scene" }));
   for (const s of game.scenes.filter((x) => x.getFlag("world", "skycraftTest") && !x.getFlag("world", "buildBin"))) {
     if (s.active) { out.push(`"${s.name}" is the active scene: activate another and run --cleanup again`); continue; }
@@ -251,7 +253,7 @@ async function cleanup({ by, since }) {
     out.push(`binned scene "${s.name}" (with its ${s.tokens.size} token(s))`);
   }
   // run 2: only a craft a copy bought (its flag's "made" time): "?? 0" once binned every sandbox actor on --cleanup
-  const boughtSince = (x) => { const m = x.getFlag("world", "malusSky")?.made; return typeof m === "number" && m > 0 && m >= (since ?? Infinity); };
+  const boughtSince = (x) => { const m = x.getFlag("world", "malusSky")?.made; return typeof m === "number" && m > 0 && m >= from; };
   for (const a of game.actors.filter((x) => x.getFlag("world", "sandbox") && !x.getFlag("world", "buildBin") && boughtSince(x))) out.push(`binned the test's craft "${await window.__sk.binActor(a, by)}"`);
   return out.length ? out : ["nothing to bin"];
 }
@@ -290,7 +292,7 @@ if (!s0.gm) { console.log("FAIL the hidden Claude login is not a Gamemaster here
 if (s0.players.length) { console.log(`FAIL players are in the game (${s0.players.join(", ")}): the PC step waits until they leave`); process.exit(1); }
 await inPage(install);
 if (CLEANUP) {
-  for (const l of await inPage(cleanup, { by: "skycraft test (#111)", since: 0 })) info(`clean-up: ${l}`);
+  for (const l of await inPage(cleanup, { by: "skycraft test (#111)" })) info(`clean-up: ${l}`);
   finish();
 }
 try {
