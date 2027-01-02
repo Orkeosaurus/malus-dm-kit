@@ -284,6 +284,26 @@ class Check(unittest.TestCase):
         self.assertEqual([(x["kind"], x["words"]) for x in f], [("adds", "12 gold crowns")])
         self.assertEqual(run("The council paid the party well.", builder, *[x.replace("12 gold crowns", "paid the party well") for x in rows], asker="")["found"], [])
 
+        rows = ['1 | then | L1 | 9 clipped crowns | slip: held "12 clipped crowns"', '1 | then | L1 | 9 clipped crowns | slip: held "9"']
+        line = R.Line("sessions/013.md", "Write-up", "The council paid the party 9 clipped crowns.", "session")
+        p = F.pieces("The council paid you 12 clipped crowns.")[0]
+        against = F.Against([line], REC, builder)
+        got = [against.meant(F.answer(r, [p], [line])[0][1], p) for r in rows]
+        self.assertEqual([(x.kind, x.words) for x in got], [("adds", "12 clipped crowns"), ("adds", "")])
+        self.assertTrue(all(against.stands(x, p) for x in got))
+
+    def test_a_lack_is_no_added_thing(self):
+        q = "Do we still owe her?"
+        for text, words, n in (("Nothing in my records shows it paid, so the debt is still open.", "Nothing in my records shows it paid", 0),
+                               ("I don't know what became of him since, or whether Odo was paid to keep him.", "or whether Odo was paid to keep him", 0),
+                               ("My notes don't say whether Gerda was paid.", "Gerda", 1),
+                               ("The debt went to a moneylender, but my notes don't say when.", "went to a moneylender", 1)):
+            self.assertEqual(len(run(text, q, *[f'1 | then | none | nothing | slip: adds "{words}"'] * 3)["found"]), n, text)
+
+    def test_told_you_without_a_name(self):
+        slip = '1 | then | L1 | she has a brother | slip: adds "told you"'
+        self.assertEqual(len(run("Ilse Karrow told you she has a brother in Marienburg.", "Who is her brother?", *[slip] * 2)["found"]), 1)
+
     def test_who_alone_saw_it_named_to_another_needs_no_reader(self):
         now = ["1 | now | none | nothing | play"] * 3
         q = "What did Dorn Vetch pass to the rider at the bridge?"
