@@ -18,6 +18,8 @@ its start and end) and main(). The rest is split by job (2026-12, brief project-
   bridge_gate.py      The gatekeeper (gate.py): a typed line sorted before it reaches the DM, the table's chores.
   bridge_rule_zero.py The Rule Zero check (rule_zero.py): what the DM and its desks write is read before the table sees
                       it, and a line that acts for a player character is cut.
+  bridge_old_facts.py Old facts (old_records.py, old_facts.py): a question about an earlier session gets the record lines
+                      that speak of it, and the DM's answer is held against the records before the table sees it.
   bridge_turns.py     The DM's turns, one at a time: a prompt out, its end waited for, quiet and together turns.
   bridge_prompt.py    What stands around the players' words in a prompt: night, scene, cards, papers, pages, Do lines,
                       Foundry's tracker in a fight (tracker.py).
@@ -310,6 +312,12 @@ GATE_HOLD = {}                  # mode -> (off | watch | on, until): the PC test
 RULE_ZERO = None                # Z.Crew, made in main()
 RULE_ZERO_LOG = os.path.join(LOGDIR, "rule-zero.log")
 RULE_ZERO_HOLD = {}             # mode -> {set: off | watch | cut, limit: seconds or None, until}
+# Old facts (old_records.py, old_facts.py, #177): the check's warm Haikus, its log (it holds story: no page shows its lines),
+# the PC test's own switch (POST /old-facts), each mode's record files as code searches them
+OLD_FACTS = None                # F.Crew, made in main()
+OLD_FACTS_LOG = os.path.join(LOGDIR, "old-facts.log")
+OLD_FACTS_HOLD = {}             # mode -> {set: off | search | on, until, plant: a sentence for the next answer}
+OLD_RECORDS = {}                # mode -> R.Records (bridge_old_facts.old_records)
 # The MAGI vote on big calls (magi_vote.py, #113): its settings, its log (whole votes, plot secrets among them: no page and
 # no report quotes a plot vote from it), the PC test's own switch (POST /magi), gone when the bridge restarts
 MAGI_CONFIG = V.CONFIG_PATH
@@ -496,6 +504,8 @@ from bridge_seat import (TABLE_READERS, table_heard, foundry_up, login_start, lo
 from bridge_gate import gate_system, gate_status, gate_hold, gate_kill, GatePart  # noqa: E402
 from bridge_rule_zero import (TurnGone, rule_zero_crew, rule_zero_held, rule_zero_status, rule_zero_hold, rule_zero_kill,  # noqa: E402
                               RuleZeroPart)
+from bridge_old_facts import (old_facts_crew, old_facts_held, old_facts_status, old_facts_hold, old_records,  # noqa: E402
+                              OldFactsPart)
 from bridge_turns import TurnsPart  # noqa: E402
 from bridge_prompt import PromptPart  # noqa: E402
 from bridge_reader import (HUB, CLIPS_LOCK, CLIPS_USED, unique_clip, voiced_beats, shown_beats, ReaderPart)  # noqa: E402
@@ -537,7 +547,7 @@ from bridge_stopped import (STOP_TOLD_SECONDS, STOP_SHOWN_SECONDS, STATUS_TROUBL
 from bridge_overtaken import OvertakenPart  # noqa: E402
 
 
-class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, OvertakenPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
+class DM(SayPart, GatePart, RuleZeroPart, OldFactsPart, TurnsPart, PromptPart, ReaderPart, OvertakenPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
     BlowsPart, RollsPart, NudgesPart, WhispersPart, DarkVoicePart, TastesPart, VotePart, StoppedPart):
     def __init__(self, mode="campaign"):
         self.mode = mode
@@ -629,6 +639,11 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, Ove
         "rz_told": list,
         "rz_owed": lambda: None,
         "rz_again": lambda: False,
+        # old facts (bridge_old_facts.py): what this turn asks, by whom, whether the DM looked into old records, what its
+        # tools answered and its prompt; the item that has an answer written again, and whether this turn is that second try
+        "of": lambda: {"question": "", "asker": "", "touched": False, "kept": [], "chars": 0, "prompt": ""},
+        "of_owed": lambda: None,
+        "of_again": lambda: False,
         # Corruption whispers (bridge_dark_voice.py): lines for the DM's own next prompt, whom this prompt asked a voice for
         "dark_told": list,
         "dark_asked": lambda: None,
@@ -787,6 +802,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, Ove
             self._roll_forget()
             self._blow_forget()
             self._rz_forget()
+            self._of_forget()
             self._vote_forget()
             self.scene_watch = WC.SceneWatch()    # no scene of an earlier night is owed a summary (#114)
             self.state = {"session_id": None, "last_used": now, "history": [], **self._carried(self.state)}
@@ -833,7 +849,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, Ove
             # an unprompted turn (alert, quiet, handover, start-up) isn't shown as the DM thinking: watches and
             # refreshes are invisible. A player who writes during a refresh sees "the DM is checking its notes".
             silent = self.turn_kind in ("alert", "quiet", "fix") + DESK_KINDS + RF.KINDS and self.inbox.empty()
-            busy = (self.busy and not silent) or not self.inbox.empty()
+            busy = (self.busy and not silent) or not self.inbox.empty() or self.of_owed is not None or self.of_again
             status = "checking its notes" if self.turn_kind in RF.KINDS else self.status
             waiting = (self.gather.waiting(time.time(), self.gather_cfg()["typing_fresh_seconds"])   # gather.py
                        or self._roll_wait_view())                       # the roll desk's wait for a test's rollers
@@ -888,6 +904,7 @@ class DM(SayPart, GatePart, RuleZeroPart, TurnsPart, PromptPart, ReaderPart, Ove
         self._roll_forget()
         self._blow_forget()
         self._rz_forget()
+        self._of_forget()
         self._vote_forget()
         self.scene_watch = WC.SceneWatch()        # no scene of the night that ended is owed a summary (#114)
         self.stopped = self.stopped if self.stopped and self.stopped["kind"] in DS.LASTING else None
@@ -921,7 +938,7 @@ def main():
     except OSError:
         log("bridge already running")
         return
-    global ENGINE, SCRIBE, NPCS, NPCS_SANDBOX, CLERK, HAND, GATE, RULE_ZERO, ROLL_DESK, SPOT_LIVE, MEANING
+    global ENGINE, SCRIBE, NPCS, NPCS_SANDBOX, CLERK, HAND, GATE, RULE_ZERO, OLD_FACTS, ROLL_DESK, SPOT_LIVE, MEANING
     SPOT_LIVE = True                              # the real bridge: the spotlight's sheets are kept (spotlight.py)
     TONE.path = TONE_FILE                         # the real bridge: Dustin's Tone line (tone.py, #114 Build 2)
     lcfg()                                        # writes local-config.json with the defaults if it's new
@@ -932,6 +949,7 @@ def main():
     GATE = G.Gate(system=gate_system, usage_log=USAGE_LOG, log=lambda m: (log(m), _append(HAND_LOG, m)),
                   per_hour=lambda: G.config(HAND.cfg() if HAND else {})["per_hour"])
     RULE_ZERO = rule_zero_crew()                  # no process runs before the first turn of a mode that has it on
+    OLD_FACTS = old_facts_crew()                  # nor here, before the first question about an earlier session
     SCRIBE = S.Scribe(SCRIBE_DIR, call=scribe_model, log=log,   # the local model, or the table hand standing in
                       scenes=lambda mode, date: WC.read_scenes(WC.scene_file(scene_folder(mode), date)))
     NPCS = N.Recall(NPC_DIR, log=log)

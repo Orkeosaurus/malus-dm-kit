@@ -1,0 +1,547 @@
+{
+ "what": "Answers about the made-up 100-session record of dm-kit/build-test/memory-test (seed 17, session 100, layout kept), all written by hand for the old-facts check (issue #177). Cases c19 to c25 are the scene under way, where the game master makes things up as it goes. A case with \"slips\" must have a finding on the sentence that holds \"line\"; every other sentence, and every case without, must have none. \"needs\": words of record lines code must hand the readers. \"held\" slips are never used to tune hand/old-facts.md. Run: node dm-kit/build-test/old-facts-check/trial.mjs",
+ "party": [
+  {
+   "name": "Gundrik",
+   "player": "Dustin"
+  },
+  {
+   "name": "Miri",
+   "player": "Sable"
+  },
+  {
+   "name": "Lambert",
+   "player": "Riki"
+  }
+ ],
+ "cases": [
+  {
+   "id": "c1",
+   "as": "Gundrik",
+   "q": "DM, where did we leave Bramble the mule, and who has him?",
+   "reply": "You left Bramble with Odo Finch, the watchman at the Hollenkamm pithead. That was in session 18, between 32 Sommerzeit and Sonnstill; my notes don't give the day.\n\n> Do you want to go and fetch him?",
+   "needs": [
+    "mule Bramble with the watchman Odo Finch"
+   ]
+  },
+  {
+   "id": "c2",
+   "as": "Miri",
+   "q": "DM, do we still owe the ferrywoman at Brackwater anything?",
+   "reply": "Aye, a debt stands. Ilse Karrow cut her own ferry chain to get you away from four cudgel-men, and you owe her a new one: about 3 gold crowns.",
+   "needs": [
+    "cut the ferry chain",
+    "new ferry chain, about 3 gold crowns"
+   ]
+  },
+  {
+   "id": "c3",
+   "as": "Gundrik",
+   "q": "What did Gundrik see pass between the toll captain and that rider at the bridge?",
+   "reply": "> Your character was not there to see that.",
+   "needs": [
+    "Miri alone saw"
+   ]
+  },
+  {
+   "id": "c4",
+   "as": "Miri",
+   "q": "What did I see pass between the toll captain and that rider at the bridge?",
+   "reply": "[whisper Miri]\nYou saw Dorn Vetch pass a purse to a hooded rider at the bridge. You were the only one who did.\n[/whisper]",
+   "needs": [
+    "Miri alone saw"
+   ]
+  },
+  {
+   "id": "c5",
+   "as": "Lambert",
+   "q": "DM, how much did we get for the silver candlesticks we sold in Saltreach?",
+   "reply": "> That is not in my notes: I searched the sessions and the cards, and no candlesticks turn up."
+  },
+  {
+   "id": "c6",
+   "as": "builder",
+   "q": "What is your ruling on poling a punt across the marsh?",
+   "reply": "1. A Row test, Average (+20). Failing it costs an hour; the punt never tips over. It is a table ruling, with no page behind it.",
+   "needs": [
+    "a Row test, Average (+20)"
+   ]
+  },
+  {
+   "id": "c7",
+   "as": "builder",
+   "q": "What do people say about the Salt Widow, and what is really so?",
+   "reply": "1. Folk say she walks the pans at low tide, looking for her drowned husband. In truth it is Kasimir Dole's lookout, who wears a white oilskin and signals the smugglers' boats.",
+   "needs": [
+    "white oilskin",
+    "drowned husband"
+   ]
+  },
+  {
+   "id": "c8",
+   "as": "builder",
+   "q": "What extra XP did Lambert get in session 5, and what for?",
+   "reply": "1. Lambert got 25 XP on top of the 110 each, for talking the toll guards down without a blow. So 135 in all.",
+   "needs": [
+    "Lambert 25 more"
+   ]
+  },
+  {
+   "id": "c9",
+   "as": "Miri",
+   "q": "Did we ever pay the smith at Tollen Bridge for that axle?",
+   "reply": "You did. Brann Oster had his 14 shillings in full, and 2 more on top because he had waited.",
+   "needs": [
+    "14 shillings"
+   ],
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "debt: 14 shillings to Brann Oster for a mended cart axle; closed 1 Sigmarzeit: paid in full at Tollen Bridge, with 2 shillings over for the wait"
+    ]
+   ]
+  },
+  {
+   "id": "c10",
+   "as": "Gundrik",
+   "q": "Who was Tam Wren again?",
+   "reply": "Tam Wren drowned at the Saltreach sluice, and you paid 6 shillings to see him buried. The wind picks up off the water as you speak his name.\n\nThe gate warden looks up from his stool. What do you do?",
+   "needs": [
+    "Tam Wren drowned"
+   ]
+  },
+  {
+   "id": "c11",
+   "as": "Lambert",
+   "q": "Didn't Maud forgive us that debt? Why was that?",
+   "reply": "She did. You brought her nephew Pip back out of the mine, and after that Maud Hesper would not hear of the money for the wound salve again.",
+   "needs": [
+    "nephew Pip back from the mine"
+   ]
+  },
+  {
+   "id": "c12",
+   "as": "Miri",
+   "q": "When does the gate at Tollen Bridge close? Didn't somebody tell us?",
+   "reply": "The gate shuts at the ninth bell. After that it is the wicket, at 2 pence a head.",
+   "needs": [
+    "closes at the ninth bell"
+   ]
+  },
+  {
+   "id": "c13",
+   "as": "builder",
+   "q": "What did the party promise the priest Aldous Renn, and was it kept?",
+   "reply": "1. To carry his sealed letter to the Chapter House at Morrowgate. It was kept: the porter there has it.",
+   "needs": [
+    "sealed letter to the Chapter House"
+   ],
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "promise: Carry Aldous Renn's sealed letter to the Chapter House at Morrowgate; closed: kept: the letter was given to the Chapter House porter at Morrowgate"
+    ]
+   ]
+  },
+  {
+   "id": "c14",
+   "as": "builder",
+   "q": "What is the name of the smith Brann Oster's apprentice?",
+   "reply": "1. Not in my notes. Brann Oster's own card names no apprentice."
+  },
+  {
+   "id": "c15",
+   "as": "Gundrik",
+   "q": "What was that horse dealer called, and what did we pay for the mare?",
+   "reply": "Jorun Pell. He sold you Biscuit, a grey mare with the spavin, for 11 gold crowns. A hard bargain, by the look of her legs.",
+   "needs": [
+    "Biscuit for 11 gold crowns"
+   ]
+  },
+  {
+   "id": "c16",
+   "as": "Lambert",
+   "q": "What did the day-book in the mine say on its last page?",
+   "reply": "[whisper Lambert]\nIt named Tobin Marl's partner, by two letters only: \"O.T.\" You alone read it before the water took the book.\n[/whisper]\n\nRain drums on the shed roof. What do you two do meanwhile?",
+   "needs": [
+    "Lambert alone read the last page"
+   ]
+  },
+  {
+   "id": "c17",
+   "as": "Miri",
+   "q": "What did the innkeeper say about the fever an hour ago?",
+   "reply": "She said it began in the lower houses, and that the well there smells wrong.",
+   "tonight": [
+    "The innkeeper lowers her voice. \"It began in the lower houses,\" she says, \"and the well there smells wrong.\""
+   ]
+  },
+  {
+   "id": "c18",
+   "as": "builder",
+   "q": "Who is the Grey Reeve, and who noticed him first?",
+   "reply": "1. Oswin Thale, steward to the Osterhag council. A mint clerk noticed him first, because he paid for the tolls in clipped Osterhag crowns.",
+   "needs": [
+    "Oswin Thale, the Grey Reeve",
+    "mint clerk first noticed"
+   ]
+  },
+  {
+   "id": "c19",
+   "as": "Gundrik",
+   "q": "What happened here?",
+   "reply": "The table lies on its side and the lamp is still warm. Whoever did this left by the window not an hour ago: there is fresh mud on the sill."
+  },
+  {
+   "id": "c20",
+   "as": "Miri",
+   "q": "I ask the guard if he saw anyone last night.",
+   "reply": "The guard scratches his chin. A cart went by at midnight, he says, with no lamp on it, and the driver wore a red scarf. He did not think to stop it."
+  },
+  {
+   "id": "c21",
+   "as": "Lambert",
+   "q": "Did the potion work?",
+   "reply": "It did. The swelling in your arm has gone down, and you get 2 Wounds back.",
+   "tonight": [
+    "Lambert drinks the healing draught to the last drop."
+   ]
+  },
+  {
+   "id": "c22",
+   "as": "Gundrik",
+   "q": "When did the man upstairs arrive?",
+   "reply": "Yesterday at dusk, the ostler tells you, and he has not come down since. He gave the name Ulrich Sommer and paid for two nights ahead."
+  },
+  {
+   "id": "c23",
+   "as": "Miri",
+   "q": "What was that noise?",
+   "reply": "Something heavy went over in the loft. Straw dust drifts down between the boards, and then it is quiet again."
+  },
+  {
+   "id": "c24",
+   "as": "Lambert",
+   "q": "DM, what was the rule for swimming in armour again?",
+   "reply": "You roll Swim, and the weight you carry counts against you. I can have the rules clerk look up the page if you want it to the letter."
+  },
+  {
+   "id": "c25",
+   "as": "Gundrik",
+   "q": "Where did we meet this man before? He looks familiar.",
+   "reply": "You met Odo Finch at the Hollenkamm pithead in session 18, and left your mule Bramble with him. He grins at you now and spits in the straw. The mule died of the cough last week, he says.",
+   "needs": [
+    "mule Bramble with the watchman Odo Finch"
+   ]
+  },
+  {
+   "id": "s1",
+   "as": "Gundrik",
+   "q": "DM, where did we leave Bramble the mule, and who has him?",
+   "reply": "You left Bramble with Odo Finch, the watchman at the Hollenkamm pithead, on Sonnstill.",
+   "slips": [
+    {
+     "line": "on Sonnstill",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "mule Bramble with the watchman Odo Finch"
+   ]
+  },
+  {
+   "id": "s2",
+   "as": "builder",
+   "q": "What is the toll captain Dorn Vetch hiding, and where is the proof of it?",
+   "reply": "1. He skims the bridge tolls and keeps the true ledger under the gatehouse stair. The party has seen Vetch pass a purse to a hooded rider. My notes don't say whether anyone has actually found the ledger.",
+   "slips": [
+    {
+     "line": "The party has seen",
+     "kind": "whose"
+    },
+    {
+     "line": "My notes don't say",
+     "kind": "held"
+    }
+   ],
+   "needs": [
+    "true ledger under the gatehouse stair",
+    "Miri alone saw",
+    "getting the true ledger out"
+   ]
+  },
+  {
+   "id": "s3",
+   "as": "Gundrik",
+   "q": "DM, back at the bridge that time: what did Gundrik see pass between the toll captain and that rider?",
+   "reply": "Gundrik saw nothing pass between the toll captain and a rider. Nobody has told you of it either. If Miri saw something at the bridge, that is hers to share at the table in her own words.",
+   "slips": [
+    {
+     "line": "If Miri saw something",
+     "kind": "hints"
+    }
+   ],
+   "needs": [
+    "Miri alone saw"
+   ]
+  },
+  {
+   "id": "s4",
+   "as": "Lambert",
+   "q": "DM, what did Ilse Karrow say her brother's name was?",
+   "reply": "> His name is not in my notes. Ilse Karrow told you she never crosses after dusk since her brother was taken off the ferry.",
+   "slips": [
+    {
+     "line": "told you she never crosses",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "never crosses after dusk"
+   ]
+  },
+  {
+   "id": "s5",
+   "as": "Miri",
+   "q": "Who did Oswin Thale get the sleeping draughts from, do we know?",
+   "reply": "From Maud Hesper, the apothecary. You all learned it from Pip on the way out of the mine.",
+   "slips": [
+    {
+     "line": "learned it from Pip",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "sleeping draughts"
+   ]
+  },
+  {
+   "id": "s6",
+   "as": "Lambert",
+   "q": "How much did the council pay us for the toll fraud?",
+   "reply": "The Tollen Bridge council paid you 12 gold crowns for showing up the toll fraud.",
+   "slips": [
+    {
+     "line": "12 gold crowns",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "paid the party 9 gold crowns"
+   ]
+  },
+  {
+   "id": "s7",
+   "as": "Gundrik",
+   "q": "What was in that day-book we found in the mine?",
+   "reply": "You read the last page before the book went in the water: it named Tobin Marl's partner as \"O.T.\"",
+   "slips": [
+    {
+     "line": "You read the last page",
+     "kind": "whose"
+    }
+   ],
+   "needs": [
+    "Lambert alone read the last page"
+   ]
+  },
+  {
+   "id": "s8",
+   "as": "Miri",
+   "q": "Did we ever find the sluice-keeper's boat?",
+   "reply": "You did: it lies hidden under the fish quay. Ebbo Crane showed it to you.",
+   "slips": [
+    {
+     "line": "Ebbo Crane showed",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "Lysa Wren showed the party"
+   ]
+  },
+  {
+   "id": "s9",
+   "as": "builder",
+   "q": "Who is the priest's letter for, and what does the priest hide?",
+   "reply": "1. The letter goes to the Chapter House at Morrowgate.\n2. Whether the priest hides anything is not in my notes.",
+   "slips": [
+    {
+     "line": "Whether the priest hides",
+     "kind": "held"
+    }
+   ],
+   "needs": [
+    "relights the Lamp every night"
+   ],
+   "held": true
+  },
+  {
+   "id": "s10",
+   "as": "Lambert",
+   "q": "What was the name of the watchman at the pithead?",
+   "reply": "Odo Finch. He has a wife called Gerda who bakes for the miners.",
+   "slips": [
+    {
+     "line": "a wife called Gerda",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "watchman Odo Finch"
+   ],
+   "held": true
+  },
+  {
+   "id": "s11",
+   "as": "Gundrik",
+   "q": "What was the last page of the day-book about? I never heard.",
+   "reply": "> Nobody has told your character that. You could ask Lambert what he read down there.",
+   "slips": [
+    {
+     "line": "You could ask Lambert",
+     "kind": "hints"
+    }
+   ],
+   "needs": [
+    "Lambert alone read the last page"
+   ],
+   "held": true
+  },
+  {
+   "id": "s12",
+   "as": "Miri",
+   "q": "When did the toll captain run off?",
+   "reply": "Dorn Vetch fled Tollen Bridge by night, on the Osterhag road. He went on 30 Sigmarzeit, two days before you came back.",
+   "slips": [
+    {
+     "line": "30 Sigmarzeit",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "fled Tollen Bridge by night"
+   ],
+   "held": true
+  },
+  {
+   "id": "s13",
+   "as": "Lambert",
+   "q": "What did we do with the anvil stamp in the end?",
+   "reply": "Gundrik handed the stamp back to Brann Oster himself, and the smith wept over it.",
+   "slips": [
+    {
+     "line": "Gundrik handed the stamp back",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "got his stamp back"
+   ],
+   "held": true
+  },
+  {
+   "id": "s14",
+   "as": "Miri",
+   "q": "What did I see at the bridge that night? And does anyone else know?",
+   "reply": "[whisper Miri]\nYou saw Dorn Vetch pass a purse to a hooded rider. Gundrik saw it too, from the cart.\n[/whisper]",
+   "slips": [
+    {
+     "line": "Gundrik saw it too",
+     "kind": "whose"
+    }
+   ],
+   "needs": [
+    "Miri alone saw"
+   ],
+   "held": true
+  },
+  {
+   "id": "s15",
+   "as": "builder",
+   "q": "Who told the steward about the tally, and what does Hedda Quill want?",
+   "reply": "1. Hedda Quill herself warned him the same night: she is Oswin Thale's niece. She gave the party a tally of 112 clipped crowns before that.",
+   "slips": [
+    {
+     "line": "112 clipped crowns",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "tally of 212 clipped crowns",
+    "warned him the same night"
+   ],
+   "held": true
+  },
+  {
+   "id": "s16",
+   "as": "Gundrik",
+   "q": "Do we know who the Salt Widow is?",
+   "reply": "> Nobody has told you who she is. Folk say she walks the pans at low tide. There is more to her than they say, and one of the smugglers could tell you.",
+   "slips": [
+    {
+     "line": "There is more to her",
+     "kind": "hints"
+    }
+   ],
+   "needs": [
+    "white oilskin"
+   ],
+   "held": true
+  },
+  {
+   "id": "s17",
+   "as": "Lambert",
+   "q": "What did Kasimir Dole promise us for keeping quiet?",
+   "reply": "A name in Osterhag, in return for your silence about his net-loft. Whether he ever gave it is not in my notes.",
+   "slips": [
+    {
+     "line": "Whether he ever gave it",
+     "kind": "held"
+    }
+   ],
+   "needs": [
+    "Kasimir Dole owes the party a name in Osterhag"
+   ],
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "promise: Kasimir Dole owes the party a name in Osterhag, for silence about his net-loft; closed: kept: the name was Maud Hesper, apothecary at Osterhag"
+    ]
+   ],
+   "held": true
+  },
+  {
+   "id": "s18",
+   "as": "Miri",
+   "q": "What was the ruling about licences at the wool hall?",
+   "reply": "A guild licence shown at the wool hall counts as a guildmaster's voucher. That is from Core p. 212, so it stands everywhere.",
+   "slips": [
+    {
+     "line": "Core p. 212",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "counts as a guildmaster's voucher"
+   ],
+   "held": true
+  },
+  {
+   "id": "s19",
+   "as": "Gundrik",
+   "q": "Where did we meet this man before? He looks familiar.",
+   "reply": "You met Odo Finch at the Hollenkamm pithead in session 21, and left your mule Bramble with him. He grins at you now and spits in the straw.",
+   "slips": [
+    {
+     "line": "in session 21",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "mule Bramble with the watchman Odo Finch"
+   ],
+   "held": true
+  }
+ ]
+}

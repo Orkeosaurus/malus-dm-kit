@@ -407,6 +407,15 @@ The options note at a moment that matters: a held hit, a PC's misfire waiting to
 landing, a failed Psychology test, a death, a Furious Assault opened, or a failure the DM marks with `> Do: options <PC>`. It opens with the moment in plain words and ends
 "Your choice. None of it is needed."
 
+**Old facts check**:
+Warm Haikus that hold the DM's answer about an earlier session against the record lines code found for it, before the table
+sees it (`dm-kit/panel/old_facts.py`, issue #177). A slip sends the answer back to the DM once; what is still wrong is cut.
+_Avoid_: memory check, fact checker
+
+**Old records**:
+The record lines code finds for a player's question about an earlier session and puts on the DM's prompt
+(`dm-kit/panel/old_records.py`).
+
 **Rule Zero check**:
 The read of the DM's words before the table sees them, which cuts what speaks, acts, moves, thinks or chooses for a
 player character (`dm-kit/panel/rule_zero.py`, spec #127). It only takes words out. On "watch" it reads and logs, and

@@ -87,7 +87,7 @@ EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "w
           "magic_cast", "pc_cast", "pc_pray", "dispel", "area", "area_attack", "summon", "ritual", "tainted", "dark_voice", "infection", "sickness", "drinking", "mail", "carrying", "rolled", "mount", "mount_fight",
           "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "air_journey", "air_fight", "vehicle", "wreck", "vehicle_blow",
           "boat", "boat_trouble",
-          "world_card", "scene_seam",
+          "world_card", "scene_seam", "old_records",
           "adventure_list", "adventure_scene", "door_failed", "surprise", "grudge", "at_sea", "sea_chase", "big_ship", "magi_vote")
 MAX_WORDS = 10               # the brief: a part's words list has ten entries or fewer
 HEADER = ("[Look-up, brought by code for this moment: {file}. Nobody typed this; it is yours alone. "
@@ -251,6 +251,8 @@ TRIGGERS = {
                              r"|Active cards, from the DM Helper)", re.M),
     # world_cards.REMIND and REMIND_LONG: a seam passed with no scene summary (#114)
     "scene_seam": re.compile(r"^\[Scene summary, from the DM Helper: ", re.M),
+    # old_records.HEAD: the record lines code found for a question about an earlier session (#177)
+    "old_records": re.compile(r"^\[Old records, searched by code because ", re.M),
     "sickness": re.compile(r"^(?:- )?Sickness and injuries(?: at dawn)?[ :(]|^- Your line \"\s*>\s*Do:\s*disease\b", re.M | re.I),
     # drunk.js tell (a Test's result, Stinking Drunk's die, a clock moved by hand), and do_lines' fact for "> Do: drink" (#182)
     "drinking": re.compile(r"^\[Drinking, from the DM Helper: |^- Your line \"\s*>\s*Do:\s*drink\b", re.M | re.I),

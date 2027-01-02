@@ -8,6 +8,7 @@ puts the lines that speak of it on the DM's prompt. The same search finds the li
              chapters.md, the plan, the recaps, the NPC and world cards. A file is read again only when it changed
   find()     the lines that share the most telling words with a question. A rare word (a name, "candlesticks") weighs
              more than a common one ("party"), by how many lines hold it; a card's own name counts for each of its lines
+  search()   find() for each question in a player's words
   reaches_back()  a player's line asks about something that is over
   block()    the lines as the DM's prompt carries them
 
@@ -225,10 +226,9 @@ class Records:
         return math.log(1 + len(self.all) / n) if n else 0.0
 
 
-def _same(a, b):
-    """Two lines that say the same (a card repeats what the session's write-up told)."""
-    small = min(len(a.stems), len(b.stems))
-    return small > 0 and len(a.stems & b.stems) >= 0.85 * small
+def same(new, shown):
+    """This line says nothing the one already shown does not (a card repeats what the session's write-up told)."""
+    return bool(new.stems) and len(new.stems & shown.stems) >= 0.85 * len(new.stems)
 
 
 def _score(x, want, weight):
@@ -268,12 +268,33 @@ def find(records, question, extra=(), most=LINES, chars=CHARS, need=NEED, skip=(
     for s, x in got:
         if s < ENOUGH * got[0][0] or len(out) >= most:
             break
-        if any(_same(x, y) for y in out):
+        if any(same(x, y) for y in out):
             continue
         used += min(len(x.text), LINE_CHARS) + len(x.where()) + 6
         if out and used > chars:
             break
         out.append(x)
+    return out
+
+
+def asks(text):
+    """The questions in a player's words, each alone; their whole words when there is none."""
+    got = [s for s in (q.strip() for q in re.findall(r"[^.?!\n]+\?", str(text or ""))) if stems(s)]
+    return got or [str(text or "")]
+
+
+def search(records, text, extra=(), most=LINES, chars=CHARS, skip=()):
+    """find() for each question in a player's words: every question's best line before any second one. Two questions may
+    have half as many lines again."""
+    each = [find(records, q, extra, most, chars, skip=skip) for q in asks(text)[:6]]
+    if len([g for g in each if g]) > 1:
+        most, chars = most * 3 // 2, chars * 3 // 2
+    out, used = [], 0
+    for rank in range(max(map(len, each), default=0)):
+        for got in each:
+            if rank < len(got) and len(out) < most and used < chars and not any(got[rank] is x or same(got[rank], x) for x in out):
+                out.append(got[rank])
+                used += min(len(got[rank].text), LINE_CHARS) + len(got[rank].where()) + 6
     return out
 
 
@@ -288,9 +309,14 @@ PAST = re.compile(
     r"found|sold|paid|promised|owed?)\b|^\W*(?:did|was|were|had)\b", re.I)
 
 
+SPEECH = re.compile(r"[\"“”][^\"“”\n]*(?:[\"“”]|$)", re.M)
+TO_AN_NPC = re.compile(r"(?:^|(?<=[.!?\n]))[^\S\n]*(?:then |and |so )?I (?:ask|tell|say|question|shout|whisper|call|beg|demand|press)\b(?! (?:you|the DM|the GM)\b)[^.!?\n]*[.!?]?", re.I)
+
+
 def reaches_back(line):
-    """A player's line that asks about what is over: words that say so, or a question in the past tense."""
-    s = str(line or "")
+    """A player's line that asks about what is over: words that say so, or a question in the past tense. What the character
+    asks somebody in the scene ("did you see him last night?", I ask the guard ...) is play, and its answer is made up."""
+    s = TO_AN_NPC.sub(" ", SPEECH.sub(" ", str(line or "")))
     return bool(BACK.search(s)) or any(PAST.search(q) for q in re.findall(r"[^.?!\n]+\?", s))
 
 

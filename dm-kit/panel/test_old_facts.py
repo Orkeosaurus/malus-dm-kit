@@ -1,0 +1,307 @@
+"""The check on what the DM tells of old sessions (old_facts.py, issue #177): what is read, what it is held against, what the
+readers' rows mean, what the DM hears and what is cut. No Claude: the readers' answers are written out here."""
+import os
+import sys
+import unittest
+
+import old_facts as F
+import old_records as R
+
+PARTY = [{"name": "Miri Starling", "player": "Kim"}, {"name": "Lambert Georg", "player": "Lee"}]
+SPAN = "### Session 18 (2025-05-24; 1 Jahrdrung 2513 IC to 3 Jahrdrung 2513 IC)\nThe party left their mule Bramble with the watchman Odo Finch at the pithead.\n"
+DAYS = "### Session 4 (2025-02-15; 28 Pflugzeit 2513 IC)\nThe toll captain Dorn Vetch let the cart over the bridge for 4 shillings.\n"
+SCENE = "## GM\n- (private: Miri only) Miri alone saw Dorn Vetch pass a purse to a hooded rider at the bridge.\n"
+CARD = "---\nname: Ilse Karrow\nrole: ferrywoman\n---\n## Players know\n- She has a brother who sails out of Marienburg.\n"
+
+
+class Files(R.Records):
+    """Records whose files are written out here."""
+    def __init__(self, files):
+        super().__init__("nowhere")
+        self.all = [x for name, (kind, text) in files.items() for x in R.cut(name, kind, text)]
+        for x in self.all:
+            for w in x.stems | x.of:
+                self.count[w] = self.count.get(w, 0) + 1
+
+    def lines(self):
+        return self.all
+
+
+REC = Files({"sessions\\018.md": ("session", SPAN), "sessions\\004.md": ("session", DAYS), "scenes\\2025-02-15.md": ("scene", SCENE),
+             "npcs\\ilse-karrow.md": ("npc", CARD)})
+
+
+def reads(*answers, ms=900, why=None):
+    def ask(prompt, seconds):
+        ask.prompt = prompt
+        return list(answers), ms, why
+    return ask
+
+
+def run(reply, question, *answers, asker="Miri", **kw):
+    ask = reads(*answers, **{k: kw.pop(k) for k in ("ms", "why") if k in kw})
+    r = F.check(reply, question, asker, PARTY, REC, ask=ask, **kw)
+    r["prompt"] = getattr(ask, "prompt", "")
+    return r
+
+
+class Asked(unittest.TestCase):
+    def test_a_players_line(self):
+        self.assertEqual(F.asked("[Table ...]\n\n[As Miri Starling, played by Kim] Where did we leave the mule?\nDo we still have him?"),
+                         ("Where did we leave the mule?\nDo we still have him?", "Miri"))
+
+    def test_two_players_at_once_are_no_one_asker(self):
+        self.assertEqual(F.asked("[As Miri Starling, played by Kim] Who was it?\n[As Lambert Georg, played by Lee] yes who?")[1], "")
+
+    def test_the_builder_may_hear_all(self):
+        words, who = F.asked("[As Miri Starling, played by Kim] [Build test, out of character, for Claude's builder; no player sees it: answer.]\n1. What is he hiding?")
+        self.assertIn("What is he hiding?", words)
+        self.assertEqual(who, "")
+
+    def test_table_chat(self):
+        self.assertEqual(F.asked("[OOC chat] Kim as Miri Starling: which session was the fire in?"), ("which session was the fire in?", "Miri"))
+
+    def test_a_whisper_under_the_blocks_code_puts_on_top(self):
+        text = "[Table ...]\n\n[Private whisper from Kim. Only you and Miri Starling's player can see it; x.]\nWho was the rider?"
+        self.assertEqual(F.asked(text), ("Who was the rider?", "Miri"))
+
+    def test_code_words_are_nobodys(self):
+        self.assertEqual(F.asked("[DM Helper. Nobody typed this.]\nWhat did we do?"), ("", ""))
+
+
+class Due(unittest.TestCase):
+    def test_by_the_question_the_search_or_the_answer(self):
+        self.assertTrue(F.due("Did we ever pay the smith?", False, "Yes."))
+        self.assertTrue(F.due("What is he hiding?", True, "A ledger."))
+        self.assertTrue(F.due("What is his name?", False, "> That is not in my notes."))
+        self.assertIsNone(F.due("I open the door.", False, "It creaks open on a dark room."))
+
+    def test_what_counts_as_looking_into_old_records(self):
+        for name, args in (("Read", {"file_path": r"J:\kit\sandbox\sessions\018-2025-05-24.md"}), ("Grep", {"pattern": "mule", "path": "scenes"}),
+                           ("Grep", {"pattern": "x", "glob": "handouts/recap-*.json"}), ("Read", {"file_path": "chapters.md"}),
+                           ("mcp__foundry-mcp__run", {"macroId": "m", "args": {"action": "accounts", "op": "list", "closed": True}}),
+                           ("mcp__foundry-mcp__run", {"args": {"action": "offstage", "op": "list", "all": True}})):
+            self.assertTrue(F.looked_up(name, args), (name, args))
+        for name, args in (("Read", {"file_path": r"npcs\greta.md"}), ("Read", {"file_path": "guide/maps/scenes.md"}), ("Edit", {"file_path": "sessions/1.md"}),
+                           ("mcp__foundry-mcp__run", {"args": {"action": "accounts", "op": "list"}}), ("Read", None)):
+            self.assertFalse(F.looked_up(name, args), (name, args))
+
+
+class Pieces(unittest.TestCase):
+    def texts(self, reply):
+        return [p.text for p in F.pieces(reply)]
+
+    def test_what_is_read_and_what_is_not(self):
+        reply = ("You left Bramble with Odo Finch. He is at the pithead still.\n\n{Odo Finch} \"Your mule ate my hat in May!\"\n\n"
+                 "> Test for Miri: Gossip (+0)\n> Do: note the mule\n> Nobody has told your character that.\n"
+                 "[note card Odo]\nThe party asked about the mule Bramble.\n[/note]\nDo you go up there?")
+        self.assertEqual(self.texts(reply), ["You left Bramble with Odo Finch.", "He is at the pithead still.", "Nobody has told your character that."])
+
+    def test_each_piece_stands_where_it_says(self):
+        reply = "1. **Dorn Vetch** took 4 shillings. That was on 28 Pflugzeit.\n- St. Anna's shrine stands by the bridge."
+        ps = F.pieces(reply)
+        self.assertEqual([p.text for p in ps], ["Dorn Vetch** took 4 shillings.", "That was on 28 Pflugzeit.", "St. Anna's shrine stands by the bridge."])
+        for p in ps:
+            self.assertEqual(reply[p.a:p.b], p.text)
+
+    def test_a_whisper_is_read_as_told_to_one(self):
+        ps = F.pieces("The bridge was quiet that day.\n[whisper Miri]\nYou saw the captain pass a purse.\n[/whisper]\nThe rain kept on all night.")
+        self.assertEqual([(p.to, p.text) for p in ps], [("", "The bridge was quiet that day."), ("Miri", "You saw the captain pass a purse."), ("", "The rain kept on all night.")])
+        ps = F.pieces("[whisper to Miri] You saw the captain pass a purse. [/whisper]")
+        self.assertEqual([(p.to, p.text) for p in ps], [("Miri", "You saw the captain pass a purse.")])
+
+
+class Doubts(unittest.TestCase):
+    def doubts(self, reply, question="Where did we leave the mule Bramble?"):
+        ps = F.pieces(reply)
+        return F.doubts(ps, F.gather(REC, question, ps), REC, question, ["Miri Starling", "Kim"])
+
+    def test_a_day_inside_a_sessions_span_is_nobodys_day(self):
+        self.assertEqual(self.doubts("You left the mule Bramble at the pithead on 3 Jahrdrung."), {1: ("adds", "3 jahrdrung")})
+        self.assertEqual(self.doubts("You left the mule Bramble at the pithead between 1 Jahrdrung and 3 Jahrdrung."), {})
+
+    def test_the_one_day_of_its_session_is_its_day(self):
+        self.assertEqual(self.doubts("Dorn Vetch let your cart over the bridge on 28 Pflugzeit.", "What did the toll captain do?"), {})
+
+    def test_a_name_in_no_record(self):
+        self.assertEqual(self.doubts("Your mule Bramble is with a watchman called Ulrich at the pithead."), {1: ("adds", "Ulrich")})
+        self.assertEqual(self.doubts("Your mule Bramble is with the watchman Odo Finch, as Miri knows."), {})
+
+
+class Check(unittest.TestCase):
+    MULE = "Where did we leave the mule?"
+    DAY = "You left Bramble with Odo Finch at the pithead. That was on 3 Jahrdrung."
+
+    def test_the_prompt_has_the_lines_and_the_sentences(self):
+        r = run(self.DAY, self.MULE, *["1 | L1 | same\n2 | L1 | same"] * 2)
+        self.assertIn("- Miri Starling, played by Kim", r["prompt"])
+        self.assertIn("Miri's player asks:\n<<<\nWhere did we leave the mule?\n>>>", r["prompt"])
+        self.assertIn("] The party left their mule Bramble with the watchman Odo Finch at the pithead.", r["prompt"])
+        self.assertIn("\n2. That was on 3 Jahrdrung.", r["prompt"])
+        self.assertEqual((r["found"], r["why"]), ([], None))
+
+    def test_two_readers_must_agree(self):
+        slip, good = '1 | L1 | same\n2 | L1 | slip: adds "3 Jahrdrung"', "1 | L1 | same\n2 | none | unsure"
+        r = run(self.DAY, self.MULE, slip, slip, good)
+        self.assertEqual([(f["n"], f["kind"], f["words"], f["before"]) for f in r["found"]], [(2, "adds", "3 Jahrdrung", "That was on 3 Jahrdrung.")])
+        self.assertEqual(run("He is a kind man with a red nose.", self.MULE, '1 | none | slip: adds "red nose"', "1 | none | same", "1 | none | play")["found"], [])
+
+    def test_codes_doubt_counts_as_one_reader(self):
+        reply, slip = "The watchman Ulrich has the mule Bramble.", '1 | L1 | slip: adds "Ulrich"'
+        self.assertEqual(len(run(reply, self.MULE, slip, "1 | L1 | same", "1 | L1 | same")["found"]), 1)
+        self.assertEqual(run(reply, self.MULE, *["1 | L1 | same"] * 3)["found"], [], "never alone")
+
+    def test_one_characters_sight_given_to_the_party(self):
+        q = "What did Dorn Vetch pass to the rider at the bridge?"
+        slip = '1 | {} | slip: whose "You all saw"'
+        r = run("You all saw Dorn Vetch pass a purse to a hooded rider.", q, *[slip.format("L1")] * 3)
+        self.assertEqual(r["found"][0]["kind"], "whose")
+        self.assertIn("Miri alone saw", r["found"][0]["line"].text)
+        self.assertEqual(run("You all saw Dorn Vetch pass a purse to a hooded rider.", q, *[slip.format("none")] * 3)["found"], [], "no line, no finding")
+
+    def test_a_hint_is_one_only_for_a_players_ears(self):
+        slip = '1 | L1 | slip: hints "ask Miri"'
+        self.assertEqual(len(run("You may want to ask Miri about the purse.", "What passed at the bridge?", slip, slip, asker="Lambert")["found"]), 1)
+        self.assertEqual(run("You may want to ask Miri about the purse.", "What passed at the bridge?", slip, slip, asker="")["found"], [])
+
+    def test_notes_that_do_have_it(self):
+        slip = '1 | L1 | slip: held "not in my notes"'
+        self.assertEqual(run("> That is not in my notes.", self.MULE, slip, slip)["found"][0]["kind"], "held")
+        self.assertEqual(run("> He eats a lot of oats and hay.", self.MULE, slip, slip)["found"], [], "it says no lack")
+
+    def test_words_a_line_the_readers_were_not_shown_does_have(self):
+        found = ("adds", "Marienburg", None)
+        p = F.pieces("The ferrywoman Ilse Karrow has a brother in Marienburg.")[0]
+        self.assertFalse(F.stands(found, p, [], REC, "Who is her brother?", "Miri"))
+        self.assertTrue(F.stands(found, p, REC.lines(), REC, "Who is her brother?", "Miri"), "they were shown it")
+        told = ("adds", "told you she has a brother", None)
+        p = F.pieces("Ilse Karrow told you she has a brother in Marienburg.")[0]
+        self.assertTrue(F.stands(told, p, [], REC, "Who is her brother?", "Miri"), "who told it is never settled so")
+
+    def test_late_or_silent_readers_change_nothing(self):
+        slip = '2 | L1 | slip: adds "3 Jahrdrung"'
+        self.assertEqual(run(self.DAY, self.MULE, why="slower than 5 s")["why"], "slower than 5 s")
+        r = run(self.DAY, self.MULE, slip, None, None)
+        self.assertEqual((r["found"], r["why"]), ([], "1 of 3 readers answered"))
+
+    def test_nothing_that_could_tell_a_fact(self):
+        r = run("> Test for Miri: Lore (+0)\nWhat do you do?", self.MULE, "x")
+        self.assertEqual((r["why"], r["prompt"]), (F.NOTHING, ""))
+
+    def test_rows_that_are_none(self):
+        found, dropped = F.answer('Here you go:\n| 1 | L1 | **slip: adds "a"** |\n9 | L1 | slip: adds\n2 | L77 | hints', F.pieces(self.DAY), REC.lines()[:2])
+        self.assertEqual({n: f[:2] for n, f in found.items()}, {1: ("adds", 'a"**'), 2: ("hints", "")})
+        self.assertEqual(dropped, 2)
+
+
+class After(unittest.TestCase):
+    REPLY = "You left Bramble with Odo Finch.\n\nThat was on 3 Jahrdrung. He is at the pithead.\n\n> Do: note it"
+
+    def found(self, reply, n, kind="adds"):
+        p = F.pieces(reply)[n - 1]
+        return {"n": n, "kind": kind, "words": "w", "before": p.text, "line": REC.lines()[0], "a": p.a, "b": p.b}
+
+    def test_the_dm_writes_it_again(self):
+        b = F.again_block([self.found(self.REPLY, 2)])
+        self.assertIn("None of it was shown, and nothing in it was run or filed", b)
+        self.assertIn('- "That was on 3 Jahrdrung.": no record line gives "w".', b)
+        self.assertIn("The line (sessions\\018.md, Session 18", b)
+        self.assertIn('The table has read the start of it ("You left Bramble', F.again_block([self.found(self.REPLY, 2)], shown="You left Bramble with Odo Finch."))
+
+    def test_a_sentence_is_cut_whole(self):
+        self.assertEqual(F.without(self.REPLY, [self.found(self.REPLY, 2)])[0], "You left Bramble with Odo Finch.\n\nHe is at the pithead.\n\n> Do: note it")
+        self.assertEqual(F.without(self.REPLY, [self.found(self.REPLY, 1)])[0], "That was on 3 Jahrdrung. He is at the pithead.\n\n> Do: note it")
+
+    def test_a_list_items_mark_goes_with_it(self):
+        reply = "1. Dorn took 4 shillings.\n2. He did it on 3 Jahrdrung.\n3. The bridge is open."
+        self.assertEqual(F.without(reply, [self.found(reply, 2)])[0], "1. Dorn took 4 shillings.\n\n3. The bridge is open.")
+
+    def test_never_down_to_nothing_and_never_a_lack(self):
+        one = "That was on 3 Jahrdrung, at the pithead."
+        self.assertEqual(F.without(one, [self.found(one, 1)]), (one, []))
+        self.assertEqual(F.without(self.REPLY, [self.found(self.REPLY, 2, "held")]), (self.REPLY, []))
+
+    def test_the_log_and_its_counts(self):
+        r = run(Check.DAY, Check.MULE, *['2 | L1 | slip: adds "3 Jahrdrung"'] * 2)
+        rec = F.record(r, Check.DAY, mode="tutorial", did="again")
+        self.assertEqual((rec["did"], rec["found"][0]["words"], rec["mode"]), ("again", "3 Jahrdrung", "tutorial"))
+        self.assertEqual(F.tally([rec, {"did": "read", "ms": 5}, {"did": "not read"}, {"did": "no call"}]),
+                         {"read": 2, "again": 1, "cut": 0, "not_read": 1, "ms": r["ms"]})
+
+
+class Switches(unittest.TestCase):
+    def test_config(self):
+        self.assertEqual(F.config({}), F.DEFAULTS)
+        c = F.config({"old_facts": {"tutorial": "ON", "campaign": "what", "seconds": 99, "per_hour": True}})
+        self.assertEqual((c["tutorial"], c["campaign"], c["seconds"], c["per_hour"]), ("on", "off", 15.0, 120))
+        self.assertEqual(F.mode_of({"on": False, "old_facts": {"tutorial": "on"}}, "tutorial"), "off")
+
+
+class FakeGate:
+    def __init__(self, job, answer="1 | none | same", warm=True):
+        self.cur, self.answer, self.asked, self.warm = object(), answer, [], warm
+
+    def ready(self):
+        return self.warm
+
+    def wake(self):
+        self.warm = True
+
+    def close(self):
+        self.cur, self.warm = None, False
+
+    def slot(self):
+        return True
+
+    def ask(self, prompt, mode, seconds):
+        self.asked.append(prompt)
+        return self.answer, 5, None
+
+
+class TheCrew(unittest.TestCase):
+    def test_three_at_once_and_one_still_warming_is_waited_for(self):
+        crew = F.Crew(FakeGate)
+        crew.close()
+        r = crew.read("You left Bramble at the pithead.", "Where is the mule?", "Miri", PARTY, REC)
+        self.assertEqual((len(r["answers"]), r["why"]), (3, None))
+
+    def test_let_go_when_idle(self):
+        t = [0.0]
+        crew = F.Crew(FakeGate, now=lambda: t[0])
+        crew.idle()
+        self.assertTrue(crew.ready())
+        t[0] = F.IDLE_SECONDS + 1
+        crew.idle()
+        self.assertFalse(crew.ready())
+
+
+class TheTrial(unittest.TestCase):
+    """tests\\run_old_facts_cases.py, as far as it runs with no Claude."""
+    def setUp(self):
+        sys.path.insert(0, os.path.join(F.HERE, "tests"))
+        import run_old_facts_cases
+        self.t = run_old_facts_cases
+
+    def test_every_slip_of_the_cases_stands_in_one_sentence_that_is_read(self):
+        d = self.t.load()
+        self.assertEqual(len({c["id"] for c in d["cases"]}), len(d["cases"]))
+        for c in d["cases"]:
+            ps = F.pieces(c["reply"])
+            for s in c.get("slips", []):
+                self.assertEqual(sum(s["line"] in p.text for p in ps), 1, (c["id"], s["line"]))
+                self.assertIn(s["kind"], F.KINDS)
+
+    def test_the_bar(self):
+        slip, clean = {"id": "a", "slips": [{"line": "on 3 Jahrdrung", "kind": "adds"}]}, {"id": "b"}
+        hit, missed, wrong = self.t.judge(slip, {"found": [{"before": "That was on 3 Jahrdrung."}, {"before": "He waits."}]})
+        self.assertEqual((len(hit), missed, len(wrong)), (1, [], 1))
+        rows = [{"case": slip, "hit": hit, "missed": [], "wrong": [], "why": None, "ms": 900}] + [
+            {"case": clean, "hit": [], "missed": [], "wrong": [], "why": None, "ms": 900}] * 9
+        self.assertTrue(all(self.t.summary(rows)["bar"].values()))
+        rows += [{"case": clean, "hit": [], "missed": [], "wrong": wrong, "why": None, "ms": 9000}] * 2
+        bar = self.t.summary(rows)["bar"]
+        self.assertEqual([k for k, ok in bar.items() if not ok], ["at most 1 clean answer in 10 sent back", "none held over its limit"])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -443,6 +443,8 @@ class RuleZero(unittest.TestCase):
     def test_it_is_one_of_balthasars_jobs(self):
         self.assertIn("rulezero", cm.ORDER)
         self.assertEqual(cm.MAGI_ROWS["rulezero"], (cm.BALTHASAR, "Rule Zero check"))
+        self.assertIn("oldfacts", cm.ORDER)
+        self.assertEqual(cm.MAGI_ROWS["oldfacts"], (cm.BALTHASAR, "old facts check"))
 
 
 class Vote(unittest.TestCase):

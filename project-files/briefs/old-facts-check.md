@@ -1,0 +1,91 @@
+# Old facts: searched by code, checked before the table sees them (issue #177)
+
+Status: built in the cloud 2027-01-02, NOT on main. Next: Dustin's yes, then its PC test (the steps are below).
+
+## Goal
+
+The DM's memory fix (map #3, `campaign-memory.md`) finds old facts, but 1 to 3 of 20 answers about old sessions still
+carried one small detail no record bears: a day, one character's sight told as the whole party's, "my notes don't say"
+where a session file does, a hint at who holds a secret, "she told you" where nobody did. Each run showed others, so
+wording alone does not end it. After this build such a detail does not reach the table.
+
+## Decisions (Dustin, 2027-01-01 10:24 PM ET, "recc" to all four)
+
+1. Code searches the old records first and hands the DM the lines. A small Haiku then checks the answer against them
+   before the table sees it. Two sentences more in the guide's old-facts part.
+2. On a slip the DM writes that answer again once, shown what was wrong. If the slip is still there, its sentence is cut.
+3. Strict on names, days, sums, and who did, said, saw or knows something. Loose wording passes.
+4. On in the sandbox and the campaign together once its PC test has passed.
+
+Settled while building, all easy to change: when nothing but the slip is left the second time, the answer goes out as
+written and is logged; an answer that says "not in my notes" is never cut, only written again; the first words of an
+answer about the past wait for the rest (no early beat), so nothing goes out unread.
+
+## What it does
+
+**The search** (`dm-kit/panel/old_records.py`, no model). A player's line that reaches back ("did we ever", "last time",
+a question in the past tense) has the mode's own record files searched: the log, `sessions\`, `scenes\`, `arc\`,
+`chapters.md`, the plan, the recaps, the cards. Rare words weigh more; a card's name counts for all its lines; "session 5"
+finds session 5; "the ferrywoman" finds what is filed under her name. The best eight lines (2,200 characters; half as much
+again for two questions) go on the DM's prompt as `[Old records ...]`, each with where it stands and whether it is GM only.
+7,500 lines of a 100-session record: read in 0.3 s the first time, searched in 10 ms. What a character asks somebody in the
+scene ("I ask the guard what he saw last night") does not reach back: the DM makes that up as the story goes.
+
+**The check** (`old_facts.py`, `hand/old-facts.md`, `bridge_old_facts.py`). Read are the answers to a question that reaches
+back, those of a turn in which the DM looked into old records, and those that say the notes lack something; players' lines
+and whispers only, never the fight desk. Each sentence that could tell a fact is numbered (not: lines a machine reads, notes,
+an NPC's tagged speech, questions). Code gathers the record lines for the question and for each sentence, and adds what no
+file holds: this turn's tool answers (the DM Helper's accounts and clocks), the lists on the prompt, what the table heard
+tonight. Three warm Haikus fill one row a sentence: play, same, unsure, or a slip of four kinds:
+
+| Kind | What |
+| --- | --- |
+| adds | a name, day, sum, place, or who did or said it, that no line gives |
+| whose | one character's own sight or knowledge given to another or to the party |
+| hints | the asker is let feel that there is a secret, or who holds it |
+| held | "not in my notes" where a line has it |
+
+Two must agree. Code counts as one reader when it sees a day no line gives for the thing, or a name in no record. Code also
+drops what cannot be: a lack where the sentence says none, a hint when the builder asks, a name, day or sum that a line the
+readers were not shown does have. Time limit 5 s; late, an error or no warm process: the answer goes out as written.
+
+**On a slip** nothing of the reply is filed, run or shown. Right after the turn, before any line that waits, the DM gets the
+sentence, what is wrong with it and the record line, and writes it again. That answer is read too; what is still wrong is cut.
+
+**Switch:** `hand-config.json` "old_facts": off | search (the lines alone) | on, per mode; `seconds`, `per_hour`. Check Malus
+has the row "Old facts (earlier sessions)". `panel\logs\old-facts.log` holds every read with its words: story, never shown.
+`GET /old-facts` gives counts; `POST /old-facts` is the PC test's own switch.
+
+**Cost:** three short Haiku calls for an answer about an old session, nothing for any other (an estimate from the Rule Zero
+check's: about 1 in 100 of a DM turn). A rewrite is one more DM turn.
+
+## Out of scope
+
+The Rule Zero check cutting such answers (#175, its own build: it owns `rule_zero.py`, `bridge_rule_zero.py` and
+`hand/rule-zero*.md`). A checking pass after each session (#18, set aside). What the DM makes up in the scene under way.
+
+## What it touches
+
+New: the files named above, `dm-kit/panel/tests/old-facts-cases.json`, `tests/run_old_facts_cases.py`,
+`dm-kit/build-test/old-facts-check/trial.mjs`, their tests. Changed: `bridge.py`, `bridge_turns.py`, `bridge_reader.py`,
+`bridge_prompt.py`, `bridge_routes.py`, `bridge_eyes.py`, `bridge_magi.py`, `pages.py`, `table_hand.py` (the default),
+`check_malus.py`, `usage_report.py`, `magi.py`, `guide/records/old-facts.md`, `guide/parts.json`, `test-memory.mjs`
+(`--old-facts`), the turn filters of `test-do.mjs` and `test-notes.mjs`. No line in `dm-kit/CLAUDE.md`, no world data.
+
+## How to check it worked
+
+Cloud: the Python suites, the node tests, the code checker. `node dm-kit/build-test/old-facts-check/trial.mjs --lines`: code
+finds the record line every one of the 44 cases needs.
+
+PC, in the one PC line, with Dustin's yes, no player in the game:
+1. `node dm-kit/build-test/old-facts-check/trial.mjs --once`, then without the flag (real Haiku, no Foundry, no DM turn; about
+   10 minutes, a guess). Bar over three rounds: 8 slips in 10 caught, at most 1 clean answer in 10 sent back, median under 3 s.
+   The cases marked `held` are never used to tune `hand/old-facts.md`. A change to the instructions goes back to the cloud.
+2. `node dm-kit/build-test/memory-test/test-memory.mjs --layout kept --quiz-only --forget-notes --old-facts` (about 15 sandbox
+   DM turns; it puts the sandbox's records aside and back). One answer has a slip planted in it: it must be written again and
+   never seen. Then a reader holds all 20 answers against the record, and `--judge` writes the verdicts.
+3. Bar: nothing invented in 20 answers, read strictly; at least 12 of 14 found; at most 2 answers unread.
+4. Passed: `dm-kit/panel/hand-config.json` "old_facts" on for both modes (a cloud commit), the bridge restarted, Check Malus's
+   row green.
+
+Owed by Dustin after that: ask about an old session at a sandbox night and see that the answer reads well and comes in time.

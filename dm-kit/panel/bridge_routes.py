@@ -249,6 +249,15 @@ one line a read, with the words: no page shows them.
   POST /rule-zero     the PC test: {mode, set: off|watch|cut, seconds, limit?} its own switch for a while, with its own time
                       limit; {kill: true} ends the warm processes; {mode: tutorial, plant: "<a reply>"} shows that reply in
                       the sandbox by the DM's road, while the test's switch is held
+
+Old facts (2027-01, brief project-files/briefs/old-facts-check.md, issue #177; old_records.py, old_facts.py, bridge_old_facts.py):
+a player's question about an earlier session gets the record lines that speak of it on the DM's prompt, found by code; warm
+Haikus then hold the DM's answer against the records, and a detail they do not bear sends it back to the DM once.
+hand-config.json "old_facts": off | search (the lines alone) | on, per mode. logs\\old-facts.log holds one line a read, with the
+words: no page shows them.
+  GET  /old-facts     its switches, whether it is warm, tonight's counts: read, again, cut, not read
+  POST /old-facts     the PC test: {mode, set: off|search|on, seconds, plant?} its own switch for a while; plant (the sandbox
+                      only) is a sentence put to the end of the next answer that is read
   POST /hand-state    users also carry species and career ("the dwarf" is Gundrik)
   POST /hand-state    dark: [{pc, user, value, max, cause, off, owed, open}], the PCs with Corruption whose players are in
                       (dark_voice.py, #187): a line on a player's prompt says when something may whisper to one
@@ -539,6 +548,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, B.gate_status())
         if self.path.startswith("/rule-zero"):
             return self._send(200, B.rule_zero_status())
+        if self.path.startswith("/old-facts"):
+            return self._send(200, B.old_facts_status())
         if self.path.startswith("/magi"):
             return self._send(200, B.vote_status())
         if self.path.startswith("/rolldesk"):
@@ -669,6 +680,8 @@ class Handler(BaseHTTPRequestHandler):
             if data.get("set") is not None:
                 return self._send(200, B.rule_zero_hold(data))
             return self._send(200, B.rule_zero_kill() if data.get("kill") else B.rule_zero_status())
+        if self.path == "/old-facts":              # the old-facts check's PC test (old_facts.py, #177)
+            return self._send(200, B.old_facts_hold(data) if data.get("set") is not None else B.old_facts_status())
         if self.path == "/magi":                   # a vote of the MAGI (magi_vote.py, #113); set: the PC test's own switch
             return self._send(200, B.vote_hold(data) if data.get("set") is not None else
                               B.dm_for(data.get("mode", "campaign")).magi_op(data))

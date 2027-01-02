@@ -143,7 +143,9 @@ class ReachesBack(unittest.TestCase):
 
     def test_lines_that_do_not(self):
         for s in ("I open the door.", "I ask the smith what an axle costs.", "What does the room look like?", "I draw my sword and step left.",
-                  "\"Good morning!\" I say to the guard.", "Can I hide behind the barrels?", "I pick the lock.", ""):
+                  "\"Good morning!\" I say to the guard.", "Can I hide behind the barrels?", "I pick the lock.", "",
+                  "\"Did you see anyone last night?\" I ask.", "I ask the guard what happened last night.",
+                  "I ask him where he was last week"):
             self.assertFalse(R.reaches_back(s), s)
 
 
