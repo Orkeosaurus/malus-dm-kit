@@ -92,8 +92,18 @@ test("a path's yards count by their length and the movement action they were mad
   assert.equal(E.yardsIn([walk(2)], al({ conditions: ["prone"] })), 2, "Prone: every yard is a crawled one");
 });
 
-test("yards the DM gave are Run yards: half as many when climbed", () => {
+test("height decides what is flown, never the action Foundry gives the token (Core p. 339, #214)", () => {
+  assert.equal(E.actionAt("walk", { flight: 100, up: true }), "fly", "a rider's token is never offered the action");
+  assert.equal(E.actionAt("walk", { flight: 100, up: false }), "walk");
+  assert.equal(E.actionAt("fly", { flight: 100, up: false }), "walk", "a flier on the ground walks");
+  assert.equal(E.actionAt("fly", { flight: 0, up: true }), "fly", "no Flight: what it always was, a Run");
+  assert.equal(E.actionAt("displace", { flight: 100, up: true }), "displace");
+  assert.equal(E.actionAt(undefined, {}), "walk");
+});
+
+test("yards the DM gave are Run yards: half as many when climbed, no more when flown", () => {
   assert.deepEqual(E.limitOf(al(), { action: "climb", bonus: 4 }), { limit: 10, base: 8, bonus: 2, why: null });
+  assert.deepEqual(E.limitOf(al({ flight: 100 }), { action: "fly", bonus: 4 }), { limit: 104, base: 100, bonus: 4, why: null });
 });
 
 test("an undo is good only for a move made since the tracker last stepped", () => {
@@ -335,6 +345,45 @@ test("wall: a mounted PC goes by the mount's allowance, whichever token its play
   assert.equal(pre(th, mv(12), {}), undefined);
   assert.equal(pre(th, mv(14), {}), false);
   assert.match(said.at(-1), /Lambert has 12 yd of movement left this Round \(20 of 32 yd moved\)/);
+});
+
+const wings = (n) => ({ type: "trait", name: "Flight", system: { specification: { value: String(n) } } });
+test("wall: a rider in the air goes by the mount's Flight rating, on the ground by its Run (#214)", () => {
+  const { tl, th, lambert, horse } = world();
+  lambert.system.status.mount = { id: "h", mounted: true, isToken: false };
+  horse.items.push(wings(100));
+  assert.equal(pre(tl, mv(34), {}), false, "on the ground: the Run, 32");
+  for (const t of [tl, th]) t._source.elevation = 10;
+  assert.equal(pre(tl, mv(100), {}), undefined);
+  assert.equal(pre(tl, mv(102), {}), false);
+  assert.match(said.at(-1), /Lambert has 100 yd of movement left this Round \(0 of 100 yd moved\)/);
+  // 16 yd walked before it took off is half its Round: 50 flown are left. The climb itself costs nothing
+  tl._source._movementHistory = [{ x: 0, y: 0, elevation: 0, action: "walk" }, { x: 800, y: 0, elevation: 0, action: "walk" }, { x: 800, y: 0, elevation: 10, action: "walk" }];
+  assert.equal(M._test.onPreMove(tl, mv(50), {}), undefined);
+  assert.equal(M._test.onPreMove(tl, mv(52), {}), false);
+  assert.match(said.at(-1), /has 50 yd of movement left this Round \(50 of 100 yd moved\)/);
+  // flown, then landed: what was flown stays flown
+  tl._source._movementHistory = [{ x: 0, y: 0, elevation: 10, action: "walk" }, { x: 2500, y: 0, elevation: 10, action: "walk" }, { x: 2500, y: 0, elevation: 0, action: "walk" }];
+  for (const t of [tl, th]) t._source.elevation = 0;
+  assert.equal(M._test.onPreMove(tl, mv(16), {}), undefined, "50 of 100 flown: half the Run is left");
+  assert.equal(M._test.onPreMove(tl, mv(18), {}), false);
+  horse.hasCondition = (c) => (c === "stunned" ? { conditionValue: 1 } : null);
+  horse.system.details.move.value = 4;
+  for (const t of [tl, th]) t._source.elevation = 10;
+  assert.equal(pre(tl, mv(50), {}), undefined, "Stunned: half its Flight");
+  assert.equal(pre(tl, mv(52), {}), false);
+});
+
+test("wall: a climb measured by Foundry costs a flier no yards, and a wingless one what it did (#214)", () => {
+  const { tl, lambert } = world();
+  const long = (h) => ({ waypoints: h.map((w, i) => ({ backward: i ? { distance: Math.hypot((w.x - h[i - 1].x) / 50, (w.elevation ?? 0) - (h[i - 1].elevation ?? 0)) } : null })) });
+  tl.measureMovementPath = long;
+  tl._source._movementHistory = [{ x: 0, y: 0, elevation: 0, action: "walk" }, { x: 0, y: 0, elevation: 12, action: "walk" }];
+  assert.equal(M._test.onPreMove(tl, mv(6), {}), false, "no wings: the 12 yd count");
+  lambert.items.push(wings(40));
+  tl._source.elevation = 12;
+  assert.equal(M._test.onPreMove(tl, mv(40), {}), undefined, "its own wings, its own token");
+  assert.equal(M._test.onPreMove(tl, mv(42), {}), false);
 });
 
 test("count: Foundry's turn-start clearing is narrowed to the fighter whose Turn starts, in a fight only", async () => {

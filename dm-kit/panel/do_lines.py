@@ -1155,7 +1155,7 @@ SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "
 
 # ---------- what came back ----------
 # A "> Move:" that ended where the mover's Walk or Run ends (npc.js planMove): the token did walk, as far as the rules let it
-SHORT_WALK = re.compile(r"^(?:failed:\s*)?\[Move\]\s*(.+ walked [\d.]+ yards toward .+ and stopped [\d.]+ yards short, .+: its (?:Walk|Run|crawl) is .+)$", re.I | re.S)
+SHORT_WALK = re.compile(r"^(?:failed:\s*)?\[Move\]\s*(.+ walked [\d.]+ yards toward .+ and stopped [\d.]+ yards short, .+: its (?:Walk|Run|Flight|crawl) is .+)$", re.I | re.S)
 
 
 def outcome(result):

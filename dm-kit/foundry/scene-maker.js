@@ -2591,9 +2591,12 @@ switch (act) {
       if (hits.some(o => o.id !== t.id && mountedOn(scene, o)?.id === t.id)) continue;   // its rider's walk takes it
       const steed = mountedOn(scene, t), w = steed ?? t;
       const from = tokenMid(scene, w), gs = dims(scene).size, ignore = new Set([t.id, w.id, ...parts]);
+      // a flier off the ground outdoors (or sent there with "fly") goes straight, over walls and roofs (#214, sky.js over)
+      const flown = !!globalThis.MalusSky?.over?.(w, { fly: a.fly === true });
+      const go = flown ? { ...eng, route: (p, q) => ({ ok: true, path: [p, q], yards: Math.round(Math.hypot(q.x - p.x, q.y - p.y) / gs * (scene.grid?.distance || 2) * 10) / 10, doors: [] }) } : eng;
       let r, rtOut = null;
       if (out) {
-        const wo = wayFor(eng, rec, from, w.width, { way: a.way ?? null, ignore, pcs, opt: ropt }, roles);
+        const wo = wayFor(go, rec, from, w.width, { way: a.way ?? null, ignore, pcs, opt: ropt }, roles);
         if (wo.error) { lines.push(`${t.name} stays where it is: ${wo.error}.`); continue; }
         r = { points: [{ ...wo.at, words: wo.name }] }; rtOut = wo.rt;
       } else r = eng.place({ at: a.to ?? null, role: a.role ?? null, n: 1, size: w.width, ignore, pcs, of: a.of ?? null, mover: eng.tokens().find(x => x.id === w.id) ?? null }, roles);
@@ -2621,10 +2624,10 @@ switch (act) {
         const wv = eng.resolve(a.way);
         const wp = wv?.door ? { x: (wv.door.c[0] + wv.door.c[2]) / 2, y: (wv.door.c[1] + wv.door.c[3]) / 2 } : (wv?.spot?.at ?? wv?.p ?? null);
         if (!wp) { lines.push(`${t.name} stays where it is: ${wv?.error ?? `no way called "${a.way}"`}.`); continue; }
-        const r1 = eng.route(from, wp, w.width, ropt), r2 = r1.ok ? eng.route(wp, to, w.width, ropt) : r1;
+        const r1 = go.route(from, wp, w.width, ropt), r2 = r1.ok ? go.route(wp, to, w.width, ropt) : r1;
         rt = r1.ok && r2.ok ? { ok: true, path: [...r1.path, ...r2.path.slice(1)], yards: Math.round((r1.yards + r2.yards) * 10) / 10,
           doors: [...r1.doors, ...r2.doors.filter(d => !r1.doors.some(x => x.id === d.id))] } : (r1.ok ? r2 : r1);
-      } else rt = eng.route(from, to, w.width, ropt);
+      } else rt = go.route(from, to, w.width, ropt);
       // on squares the yards are the ruler's (a diagonal step every second time costs two squares)
       if (rt.ok) rt = { ...rt, yards: pathYards(scene, rt.path, rt.yards) };
       if (!rt.ok) {
@@ -2642,7 +2645,7 @@ switch (act) {
       if (short > 0 && isSquare(scene) && !plan?.whole) {   // (whole: the vehicle code found where all of it has room)
         let best = null;
         for (const c of eng.nearestFree(path[path.length - 1], 24, w.width, { ignore, maxSq: 6 })) {
-          const r2 = eng.route(from, c, w.width, ropt); if (!r2.ok) continue;
+          const r2 = go.route(from, c, w.width, ropt); if (!r2.ok) continue;
           const y2 = pathYards(scene, r2.path, r2.yards); if (y2 > yards + 0.05) continue;
           const d2 = Math.hypot(c.x - to.x, c.y - to.y);
           if (!best || d2 < best.d2) best = { r2, y2, d2 };
@@ -2652,7 +2655,7 @@ switch (act) {
       // a walk cut short never ends on a taken square (#106): with no free square inside the allowance, or on a map
       // with no squares, it ends at the last free point back along its own path; with none the token stays
       if (short > 0 && !plan?.whole && eng.free(path[path.length - 1], w.width, { ignore, mover: eng.tokens().find(x => x.id === w.id) ?? null }).length) {
-        const back = lastFreeOnPath(eng, path, from, w, ignore, ropt, yards, scene);
+        const back = lastFreeOnPath(go, path, from, w, ignore, ropt, yards, scene);
         if (!back) { lines.push(`${t.name} stays where it is: no free ground on its way.`); continue; }
         short = Math.round((short + yards - back.yards) * 10) / 10; path = back.path; doors = back.doors; yards = back.yards;
       }
@@ -2667,7 +2670,7 @@ switch (act) {
       eng.moveToken(w.id, end);
       if (steed) eng.moveToken(t.id, end);
       waits.push((async () => {
-        const how = await walkToken(scene, w, path, plan?.speed ? { ...opt, animation: { movementSpeed: plan.speed } } : opt);
+        const how = await walkToken(scene, w, path, { ...opt, ...(plan?.speed ? { animation: { movementSpeed: plan.speed } } : {}), ...(flown ? { constrainOptions: { ignoreWalls: true, ignoreCost: true } } : {}) });
         if (opened.length && a.shut === true) await scene.updateEmbeddedDocuments("Wall", opened.map(w => ({ _id: w.id, ds: SHUT })), opt);
         let after = "";
         if (plan) { try { after = await NPC.afterMove(t, plan, a); } catch (e) { after = `(the fight's tally was not kept: ${e.message})`; } }

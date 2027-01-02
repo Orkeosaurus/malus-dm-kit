@@ -85,22 +85,33 @@ export function allowance(f = {}) {
 
 // ---------------------------------------------------------------- what a move counts as (section 5)
 // yards: the walked route's length; used: yards this token has already moved this Turn (its tally); how: the DM's word
-// (walk | run | charge | flee | fly, or none: the length decides). -> { as, allowed, short, limit, total }
+// (walk | run | charge | flee | fly, or none: the length decides); aloft: a flier off the ground (Core p. 339, #214): all it
+// goes is flown, whatever the word. -> { as, allowed, short, limit, total, flown }
 //   as: walk | run | charge | flee | fly | crawl | none; allowed: yards it may go now; short: yards it stops short by;
-//   total: the tally after it
+//   total: the tally after it; flown: it went by its Flight rating
 export const PACES = ["walk", "run", "charge", "flee", "fly"];
-export function measureMove({ yards, allowance: a, used = 0, how = null }) {
+export function measureMove({ yards, allowance: a, used = 0, how = null, aloft = false }) {
   const y = Math.max(0, num(yards)), u = Math.max(0, num(used));
   const h = PACES.includes(lc(how)) ? lc(how) : null;
-  let limit, as;
+  let limit, as, flown = false;
   if (!a || a.move === "none") { limit = 0; as = "none"; }
   else if (a.move === "stand") { limit = a.walk; as = "crawl"; }
-  else if (h === "fly" && a.fly > 0) { limit = a.fly; as = "fly"; }
+  else if ((h === "fly" || aloft) && a.fly > 0) { limit = a.fly; as = ["charge", "flee"].includes(h) ? h : "fly"; flown = true; }
   else if (h === "walk") { limit = a.walk; as = "walk"; }
   else if (h && h !== "fly") { limit = a.run; as = h; }
   else { limit = u + y <= a.walk ? a.walk : a.run; as = u + y <= a.walk ? "walk" : "run"; }
   const allowed = Math.max(0, Math.min(y, limit - u));
-  return { as, allowed: round1(allowed), short: round1(y - allowed), limit, total: round1(u + allowed) };
+  return { as, allowed: round1(allowed), short: round1(y - allowed), limit, total: round1(u + allowed), ...(flown ? { flown } : {}) };
+}
+// A Turn's yards so far, in the yards of the move now made (#214): what was walked and then flown shares the Round, as a
+// climb does in a player's (8 yd walked of a Run of 16 is half of it, and so is 50 flown of a Flight of 100).
+// turn: {moved: all its yards, flew: those it flew}; flown: the move now made is by air
+export function usedFor({ moved = 0, flew = 0 } = {}, a, flown = false) {
+  const air = Math.min(num(moved), num(flew)), foot = num(moved) - air;
+  if (!air && !flown) return foot;
+  const run = num(a?.run), fly = num(a?.fly);
+  if (!(run > 0) || !(fly > 0)) return foot + air;
+  return round1(flown ? air + foot * (fly / run) : foot + air * (run / fly));
 }
 const round1 = (n) => Math.round(n * 10) / 10;
 
@@ -299,11 +310,12 @@ export function unstableLosses({ pairs, unstable = [], advantage = {} } = {}) {
 }
 
 // ---------------------------------------------------------------- Charge (Core p. 165)
-// yards: the route to reach the target from where the charger stands; engaged: names it is Engaged with.
-export function chargeCheck({ yards, movement, allowance: a, engaged = [] }) {
+// yards: the route to reach the target from where the charger stands; engaged: names it is Engaged with; flown: it comes by
+// air ("may Charge as it does so", Flight, p. 339): its Flight rating for its Run.
+export function chargeCheck({ yards, movement, allowance: a, engaged = [], flown = false }) {
   if (engaged.length) return { ok: false, why: `it is Engaged with ${engaged.join(", ")}: no Charge (Core p. 165). Disengage first, or attack where it stands` };
   if (a && (a.move === "none" || a.move === "stand")) return { ok: false, why: `it cannot Charge: ${a.notes.join("; ")}` };
-  const y = num(yards), run = a ? a.run : 4 * num(movement);
+  const y = num(yards), run = a ? (flown && a.fly > 0 ? a.fly : a.run) : 4 * num(movement);
   const reaches = y <= run + 0.05;
   return { ok: true, advantage: reaches && y >= num(movement) - 0.05, reaches };
 }
@@ -380,12 +392,13 @@ export function traitLines(traits = [], { larger = false, engagedNames = "" } = 
   if (plain.length) out.push(`also ${plain.join(", ")}`);
   return out;
 }
-function reachWord({ yards, apart }, a, movement, engaged) {
+function reachWord({ yards, apart, aloft }, a, movement, engaged) {
   const y = num(yards);
   if (y <= 0.05) return apart || "in reach";
   const plus = y >= num(movement) - 0.05 ? " for +1 Adv" : "";
   if (a.move === "none") return "no Move";
   if (a.move === "stand") return y <= a.walk ? "a crawl" : "not this Turn";
+  if (aloft) return y <= a.fly ? `fly, or charge by air${plus}` : "not this Turn";   // it is up: its Flight rating (#214)
   if (y <= a.walk) return engaged ? "walk" : `walk, or charge${plus}`;
   if (y <= a.run) return engaged ? "run" : `run, or charge${plus}`;
   return "not this Turn";

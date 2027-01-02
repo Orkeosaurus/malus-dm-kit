@@ -168,11 +168,18 @@ function oopsNow(td) {
   const c = fightOn(td?.parent);
   return c ? dueNow([...(c.combatants ?? [])].find((x) => (x.tokenId ?? x.token?.id) === td.id), c.round || 1) : null;
 }
-export const allowanceFor = (td, actor = td?.actor) => R.allowance({ ...actorFacts(actor), oops: oopsNow(td) });
-// what is left of a Turn's allowance once `used` yards of it are walked
-const leftOf = (a, used) => ({ ...a, walk: Math.max(0, a.walk - used), run: Math.max(0, a.run - used), fly: Math.max(0, a.fly - used) });
+// (the system gives a rider its mount's Movement; its mount's Flight it has from here, #214)
+const mountActor = (td) => { const m = mountOf(td); return m ? td.parent?.tokens?.get?.(m)?.actor ?? null : null; };
+export function allowanceFor(td, actor = td?.actor) {
+  const f = actorFacts(actor), m = actor === td?.actor ? mountActor(td) : null;
+  return R.allowance({ ...f, ...(m ? { flight: actorFacts(m).flight } : {}), oops: oopsNow(td) });
+}
+// off the ground on its own wings or its mount's (#214): what it goes now, it flies
+export const aloft = (td, a = allowanceFor(td)) => upOf(td) && a.fly > 0;
+// what is left of a Turn's allowance once the tally's yards are gone, walked and flown sharing the one Move
+const leftOf = (a, t) => { const foot = R.usedFor(t, a), air = R.usedFor(t, a, true); return { ...a, walk: Math.max(0, a.walk - foot), run: Math.max(0, a.run - foot), fly: Math.max(0, Math.round((a.fly - air) * 10) / 10) }; };
 // how far this NPC can still go this Turn: {moved, walk, run, fly, move, action, ...} (npc-rules.js allowance)
-export const moveLeft = (td) => { const moved = num(tally(td).moved); return { ...leftOf(allowanceFor(td), moved), moved }; };
+export const moveLeft = (td) => { const t = tally(td); return { ...leftOf(allowanceFor(td), t), moved: num(t.moved) }; };
 
 // ---------------------------------------------------------------- the clock, the helper's journal, hirelings (Build 2)
 // The world time, the seconds since midnight and the seconds in a day, from the calendar (Calendaria, else Foundry's own)
@@ -248,12 +255,13 @@ export function tally(td) {
   return c && R.sameTurn(t, nowOf(c)) ? t : { moved: 0, how: null };
 }
 export const chargedThisTurn = (td) => R.chargedThisTurn(stateOf(td)?.turn, nowOf(fightOn(td?.parent)));
-export async function addMoved(td, yards, how = null) {
+export async function addMoved(td, yards, how = null, flown = false) {
   const c = fightOn(td?.parent);
   if (!c) return null;
   const now = nowOf(c), t = stateOf(td)?.turn, at = spotOf(td);
   const turn = R.sameTurn(t, now) ? { ...t } : { ...now, moved: 0, how: null, from: [at.x, at.y] };
   turn.moved = Math.round((num(turn.moved) + num(yards)) * 10) / 10;
+  if (flown) turn.flew = Math.round((num(turn.flew) + num(yards)) * 10) / 10;   // by air (#214)
   if (how === "charge" || !turn.how) turn.how = how ?? turn.how;
   await td.setFlag("world", FLAG, { ...(stateOf(td) ?? {}), turn });
   return turn;
@@ -291,18 +299,19 @@ export function planMove(td, rt, a = {}) {
     return { ok: true, path: rt.path, yards: num(rt.yards), doors: rt.doors ?? [], short: 0, as, speed: R.paceSpeed(as, rt.yards, sq), notes };
   }
   if (paidOf(td.flags?.world?.[MOVE_FLAG], c.id)) return { ok: false, why: `it cannot move this Turn: ${PAID_WHY}` };
-  const f = actorFacts(td.actor), al = allowanceFor(td), used = num(tally(td).moved);
-  const m = R.measureMove({ yards: rt.yards, allowance: al, used, how: pace });
+  const f = actorFacts(td.actor), al = allowanceFor(td), air = aloft(td, al) || (!!a.fly && al.fly > 0);   // by air: its Flight rating (#214)
+  const used = R.usedFor(tally(td), al, air);
+  const m = R.measureMove({ yards: rt.yards, allowance: al, used, how: pace, aloft: air });
   if (num(rt.yards) > 0 && m.allowed <= 0) {
     if (m.as === "none") return { ok: false, why: `it cannot move this Turn: ${al.notes.join("; ")}` };
-    return { ok: false, why: `it has already moved ${used} yd this Turn (Walk ${al.walk}, Run ${al.run} yd, Core p. 165)` };
+    return { ok: false, why: `it has already moved ${used} yd this Turn (${air ? `Flight ${al.fly} yd, Core p. 339` : `Walk ${al.walk}, Run ${al.run} yd, Core p. 165`})` };
   }
   let path = rt.path, doors = rt.doors ?? [];
   if (m.short > 0) {
     path = R.cutPath(rt.path, m.allowed / per).path;
     const len = m.allowed / per + 1;
     doors = doors.filter((d) => R.alongPath(rt.path, { x: (d.c[0] + d.c[2]) / 2, y: (d.c[1] + d.c[3]) / 2 }) <= len);
-    notes.push(`its ${m.as === "walk" ? "Walk" : m.as === "crawl" ? "crawl" : "Run"} is ${m.limit} yd${used ? ` and it had moved ${used} already` : ""} (Core p. 165)`);
+    notes.push(`its ${m.flown ? "Flight" : m.as === "walk" ? "Walk" : m.as === "crawl" ? "crawl" : "Run"} is ${m.limit} yd${used ? ` and it had moved ${used} already` : ""} (Core p. ${m.flown ? 339 : 165})`);
   }
   // leaving the reach of the foes it is Engaged with (Core p. 165): the end of the walk, against each of them
   const b = box(td), end = path[path.length - 1], endBox = { ...b, x: end.x - b.w / 2, y: end.y - b.h / 2 };
@@ -325,12 +334,12 @@ export function planMove(td, rt, a = {}) {
     const target = targetOf(td, a.to);
     if (!target) return { ok: false, why: `a Charge needs a token to charge at ("${a.to ?? ""}" is not one, Core p. 165)` };
     // Engaged and not leaving by a Disengage (or a Size, a Swarm): no Charge
-    const ch = R.chargeCheck({ yards: rt.yards, movement: f.movement, allowance: al, engaged: (leave.kind === "free" ? engaged : []).map((o) => o.name) });
+    const ch = R.chargeCheck({ yards: rt.yards, movement: f.movement, allowance: al, engaged: (leave.kind === "free" ? engaged : []).map((o) => o.name), flown: !!m.flown });
     if (!ch.ok) return { ok: false, why: ch.why };
     chargeAdv = ch.advantage;
   }
   const as = m.as === "none" ? "walk" : m.as;
-  return { ok: true, fight: true, path, yards: m.allowed, doors, short: m.short, as, speed: R.paceSpeed(as, m.allowed, sq), notes,
+  return { ok: true, fight: true, path, yards: m.allowed, doors, short: m.short, as, speed: R.paceSpeed(as, m.allowed, sq), notes, ...(m.flown ? { flown: true } : {}),
     ...(a.charge ? { chargeAdv } : {}), ...(left.length ? { leave } : {}) };
 }
 function targetOf(td, to) {
@@ -343,7 +352,7 @@ function targetOf(td, to) {
 // -> words for the move's answer ("" when there is nothing to tell)
 export async function afterMove(td, plan, a = {}) {
   const said = [];
-  if (plan.fight) await addMoved(td, plan.yards, plan.as === "charge" ? "charge" : plan.as);
+  if (plan.fight) await addMoved(td, plan.yards, plan.as === "charge" ? "charge" : plan.as, !!plan.flown);
   const lv = plan.leave;
   if (lv && Number.isFinite(lv.setAdvantage) && num(td.actor?.system?.status?.advantage?.value) !== lv.setAdvantage) {
     try { await td.actor.setAdvantage(lv.setAdvantage); said.push(`${td.name}'s Advantage is now ${lv.setAdvantage} (Disengage, Core p. 165).`); }
@@ -460,13 +469,13 @@ export function sheetFacts(td, { routeYards = null } = {}) {
   const f = actorFacts(td.actor);
   const a = allowanceFor(td);
   const eng = engagedWith(td).filter((o) => foes(td, o));
-  const used = num(tally(td).moved);
-  const left = leftOf(a, used);
+  const t = tally(td), used = num(t.moved), air = aloft(td, a);
+  const left = leftOf(a, t);
   const reach = pcTokens(td.parent).filter((p) => foes(td, p) && !isOut(p)).map((p) => {
     // one measure with Engaged: "in reach" on the sheet is inReach's answer (#133)
     const near = inReach(td, p), r = near ? 0 : routeYards?.(td, p);
     return { name: pcName(p), yards: Number.isFinite(r) ? r : R.yardsToReach(box(td), box(p), scaleOf(td.parent)),
-      apart: near ? "" : upOf(td) === upOf(p) ? "a wall between" : "one of them is in the air" };
+      apart: near ? "" : upOf(td) === upOf(p) ? "a wall between" : "one of them is in the air", ...(air && !near ? { aloft: true } : {}) };
   }).sort((x, y) => x.yards - y.yards);
   return {
     name: td.name, wounds: f.wounds, advantage: f.advantage, movement: f.movement, allowance: used ? left : a,
@@ -745,17 +754,19 @@ const pcTurn = new Map();                 // token id -> {now: {combat, round, t
 export function pcMoved(td, yards, fromBox, { now, combat } = {}) {
   if (!now) return [];
   let t = pcTurn.get(td.id);
-  if (!t || !R.sameTurn(t.now, now)) { t = { now, moved: 0, told: new Set() }; pcTurn.set(td.id, t); }
-  t.moved = Math.round((t.moved + num(yards)) * 10) / 10;
+  if (!t || !R.sameTurn(t.now, now)) { t = { now, moved: 0, flew: 0, told: new Set() }; pcTurn.set(td.id, t); }
   const out = [];
   const who = `${pcName(td)}${playerName(td) ? ` (${playerName(td)})` : ""}`;
-  const a = R.allowance(actorFacts(td.actor));
+  const a = allowanceFor(td), air = aloft(td, a);
+  t.moved = Math.round((t.moved + num(yards)) * 10) / 10;
+  if (air) t.flew = Math.round((t.flew + num(yards)) * 10) / 10;
+  const gone = R.usedFor(t, a, air), limit = air ? a.fly : a.run;
   // a player's own move cannot pass the Run (move-limit.js, #115): this line is left for a Gamemaster's hand. Yards
   // the DM gave this Round (a sprint, a ruling) are the book's, not "past their Run"
   const given = moveBonus(td.flags?.world?.[MOVE_FLAG], now.combat ?? combat?.id);
-  if (t.moved > a.run + given + 0.5 && !t.told.has("far")) {
+  if (gone > limit + given + 0.5 && !t.told.has("far")) {
     t.told.add("far");
-    out.push(`${who} has moved ${Math.round(t.moved)} yd this Turn. Walk ${a.walk}, Run ${a.run} yd (Core p. 165): settle it in words.`);
+    out.push(`${who} has moved ${Math.round(t.moved)} yd this Turn. ${air ? `Flight ${a.fly} yd (Core p. 339)` : `Walk ${a.walk}, Run ${a.run} yd (Core p. 165)`}: settle it in words.`);
   }
   if (combat && fromBox) {
     const rec = engagedRecord(combat), left = [];
@@ -835,7 +846,7 @@ export function initNPC() {
   globalThis.MalusNPC = {
     BUILD, rules: R, stateOf, setState, noteMelee, engagedWith, chargedThisTurn, tally, addMoved, turnSheet, sheetsFor,
     sheetFacts, actorFacts, allowanceOf, allowanceFor, runLine, ran, markRan, rosterOf, rosterSoon, noteBy, isPCToken, npcTokens, foes,
-    inReach, apart, reachGap, moveLeft, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone, fightOn, isDown, isOut, engagedRecord,
+    inReach, apart, reachGap, moveLeft, aloft, gap, planMove, afterMove, putAway, bringBack, freshScene, noteFree, isGone, fightOn, isDown, isOut, engagedRecord,
     // Build 2: routines, hirelings, people who left, the walks' notes
     writeState, clockNow, helperJournal, hirelingOf, employerToken, routineOf, rememberLeaving, cameBack, personLine, personKey,
     noteWalk, walks, pcTokens, distYards, playersSceneNow,

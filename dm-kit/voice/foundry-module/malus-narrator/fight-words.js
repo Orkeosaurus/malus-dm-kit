@@ -188,7 +188,7 @@ export const haltedLine = (turn) => `${TAG} The fight stands still${turn ? ` on 
 
 // what runLine says of a "> Move:" that ended where the mover's Walk or Run ends (npc.js planMove): it was made, as far as
 // the rules let it, so a run goes on past it (panel/do_lines.py SHORT_WALK reads the same) -> the fact, or ""
-export const shortWalk = (said) => (String(said ?? "").match(/^(?:failed:\s*)?\[Move\]\s*(.+ walked [\d.]+ yards toward .+ and stopped [\d.]+ yards short, .+: its (?:Walk|Run|crawl) is .+)$/is)?.[1] ?? "").trim();
+export const shortWalk = (said) => (String(said ?? "").match(/^(?:failed:\s*)?\[Move\]\s*(.+ walked [\d.]+ yards toward .+ and stopped [\d.]+ yards short, .+: its (?:Walk|Run|Flight|crawl) is .+)$/is)?.[1] ?? "").trim();
 export const fellShort = (line, fact) => `${TAG} "${line}" fell short: ${fact}`;
 
 // ---------------------------------------------------------------- a PC's death, and Fate (#138, fate.js; Core p. 170)

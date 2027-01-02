@@ -1,0 +1,190 @@
+// Malus Narrator: a flier that comes down hard, in Foundry (issue #214 Build 1; brief project-files/briefs/flying-and-hops.md,
+// "Falling"). The rules are sky-engine.js's (grounded, drop, fallDamage); this file is their hands, in the table GM's window:
+//   - a flier off the ground that can no longer fly (Core p. 339): dead, Unconscious, Prone or its Flight gone, told at once;
+//     no Move this Turn (Entangled, Surprised, an Oops!), told as its Turn starts (a mount's is its rider's). Code drops
+//     nothing by itself: the line says who, how high and why, and asks the DM how far.
+//   - "> Do: falls <token>, <N> yards | all the way" (do.js) brings it down, its rider with it. Only the ground hurts: the
+//     flier's fall is rolled for the yards of that line, and so is an NPC rider's; a PC's is held for their player (the
+//     fall, or a Fate point), as an overboard PC's is (#148).
+//   - a rider thrown FALL_FROM yards up or more (mount-fight.js thrown) falls from there; the mount stays up, riderless.
+//   - a Flight that ends with the Round (a spell's) is told to its player and the DM a Round before.
+// A flier that stays over its square is circling: that is flying, and nothing here calls it anything else.
+// What the token keeps while it is in trouble up there: flag world.malusFall {why, lost: its Flight is gone, rider: the token
+// that was on it}, since the system takes a rider off a mount at 0 Wounds before anybody has fallen.
+// Campaign-neutral: no scene, actor or player name here. On a mock: tools/test/flight-fall.test.mjs; proved in the PC step
+// (dm-kit/build-test/flying/test-flying.mjs).
+import * as E from "./sky-engine.js";
+import * as Aboard from "./aboard.js";
+import { allowanceFor } from "./npc.js";
+import { isFight } from "./rounds-engine.js";
+import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
+
+export const FLAG = "malusFall";
+const SETTLE_MS = 300;              // a trait taken off by a spell's end: the sheet has settled after this
+const G = () => globalThis.game;
+const fights = () => globalThis.MalusFight;
+const { elev, put, aboardOf } = Aboard;
+let K = null, H = {};               // mount.js's kit; the hands handed over: {off, stepAside, pairOf, flightOf, under, buried}
+
+const has = (a, id) => { try { return !!(a?.statuses?.has?.(id) || a?.hasCondition?.(id)); } catch { return false; } };
+const up = (td) => E.upOf(elev(td));
+const flagOf = (td) => td?.flags?.world?.[FLAG] ?? null;
+const live = (td) => td?.parent?.tokens?.get?.(td.id) ?? td;
+const joined = (...xs) => xs.filter(Boolean).join(" ");
+const dbg = (what, more) => { try { K.note(`fall: ${what}`, more); const t = globalThis.MalusTests; if (t && Array.isArray(t.log)) t.log = [...t.log, { at: Date.now(), what: `fall ${what} ${JSON.stringify(more).slice(0, 300)}` }].slice(-60); } catch {} };
+const tell = (line, actor) => { if (!line) return; K.say(line, K.spaceOf(actor)); dbg("told", { text: line.slice(0, 240) }); };
+export const highUp = (td) => E.high(elev(td));
+
+// ---------------------------------------------------------------- who is up there
+// a token that flies, or flew until its Flight went: no vehicle, nobody aboard one, no rider (the mount is the flier)
+const flier = (td) => !!td?.actor && !K.gone(td) && up(td) && !Aboard.kindOf(td) && !aboardOf(td) && !K.ridesOn(td) && (H.flightOf(td.actor) || !!flagOf(td)?.lost);
+function tokensOf(actor) {
+  if (actor?.isToken && actor.token) return [actor.token];
+  return [...(G()?.scenes ?? [])].flatMap((s) => [...(s.tokens ?? [])].filter((t) => t.actorId === actor?.id && t.actorLink));
+}
+// the one on its back: its rider, or whoever the system took off it as it went down and who is up there still
+function riderWith(t) {
+  const r = K.riderOf(t);
+  if (r) return r;
+  const was = t.parent?.tokens?.get?.(flagOf(t)?.rider);
+  return was && up(was) && !K.ridesOn(was) && !aboardOf(was) ? was : null;
+}
+// why it cannot fly now, in words | null. turn: the fighter whose Turn it is (a mount's rider: an Oops! is theirs)
+function unable(t, turn = t) {
+  const a = allowanceFor(turn, t.actor);
+  return E.grounded({ down: E.DOWN_STATUSES.filter((s) => has(t.actor, s)), flight: H.flightOf(t.actor), fly: ["none", "stand"].includes(a.move) ? 0 : 1, note: a.notes?.[0] });
+}
+
+// ---------------------------------------------------------------- telling the DM
+const toldOf = new Map();           // the flier's token id -> what was told of it, and on which Turn
+const turnKey = (c) => (c ? `${c.id}:${c.round}:${c.turn}` : "no fight");
+const fightOf = (scene) => [...(G()?.combats ?? [])].find((c) => c.started && isFight(c) && (c.scene?.id ?? c.sceneId) === scene?.id) ?? null;
+async function trouble(t, why, { rider = riderWith(t), lost = false } = {}) {
+  const key = `${why}|${turnKey(fightOf(t.parent))}`;
+  if (toldOf.get(t.id) === key) return;
+  toldOf.set(t.id, key);
+  const was = flagOf(t) ?? {};
+  await t.setFlag("world", FLAG, { why, lost: lost || !!was.lost, rider: rider?.id ?? null });
+  tell(E.S.grounded({ who: t.name, yards: elev(t), why, rider: rider?.name ?? null }), rider?.actor ?? t.actor);
+}
+// it is down, or up again by its own wings: nothing is owed
+export async function clear(td) {
+  const t = live(td);
+  toldOf.delete(t.id);
+  if (flagOf(t)) await t.unsetFlag("world", FLAG);
+}
+async function onEffect(e) {
+  const a = e?.parent;
+  if (a?.documentName !== "Actor" || !K?.tableGM() || ![...(e.statuses ?? [])].some((s) => E.DOWN_STATUSES.includes(s))) return;
+  const p = H.pairOf(a);              // read at once: the system may have taken the rider off already
+  for (const t of tokensOf(a)) if (flier(t) && !falling.has(t.id)) await trouble(t, unable(t) ?? "it is down", p?.mount?.id === t.id ? { rider: p.rider } : {});
+}
+function onFlightGone(item) {
+  const a = item?.parent;
+  if (!K?.tableGM() || item?.type !== "trait" || !E.hasFlight([item.name]) || a?.documentName !== "Actor") return;
+  setTimeout(() => {
+    if (H.flightOf(a)) return;        // it has another: its own, under a spell's
+    Promise.all(tokensOf(a).filter((t) => up(t) && !K.gone(t) && !Aboard.kindOf(t) && !aboardOf(t) && !K.ridesOn(t)).map((t) => trouble(t, unable(t), { lost: true })))
+      .catch((e) => console.warn("Malus flight | a Flight that ended", e));
+  }, SETTLE_MS);
+}
+
+// ---------------------------------------------------------------- a Turn starts
+// the Rounds a spell's Flight has left -> a number | null (none counts it, or the fight does not)
+function flightLeft(actor, c) {
+  try {
+    const t = [...(actor?.items ?? [])].find((i) => i.type === "trait" && E.hasFlight([i.name]) && i.flags?.wfrp4e?.fromEffect);
+    const e = t ? actor.effects?.get?.(t.flags.wfrp4e.fromEffect) ?? null : null;
+    return e ? E.roundsLeft(e.duration, e._source?.duration, { round: c.round }) : null;
+  } catch { return null; }
+}
+const warned = new Set();           // the fights' Rounds an end was told in, by token
+async function turnStarts(c) {
+  const scene = c.scene ?? G().scenes.get(c.sceneId), id = c.combatant?.tokenId ?? c.combatant?.token?.id, td = scene?.tokens?.get?.(id);
+  if (!td?.actor) return;
+  const t = K.ridesOn(td) ? scene.tokens.get(K.ridesOn(td)) : td;
+  if (!t || !flier(t)) return;
+  const why = unable(t, td);
+  if (why) { await trouble(t, why); return; }
+  const left = flightLeft(t.actor, c), key = `${c.id}:${t.id}:${c.round}`;
+  if (left !== 1 || warned.has(key)) return;
+  warned.add(key);
+  const line = E.S.endsSoon(t.name, elev(t));
+  tell(line, td.actor);
+  if (K.playsPC(td.actor)) await K.whisper(td.actor, line, "In the air");
+}
+let turning = Promise.resolve();
+function onUpdateCombat(c, changed) {
+  if (!K?.tableGM() || !isFight(c) || !c.started || !("turn" in (changed ?? {}) || "round" in (changed ?? {}))) return;
+  turning = turning.then(() => turnStarts(c)).catch((e) => console.warn("Malus flight | a Turn", e));
+}
+
+// ---------------------------------------------------------------- the ground
+const falling = new Set();          // tokens coming down now: what the ground does to them is no new trouble
+export const isFalling = (td) => falling.has(td?.id);
+// what the ground does to one who fell so many yards -> the DM's words. A PC's waits for their player; a body feels nothing
+async function strikes(td, yards) {
+  const a = td.actor;
+  if (K.playsPC(a)) {
+    const who = E.first(td.name);
+    if (has(a, "dead")) return E.S.deadPC(who, yards);
+    await K.whisper(a, E.S.fallPlayer(who, yards), "Your fall");
+    return E.S.fallPC({ who, full: td.name, yards });
+  }
+  if (has(a, "dead")) return "";
+  const words = `fall of ${yards} yard${yards === 1 ? "" : "s"}`, r = fights()?.hurt ? await fights().hurt(td, words) : null;
+  return r?.text ?? `${td.name}: "> Damage: ${td.name}, ${words}" (code could not roll it).`;
+}
+// "> Do: falls <token>, <N> yards | all the way" (do.js). a: {yards} | {all: true}. -> the line's answer
+export async function line(named, a = {}) {
+  if (!K) return "failed: flying is not loaded in the table's window (press F5 there)";
+  const t = K.ridesOn(named) ? named.parent.tokens.get(K.ridesOn(named)) ?? named : named;   // a rider's name: the pair
+  if (Aboard.kindOf(t)) return `refused: ${E.S.craftFalls(t.name)}`;
+  if (aboardOf(t)) return `refused: ${E.S.aboardFalls(t.name, Aboard.on(t)?.name ?? "a craft")}`;
+  if (!up(t)) return `refused: ${E.S.onGround(t.name)}`;
+  const { fell, left } = E.drop(elev(t), a), rider = riderWith(t);
+  if (!(fell > 0)) return "failed: no yards to fall";
+  dbg("falls", { token: t.name, rider: rider?.name ?? null, fell, left });
+  if (left > 0) {
+    await put(t, { elevation: left });
+    if (rider) await put(rider, { elevation: left });
+    toldOf.delete(t.id);
+    return `ok: ${E.S.fellPart({ who: t.name, fell, left, rider: rider?.name ?? null })}`;
+  }
+  const both = [t, rider].filter(Boolean);
+  for (const x of both) falling.add(x.id);
+  try {
+    const on = H.under(t).filter((x) => x.id !== rider?.id).map((x) => x.name);
+    if (rider) await H.off(rider, t);
+    for (const x of both) await put(x, { elevation: 0 });
+    await clear(t);
+    const own = await strikes(live(t), fell), his = rider ? await strikes(live(rider), fell) : "";
+    if (rider && !has(t.actor, "dead") && !has(t.actor, "unconscious") && !has(t.actor, "prone")) await H.stepAside(live(rider), live(t));
+    if (has(t.actor, "dead")) await H.buried?.(t.actor);
+    K.drawSoon();
+    return `ok: ${joined(E.S.fellDown({ who: t.name, fell, rider: rider?.name ?? null, on }), own, his)}`;
+  } finally { setTimeout(() => { for (const x of both) falling.delete(x.id); }, 3000); }
+}
+// a rider who leaves the saddle up there (mount-fight.js thrown): from where the token is, the mount left up, riderless
+// -> the DM's line
+export async function thrownHigh({ rider, mount }, why, { dragged = false } = {}) {
+  const yards = Math.round(elev(mount)), ra = rider.actor;
+  await H.off(rider, mount);
+  await put(rider, { elevation: 0 });
+  const harm = await strikes(live(rider), yards);
+  if (!K.playsPC(ra) && !has(ra, "prone") && !has(ra, "dead")) { try { await ra.addCondition("prone"); } catch (e) { console.warn("Malus flight | Prone", e); } }
+  dbg("thrown", { rider: rider.name, mount: mount.name, yards });
+  return joined(E.S.thrownHigh({ rider: rider.name, mount: mount.name, why, yards, dragged }), harm);
+}
+
+// ---------------------------------------------------------------- wiring (mount.js initMount hands the kit over)
+export function initFall(kit, hands = {}) {
+  K = kit; H = hands;
+  const Hk = globalThis.Hooks;
+  if (!Hk || initFall.done) return;
+  initFall.done = true;
+  Hk.on("createActiveEffect", (e) => { onEffect(e).catch((x) => console.warn("Malus flight | a Condition", x)); });
+  Hk.on("deleteItem", onFlightGone);
+  Hk.on("updateItem", (i, ch) => { if (ch?.system?.disabled === true || ch?.["system.disabled"] === true) onFlightGone(i); });
+  Hk.on("updateCombat", onUpdateCombat);
+}

@@ -402,6 +402,42 @@ test("a charge: +1 Advantage from at least its Movement away, none while Engaged
   assert.equal(N.tally(T(sc, "t3")).moved, 14);
 });
 
+const flight = (n) => ({ type: "trait", name: "Flight", system: { specification: { value: String(n) } } });
+test("a flier off the ground goes by its Flight, charges by it, and its rider's sheet knows (#214)", async () => {
+  const { sc, bandits } = world();
+  fight(sc, { round: 2 });
+  bandits[2].items.push(flight(80));
+  const way = route([[3050, 50], [350, 50]]);          // 54 yd
+  assert.equal(N.planMove(T(sc, "t3"), way, {}).short, 38, "on the ground: its Run, 16");
+  assert.equal(N.planMove(T(sc, "t3"), way, { fly: true }).short, 0, "it flies and lands within the one Move");
+  T(sc, "t3").elevation = 10;
+  const p = N.planMove(T(sc, "t3"), way, { charge: true, to: "Ada Brandt" });
+  assert.equal(p.ok, true); assert.equal(p.short, 0); assert.equal(p.as, "charge"); assert.equal(p.flown, true); assert.equal(p.chargeAdv, true);
+  await N.afterMove(T(sc, "t3"), p, {});
+  assert.deepEqual([N.tally(T(sc, "t3")).moved, N.tally(T(sc, "t3")).flew], [54, 54]);
+  const left = N.moveLeft(T(sc, "t3"));
+  assert.equal(left.fly, 26); assert.ok(left.run < 6, "54 of 80 flown: under a third of its Run is left");
+  const far = N.planMove(T(sc, "t3"), route([[50, 50], [2050, 50]]), {});
+  assert.equal(far.short, 14);
+  assert.match(far.notes[0], /^its Flight is 80 yd and it had moved 54 already \(Core p\. 339\)$/);
+  // an NPC on a flying mount flies by the mount's wings
+  bandits[0].system.status.mount = { id: "b3", mounted: true };
+  T(sc, "t1").elevation = 10;
+  assert.equal(N.allowanceFor(T(sc, "t1")).fly, 80);
+  assert.match(N.turnSheet(T(sc, "t1")), /Fly 80 yd/);
+  assert.match(N.turnSheet(T(sc, "t1")), /Ada Brandt 16 yd \(fly, or charge by air for \+1 Adv\)/);
+});
+
+test("a PC's flown yards are not past its Run (#214)", () => {
+  const { sc, pc } = world();
+  fight(sc, { round: 2 });
+  pc.items.push(flight(30));
+  T(sc, "tp").elevation = 10;
+  const now = { combat: "c1", round: 2, turn: 0 };
+  assert.deepEqual(N.pcMoved(T(sc, "tp"), 30, null, { now }), []);
+  assert.match(N.pcMoved(T(sc, "tp"), 4, null, { now })[0], /has moved 34 yd this Turn\. Flight 30 yd \(Core p\. 339\)/);
+});
+
 test("after a move: a Disengage sets the mover's Advantage, a waived free attack gives the foe +1, then sets doing", async () => {
   const { sc } = world();
   fight(sc);

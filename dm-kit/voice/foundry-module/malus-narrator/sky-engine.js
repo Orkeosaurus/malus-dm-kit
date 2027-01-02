@@ -9,13 +9,14 @@
 //   - in the air: a token's elevation above 0 is off the ground; a flier (a craft, a creature with Flight, or someone
 //     carried by one) is shot at one range step further and shoots at -20 (Core, Flight)
 //   - coal: a gyrocopter's 8 hours, 4 once its steam gun has been fired more than once in the flight; a War Balloon's week
+//   - falling (Core p. 166, #214): a flier that can no longer fly, a rider thrown up there, what a fall from here does
 //   - the panel's buttons and the lines (where someone sits aboard: aboard-engine.js)
 import { bandList } from "./ranges-engine.js";
 import { speciesKey } from "./fallen-engine.js";
 import { first } from "./aboard-engine.js";
 export { first };
 
-export const BUILD = "skycraft #111 B3 2026-12-19, #118 2026-12-20 (a vehicle shot at by its Size, a Gyrocopter's Steam Gun), #129 2026-12-23 c (its pilot for a blow at it, a new craft starts at its full Wounds), #131 2026-12-24 b (who is aboard: aboard.js), #148 2026-12-28 b (journeys by air: air.js)";
+export const BUILD = "skycraft #111 B3 2026-12-19, #118 2026-12-20 (a vehicle shot at by its Size, a Gyrocopter's Steam Gun), #129 2026-12-23 c (its pilot for a blow at it, a new craft starts at its full Wounds), #131 2026-12-24 b (who is aboard: aboard.js), #148 2026-12-28 b (journeys by air: air.js), #214 2027-01-02 (fliers: falls, one's own wings, walls)";
 export const FLAG = "malusSky";       // a craft's TOKEN: {pilot: token id | null, coal: {at, shots, said} | null};
                                       // a bought craft's ACTOR: {owner, pilot (actor id), space, made, sheet}
 const lc = (s) => String(s ?? "").trim().toLowerCase();
@@ -92,6 +93,30 @@ export function heightOf(typed) {
 export const upOf = (elevation) => Number(elevation) > 0;
 // flying, for the Flight trait's numbers: in the air and a craft, a creature with Flight, or carried by one
 export const flyingOf = ({ elevation = 0, craft = false, flight = false, carried = false } = {}) => upOf(elevation) && (!!craft || !!flight || !!carried);
+
+// ---------------------------------------------------------------- falling (Core pp. 166, 339; #214)
+// Below this many yards up, a rider who leaves the saddle falls as on the ground (mount-engine.js fallYards: Up in Arms)
+export const FALL_FROM = 5;
+export const high = (elevation) => Number(elevation) >= FALL_FROM;
+// "1d10 Damage, +3 a yard": what a fall of so many yards does, before the Toughness Bonus
+export const fallDamage = (yards) => `1d10 + ${3 * Math.max(0, Math.round(Number(yards) || 0))} Damage`;
+export const fallWarning = (yards) => (Number(yards) > 0 ? `From here a fall is ${fallDamage(yards)}.` : "");
+// A flier's Conditions that bring it down at once; anything else that takes its Move is asked at its turn's start
+export const DOWN = { dead: "it is dead", unconscious: "Unconscious", prone: "Prone" };
+export const DOWN_STATUSES = Object.keys(DOWN);
+// Can this flier, off the ground now, still fly? down: the DOWN_STATUSES it has; flight: it has the trait still; fly: its
+// Flight rating this Turn (0: it has no Move); note: what stops its Move, in words (npc-rules.js allowance)
+// -> null (it can) | why not, in words
+export function grounded({ down = [], flight = true, fly = 0, note = "" } = {}) {
+  for (const s of DOWN_STATUSES) if (down.includes(s)) return DOWN[s];
+  if (!flight) return "its Flight is gone";
+  return Number(fly) > 0 ? null : String(note || "no Move this Turn").split(/[:(]/)[0].trim();
+}
+// "falls <token>, <N> yards | all the way": how far it drops from that height -> {fell, left}
+export function drop(elevation, { yards = null, all = false } = {}) {
+  const from = Math.max(0, Number(elevation) || 0), n = all ? from : Math.min(from, Math.max(0, Number(yards) || 0));
+  return { fell: Math.round(n * 10) / 10, left: Math.round((from - n) * 10) / 10 };
+}
 
 // ---------------------------------------------------------------- a shot (Core, Flight)
 // Shots at a flier count one range band further; a flier's own ranged attacks are -20 while flying. bands: the weapon's
@@ -249,8 +274,9 @@ export const armsMissing = (name, have = []) => ((have ?? []).some((h) => norm(h
 // ---------------------------------------------------------------- the panel's buttons
 // crafts: [{id (the craft's token), name, up (its elevation), aboard (this PC is on it), pilot (this PC pilots it),
 // sail (this PC's advances in Sail (Skycraft)), beside (this PC's token touches it), places (left; null: no cap),
-// riding (this PC is on a mount), burst (a gyrocopter or variant: mayBurst)}]; mount: the mount this PC rides when it has Flight {id, name, up}
-export function skyButtons({ crafts = [], mount = null } = {}) {
+// riding (this PC is on a mount), burst (a gyrocopter or variant: mayBurst)}]; mount: the mount this PC rides when it has Flight {id, name, up};
+// self: the PC's own token {id, name, up} when its own sheet has Flight and it rides and is aboard nothing (#214)
+export function skyButtons({ crafts = [], mount = null, self = null } = {}) {
   const out = [];
   for (const c of crafts) {
     const up = upOf(c.up);
@@ -272,6 +298,13 @@ export function skyButtons({ crafts = [], mount = null } = {}) {
       out.push({ op: "flydown", id: mount.id, label: `Land ${mount.name}`, title: `${mount.name} comes down to the ground, you on it.` });
       out.push({ op: "flyheight", id: mount.id, label: "Height", input: true, title: `${mount.name} climbs or comes down to the height you type, in yards (now ${yd(mount.up)}).` });
     } else out.push({ op: "flyup", id: mount.id, label: `Fly ${mount.name}`, input: true, title: `${mount.name} takes to the air with you on it, to the height you type in yards (nothing typed: ${DEFAULT_UP}).` });
+  }
+  if (self) {
+    const who = first(self.name);
+    if (upOf(self.up)) {
+      out.push({ op: "flydown", id: self.id, label: "Land", title: `${who} comes down to the ground.` });
+      out.push({ op: "flyheight", id: self.id, label: "Height", input: true, title: `${who} climbs or comes down to the height you type, in yards (now ${yd(self.up)}).` });
+    } else out.push({ op: "flyup", id: self.id, label: "Fly", input: true, title: `${who} takes to the air by their own Flight, to the height you type in yards (nothing typed: ${DEFAULT_UP}).` });
   }
   return out;
 }
@@ -311,8 +344,22 @@ export const S = {
   crew: (craft, names, pilot) => (names.length ? `Aboard ${craft}: ${names.join(", ")}${pilot ? ` (${pilot} its pilot)` : ""}.` : `Nobody aboard ${craft}.`) +
     (pilot ? "" : ` Nobody aboard has advances in Sail (Skycraft): ${craft} cannot take off.`),
   past: "Flying target: one range band further is past Extreme: the shot cannot reach.",
-  flew: (mount, yards) => `${mount} is ${yd(yards)} up, its rider with it.`,
-  flewDown: (mount) => `${mount} landed, its rider with it.`,
+  flew: (mount, yards, alone = false) => `${mount} is ${yd(yards)} up${alone ? "" : ", its rider with it"}.`,
+  flewDown: (mount, alone = false) => `${mount} landed${alone ? "" : ", its rider with it"}.`,
+  // falling (#214)
+  cannotFlyNow: (who, why) => `${who} cannot take to the air now (${why}).`,
+  grounded: ({ who, yards, why, rider = null }) => `${who} is ${yd(yards)} up${rider ? ` with ${rider} on its back` : ""} and cannot fly: ${why}. How far it falls is yours (Core p. 339): ` +
+    `"> Do: falls ${who}, <N> yards" or "> Do: falls ${who}, all the way" (${fallDamage(yards)}). Until you write it nothing has moved: tell no fall before the line.`,
+  onGround: (who) => `${who} is on the ground: nothing to fall from.`,
+  craftFalls: (craft) => `${craft} is a craft, not a flier: "> Move: ${craft} to here, N yards up, no test" sets where a drop ends, and "> Do: crash ${craft}" a wreck.`,
+  aboardFalls: (who, craft) => `${who} is aboard ${craft}: it is the craft that drops ("> Move: ${craft} to here, N yards up, no test").`,
+  fellPart: ({ who, fell, left, rider = null }) => `${who} fell ${yd(fell)}${rider ? `, ${rider} with it` : ""}: ${yd(left)} up now. No harm: only the ground hurts.`,
+  fellDown: ({ who, fell, rider = null, on = [] }) => `${who} fell ${yd(fell)} to the ground${rider ? `, ${rider} with it and out of the saddle` : ""}${on.length ? `, on the spot where ${on.join(" and ")} ${on.length === 1 ? "stands" : "stand"} (what that does to them is yours)` : ""}.`,
+  fallPC: ({ who, full, yards }) => `${who} falls ${yd(yards)} to the ground. Their player chooses, never you: the fall ("> Damage: ${full}, fall of ${yd(yards)}": ${fallDamage(yards)}), or a Fate point ("> Do: fate ${full}, missed"). Nothing is on their sheet until then.`,
+  fallPlayer: (who, yards) => `${who} is falling ${yd(yards)} (${fallDamage(yards)}, less their Toughness Bonus). Take the fall, or spend a Fate point and it misses: tell the DM which.`,
+  deadPC: (who, yards) => `${who}'s body falls ${yd(yards)} to the ground.`,
+  thrownHigh: ({ rider, mount, why, yards, dragged = false }) => `${rider} falls from ${mount} (${why}), ${yd(yards)} up; ${mount} is still in the air, riderless.${dragged ? " An Astounding Failure: Being Dragged (Enemy in Shadows Companion) is yours to rule up here." : ""}`,
+  endsSoon: (who, yards) => `${who}'s Flight ends at the end of this Round, and ${who} is ${yd(yards)} up. Land before it does: ${fallWarning(yards)}`,
   armed: (craft, names) => `${craft} carries its ${names.join(" and ")} (Dwarfs), on the craft's sheet: whoever is aboard fires it from there, with Ranged (Engineering).`,
   ruleZero: (pc, craft) => `${first(pc)} pilots ${craft}: only their player flies it (Rule Zero).`,
 };

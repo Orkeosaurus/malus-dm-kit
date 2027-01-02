@@ -7,7 +7,7 @@
 //   - the DM's "> Do: yards" line: a sprint's yards, the yards kept on the token, the answers (decision F)
 // Campaign-neutral: no scene, actor or player name here. Test: tools/test/move-limit.test.mjs.
 
-export const BUILD = "move limit #115, a summoned group's #176, a Move lost to an Oops! #199 2026-12-31, a Move paid for a Furious Assault #179, a vehicle's driver, a boat's #131 B3";   // bump on every change to move-limit.js or this file: the PC test reloads a login that runs another
+export const BUILD = "move limit #115, a flier's height #214 2027-01-02, a summoned group's #176, a Move lost to an Oops! #199 2026-12-31, a Move paid for a Furious Assault #179, a vehicle's driver, a boat's #131 B3";   // bump on every change to move-limit.js or this file: the PC test reloads a login that runs another
 
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const r1 = (n) => Math.round(num(n) * 10) / 10;
@@ -41,6 +41,14 @@ export const undoLine = (name) => `${name}'s move stands: the fight has moved on
 // prices a climbed or crawled yard double on top of that, and it prices a move in a window that has not drawn the map
 // at nothing (v14.370 token.mjs). So a yard is weighed here, the same in every window.
 const FREE = new Set(["displace"]);   // a shove by an effect, not the fighter's own movement
+// Who flies (Core p. 339, #214): height decides, never the action, since the system offers "fly" only to a token whose OWN
+// actor has Flight, so never to a rider's. flight: the mover's rating now (0: none, or it cannot); up: it is off the ground.
+// A flier still on the ground has the action Foundry gives it, and "fly" there is a walk.
+export function actionAt(action, { flight = 0, up = false } = {}) {
+  const act = String(action ?? "walk").toLowerCase();
+  if (!(num(flight) > 0) || FREE.has(act)) return act;
+  return up ? "fly" : act === "fly" ? "walk" : act;
+}
 // How far the fighter may go in a Round by one movement action alone.
 // a: npc-rules.js allowance() of the mover (the mount's, for a mounted PC); o: {amphibious}
 export function reachOf(a, action = "walk", o = {}) {
@@ -62,7 +70,7 @@ export function limitOf(a, o = {}) {
     return { limit: 0, base: 0, bonus: 0, why };
   }
   const base = reachOf(a, o.action, o), whole = reachOf(a, "walk", o);
-  const bonus = whole > 0 ? Math.max(0, num(o.bonus)) * (base / whole) : 0;   // yards given are Run yards: half as many climbed
+  const bonus = whole > 0 ? Math.max(0, num(o.bonus)) * Math.min(1, base / whole) : 0;   // yards given are Run yards: half as many climbed, no more flown
   if (o.paid) return { limit: r1(bonus), base: 0, bonus: r1(bonus), why: PAID_WHY };
   return { limit: r1(base + bonus), base: r1(base), bonus: r1(bonus), why: null };
 }

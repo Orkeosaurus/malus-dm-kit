@@ -72,6 +72,16 @@ export function flying(td) {
   if (!td) return false;
   return E.flyingOf({ elevation: elev(td), craft: isCraft(td), flight: flightOf(td.actor), carried: !!aboardOf(td) || !!K?.ridesOn?.(td) });
 }
+// Is this token off the ground outdoors, so that no wall stands in its way (Core p. 339, #214)? A craft, a flier, the rider
+// of one. Indoors and underground walls stop them as they stop anybody. fly: it takes off for this Move ("> Move: ..., fly")
+export function over(td, { fly = false } = {}) {
+  const scene = td?.parent;
+  if (!scene || !K || ME.mapKind(scene.flags?.world ?? {}, scene.name) !== "outdoor") return false;
+  const craft = isCraft(td);
+  return (up(td) || (fly && !craft)) && (craft || flightOf(wingsOf(td)?.actor));
+}
+// whose wings carry this token: its mount's, when it rides, else its own
+const wingsOf = (td) => (K.ridesOn(td) ? td.parent?.tokens?.get?.(K.ridesOn(td)) ?? td : td);
 // the DM's digest, in the space of whoever the line is about
 // what this window told and did, for the PC step: mount.js's log and the test engine's (read in the table window through
 // MalusTests.ask("state"), since a fight turn can take the digest before the test reads it; nothing written to the world)
@@ -273,7 +283,10 @@ export async function moveLine(scene, p, walk) {
   if (c0) return `failed: [Move] ${td.name} is aboard ${c0.name}: the craft moves, not its people ("> Move: ${c0.name} to ...")`;
   const craft = isCraft(td), pilot = craft ? pilotOf(td) : null;
   if (pilot && K.playsPC(pilot.actor)) return `refused: [Move] ${E.S.ruleZero(pilot.name, td.name)}`;
-  const rise_ = how.up != null, land = !!how.land, here = HERE.test(String(p.to ?? "").trim());
+  // a Charge by air ends landed beside the foe (Core p. 339), so it comes down by itself (#214)
+  const foe = how.charge && !craft ? findToken(scene, p.to) : null, down = !!foe && !up(foe);
+  if (down && how.up != null) return `refused: [Move] a Charge by air ends landed beside the foe (Core p. 339): leave the height out of the line, or the charge`;
+  const rise_ = how.up != null, land = !!how.land || (down && up(td) && flightOf(td.actor)), here = HERE.test(String(p.to ?? "").trim());
   if (!rise_ && !land) return here ? "ok" : null;
   if (!craft && !flightOf(td.actor)) {
     const r = K.ridesOn(td) ? scene.tokens.get(K.ridesOn(td)) : null;
@@ -527,7 +540,7 @@ export function initSky(kit) {
   try { for (const op of ["takeoff", "land", "burst"]) tests()?.onResult?.(`sky_${op}`, resultHandler(op)); }
   catch (e) { console.warn("Malus sky | test handlers", e); }
   globalThis.MalusSky = {
-    build: E.BUILD, engine: E, OPS, isCraft, flying, up, buttonsFor, shotMods, moveLine, sheetFor, isDwarf, paid,
+    build: E.BUILD, engine: E, OPS, isCraft, flying, up, over, buttonsFor, shotMods, moveLine, sheetFor, isDwarf, paid,
     arm, whole, vehicleNames, critLine, lines: E.S, journey,
     // the PC step (dm-kit/build-test/mounts/test-skycraft.mjs): what this window did
     test: { arms: async (name) => (await armData(name)).map((d) => d.name), coalTick: (now) => coalTick(now) },

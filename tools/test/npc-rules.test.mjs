@@ -67,6 +67,26 @@ test("measureMove: two moves in one Turn share the allowance", () => {
   assert.equal(R.measureMove({ yards: 1, allowance: a, used: 16 }).allowed, 0);
 });
 
+test("measureMove: a flier off the ground goes by its Flight, whatever the word; walked and flown share the Move (#214)", () => {
+  const a = R.allowance({ movement: 8, flight: 100 });
+  assert.deepEqual(R.measureMove({ yards: 60, allowance: a, aloft: true }), { as: "fly", allowed: 60, short: 0, limit: 100, total: 60, flown: true });
+  assert.equal(R.measureMove({ yards: 120, allowance: a, aloft: true, how: "run" }).short, 20);
+  assert.equal(R.measureMove({ yards: 60, allowance: a, aloft: true, how: "charge" }).as, "charge");
+  assert.equal(R.measureMove({ yards: 60, allowance: a }).limit, 32, "on the ground: its Run");
+  assert.equal(R.usedFor({ moved: 16 }, a, true), 50, "half the Run walked is half the Flight");
+  assert.equal(R.usedFor({ moved: 66, flew: 50 }, a, true), 100);
+  assert.equal(R.usedFor({ moved: 50, flew: 50 }, a), 16, "and back on foot");
+  assert.equal(R.usedFor({ moved: 12 }, a), 12);
+  assert.equal(R.usedFor({ moved: 12, flew: 12 }, R.allowance({ movement: 8 })), 12, "its wings gone since: yards are yards");
+});
+
+test("chargeCheck: by air the Flight rating is its reach (Core p. 339, #214)", () => {
+  const a = R.allowance({ movement: 8, flight: 100 });
+  assert.deepEqual(R.chargeCheck({ yards: 80, movement: 8, allowance: a, flown: true }), { ok: true, advantage: true, reaches: true });
+  assert.equal(R.chargeCheck({ yards: 80, movement: 8, allowance: a }).reaches, false);
+  assert.equal(R.chargeCheck({ yards: 6, movement: 8, allowance: a, flown: true }).advantage, false, "under its Movement");
+});
+
 test("measureMove: a named walk stops at Walk; a fly uses Flight; no Move moves nothing; Prone only crawls", () => {
   const a = R.allowance({ movement: 4, flight: 30 });
   assert.equal(R.measureMove({ yards: 12, allowance: a, how: "walk" }).allowed, 8);
