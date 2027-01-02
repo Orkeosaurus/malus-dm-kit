@@ -74,14 +74,13 @@ const fly = (yards) => press(W, pc.id, "flyup", mount.token, String(yards));
 // ---------- the parts ----------
 // 5. one of your own
 async function steed() {
-  const d = await digest(), r = await doLine(`> Do: steed ${pc.name}, Pegasus, "${SNOW}", a foal reared for the test`);
+  const r = await doLine(`> Do: steed ${pc.name}, Pegasus, "${SNOW}", a foal reared for the test`);
   check(/^ok: .+ is theirs: "zz Snow" was made from the Core Rulebook sheet, Trained \(Broken, Mount\), owned by their player.+How it came: a foal reared for the test/.test(r), "5. steed: a Pegasus from its Core sheet is the copy's", r);
   const [s] = await made([SNOW]);
   check(!!s && s.owner === pc.id && s.players.includes(pc.player) && s.traits.filter((t) => /^trained/i.test(t)).length === 1 && /broken/i.test(s.traits.join()) && /mount/i.test(s.traits.join()) && !/\bwar\b/i.test(s.traits.join()), "5. its sheet: theirs, their player its Owner, Trained (Broken, Mount), one trait", s);
   check(!!s?.token && Math.abs((await at(s.token)).c - (await at(pc.token)).c) <= 3, "5. it stands beside them on the map", s?.token ? [await at(s.token), await at(pc.token)] : null);
   check(!!(await waitFor(() => whispers(/zz Snow is yours/), 10000)), "5. its player is told, privately");
   mount = s ? { id: s.id, token: s.token } : null;
-  void d;
   if (ONLY && ONLY !== "steed") return;
   // the Imperial Zoo's sheets count for this line, and undo takes the newest back
   const z = await doLine(`> Do: steed ${pc.name}, Great Eagle, "zz Aquila", war, an egg hatched for the test`);
@@ -145,6 +144,15 @@ async function speed() {
   check(after.e === 0 && Math.abs(after.c - 30) <= 4 && Math.abs(after.r - 20) <= 4, "1. a Griffon 20 yards up charges by air and lands beside its foe, 50 yards off", { ch, after });
   check(/Charge: \+1 Advantage/.test(ch), "1. the Charge is told with its Advantage", ch);
   info(`1. ${ch}`);
+  // the same with somebody on its back, by the rider's name
+  const k = await npc({ sheet: "Goblin", name: "zz Rider", c: after.c, r: after.r - 1 });
+  await addToFight(k.token); info(`1. ${await doLine("> Do: mount zz Rider on zz Griffon")}`); await nextRound(); await turnTo(k.token);
+  const rose = await doLine("> Move: zz Rider to here, 10 yards up"), high = [await at(k.token), await at(g.token)];
+  check(/its rider with it/.test(rose) && high.every((t) => t.e === 10), "1. a mounted NPC goes up with its mount, by the rider's name", { rose, high });
+  await fresh({ tokens: [k.token, g.token], c: 5, r: 20, e: 10 });
+  const rode = await doLine(`> Move: zz Rider to ${pc.name}, charge`);
+  const near = await waitFor(async () => { const t = [await at(k.token), await at(g.token)]; return t.every((x) => x.e === 0 && x.c > 20) ? t : null; }, 25000) ?? [await at(k.token), await at(g.token)];
+  check(near.every((t) => t.e === 0 && Math.abs(t.c - 30) <= 4), "1. and the pair charges by air and lands", { rode, near });
   await fightOver();
 }
 
@@ -153,19 +161,23 @@ async function falls() {
   await ride(); await startFight([pc.token]);
   await fresh({ tokens: both(), c: 8, r: 20, e: 0 }); await fly(30);
   const w0 = await facts(pc.token), m0 = await facts(mount.token);
+  const sound = await doLine(`> Do: falls ${SNOW}, all the way`), lifted = await doLine(`> Move: ${SNOW} to here, land`);
+  check(/^refused: .+ can still fly/.test(sound) && /^(?:refused|failed): .*player's own hand/.test(lifted) && (await pair()).m.e === 30, "2. no line of the DM's brings a sound mount down under its player", { sound, lifted });
   let d = await digest();
   await cond(mount.token, "unconscious");
   const l = await newLine(d, /cannot fly: /), p = await pair();
   check(!!l && /30 yards up/.test(l) && /How far it falls is yours/.test(l), "2. the mount drops: the DM is told who, how high and why, and asked how far", l);
   check(p.m.e === 30 && p.r.e === 30, "2. nothing has fallen before the DM's line", p);
+  const land = await press(W, pc.id, "flydown", mount.token);
+  check(/how far it falls is the DM's to say/.test(land) && (await pair()).m.e === 30, "2. Land does not save a mount that cannot fly", land);
   const part = await doLine(`> Do: falls ${SNOW}, 10 yards`), p2 = await pair(), m1 = await facts(mount.token);
-  check(/^ok: .+ fell 10 yards, .+ with it: 20 yards up now/.test(part) && p2.m.e === 20 && p2.r.e === 20 && m1.wounds === m0.wounds, "2. part of the way: both 20 yards up, nobody hurt", { part, p2, m1 });
-  let n = await countOf(/is falling 20 yards/);
+  check(/^ok: .+ fell 10 yards, .+ with it: 20 yards up now\. No harm yet/.test(part) && p2.m.e === 20 && p2.r.e === 20 && m1.wounds === m0.wounds, "2. part of the way: both 20 yards up, nobody hurt", { part, p2, m1 });
+  let n = await countOf(/is falling 30 yards/);
   const down = await doLine(`> Do: falls ${SNOW}, all the way`), p3 = await pair(), w1 = await facts(pc.token), m2 = await facts(mount.token);
-  check(/^ok: .+ fell 20 yards to the ground/.test(down) && p3.m.e === 0 && p3.r.e === 0, "2. all the way: both tokens are on the ground", { down, p3 });
+  check(/^ok: .+ fell 20 yards to the ground \(30 yards in all\)/.test(down) && p3.m.e === 0 && p3.r.e === 0, "2. all the way: both tokens are on the ground", { down, p3 });
   check(m2.wounds < m0.wounds || m2.dead, "2. the mount's fall was rolled by code", { m0, m2 });
   check(w1.wounds === w0.wounds && !w1.mounted && /Their player chooses, never you/.test(down), "2. the copy's fall waits for its player: not a Wound yet", { w0, w1, down });
-  check(!!(await newWhisper(n, /is falling 20 yards/)), "2. the player is asked, privately: the fall, or a Fate point");
+  check(!!(await newWhisper(n, /is falling 30 yards/)), "2. the player is asked for the whole fall, privately: the fall, or a Fate point");
   info(`2. ${down}`);
   const fate = await doLine(`> Do: fate ${pc.name}, missed`);
   info(`2. the DM's Fate line: ${fate}; ${J(await facts(pc.token))}`);
@@ -211,13 +223,12 @@ async function bolt() {
   info(`3. the Calm test: ${J(owed)}`);
   await W.rollOwed(pc.id, "mountCalm", { roll: 99 });
   d = await digest();
-  const ran = await waitFor(async () => { const t = await at(mount.token); return t.c < 15 ? t : null; }, 45000), p = await pair();
+  const ran = await waitFor(async () => { const t = await at(mount.token); return t.c < 15 ? t : null; }, 45000);
   await sleep(3000);
   const q = await pair(), yards = Math.hypot(q.m.c - 22, q.m.r - 5) * 2;
   check(!!ran && yards > 30 && q.m.e === 20, "3. it bolts through the air at its height, over the wall, away from the goblin", { from: [22, 5], now: q.m, yards });
   check(q.r.c === q.m.c && q.r.r === q.m.r && q.r.e === 20 && (await facts(pc.token)).mounted, "3. its rider with it", q);
   info(`3. the line: ${(await digest()).filter((x) => /bolted/.test(x)).at(-1) ?? "none in the digest"}`);
-  void p;
   // Calm stops it
   await uncond(mount.token, "broken"); await fresh({ tokens: both(), c: 22, r: 5, e: 20 });
   await turnTo(foe.token); await cond(mount.token, "broken", 1); await force([99]); await turnTo(pc.token); await sleep(3000);

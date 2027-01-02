@@ -112,9 +112,12 @@ const actionOf = (td, movement) => {
   return last?.action ?? td?.movementAction ?? "walk";
 };
 // this move's own legs: the path about to be walked and what is still to come after it
-function moveLegs(td, movement) {
-  const leg = (s) => { const w = s?.waypoints?.at?.(-1); return { yards: Math.max(0, num(s?.distance)), action: w?.action ?? td?.movementAction ?? "walk", up: heightOf(null, td) > 0 || heightOf(w, td) > 0 }; };
-  if (movement?.passed || movement?.pending) return [leg(movement.passed), leg(movement.pending)].filter((l) => l.yards > 0);
+function moveLegs(td, movement, { flat = false } = {}) {
+  const from = movement?.origin ?? td?._source, mid = movement?.passed?.waypoints?.at?.(-1) ?? from;
+  // a flier's climb on the way costs no yards here either (#214)
+  const across = (s, at) => { const w = [...(s?.waypoints ?? [])]; return flat && at && w.length ? legsOf(td, [at, ...w], { flat }).reduce((n, l) => n + l.yards, 0) : num(s?.distance); };
+  const leg = (s, at) => { const w = s?.waypoints?.at?.(-1); return { yards: Math.max(0, across(s, at)), action: w?.action ?? td?.movementAction ?? "walk", up: heightOf(null, td) > 0 || heightOf(w, td) > 0 }; };
+  if (movement?.passed || movement?.pending) return [leg(movement.passed, from), leg(movement.pending, mid)].filter((l) => l.yards > 0);
   const o = movement?.origin ?? td?._source, d = movement?.destination;
   if (!o || !d) return [];
   return legsOf({ parent: td.parent, elevation: heightOf(null, td) }, [{ x: o.x, y: o.y }, { x: d.x, y: d.y, action: td?.movementAction ?? "walk" }]);
@@ -204,7 +207,7 @@ export function judge(td, movement, operation, user = G()?.user) {
   const gm = !!user?.isGM;
   const held = E.held({ fight: !!c, battleMap: battleMap(td.parent), pc: true, gm, claude: user?.name === "Claude", ownPC: gm ? ownPC(who.pc.actor) : false, method });
   if (!held) return null;
-  const { exact, ...st } = measure(who, c, { action: actionOf(td, movement), up: heightOf(movement?.destination, td) > 0, legs: moveLegs(td, movement), flow: who.vehicle ? flowOf(who.vehicle, movement) : 1 });
+  const { exact, ...st } = measure(who, c, { action: actionOf(td, movement), up: heightOf(movement?.destination, td) > 0, legs: moveLegs(td, movement, { flat: !who.vehicle && flies(allowanceFor(who.pc, (who.mount ?? who.pc).actor)) }), flow: who.vehicle ? flowOf(who.vehicle, movement) : 1 });
   const v = E.verdict({ name: st.name, limit: st.limit, spent: exact.spent, pending: exact.pending, why: st.why });
   if (who.vehicle && !v.ok) v.line = `${v.line} ${globalThis.MalusVehicle.paceWords(who.vehicle, st.paces)}.`;
   return { held, method: method ?? null, ...st, ...v };

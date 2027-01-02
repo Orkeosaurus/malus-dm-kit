@@ -217,6 +217,38 @@ test("a flying mount: Fly and Land on its rider's panel; the rider goes up and d
   await gundrik.update({ "system.status.mount.mounted": false });
 });
 
+test("the DM's line for a mounted NPC: by either's name the pair goes up, charges and comes down; a PC's flier never by a line (#214)", async () => {
+  reset();
+  const f = scene("Pass"); canvas.scene = f;
+  const griffon = actor("Griffon", { type: "creature", traits: ["Flight (60)"] }), knight = actor("Knight"), man = actor("Lambert Foe");
+  const m = token(f, griffon, 1000, 1000), k = token(f, knight, 1000, 1000), foe = token(f, man, 3000, 1000);
+  knight.system.status.mount = { id: griffon.id, mounted: true, isToken: false }; k.flags.wfrp4e = { mount: m.id };
+  const line = (who, to, how = {}) => sky.moveLine(f, { who, to, how }, async () => "ok");
+  assert.match(await line("Knight", "here", { up: 20 }), /^ok: Griffon is 20 yards up, its rider with it/);
+  assert.deepEqual([m.elevation, k.elevation], [20, 20]);
+  await line("Knight", "Lambert", { charge: true });
+  assert.deepEqual([m.elevation, k.elevation], [0, 0], "a Charge by air ends landed, named by its rider");
+  await line("Griffon", "here", { up: 12 }); await line("Griffon", "here", { land: true });
+  assert.deepEqual([m.elevation, k.elevation], [0, 0]);
+  await line("Griffon", "here", { up: 12 }); await griffon.addCondition("unconscious");
+  assert.match(await line("Griffon", "here", { land: true }), /^refused: \[Move\] Griffon is in the air and cannot fly \(Unconscious\): how far it falls is your "> Do: falls Griffon/);
+  assert.deepEqual([m.elevation, k.elevation], [12, 12]);
+  assert.match(await line("Knight", "Lambert", { up: 5, charge: true }), /^refused: .*ends landed/);
+  assert.equal(foe.elevation, 0);
+  // a PC on theirs
+  const peg = actor("Lambert's Pegasus", { type: "creature", owners: ["u2"], traits: ["Flight (80)"], flags: { malusMount: { owner: lambert.id, state: "ridden", carer: "owner" } } });
+  const p = token(f, peg, 2000, 2000), l = token(f, lambert, 2000, 2000);
+  await lambert.update({ "system.status.mount.id": peg.id, "system.status.mount.mounted": true }); l.flags.wfrp4e = { mount: p.id };
+  for (const who of ["Lambert's Pegasus", "Lambert Georgroch"]) assert.match(await line(who, "here", { up: 10 }), /^refused: \[Move\] Lambert goes up and comes down by their player's own hand/);
+  // what cannot fly has no Land to press: how far it falls is the DM's
+  await click(riki, lambert, "flyup", p, { value: "15" });
+  await peg.addCondition("prone");
+  assert.match(await click(riki, lambert, "flydown", p), /Lambert's Pegasus cannot fly now \(Prone\): how far it falls is the DM's to say/);
+  assert.match(await click(riki, lambert, "flyheight", p, { value: "1" }), /how far it falls is the DM's/);
+  assert.deepEqual([p.elevation, l.elevation], [15, 15]);
+  await lambert.update({ "system.status.mount.mounted": false });
+});
+
 test("a player's own drag of a flier in the air: walls are out of its way outdoors, never on the ground or indoors (#214)", async () => {
   reset();
   const seen = [];

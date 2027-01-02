@@ -223,7 +223,7 @@ function world({ me = "riki", gmPlays = "", sceneFlags = {}, started = true, cou
 // Foundry's, which must never be read: nothing for a window that has not drawn the map, double for a climb
 const hist = (yards, action = "walk") => (yards ? [{ x: 0, y: 0, action, cost: 0 }, { x: yards * 50, y: 0, action, cost: action === "climb" ? yards * 2 : 0 }] : []);
 // a move as preMoveToken gets it: `yards` to go now, `spent` already on the token's recorded path
-const mv = (yards, spent = 0, more = {}) => ({ method: "dragging", spent, passed: { cost: 0, distance: yards, waypoints: [{ action: more.action ?? "walk" }] }, pending: { cost: 0, distance: 0, waypoints: [] }, ...more });
+const mv = (yards, spent = 0, more = {}) => ({ method: "dragging", spent, origin: { x: 0, y: 0 }, passed: { cost: 0, distance: yards, waypoints: [{ x: yards * 50, y: 0, action: more.action ?? "walk" }] }, pending: { cost: 0, distance: 0, waypoints: [] }, ...more });
 
 globalThis.Hooks = { on() {}, once() {} };
 const M = await import(MOD("move-limit.js"));
@@ -384,6 +384,11 @@ test("wall: a climb measured by Foundry costs a flier no yards, and a wingless o
   tl._source.elevation = 12;
   assert.equal(M._test.onPreMove(tl, mv(40), {}), undefined, "its own wings, its own token");
   assert.equal(M._test.onPreMove(tl, mv(42), {}), false);
+  // the climb of the move being made now, Foundry's own count of it with the height in: none of it is paid for
+  const climb = { method: "dragging", origin: { x: 0, y: 0, elevation: 12 }, passed: { cost: 0, distance: 47, waypoints: [{ x: 2000, y: 0, elevation: 36, action: "walk" }] }, pending: { cost: 0, distance: 0, waypoints: [] } };
+  assert.equal(M._test.onPreMove(tl, climb, {}), undefined, "40 yd across and 24 up is 40 of its 40");
+  lambert.items.pop(); tl._source._movementHistory = [];
+  assert.equal(M._test.onPreMove(tl, climb, {}), false, "no wings: Foundry's count stands");
 });
 
 test("count: Foundry's turn-start clearing is narrowed to the fighter whose Turn starts, in a fight only", async () => {

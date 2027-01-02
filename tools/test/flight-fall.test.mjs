@@ -65,18 +65,18 @@ test("a flier knocked out: the DM is told who, how high and why, and nothing mov
   assert.equal(said.length, n, "told once");
 });
 
-test("a part of the way: the pair is lower and nobody is hurt; all the way: the mount's fall is rolled, the PC's waits", async () => {
+test("a part of the way: the pair is lower and nobody is hurt yet; all the way: the whole fall is rolled for the mount, the PC's waits", async () => {
   const { P, R, peg, pc } = stage();
   await peg.addCondition("unconscious"); await wait(); reset();
   let r = await Fall.line(P, { yards: 10 });
-  assert.match(r, /^ok: Mina's Pegasus fell 10 yards, Mina Rider with it: 20 yards up now\. No harm/);
+  assert.match(r, /^ok: Mina's Pegasus fell 10 yards, Mina Rider with it: 20 yards up now\. No harm yet: only the ground hurts, and then for the whole fall/);
   assert.deepEqual([P.elevation, R.elevation, hurts.length], [20, 20, 0]);
   r = await Fall.line(R, { all: true });                   // the rider's name means the pair
-  assert.match(r, /^ok: Mina's Pegasus fell 20 yards to the ground, Mina Rider with it and out of the saddle/);
+  assert.match(r, /^ok: Mina's Pegasus fell 20 yards to the ground \(30 yards in all\), Mina Rider with it and out of the saddle/);
   assert.deepEqual([P.elevation, R.elevation], [0, 0]);
-  assert.deepEqual(hurts, ["Mina's Pegasus: fall of 20 yards"]);
-  assert.match(r, /Their player chooses, never you: the fall \("> Damage: Mina Rider, fall of 20 yards": 1d10 \+ 60 Damage\), or a Fate point \("> Do: fate Mina Rider, missed"\)/);
-  assert.match(whispers.map((w) => w.content).join("\n"), /is falling 20 yards/);
+  assert.deepEqual(hurts, ["Mina's Pegasus: fall of 30 yards"]);
+  assert.match(r, /Their player chooses, never you: the fall \("> Damage: Mina Rider, fall of 30 yards": 1d10 \+ 90 Damage\), or a Fate point \("> Do: fate Mina Rider, missed"\)/);
+  assert.match(whispers.map((w) => w.content).join("\n"), /is falling 30 yards/);
   assert.equal(pc.system.status.mount.mounted, false);
   assert.match(await Fall.line(P, { all: true }), /^refused: .*on the ground/);
 });
@@ -133,13 +133,36 @@ test("a rider thrown high up falls from there: a PC's is held, an NPC's rolled; 
   assert.deepEqual(hurts, ["Knight: fall of 20 yards"]);
 });
 
-test("below 5 yards up a thrown rider falls as from any saddle", async () => {
+test("below 5 yards up a thrown rider falls as from any saddle, and the mount steps aside", async () => {
   const { R, P, pc } = stage({ up: 3 });
   await pc.addCondition("unconscious"); await wait();
   assert.equal(damage.length, 1);
   assert.match(damage[0], /^> Damage: Mina Rider, fall of \d yards$/);
   assert.equal(R.elevation, 0);
   assert.equal(P.elevation, 3);
+  assert.notDeepEqual([P.x, P.y], [R.x, R.y]);
+});
+
+test("a horse on high ground is no flier: a rider thrown from it falls from the saddle alone", async () => {
+  const { R, P, pc, peg } = stage({ up: 20, traits: [] });
+  await pc.addCondition("unconscious"); await wait();
+  assert.match(damage[0], /^> Damage: Mina Rider, fall of \d yards$/);
+  assert.deepEqual([R.elevation, P.elevation], [20, 20], "up on its roof still");
+  reset(); await peg.addCondition("unconscious"); await wait();
+  assert.doesNotMatch(all(), /cannot fly/);
+});
+
+test("the falls line is for what cannot fly: refused for a sound flier, and a caught fall is behind it at its next Turn", async () => {
+  const { sc, P, R, peg, foe } = stage(), c = combat(sc, [foe, R]);
+  assert.match(await Fall.line(P, { all: true }), /^refused: Mina's Pegasus can still fly.*"> Move: Mina's Pegasus to here, land"/);
+  await peg.addCondition("prone"); await wait();
+  await Fall.line(P, { yards: 10 });
+  assert.equal(P.getFlag("world", "malusFall").fell, 10);
+  await peg.removeCondition("prone");
+  c.turn = 1; await fire("updateCombat", c, { turn: 1 }); await wait();
+  assert.equal(P.getFlag("world", "malusFall"), undefined);
+  assert.match(await Fall.line(P, { all: true }), /^refused: .*can still fly/);
+  assert.equal(P.elevation, 20);
 });
 
 test("a Broken mount in the air bolts by its Flight, at its height, over a wall outdoors, the PC with it", async () => {
@@ -200,6 +223,29 @@ test("a PC with Flight of their own: Fly, Height and Land on their panel; the fa
   const walker = actor("Plain Walker", { type: "character", owners: [dustin.id] }), w = token(sc, walker, 900, 900, { disposition: 1 });
   assert.deepEqual(ops(walker, sc), []);
   assert.match(await click(dustin, walker, "flyup", { id: w.id }), /no Flight trait/);
+});
+
+test("a spell's Flight in its last Round is told as its Turn starts, and when it takes off after that (#214)", async () => {
+  clean();
+  const sc = scene("Hill 3", { where: "outdoor" }); globalThis.game.scenes.active = sc; globalThis.canvas.scene = sc;
+  const pc = actor("Lena Wizard", { type: "character", owners: [dustin.id], traits: ["Flight (60)"], items: [{ name: "Flight", type: "trait", flags: { wfrp4e: { fromEffect: "fx1" } }, system: { specification: { value: "60" } } }] });
+  const other = actor("Bandit"), t = token(sc, pc, 500, 500, { disposition: 1 }), o = token(sc, other, 900, 500);
+  const spell = { id: "fx1", duration: { remaining: 2, units: "rounds" }, _source: { duration: { rounds: 2 } } }, get = pc.effects?.get;
+  pc.effects = Object.assign([...(pc.effects ?? [])], { get: (i) => (i === "fx1" ? spell : get?.call(pc.effects, i)) });
+  const c = combat(sc, [t, o]); c.turn = 0;
+  await click(dustin, pc, "flyup", { id: t.id }, { value: "12" }); await wait();
+  assert.doesNotMatch(all(), /Flight ends|ends with/i);
+  await click(dustin, pc, "flydown", { id: t.id }); await wait(); reset();
+  spell.duration.remaining = 1; c.round = 2;
+  await fire("updateCombat", c, { round: 2, turn: 0 }); await wait();
+  assert.equal(all(), "", "on the ground there is nothing to warn of");
+  await click(dustin, pc, "flyup", { id: t.id }, { value: "12" }); await wait();
+  const line = Sky.S.endsSoon("Lena Wizard", 12);
+  assert.ok(said.some((s) => s.includes(line)), all());
+  assert.ok(whispers.some((w) => w.content.includes(line.slice(0, 30))));
+  const n = said.filter((s) => s.includes(line)).length;
+  await click(dustin, pc, "flyheight", { id: t.id }, { value: "14" }); await wait();
+  assert.equal(said.filter((s) => s.includes("Round")).length, n, "told once a Round");
 });
 
 test("an NPC stays on its mount in the air: the DM's dismount is refused there", async () => {

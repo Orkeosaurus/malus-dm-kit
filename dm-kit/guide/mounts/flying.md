@@ -6,12 +6,12 @@ When: a flier goes up, falls or panics in the air, a PC rides a flying mount or 
 - **How far, by code:** in the air a flier goes up to its Flight rating a Turn, over people, obstacles and, outdoors, walls. On
   the ground its Walk and Run, as anyone. A rider has the mount's.
 - **A Charge by air:** a flown Move of at least its Movement in yards that ends landed beside the foe:
-  `> Move: Griffon to Lambert, charge` does all of it, then its `> Attack:`.
+  `> Move: Griffon to Lambert, charge` does all of it (`, charge, fly` from the ground), then its `> Attack:`.
 - **It must fly:** a flier that starts its Turn in the air must use its Move to fly. Circling over its own square counts. One
   that cannot (dead, Unconscious, Prone, its Flight gone; Entangled or Surprised at its Turn) drops, and how far is yours.
 - **Falls:** code tells you who, how high and why, and moves nothing. Tell no fall before your line:
-  `> Do: falls <token>, 20 yards` (still up after it: no harm) or `> Do: falls <token>, all the way`. At the ground code rolls
-  the mount's 1d10 + 3 a yard. An NPC rider's too; a PC's waits for their player, who takes the fall or a Fate point: code gives
+  `> Do: falls <token>, 20 yards` (still up after it: no harm yet) or `> Do: falls <token>, all the way`. At the ground code rolls
+  the mount's 1d10 + 3 a yard, for the whole fall. An NPC rider's too; a PC's waits for their player, who takes the fall or a Fate point: code gives
   you both lines. Never choose for them.
 - **Out of the saddle up there:** the rider falls the whole height and the mount stays up, riderless. Jump off warns the player
   first and asks a second press.

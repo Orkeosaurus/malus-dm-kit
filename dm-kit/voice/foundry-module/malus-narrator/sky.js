@@ -21,6 +21,7 @@
 // Campaign-neutral: no scene, actor or player name here. Proved in the PC step (dm-kit/build-test/mounts/test-skycraft.mjs).
 import { press as toTable, onPress } from "./table.js";   // a shot reaches the table's window (#135)
 import * as E from "./sky-engine.js";
+import { answersTo } from "./npc-rules.js";
 import * as ME from "./mount-engine.js";
 import * as Aboard from "./aboard.js";
 import { overlap } from "./aboard-engine.js";
@@ -215,8 +216,8 @@ export async function press(pc, op, args, { scene, ask }) {
   if (op.startsWith("fly")) {
     if (!flownBy(td, t)) return `${first(pc.name)} is not riding ${t.name}.`;
     if (!flightOf(t.actor)) return `${t.name} has no Flight trait: it does not fly.`;
-    const no = op === "flyup" ? Fall.unable(t, td) : null;
-    if (no) return E.S.cannotFlyNow(t.name, no);
+    const no = Fall.unable(t, td);      // one that cannot fly has no Land to press either: it falls, as far as the DM says
+    if (no) return up(t) ? E.S.fallsNow(t.name, no) : E.S.cannotFlyNow(t.name, no);
   } else {
     if (!isCraft(t)) return `${t.name} is no skycraft.`;
     const on = aboardOf(td)?.craft === t.id;
@@ -247,7 +248,7 @@ export async function onAsk(m, { pc }) {
   if (!td || !t) return;
   const fight = fightOn(scene), yards = Number(m.yards) || E.DEFAULT_UP, say = (line) => tell(line, pc);
   if (m.op.startsWith("fly")) {
-    if (!flownBy(td, t) || !flightOf(t.actor) || (m.op === "flyup" && Fall.unable(t, td))) return;
+    if (!flownBy(td, t) || !flightOf(t.actor) || Fall.unable(t, td)) return;
     const alone = t.id === td.id;
     if (m.op === "flydown") {
       const list = under(t).filter((x) => x.id !== td.id);
@@ -256,7 +257,9 @@ export async function onAsk(m, { pc }) {
       say(E.S.flewDown(t.name, alone)); return;
     }
     await put(t, { elevation: yards }); await put(td, { elevation: yards });
-    say(E.S.flew(t.name, yards, alone)); return;
+    say(E.S.flew(t.name, yards, alone));
+    await Fall.ending(t, td);              // a spell's Flight in its last Round: told now, its Turn has started already
+    return;
   }
   if (!isCraft(t)) return;
   const on = aboardOf(td)?.craft === t.id;
@@ -291,31 +294,31 @@ export async function onAsk(m, { pc }) {
 function findToken(scene, name) {
   const n = lc(name), all = [...(scene?.tokens ?? [])].filter((t) => !K.gone(t));
   const exact = all.filter((t) => lc(t.name) === n);
-  const hits = exact.length ? exact : all.filter((t) => lc(t.name).startsWith(n));
+  const hits = exact.length ? exact : all.filter((t) => answersTo(t.name, n));
   return hits.length === 1 ? hits[0] : null;
 }
 const HERE = /^(?:here|where\s+(?:it|they|he|she)\s+(?:is|are|stands?))$/i;
 // "> Move: <craft or flier> to <place | here>[, N yards up | land][, no test]" (npc.js, the table GM's window): a
 // craft's take-off before the walk and its landing after it, each by its NPC pilot's test (no test: the DM's ruling);
-// a flier rises or comes down. walk(): the Scene Maker's own walk. -> null (not the sky's: npc.js walks it) | an answer
+// a flier rises or comes down, its rider with it, by either's name. walk(): the Scene Maker's own walk. -> null (not the sky's: npc.js walks it) | an answer
 export async function moveLine(scene, p, walk) {
-  const td = findToken(scene, p?.who), how = p?.how ?? {};
-  if (!td) return null;
-  const c0 = craftOf(td);
-  if (c0) return `failed: [Move] ${td.name} is aboard ${c0.name}: the craft moves, not its people ("> Move: ${c0.name} to ...")`;
-  const craft = isCraft(td), pilot = craft ? pilotOf(td) : null;
+  const named = findToken(scene, p?.who), how = p?.how ?? {};
+  if (!named) return null;
+  const c0 = craftOf(named);
+  if (c0) return `failed: [Move] ${named.name} is aboard ${c0.name}: the craft moves, not its people ("> Move: ${c0.name} to ...")`;
+  const craft = isCraft(named), td = craft ? named : wingsOf(named), rider = craft ? null : K.riderOf(td), pilot = craft ? pilotOf(td) : null;
   if (pilot && K.playsPC(pilot.actor)) return `refused: [Move] ${E.S.ruleZero(pilot.name, td.name)}`;
   // a Charge by air ends landed beside the foe (Core p. 339), so it comes down by itself (#214)
   const foe = how.charge && !craft ? findToken(scene, p.to) : null, down = !!foe && !up(foe);
   if (down && how.up != null) return `refused: [Move] a Charge by air ends landed beside the foe (Core p. 339): leave the height out of the line, or the charge`;
   const rise_ = how.up != null, land = !!how.land || (down && up(td) && flightOf(td.actor)), here = HERE.test(String(p.to ?? "").trim());
   if (!rise_ && !land) return here ? "ok" : null;
-  if (!craft && !flightOf(td.actor)) {
-    const r = K.ridesOn(td) ? scene.tokens.get(K.ridesOn(td)) : null;
-    return `refused: [Move] ${td.name} has no Flight trait and is no skycraft${r ? `: its mount moves ("> Move: ${r.name} to ...")` : ""}`;
-  }
-  const no = rise_ && !craft && !up(td) ? Fall.unable(td, K.riderOf(td) ?? td) : null, alone = !craft && !K.riderOf(td);
-  if (no) return `refused: [Move] ${E.S.cannotFlyNow(td.name, no)}`;
+  const pc = [td, rider].find((t) => t && !craft && K.playsPC(t.actor));
+  if (pc) return `refused: [Move] ${E.S.ruleZeroFly(pc.name)}`;
+  if (!craft && !flightOf(td.actor)) return `refused: [Move] ${td.name} has no Flight trait and is no skycraft`;
+  const no = !craft && (rise_ || up(td)) ? Fall.unable(td, rider ?? td) : null, alone = !craft && !rider;
+  if (no) return `refused: [Move] ${up(td) ? E.S.mustFall(td.name, no) : E.S.cannotFlyNow(td.name, no)}`;
+  const lift = async (e) => { for (const t of [td, rider]) if (t) await put(scene.tokens.get(t.id) ?? t, { elevation: e }); };
   const words = [];
   const go = async () => {
     if (here) return true;
@@ -338,7 +341,7 @@ export async function moveLine(scene, p, walk) {
       if (r.error) return `failed: [Move] ${r.error}`;
       if (!r.result.ok) return `ok: ${E.S.takeoffFail(who, td.name)}`;
     }
-    words.push(craft ? await rise(td, yards, { pilot: who, fight }) : (await put(td, { elevation: yards }), E.S.flew(td.name, yards, alone)));
+    words.push(craft ? await rise(td, yards, { pilot: who, fight }) : (await lift(yards), E.S.flew(td.name, yards, alone)));
     return done(await go());
   }
   if (!(await go())) return done(false);
@@ -350,7 +353,7 @@ export async function moveLine(scene, p, walk) {
     if (r.error) { words.push(r.error); return done(false); }
     if (!r.result.ok) { words.push(E.S.landFail(who, td.name)); return done(); }
   }
-  words.push(craft ? await fall(scene.tokens.get(td.id) ?? td, { pilot: who, fight }) : (await put(td, { elevation: 0 }), E.S.flewDown(td.name, alone)));
+  words.push(craft ? await fall(scene.tokens.get(td.id) ?? td, { pilot: who, fight }) : (await lift(0), E.S.flewDown(td.name, alone)));
   return done();
 }
 

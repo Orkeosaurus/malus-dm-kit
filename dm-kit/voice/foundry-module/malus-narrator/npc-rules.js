@@ -380,6 +380,8 @@ export const TRAITS = {
   terror: "causes Terror (p. 342)",
   trained: "trained (p. 342)",
 };
+// does a name answer to n, the start of it (both lower case)? "Mina Rider" answers to "mina", "Mina's Pegasus" does not (#214)
+export const answersTo = (name, n) => { const s = lc(name).replace(/\u2019/g, "'").replace(/^the\s+/, ""); return !!n && s.startsWith(n) && !s.startsWith(`${n}'s `); };
 const traitKey = (t) => lc(t).replace(/\s*\(.*$/, "").replace(/[^a-z ]/g, "").trim();
 export function traitLines(traits = [], { larger = false, engagedNames = "" } = {}) {
   const out = [], plain = [];
@@ -401,6 +403,7 @@ function reachWord({ yards, apart, aloft }, a, movement, engaged) {
   if (aloft) return y <= a.fly ? `fly, or charge by air${plus}` : "not this Turn";   // it is up: its Flight rating (#214)
   if (y <= a.walk) return engaged ? "walk" : `walk, or charge${plus}`;
   if (y <= a.run) return engaged ? "run" : `run, or charge${plus}`;
+  if (y <= num(a.fly)) return engaged ? "fly" : `by air: ", fly" or ", charge, fly"${plus}`;   // from the ground, its Move by air (#214)
   return "not this Turn";
 }
 // f: { name, wounds: {value, max}, advantage, movement, allowance, engaged: [{name, advantage}], reach: [{name, yards}]

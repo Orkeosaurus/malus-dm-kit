@@ -8,7 +8,7 @@ const ME = await load("mount-engine.js"), D = await load("do.js");
 const trait = (name, spec = "", more = {}) => ({ _id: `${name}${spec}`.replace(/\W/g, ""), type: "trait", name, system: { specification: { value: spec }, disabled: false, ...more } });
 const sheets = {
   "wfrp4e-core.actors": [{ name: "Pegasus", size: "lrg", items: [trait("Flight", "100"), trait("Skittish"), trait("Trained", "Broken, Drive, Mount, War", { disabled: true })] },
-    { name: "Giant Rat", size: "ltl", items: [] }],
+    { name: "Giant Rat", size: "ltl", items: [] }, { name: "Griffon", size: "lrg", items: [trait("Flight", "80")] }],
   "wfrp4e-zoo.actors": [{ name: "Hippogryph", size: "lrg", items: [trait("Flight", "100")] }, { name: "Pegasus", size: "enor", items: [] }],
 };
 for (const [key, list] of Object.entries(sheets)) globalThis.game.packs.set(key, {
@@ -73,11 +73,13 @@ test("the Imperial Zoo's sheets count for this line; war training with \"war\"",
 test("a creature on the map: that very one, its Wounds kept; its own token put away and given back by undo", async () => {
   const wild = actor("Griffon", { type: "creature", size: "lrg", proto: { width: 2, height: 2 }, status: { wounds: { value: 5, max: 40 } } });
   wild.toObject = () => structuredClone({ _id: wild.id, name: wild.name, type: "creature", system: wild.system, items: [trait("Flight", "80")], flags: { "malus-narrator": { sheet: 1 } }, prototypeToken: { width: 2, height: 2 } });
+  wild.system.details.move = { value: 4 }; wild._stats = { compendiumSource: "Compendium.wfrp4e-core.actors.Actor.Griffon" };      // cast from Core's sheet
   const W = token(sc, wild, 2000, 1600, { name: "Old Beak" });
   const r = await steed({ creature: "Old Beak", how: "fed through the winter" });
   assert.match(r, /^ok: Mina's Griffon is theirs: "Mina's Griffon" was made from Old Beak on the map, its Wounds and Conditions kept, .*, where it stood\. How/);
   const a = mine().find((x) => /Griffon/.test(x.name)), t = sc.tokens.find((x) => x.actorId === a.id);
   assert.equal(a.system.status.wounds.value, 5);
+  assert.equal(a.system.details.move.value, 6, "the book's Move here too");
   assert.equal(a.flags["malus-narrator"], undefined, "the Scene Maker's mark stays off it");
   assert.deepEqual([t.x, t.y], [2000, 1600]);
   assert.equal(W.hidden, true);
@@ -110,8 +112,11 @@ test("refused: too small, no such sheet, no PC, a player's own, one in the fight
 });
 
 test("the falls line: through do.js to the flier's own file", async () => {
-  const g = actor("Wyvern", { type: "creature", traits: ["Flight (80)"], size: "enor" }); token(sc, g, 500, 3000, { elevation: 12 });
+  const g = actor("Wyvern", { type: "creature", traits: ["Flight (80)"], size: "enor" }); const w = token(sc, g, 500, 3000, { elevation: 12 });
   globalThis.MalusFight = { hurt: async (t, words) => ({ text: `${t.name}: ${words}` }) };
+  assert.match(await D.runLine({ form: "falls", args: { token: "Wyvern", all: true } }, env), /^refused: Wyvern can still fly/);
+  assert.equal(w.elevation, 12);
+  await g.addCondition("unconscious");
   assert.match(await D.runLine({ form: "falls", args: { token: "Wyvern", all: true } }, env), /^ok: Wyvern fell 12 yards to the ground\. Wyvern: fall of 12 yards/);
   assert.match(await D.runLine({ form: "falls", args: { token: "Wyvern", all: true } }, env), /^refused: Wyvern is on the ground/);
   assert.match(await D.runLine({ form: "falls", args: { token: "Nobody", all: true } }, env), /^failed: no token/);

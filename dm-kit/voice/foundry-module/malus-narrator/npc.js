@@ -304,14 +304,14 @@ export function planMove(td, rt, a = {}) {
   const m = R.measureMove({ yards: rt.yards, allowance: al, used, how: pace, aloft: air });
   if (num(rt.yards) > 0 && m.allowed <= 0) {
     if (m.as === "none") return { ok: false, why: `it cannot move this Turn: ${al.notes.join("; ")}` };
-    return { ok: false, why: `it has already moved ${used} yd this Turn (${air ? `Flight ${al.fly} yd, Core p. 339` : `Walk ${al.walk}, Run ${al.run} yd, Core p. 165`})` };
+    return { ok: false, why: `it has already moved ${num(tally(td).moved)} yd this Turn (${air ? `Flight ${al.fly} yd, Core p. 339` : `Walk ${al.walk}, Run ${al.run} yd, Core p. 165`})` };
   }
   let path = rt.path, doors = rt.doors ?? [];
   if (m.short > 0) {
     path = R.cutPath(rt.path, m.allowed / per).path;
     const len = m.allowed / per + 1;
     doors = doors.filter((d) => R.alongPath(rt.path, { x: (d.c[0] + d.c[2]) / 2, y: (d.c[1] + d.c[3]) / 2 }) <= len);
-    notes.push(`its ${m.flown ? "Flight" : m.as === "walk" ? "Walk" : m.as === "crawl" ? "crawl" : "Run"} is ${m.limit} yd${used ? ` and it had moved ${used} already` : ""} (Core p. ${m.flown ? 339 : 165})`);
+    notes.push(`its ${m.flown ? "Flight" : m.as === "walk" ? "Walk" : m.as === "crawl" ? "crawl" : "Run"} is ${m.limit} yd${used ? ` and it had moved ${num(tally(td).moved)} already` : ""} (Core p. ${m.flown ? 339 : 165})`);
   }
   // leaving the reach of the foes it is Engaged with (Core p. 165): the end of the walk, against each of them
   const b = box(td), end = path[path.length - 1], endBox = { ...b, x: end.x - b.w / 2, y: end.y - b.h / 2 };
@@ -346,7 +346,7 @@ function targetOf(td, to) {
   const want = lc(to);
   if (!want) return null;
   const all = [...(td.parent?.tokens ?? [])].filter((o) => o.id !== td.id && !isGone(o));
-  return all.find((o) => lc(o.name) === want) ?? all.find((o) => lc(o.name).startsWith(want)) ?? null;
+  return all.find((o) => lc(o.name) === want) ?? all.find((o) => R.answersTo(o.name, want)) ?? null;
 }
 // After the walk: the Turn's tally, Advantage moved by a Disengage or a waived free attack, the state the line set.
 // -> words for the move's answer ("" when there is nothing to tell)
@@ -631,6 +631,13 @@ export function ran(seq, ms = 20000) {
     setTimeout(() => res(false), ms);
   });
 }
+// the NPC on the tracker who sits on the mount of this name, or null: a ridden mount has no line there and acts on its rider's
+// Turn (#111), so a Move of it in a fight is held to the rider's tally
+function riderInFight(scene, who) {
+  const n = bare(who), m = [...(scene?.tokens ?? [])].filter((t) => bare(t.name) === n), c = fightOn(scene);
+  const r = c && m.length === 1 ? [...scene.tokens].find((t) => seatOf(t)?.id === m[0].id) : null;
+  return r && !isPCToken(r) && [...(c.combatants ?? [])].some((x) => (x.tokenId ?? x.token?.id) === r.id) ? r : null;
+}
 // form "npc": {text: the "> NPC:" line}; form "move": {text: the "> Move:" line}. -> "ok" | "ok: <fact>" | "failed: <why>"
 export async function runLine(form, args, env = {}) {
   const scene = env.scene ?? null;
@@ -650,10 +657,11 @@ export async function runLine(form, args, env = {}) {
     // what a spell called up (#176): a player's own to move, never the DM's; "the Skeletons of <caster>" is the whole group
     const called = globalThis.MalusSummon?.fight?.moveWho?.(scene, p.who) ?? null;
     if (called?.refuse) return `failed: [Move] refused: ${called.refuse}`;
+    const up = called ? null : riderInFight(scene, p.who);   // an NPC's mount named in a fight: its rider's Move (#214)
     // an afraid NPC sent at the creature it fears tests first (Core p. 190; psych.js, #91): a fail refuses the move
     try {
       const ps = env.psych === undefined ? globalThis.MalusPsych : env.psych;
-      const mover = ps?.beforeMove ? [...(scene.tokens ?? [])].find((t) => String(t.name ?? "").toLowerCase() === String(p.who ?? "").toLowerCase()) : null;
+      const mover = ps?.beforeMove ? up ?? [...(scene.tokens ?? [])].find((t) => String(t.name ?? "").toLowerCase() === String(p.who ?? "").toLowerCase()) : null;
       const no = mover ? await ps.beforeMove(scene, mover, p.to) : null;
       if (no) return `failed: [Move] refused: ${no}`;
     } catch (e) { console.warn("Malus NPC | Fear before a move", e); }
@@ -661,7 +669,7 @@ export async function runLine(form, args, env = {}) {
     // quiet (Build 2): a walk that did what the line said answers "ok" alone, so it sends nothing back (brief section 4);
     // only the rules' facts it changed (Advantage) come on the DM's next prompt. env.verbose (a PC test): the walk words.
     const { up: _up, land: _land, noTest: _noTest, ...how } = p.how;
-    const a = { action: "move", who: called?.ids ?? p.who, to: p.to, ...(p.by ? { way: p.by } : {}), ...how, open: true, key: p.key, shut: p.shut,
+    const a = { action: "move", who: called?.ids ?? up?.id ?? p.who, to: p.to, ...(p.by ? { way: p.by } : {}), ...how, open: true, key: p.key, shut: p.shut,
       ...(p.how.notEngaged ? { engaged: false } : {}), ...(p.then ? { doing: p.then } : {}), line: true, by: "dm", ...(env.verbose ? {} : { quiet: true }) };
     const walk = async () => {
       const said = String((await m.execute({ args: a, ...a })) ?? "");

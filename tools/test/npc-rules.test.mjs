@@ -270,6 +270,17 @@ test("turnSheet: a foe with no traits prints none; Flight and a larger size are 
 });
 
 // ---------- "when": a next's trigger -> a DM Helper watch, or words (section 8)
+test("turnSheet: a foe past a flier's Run but within its Flight is reached by air (#214)", () => {
+  const f = { name: "Griffon", wounds: { value: 76, max: 76 }, advantage: 0, movement: 6, allowance: R.allowance({ movement: 6, flight: 80 }), engaged: [],
+    reach: [{ name: "Ada", yards: 20 }, { name: "Bren", yards: 60 }, { name: "Cole", yards: 90 }], traits: [] };
+  assert.match(R.turnSheet(f), /Ada 20 yd \(run, or charge for \+1 Adv\), Bren 60 \(by air: ", fly" or ", charge, fly" for \+1 Adv\), Cole 90 \(not this Turn\)/);
+});
+
+test("answersTo: the start of a name, never its owner's beast", () => {
+  assert.deepEqual([R.answersTo("Mina Rider", "mina"), R.answersTo("The Griffon", "griffon"), R.answersTo("Mina's Pegasus", "mina"), R.answersTo("Mina\u2019s Pegasus", "mina"),
+    R.answersTo("Mina's Pegasus", "mina's"), R.answersTo("Mina", "")], [true, true, false, false, true, false]);
+});
+
 test("parseWhen: each row of the table maps onto a watch kind", () => {
   assert.deepEqual(R.parseWhen("when a PC comes within 5 yards"), { kind: "near", within: 5, who: "pcs", los: false });
   assert.deepEqual(R.parseWhen("a PC comes within 8 yards of Marta Holz"), { kind: "near", within: 8, who: "pcs", los: false, target: "Marta Holz" });

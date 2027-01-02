@@ -126,7 +126,14 @@ Readings and small calls, told here, not asked; he may change any:
   `npc.js` with `npc-rules.js` (an NPC's Turn, its Charge by air). `fight-attack.js` needed nothing: a Charge is told from the move.
 - **Walls:** a drag, its route and the arrow keys of a player, the Gamemaster's own too, are free of walls for whoever is up outdoors
   and flies (a flier, its rider, a skycraft). It is asked of Foundry's token class once, as the window loads.
-- **A part of a fall** (`falls X, 10 yards`) hurts nobody; the next line counts only its own yards to the ground.
+- **A part of a fall** (`falls X, 10 yards`) hurts nobody yet; at the ground the whole fall counts, from where it could fly no more.
+  Once it can fly again at its Turn's start, what it fell is behind it.
+- **The `falls` line** is refused for a flier that can still fly, and the DM's `> Move:` never takes a PC, or what a PC rides, up
+  or down (Rule Zero). What cannot fly has no Land or Height to press: it falls as far as the DM says.
+- **In a fight, an NPC's mount named in a `> Move:` line** goes on its rider's Turn and its rider's yards, flying or not. Before, it
+  walked as somebody out of the fight, with no limit.
+- **Names:** "Mina" in a DM's line no longer means "Mina's Pegasus" when nobody else answers to it: the line says so and lists names.
+- **Extra yards the DM gives a PC** (`> Do: yards`) are counted as they are, not scaled up for a flier.
 - **The Ride skill:** the speciality that names the mount, else plain Ride; with several specialities and none of them its own,
   Ride (Horse).
 - **Jump off** high up needs a second press within 30 seconds, after the fall is told.

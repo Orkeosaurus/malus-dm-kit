@@ -41,8 +41,10 @@ async function fromSheet(name) {
   }
   return { sheet, data: E.byTheBook((await G().packs.get(sheet.pack).getDocument(sheet.id)).toObject(), sheet), from: `the ${sheet.pack === E.ZOO ? "Imperial Zoo" : E.PACK_TITLE[sheet.pack] ?? sheet.pack} sheet` };
 }
-function fromToken(t) {
-  const data = t.actor.toObject();
+async function fromToken(t) {
+  const data = t.actor.toObject(), at = /^Compendium\.([\w-]+\.[\w-]+)\.(?:Actor\.)?(\w+)$/.exec(t.actor._stats?.compendiumSource ?? G().actors.get(t.actorId)?._stats?.compendiumSource ?? "");
+  const sheet = at ? (await K.sheetIndex()).find((s) => s.pack === at[1] && s.id === at[2]) : null;   // the sheet it was cast from
+  if (sheet) E.byTheBook(data, sheet);
   // what code kept on the creature's own sheet (the Scene Maker's mark, its state) is no part of the PC's animal
   data.flags = data.flags?.wfrp4e ? { wfrp4e: data.flags.wfrp4e } : {};
   delete data.sort; delete data._stats;
@@ -83,7 +85,7 @@ export async function line(pc, a = {}, { scene = null, isPlayerToken = () => fal
   if (a.undo) return undo(pc);
   const hit = scene ? onMap(scene, a.creature, pc, isPlayerToken) : null;
   if (hit?.refused) return `refused: ${hit.refused}`;
-  const src = hit ? fromToken(hit.token) : await fromSheet(a.creature);
+  const src = hit ? await fromToken(hit.token) : await fromSheet(a.creature);
   if (src.refused) return `refused: ${src.refused}`;
   if (!E.mayRide(K.sizeOf(pc), E.sizeOfData(src.data))) return `refused: a ${src.sheet.name} is smaller than ${first(pc.name)}: a mount is never smaller than its rider`;
   const how = String(a.how ?? "").trim().slice(0, 200);

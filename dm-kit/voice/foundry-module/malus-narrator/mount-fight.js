@@ -8,10 +8,11 @@
 //   - thrown riders (Up in Arms, "My Province for a Horse!"): a rider Prone, Unconscious or dead falls; a mount Prone,
 //     Unconscious or dead throws its rider; Surprised and Stunned (and a Skittish mount Surprised or Entangled) are the
 //     rider's Ride test (a PC's owed in their window, an NPC's rolled). A fall: the link cleared, the fall line for 2
-//     yards and 1 more a size step above Average, Prone, and the MOUNT steps aside: the rider's token is not moved.
+//     yards and 1 more a size step above Average, Prone, and the MOUNT steps aside: the rider's token is not moved. From a
+//     flier high in the air it is a fall from there, the rider's token brought down (flight-fall.js, #214).
 //   - the bolting mount: a ridden mount that is Broken tests Cool on its rider's turn; still Broken, a PC's player is
 //     offered Calm (a Challenging Ride test) and Jump off; still Broken after the choice or at the turn's end, code runs
-//     it its Run away from the nearest foe CARRYING ITS RIDER (one of Dustin's two exceptions to "code never moves a
+//     it its Run (in the air its Flight) away from the nearest foe CARRYING ITS RIDER (one of Dustin's two exceptions to "code never moves a
 //     PC"; the other is a runaway or crashing vehicle, vehicle-wreck.js).
 //   - one Advantage pool: a Trained (War) mount and a rider with an advance in Ride show one number, a loss halves it
 //     (fight.js asks poolLoss); a ridden mount without Trained (War) holds none.
@@ -235,9 +236,8 @@ async function thrown(p, why, { dragged = false, aside: step = true, notice = tr
     await off(rider, mount);
     pending.delete(rider.id);
     dbg("thrown: off", { mounted: !!K.linkOf(ra).mounted, flag: rider.flags?.wfrp4e?.mount ?? null });
-    const low = Aboard.elev(rider) > 0;      // a yard or two up: they come down with the fall, as from a saddle (#214)
-    if (low) await Aboard.put(rider, { elevation: 0 });
-    const aside = step && !low && !down(ma) && await stepAside(rider, mount);   // a mount that lies there shares the square as a body does
+    if (Fall.flier(mount)) await Aboard.put(rider, { elevation: 0 });      // a yard or two up: they come down with the fall, as from a saddle (#214)
+    const aside = step && !down(ma) && await stepAside(rider, mount);   // a mount that lies there shares the square as a body does
     let fell = false;
     try { if (fights()?.damage) { await fights().damage(`> Damage: ${rider.name}, fall of ${yards} yards`, K.modeOf(K.spaceOf(ra))); fell = true; } }
     catch (e) { dbg("thrown: the fall failed", { error: errOf(e) }); console.warn("Malus mount | the fall", e); }
@@ -303,7 +303,7 @@ async function onEffect(e) {
   const p = pairNow(a);
   if (!p || falling.has(p.rider.id)) return;
   // its mount down in the air: the pair falls together, as far as the DM says (flight-fall.js)
-  if (p.as === "mount" && Aboard.elev(p.mount) > 0 && sts.some((s) => Fall.DOWNS.includes(s))) return;
+  if (p.as === "mount" && Fall.flier(p.mount) && sts.some((s) => Fall.DOWN_STATUSES.includes(s))) return;
   const shy = E.skittish(traitsOf(p.mount.actor));
   const cases = sts.map((st) => E.seatCase({ who: p.as, status: st, skittish: shy })).filter(Boolean);
   const c = cases.find((x) => x.kind === "fall") ?? cases[0];
@@ -318,7 +318,7 @@ const pending = new Map();          // rider token id -> {mount, scene, combat, 
 async function bolt(rider, mount, fled = null) {
   const scene = mount.parent, ma = mount.actor, S = K.S_OF(scene);
   const perSquare = Number(scene?.grid?.distance) || 2;
-  const move = Number(ma?.system?.details?.move?.value) || 4, up = Fall.winged(mount) ? Aboard.elev(mount) : 0, wings = up > 0 ? Fall.flightOf(mount) : 0;
+  const move = Number(ma?.system?.details?.move?.value) || 4, up = Fall.winged(mount) ? Aboard.elev(mount) : 0, wings = up > 0 ? Fall.airYards(mount) : 0;
   if (up > 0 && !(wings > 0)) return F.noBolt(mount.name, rider?.name ?? null, "that it cannot fly now");
   const run = wings || Number(ma?.system?.details?.move?.run) || move * 4;
   const side = sideOf(rider ?? fled ?? mount);
