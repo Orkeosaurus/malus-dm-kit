@@ -252,6 +252,12 @@ export const L = {
   led: (pc, animal) => `${first(pc)} leads ${animal} again.`,
   carer: (pc, animal, carer) => `${animal} (${first(pc)}'s) is looked after by ${carer === "owner" ? first(pc) : carer === "stable" ? "the stable" : carer === "nobody" ? "nobody" : carer} from now.`,
   sold: (pc, animal) => `${animal} is sold: ${first(pc)}'s link to it is cleared and its sheet went to the Build bin (never deleted).`,
+  flight: ({ miles, pairs, d }) => `By air, ${miles} miles in a straight line (the region map's own distance, not the road's). ${pairs.map((p) => `${first(p.pc)} on ${p.animal} (Move ${p.move})`).join("; ")}: ` +
+    `${d.mph} miles an hour${pairs.length > 1 ? ", the slowest's Move" : ""}, ${FLY_HOURS} hours a day (Core p. 262), ${d.day} miles a day.`,
+  flightPlan: (d, call) => `${d.days === 1 ? `There in ${d.all} hour${d.all === 1 ? "" : "s"}` : `There in ${d.days} days, the last ${d.rest} hour${d.rest === 1 ? "" : "s"}`}. \`pass\` the hours as they are flown. To press on past ${FLY_HOURS} hours in a day: ${call}; each hour more is Fatigued and an Endurance Test, by code. ` +
+    "On the way, trouble on the ground is a sight below unless it can fly or shoot that high.",
+  flightDay: (d, hours) => `${hours} hour${hours === 1 ? "" : "s"} flown today: ${d.flown} miles${d.left > 0 ? `, ${d.left} still to go` : ", and they are there"}.${d.over ? ` ${d.over} hour${d.over === 1 ? "" : "s"} pushed past ${FLY_HOURS}:` : ""}`,
+  flightNot: (names, by) => `${names.join(" and ")} ${names.length === 1 ? "has" : "have"} no flying mount, and a flight is only for those who do. Name who flies ahead: travel {miles, by: "${by}", actors: ["<who flies>"]}; the rest go by road.`,
   given: ({ pc, animal, sheet, from, war, where, how }) => `${first(pc)}'s ${sheet} is theirs: "${animal}" was made from ${from}, Trained (Broken, Mount${war ? ", War" : ""}), owned by their player${where}. How it came: ${how}.`,
   givenPC: (pc, animal) => `${animal} is yours. Rename it on its sheet if you like. When ${first(pc)} stands beside it on a map outdoors, your panel shows Mount.`,
   givenBack: (pc, animal, token) => `${animal} is no longer ${first(pc)}'s: its sheet is in the Build bin${token ? `, and ${token} stands on its map again as it was` : ""}.`,
@@ -311,6 +317,16 @@ export function paceHours({ pace = "walk", hours = 0, tb = 0, move = 4, rests = 
   const p = PACE[pace] ? pace : "walk", h = Math.max(0, Number(hours) || 0);
   const limit = paceLimit(p, tb, rests), mph = (Number(move) || 0) * PACE[p];
   return { pace: p, mph, limit, over: Math.max(0, Math.ceil(h - limit - 1e-9)), miles: Math.round(mph * h * 10) / 10 };
+}
+// A journey on flying mounts (#214; Dustin: "its Move, in a straight line"): its Move in miles an hour and 6 hours a day (Core
+// p. 262), the slowest setting the pace. miles: the straight way; hours: flown this day, null for the plan alone
+// -> {mph, day: miles a day, all: hours in all, days, rest: hours on the last day, flown, left, over: whole hours pushed past 6}
+export const FLY_HOURS = 6;
+export function flightDays({ miles = 0, move = 0, hours = null } = {}) {
+  const m = Math.max(0, Number(miles) || 0), mph = Math.max(0, Number(move) || 0), one = (n) => Math.round(n * 10) / 10;
+  if (!(m > 0) || !(mph > 0)) return null;
+  const all = m / mph, days = Math.ceil(all / FLY_HOURS - 1e-9), h = hours === null ? 0 : Math.max(0, Number(hours) || 0), flown = Math.min(m, mph * h);
+  return { mph, day: mph * FLY_HOURS, all: one(all), days, rest: one(all - (days - 1) * FLY_HOURS), flown: one(flown), left: one(m - flown), over: Math.max(0, Math.ceil(Math.min(h, all) - FLY_HOURS - 1e-9)) };
 }
 // One hour pushed past the limit: Fatigued and a Challenging (+0) Endurance test; a failure adds Fatigued and a Riding
 // Mishap. Fatigued past TB: the animal collapses (Stunned, Prone) and a final Challenging Endurance test, failure its
