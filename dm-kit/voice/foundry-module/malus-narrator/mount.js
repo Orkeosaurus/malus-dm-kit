@@ -772,9 +772,10 @@ export async function flight({ pcs = [], by = "", miles = 0, hours = null, drawM
   return lines;
 }
 async function onMishapResult({ entry, actor, result }) {
-  if (result?.ok) return `${first(actor?.name)} stays in the saddle.`;
   const yards = Number(entry?.data?.yards) || 2, animal = G().actors.get(entry?.data?.animal);
-  if (actor && animal && ridden(actor, animal)) await getOff(actor, animal);
+  if (!actor || !animal || !ridden(actor, animal)) return `${first(actor?.name)} rides it no more: nothing comes of it, no fall.`;   // (#232: a fall with no horse under him)
+  if (result?.ok) return `${first(actor?.name)} stays in the saddle.`;
+  await getOff(actor, animal);
   const scene = G().scenes.active, td = scene ? tokenOn(scene, actor, { live: true }) : null;
   const dragged = E.seatResult(result).dragged ? " An Astounding Failure: the book's Being Dragged applies (Enemy in Shadows), yours to run." : "";
   if (td && globalThis.MalusFight?.damage) {

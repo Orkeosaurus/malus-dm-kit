@@ -1389,6 +1389,12 @@ export function initPanel() {
   Hooks.on("canvasReady", () => drawTutorialButton());
   pendingScene = canvas?.scene?.id ?? null;                    // #116: a carried test ends with its map ...
   Hooks.on("canvasReady", () => dropCarried("scene"));
+  Hooks.on("deleteActor", (a) => {   // a character gone or made new (a sandbox reset): what the DM asked of the old one is over (#232)
+    if (a?.type !== "character" || isTutorialCopy(a) !== tutorial()) return;
+    for (const t of pending) if (offerFor(t, a.name)) t.done = [...(t.done ?? []), firstName(a.name)];
+    worldRolls = worldRolls.filter((w) => !nameMatches(w.who, a.name));
+    drawPending();
+  });
   for (const h of ["createCombat", "deleteCombat"]) Hooks.on(h, (c) => { if (fightHere(c)) dropCarried("fight"); });   // ... or a fight here
   Hooks.on("updateCombat", (c, ch) => { if (ch?.round === 1 && fightHere(c)) dropCarried("fight"); });
   drawTutorialButton();

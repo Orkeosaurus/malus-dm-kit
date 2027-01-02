@@ -260,3 +260,36 @@ test("what waits for a PC here: the owed list and a rule's own open window, neve
     assert.deepEqual(T.waitingTests(null), []);
   } finally { delete globalThis.foundry; }
 });
+
+// #232: a sandbox reset makes the copies new under their old ids, and what waited on the old ones landed on the new
+test("an actor made new owes nothing the old one did: its windows shut with no answer, its owed tests off the list", async () => {
+  const { T, lam, miri } = await world();
+  const entry = (id, a, space) => ({ id, actorId: a.id, actorUuid: a.uuid, name: a.name, space, why: "the fall", asker: "x", test: { skill: "Ride", name: "Ride", difficulty: "hard", modifier: 0 } });
+  await game.settings.set("malus-narrator", "owedTests", [entry("o1", lam, "sandbox"), entry("o2", miri, "sandbox"), entry("o3", miri, "campaign")]);
+  const closed = [], win = (a) => { const w = { bypass() {}, rendered: true, actor: a, options: { resolveClose: true }, context: { title: "Endurance Test - Bleeding" }, close: async () => closed.push([a.id, w.options.resolveClose, w.__malusClosing]) }; return w; };
+  globalThis.foundry = { applications: { instances: new Map([["a", win(lam)], ["b", win(miri)]]) } };
+  try {
+    Hooks.callAll("deleteActor", lam);
+    await tick();
+    assert.deepEqual(closed, [["aL", false, true]]);
+    assert.deepEqual(T.owed().map((e) => e.id), ["o2", "o3"]);
+    assert.equal(await T.dropSpace("sandbox"), "Tests still owed from before it dropped: Miri's Ride for the fall.");
+    assert.deepEqual(T.owed().map((e) => e.id), ["o3"]);
+    assert.equal(await T.dropSpace("sandbox"), "");
+  } finally { delete globalThis.foundry; }
+});
+test("a test rolled for a character who is gone gives nothing, and the DM hears nothing of it", async () => {
+  const { T, lam } = await world();
+  const took = [];
+  T.onResult("x", () => { took.push(1); });
+  await game.settings.set("malus-narrator", "owedTests", [{ id: "o9", actorId: "gone", actorUuid: "Actor.gone", name: "Lambert (Tutorial)", space: "sandbox", why: "the fall", asker: "x", test: { name: "Ride" } }]);
+  HOOKS.socket({ tests: { kind: "rolled", id: "o9", result: { roll: 90, target: 30, sl: -6, ok: false } } });
+  await tick();
+  assert.deepEqual([took, T.owed(), SENT, !!lam], [[], [], [], true]);
+});
+test("a card from before the copies were made new has dead buttons; the campaign's and a newer one's work", async () => {
+  const { lam } = await world();
+  Object.assign(lam.flags, { world: { tutorialCopy: true, sandbox: true, madeAt: 5000 } });
+  const card = (timestamp, actor) => { const b = { style: {} }; for (const f of HOOKS.renderChatMessageHTML) f({ timestamp, speaker: { actor }, flags: {} }, { querySelectorAll: () => [b] }); return !!b.disabled; };
+  assert.deepEqual([card(4000, "aL"), card(6000, "aL"), card(4000, "aM")], [true, false, false]);
+});

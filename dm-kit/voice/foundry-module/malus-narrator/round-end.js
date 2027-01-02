@@ -301,6 +301,17 @@ async function closeStale(c, round) {
   for (let i = mine.length - 1; i >= 0; i--) if (!mine[i].app.rendered) mine.splice(i, 1);
 }
 
+// A Condition has come off while the test it asked for still stands open here: shut, nothing comes of it (#232)
+async function causeGone(e) {
+  const a = e?.parent, id = e?.conditionId;
+  if (!id || !a?.uuid || a.hasCondition?.(id)) return;
+  for (const m of mine.filter((x) => x.actorUuid === a.uuid && x.app.rendered && E.namesEffect(x.title, [{ name: e.name }]))) {
+    mine.splice(mine.indexOf(m), 1);
+    say(`closed ${m.name}'s window, its cause is gone: ${m.title}`);
+    await closeUnrolled(m.app);
+  }
+}
+
 // every window: a round end's test, rolled here, goes to the pass in the active GM's window
 function onRollTest(test) {
   try {
@@ -731,6 +742,7 @@ export function initRoundEnd() {
   H.on("createChatMessage", onCard);
   H.on("preCreateChatMessage", dropFearReminder);
   H.on("createActiveEffect", onEffect);
+  H.on("deleteActiveEffect", (e) => { causeGone(e).catch((x) => console.warn("Malus round end | a Condition gone", x)); });
   H.on("createCombatant", (cb) => { try { if (isActiveGM() && cb.combat?.started) markAll(cb.combat, [cb]); } catch {} });
   G().socket.on(CHANNEL, onSocket);
   try { R.patched = patchSystem(globalThis.CONFIG?.Actor?.documentClass?.prototype); }

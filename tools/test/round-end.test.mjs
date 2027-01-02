@@ -734,3 +734,30 @@ test("the pass: a Surprised that will not come off is said in the line, the DM's
   assert.ok(await until(() => lineFor("c124")));
   assert.match(lineFor("c124").body.text, /round 2 over\. Statue is still Surprised: code could not take it off \(locked\), yours to remove\./);
 });
+
+// #232: a Bleeding test left open from an earlier fight knocked out a character who bled no more
+test("a round-end window whose Condition has come off is shut unrolled; one whose Condition is still there stays", async () => {
+  const pc = actor("p15", "Miri", { type: "character", owners: ["p1"], conds: [effect("stunned", 1)] });
+  const c = encounter("c15", [["cb15", pc]]);
+  setWorld({ me: "p1", users: [CLAUDE(), GM(), user("p1", "Sable")], actors: [pc], combat: c });
+  init();
+  nextRound(c);
+  const d = dialog(pc, "Endurance Test - Stunned");
+  d.rendered = true;
+  let shut = 0;
+  d.close = async () => { shut++; d.rendered = false; };
+  fire("renderApplicationV2", d);
+  await tick(20);
+  const e = { parent: pc, conditionId: "stunned", name: "Stunned" };
+  pc.hasCondition = () => true;
+  fire("deleteActiveEffect", e);
+  await tick(20);
+  assert.equal(shut, 0, "one of several came off");
+  pc.hasCondition = () => false;
+  fire("deleteActiveEffect", { ...e, conditionId: "bleeding", name: "Bleeding" });
+  await tick(20);
+  assert.equal(shut, 0, "another Condition");
+  fire("deleteActiveEffect", e);
+  await tick(20);
+  assert.equal(shut, 1);
+});

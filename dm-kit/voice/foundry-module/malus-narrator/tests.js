@@ -214,6 +214,7 @@ function onPreUpdate(doc, change) {
 // #visible is true for any roll); a hidden roll is to leave no card at the table at all, so every other window takes
 // the card's element out of its chat log (PC step, 2026-12-14)
 function onRenderCard(msg, el) {
+  try { voidCard(msg, el); } catch (e) { console.warn("Malus tests | a card from before the reset", e); }
   try {
     if (!msg?.flags?.[MOD]?.hiddenRoll || G().user?.name === "Claude") return;
     const node = el?.[0] ?? el;
@@ -288,13 +289,14 @@ export async function openOwed(id, sent = null) {
     return "closed";
   } finally { open.delete(entry.id); }
 }
+// the system's test windows open here for an actor
+const windowsOf = (actor) => [...(globalThis.foundry?.applications?.instances?.values?.() ?? [])].filter((a) => typeof a?.bypass === "function" && a.rendered && a.actor?.id === actor?.id);
 // The tests that wait for this PC in this window (#231): the owed list's, and a rule's own windows that stand open here (a
 // Critical Wound's, a round end's: the system names the rule in the title, "Endurance Test - Clean Break"). A window
 // somebody opened from a sheet names no rule, and a blow's or a spell's is no test the DM means: [{test, difficulty, title?, id?, app?}].
 export function waitingTests(actor) {
   if (!actor) return [];
-  const up = [...(globalThis.foundry?.applications?.instances?.values?.() ?? [])].filter((a) => typeof a?.bypass === "function" && a.rendered
-    && a.actor?.id === actor.id && !a.weapon && !a.trait && !a.spell && !a.prayer && /\S\s+-\s+\S/.test(a.context?.title ?? ""));
+  const up = windowsOf(actor).filter((a) => !a.weapon && !a.trait && !a.spell && !a.prayer && /\S\s+-\s+\S/.test(a.context?.title ?? ""));
   return [...owedFor(actor).map((e) => ({ id: e.id, test: e.test?.name ?? "", difficulty: e.test?.difficulty })),
     ...up.map((a) => ({ app: a, title: a.context.title, test: a.data?.skill?.name ?? E.CHAR_LABEL[a.data?.characteristic] ?? "", difficulty: a.fields?.difficulty }))];
 }
@@ -321,6 +323,7 @@ async function land(m) {
   if (!entry) return;
   await save(list().filter((e) => e.id !== m.id));
   const actor = actorOf(entry);
+  if (!actor) { say(`rolled ${entry.name}: ${E.owedText(entry)}, and they are gone: nothing comes of it`); return; }
   const fn = entry.asker ? handlers.get(entry.asker) : null;
   let extra = "", handled = false, quiet = false, left = false;
   if (fn) {
@@ -346,6 +349,41 @@ function onSocket(msg) {
     if (m.kind === "opposed") { if (isTable()) takeOpposed(m).catch((e) => console.warn("Malus tests | opposed", e)); }
     if (m.kind === "opposedTaken" && m.to === G().user.id) opposedAcks.get(m.id)?.();
   } catch (e) { console.warn("Malus tests | socket", e); }
+}
+// An actor is gone, or made new under its old id (a sandbox copy at a reset): what waited on the old one is void (#232: a
+// Bleeding test of the last practice fight killed the new copy in the next). Every window shuts its test windows, with no
+// answer, so the script that waits on one gives nothing; the table takes its owed tests off the list.
+async function onActorGone(a) {
+  try {
+    const gone = isTable() ? dropOwed({ actor: a }) : null;
+    for (const app of windowsOf(a)) {
+      if (app.options) app.options.resolveClose = false;
+      app.__malusClosing = true;
+      await app.close({ animate: false });
+      say(`closed ${a.name}'s window, they were made new: ${app.context?.title ?? "a test"}`);
+    }
+    await gone;
+  } catch (e) { console.warn("Malus tests | an actor made new", e); }
+}
+// a sandbox reset (sandbox.js): everything still owed in that space goes -> the line of its report, or ""
+export async function dropSpace(space) {
+  const gone = list().filter((e) => e.space === space);
+  if (gone.length) await save(list().filter((e) => e.space !== space));
+  return gone.length ? `Tests still owed from before it dropped: ${gone.map((e) => `${firstOf(e.name)}'s ${E.owedText(e)}`).join("; ")}.` : "";
+}
+// A sandbox card from before its characters were made new (sandbox.js makeCopy marks when): its buttons would act on the new ones
+const madeAt = () => { const at = [...(G().actors ?? [])].filter((a) => a.getFlag?.("world", "tutorialCopy")).map((a) => Number(a.getFlag("world", "madeAt")) || 0); return at.length ? Math.min(...at) : 0; };
+function voidCard(msg, el) {
+  const node = el?.[0] ?? el, sp = msg?.speaker ?? {};
+  if (!node?.querySelectorAll || !(Number(msg?.timestamp) < madeAt())) return;
+  if (sceneSpace(G().scenes?.get?.(sp.scene)) !== "sandbox" && !isSandboxActor(G().actors?.get?.(sp.actor))) return;
+  for (const b of node.querySelectorAll("button, a.chat-button, a[data-action]")) {
+    b.disabled = true; b.title = "From before the sandbox was reset.";
+    if (b.style) { b.style.pointerEvents = "none"; b.style.opacity = "0.5"; }
+  }
+}
+function voidCards() {
+  for (const el of globalThis.document?.querySelectorAll?.(".chat-message[data-message-id]") ?? []) { try { voidCard(G().messages?.get?.(el.dataset.messageId), el); } catch {} }
 }
 // a fight's end drops what that fight alone asked for, and says which
 async function onCombatEnd(c) {
@@ -852,12 +890,14 @@ export function initTests() {
   H.on("renderChatMessageHTML", onRenderCard);
   sweepHidden();
   H.on("deleteCombat", onCombatEnd);
+  H.on("deleteActor", onActorGone);
+  H.on("createActor", (a) => { if (a?.getFlag?.("world", "tutorialCopy")) voidCards(); });
   H.on("renderApplicationV2", onRuleWindow);
   onResult("opposed", onOpposedRolled);
   onResult("rule", onRuleRolled);
   onPress("testsRolled", land);
   G().socket.on(CHANNEL, onSocket);
-  globalThis.MalusTests = Object.assign(T, { ask, giveTest, rollNPC, onResult, owed, owedFor, owedLine, dropOwed, openOwed, windowOf, playerAway,
+  globalThis.MalusTests = Object.assign(T, { ask, giveTest, rollNPC, onResult, owed, owedFor, owedLine, dropOwed, dropSpace, openOwed, windowOf, playerAway,
     isEngineTest, tell, dmRoll, line, label: E.label, statusLine: (space) => owedLine(space), handlers: () => [...handlers.keys()],
     isUnseen, opposed, extendedOn, extendedFind, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, extendedLine, extendedText: E.extendedText,
     notice, testedValue, onRuleWindow,

@@ -195,7 +195,7 @@ async function makeCopy(real, keepId = null) {
   d.name = `${firstWord(real.name)} (Tutorial)`;
   d.folder = (await folder("Actor")).id;
   d.prototypeToken = { ...(d.prototypeToken ?? {}), name: d.name, actorLink: true };
-  d.flags = { ...(d.flags ?? {}), world: { ...(d.flags?.world ?? {}), tutorialCopy: true, tutorialOf: real.id, sandbox: true } };
+  d.flags = { ...(d.flags ?? {}), world: { ...(d.flags?.world ?? {}), tutorialCopy: true, tutorialOf: real.id, sandbox: true, madeAt: Date.now() } };   // madeAt: cards from before it lose their buttons (tests.js)
   delete d.flags.world.malusLight;          // the real PC's carried light burns on the campaign's clock: a copy starts with none
   delete d.flags.world.malusFood;           // food and water (#80): a copy starts fed, its days counted in the sandbox only
   delete d.flags.world.malusFoodRolled;
@@ -954,11 +954,18 @@ async function tutorialStart(op) {
   const t0 = startTime(TS);
   if (Number.isFinite(t0)) say("Date: " + await sandboxClock(t0));
   else say("WARNING: the tutorial's date could not be set (Calendaria)");
+  await owedGone();
   for (const [uid, mid] of Object.entries(keepClaims)) {
     const u = game.users.get(uid), x = made.find(y => y.getFlag("world", "tutorialOf") === mid);
     if (u && x) say(await claimFor(u, x, TS));
   }
   return [`Tutorial ${op === "reset" ? "reset" : "started"}:`, ...out].join("\n");
+}
+
+// the tests still owed by the characters as they were: none of them is the new ones' (#232). Last, when all is made new
+async function owedGone() {
+  try { const t = await globalThis.MalusTests?.dropSpace?.("sandbox"); if (t) say(t); }
+  catch (e) { say(`WARNING: the tests owed from before could not be dropped (${e.message}): see the owed list`); }
 }
 
 // the sandbox back at its stocked start (the reset action, and the end of a tutorial)
@@ -976,8 +983,9 @@ async function stockedReset() {
     for (const x of left) await x.delete();
     if (left.length) say(`${left.length} fallen sheet${left.length === 1 ? "" : "s"} of the sandbox removed.`);
   } catch (e) { say(`WARNING: a fall on a copy could not be undone (${e.message})`); }
-  for (const c of game.actors.filter(isCopy)) say(await matchReal(c));
+  // the fights end on the old copies, before they are made new: a fight's end still gives its tests (an Infection, #232)
   for (const c of game.combats.filter(c => isSandboxScene(c.scene))) await c.delete();
+  for (const c of game.actors.filter(isCopy)) say(await matchReal(c));
   for (const s of game.scenes.filter(s => isSandboxScene(s) && s.getFlag("world", FIXED))) say(await restoreScene(s));
   const places = game.scenes.filter(s => isSandboxScene(s) && !s.getFlag("world", FIXED) && !binned(s));   // a scene another build's test binned is not a place
   for (const s of places) {
@@ -1010,6 +1018,7 @@ async function stockedReset() {
   const hub = game.scenes.find(s => s.getFlag("world", FIXED) === "hub");
   const pinned = await noticePin(S, hub);
   if (pinned) say(pinned);
+  await owedGone();
   return ["Sandbox reset to the stocked start:", ...out].join("\n");
 }
 
