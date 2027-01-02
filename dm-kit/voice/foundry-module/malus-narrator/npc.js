@@ -34,8 +34,9 @@ import { dueNow } from "./oops-engine.js";   // what an Oops! costs a fighter (#
 import { FLAG as MOVE_FLAG, bonusOf as moveBonus, paidOf, PAID_WHY } from "./move-limit-engine.js";   // yards the DM gave a PC this Round (#115); a Move given away (#179)
 import { turnLineFor as nemesisLine } from "./nemesis.js";   // a greenskin leader's nemesis traits and Luck (#98)
 import { mountOf } from "./stack.js";   // a rider stands on its mount's squares (mounts #111 Build 2)
+import { aloneFight, deeds } from "./alone.js";   // a fight no player character stands in (#226)
 
-export const BUILD = "npc-state 2026-12-31 e, what a spell called up follows its caster, moves as one group and is never moved for its player #176, no Move after one paid for a Furious Assault (#179), what an Oops! costs a fighter this Round #199, what keeps a foe out of reach and how far it can still go #197, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
+export const BUILD = "npc-state 2027-01-02, a fight no player character stands in: both sides' turn sheets, who did something (#226), what a spell called up follows its caster, moves as one group and is never moved for its player #176, no Move after one paid for a Furious Assault (#179), what an Oops! costs a fighter this Round #199, what keeps a foe out of reach and how far it can still go #197, what a PC who leaves a foe's reach owes, with the line to write #173, a PC out by Die Another Day and one measure of how far (#138), one measure of reach for Engaged and the turn sheet, by where the tokens stand (#133), an announced killing blow on the turn sheet (#113), a vehicle's move (#131)";
 const BRIDGE = "http://127.0.0.1:30777";
 export const FLAG = "malusState";
 export const ENGAGED = "malusEngaged";
@@ -132,8 +133,8 @@ export function reachGap(a, b) {
 }
 // Foes by disposition: hostile against friendly and PCs. Neutral tokens are nobody's foe (section 5).
 const HOSTILE = -1, FRIENDLY = 1;
-const side = (td) => (isPCToken(td) ? FRIENDLY : num(td.disposition, 0));
-const loose = (td) => summonOf(td)?.hold === "feral";   // a spell's creature nobody controls: everyone's foe (#176)
+export const side = (td) => (isPCToken(td) ? FRIENDLY : num(td.disposition, 0));
+export const loose = (td) => summonOf(td)?.hold === "feral";   // a spell's creature nobody controls: everyone's foe (#176)
 export const foes = (a, b) => { const x = side(a), y = side(b); if (loose(a) || loose(b)) return true; return (x === HOSTILE && y === FRIENDLY) || (x === FRIENDLY && y === HOSTILE); };
 
 // What the rules need off the live actor (never copied into the flag)
@@ -456,18 +457,21 @@ export const freshScene = (scene, now = Date.now()) => now - num(shownAt.get(sce
 
 // ---------------------------------------------------------------- the turn sheet (section 6)
 const pcName = (td) => String(td?.name ?? "").split(/\s*\(/)[0].trim() || td?.name;
-export function sheetFacts(td, { routeYards = null } = {}) {
+// alone: a fight no player character stands in (alone.js, #226): who is near are the NEAREST of the other side on the tracker
+const NEAREST = 3;
+export function sheetFacts(td, { routeYards = null, alone = null } = {}) {
   const f = actorFacts(td.actor);
   const a = allowanceFor(td);
-  const eng = engagedWith(td).filter((o) => foes(td, o));
+  const eng = engagedWith(td).filter((o) => foes(td, o) || alone?.against(td, o));
   const used = num(tally(td).moved);
   const left = leftOf(a, used);
-  const reach = pcTokens(td.parent).filter((p) => foes(td, p) && !isOut(p)).map((p) => {
+  const others = alone ? alone.fighters.filter((o) => alone.against(td, o)) : pcTokens(td.parent).filter((p) => foes(td, p) && !isOut(p));
+  const reach = others.map((p) => {
     // one measure with Engaged: "in reach" on the sheet is inReach's answer (#133)
     const near = inReach(td, p), r = near ? 0 : routeYards?.(td, p);
-    return { name: pcName(p), yards: Number.isFinite(r) ? r : R.yardsToReach(box(td), box(p), scaleOf(td.parent)),
+    return { name: alone ? p.name : pcName(p), yards: Number.isFinite(r) ? r : R.yardsToReach(box(td), box(p), scaleOf(td.parent)),
       apart: near ? "" : upOf(td) === upOf(p) ? "a wall between" : "one of them is in the air" };
-  }).sort((x, y) => x.yards - y.yards);
+  }).sort((x, y) => x.yards - y.yards).slice(0, alone ? NEAREST : undefined);
   return {
     name: td.name, wounds: f.wounds, advantage: f.advantage, movement: f.movement, allowance: used ? left : a,
     engaged: eng.map((o) => ({ name: isPCToken(o) ? pcName(o) : o.name, advantage: num(o.actor?.system?.status?.advantage?.value) })),
@@ -495,13 +499,14 @@ export function turnSheet(td, opts) {
   try { threat = globalThis.MalusFight?.threatLine?.(td) ?? ""; } catch (e) { console.warn("Malus NPC | a threat", e); }
   return [sheet, nem, threat].filter(Boolean).join(" ");
 }
-// The sheets for the NPC turns that come before the next PC's turn (allied NPCs and hirelings get none: section 6)
+// The sheets for the NPC turns that come before the next PC's turn (allied NPCs and hirelings get none: section 6). In a fight no
+// player character stands in, both sides' (#226)
 export function sheetsFor(combat, opts = {}) {
   const turns = combat?.turns ?? [];
   const n = turns.length;
   if (!n) return [];
   const out = [], past = skips(combat);
-  const start = opts.from ?? num(combat.turn);
+  const start = opts.from ?? num(combat.turn), alone = aloneFight(combat);
   for (let s = 0; s < n; s++) {
     const cb = turns[(start + s) % n];
     const td = cb?.token;
@@ -511,8 +516,8 @@ export function sheetsFor(combat, opts = {}) {
       if (s > 0 || !opts.includeCurrent) break;
       continue;
     }
-    if (side(td) !== HOSTILE) continue;
-    try { out.push(turnSheet(td, opts)); } catch (e) { console.warn("Malus NPC | turn sheet", td.name, e); }
+    if (side(td) !== HOSTILE && !alone) continue;
+    try { out.push(turnSheet(td, { ...opts, alone })); } catch (e) { console.warn("Malus NPC | turn sheet", td.name, e); }
   }
   return out;
 }
@@ -796,7 +801,9 @@ function onUpdateToken(td, changes, opts, userId) {
   // a step off a taken square (stack.js, #106) is nobody's doing: the roster's "by" stays as it was
   if ((("x" in changes || "y" in changes) && !opts?.malusStack) || "hidden" in changes) noteBy(td.id, by);
   if (tableGM()) rosterSoon();
-  if (!("x" in changes || "y" in changes) || !tableGM() || !(isPCToken(td) || isLent(td))) return;
+  if (!("x" in changes || "y" in changes) || !tableGM()) return;
+  if (!opts?.malusStack && takesPart(td)) deeds.did(fightOn(td.parent));
+  if (!(isPCToken(td) || isLent(td))) return;
   const c = fightOn(td.parent);
   if (!c) return;
   const prev = prevPos.get(td.id);
@@ -810,10 +817,13 @@ function onUpdateToken(td, changes, opts, userId) {
     try { globalThis.DMHelperWatch?.say?.(line, sceneMode(td.parent)); } catch (e) { console.warn("Malus NPC | digest", e); }
   }
 }
+// somebody in the fight, or a vehicle, which has no line of its own on the tracker
+const takesPart = (td) => td.actor?.type === "vehicle" || [...(fightOn(td.parent)?.combatants ?? [])].some((cb) => (cb.tokenId ?? cb.token?.id) === td.id);
 const prevPos = new Map();
 const foundryHas = (o, path) => { try { return globalThis.foundry?.utils?.hasProperty?.(o, path) ?? false; } catch { return false; } };
 async function onUpdateCombat(c, changed) {
   if (!tableGM() || !("turn" in (changed ?? {}) || "round" in (changed ?? {}))) return;
+  if (isFight(c)) deeds.turned(c);
   const td = c.combatant?.token;
   if (!td || isPCToken(td)) return;
   const st = stateOf(td) ?? {}, at = spotOf(td);
@@ -841,6 +851,7 @@ export function initNPC() {
     noteWalk, walks, pcTokens, distYards, playersSceneNow,
     // the square grid build (2026-11-30): a scene's squares for reach, and a PC's move read as the hook reads it (tests)
     gridOf, pcMoved,
+    alone: aloneFight, deeds,   // a fight no player character stands in (#226): fight-table.js wake, combat.js
   };
   const H = globalThis.Hooks;
   if (!H || !G()?.user?.isGM) return;

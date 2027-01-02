@@ -73,13 +73,26 @@ export const waitedLine = (line, minutes) => `${HEAD} "${String(line).trim()}" h
 // told: false when the DM's own "> Combat:" line reached that foe and no blow was told (#138).
 // acted: that foe has had its Action: it made the last blow told and its "> Combat: next" was not written, or it struck
 // before the tracker came to it (#138).
-export function wakeLine({ told = true, moved = false, round = null, turn = "", acted = false } = {}) {
+// note: what the run's own lines came to (a walk that ended at the Run). alone: what aloneFight() says of it (#226).
+export function wakeLine({ told = true, moved = false, round = null, turn = "", acted = false, note = "", alone = null } = {}) {
   return `${HEAD}${told ? ` Code told the blows since your last turn (the block above has each)${moved ? " and moved the tracker on" : ""}.` : ""}`
     // one Blast was told in two replies running, the second to a line that only named the next turn (#203)
     + `${round ? ` Round ${round}.` : ""} `
     + (acted ? `It is ${turn}'s turn, and its Action this Round is made: no second one. End the turn with "> Combat: next" once it is done.` : `It is ${turn}'s turn: play it.`)
-    + " Tell only what happens now: a blow, shot or Blast already told is not told again.";
+    + " Tell only what happens now: a blow, shot or Blast already told is not told again."
+    + (note ? ` Since your last reply: ${note}` : "") + aloneWords(alone);
 }
+
+// ---------------------------------------------------------------- a fight no player character stands in (#226, alone.js)
+export const QUIET_ROUNDS = 10;   // so long may it run and walk with no blow and no spell before code stops giving the DM turns
+// for the DM, where no player has a character in it at all
+export const aloneWords = (alone) => (alone && !alone.pcs
+  ? ' No player character is in this fight, so nobody is waited for: play the turns on, as many in one reply as you like, each ended with "> Combat: next", until one side is down, has fled or has yielded. Then "> Combat: end".' : "");
+// why: what alone.js ranOut() says. One line for the table, one for the DM's next prompt
+const STILL = { idle: "nobody has moved, struck or cast a spell for a whole Round", quiet: `${QUIET_ROUNDS} Rounds have gone by with no blow and no spell` };
+export const stillTable = (why) => `The fight stands still: ${STILL[why]}. Tell the DM how it goes on, or that it is over.`;
+export const stillDM = (why, note = "") => `${HEAD} The fight stands still: ${STILL[why]}, so code gives you no more turns in it by itself, and the table was told. `
+  + `When somebody says how it goes on, play it from there: send them at each other (the turn sheets say who is near), or end it with "> Combat: end".${note ? ` Before that: ${note}` : ""}`;
 
 // Put a note into a line before its turn sheets (they stay last: private.js cuts from their head on).
 const SHEETS = "\n[Turn sheets, from the DM Helper.";

@@ -1,6 +1,6 @@
 // Fights by code (fight.js), a part: What every part shares: the game, the table GM's window, a token's and a sheet's facts, the engine's records, one line to the bridge (tellDM).
 // fight.js holds the map of the parts and passes on what other files import.
-import { stopNote, withNote, wakeLine } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
+import { stopNote, withNote, wakeLine, stillDM, stillTable } from "./blows-engine.js";   // routine blows told by code (#88), the sheet-rolled attack kept (#88 Build 2)
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { tableGM, tableDue } from "./table.js";   // which window acts as the table (#135)
 import { playersOf, claimUserOf, isLent, summonOf } from "./party.js";
@@ -167,19 +167,34 @@ export async function afterBlow(mode, blow, ans, scene) {
 }
 // the holder's turn when a foe is to act (nothing when it is a PC's turn: their player acts). told: after blows code told,
 // not after a run that only moved the tracker (#138): that one asks for a turn only while somebody of the party stands, or
-// foes alone on the tracker would be played round and round
-export async function wake(mode, scene, moved = false, lastBlow = null, told = true) {
+// foes alone on the tracker would be played round and round. A fight no player character stands in waits for nobody (#226, alone.js): it
+// goes on after any turn till one side is left or nobody does a thing. note: what the run's lines came to, told with it
+export async function wake(mode, scene, moved = false, lastBlow = null, told = true, note = "") {
   const c = fightOn(scene);
   if (c) await F.orderSet?.(c);
   const cb = c?.combatant;
   // (nor when a creature lent to a player is up, or a swarm, whose turn code plays: #176)
   if (!cb || isPCActor(cb.actor) || isLent(cb) || summonOf(cb)?.hold === "swarm") return false;
-  if (!told && !(c.turns ?? []).some((t) => isPCActor(t.actor) && !isDown(scene?.tokens?.get?.(t.tokenId)))) return false;
+  const alone = globalThis.MalusNPC?.alone?.(c) ?? null;
+  if (!told && !alone && !(c.turns ?? []).some((t) => isPCActor(t.actor) && !isDown(scene?.tokens?.get?.(t.tokenId)))) return false;
+  if (await stoodStill(mode, c, note)) return true;
   let sheets = [];
   try { sheets = globalThis.MalusNPC?.sheetsFor?.(c, { from: c.turn }) ?? []; } catch (e) { console.warn("Malus fight | turn sheets", e); }
   // an "> Attack:" with no "> Combat: next" after it, or one played before the tracker came to that foe
   const acted = !!cb.tokenId && (lastBlow?.attacker?.tokenId === cb.tokenId || hasActed(c, cb.tokenId));
-  await tellDM(mode, withSheets(wakeLine({ told, moved, round: c.round || 1, turn: cb.name, acted }), { sheets }));
+  await tellDM(mode, withSheets(wakeLine({ told, moved, round: c.round || 1, turn: cb.name, acted, note, alone }), { sheets }));
+  return true;
+}
+// Has the count of alone.js run out? Then no turn for the DM: one line for the table, and the DM reads why, and the note, with the next
+// thing somebody says. Asked before the DM is given a turn of such a fight: here, and after a swarm's own (summon-fight.js)
+export async function stoodStill(mode, c, note = "") {
+  const N = globalThis.MalusNPC, alone = N?.alone?.(c) ?? null;
+  if (!alone) return false;
+  N.deeds.turned(c);
+  const why = N.deeds.ranOut(c, alone.fighters);
+  if (!why) return false;
+  try { await globalThis.ChatMessage.create({ content: `<p>${stillTable(why)}</p>`, speaker: { alias: "DM Helper" }, flags: MACHINE }); } catch (e) { console.warn("Malus fight | the fight stands still", e); }
+  try { globalThis.DMHelperWatch?.say?.(stillDM(why, note), mode); } catch (e) { console.warn("Malus fight | the fight stands still", e); }
   return true;
 }
 
@@ -288,6 +303,7 @@ export function noteActed(scene, tokenId) {
   const c = fightOn(scene), round = roundFor(c, tokenId);
   if (!round) return;
   for (const k of acted.keys()) if (!k.startsWith(`${c.id}:`)) acted.delete(k);
+  globalThis.MalusNPC?.deeds?.did(c, { blow: true });   // (#226)
   const key = `${c.id}:${round}`;
   acted.set(key, (acted.get(key) ?? new Set()).add(tokenId));
   markOwn(c, tokenId, "acted", round);
