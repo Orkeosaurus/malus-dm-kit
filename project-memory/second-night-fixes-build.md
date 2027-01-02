@@ -20,9 +20,9 @@ catches the others though its target falls (#196); a foe out of reach walks up f
 (#201, `bridge_overtaken.py`); its notes to itself are cut (#202); small slips (#203); the practice night lets go of what is open between
 runs, five fights of 30 turns need `--cap 150` (#204).
 
-**STILL OPEN, a third practice night proves them (his own yes, asked on a card 1-1 about 4:20 AM ET):** #196, #201, #202, #204.
-#196's cause is INFERRED: a covered table window draws a token late (`td.x`) against its saved place (`_source.x`). The Blast is right on
-the PC, but both places were equal there, so the covered window was not recreated.
+**THIRD PRACTICE NIGHT PLAYED 1-1** ([[practice-fight-night-build]]): #196 proved and closed. What was left of #201, #202, #204 and the new #209 to
+#211 are ONE MORE BUILD, same thread, CLOUD-DONE 1-1 on branch claude/project-thread-r6xktb, NOT on main; the PC test only on his yes. Brief, "After
+the third practice night": what each became, readings taken, the PC step (`node dm-kit/build-test/third-night/test-third-night.mjs`).
 **OWED:** his own look, `project-files/playtest/sandbox-night.md`, stop 2.
 **Limit:** #203 part 6 (prose about Bleeding that is not on the sheet) has nothing built, only noted in the brief.
 

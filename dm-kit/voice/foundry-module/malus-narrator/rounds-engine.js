@@ -23,6 +23,13 @@ export const isCounter = (c) => !!counterOf(c);
 // a fight: a started encounter that is not the counter (every "is a fight on?" in the module asks this)
 export const isFight = (c) => !!c?.started && !isCounter(c);
 
+// The end of a line of the DM's: the Round and whose turn. f: {round, next, stays, then} (fight-table.js roundAndNext). stays: the
+// player's turn the tracker stands on, for the DM who read "Next: Lambert's turn" gave it out while the tracker waited for
+// Gundrik's player (third practice night, #210); then: who comes after it. Not fight.js's: a spell's line ends so too
+export const turnWords = (f) => (!f?.round ? "" : `Round ${f.round}.${f.stays ? ` It is still ${f.stays}'s turn, until their player ends it${f.then && f.then !== f.stays ? `; after it comes ${f.then}` : ""}.`
+  : f.next ? ` Next: ${f.next}'s turn.` : ""}`);
+export const TURN_WORDS = /\s*Round \d+\.(?:\s*(?:Next: .+?'s turn|It is still .+?'s turn, until their player ends it(?:; after it comes [^\n]+?)?)\.(?=\s|$))?/;   // ... found again in a line
+
 // ---------------------------------------------------------------- what ticks
 // conds: {id: value | true}; fears: how many real Fears they have; resolve: how many Resolve marks run on them.
 // [{id, n}] (n: a numbered Condition's level, else null)

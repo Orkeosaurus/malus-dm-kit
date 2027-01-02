@@ -67,7 +67,7 @@ export function stopNote(orders, i, halted = false) {
 }
 
 // A run's wait for one attack ran out (a PC's defence not made in time).
-export const waitedLine = (line, minutes) => `${HEAD} "${String(line).trim()}" has no result after ${minutes} minutes (a defence not rolled yet, or a hit still held): it is still open, and its result comes when it is settled. Never send it again.`;
+export const waitedLine = (line, minutes) => `${HEAD} "${String(line).trim()}" has no result after ${minutes} minutes (a defence not rolled yet, or a hit still held): it is still open, and its result comes when it is settled. Never send it again. If the story stops it before its target defends, the same line with ", called off" ends it.`;
 
 // The holder's turn after blows code told, when a foe is to act: who, and whether code moved the tracker.
 // told: false when the DM's own "> Combat:" line reached that foe and no blow was told (#138).

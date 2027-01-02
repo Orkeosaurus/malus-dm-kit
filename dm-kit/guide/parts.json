@@ -196,6 +196,14 @@
    ]
   },
   {
+   "file": "guide/maps/battlefields.md",
+   "when": "a fight has ended on a map, the party comes back to a place they fought in, or an `open` or `pass` answer has a \"What the fight left\" line (with `marks`).",
+   "event": [],
+   "tool": [
+    "Scene Maker/marks"
+   ]
+  },
+  {
    "file": "guide/maps/cast.md",
    "when": "after a `cast` call (code brings this with its answer), or casting someone with a card, a picture or a hidden face.",
    "event": [],

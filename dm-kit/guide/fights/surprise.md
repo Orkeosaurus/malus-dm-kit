@@ -11,7 +11,8 @@ When: an ambush or a sneak attack, either side, before `> Combat: start`; or som
 - **Say the stake in the sentence that asks for the rolls, by its name:** if anyone is there, a failure leaves
   that PC Surprised (no Move, no Action, no defence). "Caught flat-footed" alone does not tell the player the
   rule. It costs a Condition, so it is an open test, never `notice`.
-- **The losers are Surprised, nobody else:** one `> Do: condition <token>, Surprised` line each, in the reply
+- **The losers of that Opposed Test are Surprised, nobody else** (a Perception roll with no Stealth against it
+  settles nothing: write the line above): one `> Do: condition <token>, Surprised` line each, in the reply
   with `> Combat: start`. In that reply tell each Surprised PC's player in one `> ` line: no Move, no Action and
   no defence; a melee blow at them gets +20; it ends at the Round's end or after the first attack on them; 1
   Resolve removes it (p. 157), by the button on their note or in words. Their choice: never spend it for them.

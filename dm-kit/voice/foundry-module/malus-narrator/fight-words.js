@@ -4,6 +4,7 @@ import { fireWords } from "./blast-engine.js";   // scatter #120, Blast #121
 import { PASSED } from "./late-spend.js";   // a Fortune spend after the hit landed (#105)
 import { signed } from "./fight-lines.js";
 import { DEAR_MS } from "./fight-rules.js";
+import { turnWords } from "./rounds-engine.js";   // whose turn, as the tracker stands (#210)
 
 export const TAG = "[Fight, from the DM Helper. Worked out and applied by code: do not apply anything yourself.]";
 // "Lambert fell 4 yards (Core p. 166), landed +1 SL: counted as 2 yards. Rolled 1d10 + 6: 7 + 6 = 13."
@@ -78,13 +79,15 @@ const advText = (adv) => {
   const e = Object.entries(adv ?? {});
   return e.length ? `Advantage: ${e.map(([who, n], i) => `${who} ${i === 0 ? "has " : ""}${n}`).join(", ")}.` : "";
 };
-const roundText = (f) => (f.round ? `Round ${f.round}.${f.next ? ` Next: ${f.next}'s turn.` : ""}` : "No fight on the combat tracker.");
+const roundText = (f) => turnWords(f) || "No fight on the combat tracker.";
 
 // The one line the DM gets for an attack. f: {attacker, defender, weapon, ranged, atk, def, unopposed, failedShot,
 // winner, diff, hit: {loc, damage, wounds, before, after, ward, unknown, ablazeOnly (an Incendiary's, #121), none: why it does no harm (#131)}, crits, oops, notes, advantage, round, next}
 // kept: what code keeps of it for a Round to come (fight-oops.js, #199); the rest of an Oops! is the DM's to play
+// A Torn Muscle costs no Wound of itself (Core p. 160): told of "Wounds it costs" the DM took one (#211)
+const COSTS_WOUNDS = new Set(["hurt", "ally"]);
 const oopsText = (o) => `${o.who} fumbled. Oops!, rolled ${o.roll}: ${o.text} ${o.kept ? `(${o.kept}: code keeps that, so tell it and do nothing for it${o.id === "last" ? "; the weapon's 1 Damage is yours to note" : ""}).`
-  : '(not applied: play it; Wounds it costs are a "> Damage:" line).'}`;
+  : `(not applied: play it; ${o.id && !COSTS_WOUNDS.has(o.id) ? `it costs no Wounds, so no "> Damage:" line for it${o.id === "muscle" ? ": the torn muscle is all it gives" : ""}` : 'Wounds it costs are a "> Damage:" line'}).`}`;
 // what came of it for the one attacked: their defence, the hit, what it did to them -> its sentences
 function whatCame(f) {
   const out = [];
@@ -157,6 +160,10 @@ export function damageLine(f) {
 // The line for a cart or coach driven at someone (vehicle-wreck.js, #131). f: {round, next}
 export const runDownLine = (text, f) => `${TAG} ${text} ${roundText(f)}`;
 export const refusedLine = (what, why) => `${TAG} "${what}" did nothing: ${why}`;
+// a blow that still waits for a player's defence (#209): the DM's digest while it does, and the DM's own line that calls it off
+export const waitLine = ({ foe, pc, player }) => `${HOLD_HEAD} ${foe}'s attack on ${pc} waits for ${player} to defend: tell nothing of how it ends. No other roll of ${pc}'s answers it, unless you let a Skill defend (Core p. 159): "> Test for ${pc}: Charm, as a defence". If what the players say or do stops the blow, call it off: "> Attack: ${foe} on ${pc}, called off".`;
+export const calledOffLine = ({ foe, pc, acted = false }) => `${TAG} ${foe}'s attack on ${pc} is called off: it strikes nobody, nobody defends against it, and nothing is applied.${acted ? ` ${foe}'s Action this Round is made all the same.` : ""}`;
+export const noCallOff = (what, foe, pc) => refusedLine(what, `no attack of ${foe}'s waits for ${pc}'s defence now. One that is defended, or has hit, is played out.`);
 // a foe's second "> Attack:" in one Round (#141, fight-chain.js secondAction)
 export const secondActionLine = (what, who, { lost = false } = {}) => refusedLine(what, `${lost ? `${who} lost this Round's Action to an Oops! (Core p. 160). Tell no blow. ` : `${who}'s Action this Round is made, and it has only the one. Tell no second blow. `}` +
   `Its turn ends with "> Combat: next". Only if a rule gives it one more attack this Round (a trait, Frenzy), write the line again with ", extra".`);

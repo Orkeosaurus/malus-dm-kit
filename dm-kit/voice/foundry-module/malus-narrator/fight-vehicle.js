@@ -14,8 +14,9 @@ import { L, coverCatches, harmless } from "./vehicle-wreck-engine.js";
 import { CALLED_MOD, blowAt, bookOf, sizeDamage, standSL, vehicleCrit, vehicleDown } from "./vehicle-engine.js";
 import { rollDefence } from "./fight-attack.js";
 import { hurt } from "./fight-harm.js";
+import { waitSay } from "./fight-luck.js";
 import { resize, sayModifier, vehicleNames } from "./fight-odds.js";
-import { G, combatantOf, config, ensureOppose, isDown, isPCActor, isRanged, isVehicle, sizeNum, tokenDoc, tokenOf, until, wounds } from "./fight-table.js";
+import { G, combatantOf, config, ensureOppose, isDown, isPCActor, isRanged, isVehicle, nameOf, sizeNum, tokenDoc, tokenOf, until, wounds } from "./fight-table.js";
 
 const sky = () => globalThis.MalusSky ?? null;
 const onBoard = () => globalThis.MalusAboard ?? null;
@@ -210,7 +211,7 @@ export async function meetBlow(id, r, A, td) {
   if (d) {
     const who = d.token.actor;
     await ensureOppose(who, id);   // so their roll from the sheet is the defence too
-    if (isPCActor(who)) r.waitingFor = who.uuid;
+    if (isPCActor(who)) { r.waitingFor = who.uuid; waitSay(r, A.context?.speaker?.alias ?? nameOf(A.actor), who, td.name); }
     else await rollDefence(who, d.opt, id, { open: true });
     return;
   }

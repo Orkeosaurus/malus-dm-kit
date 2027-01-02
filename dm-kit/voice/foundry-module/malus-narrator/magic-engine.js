@@ -5,6 +5,7 @@
 // gets. magic.js does what these say in Foundry. Test: tools/test/magic-engine.test.mjs.
 // Campaign-neutral: no caster, spell, lore, god or place is named here.
 import { addModifier } from "./limits-engine.js";   // a line's penalties kept apart, for the book's limit (#156)
+import { turnWords } from "./rounds-engine.js";     // whose turn, as the tracker stands (#210)
 
 const lc = (s) => String(s ?? "").trim().toLowerCase();
 const signed = (n) => `${Number(n) >= 0 ? "+" : ""}${Number(n)}`;
@@ -290,7 +291,7 @@ export function answerLine(f) {
     else if (!(f.targets ?? []).length && !f.area && !f.summon) out.push("No target was named, so nothing was applied: name who it is on, or apply it by the spell's text.");
   }
   for (const n of f.notes ?? []) out.push(n);
-  if (f.round) out.push(`Round ${f.round}.${f.next ? ` Next: ${f.next}'s turn.` : ""}`);
+  if (f.round) out.push(turnWords(f));
   return out.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 }
 

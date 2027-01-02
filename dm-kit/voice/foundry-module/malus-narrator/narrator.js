@@ -157,6 +157,8 @@ Hooks.once("ready", async () => {
   // scars that show (#181): a lost part or a mutation in the open owes a new picture, and the tool that puts it on
   try { (await import("./scars.js")).initScars(); } catch (e) { console.error("Malus DM | scars that show failed to load", e); }
   // being drunk (#182): after the test engine; the sway and the slur on each player's own screen start here too
+  // battlefields that remember (#189): what a fight leaves on its map, and how it ages
+  try { (await import("./marks.js")).initMarks(); } catch (e) { console.error("Malus DM | battlefields that remember failed to load", e); }
   try { (await import("./drunk.js")).initDrunk(); } catch (e) { console.error("Malus DM | drinking failed to load", e); }
   try { (await import("./total-dark.js")).initTotalDark(); } catch (e) { console.error("Malus DM | Night Vision in total darkness failed to load", e); }
   try { (await import("./world.js")).initWorld(); } catch (e) { console.error("Malus DM | the world timeline failed to load", e); }

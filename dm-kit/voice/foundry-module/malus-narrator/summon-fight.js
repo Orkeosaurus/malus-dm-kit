@@ -15,6 +15,7 @@ import * as O from "./area-ops.js";
 import { npcAttack, isOut, tellDM, takeTurn, noteActed, spentAction, roundAndNext, withSheets, isDown, until, F, RUN } from "./fight.js";
 import { groupOf, isUp, roundKey } from "./group-turn.js";
 import { summonOf, isLent } from "./party.js";
+import { turnWords, TURN_WORDS } from "./rounds-engine.js";
 import { setTimeout } from "./clock.js";   // timers that keep time in a covered window (#52)
 import { records, recOf, save, inTurn, ask, liveOf, isLive, anyIn, tell, finish } from "./summon.js";
 
@@ -48,7 +49,7 @@ export async function join(rec, scene, combat, made) {
 // ---------------------------------------------------------------- blows in one go
 const UNDONE = /could not be finished by code/;       // (it names nobody: while they strike, it is one of theirs)
 const NAMED = /^\s*\[[^\]]*\]\s*/, SHEETS = "\n[Turn sheets, from the DM Helper.";
-const plain = (text) => { const t = String(text ?? ""), k = t.indexOf(SHEETS); return (k < 0 ? t : t.slice(0, k)).replace(NAMED, "").replace(/\s*Round \d+\.(?:\s*Next: .+?'s turn\.)?/, "").trim(); };
+const plain = (text) => { const t = String(text ?? ""), k = t.indexOf(SHEETS); return (k < 0 ? t : t.slice(0, k)).replace(NAMED, "").replace(TURN_WORDS, "").trim(); };
 // each of these strikes at the target, one after the other, their results kept together. free: the ids of those whose blow is
 // one more than their Action -> {blows, notes, struck: the ids of those that struck}
 async function strikes({ attackers, target, mode, a = {}, free = [] }) {
@@ -71,7 +72,6 @@ async function strikes({ attackers, target, mode, a = {}, free = [] }) {
   } finally { if (F.gather === g) F.gather = null; }
   return { blows, notes, struck };
 }
-const tailOf = (f) => (f?.round ? `Round ${f.round}.${f.next ? ` Next: ${f.next}'s turn.` : ""}` : "");
 // blows of one group are one thing at a time in this window, beside the spells' own chain (a blow may wait minutes)
 const inLine = (fn) => { const p = T.chain.then(fn); T.chain = p.catch((e) => warn(e, "a group's blows")); return p; };
 
@@ -104,7 +104,7 @@ async function groupStrikes(rec, target, { a = {}, mode = rec.mode } = {}) {
   // a player's group has the turn till each has struck or its player ends it; an NPC's is through with the DM's one line
   const next = c ? roundAndNext(scene, near[0].id, { done: rec.players.length ? struckIn(rec, c) : true }) : null;
   const w = near.length < able.length ? [`${E.plural(able.length - near.length, "more", "more")} of them not in reach.`] : [];
-  const text = blows.length ? E.blowsText({ one: near.length === 1, whose: `${rec.caster}'s ${near.length === 1 ? near[0].name : who.many}`, target: target.name, blows, notes: [...notes, ...w], tail: tailOf(next) }) : [...notes, tailOf(next)].filter(Boolean).join(" ");
+  const text = blows.length ? E.blowsText({ one: near.length === 1, whose: `${rec.caster}'s ${near.length === 1 ? near[0].name : who.many}`, target: target.name, blows, notes: [...notes, ...w], tail: turnWords(next) }) : [...notes, turnWords(next)].filter(Boolean).join(" ");
   await tellDM(mode, withSheets(`${E.TAG} ${text}`, next));
   return { told: true };
 }
@@ -172,7 +172,7 @@ async function swarmTurn(c, rec) {
   }
   if (mine()) await c.nextTurn();
   const f = roundAndNext(scene, null);
-  await tellDM(rec.mode, withSheets(`${E.TAG} ${[...said, `Their turn is done.`, tailOf(f)].filter(Boolean).join(" ")}`, f));
+  await tellDM(rec.mode, withSheets(`${E.TAG} ${[...said, `Their turn is done.`, turnWords(f)].filter(Boolean).join(" ")}`, f));
 }
 // their player is away: they hold their place, and the fight does not wait for them. Not when all who stand are such groups
 const held = (cb) => { const rec = isLent(cb) ? recOf(summonOf(cb).id) : null; return rec?.hold === "full" && rec.players.length > 0 && !anyIn(rec) ? rec : null; };
@@ -184,7 +184,7 @@ async function holdPlace(c, rec) {
   if (held(c.combatant) !== rec || ![...(c.turns ?? [])].some((cb) => !(cb.isDefeated ?? cb.defeated) && !held(cb))) return;
   const n = liveOf(rec).length;
   await c.nextTurn();
-  const f = roundAndNext(c.scene, null), text = `${E.whoseWords(rec, n)} hold${n === 1 ? "s its" : " their"} place: their player is away. ${tailOf(f)}`;
+  const f = roundAndNext(c.scene, null), text = `${E.whoseWords(rec, n)} hold${n === 1 ? "s its" : " their"} place: their player is away. ${turnWords(f)}`;
   if (f.nextPC) await tell(rec.mode, text); else await tellDM(rec.mode, withSheets(`${E.TAG} ${text}`, f));
 }
 // the caster's Action and a Challenging (+0) Charm Animal Test (Core p. 255) -> the words

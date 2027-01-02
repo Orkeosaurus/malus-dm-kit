@@ -181,6 +181,13 @@ test("condsOf: a snapshot's Conditions", () => {
   assert.deepEqual(E.condsOf([{ id: "bleeding", value: 2, numbered: true }, { id: "prone", numbered: false }]), { bleeding: 2, prone: true });
 });
 
+test("without: a blow's harm taken out of a look at a fighter (#211)", () => {
+  const was = { wounds: 7, conds: { bleeding: 1, surprised: true } }, now = { wounds: 0, conds: { bleeding: 3, prone: true, unconscious: true } };
+  assert.deepEqual(E.without({ name: "Goblin", wounds: 0, conds: { bleeding: 2, prone: true, unconscious: true, stunned: 1 } }, was, now),
+    { name: "Goblin", wounds: 7, conds: { stunned: 1, surprised: true } });
+  assert.deepEqual(E.without({ wounds: 4, conds: { bleeding: 3 } }, { wounds: 6, conds: {} }, { wounds: 4, conds: { bleeding: 2 } }), { wounds: 6, conds: { bleeding: 1 } });
+});
+
 test("namesEffect: a round end's window names an effect on the actor; one opened from a sheet does not", () => {
   const fx = [{ name: "Stunned", kind: "stunned" }, { name: "Fear (Wolves)", kind: "fear" }];
   assert.equal(E.namesEffect("Endurance Test - Stunned", fx), true);
@@ -294,6 +301,28 @@ test("the pass: someone falls Unconscious, the DM hears at once; a card nobody c
   const p = lineFor("c2");
   assert.equal(p.body.now, true, "someone fell: a turn at once");
   assert.match(p.body.text, /Bandit lost 1 Wound to Bleeding \(0 left, Unconscious\)/);
+});
+
+test("the pass: the next Round's first blow is no Round's end, in this window or the table's (#211)", async () => {
+  for (const [id, here] of [["c2b", true], ["c2c", false]]) {
+    const goblin = actor(`g-${id}`, "Goblin", { wounds: 8, conds: [effect("bleeding", 1)] }), other = actor(`o-${id}`, "Ork", { wounds: 9 });
+    const c = encounter(id, [["cg", goblin], ["co", other]], 1);
+    const w = setWorld({ me: "claude", users: [CLAUDE(), GM()], actors: [goblin, other], combat: c });
+    init();
+    nextRound(c);
+    fire("createChatMessage", card("cg", "bleeding", () => { goblin.system.status.wounds.value -= 1; }));
+    await until(() => goblin.system.status.wounds.value === 7);
+    let over;
+    if (here) { over = globalThis.MalusRoundEnd.harmed([goblin, other]); globalThis.MalusRoundEnd.harmed([goblin])(); }   // one within the other counts once
+    else w.socket({ report: true, kind: "harm", combatId: id, actorUuid: goblin.uuid, key: "k1" });
+    goblin.system.status.wounds.value = 0;
+    goblin.effects.push(effect("unconscious", true), effect("prone", true));
+    if (here) over(); else setTimeout(() => w.socket({ report: true, kind: "harm", combatId: id, actorUuid: goblin.uuid, key: "k1",
+      was: { wounds: 7, conds: { bleeding: 1 } }, now: { wounds: 0, conds: { bleeding: 1, unconscious: true, prone: true } } }), 200);   // (the pass waits for it)
+    assert.ok(await until(() => lineFor(id)), id);
+    assert.match(lineFor(id).body.text, /round 1 over\. Goblin lost 1 Wound to Bleeding \(7 left\)\. Already done/);
+    assert.equal(lineFor(id).body.now, false, "nobody fell at the Round's end");
+  }
 });
 
 test("the pass: a Poisoned NPC's Endurance Test rolled in the open, 1 + SL off on a pass (Core p. 169)", async () => {

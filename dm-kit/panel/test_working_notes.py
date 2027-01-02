@@ -70,6 +70,17 @@ class Take(unittest.TestCase):
         self.assertEqual(cut, [GLITCH])
         self.assertEqual(left, WALKERS + "Nothing in the story changes.\n\nBo, what does Gundrik do?")
 
+    def test_the_wait_for_a_blows_dice_is_no_story(self):               # 2027-01-01 06:47:57, 07:20:16, 07:27:35
+        story = "The goblin's knife is coming in at Lambert."
+        for before in (True, False):
+            self.assertEqual(WN.take(story + " The table waits for the result.", before)[0], story)
+            for s in ("The knife man's stab is in the air, and the table waits on Gundrik's roll.", "Waiting on the hit to land on Gundrik.",
+                      "Still waiting for Lambert's Dodge roll."):
+                self.assertEqual(WN.take(s, before)[0], "", s)
+        for s in ("The guard is waiting for the cart to pass.", "Waiting for the blow, Gundrik sets his feet.", "I'm waiting on Ansel's word.",
+                  "Waiting tables is honest work.", "Bo, the table waits for your roll.", "A table waits by the window."):
+            self.assertEqual(WN.take(s, False), (s, []), s)
+
     def test_the_last_text_keeps_what_is_said_to_the_table(self):
         for text in ("I'll set the map up while you talk.", "Your token is in Foundry, at the door.",
                      "There was a glitch with your sheet: roll it again, please.", "Nothing was added."):
@@ -172,8 +183,8 @@ class Shown(unittest.TestCase):
     def tearDown(self):
         B.DM._worker = self._worker
 
-    def told(self, *events, end=(RESULT,)):
-        self.dm._begin_turn("player", None)
+    def told(self, *events, end=(RESULT,), kind="player"):
+        self.dm._begin_turn(kind, None)
         self.dm._reader(FakeProc([*events, *end]))
         return [e["text"] for e in self.dm.state["history"] if e["role"] == "dm"]
 
@@ -202,6 +213,12 @@ class Shown(unittest.TestCase):
         self.assertEqual(self.told(assistant(TOOL()), assistant(TXT(GLITCH))), [GLITCH])
         self.dm.state["history"].clear()
         self.assertEqual(self.told(assistant(TXT(HAZE), TOOL()), assistant(TXT(GLITCH))), [HAZE])
+
+    def test_a_reply_that_only_waits_for_a_blow_says_nothing(self):    # 2027-01-01 07:20:16, woken by a roll of that blow
+        waits = "The knife man's stab is in the air, and the table waits on Gundrik's roll."
+        self.assertEqual(self.told(assistant(TXT(waits)), kind="roll"), [])
+        self.assertEqual(self.dm.turn_outcome, "quiet")
+        self.assertEqual(self.told(assistant(TXT(waits))), [waits])     # a player spoke: it is their answer
 
     def test_the_last_text_is_no_note(self):
         self.assertEqual(self.told(assistant(TXT("Start the fight."))), ["Start the fight."])   # no tool followed it

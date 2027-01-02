@@ -190,6 +190,7 @@
     { "id": "sm-rebuild-list", "group": "Scene Maker", "name": "rebuild list", "macro": "Scene Maker", "args": { "action": "rebuild", "op": "list" } },
     { "id": "sm-rebuild", "group": "Scene Maker", "name": "rebuild the ready map", "macro": "Scene Maker", "args": { "action": "rebuild", "scene": "{ready}" }, "seconds": 120 },
     { "id": "sm-summon-owned", "group": "Scene Maker", "name": "summon owned: which of a spell's creatures have a sheet, nothing placed (#176; the placing is the PC step's: dm-kit/build-test/magic/test-summoning.mjs)", "macro": "Scene Maker", "args": { "action": "summon", "op": "owned", "names": ["Skeleton", "Zombie"] }, "expect": "\"names\":\\[\"Skeleton\",\"Zombie\"\\]" },
+    { "id": "sm-marks-list", "group": "Scene Maker", "name": "marks list: what a fight left on the ready map, nothing changed (#189; a fight's marks and their ageing are the PC step's: dm-kit/build-test/marks/test-marks.mjs)", "macro": "Scene Maker", "args": { "action": "marks", "op": "list", "place": "{ready}" }, "expect": "^(Nothing of a fight lies on|What the fight left|Nothing is left)" },
     { "id": "sm-places", "group": "Scene Maker", "name": "places made", "macro": "Scene Maker", "args": { "action": "places" }, "expect": "{ready}" },
 
     { "id": "dt-date", "group": "DM Tools", "name": "date", "macro": "DM Tools", "args": { "action": "date" }, "expect": " IC, " },

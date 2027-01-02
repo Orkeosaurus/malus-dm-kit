@@ -132,6 +132,16 @@ test("the second strike is offered on its own player's card only (#204)", async 
   cardMsgs = [card("mine")];
   assert.equal(await T.act({ answer: "Dual Wield" }), "pressed Dual Wield");
   assert.deepEqual(clicked, ["Pay", "Dual Wield"]);
+  // the result's card speaks for the one who was struck: the striker is in its test (the third practice night)
+  const wasPC = me.character, lambert = { id: "pc-l", name: "Lambert" };
+  const result = (striker) => ({ author: { id: "gm" }, speaker: { actor: "goblin" }, system: { opposedTest: { attackerTest: { actor: { id: striker } } } } });
+  me.character = lambert; clicked.length = 0;
+  game.messages = { contents: [], get: (id) => ({ ours: result("pc-l"), bos: { ...result("pc-g"), speaker: { actor: "pc-l" } } })[id] };
+  cardMsgs = [card("bos")];
+  assert.match(await T.act({ answer: "Dual Wield" }), /^refused/, "one who was struck has no second strike");
+  cardMsgs = [card("ours")];
+  assert.equal(await T.act({ answer: "Dual Wield" }), "pressed Dual Wield");
+  me.character = wasPC;
   cardMsgs = []; T.cardWait(1500); game.messages = was;
 });
 
