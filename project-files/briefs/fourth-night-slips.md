@@ -34,9 +34,12 @@ practice.js, practice-engine.js; guide/helper/opposed.md, guide/rules/unasked-ro
 
 1. Take the push in, deploy, `reload-gm.mjs --if-stale` (docs/agents/pc-step.md); both sound switches off if they are on; restart the bridge
    (`node dm-kit/build-test/resume-rule/restart-bridge.mjs`), since its Python changed.
-2. `node dm-kit/build-test/fourth-night/test-fourth-night.mjs`: all of it passes. One part again: `--only <part>`.
-3. What is shared still holds: `node dm-kit/build-test/third-night/test-third-night.mjs`, `node dm-kit/build-test/second-night/test-second-night.mjs`,
-   `node dm-kit/build-test/tests-by-code/test-tests-b2.mjs`, `node dm-kit/build-test/blows/test-blows.mjs`.
-4. `python -m unittest discover -s dm-kit/panel -p "test_*.py"`; the sound switches on again when it is the line's last test.
+2. Dustin's own sandbox fights of 2027-01-02 stand there: `node dm-kit/build-test/fights-without-players/as-it-was.mjs --save`, then `--aside`. No sandbox reset
+   until he says so, so `--keep` on every test here. After a FAIL that a hurt copy may explain: `--back`, `--save`, `--aside`, and the part again.
+3. `node dm-kit/build-test/fourth-night/test-fourth-night.mjs --keep`: all of it passes. One part again: `--only <part> --keep`.
+4. What is shared still holds: `node dm-kit/build-test/third-night/test-third-night.mjs --keep`, `node dm-kit/build-test/second-night/test-second-night.mjs --keep`,
+   `node dm-kit/build-test/tests-by-code/test-tests-b2.mjs --keep`, `node dm-kit/build-test/blows/test-blows.mjs --keep`.
+5. `node dm-kit/build-test/fights-without-players/as-it-was.mjs --back`.
+6. `python -m unittest discover -s dm-kit/panel -p "test_*.py"`; the sound switches on again when it is the line's last test.
 
 **Owed to a practice night** (a question of its own): #201, #202, #219 and #222 with the DM in the loop.
