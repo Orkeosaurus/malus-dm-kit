@@ -36,7 +36,7 @@ export async function loadData(force = false) {
   dataCache = { big: d?.big ?? [], never: d?.never ?? [], look: d?.look ?? {}, missing: !d, t: Date.now() };
   return dataCache;
 }
-const lookOf = (data, mapId) => ({ w: 2.6, h: 1.3, dx: 0, dy: 0, layers: [[1, 0.9]], paper: "#cdbb8f", ink: "#2a1a0e", font: "MalusHandRough", fontPct: 0.75, road: 0.1, roadAlpha: 0.7,
+const lookOf = (data, mapId) => ({ w: 2.6, h: 1.3, dx: 0, dy: 0, layers: [[1, 0.9]], paper: "#cdbb8f", ink: "#2a1a0e", roadInk: null, font: "MalusHandRough", fontPct: 0.75, road: 0.1, roadAlpha: 0.7,
   ...(data.look?.default ?? {}), ...(data.look?.maps?.[mapId] ?? {}) });
 
 // ---------- what is wrong on one travel map ----------
@@ -141,7 +141,7 @@ export function wanted(scene, p, look) {
     const x0 = Math.min(...line.map((v) => v[0])), y0 = Math.min(...line.map((v) => v[1])), x1 = Math.max(...line.map((v) => v[0])), y1 = Math.max(...line.map((v) => v[1]));
     out.push({ id: `r:${road.key}`, data: { ...ink, x: Math.round(x0), y: Math.round(y0), bezierFactor: 0.4,
       shape: { type: "p", width: Math.max(1, Math.round(x1 - x0)), height: Math.max(1, Math.round(y1 - y0)), points: line.flatMap(([x, y]) => [Math.round(x - x0), Math.round(y - y0)]) },
-      fillType: NONE(), fillAlpha: 0, strokeColor: look.ink, strokeWidth: Math.max(2, Math.round(look.road * unit)), strokeAlpha: look.roadAlpha } });
+      fillType: NONE(), fillAlpha: 0, strokeColor: look.roadInk ?? look.ink, strokeWidth: Math.max(2, Math.round(look.road * unit)), strokeAlpha: look.roadAlpha } });
   }
   return out;
 }
@@ -191,7 +191,8 @@ async function syncAllCovers(space) { for (const s of travelScenes(space)) await
 
 // A Gamemaster window shows the true map: it never draws a cover (every refresh, after Foundry has set what shows).
 function gmView(d) {
-  if (!tagOf(d?.document) || !g().user.isGM || asPlayers) return;
+  // (a cover put away is hidden: a Gamemaster window would draw it faintly, so it is never drawn, the test's look included)
+  if (!tagOf(d?.document) || !g().user.isGM || (asPlayers && !d.document.hidden)) return;
   for (const o of [d, d.shape, d.text, d.frame]) if (o) o.visible = false;
 }
 function redraw() {
@@ -317,7 +318,7 @@ export async function paintPiece(ctx, { mapId, space, toPx, scale, stage }) {
   for (const road of p.roads) {
     const a = px(road.a), b = px(road.b);
     if (!a || !b) continue;
-    ctx.globalAlpha = look.roadAlpha; ctx.lineWidth = Math.max(2, look.road * scale);
+    ctx.globalAlpha = look.roadAlpha; ctx.strokeStyle = look.roadInk ?? look.ink; ctx.lineWidth = Math.max(2, look.road * scale);
     ctx.beginPath(); E.roadLine(a, b, road.bend, 12).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); n++;
   }
   for (const m of p.wrong.filter((x) => x.kind === "moved")) {

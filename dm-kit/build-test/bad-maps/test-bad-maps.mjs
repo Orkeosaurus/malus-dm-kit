@@ -165,7 +165,7 @@ async function look({ map, at, asPlayers, scale }) {
   if (at) { const p = (await PM.plan(map, "campaign")).wrong.find((m) => m.key === at); const q = p ? T.worldToScene(scene, p.w) : null; if (q) { x = q.x; y = q.y; } }
   await canvas.animatePan({ x, y, scale: k, duration: 0 });
   document.body.classList.add("malus-map-test");
-  if (!document.getElementById("malus-map-test-css")) { const s = document.createElement("style"); s.id = "malus-map-test-css"; s.textContent = "body.malus-map-test #ui-left, body.malus-map-test #ui-right, body.malus-map-test #ui-top, body.malus-map-test #ui-bottom, body.malus-map-test #sidebar, body.malus-map-test #players, body.malus-map-test #hotbar { visibility: hidden !important; }"; document.head.appendChild(s); }
+  if (!document.getElementById("malus-map-test-css")) { const s = document.createElement("style"); s.id = "malus-map-test-css"; s.textContent = "body.malus-map-test > *:not(#board):not(canvas) { visibility: hidden !important; }"; document.head.appendChild(s); }   // every window too: only the map is in the picture
   await new Promise((r) => setTimeout(r, 2500));
   const covers = canvas.drawings.placeables.filter((o) => o.document.flags?.world?.travel?.cover && o.document.flags.world.travel.cover.sig !== "off");
   const seen = (o) => !!(o.visible && (o.shape ? o.shape.visible !== false : true));

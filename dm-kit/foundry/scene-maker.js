@@ -2936,7 +2936,10 @@ switch (act) {
     await scene.update({ [`flags.world.${FLAG}.lastOpened`]: Date.now() });
     const rec = entryById(cat, r.map.id);
     const says = rec?.says ?? (r.map.kind === "overview" ? "the whole world sheet (a fan map: it shows where places are, nothing more)" : "a cut of the world sheet (a fan map: it shows where places are, nothing more)");
-    if (a.go === false) return `${r.made ? "Prepared" : "Already prepared"}: "${scene.name}" (scene ${scene.id}). Not shown yet.\n${T.describeScene(scene)}`;
+    if (a.go === false) {
+      const wrong0 = await globalThis.MalusPartyMap?.describe?.(scene).catch(() => "") ?? "";    // the party's own map (#188)
+      return `${r.made ? "Prepared" : "Already prepared"}: "${scene.name}" (scene ${scene.id}). Not shown yet.\n${T.describeScene(scene)}${wrong0 ? `\n${wrong0}` : ""}`;
+    }
     if (a.card === true) await dmTools({ action: "card", title: a.title ?? r.map.title, text: a.subtitle ?? "", seconds: 4 });
     await scene.activate();
     const notes = [];

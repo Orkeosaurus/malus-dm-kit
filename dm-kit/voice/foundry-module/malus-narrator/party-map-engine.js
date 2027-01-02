@@ -7,7 +7,7 @@
 //     same places are wrong each time, and a better map is wrong in FEWER of the same places, never in new ones.
 //   - A wrong place is missing, or shown some miles from where it is; some wrong places also start a road that is not there.
 // GENERIC: no campaign, place or PC name lives here.
-export const BUILD = 1;
+export const BUILD = 2;
 export const GRADES = ["none", "scratch", "common", "good", "fine"];
 // about how many small places are wrong (the brief: one in three, one in eight, one in twenty, none)
 export const SHARE = { none: 1, scratch: 1 / 3, common: 1 / 8, good: 1 / 20, fine: 0 };
