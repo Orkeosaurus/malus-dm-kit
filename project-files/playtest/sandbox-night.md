@@ -136,6 +136,10 @@ Then bring the Foundry app back up.
       a pile you open by double-click; you take only what you say you take; a looted piece may carry
       a Flaw on its sheet. A greenskin carries no purse; that is the build's reading, so say if you
       want it otherwise.
+- [ ] **A fight without you** (#226, #227). Last of this stop, once the owed fight is over: log in as Gamemaster, go to a map with none
+      of your characters on it, and say "four soldiers and five greenskins fight it out here, play it to the end". Look for: it
+      goes on to its end with nobody typing. Turn Narrator Mode on (Alt+N) and type a line while it runs. Look for: only your
+      line shows across the map, never a note with @UUID in it.
 
 ## Stop 3. The troll in the cave: Fear, Terror and a vote (about 25 minutes)
 
@@ -234,6 +238,9 @@ night" is ticked.
   hold the newest three sessions, and `Malus DM\sessions\` the first one, whole. Until the DM has filed the first
   part of its plan, Check Malus's row "Start-of-session reading" is yellow (the plan is over its share): that is
   known and stops nothing.
+- **Old facts checked** (#177, on since 1-2): once there are a few sessions on file. Ask the DM two or three things
+  from an earlier session ("DM, did we ever pay the smith?"). The answer should be right, read like the DM, and come
+  about as fast as any other; and a secret only one character knows should not be hinted at to the others.
 
 - **Background sounds** (#174, Build 1): after its PC test, at any sandbox night. Walk the wood map by day, then set
   the hour to night and make it rain: the sounds should change by themselves, under the narrator's voice. Foundry's

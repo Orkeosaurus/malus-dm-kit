@@ -274,6 +274,8 @@ class PromptPart:
         # matching by meaning (#114 Build 3): a player's own line or whisper only, never code's lines or a roll
         maybe = (self._meaning_line(text, [text, digest] + list(alerts), world, c)
                  if desk is None and kind in ("player", "raw") else "")
+        # old facts (#177): a player asks about an earlier session, and code brings the record lines that speak of it
+        old = self._of_block(text) if desk is None and kind in ("player", "raw") else ""
         remind = self.scene_watch.due(self.roll_pending and kind != "roll") if desk is None else ""
         if remind:
             B.log(f"scene summary ({self.mode}): the reminder rides on this prompt")
@@ -296,7 +298,7 @@ class PromptPart:
         sea, at_sea = self._sea_block(state) if desk is None else ("", "")
         # a code-made "roll" prompt is read too (the Combat started note, a line sent at once: Fear and Terror, #91)
         looks_up = self._pages_block([digest] + list(alerts) + ([text] if kind == "roll" else [])
-                                     + [fail_text, notes, on, world["block"], maybe, remind, at_sea, active, adv],
+                                     + [fail_text, notes, on, world["block"], maybe, old, remind, at_sea, active, adv],
                                      c, said_text=text if kind in ("player", "raw", "roll") else "",
                                      extra=extra, desk=desk)
         self.turn_alerts = alerts
@@ -315,7 +317,7 @@ class PromptPart:
             npc = self._npc_block([text, digest] + list(alerts), c, desk.cards if desk else None, brought=world["npcs"],
                                   names=not listed)
             if desk is None:
-                npc = "\n\n".join(x for x in (npc, adv, world["block"], maybe, active) if x)
+                npc = "\n\n".join(x for x in (npc, adv, world["block"], maybe, old, active) if x)
             views = "\n\n".join((extra or {}).get("views") or [])   # what the sender's PC can see (scene.py)
             if views:
                 B.log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])

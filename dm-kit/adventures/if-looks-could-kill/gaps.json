@@ -1,0 +1,40 @@
+[
+ {
+  "id": "handout-maps",
+  "kind": "handout",
+  "where": [
+   "map-of-grausee",
+   "map-of-the-camp",
+   "the-camp",
+   "grausee-village"
+  ],
+  "fills": null,
+  "page": 25,
+  "instead": "The book's two maps are pictures on a page with no text, so no paper can be made from them. The DM says where things lie in words; the prepared camp map stands in for the second."
+ },
+ {
+  "id": "reiko-armour",
+  "kind": "hand",
+  "where": [
+   "Reiko",
+   "foundering",
+   "the-body"
+  ],
+  "item": "Armour (Leathers) 1",
+  "fills": null,
+  "page": 6,
+  "instead": "Reiko's Armour 1 asks a question when it is put on a sheet, so it is not on the sheet. Until someone adds the Core's Armour trait by hand, the DM takes 1 off the damage of every hit on that fighter, any location (p. 6)."
+ },
+ {
+  "id": "stirpike-aquatic",
+  "kind": "item",
+  "where": [
+   "Young Stirpike",
+   "foundering"
+  ],
+  "item": "Aquatic",
+  "fills": null,
+  "page": 8,
+  "instead": "The fish's Aquatic trait is in no module the DM has, so it is not on the sheet. Its rule is in the Death on the Reik Companion (p. 90): it breathes under water and has its full Movement there."
+ }
+]

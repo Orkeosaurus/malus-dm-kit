@@ -18,5 +18,11 @@
   "campaign": "cut",
   "seconds": 2.5,
   "per_hour": 240
+ },
+ "old_facts": {
+  "tutorial": "on",
+  "campaign": "on",
+  "seconds": 5.0,
+  "per_hour": 120
  }
 }

@@ -18,7 +18,8 @@ FOUR NIGHTS PLAYED, READ AND FILED.
   - STILL OPEN, what is left and why stands at the end of each issue: #201 (a reply after one held back is never looked at, a shot waiting on
     Fortune and a turn just ended are not seen as "in", nor a +1 SL), #202 (the DM repeats code's hold line: "Nothing is told until it comes").
   - Filed, needs-triage: #219 a hidden foe's numbers read out, #220 "Stealth" rolled as bare Agility with two kinds on the sheet, #221 the second
-    strike hits the foe just killed, #222 a skill roll promised as an attack, #223 small ones. Where they go: his card 1-1 about 11:30 PM ET.
+    strike hits the foe just killed, #222 a skill roll promised as an attack, #223 small ones. His card 1-1 10:53 PM ET "Build them now": one build, cloud-done, its PC test waits for his yes
+    ([[second-night-fixes-build]]).
 
 **The one command:** `node dm-kit/build-test/guide-room/fight-night.mjs --scenario <list> --cap <turns> --seed <n>` (the Sonnet DM;
 `--desk` for the fight desk; five fights need `--cap 150`), followed with `node dm-kit/build-test/practice/night-records.mjs --wait`. Before it: sync,

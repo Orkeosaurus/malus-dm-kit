@@ -196,6 +196,21 @@ test("a swarm's turn is code's: it strikes its target, and the tracker goes on",
   assert.match((await lines(2)).at(-1), /code strikes with Cult Magus's swarms on their own turn/);
 });
 
+test("a swarm with nobody to go for, nobody's character there and nobody else doing a thing: the fight stands still, the DM is not asked on (#226)", async () => {
+  const karl = actor("Karl"), c = field([actor("Cult Magus"), actor("Rat Swarm"), karl, actor("Hugo")], { at: { "Cult Magus": [5, 5], "Rat Swarm": [1, 0], Karl: [2, 0], Hugo: [9, 9] }, foes: ["Cult Magus", "Rat Swarm"],
+    groups: [{ key: "creeping menace", hold: "swarm", one: "swarm", many: "swarms", creatures: ["Giant Rat"], names: ["Rat Swarm"], target: "Karl" }] });
+  karl.system.status.wounds.value = 0;
+  c.turns[2].defeated = true;
+  W.cards.length = 0;
+  await c.nextTurn();
+  assert.match((await lines(1))[0], /Rat Swarm has nobody left to go for.*Hugo/s);
+  await c.nextTurn(); await c.nextTurn();
+  for (let i = 0; i < 60 && !W.cards.length; i++) await new Promise((r) => setTimeout(r, 50));
+  assert.equal(up(c), "3: Hugo");
+  assert.match(W.cards.join(), /The fight stands still/);
+  assert.equal(said().length, 1);
+});
+
 test("a swarm first in the order does not strike once more in the Round after its last", async () => {
   const swarm = actor("Rat Swarm", { ws: 40, damage: 5 }), karl = actor("Karl", { ws: 35, wounds: 30 });
   const c = field([swarm, actor("Cult Magus"), karl], { at: { "Cult Magus": [5, 5], "Rat Swarm": [1, 0], Karl: [2, 0] }, foes: ["Cult Magus", "Rat Swarm"], dice: [12, 80],

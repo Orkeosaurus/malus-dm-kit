@@ -1,0 +1,4122 @@
+[
+ {
+  "name": "Maria-Ulrike von Liebwitz",
+  "card": "maria-ulrike-von-liebwitz",
+  "count": 1,
+  "block": {
+   "lines": [
+    752,
+    770
+   ],
+   "page": 17
+  },
+  "extra": {
+   "lines": [
+    752,
+    770
+   ],
+   "page": 17,
+   "instead": [
+    {
+     "list": "trappings",
+     "printed": "many Bodyguards...",
+     "why": "people, with a sheet of their own"
+    },
+    {
+     "list": "trappings",
+     "printed": "the Duchy of Ambosstein",
+     "why": "land, not a thing that is carried"
+    },
+    {
+     "list": "trappings",
+     "printed": "Poise",
+     "why": "the book's joke, not a thing that is carried"
+    },
+    {
+     "list": "trappings",
+     "printed": "Servants",
+     "why": "people, with a sheet of their own"
+    },
+    {
+     "list": "trappings",
+     "printed": "anything else...",
+     "why": "the DM's to say at the table"
+    },
+    {
+     "list": "talents",
+     "printed": "Doomed (Blood...",
+     "why": "the prophecy is the book's own sentence, read from the page",
+     "as": [
+      {
+       "printed": "Doomed",
+       "name": "Doomed"
+      }
+     ]
+    }
+   ]
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 43,
+    "bs": 31,
+    "s": 28,
+    "t": 28,
+    "i": 47,
+    "ag": 34,
+    "dex": 47,
+    "int": 54,
+    "wp": 50,
+    "fel": 66,
+    "w": 11
+   },
+   "items": [
+    {
+     "kind": "skill",
+     "printed": "Bribery 76",
+     "name": "Bribery",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Bribery"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 76,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Charm 72",
+     "name": "Charm",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Charm"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 72,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Consume Alcohol 39",
+     "name": "Consume Alcohol",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Consume Alcohol"
+     },
+     "type": "skill",
+     "characteristic": "t",
+     "total": 39,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Gamble 64",
+     "name": "Gamble",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Gamble"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 64,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Gossip 77",
+     "name": "Gossip",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Gossip"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 77,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Intimidate 39",
+     "name": "Intimidate",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Intimidate"
+     },
+     "type": "skill",
+     "characteristic": "s",
+     "total": 39,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Intuition 54",
+     "name": "Intuition",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Intuition"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 54,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Language (Bretonnian) 59",
+     "name": "Language (Bretonnian)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Language (Bretonnian)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 59
+    },
+    {
+     "kind": "skill",
+     "printed": "Language (Classical) 65",
+     "name": "Language (Classical)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Language (Classical)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 65
+    },
+    {
+     "kind": "skill",
+     "printed": "Leadership 88",
+     "name": "Leadership",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Leadership"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 88,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Heraldry) 66",
+     "name": "Lore (Heraldry)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore (Heraldry)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 66
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Ambosstein) 75",
+     "name": "Lore",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore ()"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 75,
+     "spec": "Ambosstein"
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Nuln) 64",
+     "name": "Lore",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore ()"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 64,
+     "spec": "Nuln"
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Politics) 69",
+     "name": "Lore",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore ()"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 69,
+     "spec": "Politics"
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Theology) 64",
+     "name": "Lore (Theology)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore (Theology)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 64
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Fencing) 53",
+     "name": "Melee (Fencing)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Fencing)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 53
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Parry) 54",
+     "name": "Melee (Parry)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Parry)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 54
+    },
+    {
+     "kind": "skill",
+     "printed": "Perception 52",
+     "name": "Perception",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Perception"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 52,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Play (Harpsichord) 58",
+     "name": "Play (Harpsichord)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Play (Harpsichord)"
+     },
+     "type": "skill",
+     "characteristic": "dex",
+     "total": 58
+    },
+    {
+     "kind": "skill",
+     "printed": "Ride (Horse) 47",
+     "name": "Ride (Horse)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Ride (Horse)"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 47
+    },
+    {
+     "kind": "trait",
+     "printed": "Prejudice (Liars)",
+     "name": "Prejudice",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Prejudice"
+     },
+     "type": "trait",
+     "spec": "Liars",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Fist) +4",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+4",
+     "label": "Fist",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "talent",
+     "printed": "Attractive 3",
+     "name": "Attractive",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Attractive"
+     },
+     "type": "talent",
+     "effects": 1,
+     "times": 3
+    },
+    {
+     "kind": "talent",
+     "printed": "Carouser",
+     "name": "Carouser",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Carouser"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Commanding Presence 2",
+     "name": "Commanding Presence",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Commanding Presence"
+     },
+     "type": "talent",
+     "effects": 1,
+     "times": 2
+    },
+    {
+     "kind": "talent",
+     "printed": "Doomed",
+     "name": "Doomed",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Doomed"
+     },
+     "type": "talent",
+     "outside": [
+      752,
+      770
+     ]
+    },
+    {
+     "kind": "talent",
+     "printed": "Etiquette (Nobles) 4",
+     "name": "Etiquette",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Etiquette"
+     },
+     "type": "talent",
+     "asks": true,
+     "effects": 1,
+     "times": 4,
+     "spec": "Nobles"
+    },
+    {
+     "kind": "talent",
+     "printed": "Iron Will",
+     "name": "Iron Will",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Iron Will"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Luck 3",
+     "name": "Luck",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Luck"
+     },
+     "type": "talent",
+     "times": 3
+    },
+    {
+     "kind": "talent",
+     "printed": "Noble Blood",
+     "name": "Noble Blood",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Noble Blood"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Public Speaker 5",
+     "name": "Public Speaker",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Public Speaker"
+     },
+     "type": "talent",
+     "times": 5
+    },
+    {
+     "kind": "talent",
+     "printed": "Read/Write",
+     "name": "Read/Write",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Read/Write"
+     },
+     "type": "talent"
+    },
+    {
+     "kind": "talent",
+     "printed": "Savvy",
+     "name": "Savvy",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Savvy"
+     },
+     "type": "talent",
+     "effects": 1,
+     "mods": {
+      "int": 5
+     }
+    },
+    {
+     "kind": "talent",
+     "printed": "Suave",
+     "name": "Suave",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Suave"
+     },
+     "type": "talent",
+     "effects": 1,
+     "mods": {
+      "fel": 5
+     }
+    },
+    {
+     "kind": "talent",
+     "printed": "Wealthy 5",
+     "name": "Wealthy",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Wealthy"
+     },
+     "type": "talent",
+     "times": 5
+    },
+    {
+     "kind": "trapping",
+     "printed": "Best Quality Courtly Garb",
+     "name": "Best Quality Courtly Garb",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "many Bodyguards...",
+     "from": null,
+     "skip": "people, with a sheet of their own"
+    },
+    {
+     "kind": "trapping",
+     "printed": "the Duchy of Ambosstein",
+     "from": null,
+     "skip": "land, not a thing that is carried"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Jewellery worth 750 GC",
+     "name": "Jewellery worth 750 GC",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Poise",
+     "from": null,
+     "skip": "the book's joke, not a thing that is carried"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Servants",
+     "from": null,
+     "skip": "people, with a sheet of their own"
+    },
+    {
+     "kind": "trapping",
+     "printed": "anything else...",
+     "from": null,
+     "skip": "the DM's to say at the table"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Maria-Ulrike von Liebwitz (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Gustaf Rechtshandler",
+  "card": "gustaf-rechtshandler",
+  "count": 1,
+  "block": {
+   "lines": [
+    784,
+    799
+   ],
+   "page": 17
+  },
+  "extra": {
+   "lines": [
+    784,
+    799
+   ],
+   "page": 17,
+   "instead": [
+    {
+     "list": "trappings",
+     "printed": "Towering Sense...",
+     "why": "the book's joke, not a thing that is carried"
+    },
+    {
+     "list": "talents",
+     "printed": "Doomed (Thy...",
+     "why": "the prophecy is the book's own sentence, read from the page",
+     "as": [
+      {
+       "printed": "Doomed",
+       "name": "Doomed"
+      }
+     ]
+    }
+   ]
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 26,
+    "bs": 26,
+    "s": 28,
+    "t": 29,
+    "i": 64,
+    "ag": 31,
+    "dex": 48,
+    "int": 62,
+    "wp": 51,
+    "fel": 42,
+    "w": 11
+   },
+   "items": [
+    {
+     "kind": "skill",
+     "printed": "Bribery 61",
+     "name": "Bribery",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Bribery"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 61,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Consume Alcohol 34",
+     "name": "Consume Alcohol",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Consume Alcohol"
+     },
+     "type": "skill",
+     "characteristic": "t",
+     "total": 34,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Endurance 39",
+     "name": "Endurance",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Endurance"
+     },
+     "type": "skill",
+     "characteristic": "t",
+     "total": 39,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Entertain (Speeches) 62",
+     "name": "Entertain",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Entertain ()"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 62,
+     "spec": "Speeches"
+    },
+    {
+     "kind": "skill",
+     "printed": "Haggle 61",
+     "name": "Haggle",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Haggle"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 61,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Language (Classical) 79",
+     "name": "Language (Classical)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Language (Classical)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 79
+    },
+    {
+     "kind": "skill",
+     "printed": "Language (Guilder) 73",
+     "name": "Language",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Language ()"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 73,
+     "spec": "Guilder"
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Law) 87",
+     "name": "Lore (Law)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore (Law)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 87
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Nuln) 72",
+     "name": "Lore",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore ()"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 72,
+     "spec": "Nuln"
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Theology) 67",
+     "name": "Lore (Theology)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore (Theology)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 67
+    },
+    {
+     "kind": "skill",
+     "printed": "Perception 69",
+     "name": "Perception",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Perception"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 69,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Research 78",
+     "name": "Research",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Research"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 78
+    },
+    {
+     "kind": "skill",
+     "printed": "Secret Signs (Guilder) 73",
+     "name": "Secret Signs (Guilder)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Secret Signs (Guilder)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 73
+    },
+    {
+     "kind": "trait",
+     "printed": "Prejudice (Those Who Contradict Him)",
+     "name": "Prejudice",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Prejudice"
+     },
+     "type": "trait",
+     "spec": "Those Who Contradict Him",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Dagger) +4",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+4",
+     "label": "Dagger",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "talent",
+     "printed": "Argumentative 2",
+     "name": "Argumentative",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Argumentative"
+     },
+     "type": "talent",
+     "effects": 1,
+     "times": 2
+    },
+    {
+     "kind": "talent",
+     "printed": "Blather",
+     "name": "Blather",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Blather"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Bookish",
+     "name": "Bookish",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Bookish"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Doomed",
+     "name": "Doomed",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Doomed"
+     },
+     "type": "talent",
+     "outside": [
+      784,
+      799
+     ]
+    },
+    {
+     "kind": "talent",
+     "printed": "Etiquette (Guilder)",
+     "name": "Etiquette",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Etiquette"
+     },
+     "type": "talent",
+     "asks": true,
+     "effects": 1,
+     "spec": "Guilder"
+    },
+    {
+     "kind": "talent",
+     "printed": "Etiquette (Scholar) 4",
+     "name": "Etiquette",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Etiquette"
+     },
+     "type": "talent",
+     "asks": true,
+     "effects": 1,
+     "times": 4,
+     "spec": "Scholar"
+    },
+    {
+     "kind": "talent",
+     "printed": "Read/Write",
+     "name": "Read/Write",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Read/Write"
+     },
+     "type": "talent"
+    },
+    {
+     "kind": "talent",
+     "printed": "Savvy",
+     "name": "Savvy",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Savvy"
+     },
+     "type": "talent",
+     "effects": 1,
+     "mods": {
+      "int": 5
+     }
+    },
+    {
+     "kind": "talent",
+     "printed": "Speedreader 2",
+     "name": "Speedreader",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Speedreader"
+     },
+     "type": "talent",
+     "effects": 1,
+     "times": 2
+    },
+    {
+     "kind": "talent",
+     "printed": "Suave",
+     "name": "Suave",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Suave"
+     },
+     "type": "talent",
+     "effects": 1,
+     "mods": {
+      "fel": 5
+     }
+    },
+    {
+     "kind": "trapping",
+     "printed": "Lawyer’s Robes",
+     "name": "Lawyer’s Robes",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Powdered Wig",
+     "name": "Powdered Wig",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Towering Sense...",
+     "from": null,
+     "skip": "the book's joke, not a thing that is carried"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Gustaf Rechtshandler (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Bruno Franke",
+  "card": "bruno-franke",
+  "count": 1,
+  "block": {
+   "lines": [
+    790,
+    799
+   ],
+   "page": 17
+  },
+  "extra": {
+   "lines": [
+    790,
+    799
+   ],
+   "page": 17,
+   "instead": [
+    {
+     "list": "trappings",
+     "printed": "Bulging Biceps",
+     "why": "the book's joke, not a thing that is carried"
+    },
+    {
+     "list": "trappings",
+     "printed": "Franke...",
+     "why": "his arms and armour are in his Traits; the card says where they are kept"
+    }
+   ]
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 68,
+    "bs": 47,
+    "s": 69,
+    "t": 42,
+    "i": 53,
+    "ag": 63,
+    "dex": 31,
+    "int": 25,
+    "wp": 50,
+    "fel": 29,
+    "w": 19
+   },
+   "items": [
+    {
+     "kind": "skill",
+     "printed": "Dodge 83",
+     "name": "Dodge",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Dodge"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 83,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Basic) 73",
+     "name": "Melee (Basic)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Basic)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 73
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Fencing) 83",
+     "name": "Melee (Fencing)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Fencing)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 83
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Two-handed) 91",
+     "name": "Melee",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee ()"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 91,
+     "spec": "Two-handed"
+    },
+    {
+     "kind": "trait",
+     "printed": "Armour (Full Plate) 5",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "5",
+     "label": "Full Plate"
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Rapier) +10",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+10",
+     "label": "Rapier",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Sword) +10",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+10",
+     "label": "Sword"
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Zweihänder) +11",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+11",
+     "label": "Zweihänder"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Bulging Biceps",
+     "from": null,
+     "skip": "the book's joke, not a thing that is carried"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Franke...",
+     "from": null,
+     "skip": "his arms and armour are in his Traits; the card says where they are kept"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Bruno Franke (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Dominique Herveaux",
+  "card": "eliza",
+  "count": 1,
+  "block": {
+   "lines": [
+    819,
+    835
+   ],
+   "page": 18
+  },
+  "extra": {
+   "lines": [
+    819,
+    835
+   ],
+   "page": 18,
+   "instead": [
+    {
+     "list": "trappings",
+     "printed": "Poisoned Dagger...",
+     "why": "the poison is on the card and in the scene notes",
+     "as": [
+      {
+       "printed": "Poisoned Dagger",
+       "name": "Dagger"
+      }
+     ]
+    }
+   ]
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 60,
+    "bs": 56,
+    "s": 38,
+    "t": 55,
+    "i": 60,
+    "ag": 55,
+    "dex": 34,
+    "int": 37,
+    "wp": 34,
+    "fel": 58,
+    "w": 16
+   },
+   "items": [
+    {
+     "kind": "skill",
+     "printed": "Animal Care 47",
+     "name": "Animal Care",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Animal Care"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 47
+    },
+    {
+     "kind": "skill",
+     "printed": "Animal Training (Snake) 52",
+     "name": "Animal Training",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Animal Training ( )"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 52,
+     "spec": "Snake"
+    },
+    {
+     "kind": "skill",
+     "printed": "Athletics 75",
+     "name": "Athletics",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Athletics"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 75,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Bribery 68",
+     "name": "Bribery",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Bribery"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 68,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Charm 81",
+     "name": "Charm",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Charm"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 81,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Charm Animal 44",
+     "name": "Charm Animal",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Charm Animal"
+     },
+     "type": "skill",
+     "characteristic": "wp",
+     "total": 44,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Climb 48",
+     "name": "Climb",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Climb"
+     },
+     "type": "skill",
+     "characteristic": "s",
+     "total": 48,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Cool 46",
+     "name": "Cool",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Cool"
+     },
+     "type": "skill",
+     "characteristic": "wp",
+     "total": 46,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Dodge 76",
+     "name": "Dodge",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Dodge"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 76,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Endurance 70",
+     "name": "Endurance",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Endurance"
+     },
+     "type": "skill",
+     "characteristic": "t",
+     "total": 70,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Entertain (Act) 69",
+     "name": "Entertain",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Entertain ()"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 69,
+     "spec": "Act"
+    },
+    {
+     "kind": "skill",
+     "printed": "Entertain (Taunt) 63",
+     "name": "Entertain",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Entertain ()"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 63,
+     "spec": "Taunt"
+    },
+    {
+     "kind": "skill",
+     "printed": "Gossip 74",
+     "name": "Gossip",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Gossip"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 74,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Haggle 78",
+     "name": "Haggle",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Haggle"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 78,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Intimidate 47",
+     "name": "Intimidate",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Intimidate"
+     },
+     "type": "skill",
+     "characteristic": "s",
+     "total": 47,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Intuition 70",
+     "name": "Intuition",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Intuition"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 70,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Basic) 75",
+     "name": "Melee (Basic)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Basic)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 75
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Brawling) 70",
+     "name": "Melee (Brawling)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Brawling)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 70
+    },
+    {
+     "kind": "skill",
+     "printed": "Perception 80",
+     "name": "Perception",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Perception"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 80,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Sleight of Hand 75",
+     "name": "Sleight of Hand",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Sleight of Hand"
+     },
+     "type": "skill",
+     "characteristic": "dex",
+     "total": 75
+    },
+    {
+     "kind": "skill",
+     "printed": "Stealth (Urban) 65",
+     "name": "Stealth (Urban)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Stealth (Urban)"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 65
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Dagger) +5",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+5",
+     "label": "Dagger",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "talent",
+     "printed": "Combat Reflexes 2",
+     "name": "Combat Reflexes",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Combat Reflexes"
+     },
+     "type": "talent",
+     "effects": 1,
+     "times": 2
+    },
+    {
+     "kind": "talent",
+     "printed": "Etiquette (Servants)",
+     "name": "Etiquette",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Etiquette"
+     },
+     "type": "talent",
+     "asks": true,
+     "effects": 1,
+     "spec": "Servants"
+    },
+    {
+     "kind": "talent",
+     "printed": "Marksman",
+     "name": "Marksman",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Marksman"
+     },
+     "type": "talent",
+     "effects": 1,
+     "mods": {
+      "bs": 5
+     }
+    },
+    {
+     "kind": "talent",
+     "printed": "Lip Reading",
+     "name": "Lip Reading",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lip Reading"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Luck 2",
+     "name": "Luck",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Luck"
+     },
+     "type": "talent",
+     "times": 2
+    },
+    {
+     "kind": "talent",
+     "printed": "Read/Write",
+     "name": "Read/Write",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Read/Write"
+     },
+     "type": "talent"
+    },
+    {
+     "kind": "talent",
+     "printed": "Relentless 3",
+     "name": "Relentless",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Relentless"
+     },
+     "type": "talent",
+     "note": "2 entries named \"Relentless\"; took wfrp4e-core's",
+     "times": 3
+    },
+    {
+     "kind": "talent",
+     "printed": "Reversal 2",
+     "name": "Reversal",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Reversal"
+     },
+     "type": "talent",
+     "note": "2 entries named \"Reversal\"; took wfrp4e-core's",
+     "effects": 1,
+     "times": 2
+    },
+    {
+     "kind": "talent",
+     "printed": "Sixth Sense",
+     "name": "Sixth Sense",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Sixth Sense"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Warrior Born",
+     "name": "Warrior Born",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Warrior Born"
+     },
+     "type": "talent",
+     "effects": 1,
+     "mods": {
+      "ws": 5
+     }
+    },
+    {
+     "kind": "trapping",
+     "printed": "Poisoned Dagger",
+     "name": "Dagger",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Dagger"
+     },
+     "type": "weapon",
+     "note": "2 entries named \"Dagger\"; took wfrp4e-core's",
+     "outside": [
+      819,
+      835
+     ]
+    },
+    {
+     "kind": "trapping",
+     "printed": "Servant’s Clothing",
+     "name": "Servant’s Clothing",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Dominique Herveaux (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Bodyguards and Men-at-Arms",
+  "card": null,
+  "count": 6,
+  "block": {
+   "lines": [
+    832,
+    838
+   ],
+   "page": 18
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 51,
+    "bs": 35,
+    "s": 43,
+    "t": 62,
+    "i": 44,
+    "ag": 46,
+    "dex": 28,
+    "int": 26,
+    "wp": 44,
+    "fel": 28,
+    "w": 20
+   },
+   "items": [
+    {
+     "kind": "skill",
+     "printed": "Dodge 54",
+     "name": "Dodge",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Dodge"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 54,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Basic) 61",
+     "name": "Melee (Basic)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Basic)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 61
+    },
+    {
+     "kind": "trait",
+     "printed": "Armour (Leathers and Plates) 3",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "3",
+     "label": "Leathers and Plates"
+    },
+    {
+     "kind": "trait",
+     "printed": "Prejudice (Ambosstein Enemies)",
+     "name": "Prejudice",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Prejudice"
+     },
+     "type": "trait",
+     "spec": "Ambosstein Enemies",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Tough",
+     "name": "Tough",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Tough"
+     },
+     "type": "trait",
+     "effects": 1,
+     "mods": {
+      "t": 10,
+      "wp": 10
+     }
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Sword) +8",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+8",
+     "label": "Sword",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "talent",
+     "printed": "Strike to Stun",
+     "name": "Strike to Stun",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Strike to Stun"
+     },
+     "type": "talent",
+     "effects": 1
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Bodyguards and Men-at-Arms (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Handmaids and Servants",
+  "card": null,
+  "count": 6,
+  "block": {
+   "lines": [
+    843,
+    848
+   ],
+   "page": 18
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 28,
+    "bs": 32,
+    "s": 40,
+    "t": 39,
+    "i": 37,
+    "ag": 40,
+    "dex": 31,
+    "int": 28,
+    "wp": 25,
+    "fel": 43,
+    "w": 12
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Weapon (Fist) +4",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+4",
+     "label": "Fist",
+     "onBase": true,
+     "baseItem": "Weapon"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Handmaids and Servants (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Hans Erpresser",
+  "card": "hans-erpresser",
+  "count": 1,
+  "block": {
+   "lines": [
+    843,
+    848
+   ],
+   "page": 18
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 28,
+    "bs": 32,
+    "s": 40,
+    "t": 39,
+    "i": 37,
+    "ag": 40,
+    "dex": 31,
+    "int": 28,
+    "wp": 25,
+    "fel": 43,
+    "w": 12
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Weapon (Fist) +4",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+4",
+     "label": "Fist",
+     "onBase": true,
+     "baseItem": "Weapon"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Handmaids and Servants (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Gunni, Bart and Hans-Frederick",
+  "card": null,
+  "count": 3,
+  "block": {
+   "lines": [
+    853,
+    859
+   ],
+   "page": 18
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 34,
+    "bs": 31,
+    "s": 43,
+    "t": 45,
+    "i": 44,
+    "ag": 38,
+    "dex": 36,
+    "int": 28,
+    "wp": 45,
+    "fel": 28,
+    "w": 16
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Weapon (Bone Clubs) +8",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+8",
+     "label": "Bone Clubs",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Face Paint",
+     "name": "Face Paint",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Morrian Vestments",
+     "name": "Morrian Vestments",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Gunni, Bart and Hans-Frederick (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Ursula Kopfgeld",
+  "card": "ursula-kopfgeld",
+  "count": 1,
+  "block": {
+   "lines": [
+    868,
+    882
+   ],
+   "page": 19
+  },
+  "extra": {
+   "lines": [
+    868,
+    882
+   ],
+   "page": 19,
+   "instead": [
+    {
+     "list": "trappings",
+     "printed": "Bad Attitude",
+     "why": "the book's joke, not a thing that is carried"
+    },
+    {
+     "list": "talents",
+     "printed": "Doomed (Thine...",
+     "why": "the prophecy is the book's own sentence, read from the page",
+     "as": [
+      {
+       "printed": "Doomed",
+       "name": "Doomed"
+      }
+     ]
+    }
+   ]
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 47,
+    "bs": 48,
+    "s": 59,
+    "t": 50,
+    "i": 36,
+    "ag": 46,
+    "dex": 31,
+    "int": 32,
+    "wp": 46,
+    "fel": 27,
+    "w": 19
+   },
+   "items": [
+    {
+     "kind": "skill",
+     "printed": "Animal Care 37",
+     "name": "Animal Care",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Animal Care"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 37
+    },
+    {
+     "kind": "skill",
+     "printed": "Athletics 61",
+     "name": "Athletics",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Athletics"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 61,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Bribery 39",
+     "name": "Bribery",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Bribery"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 39,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Charm 37",
+     "name": "Charm",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Charm"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 37,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Climb 64",
+     "name": "Climb",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Climb"
+     },
+     "type": "skill",
+     "characteristic": "s",
+     "total": 64,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Endurance 65",
+     "name": "Endurance",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Endurance"
+     },
+     "type": "skill",
+     "characteristic": "t",
+     "total": 65,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Gossip 43",
+     "name": "Gossip",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Gossip"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 43,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Haggle 41",
+     "name": "Haggle",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Haggle"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 41,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Intimidate 69",
+     "name": "Intimidate",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Intimidate"
+     },
+     "type": "skill",
+     "characteristic": "s",
+     "total": 69,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Intuition 46",
+     "name": "Intuition",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Intuition"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 46,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Language (Gospodarinyi) 37",
+     "name": "Language (Gospodarinyi)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Language (Gospodarinyi)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 37
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Basic) 63",
+     "name": "Melee (Basic)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Basic)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 63
+    },
+    {
+     "kind": "skill",
+     "printed": "Outdoor Survival 45",
+     "name": "Outdoor Survival",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Outdoor Survival"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 45,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Perception 46",
+     "name": "Perception",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Perception"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 46,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Ride (Horse) 51",
+     "name": "Ride (Horse)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Ride (Horse)"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 51
+    },
+    {
+     "kind": "skill",
+     "printed": "Track 46",
+     "name": "Track",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Track"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 46
+    },
+    {
+     "kind": "talent",
+     "printed": "Accurate Shot 4",
+     "name": "Accurate Shot",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Accurate Shot"
+     },
+     "type": "talent",
+     "effects": 1,
+     "times": 4
+    },
+    {
+     "kind": "talent",
+     "printed": "Doomed",
+     "name": "Doomed",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Doomed"
+     },
+     "type": "talent",
+     "outside": [
+      868,
+      882
+     ]
+    },
+    {
+     "kind": "talent",
+     "printed": "Shadow",
+     "name": "Shadow",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Shadow"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Sprinter 2",
+     "name": "Sprinter",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Sprinter"
+     },
+     "type": "talent",
+     "effects": 1,
+     "times": 2
+    },
+    {
+     "kind": "talent",
+     "printed": "Relentless",
+     "name": "Relentless",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Relentless"
+     },
+     "type": "talent",
+     "note": "2 entries named \"Relentless\"; took wfrp4e-core's"
+    },
+    {
+     "kind": "talent",
+     "printed": "Very Strong",
+     "name": "Very Strong",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Very Strong"
+     },
+     "type": "talent",
+     "effects": 1,
+     "mods": {
+      "s": 5
+     }
+    },
+    {
+     "kind": "talent",
+     "printed": "Very Resilient",
+     "name": "Very Resilient",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Very Resilient"
+     },
+     "type": "talent",
+     "effects": 1,
+     "mods": {
+      "t": 5
+     }
+    },
+    {
+     "kind": "trait",
+     "printed": "Armour (Various) 2",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "2",
+     "label": "Various"
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Sword) +9",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+9",
+     "label": "Sword",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "trait",
+     "printed": "Prejudice (Boors)",
+     "name": "Prejudice",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Prejudice"
+     },
+     "type": "trait",
+     "spec": "Boors",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Ranged (Crossbow) +9",
+     "name": "Ranged",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Ranged (Range)"
+     },
+     "type": "trait",
+     "spec": "+9",
+     "label": "Crossbow",
+     "onBase": true,
+     "baseItem": "Ranged (50)"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Bad Attitude",
+     "from": null,
+     "skip": "the book's joke, not a thing that is carried"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Crossbow",
+     "name": "Crossbow",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Crossbow"
+     },
+     "type": "weapon"
+    },
+    {
+     "kind": "trapping",
+     "printed": "10 Bolts",
+     "name": "Bolt",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Bolt"
+     },
+     "type": "ammunition",
+     "note": "2 entries named \"Bolt\"; took wfrp4e-core's",
+     "qty": 10
+    },
+    {
+     "kind": "trapping",
+     "printed": "Manacles",
+     "name": "Manacles",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Manacles"
+     },
+     "type": "trapping"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Rope (10 yards)",
+     "name": "Rope, 10 yards",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Rope, 10 yards"
+     },
+     "type": "trapping"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Ursula Kopfgeld (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Josef Aufwiegler",
+  "card": "josef-aufwiegler",
+  "count": 1,
+  "block": {
+   "lines": [
+    895,
+    898
+   ],
+   "page": 19
+  },
+  "extra": {
+   "lines": [
+    895,
+    898
+   ],
+   "page": 19,
+   "instead": [
+    {
+     "list": "talents",
+     "printed": "Weapon (Fist) +3",
+     "why": "a slip of print: a Trait under Talents",
+     "as": [
+      {
+       "printed": "Weapon (Fist) +3",
+       "name": "Weapon",
+       "spec": "Fist",
+       "value": "+3",
+       "list": "traits"
+      }
+     ]
+    }
+   ]
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 45,
+    "bs": 40,
+    "s": 31,
+    "t": 28,
+    "i": 38,
+    "ag": 37,
+    "dex": 25,
+    "int": 46,
+    "wp": 33,
+    "fel": 73,
+    "w": 10
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Weapon (Fist) +3",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+3",
+     "label": "Fist",
+     "outside": [
+      895,
+      898
+     ],
+     "onBase": true,
+     "baseItem": "Weapon"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Josef Aufwiegler (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Friedrich von Pfeifraucher",
+  "card": "friedrich-von-pfeifraucher",
+  "count": 1,
+  "block": {
+   "lines": [
+    920,
+    924
+   ],
+   "page": 20
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 46,
+    "bs": 38,
+    "s": 27,
+    "t": 25,
+    "i": 43,
+    "ag": 27,
+    "dex": 38,
+    "int": 46,
+    "wp": 33,
+    "fel": 52,
+    "w": 9
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Weapon (Fist) +2",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+2",
+     "label": "Fist",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Courtly Garb",
+     "name": "Courtly Garb",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Courtly Garb"
+     },
+     "type": "trapping"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Jewellery worth 45 GC",
+     "name": "Jewellery worth 45 GC",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "6 Poems",
+     "name": "Poems",
+     "from": null,
+     "qty": 6,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Friedrich von Pfeifraucher (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Hanna Lastkahn",
+  "card": "hanna-lastkahn",
+  "count": 1,
+  "block": {
+   "lines": [
+    930,
+    934
+   ],
+   "page": 20
+  },
+  "extra": {
+   "lines": [
+    930,
+    934
+   ],
+   "page": 20,
+   "instead": [
+    {
+     "list": "trappings",
+     "printed": "Fluttering Heart",
+     "why": "the book's joke, not a thing that is carried"
+    }
+   ]
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 31,
+    "bs": 33,
+    "s": 31,
+    "t": 31,
+    "i": 41,
+    "ag": 36,
+    "dex": 32,
+    "int": 46,
+    "wp": 36,
+    "fel": 40,
+    "w": 12
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Weapon (Fist) +3",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+3",
+     "label": "Fist",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Fluttering Heart",
+     "from": null,
+     "skip": "the book's joke, not a thing that is carried"
+    },
+    {
+     "kind": "trapping",
+     "printed": "2 Love Letters",
+     "name": "Love Letters",
+     "from": null,
+     "qty": 2,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Rose",
+     "name": "Rose",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Hanna Lastkahn (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Mho, Larz and Curls",
+  "card": null,
+  "count": 3,
+  "block": {
+   "lines": [
+    935,
+    940
+   ],
+   "page": 20
+  },
+  "extra": {
+   "lines": [
+    935,
+    940
+   ],
+   "page": 20,
+   "instead": [
+    {
+     "list": "skills",
+     "printed": "(Melee Basic) 55",
+     "why": "a slip of print: the bracket opens a word early",
+     "as": [
+      {
+       "printed": "Melee (Basic) 55",
+       "name": "Melee",
+       "spec": "Basic",
+       "value": "55"
+      }
+     ]
+    }
+   ]
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 50,
+    "bs": 33,
+    "s": 53,
+    "t": 43,
+    "i": 42,
+    "ag": 41,
+    "dex": 29,
+    "int": 27,
+    "wp": 43,
+    "fel": 28,
+    "w": 17
+   },
+   "items": [
+    {
+     "kind": "skill",
+     "printed": "Dodge 56",
+     "name": "Dodge",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Dodge"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 56,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Brawling) 60",
+     "name": "Melee (Brawling)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Brawling)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 60
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Basic) 55",
+     "name": "Melee (Basic)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Basic)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 55,
+     "outside": [
+      935,
+      940
+     ]
+    },
+    {
+     "kind": "trait",
+     "printed": "Armour (Leathers) 1",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "1",
+     "label": "Leathers"
+    },
+    {
+     "kind": "trait",
+     "printed": "Prejudice (Nobles)",
+     "name": "Prejudice",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Prejudice"
+     },
+     "type": "trait",
+     "spec": "Nobles",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Club) +9",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+9",
+     "label": "Club",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Knuckledusters) +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "label": "Knuckledusters"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Mho, Larz and Curls (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Thomas Prahmhandler",
+  "card": "thomas-prahmhandler",
+  "count": 1,
+  "block": {
+   "lines": [
+    958,
+    963
+   ],
+   "page": 20
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 37,
+    "bs": 38,
+    "s": 39,
+    "t": 42,
+    "i": 42,
+    "ag": 46,
+    "dex": 35,
+    "int": 50,
+    "wp": 44,
+    "fel": 50,
+    "w": 15
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Armour (Leathers) 1",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "1",
+     "label": "Leathers"
+    },
+    {
+     "kind": "trait",
+     "printed": "Prejudice (Betrayers)",
+     "name": "Prejudice",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Prejudice"
+     },
+     "type": "trait",
+     "spec": "Betrayers",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Ranged (Whip) +5 (6)",
+     "name": "Ranged",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Ranged (Range)"
+     },
+     "type": "trait",
+     "spec": "+5",
+     "label": "Whip",
+     "range": "6",
+     "onBase": true,
+     "baseItem": "Ranged (50)"
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Dagger) +5",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+5",
+     "label": "Dagger",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "money",
+     "printed": "27 shillings and 17d",
+     "from": null,
+     "skip": "coin is no item on a sheet: it goes on the person's card"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Fine Clothing",
+     "name": "Fine Clothing",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Thomas Prahmhandler (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Allrella, Elphoise and Helga",
+  "card": null,
+  "count": 3,
+  "block": {
+   "lines": [
+    973,
+    976
+   ],
+   "page": 21
+  },
+  "extra": {
+   "lines": [
+    973,
+    976
+   ],
+   "page": 21,
+   "instead": [
+    {
+     "list": "traits",
+     "printed": "(Dagger) +5",
+     "why": "a slip of print: the word Weapon is missing",
+     "as": [
+      {
+       "printed": "Weapon (Dagger) +5",
+       "name": "Weapon",
+       "spec": "Dagger",
+       "value": "+5"
+      }
+     ]
+    }
+   ]
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 34,
+    "bs": 31,
+    "s": 39,
+    "t": 51,
+    "i": 25,
+    "ag": 32,
+    "dex": 43,
+    "int": 45,
+    "wp": 41,
+    "fel": 43,
+    "w": 17
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Prejudice (Warriors)",
+     "name": "Prejudice",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Prejudice"
+     },
+     "type": "trait",
+     "spec": "Warriors",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Dagger) +5",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+5",
+     "label": "Dagger",
+     "outside": [
+      973,
+      976
+     ],
+     "onBase": true,
+     "baseItem": "Weapon"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Allrella, Elphoise and Helga (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Glimbrin Oddsocks",
+  "card": "glimbrin-oddsocks",
+  "count": 1,
+  "block": {
+   "lines": [
+    991,
+    1006
+   ],
+   "page": 21
+  },
+  "extra": {
+   "lines": [
+    991,
+    1006
+   ],
+   "page": 21,
+   "instead": [
+    {
+     "list": "trappings",
+     "printed": "Ready Smile",
+     "why": "the book's joke, not a thing that is carried"
+    },
+    {
+     "list": "trappings",
+     "printed": "Stolen Goods...",
+     "why": "as the book has it, in two words",
+     "as": [
+      {
+       "printed": "Stolen Goods",
+       "name": "Stolen Goods"
+      }
+     ]
+    }
+   ]
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Halfling"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 33,
+    "bs": 23,
+    "s": 35,
+    "t": 24,
+    "i": 60,
+    "ag": 61,
+    "dex": 69,
+    "int": 40,
+    "wp": 65,
+    "fel": 27,
+    "w": 10
+   },
+   "items": [
+    {
+     "kind": "skill",
+     "printed": "Athletics 76",
+     "name": "Athletics",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Athletics"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 76,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Channelling (Ulgu) 70",
+     "name": "Channelling (Ulgu)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Channelling (Ulgu)"
+     },
+     "type": "skill",
+     "characteristic": "wp",
+     "total": 70
+    },
+    {
+     "kind": "skill",
+     "printed": "Climb 50",
+     "name": "Climb",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Climb"
+     },
+     "type": "skill",
+     "characteristic": "s",
+     "total": 50,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Cool 80",
+     "name": "Cool",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Cool"
+     },
+     "type": "skill",
+     "characteristic": "wp",
+     "total": 80,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Dodge 71",
+     "name": "Dodge",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Dodge"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 71,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Endurance 39",
+     "name": "Endurance",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Endurance"
+     },
+     "type": "skill",
+     "characteristic": "t",
+     "total": 39,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Gamble 50",
+     "name": "Gamble",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Gamble"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 50,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Gossip 40",
+     "name": "Gossip",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Gossip"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 40,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Evaluate 53",
+     "name": "Evaluate",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Evaluate"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 53
+    },
+    {
+     "kind": "skill",
+     "printed": "Haggle 30",
+     "name": "Haggle",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Haggle"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 30,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Intuition 75",
+     "name": "Intuition",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Intuition"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 75,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Language (Ghassally) 45",
+     "name": "Language",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Language ()"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 45,
+     "spec": "Ghassally"
+    },
+    {
+     "kind": "skill",
+     "printed": "Language (Magick) 45",
+     "name": "Language (Magick)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Language (Magick)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 45
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Reikland) 50",
+     "name": "Lore",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore ()"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 50,
+     "spec": "Reikland"
+    },
+    {
+     "kind": "skill",
+     "printed": "Perception 75",
+     "name": "Perception",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Perception"
+     },
+     "type": "skill",
+     "characteristic": "i",
+     "total": 75,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Pick Lock 84",
+     "name": "Pick Lock",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Pick Lock"
+     },
+     "type": "skill",
+     "characteristic": "dex",
+     "total": 84
+    },
+    {
+     "kind": "skill",
+     "printed": "Sleight of Hand 86",
+     "name": "Sleight of Hand",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Sleight of Hand"
+     },
+     "type": "skill",
+     "characteristic": "dex",
+     "total": 86
+    },
+    {
+     "kind": "skill",
+     "printed": "Stealth (Rural) 64",
+     "name": "Stealth (Rural)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Stealth (Rural)"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 64
+    },
+    {
+     "kind": "skill",
+     "printed": "Stealth (Urban) 74",
+     "name": "Stealth (Urban)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Stealth (Urban)"
+     },
+     "type": "skill",
+     "characteristic": "ag",
+     "total": 74
+    },
+    {
+     "kind": "trait",
+     "printed": "Hatred (Greenskins)",
+     "name": "Hatred",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Hatred"
+     },
+     "type": "trait",
+     "effects": 1,
+     "spec": "Greenskins"
+    },
+    {
+     "kind": "trait",
+     "printed": "Prejudice (Witch Hunters)",
+     "name": "Prejudice",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Prejudice"
+     },
+     "type": "trait",
+     "spec": "Witch Hunters"
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Dagger) +5",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+5",
+     "label": "Dagger",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "talent",
+     "printed": "Fast Hands 3",
+     "name": "Fast Hands",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Fast Hands"
+     },
+     "type": "talent",
+     "effects": 1,
+     "times": 3
+    },
+    {
+     "kind": "talent",
+     "printed": "Flee! 4",
+     "name": "Flee!",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Flee!"
+     },
+     "type": "talent",
+     "note": "2 entries named \"Flee!\"; took wfrp4e-core's",
+     "effects": 1,
+     "times": 4
+    },
+    {
+     "kind": "talent",
+     "printed": "Suffused with Ulgu",
+     "name": "Suffused with Ulgu",
+     "from": null
+    },
+    {
+     "kind": "talent",
+     "printed": "Mimic",
+     "name": "Mimic",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Mimic"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Night Vision 2",
+     "name": "Night Vision",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Night Vision"
+     },
+     "type": "talent",
+     "effects": 1,
+     "times": 2
+    },
+    {
+     "kind": "talent",
+     "printed": "Nimble Fingered",
+     "name": "Nimble Fingered",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Nimble Fingered"
+     },
+     "type": "talent",
+     "effects": 1,
+     "mods": {
+      "dex": 5
+     }
+    },
+    {
+     "kind": "talent",
+     "printed": "Read/Write",
+     "name": "Read/Write",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Read/Write"
+     },
+     "type": "talent"
+    },
+    {
+     "kind": "talent",
+     "printed": "Sixth Sense",
+     "name": "Sixth Sense",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Sixth Sense"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Small",
+     "name": "Small",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Small"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Step Aside 2",
+     "name": "Step Aside",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Step Aside"
+     },
+     "type": "talent",
+     "effects": 1,
+     "times": 2
+    },
+    {
+     "kind": "money",
+     "printed": "2 GC 17 shillings and 45d",
+     "from": null,
+     "skip": "coin is no item on a sheet: it goes on the person's card"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Lock Picks",
+     "name": "Lock Picks",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lock Picks"
+     },
+     "type": "trapping"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Ready Smile",
+     "from": null,
+     "skip": "the book's joke, not a thing that is carried"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Sack",
+     "name": "Sack",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Sack"
+     },
+     "type": "container"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Stolen Goods",
+     "name": "Stolen Goods",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed",
+     "outside": [
+      991,
+      1006
+     ]
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Glimbrin Oddsocks (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Coachmen",
+  "card": null,
+  "count": 2,
+  "block": {
+   "lines": [
+    992,
+    996
+   ],
+   "page": 21
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 33,
+    "bs": 54,
+    "s": 31,
+    "t": 45,
+    "i": 36,
+    "ag": 50,
+    "dex": 38,
+    "int": 29,
+    "wp": 55,
+    "fel": 29,
+    "w": 16
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Prejudice (Boatmen)",
+     "name": "Prejudice",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Prejudice"
+     },
+     "type": "trait",
+     "spec": "Boatmen",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Ranged (Blunderbuss) +8 (20)",
+     "name": "Ranged",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Ranged (Range)"
+     },
+     "type": "trait",
+     "spec": "+8",
+     "label": "Blunderbuss",
+     "range": "20",
+     "onBase": true,
+     "baseItem": "Ranged (50)"
+    },
+    {
+     "kind": "trait",
+     "printed": "Ranged (Whip) +6 (6)",
+     "name": "Ranged",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Ranged (Range)"
+     },
+     "type": "trait",
+     "spec": "+6",
+     "label": "Whip",
+     "range": "6"
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Club) +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "label": "Club",
+     "onBase": true,
+     "baseItem": "Weapon"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Coachmen (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Boatmen",
+  "card": null,
+  "count": 2,
+  "block": {
+   "lines": [
+    1002,
+    1006
+   ],
+   "page": 21
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 32,
+    "bs": 37,
+    "s": 52,
+    "t": 54,
+    "i": 51,
+    "ag": 47,
+    "dex": 32,
+    "int": 33,
+    "wp": 28,
+    "fel": 35,
+    "w": 17
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Armour (Leathers) 1",
+     "name": "Armour",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Armour"
+     },
+     "type": "trait",
+     "asks": true,
+     "effects": 1,
+     "spec": "1",
+     "label": "Leathers"
+    },
+    {
+     "kind": "trait",
+     "printed": "Prejudice (Coachmen)",
+     "name": "Prejudice",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Prejudice"
+     },
+     "type": "trait",
+     "spec": "Coachmen",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Club) +9",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+9",
+     "label": "Club",
+     "onBase": true,
+     "baseItem": "Weapon"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Boatmen (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Hans Orf",
+  "card": "hans-orf",
+  "count": 1,
+  "block": {
+   "lines": [
+    1018,
+    1022
+   ],
+   "page": 22
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 34,
+    "bs": 35,
+    "s": 36,
+    "t": 38,
+    "i": 52,
+    "ag": 43,
+    "dex": 37,
+    "int": 42,
+    "wp": 54,
+    "fel": 52,
+    "w": 14
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Prejudice (Thieves)",
+     "name": "Prejudice",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Prejudice"
+     },
+     "type": "trait",
+     "spec": "Thieves",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Club) +7",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+7",
+     "label": "Club",
+     "onBase": true,
+     "baseItem": "Weapon"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Hans Orf (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Seedling Thorncobble",
+  "card": "seedling-thorncobble",
+  "count": 1,
+  "block": {
+   "lines": [
+    1029,
+    1042
+   ],
+   "page": 22
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Halfling"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 25,
+    "bs": 37,
+    "s": 14,
+    "t": 34,
+    "i": 37,
+    "ag": 28,
+    "dex": 45,
+    "int": 35,
+    "wp": 39,
+    "fel": 46,
+    "w": 9
+   },
+   "items": [
+    {
+     "kind": "skill",
+     "printed": "Bribery 56",
+     "name": "Bribery",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Bribery"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 56,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Charm 58",
+     "name": "Charm",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Charm"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 58,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Consume Alcohol 44",
+     "name": "Consume Alcohol",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Consume Alcohol"
+     },
+     "type": "skill",
+     "characteristic": "t",
+     "total": 44,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Entertain (Singing) 52",
+     "name": "Entertain (Singing)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Entertain (Singing)"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 52
+    },
+    {
+     "kind": "skill",
+     "printed": "Gamble 55",
+     "name": "Gamble",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Gamble"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 55,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Gossip 51",
+     "name": "Gossip",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Gossip"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 51,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Haggle 54",
+     "name": "Haggle",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Haggle"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 54,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Intimidate 24",
+     "name": "Intimidate",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Intimidate"
+     },
+     "type": "skill",
+     "characteristic": "s",
+     "total": 24,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Melee (Basic) 30",
+     "name": "Melee (Basic)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Melee (Basic)"
+     },
+     "type": "skill",
+     "characteristic": "ws",
+     "total": 30
+    },
+    {
+     "kind": "skill",
+     "printed": "Language (Mootish) 40",
+     "name": "Language (Mootish)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Language (Mootish)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 40
+    },
+    {
+     "kind": "skill",
+     "printed": "Leadership 51",
+     "name": "Leadership",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Leadership"
+     },
+     "type": "skill",
+     "characteristic": "fel",
+     "total": 51,
+     "onBase": true
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Heraldry) 40",
+     "name": "Lore (Heraldry)",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore (Heraldry)"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 40
+    },
+    {
+     "kind": "skill",
+     "printed": "Lore (Reikland) 48",
+     "name": "Lore",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Lore ()"
+     },
+     "type": "skill",
+     "characteristic": "int",
+     "total": 48,
+     "spec": "Reikland"
+    },
+    {
+     "kind": "skill",
+     "printed": "Play (Lyre) 50",
+     "name": "Play",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Play ()"
+     },
+     "type": "skill",
+     "characteristic": "dex",
+     "total": 50,
+     "spec": "Lyre"
+    },
+    {
+     "kind": "skill",
+     "printed": "Sing 75",
+     "name": "Sing",
+     "from": null,
+     "total": 75
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Dagger) +3",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+3",
+     "label": "Dagger",
+     "onBase": true,
+     "baseItem": "Weapon"
+    },
+    {
+     "kind": "talent",
+     "printed": "Attractive",
+     "name": "Attractive",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Attractive"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Blather",
+     "name": "Blather",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Blather"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Luck 2",
+     "name": "Luck",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Luck"
+     },
+     "type": "talent",
+     "times": 2
+    },
+    {
+     "kind": "talent",
+     "printed": "Perfect Pitch",
+     "name": "Perfect Pitch",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Perfect Pitch"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "talent",
+     "printed": "Read/Write",
+     "name": "Read/Write",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Read/Write"
+     },
+     "type": "talent"
+    },
+    {
+     "kind": "talent",
+     "printed": "Small",
+     "name": "Small",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Small"
+     },
+     "type": "talent",
+     "effects": 1
+    },
+    {
+     "kind": "money",
+     "printed": "12 shillings and 32d",
+     "from": null,
+     "skip": "coin is no item on a sheet: it goes on the person's card"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Lyre",
+     "name": "Lyre",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    },
+    {
+     "kind": "trapping",
+     "printed": "Pack of Cards",
+     "name": "Pack of Cards",
+     "from": null,
+     "make": "trapping",
+     "why": "no owned entry by that name: a plain trapping of that name, as printed"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Seedling Thorncobble (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Servants, Cleaners and Similar",
+  "card": null,
+  "count": 4,
+  "block": {
+   "lines": [
+    1030,
+    1034
+   ],
+   "page": 22
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 31,
+    "bs": 32,
+    "s": 32,
+    "t": 39,
+    "i": 32,
+    "ag": 43,
+    "dex": 31,
+    "int": 34,
+    "wp": 37,
+    "fel": 34,
+    "w": 12
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Weapon (Bucket/Tool/Tray/Mop) +4",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+4",
+     "label": "Bucket/Tool/Tray/Mop",
+     "onBase": true,
+     "baseItem": "Weapon"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Servants, Cleaners and Similar (Rough Nights and Hard Days)"
+ },
+ {
+  "name": "Ol' Bess",
+  "card": null,
+  "count": 1,
+  "block": {
+   "lines": [
+    1041,
+    1044
+   ],
+   "page": 22
+  },
+  "actor": {
+   "how": "book block",
+   "base": {
+    "pack": "wfrp4e-core.actors",
+    "name": "Human"
+   },
+   "numbers": {
+    "m": 4,
+    "ws": 35,
+    "bs": 35,
+    "s": 53,
+    "t": 45,
+    "i": 31,
+    "ag": 32,
+    "dex": 48,
+    "int": 28,
+    "wp": 39,
+    "fel": 28,
+    "w": 16
+   },
+   "items": [
+    {
+     "kind": "trait",
+     "printed": "Prejudice (Dwarfs)",
+     "name": "Prejudice",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Prejudice"
+     },
+     "type": "trait",
+     "spec": "Dwarfs",
+     "onBase": true
+    },
+    {
+     "kind": "trait",
+     "printed": "Weapon (Hammer) +9",
+     "name": "Weapon",
+     "from": {
+      "pack": "wfrp4e-core.items",
+      "name": "Weapon"
+     },
+     "type": "trait",
+     "spec": "+9",
+     "label": "Hammer",
+     "onBase": true,
+     "baseItem": "Weapon"
+    }
+   ]
+  },
+  "folder": "Adventures/Rough Nights and Hard Days",
+  "actorName": "Ol' Bess (Rough Nights and Hard Days)"
+ }
+]
