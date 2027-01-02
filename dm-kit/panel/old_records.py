@@ -158,7 +158,7 @@ def _front(text):
 
 
 CARD_FIELDS = ("role", "about", "place", "status")
-NO_RECORD = re.compile(r"^(?:Never reveal anything|The GM's memory between|One paragraph for each finished)", re.I)
+NO_RECORD = re.compile(r"^\(?(?:One card per NPC|Places live on|Checked rulings live|Promises, debts, rewards and who|The newest three sessions|Never reveal anything|The GM's memory between|One paragraph for each finished)", re.I)
 
 
 def cut(file, kind, text):
@@ -278,8 +278,9 @@ class _Still:
 
 def same(new, shown):
     """This line says nothing the one already shown does not (a card repeats what the session's write-up told). One word more
-    is enough to show it: "steward" was the word a good answer rested on."""
-    return bool(new.stems) and new.stems <= shown.stems
+    is enough to show it: "steward" was the word a good answer rested on; so is another card's name, for a line that two
+    cards have."""
+    return bool(new.stems) and new.stems | new.named <= shown.stems | shown.named
 
 
 def pick(ranked, most, chars, out=()):

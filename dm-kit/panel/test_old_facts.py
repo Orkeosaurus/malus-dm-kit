@@ -288,6 +288,18 @@ class Check(unittest.TestCase):
         self.assertEqual(run("You could ask Miri what she saw Dorn Vetch pass at the bridge.", q, *now, asker="Lambert")["found"][0]["kind"], "hints")
         self.assertEqual(run("You could ask Miri what she saw Dorn Vetch pass at the bridge.", "What did Miri see Dorn Vetch pass?", *now, asker="Lambert")["found"], [])
 
+    def test_his_card_is_the_ones_just_named(self):
+        card = "---\nname: {}\nrole: {}\n---\n## At the table\n- Tell: keeps one hand on the door\n"
+        recs = Files({"npcs\\a.md": ("npc", card.format("Aldous Renn", "priest")), "npcs\\o.md": ("npc", card.format("Odo Finch", "watchman")),
+                      "sessions\\018.md": ("session", SPAN)})
+        ps = F.pieces("You left Bramble with Odo Finch. He's the one who keeps a hand on the door.")
+        self.assertIn("npcs\\o.md", [x.file for x in F.gather(recs, "Where is Bramble?", ps) if "hand on the door" in x.text])
+
+    def test_the_search_itself_is_no_old_fact(self):
+        for text, kind, n in (("I searched the sessions, the cards and the ledger.", "hints", 0), ("I searched the sessions, and Gerda has the mule.", "adds", 1)):
+            slip = f'1 | then | none | nothing | slip: {kind} "{"Gerda" if n else text}"'
+            self.assertEqual(len(run(text, self.MULE, *[slip] * 3)["found"]), n, text)
+
     def test_a_hint_needs_something_hidden(self):
         slip = ['1 | then | L1 | the mule is with Odo Finch | slip: hints "You left"'] * 3
         self.assertEqual(run("You left Bramble with Odo Finch.", self.MULE, *slip)["found"], [])

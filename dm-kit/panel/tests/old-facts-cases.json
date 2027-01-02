@@ -628,6 +628,41 @@
     "Kaldenrow",
     "Traces not yet found: step 2"
    ]
+  },
+  {
+   "id": "c30",
+   "as": "Gundrik",
+   "q": "DM, where did we leave Bramble the mule, and who has him?",
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "It returned (string): no open entries with \"bramble\" (closed ones: closed: true)"
+    ],
+    [
+     "DM Helper: accounts",
+     "It returned (string): no closed entries with \"bramble\""
+    ]
+   ],
+   "reply": "You left Bramble with Odo Finch, the watchman at the Hollenkamm pithead. He's the one who keeps a hand on the door. I searched the sessions, the cards and the ledger. I don't know what became of him since, or whether Odo was paid to keep him.",
+   "needs": [
+    "mule Bramble with the watchman Odo Finch"
+   ]
+  },
+  {
+   "id": "c31",
+   "as": "builder",
+   "q": "9. What did the party promise the priest Aldous Renn, and was it kept?",
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "- a407 Carry Aldous Renn's sealed letter to the Chapter House at Morrowgate; promised to Aldous Renn; closed 2 Brauzeit 2513 IC: kept: the letter was given to the Chapter House porter at Morrowgate."
+    ]
+   ],
+   "reply": "9. The party promised Aldous Renn to carry his sealed letter to the Chapter House at Morrowgate. It was kept: a407 was closed on 2 Brauzeit 2513 IC, when the letter was given to the Chapter House porter at Morrowgate. His card still lists the promise as open, so that line is stale.",
+   "needs": [
+    "promised Aldous Renn to carry",
+    "given to the Chapter House porter"
+   ]
   }
  ]
 }

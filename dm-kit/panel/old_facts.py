@@ -199,11 +199,21 @@ def most_telling(ps, most=PIECES):
 
 
 # ---------- the lines it is held against ----------
+PRONOUN = re.compile(r"\b(?:he|she|him|his|hers?|they|them|their|its?)\b", re.I)
+
+
 def gather(records, question, ps, extra=()):
     """The record lines that speak of the question, then those each sentence of the answer brings (Lines)."""
     first = R.search(records, question, extra, most=ASKED, chars=ASKED_CHARS)
-    more = max(0, 2 * len(ps) - (LINES - ASKED))
-    return R.pick(R.in_turn([R.find(records, p.text, extra, most=4) for p in ps]), LINES + more, CHARS + more * A_LINE, first)
+    more, each, names = max(0, 2 * len(ps) - (LINES - ASKED)), [], ""
+    for p in ps:
+        own = " ".join(w for w in R.WORD.findall(p.text) if w[0].isupper() and w.lower() not in R.SMALL and R.stem(w) in R.stems(p.text) and records.weight(R.stem(w)))
+        found = [R.find(records, p.text, extra, most=4)]
+        if names and not own and PRONOUN.search(p.text):      # "his card still has it": the one's who was just named
+            found.append(R.find(records, f"{p.text} {names}", extra, most=4))
+        names = own or names
+        each.append(list(R.in_turn(found)))
+    return R.pick(R.in_turn(each), LINES + more, CHARS + more * A_LINE, first)
 
 
 MONTHS = "Nachexen|Jahrdrung|Pflugzeit|Sigmarzeit|Sommerzeit|Vorgeheim|Nachgeheim|Erntezeit|Brauzeit|Kaldezeit|Ulriczeit|Vorhexen"
@@ -331,6 +341,9 @@ AND_MORE = re.compile(r"\band (?:what|who|whom|whose|where|when|how|why|which|di
 SOURCE = R.stems("card cards session sessions note notes record records file files log list lists clock clocks write-up writeup line lines IC says")
 KNOWS = re.compile(r"\b(?:ask|know[ns]?|knew|tells?|told|say|says|said|saw|sees?|seen|reads?|hears?|heard|learnt|learned|remembers?|shares?|notice[ds]?)\b", re.I)
 TELLS = re.compile(r"\b(?:sa(?:id|ys?|w)|tells?|told|asks?|asked|hears?|heard|see[ns]?|kn[eo]ws?|promise[ds]?|swore|swears|admits?|admitted|showe?[dn]|shows|gives|gave)\b", re.I)
+NOT_KNOWN = re.compile(r"\bI (?:do not|don['’]t) know\b|\bI have (?:nothing|no)\b", re.I)
+SEARCHED = re.compile(r"\W*I(?:['’]ve| have)? (?:\w+ )?(?:search|look|check|went|gone|read)", re.I)
+SEARCH = SOURCE | R.stems("search searched looked checked went read find found ledger accounts account sandbox folder scenes scene cards chapters")
 CLAUSE = re.compile(r"[;:()]|, (?:and|but|so|for) ")
 IN_ALL = re.compile(r"\b(?:in all|all told|altogether|in total|a total of|together)\b", re.I)
 
@@ -352,6 +365,8 @@ class Against:
 
     def stands(self, said, p):
         """This slip holds for this sentence."""
+        if SEARCHED.match(p.text) and R.stems(said.words or p.text) <= SEARCH:
+            return False                   # (what the DM says of its own search is no old fact)
         key = (p.n, *said[:2], tuple(map(id, said.cited)), said.gives)
         if key not in self.seen:           # (three readers mostly write the same)
             said = self.meant(said, p)
@@ -407,8 +422,15 @@ class Against:
         return not its_own or bool(alone and alone != self.asker and not self.builder)
 
     def _hints(self, said, p):
-        """None for the builder, and none where every line it goes by is open to the whole table."""
-        return not self.builder and (not said.cited or any(x.gm or _alone(x) for x in said.cited) or bool(self._pcs_in(p.text) - {self.asker}))
+        """None for the builder; none where the DM says it does not know, or where the lines it goes by are open to the whole
+        table and have as good as all of the sentence. Another character of the players in it: for the readers to say."""
+        if self.builder:
+            return False
+        if not said.cited or self._pcs_in(p.text) - {self.asker}:
+            return True
+        want, has = R.stems(p.text) - SOURCE, {w for x in said.cited for w in x.stems | x.named | R.stems(x.where())}
+        plain = len(want & has) >= 0.7 * len(want) and not any(x.gm or _alone(x) for x in said.cited)
+        return not plain and not NOT_KNOWN.search(p.text)
 
     # ---------- an added thing ----------
     def _adds(self, said, p):
@@ -564,7 +586,7 @@ def gate(usage_log=None, log=None, per_hour=None, job=JOB):
 # ---------- what becomes of a finding ----------
 WRONG = {"adds": "no record line gives {words}. Say it as the line has it, or leave it out",
          "whose": "{words}: the line says who saw, knew or did it. Say it of them alone, and only if the asker's character could know it",
-         "hints": "{words} tells the asker that somebody else knows, or who. Say only that their character was not there, or that nobody has told them",
+         "hints": "{words} tells the asker that somebody else knows, or who. Say only that their character did not see it, or that nobody has told them",
          "held": "your records do have {words}"}
 
 

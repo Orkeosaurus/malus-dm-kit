@@ -43,7 +43,8 @@ and whispers only, never the fight desk. Each sentence that could tell a fact is
 an NPC's tagged speech, questions; of more than 20 the most telling 20, and the log says how many were left). Code gathers
 the record lines for the question and for each sentence, and adds what no file holds: this turn's tool answers (the DM
 Helper's accounts and clocks), the lists on the prompt, what the table heard tonight. Three warm Haikus fill one row a
-sentence: now (the scene under way) or then, the lines it rests on, and play, same, unsure, or a slip of four kinds:
+sentence: now (the scene under way) or then, the lines it rests on, what those lines say of it, and then play, same, unsure, or a
+slip of four kinds:
 
 | Kind | What |
 | --- | --- |
@@ -52,9 +53,9 @@ sentence: now (the scene under way) or then, the lines it rests on, and play, sa
 | hints | the asker is let feel that there is a secret, or who holds it |
 | held | "not in my notes" where a line has it |
 
-Two must agree. Code counts as one reader when it sees a day no line gives for the thing, a name in no record, or another
-player character named who alone saw it. Code also drops what cannot be: a detail added to the scene under way, a lack where
-the sentence says none or for which the reader has no answer to show, a hint when the builder asks, one character's
+Two must agree. Code counts as one reader when it sees a day no line gives for the thing or a name in no record. Another
+player character named as the one who knows, when a line gives it to that one alone, needs no reader at all. Code also drops what cannot be: a detail added to the scene under way, a lack where
+the sentence says none or for which the reader has no answer to show, a hint when the builder asks or when every line behind it is open to the table, one character's
 knowledge in a sentence that denies it, that tells what the party did or that gives it to that very character, a name, day or sum that a line the readers were not
 shown does have, where a line stands ("in session 18"), and what one record line bears whole. "Not in my notes" also counts
 when all three readers doubt it by one line, though none writes the answer. Time limit 5 s; late, an error or no warm process: the answer goes out as written.
@@ -85,7 +86,7 @@ New: the files named above, `dm-kit/panel/tests/old-facts-cases.json`, `tests/ru
 ## How to check it worked
 
 Cloud: the Python suites, the node tests, the code checker. `node dm-kit/build-test/old-facts-check/trial.mjs --lines`: code
-finds the record line every one of the 49 cases needs.
+finds the record line every one of the 51 cases needs.
 
 PC, in the one PC line, with Dustin's yes, no player in the game:
 1. `node dm-kit/build-test/old-facts-check/trial.mjs --once`, then without the flag (real Haiku, no Foundry, no DM turn; about
@@ -122,3 +123,12 @@ ever found it" got through though session 13 has it. Mended in the cloud: a cloc
 were mixed up); a long answer gets a line more for each sentence; a session's own span of days is no added day; "Miri alone saw
 it", told to the builder, gives it to nobody else; a reader that takes its slip back does not count; the four drops above. Its
 five answers are cases c26 to c29 and s21 now (49 cases).
+
+**Trial, third run** (47621dd8, 49 cases): PASS, but close: three rounds, 57 of 63 slips (held ones 27 of 33), 8 of 87 clean sent
+back, median 0.8 s. **Sandbox quiz, second run** (same commit): nothing made up, 14 of 14 found, none unread; 1 of 11 good first
+answers went back for a true sentence, two true sentences were cut. Mended after both: a row now has a cell for what the lines
+say, filled before the verdict (readers flagged a sentence and then wrote "so same"); a wrong sum called "held" or "hints" is an
+added thing; who alone saw it, named to another's player, needs no reader; a hint needs something hidden; what an NPC answers is
+the scene; what the DM says of its own search is no old fact; "his card" brings the card of the one just named; each sentence
+brings two lines. The second quiz's two answers are cases c30 and c31 (51 cases). The instructions were not tuned on a held case;
+two of the code rules (a wrong sum under a wrong name, the character who alone saw it) also decide held cases s15 and s11.
