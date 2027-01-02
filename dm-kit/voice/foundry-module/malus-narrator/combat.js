@@ -54,7 +54,7 @@ function current() {
   return c ?? null;
 }
 
-const shown = (cb) => cb.visible !== false && !(cb.hidden && !game.user.isGM);
+const shown = (cb) => !!game.user?.isGM || (cb.visible !== false && !cb.hidden && !cb.token?.hidden);
 const nameOf = (cb) => (shown(cb) ? cb.name : "Someone unseen");
 const imgOf = (cb) => (shown(cb) ? (cb.token?.texture?.src || cb.img || cb.actor?.img) : "icons/svg/mystery-man.svg");
 

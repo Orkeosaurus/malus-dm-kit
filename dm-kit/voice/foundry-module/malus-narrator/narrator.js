@@ -123,6 +123,8 @@ Hooks.once("ready", async () => {
   // what Theatre Inserts puts big across the map: only what a person said to the table (#227), every window
   try { (await import("./theatre-bar.js")).initTheatreBar(); } catch (e) { console.error("Malus DM | Theatre's bar failed to load", e); }
   try { (await import("./npc.js")).initNPC(); } catch (e) { console.error("Malus DM | NPC state and movement failed to load", e); }
+  // a foe hidden from the players keeps its name on the tracker (#233), every Gamemaster window
+  try { (await import("./masked.js")).initMasked(); } catch (e) { console.error("Malus DM | hidden foes on the tracker failed to load", e); }
   // the Engaged status follows the fight's record (#85 Build 1), on the table GM's window
   try { (await import("./engaged.js")).initEngaged(); } catch (e) { console.error("Malus DM | the Engaged status failed to load", e); }
   // NPC routines (#24 Build 2): follow, a beat, a timed step, walked on the table GM's window
