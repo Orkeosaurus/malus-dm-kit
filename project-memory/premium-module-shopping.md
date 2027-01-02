@@ -1,28 +1,42 @@
 ---
 name: premium-module-shopping
-description: 2026-11-24 survey of the official WFRP4e Foundry modules Dustin does not own, with prices, v14 status, the pick given (Deft Steps Light Fingers) and where prices can be read
+description: Official WFRP4e Foundry modules he does not own: prices, v14 status, which to buy (rechecked 1-1)
 metadata:
   type: project
-  modified: 2026-11-24T06:43:32.870Z
 ---
 
-Thread "Pick the next WFRP module to buy" (2026-11-24). Research only, nothing bought. Dustin had not answered when this was written, so check the thread or Data\modules before assuming he bought anything.
+Asked twice: 2026-11-24, and 2027-01-01 ET ("research which module i should buy now"). Research only. **Nothing bought** as of 1-1
+(Data\modules read: same nine as in November). No answer from him yet to either pick.
 
-**Owned in Foundry (Data\modules, seen 2026-11-24):** wfrp4e-core, -wom, -up-in-arms, -dwarfs, -tribes, -middenheim, -eis (+ fan wfrp4e-eis-maps), -soc, -zoo.
+**Owned in Foundry:** wfrp4e-core, -wom, -up-in-arms, -dwarfs, -tribes, -middenheim, -eis (+ fan wfrp4e-eis-maps), -soc, -zoo.
 
-**Not owned, all "Verified 14" on foundryvtt.com/creators/cubicle7 (prices USD from foundryvtt.store, 2026-11-24):**
-- Deft Steps Light Fingers (wfrp4e-dslf 7.3.0) $24.99: rogue and ranger rules; thefts, cons, forgery, gangs, the law and trials, bounties, tracking, hunting; 21 actors, 106 items, 43 tables (complications, outlaws, warrants), 8 journals, 2 scenes.
-- Starter Set (wfrp4e-starter-set) $24.99: Ubersreik guide with pinned city map, Making the Rounds plus 10 scenarios.
-- Rough Nights & Hard Days (wfrp4e-rnhd) $24.99: five adventures set up, clock tool, pub games, gnomes. Dustin owns the PDF.
-- Altdorf: Crown of the Empire (wfrp4e-altdorf) $29.99: city map with 100+ pins, districts, gangs, NPCs. No adventure.
-- Archives of the Empire I, II, III $19.99 each. Salzenmund $24.99. Lustria $29.99. High Elf Bundle $39.99.
-- Enemy Within: Death on the Reik, Power Behind the Throne, Horned Rat, Empire in Ruins $39.99 each.
-- Sold only by Cubicle 7, price not read: Ubersreik Adventures I, II, III (wfrp4e-ua1..3), Old World Bundle I, II (wfrp4e-owb1, owb2), Places & Perils (wfrp4e-owb3; includes Buildings of the Reikland, which he owns as a PDF).
+**Pick 1-1 (same as 11-24): Deft Steps Light Fingers** (wfrp4e-dslf 7.3.0, $24.99). Why: the DM's guide and digests have no rules for theft,
+forgery, gangs, warrants, bounty hunters, trials or gaol, and the campaign hook is Miri's wanted poster plus Gundrik the Fence. It also has
+outlaw bands (armies and brigands idea), black market shopping, and wilderness travel by Stage with event tables ([[weather-survey]]).
+**Runner-up: Archives of the Empire II** (wfrp4e-archives2 8.0.0, $19.99): the only official mass battle rules found (a Power Level a side,
+PCs tip it by tasks and 2-3 Round fights; no sieges, recruiting or desertion; ignores numbers), plus Ogres, star signs, magic item maker, the
+Great Hospice. He means to get it: 1-1 10:41 PM ET, "wait until i get that module"; #218 ([[armies-and-brigands-design]]) is on hold until then.
 
-**Pick given:** Deft Steps Light Fingers first (fits a Fence and a wanted Runner, fills the crime, law and trial rules the DM lacks, generic for any campaign). Runners-up: Starter Set (most ready-made adventures for the money), Altdorf (the Colleges of Magic for Lambert, gangs for Gundrik). Death on the Reik only if he decides to run Enemy Within on from volume 1.
+**None of the queued designs needs a book he lacks** (#214, #215, #216, #206: briefs READY on owned books). No addiction rule found in any module's
+listing.
 
-**Where to look next time:** cubicle7games.com answers the PC's built-in browser with a security check (and is blocked from the cloud), so don't try it. foundryvtt.com/creators/cubicle7/?page=1,2 lists every package with its verified version; foundryvtt.store/products/<package id> has the price in its page source as `"price":"NN.NN"` for the ones marked "Publisher or Marketplace". Fetch from a tab already on that site.
+**Others, all Verified 14, prices USD from foundryvtt.store 1-1 (unchanged since 11-24):** Archives I $19.99 (Dwarf hold, Halflings, Laurelorn
+Elves), Archives III $19.99 (running a business, ten kinds with set-up costs, minor gods, hedge magic, familiars: the nearest thing to #184's
+"buying property"), Starter Set, Rough Nights, Salzenmund $24.99 each, Altdorf, Lustria $29.99 each, High Elf Bundle and the four later Enemy
+Within volumes $39.99 each. Sold only by Cubicle 7, price not read: Ubersreik Adventures I-III, Old World Bundle I-II, Places & Perils.
 
-After a purchase: Dustin installs from Setup, then `node tools/premium-module.mjs <ids>` (see [[foundry-setup]]). Related: [[wfrp-book-library]], [[salt-silver-sin-review]].
+**Works with his setup?** All list Foundry 14. DSLF 7.3.0 came out in the same wave as his Imperial Zoo 7.2.1, which runs on WFRP4e 10.1.2; not
+tried itself. Keep the hold on 10.1.2: don't let an install update the system.
 
-**PDFs Dustin owns for modules he lacks (found 2026-11-24, thread "Sort the WFRP folder by Foundry availability"):** Altdorf: Crown of the Empire and the Starter Set (zips, not yet text), Rough Nights, Buildings of the Reikland, If Looks Could Kill (in Ubersreik Adventures I), the Death on the Reik, PBtT and Horned Rat companions, and the whole of Empire in Ruins. All sit in `J:\warhammer fantasy roleplay\2 - Foundry module not owned`. Owning the PDF does not unlock the module. See [[wfrp-book-library]].
+**WFRP 5th edition:** PDF out 2026-09-01, hardcover spring 2027, said to be compatible with 4e supplements. No 5e Foundry module on Cubicle
+7's list on 1-1. So a 4e supplement is not wasted; the 4e core module is what he plays on.
+
+**Where to look:** cubicle7games.com is closed to the cloud and shows the PC's browser a security check: don't try it. It often has sales (a stored
+copy, undated, had DSLF at 16.79 instead of 20.99 euros), so he should look there before paying. foundryvtt.com/creators/cubicle7/?page=1,2 has
+versions; foundryvtt.store/products/<package id> has `"price":"NN.NN"` in its source: fetch from a tab already on that site.
+
+After a purchase: Dustin installs from Setup, then `node tools/premium-module.mjs <ids>` ([[foundry-setup]]).
+
+**PDFs he owns for modules he lacks** (in `J:\warhammer fantasy roleplay\2 - Foundry module not owned`): Altdorf and Starter Set (zips, not yet text),
+Rough Nights, Buildings of the Reikland, If Looks Could Kill, the Death on the Reik, PBtT and Horned Rat companions, Empire in Ruins. A PDF
+does not unlock the module. See [[wfrp-book-library]].

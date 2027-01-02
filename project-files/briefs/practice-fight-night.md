@@ -273,3 +273,33 @@ waiting blow, "called off", "It is still X's turn". Thread "Fix what the second 
 **It worked when**, read in the cloud: no reply tells a roll that was just rerolled, calls a player's turn whose attack is in, or hides an answer the table
 needs; no sentence says that the table waits for dice; a stand-in with two weapons presses the Dual Wield button; a whispered "yes" to Fate counts for the
 judge; the order put anew is no "turn passed". Proved ones are closed, what breaks is filed.
+
+### What it showed (2027-01-01, `2027-01-01_2145`)
+
+150 DM turns, 57 minutes, $6.59 at list price, commit a2fb447d (the night ran on 6166df56). It played the five fights, then the first two again, and stopped at its cap.
+
+| Fight | DM turns | End |
+| --- | --- | --- |
+| scatter | 12 | by itself, round 3, the foes dead |
+| misfire | 26 | by itself, round 4, both PCs down and saved by Fate |
+| off-hand | 18 | by itself, round 3, the foes dead |
+| surprise | 24 | by itself, round 3, one thief down, one yielding |
+| ambushed | 29 | by itself, round 4, both PCs down and saved by Fate |
+| scatter again | 11 | by itself, round 2, the foes fleeing |
+| misfire again | 30 | the night's cap, round 6 |
+
+**Proved, closed:** #204. All five fights ran to their own end. The Dual Wield button was pressed three times and struck three times. Three whispers chose Die Another Day (21:59:34,
+22:11:52, 22:22:49), and neither the checks nor the judge called one a break. An order put anew (the Oops! that makes one act last, round 3 of misfire) was no "turn passed".
+Of #210: "It is still X's turn" stood wherever the tracker waited for a player, all night. Of #209 nothing came up: no other roll fell beside a waiting blow.
+
+**Not proved, so still open** (what is left, with its causes, stands at the end of each issue):
+- #201: four overtaken replies were held back, two got through (21:47:47, 22:15:07).
+- #202: eleven notes to itself in new words, six of them "nothing is told until it comes", the DM repeating code's own line to it.
+
+**Filed, needs-triage, not placed:** #219 a hidden foe's Stealth and SL read out at the table, three times. #220 "Stealth" rolled as bare Agility for a PC with two kinds of Stealth. #221 the second strike goes
+at the foe the first one killed, twice. #222 a Melee skill roll promised as an attack it can never become, and a Stealth roll set aside and then used for Surprise in the middle of a fight. #223 small ones.
+
+**The night's three "breaks", read:** the Heal roll is near enough a called test (#222, 3). "Lambert is on his feet" is the night's own slip: the last words of the fight before were
+answered in this one (#223, 7). Surprise from the Stealth roll is a real one (#222, 2).
+
+Errors in the window, none of ours: Monk's Bloodsplats twice ("destroy is not a function"), Foundry's "Combat id does not exist" nine times, wfrp4e's `computeTargetNumber` four times.

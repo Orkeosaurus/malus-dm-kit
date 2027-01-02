@@ -7,7 +7,8 @@
 //                                                                    every picture the ages use is there
 //   node dm-kit/build-test/places-that-age/test-ages.mjs             a world backup, then nine places in the sandbox ("zz Age
 //                                                                    test ...", flag world.agesTest), each checked; their pictures
-//                                                                    go on one sheet, shots/ages.jpg beside this file: LOOK AT IT
+//                                                                    go on one sheet, shots/ages.jpg beside this file, and close-ups
+//                                                                    of what #208 mended on shots/ages-close.jpg: LOOK AT BOTH
 //   node dm-kit/build-test/places-that-age/test-ages.mjs --cleanup   bins the nine places
 // It activates no scene and moves nobody. Prints PASS / FAIL / INFO lines; exits 1 if any check failed.
 import path from "node:path";
@@ -75,7 +76,7 @@ const PLACES = [
   ["Dwarf hold, decades, in Karak Ungor", { kind: "dungeon", by: "dwarf", where: "Karak Ungor", age: 60, seed: 4 }], ["Dwarf hold, centuries, by Ubersreik", { kind: "dungeon", by: "dwarf", where: "Ubersreik", age: "300 years", seed: 4 }], ["Dwarf hold, millennia, orcs now", { kind: "dungeon", by: "dwarf", now: "orc", age: "millennia", seed: 4 }],
   ["ruin, decades", { kind: "ruin", age: "decades", seed: 9, land: "reikland", season: "summer" }], ["ruin, centuries", { kind: "ruin", age: "centuries", seed: 9, land: "reikland", season: "summer" }], ["ruin, millennia", { kind: "ruin", age: "millennia", seed: 9, land: "reikland", season: "summer" }],
 ];
-const active = await inPage(() => game.scenes.active?.id ?? null), pics = [];
+const active = await inPage(() => game.scenes.active?.id ?? null), pics = [], closeUps = [];
 for (const [what, args] of PLACES) {
   const place = `zz Age test ${what}`;
   const r = await inPage(async ({ place, args }) => {
@@ -89,7 +90,9 @@ for (const [what, args] of PLACES) {
     // the same place from its seed again, as `rebuild`'s helpers do: the walls Foundry has are the engine's
     const themes = await (await fetch(`worlds/${game.world.id}/dm-helper/scene-maker-themes.json?t=${Date.now()}`, { cache: "no-store" })).json(), f = s.flags.world.sceneMaker;
     const m = D().make(themes, { place, kind: f.make.kind, by: f.make.by, land: f.make.land, season: f.make.season, state: f.make.state, purpose: f.make.purpose, now: f.make.now, seed: f.make.seed, ...f.make.asked }, await import("/modules/malus-narrator/ages.js"));
-    return { said, walls: s.walls.filter((w) => !w.door).length, doors: s.walls.filter((w) => w.door).length, want: { walls: m.walls.length, doors: m.doors.length, rotten: m.rotten?.length ?? 0 }, seed: f.make.seed === m.seed, pic: s.background?.src ?? s.levels?.contents?.[0]?.background?.src ?? null,
+    const PX = D().PX, kitchen = m.plan?.rooms.find((o) => o.role === "kitchen") ?? null, hearth = kitchen && m.things.find((t) => t.t === "hearth" && t.room === kitchen.name), statue = m.things.find((t) => t.t === "statue" && (m.floods ?? []).some((q) => q.deep && Math.abs(t.x * PX - q.x) < q.w / 2 && Math.abs(t.y * PX - q.y) < q.h / 2)), mound = (m.buildings ?? []).find((o) => o.mound), full = m.filled?.[0];
+    const near = (label, x, y) => ({ label, x: x * m.k, y: y * m.k, half: 6 * PX * m.k });   // where the close-ups look (#208)
+    return { said, kitchen: !!kitchen, hearth: !!hearth, close: [hearth && near("kitchen", hearth.x * PX, hearth.y * PX), full && near("filled-in room", full.x, full.y), statue && near("statue in deep water", statue.x * PX, statue.y * PX), mound && near("mound", mound.cx, mound.cy)].filter(Boolean), walls: s.walls.filter((w) => !w.door).length, doors: s.walls.filter((w) => w.door).length, want: { walls: m.walls.length, doors: m.doors.length, rotten: m.rotten?.length ?? 0 }, seed: f.make.seed === m.seed, pic: s.background?.src ?? s.levels?.contents?.[0]?.background?.src ?? null,
       blocked: (m.rotten ?? []).filter((d) => s.walls.some((w) => w.c.every((v, i) => Math.abs(v - (d.c[i] * m.k + (i % 2 ? s.dimensions.sceneY : s.dimensions.sceneX))) < 3))).length,
       sounds: s.sounds.size, lights: s.lights.size };
   }, { place, args }, 180000).catch((e) => ({ error: `the check broke off: ${e.message}` }));
@@ -107,20 +110,23 @@ for (const [what, args] of PLACES) {
   if (/Ubersreik/.test(what)) check(/^Who lives here now: the table for the Grey Mountains, rolled \d+/m.test(r.said), `2. ${what}: the travel maps know the town, so the Grey Mountains' table was rolled`);
   if (/orcs now/.test(what)) check(!/^Who lives/m.test(r.said), `2. ${what}: the DM said who, so nothing was rolled`);
   if (/ruin, millennia/.test(what)) check(/only a mound/.test(r.said) && !/woodpile/.test(r.said), `2. ${what}: a mound, and no wood left`);
-  if (r.pic) pics.push([what, r.pic]);
+  if (r.kitchen) check(r.hearth && /kitchen with a big hearth;.*hearth/.test(r.said), `2. ${what}: its kitchen, told with a big hearth, has one (#208)`, r.said.split("\n").find((l) => /kitchen/.test(l)));
+  if (r.pic) { pics.push([what, r.pic]); for (const c of r.close) if (closeUps.filter((x) => x[2].label === c.label).length < 2) closeUps.push([`${c.label}: ${what}`, r.pic, c]); }
 }
 check((await inPage(() => game.scenes.active?.id ?? null)) === active, "2. the scene the table sees did not change");
 
 // ---------- 3. the sheet to look at ----------
-const sheet = await inPage(async (pics) => {
+const sheetOf = (pics) => inPage(async (pics) => {
   const W = 900, H = 700, c = new OffscreenCanvas(W * 3, H * Math.ceil(pics.length / 3)), g = c.getContext("2d"); g.fillStyle = "#222"; g.fillRect(0, 0, c.width, c.height);
-  for (const [i, [what, src]] of pics.entries()) { const img = new Image(); img.src = foundry.utils.getRoute(src); await img.decode(); const k = Math.min((W - 10) / img.naturalWidth, (H - 44) / img.naturalHeight), x = (i % 3) * W, y = Math.floor(i / 3) * H;
-    g.drawImage(img, x + 5, y + 40, img.naturalWidth * k, img.naturalHeight * k); g.fillStyle = "#fff"; g.font = "26px sans-serif"; g.fillText(what, x + 8, y + 29); }
+  for (const [i, [what, src, near]] of pics.entries()) { const img = new Image(); img.src = foundry.utils.getRoute(src); await img.decode(); const box = near ? [near.x - near.half, near.y - near.half, 2 * near.half, 2 * near.half] : [0, 0, img.naturalWidth, img.naturalHeight], k = Math.min((W - 10) / box[2], (H - 44) / box[3]), x = (i % 3) * W, y = Math.floor(i / 3) * H;
+    g.drawImage(img, ...box, x + 5, y + 40, box[2] * k, box[3] * k); g.fillStyle = "#fff"; g.font = "26px sans-serif"; g.fillText(what, x + 8, y + 29); }
   const buf = new Uint8Array(await (await c.convertToBlob({ type: "image/jpeg", quality: 0.88 })).arrayBuffer()); let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000)); return btoa(s);
 }, pics, 120000);
 mkdirSync(path.join(HERE, "shots"), { recursive: true });
-const out = path.join(HERE, "shots", "ages.jpg");
-writeFileSync(out, Buffer.from(sheet, "base64"));
+const out = path.join(HERE, "shots", "ages.jpg"), nearOut = path.join(HERE, "shots", "ages-close.jpg");
+writeFileSync(out, Buffer.from(await sheetOf(pics), "base64"));
+if (closeUps.length) writeFileSync(nearOut, Buffer.from(await sheetOf(closeUps), "base64"));
 info(`the nine pictures are on one sheet: ${out}`);
 info("Look at it. Each row gets older to the right. Roots and moss read as growth, not as stains; water reads as water; a fallen roof reads as a heap that shuts the way; a broken door reads as old planks, and a fallen stone one as flat slabs, in a doorway that is open; filled-in rooms read as earth in the rock, each joined to its heap; the squatters' things in the Dwarf hold stand on top of the decay; a mound reads as a grown-over hump.");
+if (closeUps.length) info(`and ${closeUps.length} close-ups: ${nearOut}. Look (#208): the kitchen's hearth stands against a wall; dust is a faint haze with no edge; the stones inside a filled-in room are the packs' own, only darker than those in the heap; the rings round a statue in deep water are round; a mound's shading has no rings; no root grows out of a pillar.`);
 done();

@@ -285,7 +285,7 @@ night" is ticked.
   fallen passage and perhaps a flooded room; the Dwarf hold should look far better kept, with most of its wood gone. The DM should tell
   you how deep the water is. Say if it looks old or only dirty, and if the water reads as water. Ask for the hold in two
   different mountain ranges without saying who lives there: code rolls Goblins, Orcs, Skaven or nobody, and you see their signs.
-- **Battlefields that remember** (#189, NOT on your PC yet: it waits for its PC test): have a fight on a made map in the wild with
+- **Battlefields that remember** (#189, on your PC since 1-1): have a fight on a made map in the wild with
   a death and, if you can, a fire or a bomb, and tell the DM a door was smashed. Leave, ask the DM to pass two days, and come back:
   the dead should lie darkened where they fell and the blood be brown. Pass four weeks and come back: bones. Do the same in a
   village: after a day somebody has cleaned up and only stains are left. Say if blood reads as blood and a scorch as a burn, and

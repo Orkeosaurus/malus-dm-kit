@@ -68,6 +68,7 @@ dm-kit/build-test/dungeon-maker-shots/
 # Token looks build test (dm-kit/build-test/token-looks): its throwaway NPC cards and their bin
 dm-kit/npcs/zz-looks-test*.md
 dm-kit/sandbox/npcs/zz-looks-test*.md
+dm-kit/sandbox/scenes/rule-zero-test.md
 dm-kit/build-test/token-looks/out/
 # In-view build test (dm-kit/build-test/dm-in-chat): its throwaway sandbox card and its bin
 dm-kit/sandbox/npcs/zz-inview-*.md
