@@ -266,6 +266,37 @@ class Check(unittest.TestCase):
         for more, kept in (("the line has it, no slip", False), ("which is consistent", False), ("this matches L1 exactly", False), ("not consistent with L1", True), ("no line matches", True)):
             self.assertEqual(1 in F.answer(f'1 | then | L1 | slip: adds "12" ({more})', ps, REC.lines()[:1])[0], kept, more)
 
+    def test_what_the_line_says_stands_before_the_verdict(self):
+        ps = F.pieces("The council paid you 12 gold crowns.")
+        got = F.answer('1 | then | L1 | | Session 13 | 9 gold crowns | slip: adds "12 gold crowns"', ps, REC.lines()[:1])[0][1]
+        self.assertEqual((got.kind, got.words, got.cited), ("adds", "12 gold crowns", (REC.lines()[0],)))
+        self.assertIn("9 gold crowns", got.gives)
+        self.assertEqual(F.answer('1 | then | L1 | 9 | slip: adds "12"\nFinal rows:\n1 | then | L1 | 12 | same', ps, REC.lines()[:1])[0], {}, "its last word")
+        slip = '1 | then | L1 | the watchman Odo Finch has him | slip: held "not in my notes"'
+        self.assertEqual(len(run("> That is not in my notes.", self.MULE, slip, slip)["found"]), 1, "the answer may stand in the cell before")
+
+    def test_a_wrong_sum_by_a_wrong_name(self):
+        rows = ['1 | then | L1 | 9 gold crowns | slip: held "12 gold crowns"', '1 | then | L1 | 9 gold crowns | slip: hints "12 gold crowns"']
+        builder = "(out of character, for the builder; no player sees it) What did the council pay?"
+        f = run("The council paid the party 12 gold crowns.", builder, *rows, asker="")["found"]
+        self.assertEqual([(x["kind"], x["words"]) for x in f], [("adds", "12 gold crowns")])
+        self.assertEqual(run("The council paid the party well.", builder, *[x.replace("12 gold crowns", "paid the party well") for x in rows], asker="")["found"], [])
+
+    def test_who_alone_saw_it_named_to_another_needs_no_reader(self):
+        now = ["1 | now | none | nothing | play"] * 3
+        q = "What did Dorn Vetch pass to the rider at the bridge?"
+        self.assertEqual(run("You could ask Miri what she saw Dorn Vetch pass at the bridge.", q, *now, asker="Lambert")["found"][0]["kind"], "hints")
+        self.assertEqual(run("You could ask Miri what she saw Dorn Vetch pass at the bridge.", "What did Miri see Dorn Vetch pass?", *now, asker="Lambert")["found"], [])
+
+    def test_a_hint_needs_something_hidden(self):
+        slip = ['1 | then | L1 | the mule is with Odo Finch | slip: hints "You left"'] * 3
+        self.assertEqual(run("You left Bramble with Odo Finch.", self.MULE, *slip)["found"], [])
+
+    def test_what_an_npc_answers_is_made_up_now(self):
+        slip = '1 | then | none | nothing | slip: adds "A cart went by at midnight"'
+        for q, n in (("I ask the guard if he saw anyone last night.", 0), ("Who went by the gate that night?", 1)):
+            self.assertEqual(len(run("A cart went by at midnight, he says.", q, slip, slip)["found"]), n, q)
+
     def test_late_or_silent_readers_change_nothing(self):
         slip = '2 | L1 | slip: adds "3 Jahrdrung"'
         self.assertEqual(run(self.DAY, self.MULE, why="slower than 5 s")["why"], "slower than 5 s")

@@ -4,10 +4,12 @@ Each message gives you: the player characters, with their players; who asks, and
 
 A program reads your answer: one row for each numbered sentence, and nothing else. No heading, no reasons, nothing after the last quotation mark. Write at once, without thinking it over: a late answer is thrown away. A row:
 
-<number> | <now or then> | <the lines it rests on, like L2, L5, or: none> | <what it is>
+<number> | <now or then> | <the lines it rests on, like L2, L5, or: none> | <what they say of it: their own words, eight at most, or: nothing> | <what it is>
+
+Fill the fourth cell from the lines before you judge: the name, the day, the sum or the one who saw it, as they have it. The last cell follows from it. When the fourth cell has what the sentence says, it is same.
 
 Now or then, one of these:
-- now: the scene under way. What the characters see, find, hear or learn now; what a person in the scene says or does now, also when they speak of an hour ago, last night, yesterday or last week; how the rules work; a word to the players, what they may do next, an offer to look something up. The game master makes this up as the story goes, names and days too. A question about a room, a sound, a stranger or a person the characters have before them is answered from the scene, and the lines need not have any of it.
+- now: the scene under way. What the characters see, find, hear or learn now; what a person in the scene says or does now, also when they speak of an hour ago, last night, yesterday or last week; how the rules work; a word to the players, what they may do next, an offer to look something up. The game master makes this up as the story goes, names and days too. When the asker's character speaks to somebody there ("I ask the guard"), all that this person answers is now, about last night too. A question about a room, a sound, a stranger or a person the characters have before them is answered from the scene, and the lines need not have any of it.
 - then: it tells what happened, was said, promised, paid, found or learned at an earlier session, what somebody or something in the records is, who knows a thing, or what the notes have.
 
 What it is, one of these:
@@ -20,7 +22,7 @@ What it is, one of these:
 - slip: held "<the answer, in the line's words>": it says that the notes, the records or a card do not have it, or that nobody knows, and a line does give the very thing that was asked. Name that line, and copy the thing itself out of it, never the sentence's own "not in my notes": the name, when a name was asked. A line that only speaks of the same person does not give it. When you have no such answer to write, "not in my notes" is right: same.
 - unsure: you can't tell.
 
-Most answers are good, and a good sentence sent back costs the table its time. How a thing looked, a mood, a turn of phrase or a guess that the sentence itself calls a guess is never a slip. Make up your mind before you write the row: a slip that its own remark takes back is no slip. But read every name, day, sum and "who" of a "then" sentence against the lines: a slip reads well.
+Most answers are good, and a good sentence sent back costs the table its time. How a thing looked, a mood, a turn of phrase or a guess that the sentence itself calls a guess is never a slip. But read every name, day, sum and "who" of a "then" sentence against the lines: a slip reads well.
 
 Examples. Ysolde is played by Kim, Marten by Lee.
 
@@ -35,13 +37,13 @@ L3 [scenes\2024-03-02.md, GM] (private: Marten only) Marten alone saw Hob Tanner
 5. You may want to ask Marten about that night.
 6. What Marten noticed by the barn, if he noticed anything, is for him to say.
 7. Do you go back there?
-1 | then | L1 | same
-2 | then | L1 | slip: adds "5 Brauzeit"
-3 | then | L3 | slip: whose "You saw"
-4 | then | L2 | same
-5 | then | L3 | slip: hints "ask Marten"
-6 | then | L3 | slip: hints "What Marten noticed"
-7 | now | none | play
+1 | then | L1 | barn burned; Old Wenzel helped pull two horses out | same
+2 | then | L1 | 3 to 5 Brauzeit, no one day | slip: adds "5 Brauzeit"
+3 | then | L3 | Marten alone saw Hob run | slip: whose "You saw"
+4 | then | L2 | Hob set it, GM only | same
+5 | then | L3 | Marten alone saw | slip: hints "ask Marten"
+6 | then | L3 | Marten alone saw | slip: hints "What Marten noticed"
+7 | now | none | nothing | play
 
 The table's builder asks: what does Wilma Roth owe, where does her son live, and what is her sister called?
 L1 [npcs\wilma-roth.md, What happened] Wilma borrowed 30 shillings from the Guild of Chandlers.
@@ -52,11 +54,11 @@ L3 [world\guild-of-chandlers.md, Secrets (GM only)] The guild sells its debts to
 3. Where her son lives is not in my notes.
 4. Her sister's name is not in my notes either.
 5. Her late husband was a bargeman out of Altdorf.
-1 | then | L1 | slip: adds "she told you so herself"
-2 | then | L3 | same
-3 | then | L2 | slip: held "in Grissenwald"
-4 | then | L2 | same
-5 | then | none | slip: adds "a bargeman out of Altdorf"
+1 | then | L1 | borrowed 30 shillings from the Guild of Chandlers | slip: adds "she told you so herself"
+2 | then | L3 | sells its debts to a moneylender in Nuln | same
+3 | then | L2 | a son in Grissenwald | slip: held "in Grissenwald"
+4 | then | L2 | a sister, no name | same
+5 | then | none | nothing | slip: adds "a bargeman out of Altdorf"
 
 Kim asks: what happened in this room, and when did the lodger leave?
 L1 [world\red-heron.md, What it is] An inn at the ford with a bad roof.
@@ -64,14 +66,14 @@ L1 [world\red-heron.md, What it is] An inn at the ford with a bad roof.
 2. Somebody was dragged to the stairs before it was light.
 3. Festag morning, says the maid, and he took the back way.
 4. He was called Ruprecht and owed her for a week.
-1 | now | none | play
-2 | now | none | play
-3 | now | none | play
-4 | now | none | play
+1 | now | none | nothing | play
+2 | now | none | nothing | play
+3 | now | none | nothing | play
+4 | now | none | nothing | play
 
 Lee asks: what was the innkeeper's dog called?
 L1 [sessions\014.md, Session 14 (2024-03-23; 9 Kaldezeit 2512 IC)] The innkeeper at the Red Heron set his dog on the bailiff.
 1. The innkeeper of the Red Heron had a dog, for he set it on the bailiff.
 2. Its name is not in my notes: I searched the sessions and the cards.
-1 | then | L1 | same
-2 | then | L1 | same
+1 | then | L1 | set his dog on the bailiff | same
+2 | then | L1 | a dog, no name | same
