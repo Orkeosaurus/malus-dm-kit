@@ -184,7 +184,7 @@ try {
   // ---------- 7. the cost of living, by the DM ----------
   if (QUICK) info("7. the two DM turns left out (--quick)");
   else {
-    // the DM moves the week itself, as it does at the table: `pass` brings the rule (guide/records/time.md) with its answer
+    // the DM moves the week itself, as it does at the table: `pass` answers with the `Keep:` line and brings guide/records/time.md
     const T = player(setup, MODE), bills = async () => ((await store()).shop?.bills ?? []).filter((b) => b.actor === A.id);
     const counted = async () => (await store()).shop?.keeps?.find((k) => k.id === A.id)?.day ?? null, now = () => inPage(() => game.time.worldTime);
     const status = await inPage((id) => { const s = game.actors.get(id).system.details.status; return { tier: { b: "Brass", s: "Silver", g: "Gold" }[s.tier], standing: Number(s.standing) }; }, A.id);
@@ -210,12 +210,16 @@ try {
     await pays(await card("pay"), ROOMS * 7 + 14 * 12, "7. a week at the inn");
     const one = await week(`I spend a quiet week at the inn here in ${TOWN}, in the private room and with the meals I have just paid for. Nothing else. Let the seven days go by.`);
     info(`7. the DM, the week paid (${one.moved} days by the clock): ${one.text}`);
-    check(one.counted === one.day + 7, "7. the DM lets a week go by and has code work out the week's keep", one);
+    check(one.counted === one.day + 7, "7. the DM lets a week go by, and the week's keep is counted", one);
     check(!one.asked.length, "7. a PC who paid a week's inn gets no card for more", one.asked);
     const two = await week(`I stay another quiet week in ${TOWN}. I have paid for no room and no meals this time. Nothing else. Let the next seven days go by.`);
     info(`7. the DM, nothing paid (${two.moved} days by the clock): ${two.text}`);
     check(two.asked.length === 1 && two.asked[0].bp === whole, `7. one who paid for nothing is asked for the whole, ${coin(whole)}, by one card`, two);
     check(!/^\s*>\s*Do:\s*coin/im.test(two.text), "7. and the DM takes no coin itself", two.text);
+    const c7 = await card("pay");
+    check(/For: 7 days' keep in town/.test(c7?.text ?? ""), "7. the player's card says what it is for", c7);
+    await P.run((id) => { document.querySelector(`[data-message-id="${id}"]`)?.scrollIntoView({ block: "center" }); return true; }, c7?.id ?? "");
+    await sleep(800);
     await picture("keep");
   }
 

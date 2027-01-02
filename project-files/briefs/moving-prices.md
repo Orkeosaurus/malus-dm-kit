@@ -81,7 +81,8 @@ counts as one gate more. `rate` 2 where the DM does not say (ours). The card lis
 
 ## Build 1 as built (2027-01-02, thread "Build prices that move", on Opus 5.6, not Fable)
 
-CLOUD-DONE on branch `claude/project-thread-rre9uh`, NOT on main; the PC test (`dm-kit/build-test/moving-prices/test-market.mjs`) waits for its turn and Dustin's yes.
+On main since 2027-01-02; the PC test is `dm-kit/build-test/moving-prices/test-market.mjs`. Its first two runs (2027-01-02) passed everything but the real DM turns: with the rule in front of it, the DM passed a paid week
+without a word about the keep. So code names it now (the `Keep:` line, below).
 
 The rules are `market-engine.js`, the marks and the place `market.js`, the three bills `shop-engine.js` (`innBill`, `keepOf`, `tolls`), the cards `shop.js`. The DM's page is a new part, `guide/helper/market.md`,
 for `shop.md` had no room. What the brief left open, settled here (all ours, all easy to change):
@@ -91,6 +92,8 @@ for `shop.md` had no room. What the brief left open, settled here (all ours, all
 - "Poor" and "fine" bear on the room, meals and drink, not on stabling (the book's line is for food, drink and rooms).
 - **The keep:** days count back from today and never twice; what was paid on the first day and on the last both count. A payment is counted once; nights paid ahead carry what is left of theirs into the next week. A plain `bill`
   whose words say it is for a bed, food or drink counts too, and its answer says so. Our own card not yet paid is named and not counted; paid later, it comes off the next count. Stabling does not count.
+- **The `Keep:` line:** `pass` (or a hand on the calendar) says it by itself once a PC in the game has been 7 days or more in one town since the last count. All paid for: code counts it, and the DM only says so. Something left: the line gives the
+  DM the bill to send, and comes again until it is sent. The town is where the travel maps have the PC; days while food is being counted (the road, the wild) are none of it. Code still posts nothing by itself.
 - **Tolls:** `towns` may be names, so that Middenheim's own price is asked at Middenheim's gate and the road's rate elsewhere.
 - **Altdorf:** `double` works on the day the roll failed, one thing a day; found so, the offer asks double as long as that roll stands (a week).
 - A place the maps don't know (a tavern, a market square) is taken to stand in the town the party is in, so that town's prices hold there.

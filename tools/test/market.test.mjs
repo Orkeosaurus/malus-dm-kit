@@ -236,6 +236,7 @@ test("the week's keep: what Miri paid for a bed, food and drink comes off it; al
   w.pay();
   await w.shop({ op: "bill", to: "Miri", inn: { room: "private", nights: 7, meals: "2 a day" } });
   w.pay();
+  w.spots.party = null;                                                // nobody knows where they are: the DM counts by hand
   await w.pass(7);
   const n = w.pays.length, all = await w.shop({ op: "bill", to: "Miri", keep: 7 });
   assert.match(all, /: 14\/-\. Paid for rooms, food and drink in that time: 4 GC 6\/-\. Nothing is left to ask, so no card was posted/);
@@ -243,6 +244,48 @@ test("the week's keep: what Miri paid for a bed, food and drink comes off it; al
   await w.pass(3);
   assert.match(await w.shop({ op: "bill", to: "Miri", keep: 7 }), /^Pay card for 6\/- \("3 days' keep"\).*3 days' keep since it was last worked out/s);
   assert.match(await w.shop({ op: "bill", to: "Miri", keep: "a week" }), /^bill's keep: the days to count/);
+});
+
+test("a week in town: `pass` itself says what the keep comes to, and counts one that is paid for already", async () => {
+  const w = table();                                                   // Silver 4: 14/- a week
+  await w.shop({ op: "bill", to: "Miri", inn: { room: "private", nights: 7 } });                          // 3 GC 10/-
+  w.pay();
+  assert.doesNotMatch(await w.pass(6), /Keep: Miri/, "no week yet");
+  const paid = await w.pass(1), n = w.pays.length;
+  assert.match(paid, /Keep: Miri's 7 days in Ubersreik come to 14\/-, all of it covered by the rooms, food and drink already paid for\. It is counted: send no bill, and tell the player in a word that nothing more is owed\./);
+  assert.equal(w.pays.length, n, "code posts nothing");
+  assert.match(await w.shop({ op: "bill", to: "Miri", keep: 7 }), /^Miri's keep is worked out up to today already/);
+  // the next: part of it paid; the DM sends the bill, and until then it is named again
+  await w.shop({ op: "bill", to: "Miri", inn: { meals: 4 } });                                            // 4/-
+  w.pay();
+  const left = await w.pass(8);
+  assert.match(left, /Keep: Miri owes 12\/- for 8 days in Ubersreik \(16\/-, less 4\/- paid for rooms, food and drink\)\. Send the bill with your answer: \{action: "shop", op: "bill", to: "Miri", keep: 8\}/);
+  assert.match(await w.pass(1), /Keep: Miri owes 14\/- for 9 days/);
+  assert.match(await w.shop({ op: "bill", to: "Miri", keep: 9 }), /^Pay card for 14\/- /);
+  assert.doesNotMatch(await w.pass(1), /Keep: Miri/);
+});
+
+test("the days on the road, in the wild and with the player away are no week in town", async () => {
+  const w = table();
+  await w.pass(5);
+  w.spots.party = "Nearby";
+  assert.doesNotMatch(await w.pass(6), /Keep:/, "another town: its own days");
+  await w.journals[0].setFlag("world", "dmHelperFood", { on: true });
+  assert.doesNotMatch(await w.pass(9), /Keep:/, "food is counted: they are where none is sold");
+  await w.journals[0].setFlag("world", "dmHelperFood", { on: false });
+  assert.doesNotMatch(await w.pass(6), /Keep:/, "the stay begins anew");
+  assert.match(await w.pass(1), /Keep: Miri owes 14\/- for 7 days in Nearby \(14\/-\)\./);
+  const off = table({ online: false });
+  assert.doesNotMatch(await off.pass(7), /Keep:/, "nobody there to pay");
+  const lost = table({ at: null });
+  assert.doesNotMatch(await lost.pass(7), /Keep:/, "no town that code knows");
+});
+
+test("a hand on the calendar says it too", async () => {
+  const w = table();
+  await w.pass(1);
+  w.time.worldTime += 6 * DAY;
+  assert.match(await w.run({ action: "tick" }), /Keep: Miri owes 14\/- for 7 days in Ubersreik/);
 });
 
 test("a room bought as an item counts too; a card paid after the count comes off the next one", async () => {

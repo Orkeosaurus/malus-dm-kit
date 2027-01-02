@@ -6,7 +6,7 @@
 // Campaign-neutral: no scene, actor or plot name here. Tests: tools/test/shop-engine.test.mjs.
 import { raise } from "./market-engine.js";
 
-export const BUILD = "shopping 2027-01-02 (prices that move, #215)";
+export const BUILD = "shopping 2027-01-02 b (prices that move, #215)";
 export const GC = 240, SS = 12;                       // 1 GC = 20/- = 240d (Core p. 289)
 // the Item Qualities and Item Flaws (Core p. 292), as the system keys them: on a piece they change its price, and a looted
 // piece gets its Flaws from looted gear #102 (loot-engine.js). A weapon's own Qualities and Flaws (Impale, Reload) are no item's.
@@ -264,6 +264,7 @@ export function innBill(a = {}, up = null) {
 // paid. A payment counts once; nights paid ahead carry what is left of theirs into the next count, and so does a card that
 // was still unpaid at the last one (late).
 // -> {days, need, paid, due, used: {id: pence counted so far}}; days 0: that time is worked out already
+export const KEEP_MAX = 60;                           // the longest stretch one bill counts, in days
 export function keepOf({ status, days, today, last = null, paid = [] }) {
   const from = Math.max(today - days, last !== null && last <= today ? last : -Infinity), n = Math.max(0, today - from), used = {};
   const need = Math.round(({ Gold: GC, Silver: SS, Brass: 1 }[status?.tier] ?? 0) * (Number(status?.standing) || 0) * n / 2);
@@ -276,6 +277,14 @@ export function keepOf({ status, days, today, last = null, paid = [] }) {
     used[r.id] = ahead > today ? (r.used ?? 0) + take : r.bp;
   }
   return { days: n, need, paid: credit, due: Math.max(0, need - credit), used };
+}
+// a PC's stay in a town, on their keep's record {id, day: counted up to, at, since}: time passed from the day `from` to
+// today with them at `at` (null: on the road or in the wild) -> {rec: the record now, due: the days no count has taken yet, 0 under a week}
+export function stayOf(k, { at, from, today }) {
+  if (!at) return { rec: { ...k, at: null, since: null }, due: 0 };
+  const since = k.at === at && Number.isFinite(k.since) ? Math.min(k.since, from) : from;
+  const n = today - Math.max(since, k.day ?? -Infinity);
+  return { rec: { ...k, at, since }, due: n >= 7 ? Math.min(n, KEEP_MAX) : 0 };
 }
 // a plain bill whose words say it paid for a bed, food or drink ("a week at the inn", "supper for two"), not for what
 // happened there ("a fine for the brawl at the tavern", "stabling at the inn")
