@@ -10,9 +10,9 @@ every Condition, money, availability, XP, advancement costs, movement, travel, c
 weapons, armour, casting, channelling and overcasting, the skill list, names, and the trait,
 motivation and quirk table. When you need a number or a rule mid-scene, Grep it there instead
 of searching a rulebook: a panel by its heading
-(`grep -n -A12 "^## Hit Locations" books/wfrp_gmscreen_panels.txt`), and one Condition,
+(the Grep tool: pattern `^## Hit Locations`, path `books/wfrp_gmscreen_panels.txt`, 12 lines after), and one Condition,
 Quality, Flaw, Creature Trait or Psychology trait by its name at the start of a line
-(`grep -n -A6 "^Bleeding" books/wfrp_gmscreen_panels.txt`). Each heading or entry names its book
+(pattern `^Bleeding`, 6 lines after). Each heading or entry names its book
 and page: cite that page. It is only a quick reference: the book, the errata and the table's
 choices in these instructions win where they differ, and anything not in it is still in the
 books. Never read it whole, and not at the start of a session. (The picture itself is the "GM
