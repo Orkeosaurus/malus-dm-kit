@@ -53,6 +53,10 @@ culprit, asks each keeper what goes in ink, and works out what a dead dwarf leav
 #111 Build 1, brief project-files/briefs/mounts.md): malus-narrator/mount.js links and seats them, and refuses a PC
 (Rule Zero: their player gets on and off by the panel) or a player's animal.
 
+"> Do: falls <token>, <N> yards | all the way" is how far a flier that can no longer fly drops, and "> Do: steed <PC>,
+<creature>[, "<its name>"][, war], <how it came>" (or "steed undo <PC>") makes a mount won in the story that PC's own (flying
+mounts #214 Build 1, brief project-files/briefs/flying-and-hops.md): malus-narrator/flight-fall.js and mount-steed.js.
+
 "> Do: hitch <animal token> to <vehicle token>" and "> Do: unhitch <animal token>" put the DM's own animals in a cart's,
 wagon's or coach's harness and take them out (driven vehicles #131 Build 1, brief project-files/briefs/driven-vehicles.md):
 malus-narrator/vehicle.js seats them in the team and refuses a player's animal (Rule Zero: the panel's Hitch button).
@@ -273,7 +277,7 @@ def parse(line, registry=None, mode=None):
     form = word.lower().rstrip(":")
     if form in SHORT:
         return SHORT[form](rest.strip())
-    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, drink, grudge, advantage, fate, yards, luck, influence, sound, casting, praying, interrupt, vent, dispel, area, breath, whirlwind, summon, mutate, fall, engaged, not engaged, mount, dismount, hitch, unhitch, in hand, crash, and a '
+    return _err(f'"{word}" is not a Do line: the forms are condition, hide, show, door, light, sheet, xp, coin, round, ping, options, owed drop, extended drop, fear, terror, corruption, disease, drink, grudge, advantage, fate, yards, luck, influence, sound, casting, praying, interrupt, vent, dispel, area, breath, whirlwind, summon, mutate, fall, engaged, not engaged, mount, dismount, falls, steed, hitch, unhitch, in hand, crash, and a '
                 'macro action ("DM Helper accounts {...}")')
 
 
@@ -919,6 +923,54 @@ def _dismount(rest):
     return {"form": "dismount", "args": {"rider": rider}}
 
 
+FALLS_FORM = 'write it as "falls <token>, <N> yards" or "falls <token>, all the way" (a flier that can no longer fly; its rider falls with it)'
+FALL_YARDS = 500
+
+
+def _falls(rest):
+    """A flier that can no longer fly comes down (flying mounts #214): "falls <token>, <N> yards | all the way"."""
+    token, _, far = rest.rpartition(",")
+    name, far = clean_name(token), re.sub(r"[*_`]", "", far).strip().lower().rstrip(".")
+    if not name or "," in name:
+        return _err(FALLS_FORM)
+    if re.match(r"^(?:all\s+the\s+way(?:\s+down)?|to\s+the\s+ground|down)$", far):
+        return {"form": "falls", "args": {"token": name, "all": True}}
+    m = re.match(r"^(\d+)\s*(?:yds?|yards?)?(?:\s+down)?$", far)
+    if not m or not 1 <= int(m.group(1)) <= FALL_YARDS:
+        return _err(FALLS_FORM)
+    return {"form": "falls", "args": {"token": name, "yards": int(m.group(1))}}
+
+
+STEED_FORM = ('write it as "steed <PC>, <creature>[, "<its name>"][, war], <how it came>" (the creature: a token on the map, or an owned '
+              'book\'s sheet), or "steed undo <PC>"')
+
+
+def _steed(rest):
+    """A mount won in the story, made a PC's own (flying mounts #214): "steed <PC>, <creature>[, "<its name>"][, war], <how
+    it came>" | "steed undo <PC>"."""
+    m = re.match(r"^undo\b\s*:?\s*(.+)$", rest, re.I)
+    if m:
+        pc = clean_name(m.group(1))
+        return {"form": "steed", "args": {"pc": pc, "undo": True}} if pc and "," not in pc else _err(STEED_FORM)
+    parts = [p.strip() for p in re.split(r',(?=(?:[^"“”]*["“][^"“”]*["”])*[^"“”]*$)', rest)]
+    if len(parts) < 3:
+        return _err(STEED_FORM)
+    pc, creature, more = clean_name(parts[0]), clean_name(parts[1]), parts[2:]
+    args = {"pc": pc, "creature": creature}
+    for _ in range(2):
+        q = re.match(r'^(?:named\s+|called\s+)?["“]([^"“”]+)["”]$', more[0].strip("*_` "), re.I) if more else None
+        if q and "name" not in args:
+            args["name"] = clean_name(q.group(1))[:60]
+            more = more[1:]
+        elif more and "war" not in args and re.match(r"^(?:trained\s+(?:for\s+)?)?war(?:[- ]trained)?$", more[0].strip("*_` "), re.I):
+            args["war"] = True
+            more = more[1:]
+    how = re.sub(r"\s+", " ", ", ".join(more)).strip().rstrip(".").strip()
+    if not pc or not creature or not how or args.get("name") == "":
+        return _err(STEED_FORM)
+    return {"form": "steed", "args": {**args, "how": how[:200]}}
+
+
 HITCH_FORM = 'write it as "hitch <animal token> to <vehicle token>" or "unhitch <animal token>" (a player hitches their own by the panel)'
 
 
@@ -1149,7 +1201,7 @@ def _summon(rest):
 
 
 SHORT = {"condition": _condition, "engaged": _engaged, "hide": _token("hide"), "show": _token("show"), "door": _door, "light": _light,
-         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "drink": _drink, "grudge": _grudge, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "fate": _fate, "yards": _yards, "influence": _influence, "sound": _sound, "luck": _luck, "mount": _mount, "dismount": _dismount, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
+         "sheet": _sheet, "xp": _xp, "coin": _coin, "round": _round, "ping": _ping, "options": _options, "owed": _owed, "extended": _extended, "fear": _fear("fear"), "terror": _fear("terror"), "corruption": _corruption, "disease": _disease, "drink": _drink, "grudge": _grudge, "mutate": _mutate, "fall": _fall, "advantage": _advantage, "fate": _fate, "yards": _yards, "influence": _influence, "sound": _sound, "luck": _luck, "mount": _mount, "dismount": _dismount, "falls": _falls, "steed": _steed, "hitch": _hitch, "unhitch": _unhitch, "in": _in_hand, "crash": _crash,
          "casting": _standing("casting"), "praying": _standing("praying"), "interrupt": _interrupt, "vent": _vent, "dispel": _dispel, "area": _area, "breath": _breath, "whirlwind": _whirlwind, "summon": _summon}
 
 

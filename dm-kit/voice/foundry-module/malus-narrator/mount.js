@@ -27,6 +27,7 @@ import { currentPC } from "./panel.js";
 import { HAND_METHODS, markedOp } from "./hands-engine.js";
 import * as Fight from "./mount-fight.js";   // mounted fights (Build 2)
 import * as Spell from "./mount-spell.js";   // a steed a spell calls up (#176)
+import * as Steed from "./mount-steed.js";   // one won in the story, by the DM's line (#214)
 import * as Sky from "./sky.js";             // skycraft and flying (Build 3)
 import * as Fall from "./flight-fall.js";    // a flier that comes down hard (#214)
 import * as Aboard from "./aboard.js";       // who is aboard a vehicle (#131)
@@ -522,7 +523,7 @@ let SHEETS = null;
 async function sheetIndex() {
   if (SHEETS) return SHEETS;
   const out = [];
-  for (const key of E.SHEET_PACKS) {
+  for (const key of E.STEED_PACKS) {
     const p = G().packs.get(key);
     if (!p) continue;
     try { for (const e of await p.getIndex({ fields: ["type"] })) out.push({ pack: key, id: e._id, name: e.name, type: e.type }); }
@@ -547,12 +548,22 @@ export async function paid(pc, item) {
   }
   const src = await G().packs.get(sheet.pack).getDocument(sheet.id), many = Math.max(1, Math.min(8, Math.floor(Number(item.system?.quantity?.value) || 1)));
   let made = null;
-  for (let i = 0; i < many; i++) { const a = await makeAnimal(pc, item, sheet, src.toObject(), space); made ??= a; }
+  for (let i = 0; i < many; i++) {
+    const { animal, quad } = await makeAnimal(pc, { item: item.id, sheet, data: src.toObject(), space });
+    try { await item.update({ "flags.world.malusMountOf": animal.id }); } catch (e) { console.warn("Malus mount | the packs' mark", e); }
+    say(E.L.paid({ pc: pc.name, animal: animal.name, sheet: sheet.name, from: E.PACK_TITLE[sheet.pack] ?? sheet.pack, item: item.name, quad }), space);
+    await whisper(pc, E.L.givenPC(pc.name, animal.name));
+    note("paid", { pc: pc.name, animal: animal.name });
+    made ??= animal;
+  }
   return made;
 }
-async function makeAnimal(pc, item, sheet, data, space) {
+// an animal of this PC's own from a creature's sheet data: the player's, linked to the PC (not mounted). sheet: {name, pack};
+// item: the id of the packs it was bought with | null; named: its own name; more: what else its flag keeps (mount-steed.js)
+// -> {animal, quad}
+async function makeAnimal(pc, { item = null, sheet, data, space, named = null, more = {} }) {
   delete data._id;
-  const name = E.freeName(E.animalName(pc.name, sheet.name), G().actors.map((a) => a.name)), quad = E.fourLegged(sheet.name);
+  const name = E.freeName(named || E.animalName(pc.name, sheet.name), G().actors.map((a) => a.name)), quad = E.fourLegged(sheet.name);
   const OWNER = globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
   data.name = name;
   data.folder = await folderFor(space);
@@ -560,16 +571,11 @@ async function makeAnimal(pc, item, sheet, data, space) {
   data.prototypeToken = { ...(data.prototypeToken ?? {}), name, actorLink: true, disposition: 1 };
   if (quad) globalThis.foundry.utils.setProperty(data, "system.details.hitLocationTable.value", E.QUADRUPED);
   data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), ...(space === "sandbox" ? { sandbox: true } : {}),
-    [FLAG]: { owner: pc.id, state: "led", carer: "owner", item: item.id, space, made: Date.now(), sheet: sheet.name, from: sheet.pack } } };
+    [FLAG]: { owner: pc.id, state: "led", carer: "owner", item, space, made: Date.now(), sheet: sheet.name, from: sheet.pack, ...more } } };
   const animal = await globalThis.Actor.create(data);
   const rideable = E.mayRide(sizeOf(pc), String(data.system?.details?.size?.value ?? sizeOf(animal)));   // a dog is owned, fed and led, never ridden
   if (rideable && (!linkOf(pc).id || !G().actors.get(linkOf(pc).id))) await pc.update({ "system.status.mount.id": animal.id, "system.status.mount.mounted": false, "system.status.mount.isToken": false });
-  try { await item.update({ "flags.world.malusMountOf": animal.id }); } catch (e) { console.warn("Malus mount | the packs' mark", e); }
-  const line = E.L.paid({ pc: pc.name, animal: name, sheet: sheet.name, from: E.PACK_TITLE[sheet.pack] ?? sheet.pack, item: item.name, quad });
-  say(line, space);
-  await whisper(pc, `${name} is yours. Rename it on its sheet if you like. When ${first(pc.name)} stands beside it on a map outdoors, your panel shows Mount.`);
-  note("paid", { pc: pc.name, animal: name });
-  return animal;
+  return { animal, quad };
 }
 async function bin(d, by) {
   const all = G().folders.filter((f) => f.type === "Actor" && f.name === "Build bin");
@@ -591,7 +597,7 @@ async function unlink(pc, animal) {
 // a sale went through (shop.js onActor, after the player's own Sell): the animal whose packs were sold is binned
 export async function sold(pc, sale) {
   if (!tableGM() || !pc || !sale) return null;
-  const animal = G().actors.find((a) => { const f = a.getFlag?.("world", FLAG); return f?.owner === pc.id && (f.item === sale.itemId || (!pc.items.get(f.item) && lc(f.sheet) === lc(sale.name))); });
+  const animal = G().actors.find((a) => { const f = a.getFlag?.("world", FLAG); return f?.owner === pc.id && (f.item === sale.itemId || (f.item && !pc.items.get(f.item) && lc(f.sheet) === lc(sale.name))); });
   if (!animal) return null;
   const name = animal.name;   // before the bin renames it "(bin) ..." (PC run 2)
   await unlink(pc, animal);
@@ -841,17 +847,18 @@ export function initMount() {
   const K = { tableGM, say, whisper, note, linkOf, stateOf, owned, ridden, tokenOn, ridesOn, riderOf, boxOf, posOf, squaresOf, sizeOf, S_OF, wallsOf, boundsOf,
     sayHere: (line, space) => { try { globalThis.DMHelperWatch?.say?.(line, modeOfSpace(space)); } catch (e) { console.warn("Malus mount | digest", e); } },
     bringBeside, unlink, gone, moveTo, carryPair, getOff, spaceOf, playsPC, pathOf, drawSoon, modeOf: (space) => modeOfSpace(space), testing: () => T.test,
-    playedBy, readersOf, folderFor, carriesPC, methodOf, setState, stow, placeAt, bin, animalsOf };
+    playedBy, readersOf, folderFor, carriesPC, methodOf, setState, stow, placeAt, bin, animalsOf, makeAnimal, sheetIndex };
   let fight = {};
   try { fight = Fight.initMountFight(K) ?? {}; } catch (e) { console.error("Malus mount | mounted fights failed to load", e); }
   let spell = {};
   try { spell = Spell.initMountSpell(K); } catch (e) { console.error("Malus mount | a spell's steeds failed to load", e); }
+  Steed.initSteed(K);
   try { Aboard.initAboard(K); } catch (e) { console.error("Malus mount | people aboard failed to load", e); }
   try { Sky.initSky(K); } catch (e) { console.error("Malus mount | skycraft failed to load", e); }
   try { Fall.initFall(K, { off: Fight.off, stepAside: Fight.stepAside, pairOf: Fight.pairNow, flightOf: Sky.flightOf, under: Sky.under }); } catch (e) { console.error("Malus mount | falls from the air failed to load", e); }
   try { Land.initVehicle(K); Own.initOwn(K); Road.initRoad(K); Wreck.initWreck(K); Boat.initBoat(K); Ships.initShips(K); } catch (e) { console.error("Malus mount | vehicles failed to load", e); }
   globalThis.MalusMount = {
-    ...fight, ...spell, pair,
+    ...fight, ...spell, pair, steed: Steed.line,
     build: E.BUILD, engine: E, linkOf, animalsOf, rowFor, press, paid, sold, careDawn, ridersOf, mountFor, pace, line, arrive,
     state: (id) => stateOf(G().actors.get(id)), carrier: () => !!tableGM(),
     // the PC step (dm-kit/build-test/mounts): a GM login may press for a sandbox copy; what this window did and said

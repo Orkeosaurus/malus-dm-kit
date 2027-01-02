@@ -550,7 +550,7 @@ export function initSky(kit) {
   try { for (const op of ["takeoff", "land", "burst"]) tests()?.onResult?.(`sky_${op}`, resultHandler(op)); }
   catch (e) { console.warn("Malus sky | test handlers", e); }
   globalThis.MalusSky = {
-    build: E.BUILD, engine: E, OPS, isCraft, flying, up, over, buttonsFor, shotMods, moveLine, sheetFor, isDwarf, paid,
+    build: E.BUILD, engine: E, OPS, isCraft, flying, up, over, buttonsFor, shotMods, moveLine, sheetFor, isDwarf, paid, falls: Fall.line,
     arm, whole, vehicleNames, critLine, lines: E.S, journey,
     // the PC step (dm-kit/build-test/mounts/test-skycraft.mjs): what this window did
     test: { arms: async (name) => (await armData(name)).map((d) => d.name), coalTick: (now) => coalTick(now) },

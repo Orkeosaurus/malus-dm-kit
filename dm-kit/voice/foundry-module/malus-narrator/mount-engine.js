@@ -30,11 +30,14 @@ export const SHEET_PACKS = Object.keys(PACK_TITLE);   // in this order: the firs
 // a market name that is not a sheet's own: Core's "Hunting Dog" is Enemy in Shadows' "Dog"
 // and Enemy in Shadows' trapping "Donkey or Mule" is its Donkey (the Core list sells the Mule by its own name)
 export const ALIASES = { "hunting dog": "dog", "donkey or mule": "donkey" };
+// The DM's "steed" line alone (#214) reads the Imperial Zoo's sheets too, after the others: no market sells from it
+export const ZOO = "wfrp4e-zoo.actors";
+export const STEED_PACKS = [...SHEET_PACKS, ZOO];
 // index: [{pack, id, name, type}] (the owned Actor packs' indexes) -> the entry the animal is made from, or null
-export function sheetFor(name, index) {
+export function sheetFor(name, index, packs = SHEET_PACKS) {
   const n = ALIASES[norm(name)] ?? norm(name);
   if (!n) return null;
-  for (const pack of SHEET_PACKS) {
+  for (const pack of packs) {
     const hit = (index ?? []).find((e) => e.pack === pack && e.type === "creature" && norm(e.name) === n);
     if (hit) return hit;
   }
@@ -47,9 +50,9 @@ export function animalOf(item, index) {
   return sheetFor(item.name, index);
 }
 // "Did you mean": the sheets whose name holds a word of this one (a refusal names them)
-export function nearSheets(name, index) {
+export function nearSheets(name, index, packs = SHEET_PACKS) {
   const words = norm(name).split(/[^a-z]+/).filter((w) => w.length > 2 && !["the", "and"].includes(w));
-  return [...new Set((index ?? []).filter((e) => SHEET_PACKS.includes(e.pack) && e.type === "creature"
+  return [...new Set((index ?? []).filter((e) => packs.includes(e.pack) && e.type === "creature"
     && words.some((w) => norm(e.name).includes(w))).map((e) => e.name))].slice(0, 6);
 }
 export const animalName = (pc, sheet) => `${first(pc)}'s ${sheet}`;
@@ -63,6 +66,22 @@ export function freeName(name, taken = []) {
 // a thing bought that reads as an animal but has no sheet: refused, and the digest says so
 export const ANIMAL_WORDS = /\b(horse|pony|mule|donkey|destrier|warhorse|ox|oxen|dog|hound|boar|wolf|demigryph|griffon|pegasus|squig|spider|camel|mount)\b/i;
 export const looksAnimal = (item) => !!item && ANIMAL_ITEM_TYPES.has(item.type) && ANIMAL_WORDS.test(String(item.name ?? "")) && !/\b(saddle|harness|barding|feed|fodder|shoe|whistle|collar|leash)\b/i.test(String(item.name ?? ""));
+// A mount broken to the saddle (#214): a sheet's data with Trained (Broken, Mount) on, (War) too with war, beside whatever
+// training it had switched on. One Trained trait comes out of it, whichever way the sheet kept its words; what a book offers
+// as a choice and nobody took stays out. data: an actor's toObject() -> the same, changed
+export function breakIn(data, { war = false } = {}) {
+  const items = data.items ?? [], off = new Set(data.system?.excludedTraits ?? []);
+  const mine = items.filter((i) => i.type === "trait" && /^trained\b/i.test(String(i.name ?? ""))), on = mine.filter((i) => !off.has(i._id) && i.system?.disabled !== true);
+  const words = [];
+  const add = (w) => { const s = String(w ?? "").trim(); if (s && !words.some((x) => norm(x) === norm(s))) words.push(s); };
+  for (const i of on) for (const w of `${i.system?.specification?.value ?? ""},${/\(([^)]*)\)/.exec(i.name)?.[1] ?? ""}`.split(/[,;/]+/)) add(w);
+  for (const w of ["Broken", "Mount", ...(war ? ["War"] : [])]) add(w);
+  const base = on[0] ?? mine[0] ?? { name: "Trained", type: "trait", system: {} };
+  const one = { ...base, name: "Trained", system: { ...base.system, disabled: false, specification: { ...(base.system?.specification ?? {}), value: words.join(", ") } } };
+  data.items = [...items.filter((i) => !mine.includes(i)), one];
+  if (data.system?.excludedTraits) data.system.excludedTraits = data.system.excludedTraits.filter((i) => !mine.some((t) => t._id === i));
+  return data;
+}
 // The Up in Arms "Hit Location - Quadruped" table (the system key `quadruped`) is for an animal on four legs
 export const FOUR_LEGS = /\b(horse|pony|mule|donkey|destrier|warhorse|ox|dog|boar|hog|wolf|demigryph)\b/i;
 export const fourLegged = (name) => FOUR_LEGS.test(String(name ?? ""));
@@ -233,6 +252,9 @@ export const L = {
   led: (pc, animal) => `${first(pc)} leads ${animal} again.`,
   carer: (pc, animal, carer) => `${animal} (${first(pc)}'s) is looked after by ${carer === "owner" ? first(pc) : carer === "stable" ? "the stable" : carer === "nobody" ? "nobody" : carer} from now.`,
   sold: (pc, animal) => `${animal} is sold: ${first(pc)}'s link to it is cleared and its sheet went to the Build bin (never deleted).`,
+  given: ({ pc, animal, sheet, from, war, where, how }) => `${first(pc)}'s ${sheet} is theirs: "${animal}" was made from ${from}, Trained (Broken, Mount${war ? ", War" : ""}), owned by their player${where}. How it came: ${how}.`,
+  givenPC: (pc, animal) => `${animal} is yours. Rename it on its sheet if you like. When ${first(pc)} stands beside it on a map outdoors, your panel shows Mount.`,
+  givenBack: (pc, animal, token) => `${animal} is no longer ${first(pc)}'s: its sheet is in the Build bin${token ? `, and ${token} stands on its map again as it was` : ""}.`,
   dead: (pc, animal) => `${animal} (${first(pc)}'s) is dead: its sheet is marked dead and ${first(pc)}'s link to it cleared; its packs stay on ${first(pc)}'s sheet.`,
   carryRefused: (pc, animal) => `${animal} moved without ${first(pc)}, who is on it (code never moves a PC: Rule Zero). Only ${first(pc)}'s ` +
     `player moves them; their drag of ${first(pc)} brings ${animal} back under them, or they Dismount.`,
