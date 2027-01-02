@@ -177,6 +177,97 @@ class FindAdventure(unittest.TestCase):
         self.assertEqual(b["lists"], {})
         self.assertTrue(any("run on" in p for p in b["problems"]), b["problems"])
 
+    def test_footnote_mark_and_bracketed_move_in_the_number_row(self):
+        # a row whose Wounds is a footnote mark ("*": each of several people has their own, in a note below) and a
+        # row whose Move carries a second speed in brackets ("1(50)") are still rows of twelve
+        page = ["Made-up Three Brothers", "  " + HEAD, "  4    35 30 35 35 30 35 30 30 35 25 *", "  Traits: Weapon +7", "",
+                "Made-up Floater", "  " + HEAD, "  1(50) 40 — 51 56 55 44 25 44 58 — 20", "  Traits: Flight 50"]
+        path = os.path.join(self.dir.name, "marks.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(page) + "\n\f")
+        res = fa.find(path)
+        a, b = res["blocks"]
+        self.assertEqual(a["problems"], [])
+        self.assertEqual(a["numbers"]["fel"], 25)
+        self.assertIsNone(a["numbers"]["w"])
+        self.assertEqual(a["marked"], ["w"], "the footnote mark says which number is given elsewhere")
+        self.assertEqual(b["problems"], [])
+        self.assertEqual(b["numbers"]["m"], 1)
+        self.assertEqual(b["numbers"]["w"], 20)
+        self.assertNotIn("marked", b)
+
+    def blocks_of(self, page):
+        path = os.path.join(self.dir.name, "made_up_page.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(page) + "\n\f")
+        return fa.find(path)["blocks"]
+
+    def test_a_line_only_the_other_column_has_does_not_cut_a_list(self):
+        b = self.blocks_of([
+            row("    MADE-UP CLERK", "The lane bends here and the"),
+            row("    " + HEAD, ""),
+            row("    4    33 30 31 32 30 34 29 28 27 26 12", ""),
+            row("   Skills: Haggle 51, Lore (Made-up", "made-up cart is"),
+            row("", "stuck fast in the"),
+            row("   Town) 47, Entertain", ""),
+            row("", "mud, as ever it was."),
+            row("   (Storytelling) 66, Gossip 41", ""),
+            row("   Trappings: Made-up Pen,", ""),
+            row("", "MADE-UP CARTER"),
+            row("   Ink", "  " + HEAD),
+            row("", "  4    35 30 30 30 30 30 30 30 30 30 11"),
+            row("   Prose that is no list.", "  Traits: Weapon +7"),
+        ])[0]
+        self.assertEqual([x["printed"] for x in b["lists"]["skills"]],
+                         ["Haggle 51", "Lore (Made-up Town) 47", "Entertain (Storytelling) 66", "Gossip 41"])
+        self.assertEqual([x["printed"] for x in b["lists"]["trappings"]], ["Made-up Pen", "Ink"])
+
+    def test_two_such_lines_do_not_cut_it_either(self):
+        b = self.blocks_of([row("    MADE-UP CLERK", "The lane bends here"), row("    " + HEAD, ""), row("    4    33 30 31 32 30 34 29 28 27 26 12", ""),
+                            row("   Talents: Luck 2,", "and the cart is"), row("", "stuck in the mud"), row("", "as ever it was."), row("   Hardy", "")])[0]
+        self.assertEqual([x["printed"] for x in b["lists"]["talents"]], ["Luck 2", "Hardy"])
+
+    def test_a_finished_list_still_ends_at_a_gap(self):
+        b = self.blocks_of([
+            row("    MADE-UP CLERK", "The lane bends here"),
+            row("    " + HEAD, ""),
+            row("    4    33 30 31 32 30 34 29 28 27 26 12", ""),
+            row("   Traits: Weapon +7", ""),
+            row("", "and the cart is stuck."),
+            row("   The clerk keeps the toll, and a dog.", ""),
+        ])[0]
+        self.assertEqual([x["printed"] for x in b["lists"]["traits"]], ["Weapon +7"])
+
+    def test_prose_after_the_last_item_is_kept_apart(self):
+        b = self.blocks_of(["Made-up Bear", "  " + HEAD, "  4    35 — 55 45 20 25 15 10 15 — 56",
+                            "  Traits: Bite +9, Stride, Weapon+8", "  Because of its great size, the made-up bear hits hard"])[0]
+        self.assertEqual([x["printed"] for x in b["lists"]["traits"]], ["Bite +9", "Stride", "Weapon+8"])
+        self.assertEqual(b["after"], "Because of its great size, the made-up bear hits hard")
+        b = self.blocks_of(["Made-up Teller", "  " + HEAD, "  4    35 31 25 25 20 25 15 10 15 30 10",
+                            "  Skills: Cool 40 Lore (Tales of the made-up road) 30, Dodge 44"])[0]
+        self.assertNotIn("after", b)               # a comma the book left out is no prose: the item is seen to be wrong, not lost
+        b = self.blocks_of(["Made-up Crows", "  " + HEAD, "  2    25 — 6 15 25 40 — 15 20 15 10",
+                            "  Traits: Swarm, Weapon (Beaks) +1", "  Special: anyone pecked hears them, and talks"])[0]
+        self.assertEqual([x["printed"] for x in b["lists"]["traits"]], ["Swarm", "Weapon (Beaks) +1"])
+
+    def test_a_bracket_holding_several_is_several_items(self):
+        b = self.blocks_of(["Made-up Hunter", "  " + HEAD, "  4    44 61 38 47 32 31 42 27 56 47 16",
+                            "  Traits: Weapon (Club +7, Silvered Sword) +8, Prejudice (Carters, Clerks), Ranged +5 (6)",
+                            "  Skills: Lore (Law 45, Made-up Town 55), Melee (Basic) 65, Language (Magick) 75)",
+                            "  Talents: Read/", "  Write, Luck 2"])[0]
+        self.assertEqual([(x["name"], x.get("spec"), x.get("value")) for x in b["lists"]["traits"]],
+                         [("Weapon", "Club", "+7"), ("Weapon", "Silvered Sword", "+8"), ("Prejudice", "Carters, Clerks", None), ("Ranged", "6", "+5")])
+        self.assertEqual([x["printed"] for x in b["lists"]["skills"]], ["Lore (Law) 45", "Lore (Made-up Town) 55", "Melee (Basic) 65", "Language (Magick) 75"])
+        self.assertEqual([x["printed"] for x in b["lists"]["talents"]], ["Read/Write", "Luck 2"])
+
+    def test_ammunition_and_a_second_bracket_are_kept(self):
+        b = self.blocks_of(["Made-up Coachman", "  " + HEAD, "  4    44 41 38 47 32 31 42 27 56 47 16",
+                            "  Traits: Ranged (Whip) +6 (6), Ranged +5 (20)",
+                            "  Trappings: Crossbow with 10 Bolts, Sling and 12 Lead Bullets, Cloak with 3 Pockets, 2 GC 17 shillings and 45d"])[0]
+        self.assertEqual([(x.get("spec"), x["value"], x.get("range")) for x in b["lists"]["traits"]], [("Whip", "+6", "6"), ("20", "+5", None)])
+        self.assertEqual([x["printed"] for x in b["lists"]["trappings"]],
+                         ["Crossbow", "10 Bolts", "Sling", "12 Lead Bullets", "Cloak with 3 Pockets", "2 GC 17 shillings and 45d"])
+
     def test_lines_range(self):
         part = fa.find(self.path, (1, len(page_one())))
         self.assertEqual([b["name"] for b in part["blocks"]], ["Made-up Wolfmen"])

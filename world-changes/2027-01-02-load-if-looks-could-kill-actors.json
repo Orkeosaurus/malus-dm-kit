@@ -1,0 +1,3716 @@
+{
+ "build": "adventure-loader",
+ "thread": "Finish the three adventure packs",
+ "why": "Load If Looks Could Kill: the sheets for its stat blocks, from the owned compendia with the book's numbers (adventure pack dm-kit/adventures/if-looks-could-kill/)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "folder-adventures",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "Adventures",
+     "type": "Actor"
+    }
+   }
+  },
+  {
+   "id": "folder-title",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "If Looks Could Kill",
+     "type": "Actor",
+     "folder": {
+      "$from": "folder-adventures.folder.id"
+     }
+    }
+   }
+  },
+  {
+   "id": "a-rutger-reuter",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Human",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Rutger Reuter (If Looks Could Kill)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "if-looks-could-kill",
+       "adventureLoader": "1",
+       "adventureCast": "Rutger Reuter"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 35,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 26,
+        "advances": 0
+       },
+       "s": {
+        "initial": 28,
+        "advances": 0
+       },
+       "t": {
+        "initial": 32,
+        "advances": 0
+       },
+       "i": {
+        "initial": 48,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 43,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 36,
+        "advances": 0
+       },
+       "int": {
+        "initial": 46,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 52,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 64,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Rutger Reuter: the book's block on Human, book lines 199-203"
+  },
+  {
+   "id": "a-rutger-reuter-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-rutger-reuter.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-rutger-reuter-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-rutger-reuter.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-rutger-reuter.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-rutger-reuter-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-rutger-reuter.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-rutger-reuter.actor.id"
+    }
+   },
+   "note": "trait Spellcaster: the base's, not in the book's block"
+  },
+  {
+   "id": "a-rutger-reuter-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Ranged (50)",
+      "of": {
+       "$from": "a-rutger-reuter.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-rutger-reuter.actor.id"
+    }
+   },
+   "note": "trait Ranged (50): the base's, not in the book's block"
+  },
+  {
+   "id": "a-rutger-reuter-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Prejudice",
+      "of": {
+       "$from": "a-rutger-reuter.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-rutger-reuter.actor.id"
+    }
+   },
+   "note": "trait Prejudice: the base's, not in the book's block"
+  },
+  {
+   "id": "a-rutger-reuter-base-28",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Gold Crown",
+      "of": {
+       "$from": "a-rutger-reuter.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-rutger-reuter.actor.id"
+    }
+   },
+   "note": "money Gold Crown: the base's, not in the book's block"
+  },
+  {
+   "id": "a-rutger-reuter-base-29",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Silver Shilling",
+      "of": {
+       "$from": "a-rutger-reuter.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-rutger-reuter.actor.id"
+    }
+   },
+   "note": "money Silver Shilling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-rutger-reuter-base-30",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Brass Penny",
+      "of": {
+       "$from": "a-rutger-reuter.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-rutger-reuter.actor.id"
+    }
+   },
+   "note": "money Brass Penny: the base's, not in the book's block"
+  },
+  {
+   "id": "a-rutger-reuter-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-rutger-reuter.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Charm",
+      "of": {
+       "$from": "a-rutger-reuter.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 18
+      }
+     }
+    }
+   },
+   "note": "Charm 82"
+  },
+  {
+   "id": "a-rutger-reuter-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-rutger-reuter.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Haggle",
+      "of": {
+       "$from": "a-rutger-reuter.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 11
+      }
+     }
+    }
+   },
+   "note": "Haggle 75"
+  },
+  {
+   "id": "a-rutger-reuter-i3",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-rutger-reuter.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-rutger-reuter.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "2"
+      }
+     },
+     "name": "Weapon (Dagger)"
+    }
+   },
+   "note": "Weapon (Dagger) +4"
+  },
+  {
+   "id": "a-reiko",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Human",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Reiko (If Looks Could Kill)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "if-looks-could-kill",
+       "adventureLoader": "1",
+       "adventureCast": "Reiko"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 39,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 34,
+        "advances": 0
+       },
+       "s": {
+        "initial": 53,
+        "advances": 0
+       },
+       "t": {
+        "initial": 52,
+        "advances": 0
+       },
+       "i": {
+        "initial": 51,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 52,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 45,
+        "advances": 0
+       },
+       "int": {
+        "initial": 41,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 35,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 36,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Reiko: the book's block on Human, book lines 212-217"
+  },
+  {
+   "id": "a-reiko-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-reiko.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-reiko-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-reiko.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-reiko.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-reiko-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-reiko.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-reiko.actor.id"
+    }
+   },
+   "note": "trait Spellcaster: the base's, not in the book's block"
+  },
+  {
+   "id": "a-reiko-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Ranged (50)",
+      "of": {
+       "$from": "a-reiko.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-reiko.actor.id"
+    }
+   },
+   "note": "trait Ranged (50): the base's, not in the book's block"
+  },
+  {
+   "id": "a-reiko-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Prejudice",
+      "of": {
+       "$from": "a-reiko.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-reiko.actor.id"
+    }
+   },
+   "note": "trait Prejudice: the base's, not in the book's block"
+  },
+  {
+   "id": "a-reiko-base-29",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Gold Crown",
+      "of": {
+       "$from": "a-reiko.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-reiko.actor.id"
+    }
+   },
+   "note": "money Gold Crown: the base's, not in the book's block"
+  },
+  {
+   "id": "a-reiko-base-30",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Silver Shilling",
+      "of": {
+       "$from": "a-reiko.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-reiko.actor.id"
+    }
+   },
+   "note": "money Silver Shilling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-reiko-base-31",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Brass Penny",
+      "of": {
+       "$from": "a-reiko.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-reiko.actor.id"
+    }
+   },
+   "note": "money Brass Penny: the base's, not in the book's block"
+  },
+  {
+   "id": "a-reiko-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-reiko.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Endurance",
+      "of": {
+       "$from": "a-reiko.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 12
+      }
+     }
+    }
+   },
+   "note": "Endurance 64"
+  },
+  {
+   "id": "a-reiko-i2",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-reiko.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Lore ()",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 15
+      }
+     },
+     "name": "Lore (Riverways)"
+    }
+   },
+   "note": "Lore (Riverways) 56"
+  },
+  {
+   "id": "a-reiko-i3",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-reiko.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Melee (Basic)",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 15
+      }
+     }
+    }
+   },
+   "note": "Melee (Basic) 54"
+  },
+  {
+   "id": "a-reiko-i4",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-reiko.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Sail ()",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 0
+      },
+      "modifier": {
+       "value": -1
+      }
+     },
+     "name": "Sail"
+    }
+   },
+   "note": "Sail 51"
+  },
+  {
+   "id": "a-reiko-i5",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-reiko.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Swim",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 13
+      }
+     }
+    }
+   },
+   "note": "Swim 66"
+  },
+  {
+   "id": "a-reiko-i6",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-reiko.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-reiko.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "2"
+      }
+     },
+     "name": "Weapon (Dagger)"
+    }
+   },
+   "note": "Weapon (Dagger) +7"
+  },
+  {
+   "id": "a-vadoma",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Human",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Vadoma (If Looks Could Kill)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "if-looks-could-kill",
+       "adventureLoader": "1",
+       "adventureCast": "Vadoma"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 23,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 26,
+        "advances": 0
+       },
+       "s": {
+        "initial": 24,
+        "advances": 0
+       },
+       "t": {
+        "initial": 24,
+        "advances": 0
+       },
+       "i": {
+        "initial": 54,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 25,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 51,
+        "advances": 0
+       },
+       "int": {
+        "initial": 52,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 55,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 45,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Vadoma: the book's block on Human, book lines 306-311"
+  },
+  {
+   "id": "a-vadoma-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-vadoma.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-vadoma-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-vadoma.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-vadoma.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-vadoma-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-vadoma.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-vadoma.actor.id"
+    }
+   },
+   "note": "trait Spellcaster: the base's, not in the book's block"
+  },
+  {
+   "id": "a-vadoma-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Ranged (50)",
+      "of": {
+       "$from": "a-vadoma.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-vadoma.actor.id"
+    }
+   },
+   "note": "trait Ranged (50): the base's, not in the book's block"
+  },
+  {
+   "id": "a-vadoma-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Prejudice",
+      "of": {
+       "$from": "a-vadoma.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-vadoma.actor.id"
+    }
+   },
+   "note": "trait Prejudice: the base's, not in the book's block"
+  },
+  {
+   "id": "a-vadoma-base-28",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Gold Crown",
+      "of": {
+       "$from": "a-vadoma.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-vadoma.actor.id"
+    }
+   },
+   "note": "money Gold Crown: the base's, not in the book's block"
+  },
+  {
+   "id": "a-vadoma-base-29",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Silver Shilling",
+      "of": {
+       "$from": "a-vadoma.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-vadoma.actor.id"
+    }
+   },
+   "note": "money Silver Shilling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-vadoma-base-30",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Brass Penny",
+      "of": {
+       "$from": "a-vadoma.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-vadoma.actor.id"
+    }
+   },
+   "note": "money Brass Penny: the base's, not in the book's block"
+  },
+  {
+   "id": "a-vadoma-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-vadoma.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Charm",
+      "of": {
+       "$from": "a-vadoma.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 13
+      }
+     }
+    }
+   },
+   "note": "Charm 58"
+  },
+  {
+   "id": "a-vadoma-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-vadoma.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Intuition",
+      "of": {
+       "$from": "a-vadoma.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 19
+      }
+     }
+    }
+   },
+   "note": "Intuition 73"
+  },
+  {
+   "id": "a-vadoma-i3",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-vadoma.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Second Sight",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Second Sight"
+  },
+  {
+   "id": "a-vadoma-i4",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-vadoma.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-vadoma.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "0"
+      }
+     },
+     "name": "Weapon (Fist)"
+    }
+   },
+   "note": "Weapon (Fist) +2"
+  },
+  {
+   "id": "a-young-stirpike",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-zoo.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Stirpike",
+      "pack": "wfrp4e-zoo.actors"
+     }
+    },
+    "patch": {
+     "name": "Young Stirpike (If Looks Could Kill)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "if-looks-could-kill",
+       "adventureLoader": "1",
+       "adventureCast": "Young Stirpike"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 55,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 0,
+        "advances": 0
+       },
+       "s": {
+        "initial": 40,
+        "advances": 0
+       },
+       "t": {
+        "initial": 40,
+        "advances": 0
+       },
+       "i": {
+        "initial": 37,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 40,
+        "advances": 0
+       },
+       "int": {
+        "initial": 9,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 40,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 8
+       }
+      },
+      "status": {
+       "wounds": {
+        "value": 26,
+        "max": 26
+       }
+      },
+      "settings": {
+       "autoCalc": {
+        "wounds": false
+       }
+      }
+     }
+    }
+   },
+   "note": "Young Stirpike: the book's block on Stirpike, book lines 362-366"
+  },
+  {
+   "id": "a-young-stirpike-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-young-stirpike.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-young-stirpike-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Damn Lucky Fish",
+      "of": {
+       "$from": "a-young-stirpike.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-young-stirpike.actor.id"
+    }
+   },
+   "note": "trait Damn Lucky Fish: the base's, not in the book's block"
+  },
+  {
+   "id": "a-young-stirpike-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Limber Tail",
+      "of": {
+       "$from": "a-young-stirpike.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-young-stirpike.actor.id"
+    }
+   },
+   "note": "trait Limber Tail: the base's, not in the book's block"
+  },
+  {
+   "id": "a-young-stirpike-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Amphibious",
+      "of": {
+       "$from": "a-young-stirpike.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-young-stirpike.actor.id"
+    }
+   },
+   "note": "trait Amphibious: the base's, not in the book's block"
+  },
+  {
+   "id": "a-young-stirpike-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Size",
+      "of": {
+       "$from": "a-young-stirpike.actor.id"
+      },
+      "nth": 1
+     }
+    },
+    "of": {
+     "$from": "a-young-stirpike.actor.id"
+    }
+   },
+   "note": "trait Size (2 of 2): the base's, not in the book's block"
+  },
+  {
+   "id": "a-young-stirpike-base-5",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Weapon (Lethal Tail)",
+      "of": {
+       "$from": "a-young-stirpike.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-young-stirpike.actor.id"
+    }
+   },
+   "note": "trait Weapon (Lethal Tail): the base's, not in the book's block"
+  },
+  {
+   "id": "a-young-stirpike-base-6",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Belligerent",
+      "of": {
+       "$from": "a-young-stirpike.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-young-stirpike.actor.id"
+    }
+   },
+   "note": "trait Belligerent: the base's, not in the book's block"
+  },
+  {
+   "id": "a-young-stirpike-base-7",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Hungry",
+      "of": {
+       "$from": "a-young-stirpike.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-young-stirpike.actor.id"
+    }
+   },
+   "note": "trait Hungry: the base's, not in the book's block"
+  },
+  {
+   "id": "a-young-stirpike-base-8",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Territorial",
+      "of": {
+       "$from": "a-young-stirpike.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-young-stirpike.actor.id"
+    }
+   },
+   "note": "trait Territorial: the base's, not in the book's block"
+  },
+  {
+   "id": "a-young-stirpike-base-9",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Ward",
+      "of": {
+       "$from": "a-young-stirpike.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-young-stirpike.actor.id"
+    }
+   },
+   "note": "trait Ward: the base's, not in the book's block"
+  },
+  {
+   "id": "a-young-stirpike-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-young-stirpike.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Armour (6)",
+      "of": {
+       "$from": "a-young-stirpike.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "1"
+      }
+     }
+    }
+   },
+   "note": "Armour 1"
+  },
+  {
+   "id": "a-young-stirpike-i3",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-young-stirpike.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Bite",
+      "of": {
+       "$from": "a-young-stirpike.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "2"
+      }
+     }
+    }
+   },
+   "note": "Bite +6"
+  },
+  {
+   "id": "a-young-stirpike-i6",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-young-stirpike.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Size",
+      "of": {
+       "$from": "a-young-stirpike.actor.id"
+      },
+      "nth": 0
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Large"
+      }
+     }
+    }
+   },
+   "note": "Size (Large)"
+  },
+  {
+   "id": "a-young-stirpike-i7",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-young-stirpike.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Tail Attack",
+      "of": {
+       "$from": "a-young-stirpike.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "1"
+      }
+     }
+    }
+   },
+   "note": "Tail +5"
+  },
+  {
+   "id": "a-thulgrim",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Dwarf",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Thulgrim (If Looks Could Kill)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "if-looks-could-kill",
+       "adventureLoader": "1",
+       "adventureCast": "Thulgrim"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 53,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 38,
+        "advances": 0
+       },
+       "s": {
+        "initial": 49,
+        "advances": 0
+       },
+       "t": {
+        "initial": 48,
+        "advances": 0
+       },
+       "i": {
+        "initial": 57,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 26,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 53,
+        "advances": 0
+       },
+       "int": {
+        "initial": 37,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 52,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 35,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      },
+      "status": {
+       "wounds": {
+        "value": 18,
+        "max": 18
+       }
+      },
+      "settings": {
+       "autoCalc": {
+        "wounds": false
+       }
+      }
+     }
+    }
+   },
+   "note": "Thulgrim: the book's block on Dwarf, book lines 531-535"
+  },
+  {
+   "id": "a-thulgrim-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-thulgrim.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-thulgrim-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Ranged (50)",
+      "of": {
+       "$from": "a-thulgrim.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-thulgrim.actor.id"
+    }
+   },
+   "note": "trait Ranged (50): the base's, not in the book's block"
+  },
+  {
+   "id": "a-thulgrim-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Prejudice",
+      "of": {
+       "$from": "a-thulgrim.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-thulgrim.actor.id"
+    }
+   },
+   "note": "trait Prejudice: the base's, not in the book's block"
+  },
+  {
+   "id": "a-thulgrim-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Magic Resistance",
+      "of": {
+       "$from": "a-thulgrim.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-thulgrim.actor.id"
+    }
+   },
+   "note": "trait Magic Resistance: the base's, not in the book's block"
+  },
+  {
+   "id": "a-thulgrim-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Night Vision",
+      "of": {
+       "$from": "a-thulgrim.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-thulgrim.actor.id"
+    }
+   },
+   "note": "trait Night Vision: the base's, not in the book's block"
+  },
+  {
+   "id": "a-thulgrim-base-5",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Fury",
+      "of": {
+       "$from": "a-thulgrim.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-thulgrim.actor.id"
+    }
+   },
+   "note": "trait Fury: the base's, not in the book's block"
+  },
+  {
+   "id": "a-thulgrim-base-6",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Hatred",
+      "of": {
+       "$from": "a-thulgrim.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-thulgrim.actor.id"
+    }
+   },
+   "note": "trait Hatred: the base's, not in the book's block"
+  },
+  {
+   "id": "a-thulgrim-base-7",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Animosity",
+      "of": {
+       "$from": "a-thulgrim.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-thulgrim.actor.id"
+    }
+   },
+   "note": "trait Animosity: the base's, not in the book's block"
+  },
+  {
+   "id": "a-thulgrim-base-31",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Gold Crown",
+      "of": {
+       "$from": "a-thulgrim.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-thulgrim.actor.id"
+    }
+   },
+   "note": "money Gold Crown: the base's, not in the book's block"
+  },
+  {
+   "id": "a-thulgrim-base-32",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Silver Shilling",
+      "of": {
+       "$from": "a-thulgrim.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-thulgrim.actor.id"
+    }
+   },
+   "note": "money Silver Shilling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-thulgrim-base-33",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Brass Penny",
+      "of": {
+       "$from": "a-thulgrim.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-thulgrim.actor.id"
+    }
+   },
+   "note": "money Brass Penny: the base's, not in the book's block"
+  },
+  {
+   "id": "a-thulgrim-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-thulgrim.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Haggle",
+      "of": {
+       "$from": "a-thulgrim.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 10
+      }
+     }
+    }
+   },
+   "note": "Haggle 45"
+  },
+  {
+   "id": "a-thulgrim-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-thulgrim.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Leadership",
+      "of": {
+       "$from": "a-thulgrim.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 17
+      }
+     }
+    }
+   },
+   "note": "Leadership 52"
+  },
+  {
+   "id": "a-thulgrim-i3",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-thulgrim.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-thulgrim.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     },
+     "name": "Weapon (Hammer)"
+    }
+   },
+   "note": "Weapon (Hammer) +8"
+  },
+  {
+   "id": "a-johanna-stiegler",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Human",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Johanna Stiegler (If Looks Could Kill)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "if-looks-could-kill",
+       "adventureLoader": "1",
+       "adventureCast": "Johanna Stiegler"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 35,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 38,
+        "advances": 0
+       },
+       "s": {
+        "initial": 49,
+        "advances": 0
+       },
+       "t": {
+        "initial": 48,
+        "advances": 0
+       },
+       "i": {
+        "initial": 57,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 26,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 53,
+        "advances": 0
+       },
+       "int": {
+        "initial": 61,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 42,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 35,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      },
+      "status": {
+       "wounds": {
+        "value": 18,
+        "max": 18
+       }
+      },
+      "settings": {
+       "autoCalc": {
+        "wounds": false
+       }
+      }
+     }
+    }
+   },
+   "note": "Johanna Stiegler: the book's block on Human, book lines 631-636"
+  },
+  {
+   "id": "a-johanna-stiegler-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-johanna-stiegler.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-johanna-stiegler-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-johanna-stiegler.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-johanna-stiegler.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-johanna-stiegler-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-johanna-stiegler.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-johanna-stiegler.actor.id"
+    }
+   },
+   "note": "trait Spellcaster: the base's, not in the book's block"
+  },
+  {
+   "id": "a-johanna-stiegler-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Ranged (50)",
+      "of": {
+       "$from": "a-johanna-stiegler.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-johanna-stiegler.actor.id"
+    }
+   },
+   "note": "trait Ranged (50): the base's, not in the book's block"
+  },
+  {
+   "id": "a-johanna-stiegler-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Prejudice",
+      "of": {
+       "$from": "a-johanna-stiegler.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-johanna-stiegler.actor.id"
+    }
+   },
+   "note": "trait Prejudice: the base's, not in the book's block"
+  },
+  {
+   "id": "a-johanna-stiegler-base-29",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Gold Crown",
+      "of": {
+       "$from": "a-johanna-stiegler.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-johanna-stiegler.actor.id"
+    }
+   },
+   "note": "money Gold Crown: the base's, not in the book's block"
+  },
+  {
+   "id": "a-johanna-stiegler-base-30",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Silver Shilling",
+      "of": {
+       "$from": "a-johanna-stiegler.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-johanna-stiegler.actor.id"
+    }
+   },
+   "note": "money Silver Shilling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-johanna-stiegler-base-31",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Brass Penny",
+      "of": {
+       "$from": "a-johanna-stiegler.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-johanna-stiegler.actor.id"
+    }
+   },
+   "note": "money Brass Penny: the base's, not in the book's block"
+  },
+  {
+   "id": "a-johanna-stiegler-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-johanna-stiegler.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Haggle",
+      "of": {
+       "$from": "a-johanna-stiegler.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 11
+      }
+     }
+    }
+   },
+   "note": "Haggle 46"
+  },
+  {
+   "id": "a-johanna-stiegler-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-johanna-stiegler.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-johanna-stiegler.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "2"
+      }
+     },
+     "name": "Weapon (Dagger)"
+    }
+   },
+   "note": "Weapon (Dagger) +6"
+  },
+  {
+   "id": "a-hans-strahnig",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Human",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Hans Strahnig (If Looks Could Kill)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "if-looks-could-kill",
+       "adventureLoader": "1",
+       "adventureCast": "Hans Strahnig"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 35,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 30,
+        "advances": 0
+       },
+       "s": {
+        "initial": 35,
+        "advances": 0
+       },
+       "t": {
+        "initial": 35,
+        "advances": 0
+       },
+       "i": {
+        "initial": 30,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 35,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 30,
+        "advances": 0
+       },
+       "int": {
+        "initial": 30,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 35,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 25,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      },
+      "status": {
+       "wounds": {
+        "value": 10,
+        "max": 10
+       }
+      },
+      "settings": {
+       "autoCalc": {
+        "wounds": false
+       }
+      }
+     }
+    }
+   },
+   "note": "Hans Strahnig: the book's block on Human, book lines 1015-1028"
+  },
+  {
+   "id": "a-hans-strahnig-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-strahnig.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-hans-strahnig-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-hans-strahnig.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-strahnig.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-strahnig-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-hans-strahnig.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-strahnig.actor.id"
+    }
+   },
+   "note": "trait Spellcaster: the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-strahnig-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Ranged (50)",
+      "of": {
+       "$from": "a-hans-strahnig.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-strahnig.actor.id"
+    }
+   },
+   "note": "trait Ranged (50): the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-strahnig-base-28",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Gold Crown",
+      "of": {
+       "$from": "a-hans-strahnig.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-strahnig.actor.id"
+    }
+   },
+   "note": "money Gold Crown: the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-strahnig-base-29",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Silver Shilling",
+      "of": {
+       "$from": "a-hans-strahnig.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-strahnig.actor.id"
+    }
+   },
+   "note": "money Silver Shilling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-strahnig-base-30",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Brass Penny",
+      "of": {
+       "$from": "a-hans-strahnig.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-hans-strahnig.actor.id"
+    }
+   },
+   "note": "money Brass Penny: the base's, not in the book's block"
+  },
+  {
+   "id": "a-hans-strahnig-i1",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-strahnig.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Melee (Basic)",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 15
+      }
+     }
+    }
+   },
+   "note": "Melee (Basic) 50"
+  },
+  {
+   "id": "a-hans-strahnig-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-strahnig.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Outdoor Survival",
+      "of": {
+       "$from": "a-hans-strahnig.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 15
+      }
+     }
+    }
+   },
+   "note": "Outdoor Survival 45"
+  },
+  {
+   "id": "a-hans-strahnig-i3",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-strahnig.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Track",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 15
+      }
+     }
+    }
+   },
+   "note": "Track 45"
+  },
+  {
+   "id": "a-hans-strahnig-i4",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-strahnig.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Prejudice",
+      "of": {
+       "$from": "a-hans-strahnig.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "City Dwellers, Foreigners"
+      }
+     }
+    }
+   },
+   "note": "Prejudice (City Dwellers, Foreigners)"
+  },
+  {
+   "id": "a-hans-strahnig-i5",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-strahnig.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-hans-strahnig.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Weapon+7"
+  },
+  {
+   "id": "a-hans-strahnig-i6",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-strahnig.actor.id"
+    },
+    "data": {
+     "name": "Eel Creel",
+     "type": "trapping",
+     "system": {
+      "trappingType": {
+       "value": "misc"
+      }
+     }
+    }
+   },
+   "note": "small eel creel: no owned entry by that name: a plain trapping of that name, as printed"
+  },
+  {
+   "id": "a-hans-strahnig-i7",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-strahnig.actor.id"
+    },
+    "pack": "wfrp4e-zoo.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Net",
+      "pack": "wfrp4e-zoo.items"
+     }
+    }
+   },
+   "note": "net"
+  },
+  {
+   "id": "a-hans-strahnig-i8",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-strahnig.actor.id"
+    },
+    "pack": "wfrp4e-up-in-arms.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Axe",
+      "pack": "wfrp4e-up-in-arms.items"
+     }
+    }
+   },
+   "note": "handaxe"
+  },
+  {
+   "id": "a-hans-strahnig-i9",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "a-hans-strahnig.actor.id"
+    },
+    "data": {
+     "name": "Purse",
+     "type": "trapping",
+     "system": {
+      "trappingType": {
+       "value": "misc"
+      }
+     }
+    }
+   },
+   "note": "purse: no owned entry by that name: a plain trapping of that name, as printed"
+  },
+  {
+   "id": "a-gurdt",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Human",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Gurdt (If Looks Could Kill)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "if-looks-could-kill",
+       "adventureLoader": "1",
+       "adventureCast": "Gurdt"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 35,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 30,
+        "advances": 0
+       },
+       "s": {
+        "initial": 35,
+        "advances": 0
+       },
+       "t": {
+        "initial": 35,
+        "advances": 0
+       },
+       "i": {
+        "initial": 30,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 35,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 30,
+        "advances": 0
+       },
+       "int": {
+        "initial": 30,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 35,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 25,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      },
+      "status": {
+       "wounds": {
+        "value": 8,
+        "max": 8
+       }
+      },
+      "settings": {
+       "autoCalc": {
+        "wounds": false
+       }
+      }
+     }
+    }
+   },
+   "note": "Gurdt: the book's block on Human, book lines 1015-1028"
+  },
+  {
+   "id": "a-gurdt-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-gurdt.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-gurdt-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-gurdt.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-gurdt.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-gurdt-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-gurdt.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-gurdt.actor.id"
+    }
+   },
+   "note": "trait Spellcaster: the base's, not in the book's block"
+  },
+  {
+   "id": "a-gurdt-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Ranged (50)",
+      "of": {
+       "$from": "a-gurdt.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-gurdt.actor.id"
+    }
+   },
+   "note": "trait Ranged (50): the base's, not in the book's block"
+  },
+  {
+   "id": "a-gurdt-base-28",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Gold Crown",
+      "of": {
+       "$from": "a-gurdt.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-gurdt.actor.id"
+    }
+   },
+   "note": "money Gold Crown: the base's, not in the book's block"
+  },
+  {
+   "id": "a-gurdt-base-29",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Silver Shilling",
+      "of": {
+       "$from": "a-gurdt.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-gurdt.actor.id"
+    }
+   },
+   "note": "money Silver Shilling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-gurdt-base-30",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Brass Penny",
+      "of": {
+       "$from": "a-gurdt.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-gurdt.actor.id"
+    }
+   },
+   "note": "money Brass Penny: the base's, not in the book's block"
+  },
+  {
+   "id": "a-gurdt-i1",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-gurdt.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Melee (Basic)",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 15
+      }
+     }
+    }
+   },
+   "note": "Melee (Basic) 50"
+  },
+  {
+   "id": "a-gurdt-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-gurdt.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Outdoor Survival",
+      "of": {
+       "$from": "a-gurdt.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 15
+      }
+     }
+    }
+   },
+   "note": "Outdoor Survival 45"
+  },
+  {
+   "id": "a-gurdt-i3",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-gurdt.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Track",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 15
+      }
+     }
+    }
+   },
+   "note": "Track 45"
+  },
+  {
+   "id": "a-gurdt-i4",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-gurdt.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Prejudice",
+      "of": {
+       "$from": "a-gurdt.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "City Dwellers, Foreigners"
+      }
+     }
+    }
+   },
+   "note": "Prejudice (City Dwellers, Foreigners)"
+  },
+  {
+   "id": "a-gurdt-i5",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-gurdt.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-gurdt.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Weapon+7"
+  },
+  {
+   "id": "a-gurdt-i6",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "a-gurdt.actor.id"
+    },
+    "data": {
+     "name": "Eel Creel",
+     "type": "trapping",
+     "system": {
+      "trappingType": {
+       "value": "misc"
+      }
+     }
+    }
+   },
+   "note": "small eel creel: no owned entry by that name: a plain trapping of that name, as printed"
+  },
+  {
+   "id": "a-gurdt-i7",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-gurdt.actor.id"
+    },
+    "pack": "wfrp4e-zoo.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Net",
+      "pack": "wfrp4e-zoo.items"
+     }
+    }
+   },
+   "note": "net"
+  },
+  {
+   "id": "a-gurdt-i8",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-gurdt.actor.id"
+    },
+    "pack": "wfrp4e-up-in-arms.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Axe",
+      "pack": "wfrp4e-up-in-arms.items"
+     }
+    }
+   },
+   "note": "handaxe"
+  },
+  {
+   "id": "a-frederick-hynckel",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Human",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Frederick Hynckel (If Looks Could Kill)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "if-looks-could-kill",
+       "adventureLoader": "1",
+       "adventureCast": "Frederick Hynckel"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 35,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 30,
+        "advances": 0
+       },
+       "s": {
+        "initial": 35,
+        "advances": 0
+       },
+       "t": {
+        "initial": 35,
+        "advances": 0
+       },
+       "i": {
+        "initial": 30,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 35,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 30,
+        "advances": 0
+       },
+       "int": {
+        "initial": 30,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 35,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 25,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      },
+      "status": {
+       "wounds": {
+        "value": 5,
+        "max": 5
+       }
+      },
+      "settings": {
+       "autoCalc": {
+        "wounds": false
+       }
+      }
+     }
+    }
+   },
+   "note": "Frederick Hynckel: the book's block on Human, book lines 1015-1028"
+  },
+  {
+   "id": "a-frederick-hynckel-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-frederick-hynckel.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-frederick-hynckel-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-frederick-hynckel.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-frederick-hynckel.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-frederick-hynckel-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-frederick-hynckel.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-frederick-hynckel.actor.id"
+    }
+   },
+   "note": "trait Spellcaster: the base's, not in the book's block"
+  },
+  {
+   "id": "a-frederick-hynckel-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Ranged (50)",
+      "of": {
+       "$from": "a-frederick-hynckel.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-frederick-hynckel.actor.id"
+    }
+   },
+   "note": "trait Ranged (50): the base's, not in the book's block"
+  },
+  {
+   "id": "a-frederick-hynckel-base-28",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Gold Crown",
+      "of": {
+       "$from": "a-frederick-hynckel.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-frederick-hynckel.actor.id"
+    }
+   },
+   "note": "money Gold Crown: the base's, not in the book's block"
+  },
+  {
+   "id": "a-frederick-hynckel-base-29",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Silver Shilling",
+      "of": {
+       "$from": "a-frederick-hynckel.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-frederick-hynckel.actor.id"
+    }
+   },
+   "note": "money Silver Shilling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-frederick-hynckel-base-30",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Brass Penny",
+      "of": {
+       "$from": "a-frederick-hynckel.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-frederick-hynckel.actor.id"
+    }
+   },
+   "note": "money Brass Penny: the base's, not in the book's block"
+  },
+  {
+   "id": "a-frederick-hynckel-i1",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-frederick-hynckel.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Melee (Basic)",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 15
+      }
+     }
+    }
+   },
+   "note": "Melee (Basic) 50"
+  },
+  {
+   "id": "a-frederick-hynckel-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-frederick-hynckel.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Outdoor Survival",
+      "of": {
+       "$from": "a-frederick-hynckel.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 15
+      }
+     }
+    }
+   },
+   "note": "Outdoor Survival 45"
+  },
+  {
+   "id": "a-frederick-hynckel-i3",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-frederick-hynckel.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Track",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 15
+      }
+     }
+    }
+   },
+   "note": "Track 45"
+  },
+  {
+   "id": "a-frederick-hynckel-i4",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-frederick-hynckel.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Prejudice",
+      "of": {
+       "$from": "a-frederick-hynckel.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "City Dwellers, Foreigners"
+      }
+     }
+    }
+   },
+   "note": "Prejudice (City Dwellers, Foreigners)"
+  },
+  {
+   "id": "a-frederick-hynckel-i5",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-frederick-hynckel.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-frederick-hynckel.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Weapon+7"
+  },
+  {
+   "id": "a-frederick-hynckel-i6",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "a-frederick-hynckel.actor.id"
+    },
+    "data": {
+     "name": "Eel Creel",
+     "type": "trapping",
+     "system": {
+      "trappingType": {
+       "value": "misc"
+      }
+     }
+    }
+   },
+   "note": "small eel creel: no owned entry by that name: a plain trapping of that name, as printed"
+  },
+  {
+   "id": "a-frederick-hynckel-i7",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-frederick-hynckel.actor.id"
+    },
+    "pack": "wfrp4e-zoo.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Net",
+      "pack": "wfrp4e-zoo.items"
+     }
+    }
+   },
+   "note": "net"
+  },
+  {
+   "id": "a-frederick-hynckel-i8",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-frederick-hynckel.actor.id"
+    },
+    "pack": "wfrp4e-up-in-arms.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Axe",
+      "pack": "wfrp4e-up-in-arms.items"
+     }
+    }
+   },
+   "note": "handaxe"
+  },
+  {
+   "id": "a-beast-of-the-ortschlamm",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Basilisk",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "The Beast of the Ortschlamm (If Looks Could Kill)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "if-looks-could-kill",
+       "adventureLoader": "1",
+       "adventureCast": "The Beast of the Ortschlamm"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 25,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 15,
+        "advances": 0
+       },
+       "s": {
+        "initial": 45,
+        "advances": 0
+       },
+       "t": {
+        "initial": 55,
+        "advances": 0
+       },
+       "i": {
+        "initial": 15,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 10,
+        "advances": 0
+       },
+       "int": {
+        "initial": 17,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 23,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      },
+      "status": {
+       "wounds": {
+        "value": 45,
+        "max": 45
+       }
+      },
+      "settings": {
+       "autoCalc": {
+        "wounds": false
+       }
+      }
+     }
+    }
+   },
+   "note": "The Beast of the Ortschlamm: the book's block on Basilisk, book lines 1022-1028"
+  },
+  {
+   "id": "a-beast-of-the-ortschlamm-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-beast-of-the-ortschlamm.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-beast-of-the-ortschlamm-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Mutation",
+      "of": {
+       "$from": "a-beast-of-the-ortschlamm.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-beast-of-the-ortschlamm.actor.id"
+    }
+   },
+   "note": "trait Mutation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-beast-of-the-ortschlamm-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Size",
+      "of": {
+       "$from": "a-beast-of-the-ortschlamm.actor.id"
+      },
+      "nth": 1
+     }
+    },
+    "of": {
+     "$from": "a-beast-of-the-ortschlamm.actor.id"
+    }
+   },
+   "note": "trait Size (2 of 2): the base's, not in the book's block"
+  },
+  {
+   "id": "a-beast-of-the-ortschlamm-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Territorial",
+      "of": {
+       "$from": "a-beast-of-the-ortschlamm.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-beast-of-the-ortschlamm.actor.id"
+    }
+   },
+   "note": "trait Territorial: the base's, not in the book's block"
+  },
+  {
+   "id": "a-beast-of-the-ortschlamm-i1",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-beast-of-the-ortschlamm.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Melee ()",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 20
+      }
+     },
+     "name": "Melee (Tooth and Claw!)"
+    }
+   },
+   "note": "Melee (Tooth and Claw!) 45"
+  },
+  {
+   "id": "a-beast-of-the-ortschlamm-i2",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-beast-of-the-ortschlamm.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Intimidate",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 30
+      }
+     }
+    }
+   },
+   "note": "Intimidate 75"
+  },
+  {
+   "id": "a-beast-of-the-ortschlamm-i3",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-beast-of-the-ortschlamm.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Armour",
+      "of": {
+       "$from": "a-beast-of-the-ortschlamm.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "1"
+      }
+     }
+    }
+   },
+   "note": "Armour 1"
+  },
+  {
+   "id": "a-beast-of-the-ortschlamm-i5",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-beast-of-the-ortschlamm.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Bite",
+      "of": {
+       "$from": "a-beast-of-the-ortschlamm.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "3"
+      }
+     }
+    }
+   },
+   "note": "Bite+7"
+  },
+  {
+   "id": "a-beast-of-the-ortschlamm-i7",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-beast-of-the-ortschlamm.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Immunity",
+      "of": {
+       "$from": "a-beast-of-the-ortschlamm.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Poison"
+      }
+     }
+    }
+   },
+   "note": "Immunity (Poison)"
+  },
+  {
+   "id": "a-beast-of-the-ortschlamm-i11",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-beast-of-the-ortschlamm.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Size",
+      "of": {
+       "$from": "a-beast-of-the-ortschlamm.actor.id"
+      },
+      "nth": 0
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Enormous"
+      }
+     }
+    }
+   },
+   "note": "Size (Enormous)"
+  },
+  {
+   "id": "a-beast-of-the-ortschlamm-i13",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-beast-of-the-ortschlamm.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Tail Attack",
+      "of": {
+       "$from": "a-beast-of-the-ortschlamm.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Tail+8"
+  },
+  {
+   "id": "a-beast-of-the-ortschlamm-i15",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-beast-of-the-ortschlamm.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-beast-of-the-ortschlamm.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "2"
+      }
+     }
+    }
+   },
+   "note": "Weapon+6"
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Rutger Reuter (If Looks Could Kill)",
+      "in": "If Looks Could Kill"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 35,
+     "actor.prepared.system.characteristics.bs.value": 26,
+     "actor.prepared.system.characteristics.s.value": 28,
+     "actor.prepared.system.characteristics.t.value": 32,
+     "actor.prepared.system.characteristics.i.value": 48,
+     "actor.prepared.system.characteristics.ag.value": 43,
+     "actor.prepared.system.characteristics.dex.value": 36,
+     "actor.prepared.system.characteristics.int.value": 46,
+     "actor.prepared.system.characteristics.wp.value": 52,
+     "actor.prepared.system.characteristics.fel.value": 64,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 13
+    }
+   },
+   "note": "Rutger Reuter: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Reiko (If Looks Could Kill)",
+      "in": "If Looks Could Kill"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 39,
+     "actor.prepared.system.characteristics.bs.value": 34,
+     "actor.prepared.system.characteristics.s.value": 53,
+     "actor.prepared.system.characteristics.t.value": 52,
+     "actor.prepared.system.characteristics.i.value": 51,
+     "actor.prepared.system.characteristics.ag.value": 52,
+     "actor.prepared.system.characteristics.dex.value": 45,
+     "actor.prepared.system.characteristics.int.value": 41,
+     "actor.prepared.system.characteristics.wp.value": 35,
+     "actor.prepared.system.characteristics.fel.value": 36,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 18
+    }
+   },
+   "note": "Reiko: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Vadoma (If Looks Could Kill)",
+      "in": "If Looks Could Kill"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 23,
+     "actor.prepared.system.characteristics.bs.value": 26,
+     "actor.prepared.system.characteristics.s.value": 24,
+     "actor.prepared.system.characteristics.t.value": 24,
+     "actor.prepared.system.characteristics.i.value": 54,
+     "actor.prepared.system.characteristics.ag.value": 25,
+     "actor.prepared.system.characteristics.dex.value": 51,
+     "actor.prepared.system.characteristics.int.value": 52,
+     "actor.prepared.system.characteristics.wp.value": 55,
+     "actor.prepared.system.characteristics.fel.value": 45,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 11
+    }
+   },
+   "note": "Vadoma: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Young Stirpike (If Looks Could Kill)",
+      "in": "If Looks Could Kill"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 55,
+     "actor.prepared.system.characteristics.bs.value": 0,
+     "actor.prepared.system.characteristics.s.value": 40,
+     "actor.prepared.system.characteristics.t.value": 40,
+     "actor.prepared.system.characteristics.i.value": 37,
+     "actor.prepared.system.characteristics.ag.value": 40,
+     "actor.prepared.system.characteristics.int.value": 9,
+     "actor.prepared.system.characteristics.wp.value": 40,
+     "actor.prepared.system.details.move.value": 8,
+     "actor.prepared.system.status.wounds.max": 26
+    }
+   },
+   "note": "Young Stirpike: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Thulgrim (If Looks Could Kill)",
+      "in": "If Looks Could Kill"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 53,
+     "actor.prepared.system.characteristics.bs.value": 38,
+     "actor.prepared.system.characteristics.s.value": 49,
+     "actor.prepared.system.characteristics.t.value": 48,
+     "actor.prepared.system.characteristics.i.value": 57,
+     "actor.prepared.system.characteristics.ag.value": 26,
+     "actor.prepared.system.characteristics.dex.value": 53,
+     "actor.prepared.system.characteristics.int.value": 37,
+     "actor.prepared.system.characteristics.wp.value": 52,
+     "actor.prepared.system.characteristics.fel.value": 35,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 18
+    }
+   },
+   "note": "Thulgrim: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Johanna Stiegler (If Looks Could Kill)",
+      "in": "If Looks Could Kill"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 35,
+     "actor.prepared.system.characteristics.bs.value": 38,
+     "actor.prepared.system.characteristics.s.value": 49,
+     "actor.prepared.system.characteristics.t.value": 48,
+     "actor.prepared.system.characteristics.i.value": 57,
+     "actor.prepared.system.characteristics.ag.value": 26,
+     "actor.prepared.system.characteristics.dex.value": 53,
+     "actor.prepared.system.characteristics.int.value": 61,
+     "actor.prepared.system.characteristics.wp.value": 42,
+     "actor.prepared.system.characteristics.fel.value": 35,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 18
+    }
+   },
+   "note": "Johanna Stiegler: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Hans Strahnig (If Looks Could Kill)",
+      "in": "If Looks Could Kill"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 35,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 35,
+     "actor.prepared.system.characteristics.t.value": 35,
+     "actor.prepared.system.characteristics.i.value": 30,
+     "actor.prepared.system.characteristics.ag.value": 35,
+     "actor.prepared.system.characteristics.dex.value": 30,
+     "actor.prepared.system.characteristics.int.value": 30,
+     "actor.prepared.system.characteristics.wp.value": 35,
+     "actor.prepared.system.characteristics.fel.value": 25,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 10
+    }
+   },
+   "note": "Hans Strahnig: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gurdt (If Looks Could Kill)",
+      "in": "If Looks Could Kill"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 35,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 35,
+     "actor.prepared.system.characteristics.t.value": 35,
+     "actor.prepared.system.characteristics.i.value": 30,
+     "actor.prepared.system.characteristics.ag.value": 35,
+     "actor.prepared.system.characteristics.dex.value": 30,
+     "actor.prepared.system.characteristics.int.value": 30,
+     "actor.prepared.system.characteristics.wp.value": 35,
+     "actor.prepared.system.characteristics.fel.value": 25,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 8
+    }
+   },
+   "note": "Gurdt: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Frederick Hynckel (If Looks Could Kill)",
+      "in": "If Looks Could Kill"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 35,
+     "actor.prepared.system.characteristics.bs.value": 30,
+     "actor.prepared.system.characteristics.s.value": 35,
+     "actor.prepared.system.characteristics.t.value": 35,
+     "actor.prepared.system.characteristics.i.value": 30,
+     "actor.prepared.system.characteristics.ag.value": 35,
+     "actor.prepared.system.characteristics.dex.value": 30,
+     "actor.prepared.system.characteristics.int.value": 30,
+     "actor.prepared.system.characteristics.wp.value": 35,
+     "actor.prepared.system.characteristics.fel.value": 25,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 5
+    }
+   },
+   "note": "Frederick Hynckel: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "The Beast of the Ortschlamm (If Looks Could Kill)",
+      "in": "If Looks Could Kill"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 25,
+     "actor.prepared.system.characteristics.bs.value": 15,
+     "actor.prepared.system.characteristics.s.value": 45,
+     "actor.prepared.system.characteristics.t.value": 55,
+     "actor.prepared.system.characteristics.i.value": 15,
+     "actor.prepared.system.characteristics.ag.value": 10,
+     "actor.prepared.system.characteristics.int.value": 17,
+     "actor.prepared.system.characteristics.wp.value": 23,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 45
+    }
+   },
+   "note": "The Beast of the Ortschlamm: the book's twelve numbers"
+  }
+ ],
+ "notes": "Written by tools/adventure/build-change.mjs from cast.json; not made (gaps): Reiko: Armour (Leathers) 1; Young Stirpike: Aquatic."
+}

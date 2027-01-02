@@ -66,6 +66,11 @@ export function bookGrams(bookText, n = 5) {
   return grams;
 }
 
+// The pack's own slug is its name, not a passage: every card carries it ("adventure: <slug>"), and where the book's
+// title has five words the slug reads as a copied run of them. It is swapped for a word no book holds, so the words
+// either side of it are not joined into a run of their own.
+export const lessSlug = (s, slug) => (typeof slug === "string" && slug.trim() ? String(s ?? "").split(slug).join(" xqzpackslug ") : String(s ?? ""));
+
 export function sharedRuns(field, grams, n = 5, need = 3) {
   const w = toks(field), wl = w.map((x) => x.toLowerCase()), out = [];
   let i = 0;
@@ -196,7 +201,12 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
       const x = r.extra;
       if (!r.block) c("extra is only for a record with a block: that creature's own items or numbers printed outside it");
       if (!inBook(x.lines) || !pageOk(x.page)) c("extra: { lines: [a, b], page } inside the book, where its words are");
-      if (!x.lists && !x.numbers) c("extra holds lists, numbers or both");
+      if (!x.lists && !x.numbers && !x.instead) c("extra holds lists, numbers or instead");
+      if (x.instead !== undefined && !Array.isArray(x.instead)) c("extra.instead: a list of { list, printed, why, as? }");
+      for (const y of Array.isArray(x.instead) ? x.instead : []) {
+        if (!LIST_TYPES[y?.list] || !isStr(y.printed) || !isStr(y.why)) { c("extra.instead: { list, printed, why, as? }"); continue; }
+        if (y.as !== undefined && (!Array.isArray(y.as) || y.as.some((it) => !isStr(it?.printed) || !isStr(it?.name) || (it.list !== undefined && !LIST_TYPES[it.list])))) c(`extra.instead "${y.printed}": as holds items as find.py writes them, each with its list when it is another`);
+      }
       for (const [k, v] of Object.entries(x.numbers ?? {})) if (!KEYS.includes(k) || !isInt(v)) c(`extra.numbers.${k}: one of the twelve, a whole number`);
       for (const [k, v] of Object.entries(x.lists ?? {})) {
         if (!LIST_TYPES[k]) c(`extra.lists.${k} is not one of ${Object.keys(LIST_TYPES).join(", ")}`);
@@ -493,11 +503,11 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
     const grams = bookGrams(book);
     const texts = [["outline.md", p.outline], ...p.parts.map((f) => [f.path, f.text]), ...p.scenes.map((f) => [f.path, parseHead(f.text).body]),
       ...Object.entries(p.cards).map(([s, t]) => [`npcs/${s}.md`, t])];
-    for (const [where, t] of texts) for (const run of sharedRuns(t, grams)) err(where)(`shares a run of words with the book: "${run.slice(0, 70)}"`);
+    for (const [where, t] of texts) for (const run of sharedRuns(lessSlug(t, pk.slug), grams)) err(where)(`shares a run of words with the book: "${run.slice(0, 70)}"`);
     for (const k of ["cast", "clues", "clocks", "maps", "handouts", "gaps", "quiz"]) {
       for (const [at, s] of strings(p[k], k)) {
         if (/\.(printed|name|n|id)$/.test(at) || /\.(from|world|book)\./.test(at)) continue;      // names of game items and people are data
-        for (const run of sharedRuns(s, grams)) err(`${k}.json`)(`${at} shares a run of words with the book: "${run.slice(0, 70)}"`);
+        for (const run of sharedRuns(lessSlug(s, pk.slug), grams)) err(`${k}.json`)(`${at} shares a run of words with the book: "${run.slice(0, 70)}"`);
       }
     }
   }
