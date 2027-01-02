@@ -230,6 +230,61 @@ test("extra: the book's words for one creature outside its block join its lists 
   assert.ok(a.items.find((x) => x.printed === "Bite +6" && !x.outside), "the block's own items stay");
 });
 
+test("extra.instead: a slip of print is read as what it is, a thing that is no item is left off with why", () => {
+  const rec = { name: "Made-up Misprinted Wolf", card: null, count: 1, block: { lines: [30, 33], page: 2 },
+    extra: { lines: [30, 33], page: 2, instead: [
+      { list: "traits", printed: "Bite +6", why: "a made-up slip", as: [{ printed: "Weapon (Teeth) +6", name: "Weapon", spec: "Teeth", value: "+6" }, { list: "skills", printed: "Melee (Basic) 41", name: "Melee", spec: "Basic", value: "41" }] },
+      { list: "traits", printed: "Not There", why: "nothing to read" }] },
+    actor: { how: "book block", base: { name: "Made-up Wolf" } }, folder: `Adventures/${TITLE}` };
+  const { cast, report } = matchCast([rec], FIND, INDEX, { title: TITLE });
+  const items = cast[0].actor.items;
+  assert.ok(!items.some((x) => x.printed === "Bite +6"));
+  assert.ok(items.some((x) => x.kind === "trait" && x.printed === "Weapon (Teeth) +6" && x.from) && items.some((x) => x.kind === "skill" && x.total === 41));
+  assert.match(report.problems.join(), /"Not There", which the block at line \d+ does not have/);
+  rec.extra.instead = [{ list: "traits", printed: "Bite +6", why: "a joke, not a trait" }];
+  const left = matchCast([rec], FIND, INDEX, { title: TITLE });
+  assert.deepEqual(left.report.problems, []);
+  assert.deepEqual(left.cast[0].actor.items.find((x) => x.printed === "Bite +6"), { kind: "trait", printed: "Bite +6", from: null, skip: "a joke, not a trait" });
+});
+
+test("extra.instead: a long printed item by its first words, a whole list written as sentences by *", () => {
+  const go = (instead) => matchCast([{ name: "Made-up Wolf of Words", card: null, count: 1, block: { lines: [30, 33], page: 2 },
+    extra: { lines: [30, 33], page: 2, instead }, actor: { how: "book block", base: { name: "Made-up Wolf" } } }], FIND, INDEX, { title: TITLE });
+  const short = go([{ list: "traits", printed: "Bi...", why: "made up" }]);
+  assert.deepEqual(short.report.problems, []);
+  assert.deepEqual(short.cast[0].actor.items.find((x) => x.skip), { kind: "trait", printed: "Bi...", from: null, skip: "made up" });
+  const all = go([{ list: "traits", printed: "*", why: "made up", as: [{ printed: "Weapon +7", name: "Weapon", value: "+7" }] }]);
+  assert.deepEqual(all.cast[0].actor.items.filter((x) => x.kind === "trait").map((x) => x.printed), ["Weapon +7"]);
+});
+
+test("coin is skipped however it is counted", () => {
+  for (const printed of ["20 shillings", "1d10 Silver Shillings", "2 GC 17 shillings and 45d", "12 shillings and 32d"]) {
+    const rec = { name: "Made-up Payer", card: null, count: 1, block: { lines: [30, 33], page: 2 }, extra: { lines: [30, 33], page: 2, lists: { trappings: [{ printed, name: printed }] } },
+      actor: { how: "book block", base: { name: "Made-up Wolf" } } };
+    assert.equal(matchCast([rec], FIND, INDEX, { title: TITLE }).cast[0].actor.items.find((x) => x.printed === printed).kind, "money", printed);
+  }
+});
+
+test("a grouped skill printed bare comes from the blank grouped entry, under its printed name", () => {
+  const lore = matchItem(INDEX, "skills", { printed: "Lore 37", name: "Lore", value: "37" });
+  assert.deepEqual([lore.from.name, lore.name, finalName(lore)], ["Lore ()", "Lore", "Lore"]);
+  const rec = { name: "Made-up Bare", card: null, count: 1, actor: { how: "book block", base: matched().cast.find((r) => r.actor?.base?.name === "Made-up Wolf").actor.base,
+    numbers: Object.fromEntries(["m", "ws", "bs", "s", "t", "i", "ag", "dex", "int", "wp", "fel", "w"].map((k) => [k, 30])), items: [lore] } };
+  const { change, problems } = buildChange({ pack, cast: [rec], index: INDEX, methods: METHODS_PASSED, date: "2026-11-23" });
+  assert.deepEqual(problems, []);
+  assert.equal(change.steps.find((s) => s.note === "Lore 37").params.patch.name, "Lore");
+});
+
+test("people who share one sheet: it is made and checked once; two sheets of one name that differ are a problem", () => {
+  const { cast } = matched();
+  const one = { ...cast.find((r) => r.actor?.how === "book block"), actorName: "Made-up Shared (Toll)" };
+  const go = (list) => buildChange({ pack, cast: list, index: INDEX, methods: METHODS_PASSED, date: "2026-11-23" });
+  const r = go([one, { ...one, name: "Made-up Second" }]);
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.change.check.length, 1);
+  assert.match(go([one, { ...one, name: "Made-up Second", actor: { ...one.actor, numbers: { ...one.actor.numbers, ws: 99 } } }]).problems.join(), /another record's too/);
+});
+
 test("a counted trait (the Core's \"# Tentacles\") is found and named with the printed count, as the bestiaries name theirs", async () => {
   const { valuePatch } = await import("../adventure/build-change.mjs");
   const index = { packs: {
@@ -260,6 +315,29 @@ test("a Rating that includes SB (Weapon, Bite, Horns, Tail Attack, # Tentacles) 
   assert.deepEqual(problems, []);
   v({ printed: "Weapon +2", name: "Weapon", from: { name: "Weapon" }, spec: "+2" }, 45);
   assert.match(problems[0], /below SB 4/);
+});
+
+test("a trait's range stays beside what it is, a trapping keeps the name it has of its own, a length is the Core's comma", async () => {
+  const { valuePatch } = await import("../adventure/build-change.mjs");
+  const whip = matchItem(INDEX, "traits", { printed: "Ranged (Whip) +6 (6)", name: "Ranged", spec: "Whip", value: "+6", range: "6" });
+  assert.deepEqual([finalName(whip), whip.spec], ["Ranged (Whip) (6)", "+6"]);
+  const index = { packs: { "wfrp4e-core.items": { type: "Item", entries: [{ n: "Amulet", t: "trapping" }, { n: "Rope, 10 yards", t: "trapping" }, { n: "Bullet and Powder", t: "ammunition" }] } } };
+  const amulet = matchItem(index, "trappings", { printed: "Amulet of the Made-up Toll", name: "Amulet of the Made-up Toll" });
+  assert.equal(amulet.from.name, "Amulet");
+  assert.deepEqual(valuePatch(amulet, {}, { index, problems: [] }), { name: "Amulet of the Made-up Toll" });
+  const rope = matchItem(index, "trappings", { printed: "Rope (10 yards)", name: "Rope", spec: "10 yards" });
+  assert.deepEqual([rope.name, valuePatch(rope, {}, { index, problems: [] })], ["Rope, 10 yards", null]);
+  const shots = matchItem(index, "trappings", { printed: "12 shots", name: "Bullet and Powder" });
+  assert.deepEqual([shots.from.name, shots.qty], ["Bullet and Powder", 12]);
+});
+
+test("a skill's total below its characteristic is kept as the book prints it", async () => {
+  const { valuePatch } = await import("../adventure/build-change.mjs");
+  const problems = [];
+  const v = (total) => valuePatch({ kind: "skill", name: "Row", printed: `Row ${total}`, characteristic: "s", total }, { s: 52 }, { index: INDEX, problems });
+  assert.deepEqual(v(51), { system: { advances: { value: 0 }, modifier: { value: -1 } } });
+  assert.deepEqual(v(57), { system: { advances: { value: 5 } } });
+  assert.deepEqual(problems, []);
 });
 
 test("a base with two items of one name: the book's keeps the first by nth, the rest go from the last; none printed, all go", () => {

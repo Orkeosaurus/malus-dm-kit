@@ -135,9 +135,64 @@ def parse_item(kind, text):
     spec = m.group("spec") or m.group("spec2")
     if spec:
         out["spec"] = spec.strip()
+    if m.group("spec") and m.group("spec2"):           # "Ranged (Whip) +6 (6)": what it is, and how far
+        out["range"] = m.group("spec2").strip()
     if m.group("value"):
         out["value"] = m.group("value").replace("–", "-").replace("−", "-")
     return out
+
+
+GROUP = re.compile(r"^(?P<name>[^()]+?)\s*\((?P<in>[^()]+)\)(?:\s*(?P<value>[+–−-]?\d+))?$")
+MEMBER = re.compile(r"^(?P<spec>[^\d].*?)\s+(?P<value>[+–−-]?\d+)$")
+AFTER = re.compile(r"^(?P<item>.*?[+–−-]?\d\+?)\s+(?P<rest>[A-Z][\w’'-]*:?\s.*)$")
+RATED = ("skills", "traits", "talents")        # lists whose items end in a number
+
+
+def members(text):
+    """'Lore (Law 45, Trade 55)' -> ['Lore (Law) 45', 'Lore (Trade) 55']; 'Weapon (Club +7, Sword) +8' -> each its own.
+    A book groups several of one skill or trait in one bracket; each is an item of its own. Anything else as it is."""
+    m = GROUP.match(text)
+    bits = [b.strip() for b in m.group("in").split(",")] if m else []
+    got = [MEMBER.match(b) for b in bits]
+    if len(bits) < 2 or not any(got) or not (all(got) or m.group("value")):
+        return [text]
+    return [f"{m.group('name')} ({g.group('spec') if g else b}) {g.group('value') if g else m.group('value')}"
+            for b, g in zip(bits, got)]
+
+
+def with_its_ammunition(text):
+    """A trapping printed with a count of another ('Crossbow with 10 Bolts', 'Sling and 12 Lead Bullets') is two."""
+    m = re.match(r"^([^\d(][^(]*?)\s+(?:and|with)\s+(\d+\s+\S.*)$", text)
+    return list(m.groups()) if m else [text]
+
+
+def is_prose(text):
+    """Words that are no list item: a label ('Special: ...') or a sentence (two or more plain lower-case words)."""
+    return bool(re.match(r"^[\w’'-]+:", text)) or len(re.findall(r"(?<![\w’'-])[a-z][a-z’']+(?![\w’'-])", text)) >= 2
+
+
+def list_items(kind, text):
+    """A list's text -> (its items, the prose the book set right after the last one or None)."""
+    out, raw = [], split_items(text)
+    for n, x in enumerate(raw):
+        rest = None
+        if kind in RATED:
+            m = AFTER.match(x)
+            if m and m.group("item").count("(") == m.group("item").count(")") and is_prose(m.group("rest")):
+                x, rest = m.group("item"), ", ".join([m.group("rest"), *raw[n + 1:]])
+        if x.endswith(")") and x.count(")") > x.count("("):       # a bracket closed twice in print
+            x = x[:-1].rstrip()
+        apart = members(x) if kind in RATED else with_its_ammunition(x) if kind == "trappings" else [x]
+        out.extend(parse_item(kind, y) for y in apart)
+        if rest:
+            return out, rest
+    return out, None
+
+
+def unfinished(kind, pieces):
+    """Does a list so far stop in the middle: after a comma, inside a bracket, or on a skill with no number yet?"""
+    s = join_wrapped(pieces)
+    return s.endswith(",") or s.count("(") > s.count(")") or (kind == "skills" and bool(s) and not s.rstrip(" .)")[-1:].isdigit())
 
 
 def join_wrapped(parts):
@@ -146,6 +201,8 @@ def join_wrapped(parts):
         p = p.strip()
         if s.endswith("-") and p[:1].islower():
             s = s[:-1] + p
+        elif s.endswith("/"):                          # "Read/" and "Write" on the next line are one word
+            s += p
         else:
             s = (s + " " + p).strip()
     return s
@@ -218,7 +275,10 @@ def stat_blocks(lines, pages):
                     break
                 if not segs:
                     blanks += 1
-                    cur = None
+                    # the two columns' lines need not sit level: a line only the other column has does not end a list
+                    # that stops in the middle
+                    if not (cur and lines[j].strip() and unfinished(cur, parts[cur])):
+                        cur = None
                     if blanks >= (2 if parts else 4):          # up to three blank lines before the first list
                         break
                     continue
@@ -233,6 +293,7 @@ def stat_blocks(lines, pages):
                     last = j
                 elif cur and abs(seg[0] - cur_start) <= 4:
                     parts[cur].append(seg[2])
+                    blanks = 0
                     last = j
                 else:
                     break
@@ -243,7 +304,10 @@ def stat_blocks(lines, pages):
                     parts_opt = blk["lists"].setdefault("optional", [])
                     parts_opt.extend(parse_item("traits", x) for x in split_items(opt))
                 kind = LIST_KEYS.get(key, key)
-                blk["lists"].setdefault(kind, []).extend(parse_item(kind, x) for x in split_items(text))
+                items, after = list_items(kind, text)
+                blk["lists"].setdefault(kind, []).extend(items)
+                if after:
+                    blk["after"] = after               # the book's words on the block's rules: the load reads them
             blk["end_line"] = last + 1
             if blk["numbers"] and not blk["lists"]:
                 blk["problems"].append("no skills, traits, talents or trappings under the numbers: they may run on in the other column or on the next page")

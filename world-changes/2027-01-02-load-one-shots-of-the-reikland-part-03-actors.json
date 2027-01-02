@@ -1,0 +1,746 @@
+{
+ "build": "adventure-loader",
+ "thread": "Finish the three adventure packs",
+ "why": "Load One Shots of the Reikland: the sheets for its stat blocks, from the owned compendia with the book's numbers (adventure pack dm-kit/adventures/one-shots-of-the-reikland/)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "folder-adventures",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "Adventures",
+     "type": "Actor"
+    }
+   }
+  },
+  {
+   "id": "folder-title",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "One Shots of the Reikland",
+     "type": "Actor",
+     "folder": {
+      "$from": "folder-adventures.folder.id"
+     }
+    }
+   }
+  },
+  {
+   "id": "a-krezok-soulflayer",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Bray-Shaman",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Krezok Soulflayer (One Shots of the Reikland)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "one-shots-of-the-reikland",
+       "adventureLoader": "1",
+       "adventureCast": "Krezok Soulflayer"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 40,
+        "advances": 0
+       },
+       "s": {
+        "initial": 34,
+        "advances": 0
+       },
+       "t": {
+        "initial": 45,
+        "advances": 0
+       },
+       "i": {
+        "initial": 40,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 35,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 25,
+        "advances": 0
+       },
+       "int": {
+        "initial": 37,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 50,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 30,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Krezok Soulflayer: the book's block on Bray-Shaman, book lines 1145-1156"
+  },
+  {
+   "id": "a-krezok-soulflayer-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-krezok-soulflayer-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Mutation",
+      "of": {
+       "$from": "a-krezok-soulflayer.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    }
+   },
+   "note": "trait Mutation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-krezok-soulflayer-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Arboreal",
+      "of": {
+       "$from": "a-krezok-soulflayer.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    }
+   },
+   "note": "trait Arboreal: the base's, not in the book's block"
+  },
+  {
+   "id": "a-krezok-soulflayer-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-krezok-soulflayer.actor.id"
+      },
+      "nth": 3
+     }
+    },
+    "of": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    }
+   },
+   "note": "trait Spellcaster (4 of 4): the base's, not in the book's block"
+  },
+  {
+   "id": "a-krezok-soulflayer-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-krezok-soulflayer.actor.id"
+      },
+      "nth": 2
+     }
+    },
+    "of": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    }
+   },
+   "note": "trait Spellcaster (3 of 4): the base's, not in the book's block"
+  },
+  {
+   "id": "a-krezok-soulflayer-base-5",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-krezok-soulflayer.actor.id"
+      },
+      "nth": 1
+     }
+    },
+    "of": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    }
+   },
+   "note": "trait Spellcaster (2 of 4): the base's, not in the book's block"
+  },
+  {
+   "id": "a-krezok-soulflayer-base-6",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-krezok-soulflayer.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-krezok-soulflayer-base-7",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Infected",
+      "of": {
+       "$from": "a-krezok-soulflayer.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    }
+   },
+   "note": "trait Infected: the base's, not in the book's block"
+  },
+  {
+   "id": "a-krezok-soulflayer-base-8",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Infestation",
+      "of": {
+       "$from": "a-krezok-soulflayer.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    }
+   },
+   "note": "trait Infestation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-krezok-soulflayer-base-9",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Size",
+      "of": {
+       "$from": "a-krezok-soulflayer.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    }
+   },
+   "note": "trait Size: the base's, not in the book's block"
+  },
+  {
+   "id": "a-krezok-soulflayer-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Corruption",
+      "of": {
+       "$from": "a-krezok-soulflayer.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Minor"
+      }
+     }
+    }
+   },
+   "note": "Corruption (Minor)"
+  },
+  {
+   "id": "a-krezok-soulflayer-i3",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Horns",
+      "of": {
+       "$from": "a-krezok-soulflayer.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "3"
+      }
+     }
+    }
+   },
+   "note": "Horns +6"
+  },
+  {
+   "id": "a-krezok-soulflayer-i5",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-krezok-soulflayer.actor.id"
+      },
+      "nth": 0
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Beasts, Chaos"
+      }
+     }
+    }
+   },
+   "note": "Spellcaster (Beasts, Chaos)"
+  },
+  {
+   "id": "a-krezok-soulflayer-i6",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-krezok-soulflayer.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "5"
+      }
+     }
+    }
+   },
+   "note": "Weapon +8"
+  },
+  {
+   "id": "a-krezok-soulflayer-i7",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Melee (Basic)",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 15
+      }
+     }
+    }
+   },
+   "note": "Melee (Basic) 55"
+  },
+  {
+   "id": "a-krezok-soulflayer-i8",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Language (Reikspiel)",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 6
+      }
+     }
+    }
+   },
+   "note": "Language (Reikspiel) 43"
+  },
+  {
+   "id": "a-krezok-soulflayer-i9",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Language (Magick)",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 38
+      }
+     }
+    }
+   },
+   "note": "Language (Magick) 75"
+  },
+  {
+   "id": "a-krezok-soulflayer-i10",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Channelling (Dhar)",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 25
+      }
+     }
+    }
+   },
+   "note": "Channelling (Dhar) 75"
+  },
+  {
+   "id": "a-krezok-soulflayer-i11",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Instinctive Diction",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 2
+      }
+     }
+    }
+   },
+   "note": "Instinctive Diction 2"
+  },
+  {
+   "id": "a-krezok-soulflayer-i12",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    },
+    "data": {
+     "name": "Clothing made of Furs and Tanned Human Skin",
+     "type": "trapping",
+     "system": {
+      "trappingType": {
+       "value": "misc"
+      }
+     }
+    }
+   },
+   "note": "Clothing made of Furs and Tanned Human Skin: no owned entry by that name: a plain trapping of that name, as printed"
+  },
+  {
+   "id": "a-krezok-soulflayer-i13",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    },
+    "data": {
+     "name": "Assorted Spell Ingredients",
+     "type": "trapping",
+     "system": {
+      "trappingType": {
+       "value": "misc"
+      }
+     }
+    }
+   },
+   "note": "Assorted Spell Ingredients: no owned entry by that name: a plain trapping of that name, as printed"
+  },
+  {
+   "id": "a-krezok-soulflayer-i14",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "a-krezok-soulflayer.actor.id"
+    },
+    "data": {
+     "name": "Silver Hammer Pendant",
+     "type": "trapping",
+     "system": {
+      "trappingType": {
+       "value": "misc"
+      }
+     }
+    }
+   },
+   "note": "Silver Hammer Pendant: no owned entry by that name: a plain trapping of that name, as printed"
+  },
+  {
+   "id": "a-ungor",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Ungor",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Ungor (One Shots of the Reikland)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "one-shots-of-the-reikland",
+       "adventureLoader": "1",
+       "adventureCast": "Ungor"
+      }
+     }
+    }
+   },
+   "note": "Ungor: Ungor unchanged"
+  },
+  {
+   "id": "a-ungor-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-ungor.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-minotaur",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Minotaur",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Minotaur (One Shots of the Reikland)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "one-shots-of-the-reikland",
+       "adventureLoader": "1",
+       "adventureCast": "Minotaur"
+      }
+     }
+    }
+   },
+   "note": "Minotaur: Minotaur unchanged"
+  },
+  {
+   "id": "a-minotaur-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-minotaur.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-gor",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Gor",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Gor (One Shots of the Reikland)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "one-shots-of-the-reikland",
+       "adventureLoader": "1",
+       "adventureCast": "Gor"
+      }
+     }
+    }
+   },
+   "note": "Gor: Gor unchanged"
+  },
+  {
+   "id": "a-gor-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-gor.actor.id"
+    },
+    "default": 0
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Krezok Soulflayer (One Shots of the Reikland)",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 40,
+     "actor.prepared.system.characteristics.s.value": 34,
+     "actor.prepared.system.characteristics.t.value": 45,
+     "actor.prepared.system.characteristics.i.value": 40,
+     "actor.prepared.system.characteristics.ag.value": 35,
+     "actor.prepared.system.characteristics.dex.value": 25,
+     "actor.prepared.system.characteristics.int.value": 37,
+     "actor.prepared.system.characteristics.wp.value": 50,
+     "actor.prepared.system.characteristics.fel.value": 30,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 16
+    }
+   },
+   "note": "Krezok Soulflayer: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Ungor (One Shots of the Reikland)",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "exists": "actor.prepared.system.characteristics.ws.value"
+   },
+   "note": "Ungor: Ungor unchanged, with no block in the book to compare"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Minotaur (One Shots of the Reikland)",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "exists": "actor.prepared.system.characteristics.ws.value"
+   },
+   "note": "Minotaur: Minotaur unchanged, with no block in the book to compare"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Gor (One Shots of the Reikland)",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "exists": "actor.prepared.system.characteristics.ws.value"
+   },
+   "note": "Gor: Gor unchanged, with no block in the book to compare"
+  }
+ ],
+ "notes": "Written by tools/adventure/build-change.mjs from cast.json."
+}

@@ -5,7 +5,7 @@ role: bounty hunter
 place: the Three Feathers
 status: alive
 met: false
-source: Rough Nights and Hard Days, pp. 10, 12-16, 19 (block p. 19)
+source: Rough Nights and Hard Days, pp. 10, 12-16, 19, 27 (block p. 19)
 adventure: rough-nights-and-hard-days
 voice:
 actor: Ursula Kopfgeld (Rough Nights and Hard Days)
@@ -29,6 +29,7 @@ token:
 - That she had nearly caught the man when he 'died' (p. 10).
 
 ## Secrets
+- It is she who kills the three robed men before dawn and rides off with the wanted man's head, for the bounty at Kemperbad (p. 27).
 - Over ten years in the trade, proud of it (p. 19).
 - Flattens anyone who insults her, without a weapon (p. 12).
 

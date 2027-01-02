@@ -16,7 +16,7 @@ token:
 ---
 ## At the table
 - Spelled and addressed as: Glimbrin Oddsocks
-- Tell: taken for a Halfling by anyone who is not one (p. 12)
+- Tell: taken for a Halfling by any non-Halfling who has never seen a Gnome (p. 12)
 - First line: sits down to cards (p. 12)
 
 ## How they talk
@@ -31,6 +31,7 @@ token:
 ## Secrets
 - Steals all night; the DM places him whenever he is unaccounted for (p. 10).
 - He returns in later parts (p. 21).
+- Carries 2 GC, 17 shillings and 45 pence, besides what he has stolen (p. 21).
 
 ## Feels about each PC
 

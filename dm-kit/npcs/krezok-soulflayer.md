@@ -20,7 +20,7 @@ token:
 - First line: offers every life in the temple for one man's (p. 21)
 
 ## How they talk
-- Speech: broken Reikspiel (p. 21)
+- Speech: cracked, guttural Reikspiel, like two voices speaking at once (p. 21)
 
 ## Wants
 - His father's blood, before anything else (p. 21).
@@ -30,7 +30,7 @@ token:
 - That the army has been lured away (p. 20).
 
 ## Secrets
-- Born in this village; left in the woods as a baby; raised by the herd (p. 23).
+- Born in this village to the beadle and his wife Hilda Bahlk; left in the woods as a baby; raised by the herd (p. 23).
 - Killed the old chief who shamed him with his birth (p. 23).
 
 ## Feels about each PC

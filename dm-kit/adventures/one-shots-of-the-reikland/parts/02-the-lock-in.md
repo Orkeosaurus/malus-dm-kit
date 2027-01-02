@@ -50,4 +50,4 @@ Experience: the outline.
 ## Gaps
 
 - `inn-plan`: a ready inn stands for the book's.
-- `sheets-not-matched`: the sheets wait for the load's PC-side steps.
+- `brunner-armour`: one sheet lacks its Armour.

@@ -60,4 +60,4 @@ None.
 
 ## Gaps here
 
-None.
+- `toughs-armour`, `thomas-armour`: 1 off every hit's damage on the three toughs and on Thomas, by hand.

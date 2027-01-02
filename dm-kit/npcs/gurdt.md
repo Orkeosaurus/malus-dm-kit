@@ -10,7 +10,7 @@ adventure: if-looks-could-kill
 voice:
 actor: Gurdt (If Looks Could Kill)
 group:
-seen_as: Lean man in muddy furs
+seen_as: Lean man in muddy peasant clothes
 seen_token: thug
 token:
 ---

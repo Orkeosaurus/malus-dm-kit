@@ -88,9 +88,11 @@ export function valuePatch(rec, numbers, { index, problems }) {
       const ch = rec.characteristic;
       if (!ch || numbers[ch] == null) problems.push(`skill "${rec.printed}": its characteristic is not in the index, so its advances cannot be worked out`);
       else {
+        // a book now and then prints a total below the characteristic (its own slip, or a penalty it does not explain):
+        // the skill's own modifier carries the difference, so the sheet still shows the book's total
         const adv = rec.total - numbers[ch];
-        if (adv < 0) problems.push(`skill "${rec.printed}": the book's total ${rec.total} is below ${ch.toUpperCase()} ${numbers[ch]}`);
         sys.advances = { value: Math.max(0, adv) };
+        if (adv < 0) sys.modifier = { value: adv };
       }
     }
   } else if (rec.kind === "talent") {
@@ -113,7 +115,8 @@ export function valuePatch(rec, numbers, { index, problems }) {
     }
   } else if (rec.qty) sys.quantity = { value: rec.qty };
   if (Object.keys(sys).length) patch.system = sys;
-  if (finalName(rec) !== rec.name) patch.name = finalName(rec);
+  if (finalName(rec) !== rec.name || /\(\s*\)$/.test(rec.from?.name ?? "")) patch.name = finalName(rec);   // never "Sail ()"
+  if (rec.kind === "trapping" && rec.from && rec.from.name !== rec.name) patch.name = rec.name;      // "Amulet of the Toll"
   if (rec.count && rec.from && rec.from.name !== rec.name) patch.name = finalName(rec);   // "# Tentacles" -> "2 Tentacles"
   return Object.keys(patch).length ? patch : null;
 }
@@ -135,14 +138,21 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
   const [top, sub] = folders;
   steps.push({ id: "folder-adventures", command: "folder.create", params: { data: { name: top, type: "Actor" } } });
   steps.push({ id: "folder-title", command: "folder.create", params: { data: { name: sub, type: "Actor", folder: { $from: "folder-adventures.folder.id" } } } });
-  const used = new Set();
+  const used = new Set(), made = new Map();
   for (const r of cast) {
     if (!r.actor || !r.actor.how || r.actor.how === "module") continue;     // a module's own sheet is never made again
     if (part !== null && partOf(r, pack) !== part) continue;
+    // several people on one sheet (one block the book gives them all): the sheet is made once
+    const sheet = sheetNameOf(r, title), same = JSON.stringify([r.actor.how, r.actor.base ?? r.actor.from, r.actor.numbers, r.actor.items]);
+    if (made.has(sheet)) {
+      if (made.get(sheet) !== same) problems.push(`${r.name}: its sheet "${sheet}" is another record's too, with other numbers or items: give it an actorName of its own`);
+      continue;
+    }
+    made.set(sheet, same);
     let aid = `a-${slug(r.name, 5)}`;
     for (let n = 2; used.has(aid); n++) aid = `a-${slug(r.name, 5)}-${n}`;
     used.add(aid);
-    const name = sheetNameOf(r, title);
+    const name = sheet;
     const actorRef = { $from: `${aid}.actor.id` };
     const from = r.actor.how === "unchanged" ? r.actor.from : r.actor.base ?? r.actor.from;
     if (!from?.pack || !from?.name) { problems.push(`${r.name}: no compendium entry to import (run match.mjs)`); continue; }
@@ -154,13 +164,13 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
     const patch = { name, folder: { $from: "folder-title.folder.id" }, flags: { world: { ...tag, adventureCast: r.name } } };
     if (r.actor.how !== "unchanged") {
       // the items that will be on the sheet and carry effects: the book's that are made, and none of the base's
-      const made = items.filter((it) => { const w = wayFor(it, methods); return w && w !== "hand"; });
-      const mods = modsOf(made);
+      const put = items.filter((it) => { const w = wayFor(it, methods); return w && w !== "hand"; });
+      const mods = modsOf(put);
       const ch = {};
       for (const k of CHARS) if (numbers[k] !== null) ch[k] = { initial: numbers[k] - mods[k], advances: 0 };
       const system = { characteristics: ch, details: { move: { value: numbers.m } } };
       patch.system = system;
-      if (numbers.w !== null && woundsByFormula(numbers, made) !== numbers.w) {
+      if (numbers.w !== null && woundsByFormula(numbers, put) !== numbers.w) {
         system.status = { wounds: { value: numbers.w, max: numbers.w } };
         // the sheet's own Wounds sum is switched off, wherever the trial found its switch (system... or flags...)
         const keys = String(methods.wounds?.autoCalc ?? "").split(".").filter(Boolean);

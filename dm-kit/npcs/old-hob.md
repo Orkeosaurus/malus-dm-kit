@@ -15,7 +15,7 @@ seen_token: peasant
 token:
 ---
 ## At the table
-- Spelled and addressed as: Old Hob
+- Spelled and addressed as: Old Hob; Hob Weiss (p. 19)
 - Tell: grumpy, witty with it, and not really old (p. 23)
 - First line: none given in the book
 

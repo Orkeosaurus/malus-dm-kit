@@ -1,6 +1,6 @@
 ---
 name: Heinrich Cristoff von Trapp
-aliases: [his lordship, Hans the Snitch, Baron von Hesperus, Paulo Donatello di Miragliano]
+aliases: [his lordship, Hans the Snitch, Baron von Hesperus, Captain Johann Straus, Paulo Donatello di Miragliano]
 role: the farm's guest; claims to be a noble
 place: the farm's best bedroom
 status: alive
@@ -32,6 +32,7 @@ token:
 - Real name Hans, called the Snitch; a wanted confidence man with many names; once an actor (p. 36).
 - His real first name unnerves him when the toddler says it (p. 35).
 - Paid the aunt for a prophecy (p. 34).
+- Carries 1d10 shillings in real silver (p. 36).
 
 ## Feels about each PC
 

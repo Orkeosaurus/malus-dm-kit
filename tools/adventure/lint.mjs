@@ -201,7 +201,11 @@ export function lintPack(p, { pcs = [], book = null, find = null, catalogue = ca
       const x = r.extra;
       if (!r.block) c("extra is only for a record with a block: that creature's own items or numbers printed outside it");
       if (!inBook(x.lines) || !pageOk(x.page)) c("extra: { lines: [a, b], page } inside the book, where its words are");
-      if (!x.lists && !x.numbers) c("extra holds lists, numbers or both");
+      if (!x.lists && !x.numbers && !x.instead) c("extra holds lists, numbers or instead");
+      for (const y of x.instead ?? []) {
+        if (!LIST_TYPES[y?.list] || !isStr(y.printed) || !isStr(y.why)) { c("extra.instead: { list, printed, why, as? }"); continue; }
+        if (y.as !== undefined && (!Array.isArray(y.as) || y.as.some((it) => !isStr(it?.printed) || !isStr(it?.name) || (it.list !== undefined && !LIST_TYPES[it.list])))) c(`extra.instead "${y.printed}": as holds items as find.py writes them, each with its list when it is another`);
+      }
       for (const [k, v] of Object.entries(x.numbers ?? {})) if (!KEYS.includes(k) || !isInt(v)) c(`extra.numbers.${k}: one of the twelve, a whole number`);
       for (const [k, v] of Object.entries(x.lists ?? {})) {
         if (!LIST_TYPES[k]) c(`extra.lists.${k} is not one of ${Object.keys(LIST_TYPES).join(", ")}`);

@@ -19,7 +19,9 @@ import path from "node:path";
 import { runAsMain } from "../run-as-main.mjs";
 import { ALIASES_FILE, DETAILS_FILE, INDEX_FILE, KEYS, KIND_OF_LIST, LIST_TYPES, baseName, chosenPart, cli, finalName, fold, loadIndex, lookup, packDir, partOf, pick, readJson, tryJson } from "./pack.mjs";
 
-const SKIP_TRAPPING = /^(?:\d+\s*)?(?:gold crowns?|silver shillings?|shillings?|brass pennies|pennies|gc|ss|bp)$/i;
+// coin alone: "20 shillings", "1d10 Silver Shillings", "2 GC 17 shillings and 45d"
+const COIN = "(?:\\d+(?:d\\d+)?\\s*)?(?:gold crowns?|silver shillings?|shillings?|brass pennies|pennies|gc|ss|bp|(?<=\\d)d)";
+const SKIP_TRAPPING = new RegExp(`^${COIN}(?:(?:\\s*,\\s*|\\s+and\\s+|\\s+)${COIN})*$`, "i");
 
 function singular(s) {
   if (/ies$/i.test(s)) return s.replace(/ies$/i, "y");
@@ -35,12 +37,13 @@ function candidates(kind, it, aliases) {
   if (kind === "skill" || kind === "talent") {
     if (it.spec) { add(`${it.name} (${it.spec})`); add(`${it.name} ()`); add(`${it.name} ( )`); }
     add(it.name);
+    if (!it.spec && kind === "skill") { add(`${it.name} ()`); add(`${it.name} ( )`); }   // a grouped skill printed bare ("Sail 51")
   } else if (kind === "trait") {
     add(it.name);
     if (it.spec) add(`${it.name} (${it.spec})`);
   } else if (kind === "trapping") {
     add(it.name);
-    if (it.spec) add(`${it.name} (${it.spec})`);
+    if (it.spec) { add(`${it.name} (${it.spec})`); add(`${it.name}, ${it.spec}`); }     // the Core's "Rope, 10 yards"
     add(singular(it.name));
     const head = it.name.split(/\s+(?:with|and|of)\s+/i)[0];
     add(head); add(singular(head));
@@ -67,7 +70,7 @@ export function matchItem(index, list, it, { aliases = {}, prefer = [] } = {}) {
   let name = it.name, qty = null;
   if (kind === "trapping") {
     const q = /^(\d+)\s+(.+)$/.exec(it.printed ?? it.name);
-    if (q) { qty = Number(q[1]); name = q[2]; }
+    if (q) { qty = Number(q[1]); name = it.name && it.name !== it.printed ? it.name : q[2]; }      // a name given apart stays
   }
   const item = { ...it, name };
   const types = LIST_TYPES[list] ?? null;
@@ -78,6 +81,8 @@ export function matchItem(index, list, it, { aliases = {}, prefer = [] } = {}) {
     if (hit) {
       // a blank grouped entry or a trait's placeholder: the item keeps its printed name, the entry is only its source
       rec.name = /^.+? \(\s*\)$/.test(hit.name) || (kind === "trait" && baseName(hit.name) === item.name && hit.name !== item.name) ? item.name : hit.name;
+      // a thing of its own kind keeps its printed name too ("Amulet of the Toll" from the Core's Amulet)
+      if (kind === "trapping" && fold(item.name).startsWith(`${fold(hit.name)} of `)) rec.name = item.name;
       rec.from = { pack: hit.pack, name: hit.name };
       rec.type = hit.entry.t;
       if (n !== item.name && aliases[item.name] === n) rec.alias = `${item.name} is a ${n} (tools/adventure/aliases.json)`;
@@ -117,6 +122,7 @@ export function matchItem(index, list, it, { aliases = {}, prefer = [] } = {}) {
     const v = it.value ?? it.spec;
     if (v !== undefined) rec.spec = String(v);
     if (it.value !== undefined && it.spec && String(it.spec) !== count) rec.label = it.spec;   // "Weapon (Claws) +8": what it is
+    if (rec.label && it.range) rec.range = it.range;
   } else if (kind === "trapping") {
     if (qty) rec.qty = qty;
     if (!rec.from) { rec.make = "trapping"; rec.why = "no owned entry by that name: a plain trapping of that name, as printed"; }
@@ -129,6 +135,24 @@ export function mergeLists(block = {}, extra = {}) {
   const out = Object.fromEntries(Object.entries(block ?? {}).map(([k, v]) => [k, [...v]]));
   for (const [k, v] of Object.entries(extra ?? {})) out[k] = [...(out[k] ?? []), ...v.map((it) => ({ ...it, outside: true }))];
   return out;
+}
+
+// A printed item the block itself has wrong or that is no item ("extra.instead": each with why): what it is read as,
+// or nothing (then it stays in the record as skipped, with the reason). "printed" may be cut short with "..." (a
+// sentence of the book's is never copied into a pack), or "*" for a whole list the book writes as sentences.
+// -> the lists, and what was not there to read.
+export function readInstead(lists, extra) {
+  const out = Object.fromEntries(Object.entries(lists).map(([k, v]) => [k, [...v]])), missing = [];
+  for (const x of extra?.instead ?? []) {
+    if (x.printed === "*") { out[x.list] = (x.as ?? []).map((it) => ({ ...it, outside: true })); continue; }     // the whole list
+    const is = (s) => (x.printed.endsWith("...") ? s.startsWith(x.printed.slice(0, -3)) : s === x.printed);
+    const at = (out[x.list] ?? []).findIndex((it) => is(it.printed ?? it.name) && !it.skip);
+    if (at < 0) { missing.push(x.printed); continue; }
+    const here = [];
+    for (const { list = x.list, ...it } of x.as ?? []) (list === x.list ? here : (out[list] ??= [])).push({ ...it, outside: true });
+    out[x.list].splice(at, 1, ...(x.as?.length ? here : [{ printed: x.printed, name: x.printed, skip: x.why }]));
+  }
+  return { lists: out, missing };
 }
 
 const blockAt = (find, lines) => (find?.blocks ?? []).find((b) => lines && b.line >= lines[0] && b.line <= lines[1]) ?? null;
@@ -148,7 +172,8 @@ export function matchCast(cast, find, index, { title, aliases = {}, prefer = [],
     // column ran into it), or the prose that sets one of several creatures sharing a block apart ("this one has
     // Movement 6 and a Bite +6"). Its items join the block's lists and its numbers stand over the block's.
     const extra = r.extra ?? null;
-    const lists = mergeLists(blk.lists, extra?.lists);
+    const { lists, missing } = readInstead(mergeLists(blk.lists, extra?.lists), extra);
+    for (const m of missing) report.problems.push(`${r.name}: extra.instead names "${m}", which the block at line ${blk.line} does not have`);
     if (!Object.keys(lists).length) report.problems.push(`${r.name}: find.py read no lists under the block at line ${blk.line} (they may run on in the other column): add its skills, traits, talents and trappings to the record's "extra" with the lines they are on`);
     report.matched++;
     r.actorName ??= title ? `${r.name} (${title})` : r.name;
@@ -185,8 +210,9 @@ export function matchCast(cast, find, index, { title, aliases = {}, prefer = [],
     for (const [list, its] of Object.entries(lists)) {
       for (const it of its) {
         if (list === "optional" && !use.has(fold(it.name))) continue;
+        if (it.skip) { items.push({ kind: KIND_OF_LIST[list] ?? list, printed: it.printed, from: null, skip: it.skip }); continue; }
         if (list === "trappings" && SKIP_TRAPPING.test(it.printed ?? it.name)) {
-          items.push({ kind: "money", printed: it.printed, from: null, skip: "coin is the purse, not an item; the scene notes say what they carry" });
+          items.push({ kind: "money", printed: it.printed, from: null, skip: "coin is no item on a sheet: it goes on the person's card" });
           continue;
         }
         const rec = matchItem(index, list === "optional" ? "traits" : list, it, { aliases, prefer });

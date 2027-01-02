@@ -7,7 +7,7 @@ The party has just taken work with a merchant and is aboard his hired barge on t
 ## If the party does nothing
 
 - The barge wrecks whatever anyone does; left alone, the pike eats the old seer in 5 Rounds (p. 7).
-- At camp everyone sleeps badly. On the first night, the night of arrival, the hired men smother the employer and fake the trail; he is missing all next day and found at dusk (pp. 17, 22). Clock "The killing at the work camp".
+- At camp everyone sleeps badly. On the first night, the night of arrival, the hired men smother the employer and fake the trail; he is missing all next day and found at dusk (pp. 14, 17, 22). Clock "The killing at the work camp".
 - If the party will not dig up the stones, village labourers do it (p. 14).
 - While the party is in the swamp the foreman leaves with the chest and most of the crew go (p. 22). Clocks "The foreman and the chest", "The crew pack up".
 - If the Beast is killed with the centre stone still up, it comes back (p. 20). Clock "The Beast rises again".
@@ -62,4 +62,4 @@ Organs: Cordelia's Apothecary. Steaks: the chef Johann Zustrass at the Wings of 
 ## Gaps
 
 - `handout-maps`: the book's two maps cannot be made into papers.
-- `sheets-not-matched`: the sheets wait for the load's PC-side steps.
+- `reiko-armour`, `stirpike-aquatic`: two sheets each lack one trait.

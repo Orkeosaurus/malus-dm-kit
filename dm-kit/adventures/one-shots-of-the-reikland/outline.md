@@ -8,7 +8,7 @@ Horror. A canal lock and its keeper's house are dragged out of the world by a lo
 
 ## Part 2: The Lock-In (pp. 10-16)
 
-Black comedy. A witch hunter and his mob shut a coaching inn and promise fire at dawn unless the cultists inside are given up. There really are three. Inside: a scapegoat hunt, bees, a vote on who to throw out, a loose bear, a bar fight. The three need an amulet from the wardens' rooms to call a Daemon and fly; the hunter's own zeal sets up a last disaster at the pyre.
+Black comedy. A witch hunter and his mob shut a coaching inn and promise fire at dawn unless everyone inside gives themselves up. He knows of no cultists; there really are three. Inside: a scapegoat hunt, bees, a vote on who to throw out, a loose bear, a bar fight. The three need an amulet from the wardens' rooms to call a Daemon and fly; the hunter's own zeal sets up a last disaster at the pyre.
 
 ## Part 3: The Siege of Walen Temple (pp. 17-23)
 

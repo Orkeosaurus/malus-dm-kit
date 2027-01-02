@@ -22,7 +22,7 @@ None.
 - `aunt-mags`: nearly 70, seems to doze in her own world; far sharper and slyer than she shows; took the guest's money for a prophecy; 12 GC under her mattress (p. 35).
 - `heinrich-von-trapp`: 35, handsome, dreadful shoes, all charm when there is something to gain. Once an actor, thrown out of his troupe; now lives on false names. Feels he has pushed his luck (p. 36).
 - `karl`, `hugo`: one sly, one strong; months on his trail; will not leave without him unless very well persuaded (p. 36).
-- The other children: a sickly bookkeeper of 21, three ruthless small ones, and a toddler of 3 with the second sight whom the book treats as having endless Fate (p. 35).
+- The other children (pp. 32, 35): a sickly bookkeeper of 21, three ruthless small ones, and a toddler of 3, Irma, with the second sight whom the book treats as having endless Fate (p. 35).
 
 ## The scenes, in the book's order
 
@@ -49,4 +49,4 @@ Experience: the outline. 20 shillings from the family either way, plus a week's 
 
 - `farm-plan`: the farm is made from the text.
 - `heinrichs-map`: the map he drew is not printed.
-- `sheets-not-matched`: the sheets wait for the load's PC-side steps.
+- `heinrich-etiquette`, `hunters-armour`: three sheets each lack one thing.

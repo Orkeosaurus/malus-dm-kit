@@ -1,19 +1,5 @@
 [
  {
-  "id": "sheets-not-matched",
-  "kind": "hand",
-  "where": [
-   "Henrietta Garland",
-   "Unkindness of Ravens",
-   "Kurgorn Three-Eyes",
-   "the-lock",
-   "the-tomb"
-  ],
-  "fills": null,
-  "page": 9,
-  "instead": "This pack was written while the PC was off: the sheets are not matched against the owned compendia or made yet (match.mjs and build-change.mjs need a file only the PC has), for any of the five parts. Until that load step is done, the DM runs each creature from the block its cast record cites. Two blocks' trait lists have prose run into them (the flock, the bear), and one block's lists are given by hand (extra): check those when matching."
- },
- {
   "id": "house-plan",
   "kind": "hand",
   "where": [
@@ -21,7 +7,7 @@
    "the-rooms"
   ],
   "fills": null,
-  "page": 5,
+  "page": 4,
   "instead": "The book's plan of this building is a picture in Buildings of the Reikland, which is not in text form, so the map is made from the room list in the text. The DM places anything the map lacks in words."
  },
  {
@@ -33,7 +19,7 @@
    "the-amulet"
   ],
   "fills": null,
-  "page": 11,
+  "page": 10,
   "instead": "The book's plan of this building is a picture in Buildings of the Reikland, which is not in text form, so the map is a ready coaching inn with other room names; the scene notes say which room stands for which. The DM places anything the map lacks in words.",
   "part": 2
  },
@@ -96,6 +82,58 @@
   "fills": null,
   "page": 33,
   "instead": "The book describes this map in one line and prints no picture of it, so no paper is made. The DM says which spots are marked.",
+  "part": 5
+ },
+ {
+  "id": "kurgorn-spellcaster",
+  "kind": "hand",
+  "where": [
+   "Kurgorn Three-Eyes",
+   "the-tomb"
+  ],
+  "item": "Spellcaster (Arcane, Necromancy)",
+  "fills": null,
+  "page": 9,
+  "instead": "Kurgorn's Spellcaster trait asks a question when it is put on a sheet, so it is not on the sheet; the three spells are. Until someone adds the trait by hand, the DM casts them for him by the Core's rules (p. 9)."
+ },
+ {
+  "id": "brunner-armour",
+  "kind": "hand",
+  "where": [
+   "Malthus Brunner",
+   "the-pyre"
+  ],
+  "item": "Armour (Leather Jack) 1",
+  "fills": null,
+  "page": 16,
+  "instead": "Brunner's Armour 1 is his Leather Jack, which is on the sheet and covers the arms and body. The trait itself counts at every location: the DM takes 1 off the damage of a hit on his head or a leg, and adds no Armour trait, which would count the jack twice (p. 16).",
+  "part": 2
+ },
+ {
+  "id": "heinrich-etiquette",
+  "kind": "hand",
+  "where": [
+   "Heinrich Cristoff von Trapp",
+   "the-farm"
+  ],
+  "item": "Etiquette (Nobles)",
+  "fills": null,
+  "page": 36,
+  "instead": "Heinrich's Etiquette (Nobles) talent asks a question when it is put on a sheet, so it is not on the sheet. Until someone adds the Core's Etiquette by hand, the DM applies it from the Core (p. 36).",
+  "part": 5
+ },
+ {
+  "id": "hunters-armour",
+  "kind": "hand",
+  "where": [
+   "Karl",
+   "Hugo",
+   "the-callers"
+  ],
+  "item": "Armour (Leather Jack) 1",
+  "fills": null,
+  "page": 36,
+  "instead": "Karl's and Hugo's Armour 1 is their Leather Jack, which is on their sheets and covers the arms and body. The trait itself counts at every location: the DM takes 1 off the damage of a hit on the head or a leg, and adds no Armour trait, which would count the jack twice (p. 36).",
   "part": 5
  }
 ]

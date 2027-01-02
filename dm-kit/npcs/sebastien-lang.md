@@ -16,7 +16,7 @@ token:
 ---
 ## At the table
 - Spelled and addressed as: Sebastien Lang
-- Tell: tattooed arms, kept covered (p. 13)
+- Tell: tattooed arms (p. 13)
 - First line: calls the guests out to pray (p. 13)
 
 ## How they talk

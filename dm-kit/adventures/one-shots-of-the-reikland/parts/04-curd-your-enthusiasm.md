@@ -46,4 +46,3 @@ Experience: the outline. The clerk promises good pay; the book names no sum (p. 
 ## Gaps
 
 - `shop-plan`: a ready shop stands for the book's.
-- `sheets-not-matched`: the sheets wait for the load's PC-side steps.

@@ -2,7 +2,7 @@
 scene: the-tomb
 part: 1
 place: Tomb under the lock house
-book: wfrp_oneshotsofthereikland.txt, lines 304-400, pages 8-9
+book: wfrp_oneshotsofthereikland.txt, lines 304-430, pages 8-9
 map: made
 mood: cellar or dungeon
 ---
@@ -57,4 +57,4 @@ None.
 
 ## Gaps here
 
-- `sheets-not-matched`: run him from his block until the sheets are made.
+- `kurgorn-spellcaster`: his three spells are on the sheet, the Spellcaster trait is not; cast them by the Core's rules.

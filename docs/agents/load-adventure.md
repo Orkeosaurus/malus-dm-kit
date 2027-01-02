@@ -68,7 +68,8 @@ Book text and `find.py` output are session scratch: keep them in the scratchpad,
    is found by its name, and goes on the sheet named with the printed count in front, as the
    bestiaries name theirs ("2 x Tentacles +6" makes "2 Tentacles"). Run it once, on the
    cast as written: a second run reads its own output, and a bestiary entry it turned into a book
-   block keeps no note of why.
+   block keeps no note of why. A cast that is all book blocks by then comes out the same, so a mended
+   `extra` (or `extra.instead`, a slip of print read as what it is) can be matched again.
 4. **Maps.** For each scene where positions matter, list the features its events use
    (`maps.json` `needs`), then choose: a module's own scene; a ready map from
    `dm-kit/foundry/map-catalogue.json` whose own description has every need; a `make` or `build`
@@ -98,7 +99,8 @@ Book text and `find.py` output are session scratch: keep them in the scratchpad,
    pack (each file's hash in `pack.json` `files`, so a reload can tell a file the DM changed in
    play). Its printout is the reply to Dustin, word for word. The DM finds the pack by itself (the
    DM Helper's `adventure` action and the bridge's scene notes, the guide's "Running a loaded
-   adventure"); a load writes no pointer in `dm-kit/campaign-arc.md`.
+   adventure"); a load writes no pointer in `dm-kit/campaign-arc.md`. Lint once more after the seal: until
+   then a file edited since the last seal counts as changed in play and is let off its size.
 10. Commit with a message that names the thread and gives counts only, push, and ask for the PC
     step (below).
 

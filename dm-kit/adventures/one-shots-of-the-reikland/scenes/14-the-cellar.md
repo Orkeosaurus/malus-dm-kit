@@ -34,7 +34,7 @@ mood: cellar or dungeon
 5. If the party goes into the sewers (they get lost, come up easily, and need a bath) or shows it is not the owner: he pulls back, decides the owner's use is over, and returns with five guards and a great beast to kill everyone and wreck the building. He forgets the amulet, so he shouts in the wife's voice throughout. The owner, or the Watch, may come to see why (p. 28).
 6. If he is never alerted (p. 28): the authorities would blame the cheesemonger and ignore talk of rats. The owner is hard to convince but can be, with tact or damning proof. No peace until the creature is dealt with.
 
-The amulet (p. 29): a brass chain and a disc of rare metals, a pinhole to a warpstone core. One drop of blood in the hole gives the wearer the voice of whoever bled. Each use: Minor Corruption (Core p. 182).
+The amulet (p. 29): made of rare metals, hung on a chain of brass, a pinhole to a warpstone core. One drop of blood in the hole gives the wearer the voice of whoever bled. Each use: Minor Corruption (Core p. 182).
 
 ## Tests the book names
 

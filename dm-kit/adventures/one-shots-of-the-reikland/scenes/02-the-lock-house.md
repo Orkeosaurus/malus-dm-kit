@@ -8,7 +8,7 @@ mood: quiet interior
 ---
 ## What is here
 
-The book numbers its rooms from the plan in Buildings of the Reikland (p. 10 there). Ground floor:
+The book numbers its rooms from the plan in Buildings of the Reikland (p. 10 there). Its text puts only the parlour upstairs; the rest of this split by floors is the made map's. Ground floor:
 
 - `office` (4): cramped for anyone but a Halfling; creaking boards, green paint peeling like skin (p. 6).
 - `cell` (6): a wide door with a barred peephole; inside, her garden tools and potted mushrooms (p. 6).

@@ -6,7 +6,7 @@ A young merchant hires the party to guard building supplies and help at a camp w
 
 - The partners. He and his business partner now hate each other. She has paid three local toughs to kill him and fake the trail of the swamp's legendary Beast (pp. 3, 9, 19).
 - The foreman. The Dwarf running the works is no engineer. His clan was cheated of its gold by these two merchants; he is there to ruin the venture and take the money back (pp. 10, 24).
-- The stones. A ring of old stones beside the camp marks a Fimir witch's grave. The centre stone sends bad dreams and mist for miles, frays everyone's temper, and keeps its guardian, an aged Basilisk in the swamp, from dying. The Beast is real (pp. 15, 17, 19-20).
+- The stones. A ring of old stones beside the camp marks a Fimir witch's grave. The centre stone sends bad dreams and mist for miles, frays everyone's temper, and keeps its guardian, an aged Basilisk in the swamp, from dying. The Beast is real (pp. 9, 12, 15, 17, 19-20).
 
 ## What each side wants
 

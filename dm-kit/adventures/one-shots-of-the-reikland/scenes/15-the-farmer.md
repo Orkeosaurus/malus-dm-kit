@@ -31,7 +31,7 @@ None.
 
 ## What can be found
 
-- `tight-shoes`: for a man with a bad ankle, the guest laces his fancy shoes very tight (p. 31).
+- Nothing yet. `tight-shoes` is there to see once they meet the guest: for a man with a bad ankle, he laces his fancy shoes very tight (p. 31).
 
 ## Handouts
 

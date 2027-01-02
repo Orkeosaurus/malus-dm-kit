@@ -5,7 +5,7 @@ role: boat-builder's daughter travelling as the young noble's wife
 place: the Three Feathers
 status: alive
 met: false
-source: Rough Nights and Hard Days, pp. 9, 12, 14, 19-20 (block p. 20)
+source: Rough Nights and Hard Days, pp. 9-10, 12, 14, 19-20 (block p. 20)
 adventure: rough-nights-and-hard-days
 voice:
 actor: Hanna Lastkahn (Rough Nights and Hard Days)

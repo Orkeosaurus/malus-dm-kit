@@ -4,7 +4,7 @@ Five adventures, each in one busy building over one night or day, each with seve
 
 ## The thread through all five
 
-Two noble houses are at feud: Ambosstein (von Liebwitz) and Dammenblatz. Baron Otto von Dammenblatz drowned in the punch at a Black Powder Week party given by the Elector Countess of Nuln. His son, Baron Eberhardt, accuses her niece, the gravin of Ambosstein, of causing it by poison or witchcraft; her people say he drank himself senseless and drowned (pp. 9-10). The gravin takes the party into her service in part 1, and the son's agents keep trying to hurt her house through every part after.
+Two noble houses are at feud: Ambosstein (von Liebwitz) and Dammenblatz. Baron Otto von Dammenblatz drowned in the punch at a Black Powder Week party given by the Elector Countess of Nuln. His son, Baron Eberhardt, accuses her niece, the gravin of Ambosstein, of causing it by poison or witchcraft; her people say he drank himself senseless and drowned (pp. 9-10, 25). The gravin takes the party into her service in part 1, and the son's agents keep trying to hurt her house through every part after.
 
 People who come back: the gravin; her lawyer and the secret society from his student days, a front for a Slaanesh cult (pp. 9, 26); a bounty hunter (p. 27); a witch hunter (pp. 26, 40); a Gnome thief, in four of the five (p. 21); the rival's assassin, if she lives (p. 58).
 

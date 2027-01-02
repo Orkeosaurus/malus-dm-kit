@@ -21,7 +21,7 @@ mood: swamp
 ```json
 {"action": "cast", "who": [
  {"name": "Hans Strahnig (If Looks Could Kill)", "count": 1, "at": "pond", "hidden": false, "side": "neutral", "card": "hans-strahnig", "as": "Scarred man in green and brown"},
- {"name": "Gurdt (If Looks Could Kill)", "count": 1, "at": "pond", "hidden": false, "side": "neutral", "card": "gurdt", "as": "Lean man in muddy furs"},
+ {"name": "Gurdt (If Looks Could Kill)", "count": 1, "at": "pond", "hidden": false, "side": "neutral", "card": "gurdt", "as": "Lean man in muddy peasant clothes"},
  {"name": "Frederick Hynckel (If Looks Could Kill)", "count": 1, "at": "pond", "hidden": false, "side": "neutral", "card": "frederick-hynckel", "as": "Big sweating man"},
  {"name": "The Beast of the Ortschlamm (If Looks Could Kill)", "count": 1, "at": "pond", "hidden": false, "side": "hostile", "label": "Huge eight-legged lizard"}
 ]}
@@ -30,7 +30,7 @@ mood: swamp
 ## What happens
 
 1. The three run at the party, the Beast after them (p. 18). They are fleeing, but rally and fight beside the party if it attacks the Beast; any of them at 3 Wounds or fewer breaks for the village (p. 20).
-2. The Beast fights hard. By its Bestial trait it may flee at 22 Wounds or fewer, and fire that hits it makes it Broken (p. 20). 
+2. The Beast fights hard. By its Bestial trait it may flee at 22 Wounds or fewer, or if attacked with fire (p. 20); fire that hits it makes it Broken (p. 29).
 3. From the book's reference page (p. 29): Bite and Tail cost 1 Advantage each, and a Stomp +4 from its size, when it has Advantage to spare. Its Action can be Intimidate 75 against Cool: Fear 1 in 4 + SL targets. Gaze: spend all Advantage (1 at least), Ballistic Skill against Initiative with +1 SL per Advantage spent; the loser takes 1 Stunned per 2 SL, and at 6 SL turns to stone for good. Size: attacks are Damaging and Impact, damage doubled on Average and tripled on Small targets, who all get +10 to hit it; after a hit that does not kill it may step into that foe's space and attack another (Core p. 160); Terror 2 to Average, 3 to Small. Each wound it deals: Endurance, Easy (+40), or a Festering Wound (Core p. 187), and Poisoned, shaken off with Endurance, Challenging (+0), at each Round's end. Stride: it runs 24 yards a Round with no test. It only Dodges; it may reverse the dice on Willpower tests; poison does nothing to it.
 4. While the centre stone stands it will not stay dead: the clock "The Beast rises again" (p. 20).
 5. Afterward: `10-the-eel-fishers.md`.
@@ -59,5 +59,4 @@ None.
 
 ## Gaps here
 
-- `sheets-not-matched`: run all four from their blocks until the sheets are made.
 - The apothecary and the chef are from the Starter Set's Ubersreik guide, which is not in the DM's library as text: use only what is here.

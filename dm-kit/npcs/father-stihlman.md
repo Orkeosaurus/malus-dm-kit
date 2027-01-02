@@ -31,6 +31,7 @@ token:
 
 ## Secrets
 - A third of the village is missing; he fears a panic (p. 20).
+- The beadle is his friend of many years; once he knows, he thinks death a fair penance for him (p. 22).
 
 ## Feels about each PC
 

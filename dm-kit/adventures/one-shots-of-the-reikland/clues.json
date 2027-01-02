@@ -65,7 +65,7 @@
      "page": 8,
      "lines": [
       326,
-      332
+      383
      ],
      "routes": [
       {
@@ -73,8 +73,12 @@
        "gives": "the threats"
       },
       {
-       "by": "ask the keeper, or have a raven wound",
-       "gives": "the same"
+       "by": "ask the keeper",
+       "gives": "some of the words; she will not say the worst of them"
+      },
+      {
+       "by": "be wounded by a raven (p. 9)",
+       "gives": "a rough grasp of Classical, enough to make it out"
       }
      ]
     },
@@ -156,7 +160,7 @@
      "shows": "the dreamer sees this house and the grave under it",
      "page": 8,
      "lines": [
-      340,
+      221,
       358
      ],
      "routes": [
@@ -198,7 +202,7 @@
      "id": "dawn-deadline",
      "where": "the inn's front door",
      "shows": "the hunter wants everyone inside to give themselves up to his judgement by dawn, or all burn; he knows of no cultists",
-     "page": 11,
+     "page": 12,
      "lines": [
       482,
       563
@@ -217,7 +221,7 @@
      "page": 13,
      "lines": [
       600,
-      612
+      615
      ],
      "routes": [
       {
@@ -237,7 +241,7 @@
      "page": 14,
      "lines": [
       650,
-      660
+      661
      ],
      "routes": [
       {
@@ -273,7 +277,7 @@
      "page": 13,
      "lines": [
       574,
-      590
+      594
      ],
      "routes": [
       {
@@ -365,8 +369,8 @@
      "shows": "the beadle left his mutant child in the forest with that amulet",
      "page": 22,
      "lines": [
-      1062,
-      1075
+      1061,
+      1087
      ],
      "routes": [
       {
@@ -612,7 +616,7 @@
    "clues": [
     {
      "id": "tight-shoes",
-     "where": "the farmer's story, then the guest",
+     "where": "the guest's feet",
      "shows": "tightly laced shoes on a supposedly bad ankle",
      "page": 31,
      "lines": [
@@ -621,7 +625,7 @@
      ],
      "routes": [
       {
-       "by": "listen to the farmer, or look",
+       "by": "look at the guest's shoes",
        "gives": "the shoes"
       }
      ]
@@ -792,10 +796,6 @@
       {
        "by": "notice she is sharper than she acts, and that she will not give him away",
        "gives": "the bargain"
-      },
-      {
-       "by": "ask her once he is gone",
-       "gives": "she may admit it"
       }
      ]
     }

@@ -174,7 +174,13 @@ One record per person or creature the adventure names:
   book's own words for this one creature outside its block, as find.py would write them: a list line
   the other column ran into, or the prose that sets one of several creatures sharing a block apart
   (one record each). Its items join the block's lists and its numbers stand over the block's, so the
-  sheet still holds only what the book prints for it.
+  sheet still holds only what the book prints for it. `"instead": [{ "list", "printed", "why", "as" }]` in it
+  says how a printed item that is a slip of print or no item at all is read: `as` holds the item or items
+  it stands for (with `list` when that is another list); without `as` it is left off the sheet, and the
+  record keeps it as skipped with the reason. `printed` may be cut short with `...`, so that no
+  sentence of the book's is copied, or be `*` for a whole list the book writes as sentences.
+- Several people the book gives one block may share one sheet: the same `actorName` on each record. It is
+  made once.
 - A `stand-in` is decision 11's answer: the nearest owned creature for one scene only, with
   Dustin's words and their date, never reused for another.
 - A `module` sheet (a module pack only) is the module's own, already in the world: used as it is,

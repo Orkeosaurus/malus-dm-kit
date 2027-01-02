@@ -65,4 +65,6 @@ None meant.
 
 ## Gaps here
 
-None.
+- `ursula-armour`: 2 off every hit's damage on Ursula, by hand.
+- `boatmen-armour`: 1 off every hit's damage on the boatmen, by hand.
+- `gnome-ulgu`: the Gnome's own talent is not on the sheet.

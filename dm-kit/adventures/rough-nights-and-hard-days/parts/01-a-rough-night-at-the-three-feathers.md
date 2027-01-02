@@ -65,4 +65,5 @@ The book gives three one-paragraph seeds for other nights at such an inn. Not lo
 
 - `inn-plan`, `room-numbers`: the ready inn and the book's room numbers.
 - `gnome-base`: the Gnome's sheet needs a hand.
-- `sheets-not-matched`: the sheets wait for the load's PC-side steps.
+- `champion-armour`, `guards-armour`, `ursula-armour`, `toughs-armour`, `thomas-armour`, `boatmen-armour`: the sheets lack their Armour.
+- `gravin-etiquette`, `lawyer-etiquette-guilder`, `lawyer-etiquette-scholar`, `agent-etiquette`, `gnome-ulgu`, `seedling-sing`: the sheets lack one thing each.

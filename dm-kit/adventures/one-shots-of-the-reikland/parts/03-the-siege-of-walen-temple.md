@@ -14,7 +14,7 @@ None.
 - The wounded go untended; the gutted man dies (p. 19).
 - A Minotaur breaks the doors and the militia wavers (p. 20).
 - The shaman makes his offer; when the torch burns out the seven storm the door (pp. 21-22). Clock "The torch".
-- With no pigeon sent, nobody comes; with one, the army arrives next morning (p. 22). Clock "The Graf's army".
+- With no pigeon sent, the army comes too late for this village and others; with one, it arrives next morning (p. 22). Clock "The Graf's army".
 
 ## Who matters and what they do
 
@@ -49,4 +49,3 @@ Experience: the outline.
 
 - `temple-plan`: a made street and a ready chapel stand for the book's plan.
 - `bestigor-size`: the seven guards need Size (Large) by hand.
-- `sheets-not-matched`: the sheets wait for the load's PC-side steps.

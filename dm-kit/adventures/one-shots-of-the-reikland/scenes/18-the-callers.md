@@ -62,4 +62,4 @@ None.
 
 ## Gaps here
 
-- `sheets-not-matched`.
+- `hunters-armour`: 1 off a hit's damage on Karl's or Hugo's head or legs, by hand; the Leather Jack covers the rest.

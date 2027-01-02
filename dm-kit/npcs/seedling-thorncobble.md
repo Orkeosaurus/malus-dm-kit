@@ -17,7 +17,7 @@ token:
 ## At the table
 - Spelled and addressed as: Mercinellin Thorncobble
 - Tell: grinning, fingering a pack of cards (p. 10)
-- First line: offers a game of Scarlet Empress at a shilling (p. 10)
+- First line: will play Scarlet Empress with anyone who offers, at a shilling a game (p. 10)
 
 ## How they talk
 - Speech: flawless diction and an upper-class accent (p. 22)
@@ -30,6 +30,7 @@ token:
 
 ## Secrets
 - From a distinguished Altdorf clan, and dodging her duties to it (p. 22).
+- Carries 12 shillings and 32 pence (p. 22).
 
 ## Feels about each PC
 

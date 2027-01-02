@@ -23,7 +23,8 @@
   "routes": 31,
   "routesOurs": 0,
   "gaps": {
-   "hand": 4
+   "hand": 13,
+   "item": 2
   },
   "needsDustin": 0,
   "quiz": {

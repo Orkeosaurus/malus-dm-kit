@@ -16,7 +16,7 @@ token:
 ---
 ## At the table
 - Spelled and addressed as: Rutger Reuter; asks to be called Rutger
-- Tell: a wide smile and an outstretched hand; a chained brass key at his neck (pp. 4, 11)
+- Tell: slender and handsome, untidy blond pageboy hair, kind hazel eyes, good plain clothes; a wide smile and an outstretched hand; a chained brass key at his neck (pp. 4, 11)
 - First line: a warm welcome aboard, then "tell me about yourselves" (p. 4)
 
 ## How they talk

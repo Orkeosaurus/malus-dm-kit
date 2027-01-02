@@ -32,10 +32,11 @@ export const KIND_OF_LIST = { skills: "skill", traits: "trait", talents: "talent
 export const baseName = (n) => String(n ?? "").replace(/\s*\([^()]*\)\s*$/, "");
 // The name a printed item ends up with on the sheet, as the owned bestiaries name theirs: a skill's or a talent's
 // specialisation in brackets ("Lore (Reikland)"), and a trait's label ("Weapon (Claws) +8" -> "Weapon (Claws)",
-// "Ranged +8 (50)" -> "Ranged (50)"), unless the entry's own name already has one.
+// "Ranged +8 (50)" -> "Ranged (50)", "Ranged (Whip) +6 (6)" -> "Ranged (Whip) (6)"), unless the entry's own name
+// already has one.
 export function finalName(rec) {
   if ((rec.kind === "skill" || rec.kind === "talent") && rec.spec) return `${rec.name} (${rec.spec})`;
-  if (rec.kind === "trait" && rec.label && rec.name === baseName(rec.name)) return `${rec.name} (${rec.label})`;
+  if (rec.kind === "trait" && rec.label && rec.name === baseName(rec.name)) return `${rec.name} (${rec.label})${rec.range ? ` (${rec.range})` : ""}`;
   return rec.name;
 }
 

@@ -11,11 +11,11 @@ mood: tavern
 A riverside inn a day from anywhere, behind a ten-foot wall that runs down to the water; forest outside (p. 7). The ready inn has 14 numbered rooms, the book 20, so the notes use these:
 
 - `the taproom`: the book's barroom. `the tables` (table a), `the west booth` (b), `the middle booth` (c).
-- `room 1` to `room 7`: the noblewoman's wing, sealed off, with guards who keep slipping away for a drink. `room 4` is empty on her orders (p. 9).
+- `room 1` to `room 7`: the noblewoman's wing, sealed off, whose guards slip away for a drink. `room 4` is empty on her orders (p. 9).
 - `room 8`: the party's, if they take a double; singles are in the other wing. A room held for guests not yet come can be had: move that group (p. 9).
 - `room 9`, `room 10`, `room 11`, `room 12`: guests who arrive below.
 - `the back bedroom`: stands for the ground-floor dormitory. `the linen room`: the landing cupboard (p. 8).
-- In words: stables with a smithy, an eight-seat outhouse with no partitions, a landing stage (p. 8).
+- In words: stables with a smithy, an eight-seat outhouse with no partitions, a jetty (p. 8).
 
 Prices, supper and breakfast included: single 10/-, double 15/-, dormitory 1/-; an extra sleeper on a floor pays half the room again (p. 8).
 
@@ -23,11 +23,11 @@ Prices, supper and breakfast included: single 10/-, double 15/-, dormitory 1/-; 
 
 9:00 p.m. (p. 10):
 
-- `hans-orf`, 1, in the taproom, in view: the landlord, run off his feet; ten minutes before he can attend to the party (p. 9).
+- `hans-orf`, 1, in the taproom, in view: the landlord, run off his feet; ten minutes until he can see to the party (p. 9).
 - `maria-ulrike-von-liebwitz`, 1, in the west booth, closing a deal with the Halfling; then goes up with her guards.
-- `seedling-thorncobble`, 1, in the west booth with a pack of cards.
+- `seedling-thorncobble`, 1, in the west booth with cards.
 - `bruno-franke`, 1, at the tables, bare-chested, arm-wrestling a guard.
-- `Bodyguards and Men-at-Arms`, 6, and `Handmaids and Servants`, 6: drinking, carrying trunks.
+- `Bodyguards and Men-at-Arms`, 6, and `Handmaids and Servants`, 6: drinking, hauling trunks.
 - `gustaf-rechtshandler`, `eliza`, `hans-erpresser`: upstairs with the household.
 
 ## Put them in
@@ -63,7 +63,7 @@ None.
 
 ## Fights
 
-None meant.
+None.
 
 ## Ways on
 
@@ -71,4 +71,7 @@ None meant.
 
 ## Gaps here
 
-- `inn-plan`: 14 rooms stand for 20; yard, stables and landing stage are words.
+- `inn-plan`.
+- `champion-armour`: 5 off each hit on Bruno, by hand, only when he wears his plate.
+- `guards-armour`: 3 off each hit on the guards, by hand.
+- `gravin-etiquette`, `seedling-sing`.

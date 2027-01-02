@@ -17,7 +17,7 @@ mood: campfire
 - `reiko`, 1, at the workers' wagons; if the party dug up any stone the crew feed them a peppery stew; with the stones down they also light a big fire, sing and dance, and he asks the party to join (p. 17).
 - `thulgrim`, 1, comes at dusk: he needs the employer to open the chest for the pay and cannot find him (p. 17).
 - `johanna-stiegler`, 1, in the great wagon until the alarm (p. 17).
-- `vadoma`, 1, in her tent; alone in linking the lighter mood to the fallen stone, and says so only if visited (p. 17).
+- `vadoma`, 1, if alive, in her tent; alone in linking the lighter mood to the fallen stone, and says so only if visited (p. 17).
 
 ## Put them in
 
@@ -65,4 +65,4 @@ None.
 
 ## Gaps here
 
-None.
+- `reiko-armour`: 1 off every hit's damage on Reiko, by hand.

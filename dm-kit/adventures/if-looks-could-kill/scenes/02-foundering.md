@@ -65,4 +65,5 @@ None.
 
 ## Gaps here
 
-- `sheets-not-matched`: run the fish from its block until its sheet is made.
+- `stirpike-aquatic`: the fish breathes under water and has its full Movement there; the sheet does not say so.
+- `reiko-armour`: 1 off every hit's damage on Reiko, by hand.

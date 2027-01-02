@@ -31,6 +31,7 @@ token:
 ## Secrets
 - Runs smuggling rings as well as boats (p. 20).
 - A servant told him of the affair (p. 10).
+- Carries 27 shillings and 17 pence (p. 20).
 
 ## Feels about each PC
 

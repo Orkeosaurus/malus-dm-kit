@@ -5,7 +5,7 @@ role: landlord of the Three Feathers
 place: the Three Feathers
 status: alive
 met: false
-source: Rough Nights and Hard Days, pp. 9, 13-14, 22 (block p. 22)
+source: Rough Nights and Hard Days, pp. 9, 12-14, 22 (block p. 22)
 adventure: rough-nights-and-hard-days
 voice:
 actor: Hans Orf (Rough Nights and Hard Days)
@@ -26,7 +26,7 @@ token:
 - A quiet house and paying guests (pp. 13-14).
 
 ## Knows
-- What every guest told him: sells it for a few coins (p. 13).
+- What the robed men told him: passes it to the rider for a few coins (p. 13).
 
 ## Secrets
 - Takes coin to let a coffin upstairs (p. 12).

@@ -51,7 +51,7 @@ None.
 
 ## Fights
 
-- `eliza`, 1, the book's numbers (p. 18). Her dagger carries Heartkill (p. 18).
+- `eliza`, 1, the book's numbers (p. 18). Her dagger carries Heartkill: the first Wound it deals has the poison's effects, and there is enough on it for three strikes (p. 18).
 
 ## Ways on
 
@@ -59,4 +59,5 @@ None.
 
 ## Gaps here
 
-- `sheets-not-matched`.
+- `guards-armour`: 3 off every hit's damage on the guards, by hand.
+- `agent-etiquette`: not on the sheet.

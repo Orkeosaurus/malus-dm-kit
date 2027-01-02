@@ -30,6 +30,7 @@ token:
 
 ## Secrets
 - Twenty years ago his only child was born a mutant; he left it deep in the forest with a hammer amulet (pp. 22-23).
+- His wife was Hilda Bahlk (p. 23). The priest is a friend of many years (p. 22).
 
 ## Feels about each PC
 

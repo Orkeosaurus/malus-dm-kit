@@ -16,7 +16,7 @@ token:
 ---
 ## At the table
 - Spelled and addressed as: Reiko, Master Reiko
-- Tell: hooped earrings; a nasal accent (p. 4)
+- Tell: hooped earrings and a nasal accent, like all the crew (p. 4)
 - First line: asks whether the party will help work the barge (p. 6)
 
 ## How they talk

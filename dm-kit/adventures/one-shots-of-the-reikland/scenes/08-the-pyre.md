@@ -40,7 +40,7 @@ None.
 
 ## Fights
 
-- `Daemonette of Slaanesh`: half of those set alight, so up to 7 or 8; the Core's own (p. 335).
+- `Daemonette of Slaanesh`: half of those of the mob set alight (3 to 7), and anyone else who dies ablaze, a PC too; the Core's own (p. 335).
 - `malthus-brunner`, if it comes to that: the book's numbers.
 
 ## Ways on
@@ -49,4 +49,4 @@ None.
 
 ## Gaps here
 
-None.
+- `brunner-armour`: 1 off a hit's damage on his head or legs, by hand; the Leather Jack covers the rest.

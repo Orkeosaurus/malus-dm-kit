@@ -17,7 +17,7 @@ mood: village
 - `father-stihlman`, 1, at the temple doors, in view, hurrying villagers in (p. 18).
 - `else-frink`, 1, in the street with the militia, in view: a line outside the temple that lets villagers through and cuts down the first Beastmen (p. 18).
 - `artur-tanner`, 1, in the street: limping, helped along by his wife Lise and grown daughter Artya, shouting at them to leave him (p. 18).
-- `Ungor`, 8, running at that family. The book's number: two, plus one per PC, or plus two per PC if the party was slow to leave the inn (p. 18).
+- `Ungor`, running at that family: two, plus one per PC, or plus two per PC if the party was slow to leave the inn (p. 18). The call below has 5, for three PCs who were quick: set its count to this party's number.
 
 ## Put them in
 
@@ -26,7 +26,7 @@ mood: village
  {"name": "Human (One Shots of the Reikland)", "count": 1, "at": "temple", "hidden": false, "side": "friendly", "card": "father-stihlman", "as": "Priest at the temple doors"},
  {"name": "Human (One Shots of the Reikland)", "count": 1, "at": "temple", "hidden": false, "side": "friendly", "card": "else-frink", "as": "Militia captain"},
  {"name": "Human (One Shots of the Reikland)", "count": 1, "at": "tavern", "hidden": false, "side": "friendly", "card": "artur-tanner", "as": "Limping farmer"},
- {"name": "Ungor (One Shots of the Reikland)", "count": 8, "at": "tavern", "hidden": false, "side": "hostile", "label": "Small horned beastman"}
+ {"name": "Ungor (One Shots of the Reikland)", "count": 5, "at": "tavern", "hidden": false, "side": "hostile", "label": "Small horned beastman"}
 ]}
 ```
 

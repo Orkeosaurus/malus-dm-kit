@@ -64,3 +64,4 @@ None.
 ## Gaps here
 
 - `room-numbers`: the book puts both the couple and the scholars in its room 10; the notes give the scholars room 11.
+- `lawyer-etiquette-guilder`, `lawyer-etiquette-scholar`: not on his sheet.

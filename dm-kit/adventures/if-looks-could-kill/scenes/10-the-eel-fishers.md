@@ -21,7 +21,7 @@ None.
 ## What happens
 
 1. The survivors are heartily grateful and will guide the party back to the lake, but not cross to the site. Their tale, from the scarred one if he lives: out from the village this morning to trap eels; he heard of the Beast at his grandmother's knee and never believed it (p. 21).
-2. What does not fit: see "What can be found" (p. 21).
+2. What does not fit: see "What can be found" (p. 21). A PC who clearly saw who was leaving the partner's wagon at camp knows the scarred one for him (p. 19).
 3. Not pressed, they go home and the truth is missed; the book says nothing worse follows (p. 22). Accused of the killing: when the party is the smaller side they fight with all they have left; if not they run for the village (Pursuit, Core p. 166). Beaten and spared, they confess: they smothered him asleep on her orders, because he was wrecking her venture, hired a useless Dwarf and idle outsiders, and had spent a year's money by spring (p. 22).
 4. Spared, they come back to camp as prisoners, and try to slip away once out of the party's hands (p. 22).
 

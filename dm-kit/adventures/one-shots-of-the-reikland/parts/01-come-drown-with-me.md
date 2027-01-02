@@ -2,7 +2,7 @@
 
 ## As it opens
 
-The party's barge reaches a lock on the Weissbruck canal on a cold, foggy morning (p. 4).
+The party's barge reaches a lock on the Weissbruck canal on a cold, foggy morning (p. 5).
 
 ## If the party does nothing
 
@@ -39,4 +39,4 @@ Experience: the outline. Grave goods worth 5d10 GC and his crown (pp. 8-9).
 ## Gaps
 
 - `house-plan`: the house is made from the room list.
-- `sheets-not-matched`: the sheets wait for the load's PC-side steps.
+- `kurgorn-spellcaster`: one sheet lacks one trait.
