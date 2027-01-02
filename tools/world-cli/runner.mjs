@@ -143,6 +143,13 @@ export function lint(change, { registry, rules, fileName } = {}) {
         // answer on the hidden login: World CLI waits until its timeout (sandbox trial, 2026-11-20).
         if (c === "actor.create" && NO_ITEMS_ASKS.includes(p.data?.type))
           err(`${at}: WFRP4e asks "Add Basic Skills?" when a ${p.data.type} is made from nothing, and nobody can answer on the hidden login: make it with actor.import-from-compendium (a book stat block) or actor.clone of one, then update it`);
+        // The same of a skill made from a blank grouped entry ("Sail ()") with no specialisation in its name, and of any
+        // "(Any)": WFRP4e asks which (src/model/item/skill.js; the adventure packs' PC step, 2027-01-01).
+        if (c === "actor.item.import-from-compendium") {
+          const asked = p.patch?.name ?? p.entryId?.$id?.compendium;
+          if (typeof asked === "string" && (/\(\s*any\s*\)$/i.test(asked) || (/ \(\s*\)$/.test(p.entryId?.$id?.compendium ?? "") && !/\(.*[^\s)].*\)$/.test(asked) && p.patch?.system?.grouped?.value !== "noSpec")))
+            err(`${at}: WFRP4e asks which specialisation "${asked}" is when it is made, and nobody can answer on the hidden login: name it with one in patch.name ("Sail (Barge)"), or give patch.system.grouped.value "noSpec" for a skill printed bare`);
+        }
         if (SCENE_SHAPES.includes(c)) {
           const d = (c === "scene.create" ? p.data : p.patch) ?? {};
           const on = [...LEVEL_FIELDS.filter((k) => k in d), ...(d.fog && typeof d.fog === "object" && ("overlay" in d.fog || "-=overlay" in d.fog) ? ["fog.overlay"] : [])];
