@@ -1,11 +1,12 @@
 # Brief: slow mail (letters that take days, and may not arrive)
 
-Status: **READY TO BUILD.** Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
+Status: **LIVE, PASSED on the PC 2027-01-01 about 9:43 PM ET** (on `main` as e9b1441, second run). Dustin took every recommended answer of round 1 on 2027-01-01 3:35 AM ET ("recc"): don't re-ask.
 One build, the fifth of the eight; the order is in `holy-days.md`.
 Design thread: "File new Foundry ideas" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
 Spec issue: #183.
-**Coded in the cloud 2027-01-01** on branch `claude/project-thread-rdkva8`, not on `main` yet: its PC test
-(`dm-kit/build-test/slow-mail/test-mail.mjs`) waits for its place in the PC line and Dustin's yes.
+PC test: `dm-kit/build-test/slow-mail/test-mail.mjs`, 40 of 40; the sickness test, 55 of 55. The first run found one fault, mended for
+every paper: our own lines on an open paper ("In your hands", the buttons, "Read it to me") stood beside the page and squeezed it to
+a strip, since Foundry lays a journal window's content out side by side. They stand in a strip above it now (`barsOf` in `handouts.js`).
 
 ## Goal
 

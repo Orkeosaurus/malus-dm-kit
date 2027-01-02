@@ -1,8 +1,7 @@
 # Handoff: slow mail (#183)
 
-Brief: `slow-mail.md`. **Coded, checked and reviewed in the cloud 2027-01-01, on branch `claude/project-thread-rdkva8`, not
-on `main` then.** Dustin's yes to its PC test came on a card 2027-01-01 9:26 PM ET; `main` as of 01020f1 (drunk mode, battlefields, bad
-maps and the third practice night's fixes) is merged in and checked, and the build goes to `main` with that test.
+Brief: `slow-mail.md`. **LIVE, PASSED on the PC 2027-01-01 about 9:43 PM ET** (`main` e9b1441, Dustin's card "Yes, at its turn in the
+line"). Nothing is left to build; what the first run found is at the top of the brief. Owed: Dustin's look at a sandbox night.
 Built on Opus 5.6 (the rule says Fable at medium effort; the thread started on Opus and only Dustin's word changes that).
 
 ## Where it is
