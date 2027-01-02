@@ -8,7 +8,12 @@ metadata:
 Asked twice: 2026-11-24, and 2027-01-01 ET ("research which module i should buy now"). Research only. **Nothing bought** as of 1-1
 (Data\modules read: same nine as in November). No answer from him yet to either pick.
 
-**Owned in Foundry:** wfrp4e-core, -wom, -up-in-arms, -dwarfs, -tribes, -middenheim, -eis (+ fan wfrp4e-eis-maps), -soc, -zoo.
+**BOUGHT 2027-01-02 (Dustin): Archives of the Empire I, II, III and Rough Nights & Hard Days**, installed and imported that day
+([[archives-rnhd-build]]). So the runner-up below is owned, #218 is off hold, and Archives III's Enterprises are there for #184. The
+lines below naming them as not owned are the 1-1 state. Deft Steps Light Fingers is still not bought.
+
+**Owned in Foundry:** wfrp4e-core, -wom, -up-in-arms, -dwarfs, -tribes, -middenheim, -eis (+ fan wfrp4e-eis-maps), -soc, -zoo, and since
+1-2 -archives1, -archives2, -archives3, -rnhd (13).
 
 **Pick 1-1 (same as 11-24): Deft Steps Light Fingers** (wfrp4e-dslf 7.3.0, $24.99). Why: the DM's guide and digests have no rules for theft,
 forgery, gangs, warrants, bounty hunters, trials or gaol, and the campaign hook is Miri's wanted poster plus Gundrik the Fence. It also has
