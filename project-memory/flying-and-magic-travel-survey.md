@@ -17,7 +17,7 @@ Dustin asked 1-1 "are there trains", "what about magical travel", "flying mounts
 7. The mine train: small, one Stage of a delve, with derailing.
 8. At the END, flying first, then hops and the train.
 
-Four small calls in the brief also have his "recc" (1-1 10:13 PM ET). The fifth, Earthpool, I had told him backwards: by the book (p. 251) it does NOT go through stone, and the brief counts a wall as stone; corrected to him the same night.
+Four small calls in the brief also have his "recc" (1-1 10:13 PM ET). The fifth, Earthpool, I had told him backwards: by the book (p. 251) it does NOT go through stone, and the brief counts a wall as stone; corrected to him, "okay fine" (10:16 PM ET).
 
 **Found:** a ridden flier does go up today (#111), mock-tested only; its speed in the air is probably its ground Run (read in the code, not seen in Foundry). The only book rule for a flier's overland pace is the 2e core, pp. 138-139 (its flying Move, as a horse's); 4e core p. 262 is Move = mph. No price for a flying mount in any book; no magic in them takes a party between towns; no passenger trains.
 
