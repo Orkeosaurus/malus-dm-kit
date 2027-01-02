@@ -82,8 +82,8 @@ export { REROLL_MS, DEAR_MS, MOMENT_MS, defencesAgainst, attackWeapon, defenceCh
   strayShot, groupHit, advantageAfterLoss, OUTNUMBERED } from "./fight-rules.js";
 export { normName, firstName, strip, locationKey, locationName, parseAttackLine, parseDamageLine, fallAmount, landedPart, fallCount, fallProne, fightPart,
   attackTarget, tokenNamed } from "./fight-lines.js";
-export { engineOn, engineRunning, ownsCard, registerFightSettings, afterCrits, hasPistol, isOut, takeTurn, noteActed, noteOwn } from "./fight-table.js";
-export { tellDM, stoodStill, spentAction, roundAndNext, withSheets, isDown, until, F, RUN } from "./fight-table.js";   // for a group's blows (summon-fight.js, #176)
+export { engineOn, engineRunning, ownsCard, registerFightSettings, afterCrits, hasPistol, isOut, takeTurn, noteActed, noteOwn, stoodStill } from "./fight-table.js";
+export { tellDM, spentAction, roundAndNext, withSheets, isDown, until, F, RUN } from "./fight-table.js";   // for a group's blows (summon-fight.js, #176)
 export { defenceOptions, clearStaleOppose, engineTakes, preparePCAttack, isStraying, rollDefence, sheetCaseOf, keepSheetAttack, sheetRoll, npcAttack,
   touchAttack } from "./fight-attack.js";
 export { asideMark, goesAside } from "./fight-aside.js";

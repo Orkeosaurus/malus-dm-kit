@@ -34,6 +34,10 @@ charge at. No change to the DM's guide: code's own lines say what is new.
 **Touches:** new alone.js, theatre-bar.js; npc.js, blows-engine.js, fight-table.js, fight-run.js, summon-fight.js, combat.js, fight.js (BUILD), narrator.js (one line).
 Tests: `tools/test/alone.test.mjs`, `tools/test/theatre-bar.test.mjs`, one in `summon-turns.test.mjs`.
 
+**Merging with the two builds before it in the PC line** (tried 2027-01-02 with both, all 3,922 node tests passed): the fourth practice night's fixes meet it in `BUILD` of
+fight.js only. Flying mounts meet it in `BUILD` of npc.js and in `sheetFacts`: take theirs, and put back this build's four changes there (`alone?.against` in `eng`, `others`
+in place of the PCs, `alone ? p.name`, the cut at `NEAREST`).
+
 **The PC step** (on Dustin's own yes, at its turn in the PC line; about 40 minutes, a guess; silent, sandbox only; Foundry open at the login page, nobody in the game):
 
 1. Take the push in, deploy, `reload-gm.mjs --if-stale` (docs/agents/pc-step.md); both sound switches off if they are on. No Python changed: the bridge stays up.
