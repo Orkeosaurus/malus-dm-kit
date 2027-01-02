@@ -98,28 +98,22 @@ const eye = await inPage(async (id) => {
     if (it?.effects?.some((e) => (e.system?.scriptData ?? []).some((s) => of(s.script).includes(row._id)))) { crit = it; break; }
   }
   const has = () => copy.items.find((i) => i.type === "injury" && i.name === "Amputated Eye");
-  // The injury asks "Left Eye" or "Right Eye" in a window ("Location", the system's LocationalItemModel.promptLocation) and
-  // lands only once that is answered. In play the character's player does; here the test says left.
-  const answered = new Set(), title = game.i18n.localize("Location");
-  const answer = setInterval(() => {
-    for (const app of foundry.applications.instances.values()) {
-      const b = app.title === title && !answered.has(app.id) ? app.element?.querySelector('button[data-action="left"]') : null;
-      if (b) { answered.add(app.id); b.click(); }
-    }
-  }, 250);
+  // The system asks "Left Eye or Right Eye?" in a window; in this login nobody presses it, so the injury lands with its side
+  // owed (injury-side.js, #207) and the test writes it, as the DM does on the player's word.
   let how = "the injury alone";
   if (crit) {
     const o = crit.toObject(); delete o._id;
     try { await Promise.race([copy.createEmbeddedDocuments("Item", [o]), T.wait(15000)]); } catch (e) { how = `the injury alone (the Critical Wound: ${e.message})`; }
     if (await T.until(has, 10000)) how = `a Critical Wound of the system's own (${crit.name})`;
   }
-  clearInterval(answer);
+  const owed = !!globalThis.MalusInjurySide?.sideOwed(has());
+  if (owed) await has().update({ "system.location": { key: "lEye", value: "Left Eye" } });
   // with its side given the injury asks nothing; skipLocationValue, or the system writes over the words of a place it has no name for
   if (!has()) { const o = (await pack.getDocument(row._id)).toObject(); delete o._id; o.system.location = { key: "lEye", value: "Left Eye" }; await copy.createEmbeddedDocuments("Item", [o], { skipLocationValue: true }); }
-  const st = await T.until(() => T.look(id).state);
-  return { how, asked: answered.size, key: has()?.system.location.key, look: T.look(id), scar: st?.scars ?? null, list: globalThis.MalusScars.list() };
+  const st = await T.until(() => (T.look(id).state?.scars?.[0]?.side ? T.look(id).state : null));
+  return { how, owed, key: has()?.system.location.key, look: T.look(id), scar: st?.scars ?? null, list: globalThis.MalusScars.list() };
 }, who.id, 90000);
-info(`2. the eye was lost by ${eye.how ?? "nothing"}; "left or right?" was asked ${eye.asked ?? 0} times; its place on the sheet: "${eye.key ?? ""}"`);
+info(`2. the eye was lost by ${eye.how ?? "nothing"}; its side was ${eye.owed ? "owed, and written by the test" : "there"}; its place on the sheet: "${eye.key ?? ""}"`);
 check("2. one scar stands on the copy: a lost left eye, with its cause when a Critical Wound took it", eye.scar?.length === 1 && eye.scar[0].part === "eye" && eye.scar[0].side === "left" && (!/^a Critical/.test(eye.how) || !!eye.scar[0].cause), j(eye.scar ?? eye));
 check("2. and no picture changed", eye.look && j([eye.look.img, eye.look.proto, eye.look.tokens]) === j([who.before.img, who.before.proto, who.before.tokens]), j(eye.look));
 check("2. the list names it as owed", new RegExp(`${who.name.replace(/[()]/g, "\\$&")} \\[sandbox\\]: OWED: left eye`).test(eye.list ?? ""), eye.list);

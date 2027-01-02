@@ -1314,7 +1314,10 @@ function furnishOf(L, theme, req, r, spots, F) {
   // a cell belongs to a room when it lies inside the room's box
   const inRoom = (o, i, j) => { const x = (i + 0.5) / CELL - ox, y = (j + 0.5) / CELL - oy; return Math.abs(x - o.cx) <= o.w / 2 && Math.abs(y - o.cy) <= o.h / 2; };
   const straight = (theme.straightness ?? 0) >= 0.8;
-  const tryPlace = (o, P, at, key) => {
+  // sure: a piece the room is told by: every free cell is tried, by dice of its own, so nothing else in the place moves
+  const sureDice = rng(L.seed ^ 0x5a7e);
+  const tryPlace = (o, P, at, key, sure = false) => {
+    const die = sure ? sureDice : r;
     const cells = [];
     const i0 = Math.max(0, C(o.cx + ox - o.w / 2)), i1 = Math.min(nx - 1, C(o.cx + ox + o.w / 2));
     const j0 = Math.max(0, C(o.cy + oy - o.h / 2)), j1 = Math.min(ny - 1, C(o.cy + oy + o.h / 2));
@@ -1326,9 +1329,9 @@ function furnishOf(L, theme, req, r, spots, F) {
     }
     if (!cells.length) return null;
     const cx = C(o.cx + ox), cy = C(o.cy + oy);
-    const order = at === "centre" ? cells.map(k => [k, Math.hypot(k % nx - cx, ((k / nx) | 0) - cy) + r() * CELL * 2]).sort((a, b) => a[1] - b[1]).map(a => a[0])
-      : cells.map(k => [k, r()]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
-    for (const k of order.slice(0, 80)) {
+    const order = at === "centre" ? cells.map(k => [k, Math.hypot(k % nx - cx, ((k / nx) | 0) - cy) + die() * CELL * 2]).sort((a, b) => a[1] - b[1]).map(a => a[0])
+      : cells.map(k => [k, die()]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
+    for (const k of sure ? order : order.slice(0, 80)) {
       const i = k % nx, j = (k / nx) | 0;
       let th;
       if (at === "wall") {
@@ -1339,9 +1342,9 @@ function furnishOf(L, theme, req, r, spots, F) {
         const n = Math.hypot(gx, gy); th = Math.atan2(-gx / n, gy / n);
       } else {
         th = (o.w >= o.h ? 0 : Math.PI / 2) + (P.w < P.h ? Math.PI / 2 : 0);
-        if (!straight) th += r.range(-0.5, 0.5);
+        if (!straight) th += die.range(-0.5, 0.5);
       }
-      if (!straight && at === "wall") th += r.range(-0.15, 0.15);
+      if (!straight && at === "wall") th += die.range(-0.15, 0.15);
       const x = (i + 0.5) / CELL, y = (j + 0.5) / CELL;
       // every cell under it must be free floor
       const cs = Math.cos(th), sn = Math.sin(th), hw = P.w / 2 + 0.05, hh = P.h / 2 + 0.05, R = Math.hypot(hw, hh);
@@ -1358,10 +1361,11 @@ function furnishOf(L, theme, req, r, spots, F) {
       if (!ok) continue;
       for (const kk of under) occ[kk] = 1;
       mark(x, y, Math.min(P.w, P.h) / 2 + 0.3);   // a little room round it
-      return { t: key, x, y, th, w: P.w, h: P.h, room: o.name, seed: Math.floor(r() * 1e9) };
+      return { t: key, x, y, th, w: P.w, h: P.h, room: o.name, seed: Math.floor(die() * 1e9) };
     }
     return null;
   };
+  const trySure = (o, it) => { for (const k of [1, 0.8, 0.65]) { const P = PIECES[it.t], p = tryPlace(o, { ...P, w: P.w * k, h: P.h * k }, it.at ?? "wall", it.t, true); if (p) return p; } return null; };   // a smaller one in a small room
   // an ore cart stands on the rails, along them
   const onRail = (o, P) => {
     const spots2 = [];
@@ -1382,8 +1386,10 @@ function furnishOf(L, theme, req, r, spots, F) {
   const occ2Mark = (x, y, rad) => { const R = C(rad), ci = C(x), cj = C(y); for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) if (i >= 0 && j >= 0 && i < nx && j < ny) occ2[j * nx + i] = 1; };
   // squatters: their bedding, fire, loot and barricade placed first in the rooms nearest the way in
   // that they use; the builders' broken things fill in round them. Traces only: nobody is placed.
-  const sq = theme.squat;
+  const sq = theme.squat, recipeOf = o => { const key = o.furnish ?? o.role; return byMaker[key] ?? recipes[key] ?? byMaker[o.type] ?? recipes[o.type] ?? []; };
+  const stands = new Map();   // room -> the sure pieces that stand already: squatters settle round a hearth, not in its place (#208)
   if (sq) {
+    for (const o of plan.rooms) for (const it of recipeOf(o)) if (it.sure) { const p = trySure(o, it); if (p) stands.set(o, (stands.get(o) ?? new Map()).set(it.t, p)); }
     const wi = L.wayIn;
     const rest = plan.rooms.filter(o => o.i !== 0 && !o.hub).sort((a, b) => Math.hypot(a.cx + ox - wi[0], a.cy + oy - wi[1]) - Math.hypot(b.cx + ox - wi[0], b.cy + oy - wi[1]));
     const n = clamp(Math.round(rest.length / 3), 1, 4);
@@ -1403,7 +1409,7 @@ function furnishOf(L, theme, req, r, spots, F) {
   }
   for (const o of plan.rooms) {
     const key = o.furnish ?? o.role;
-    const list = byMaker[key] ?? recipes[key] ?? byMaker[o.type] ?? recipes[o.type] ?? [];
+    const list = recipeOf(o);
     const nSame = plan.rooms.filter(q => (q.furnish ?? q.role) === key).length;
     const got = [];
     for (const it of list) {
@@ -1412,7 +1418,7 @@ function furnishOf(L, theme, req, r, spots, F) {
       if (it.chance != null && !r.chance(it.chance)) continue;
       for (let c = 0; c < n; c++) {
         if (abandoned && !P.fire && r.chance(o.squatted ? 0.6 : 0.3)) continue;   // carried off, smashed or burned
-        const p = (it.t === "cart" && F?.rails?.length && onRail(o, P)) || tryPlace(o, P, it.at ?? "wall", it.t);
+        const p = stands.get(o)?.get(it.t) ?? ((it.t === "cart" && F?.rails?.length && onRail(o, P)) || tryPlace(o, P, it.at ?? "wall", it.t) || (it.sure && trySure(o, it)));
         if (!p) break;
         if (abandoned) { p.broken = true; p.th += r.range(-0.6, 0.6); }
         out.push(p); got.push(it.t);
@@ -3124,7 +3130,8 @@ function paintRoots(g, made, c, k, tex) {
   const look = made.theme.age?.look, t = made.growth?.length && look?.roots ? tex(look.roots) : null, words = [];
   if (made.growth?.length) {
     if (t?.img) layMasked(g, c, k, made, lg => pattern(lg, t, "#000"), look.rootsAlpha ?? 0.7, mg => { for (const p of made.growth) soft(mg, p.x, p.y, p.r * 0.8, 0.2); }, look.rootsWash ?? "rgba(52,34,18,0.62)");
-    for (const p of made.growth) drawRoots(g, p, made.walls);
+    const pillar = ({ c: [x1, y1, x2, y2] }) => (made.holes ?? []).some(h => Math.hypot((x1 + x2) / 2 - h.x, (y1 + y2) / 2 - h.y) < h.r * 1.5), walls = made.walls.filter(w => !pillar(w));   // no root grows out of a pillar
+    for (const p of made.growth) drawRoots(g, p, walls);
     words.push("roots through the walls");
   }
   const moss = made.theme.age ? (made.dressing ?? []).filter(d => d.kind === "moss") : [];
@@ -3160,7 +3167,7 @@ const TALL = new Set(["statue", "sarcophagus", "altar", "hearth", "forge", "shel
 // the water round the foot of a thing that stands in it
 function waterline(g, t) {
   const W = t.w * PX, H = t.h * PX; g.save(); g.translate(t.x * PX, t.y * PX); g.rotate(t.th ?? 0);
-  for (const [e, a] of [[9, 0.34], [22, 0.18], [37, 0.09]]) { g.strokeStyle = `rgba(196,214,206,${a})`; g.lineWidth = 3; g.beginPath(); g.roundRect(-W / 2 - e, -H / 2 - e, W + 2 * e, H + 2 * e, e + 12); g.stroke(); }
+  for (const [e, a] of [[9, 0.34], [22, 0.18], [37, 0.09]]) { g.strokeStyle = `rgba(196,214,206,${a})`; g.lineWidth = 3; g.beginPath(); if (W === H) g.arc(0, 0, W * 0.62 + e, 0, 7); else g.roundRect(-W / 2 - e, -H / 2 - e, W + 2 * e, H + 2 * e, e + 12); g.stroke(); }
   g.restore();
 }
 // standing water in a flooded room: under the furniture to the ankle, the floor plain to see; dark to the waist, over all
@@ -3196,8 +3203,8 @@ function paintFilled(g, made, c, k) {
     for (const [h, o] of ways) for (let u = 0; u <= 1; u += 0.06) soft(mg, lerp(h.x, o.x, u), lerp(h.y, o.y, u), Math.max(60, h.w * 0.5), 0.2);
   };
   layMasked(g, c, k, made, () => look.earth ?? "#4b3f31", 0.62, blobs);
-  for (const o of rooms) { const r = rng(o.seed ^ 0x57), n = Math.round(o.w * o.h / PX / PX * 3.2); for (let q = 0; q < n; q++) stoneBit(g, o.x + r.range(-0.46, 0.46) * o.w, o.y + r.range(-0.46, 0.46) * o.h, r.range(7, 26), r, 0.5); }
-  for (const [h, o] of ways) { const r = rng(h.seed ^ 0x57), n = Math.round(Math.hypot(o.x - h.x, o.y - h.y) / 14); for (let q = 0; q < n; q++) { const u = r(); stoneBit(g, lerp(h.x, o.x, u) + r.range(-0.4, 0.4) * h.w, lerp(h.y, o.y, u) + r.range(-0.4, 0.4) * h.w, r.range(7, 24), r, 0.5); } }
+  for (const o of rooms) { const r = rng(o.seed ^ 0x57), n = Math.round(o.w * o.h / PX / PX * 3.2); for (let q = 0; q < n; q++) stoneBit(g, o.x + r.range(-0.46, 0.46) * o.w, o.y + r.range(-0.46, 0.46) * o.h, r.range(7, 26), r, 0.5, made.theme); }
+  for (const [h, o] of ways) { const r = rng(h.seed ^ 0x57), n = Math.round(Math.hypot(o.x - h.x, o.y - h.y) / 14); for (let q = 0; q < n; q++) { const u = r(); stoneBit(g, lerp(h.x, o.x, u) + r.range(-0.4, 0.4) * h.w, lerp(h.y, o.y, u) + r.range(-0.4, 0.4) * h.w, r.range(7, 24), r, 0.5, made.theme); } }
 }
 // the wall between such a heap and the earth behind it has given way
 function paintBreaks(g, made, c, k) {
@@ -3206,10 +3213,12 @@ function paintBreaks(g, made, c, k) {
   layMasked(g, c, k, made, () => made.theme.age.look.earth ?? "#4b3f31", 0.9, mg => { for (const w of ways) for (let d = 75; d <= 165; d += 18) for (const e of [-0.3, -0.1, 0.1, 0.3]) soft(mg, ...on(w, d, e * w[0].w), 46, 0.35); });
   for (const w of ways) { const r = rng(w[0].seed ^ 0xb4), n = Math.round(w[0].w / 6); for (let q = 0; q < n; q++) stoneBit(g, ...on(w, r.range(80, 165), r.range(-0.42, 0.42) * w[0].w), r.range(9, 30), r, 1, made.theme); const [x, y] = on(w, 72, 0); drawHeap(g, { ...w[0], x, y, w: w[0].w - 84 }, made.theme); }   // its own heap in the breach: the way stays shut
 }
-// one broken stone: the packs' where given its theme; else its shadow, its body with an edge, its lit top. light: 1 in the open, less in the rock
+// one broken stone: the packs' where given its theme, darkened in the rock; else its shadow, its body with an edge, its lit top. light: 1 in the open, less in the rock
+const inRock = new WeakMap();   // a pack's stone with its dark wash: made once, not for every stone
+const darkStone = (img, light) => { if (light >= 1) return img; if (!inRock.has(img)) inRock.set(img, washed(img, `rgba(14,11,8,${1 - light})`)); return inRock.get(img); };
 function stoneBit(g, x, y, rad, r, light = 1, theme = null) {
   const art = theme && artPick(theme, "bit:rubble", Math.floor(r() * 1e9));
-  if (art) { g.save(); g.translate(x, y); g.rotate(r() * 7); drawArt(g, art.img, rad * 2.3, rad * 2.3); g.restore(); return; }
+  if (art) { g.save(); g.translate(x, y); g.rotate(r() * 7); drawArt(g, darkStone(art.img, light), rad * 2.3, rad * 2.3); g.restore(); return; }
   const v = r.int(84, 124) * light, P = Array.from({ length: 7 }, (_, q) => { const a = q / 7 * Math.PI * 2, e = rad * r.range(0.74, 1.08); return [Math.cos(a) * e, Math.sin(a) * e]; });
   const trace = (k, dx, dy) => { g.beginPath(); P.forEach(([a, b], q) => q ? g.lineTo(x + a * k + dx, y + b * k + dy) : g.moveTo(x + a * k + dx, y + b * k + dy)); g.closePath(); };
   g.fillStyle = "rgba(0,0,0,0.45)"; trace(1, rad * 0.16, rad * 0.22); g.fill();
@@ -3235,9 +3244,12 @@ function drawMound(g, o, theme) {
   const path = k => smoothPath([Array.from({ length: N }, (_, q) => at(q / N * Math.PI * 2, k))], true), R = Math.min(o.w, o.h) / 2;
   g.save(); g.translate(o.cx, o.cy); g.rotate(o.th);
   const c = Math.cos(-o.th), s = Math.sin(-o.th), lx = (-0.7 * c + 0.7 * s) * R, ly = (-0.7 * s - 0.7 * c) * R;   // towards the light, in the mound's own turn
-  const layers = (n, from, to, move, colour) => { g.fillStyle = colour; for (let q = 0; q < n; q++) { const u = q / (n - 1); g.save(); g.translate(lx * move * u, ly * move * u); g.fill(path(lerp(from, to, u))); g.restore(); } };
-  g.save(); g.translate(-lx * 0.2, -ly * 0.2); layers(16, 1.16, 0.62, 0, snow ? "rgba(30,44,70,0.045)" : "rgba(8,12,2,0.06)"); g.restore();   // its shadow, and the side away from the light
+  const layers = (n, from, to, move, colour) => { mg.fillStyle = colour; for (let q = 0; q < n; q++) { const u = q / (n - 1); mg.save(); mg.translate(lx * move * u, ly * move * u); mg.fill(path(lerp(from, to, u))); mg.restore(); } };
+  const E = Math.max(o.w, o.h) * 0.75, small = 12, m = makeCanvas(Math.ceil(2 * E / small), Math.ceil(2 * E / small)), mg = m.getContext("2d", { colorType: "float16" });   // laid small and drawn large: each layer runs into the next, or they show as rings. float16: 42 faint layers keep their green
+  mg.setTransform(1 / small, 0, 0, 1 / small, E / small, E / small);
+  mg.save(); mg.translate(-lx * 0.2, -ly * 0.2); layers(16, 1.16, 0.62, 0, snow ? "rgba(30,44,70,0.045)" : "rgba(8,12,2,0.06)"); mg.restore();   // its shadow, and the side away from the light
   layers(26, 1.0, 0.16, 0.42, snow ? "rgba(255,255,255,0.05)" : "rgba(200,204,112,0.036)");
+  g.imageSmoothingEnabled = true; g.drawImage(m, -E, -E, m.width * small, m.height * small);
   g.lineCap = "round";
   for (let q = Math.round(o.w * o.h / 2600); q > 0; q--) {   // tufts
     const a = r() * Math.PI * 2, [x, y] = at(a, Math.sqrt(r()) * 0.94), lit = (x * lx + y * ly) > 0, n = r.int(2, 4);
@@ -3363,8 +3375,10 @@ function drawBit(g, d, theme) {
       break;
     }
     case "dust": {
-      g.fillStyle = col.color ?? "rgba(190,180,160,0.10)";
-      g.beginPath(); g.ellipse(0, 0, r.range(30, 70) * s, r.range(20, 45) * s, 0, 0, Math.PI * 2); g.fill();
+      const colour = col.color ?? "rgba(190,180,160,0.10)";   // thickest in the middle and nothing at the rim, so no edge shows
+      g.scale(r.range(36, 84) * s, r.range(24, 54) * s);
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, colour); gr.addColorStop(0.4, colour); gr.addColorStop(1, colour.replace(/[\d.]+\)$/, "0)"));
+      g.fillStyle = gr; g.fillRect(-1, -1, 2, 2);
       break;
     }
   }

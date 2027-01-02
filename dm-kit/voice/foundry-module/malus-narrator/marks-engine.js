@@ -6,7 +6,7 @@
 // These are looks and a table choice: no owned book gives a rate of decay. Every number is in STAGES, his to change.
 import { rungOfDays, LADDER, YEAR } from "./ages.js";
 
-export const BUILD = "marks 2027-01-01 #189 r4";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "marks 2027-01-02 #189 r5, no splat over old bones #212";   // change it with every push: the PC test reloads a login that runs another
 export const CAP = 30;                             // marks a map, the brief's number
 export const SMALL = ["blood", "scorch"];          // the oldest of these go first when a map is full
 

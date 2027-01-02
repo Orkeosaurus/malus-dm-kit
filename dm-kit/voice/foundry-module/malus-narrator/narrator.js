@@ -15,6 +15,7 @@ import "./copy-owners.js";     // a sandbox copy follows its real PC's owners (#
 import "./template-auto.js";   // a hireling template applies in full, its choices picked by dice (#37)
 import "./ranged-skill.js";    // Ranged (Engineering) shoots Blackpowder and Explosives (Core p. 297, #118), every login
 import "./disease-start.js";   // a disease with "Instant" incubation takes hold at once, no roll error (#49), every login
+import "./injury-side.js";     // left or right eye, where nobody is at the window that is asked (#207)
 import { registerEngagedSettings } from "./engaged.js";   // the Engaged status on tokens (#85): its on/off setting is made at init
 import { registerFightSettings } from "./fight.js";   // fights by code: its on/off setting is made at init
 import { registerEffectSettings } from "./effects.js";   // fight effects on the map: its switches are made at init
