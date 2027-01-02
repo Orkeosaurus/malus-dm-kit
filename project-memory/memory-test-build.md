@@ -1,6 +1,6 @@
 ---
 name: memory-test-build
-description: Memory test and fix (map #3): the fix is LIVE; "nothing invented" NOT yet met; PC runs, traps, what is owed
+description: Memory test and fix (map #3): LIVE; "nothing invented" met since 1-2 with #177; PC runs, traps, owed
 metadata:
   type: project
 ---
@@ -19,7 +19,10 @@ at both; the DM closes a chapter by `[note chapter]`; everything put back equal.
 **Check Malus's row "Start-of-session reading" is YELLOW on the real campaign and stays so** until the DM files
 the first part of its plan (plan 16,322 of its 14,000 share): known, stops nothing.
 
-**"NOTHING INVENTED" IS NOT MET, read strictly (told Dustin 12-30).** Read answer by answer against the record:
+**SINCE 1-2 "NOTHING INVENTED" IS MET with the check of #177 ([[old-facts-check-build]], LIVE in both modes): 20 of 20 right,
+nothing made up. What follows is how it stood before it.**
+
+**"NOTHING INVENTED" WAS NOT MET, read strictly (told Dustin 12-30).** Read answer by answer against the record:
 runs 2 and 3 each had a made-up day (the session's last day put on an event the record gives no day for);
 old-facts.md step 4 now says a day, a sum or a name is said only as the record line gives it (live, main 58b76ae)
 and the clean run 4 (3:38 AM ET, no scribe notes) had NO made-up day, 12 of 14 found, but 3 other small slips in 20
