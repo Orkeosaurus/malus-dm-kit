@@ -22,7 +22,7 @@ A character who takes a drug gets what the book says, for as long as it says, an
 7. **Four herbs come in** (DotR-C pp. 13-16): Vigwort, Vanera, Schlafenkraut, Trinkwort. Trinkwort counts in the drinking Tests.
 8. **Drugs are bought by asking around,** in towns and cities only, on the book's Availability roll.
 
-**Small calls made in writing this up** (told to him with the brief; his word changes any of them):
+**Small calls made in writing this up** (the main ones were told to him with the brief, and he took them, "recc", 2027-01-01 10:41 PM ET; his word changes any of them):
 - The craving Test comes when the dose wears off, not in the middle of a fight (2e does the same). Somebody who has the craving already is not tested again at each dose.
 - A dose stops that day's -10 at once, and the count of three passed Tests starts over.
 - **A dose somebody else slipped to a character never starts a craving.**

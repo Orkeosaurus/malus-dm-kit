@@ -7,7 +7,7 @@ metadata:
 
 Dustin asked 1-1 10:22 PM ET "research drugs like smoking". Thread "Research drugs and smoking in the game" `cmsg_01KARzM13gEMfH6PzGapfBBVXvaQkDa6AxUbc58zriV8fV`, on Opus 5.6, not Fable. Findings and pages: repo `project-files/research/drugs-and-smoking.md` (player-safe: no adventure's drugs, no sellers' names).
 
-**State:** Dustin 1-1 10:34 PM ET "recc" to all eight (don't re-ask). Brief READY: `project-files/briefs/drugs.md`, spec #217, ONE build at the END of the queue after #216's two. Nothing built. The brief's "small calls" were told to him with it; his word changes any of them.
+**State:** Dustin 1-1 10:34 PM ET "recc" to all eight (don't re-ask). Brief READY: `project-files/briefs/drugs.md`, spec #217, ONE build at the END of the queue after #216's two. Nothing built. The brief's "small calls" have his "recc" too (10:41 PM ET).
 
 **His answers:** one build on drunk mode's pattern, Foundry's faulty items put right. Craving for Ranald's Delight and Mandrake Root only: each dose Difficult (-10) Willpower or a craving; each dawn without a dose a +0 Willpower Test, failed -10 Int, WP, Fel that day; three passed and it is over; never makes a PC act. A player may keep addiction off their own character, asked at session zero. Looks on that player's own screen, drunk mode's switch. Smoking: only a curl of smoke, no rule. Crimson Shade (2e) in, found in the story, never in a shop. Herbs Vigwort, Vanera, Schlafenkraut, Trinkwort in; Trinkwort counts in drinking Tests. Drugs bought by asking around, towns and cities only, by the Availability roll.
 
