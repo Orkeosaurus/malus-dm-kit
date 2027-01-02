@@ -30,7 +30,7 @@ const r = await inPage(async (wound) => {
   const until = async (fn, ms = 12000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) { const x = fn(); if (x) return x; } return fn(); };
   const title = game.i18n.localize("Location"), windows = () => [...foundry.applications.instances.values()].filter((a) => a.title === title).length;
   const mine = (a) => !a.getFlag("world", "buildBin");
-  const npc = game.actors.find((a) => a.type === "npc" && a.getFlag("world", "tutorialNPC") && mine(a) && !a.items.some((i) => ["injury", "critical"].includes(i.type)));
+  const npc = game.actors.find((a) => a.type === "npc" && (a.getFlag("world", "sandbox") || a.getFlag("world", "tutorialNPC")) && mine(a) && !a.items.some((i) => ["injury", "critical"].includes(i.type)));
   const copy = game.actors.find((a) => a.type === "character" && a.getFlag("world", "tutorialCopy") && a.getFlag("world", "tutorialOf") && a.getFlag("world", "tutorialOf") !== a.id && mine(a) && !a.items.some((i) => i.type === "injury"));
   if (!npc || !copy) return { error: `no sandbox ${npc ? "copy" : "NPC"} without an injury: is the sandbox built and at its stocked start?` };
   const pack = game.packs.get("wfrp4e-core.items"), row = (name) => pack.index.find((i) => i.type === "injury" && i.name === name);
