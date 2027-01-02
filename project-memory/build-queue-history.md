@@ -80,7 +80,7 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 
 **Background sounds #174 (12-27 "lets add background sounds"; "recc" 12-30; three builds):**
 - B1 nature and weather beds, door sounds, the DM's sound lines, with the WFRP4e Sounds pack: PASSED 12-30 about 11:05 AM ET (92028ec, test fixes a8264cd; his "looks good send it" after its video); switched ON; #174 stays open for B2 and B3 ([[background-sounds-build]]).
-- B2 fight and spell sounds: PASSED 12-31 about 3:15 AM ET (91d3668, first run; his card "Yes, when it's free" after its video); four gun and cannon files wait for his yes to the download ([[fight-sounds-build]]).
+- B2 fight and spell sounds: PASSED 12-31 about 3:15 AM ET (91d3668, first run; his card "Yes, when it's free" after its video); the four gun and cannon files in and checked 1-1 7:15 PM ET on his typed "yes"; #174 closed ([[fight-sounds-build]]).
 - B3 spot sounds on made maps: PASSED 1-1 about 5:36 AM ET (123c4ff, no game file mended after it, test fix de6503a; his card "Yes, at its turn in the line" after its video, his typed "yes to the download"); #174 stays open for B2's four files ([[spot-sounds-build]]).
 
 **Spell effects by Wind and by spell #180 (12-30 "file as a future issue", "recc" to six; his card "Good, test it when its turn comes"):** PASSED 12-30 about 10:40 PM ET (86289bc0, fixes e78b6ebe, 3f9d824b); closed ([[spell-looks-design]]).

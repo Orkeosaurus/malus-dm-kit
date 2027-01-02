@@ -10,10 +10,11 @@ Background sounds #174, Build 2. Thread "Add fight sounds (background sounds Bui
 its section "Build 2 as built". Design and his answers: [[background-sounds-design]].
 
 **State: LIVE, PASSED on the PC 12-31 about 3:15 AM ET** (main 91d3668, first run; effects 137, magic 566, fight engine 58, sandbox
-check 16, sounds 12 of 13). His yes was the card of 12-31 2:07 AM ET; he named no sound to change after the video.
-**OPEN: the four gun and cannon files (`fights/gun-1` to `-3`, `cannon`) are not on the PC**: until then those shots are silent, nothing
-breaks. His typed yes to the download was asked 12-31 3:03 AM ET; then `node tools/fetch-sounds.mjs files` and `test-fight-sounds.mjs`
-once more, between two other tests. NOT proved: how it sounds and how loud in the game (his ears).
+check 16). His yes was the card of 12-31 2:07 AM ET; he named no sound to change after the video. The four gun and cannon files came
+on his typed yes of 1-1 7:10 PM ET, and the sound test then passed whole (all 71 files there and decoding; main 65b5b4fd). #174 closed.
+NOT proved: how it sounds and how loud in the game (his ears owed, a sandbox night).
+**Trap:** a download on the PC needs his yes typed in the SAME thread: a yes in another thread, a card tap or its message id passed on did
+not reach the PC session. Ask for it in the thread that runs the PC step, before its turn.
 
 **The video:** `/mnt/project-files/background-sounds/fight-sounds-trailer.mp4` (3:09, 48 numbered sounds on the films he already
 saw, picked and timed by the game's own code, about 7 dB louder than the game). Redraw: `source-fights/` beside it (plans.mjs, mix.py, video.mjs).

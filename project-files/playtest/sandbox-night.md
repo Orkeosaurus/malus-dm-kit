@@ -237,6 +237,10 @@ night" is ticked.
   too quiet, or loop badly. The far horn has no sound yet, and the "battle" sound is drum music.
   In the inn, sit a few minutes: talk, laughter, a burp or a hiccup should come now and then, under the music. Say
   if the talk is words you can follow, or if any of it is too much.
+- **Fight and spell sounds** (#174, Build 2, live since 2026-12-31): any fight at a sandbox night. Listen for a swing, a
+  parry, an arrow, a gunshot and a spell: does each come with its picture, and does the narrator's voice stay clear over
+  them? Foundry's Environment slider is their volume too. The bow, the crossbow, a bite, claws, cuts into flesh and
+  necromancy are the ones the listening model could not name: say which sound wrong.
 - **Sounds from a spot on the map** (#174, Build 3, live since 2027-01-01): on the made camp, inn or riverbank. Walk your
   token up to the fire, then behind a wall: louder as you come near, duller through the wall. Put the light out and it
   should stop. Say whether the fire sounds like a fire: the listening model only half hears it as one.
