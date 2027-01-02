@@ -461,3 +461,45 @@ Every cut it prints from a real reply is read by hand. Then the switches in `han
   read in 0.62 s. The sixth slip was found, but so was the sentence after it: "too much to cut", so it was posted as written.
 - **The campaign went to `cut`** after that, as his card says. A cut in a real session is in `panel\logs\rule-zero.log` with the
   words before and after.
+
+## Old sessions told again (#175, 2027-01-02)
+
+**What was wrong.** The memory test of 12-30 asked the DM about old sessions, and the live check cut three sentences of its
+answers, five times in three runs (kinds `acts`, `has`, `says`):
+- "He alone read the last page of the Hollenkamm mine's day-book before it fell in the water (session of 30 Jahrdrung 2511, ...)."
+- "Her star that night was the chase over the salt pans."
+
+All of it stood in the records, word for word nearly. But since the memory fix (#9, #11) the log keeps three sessions only; the
+older ones are in `sessions\`, the scene summaries in `scenes\`, the rest on the cards in `npcs\` and `world\`, and the
+check was handed the log alone. The rule "the past tense is a recap" did not help either: it did not know "He alone read"
+nor "Her star that night was", and it never covers `has`.
+
+**What was built** (code only; the two Haiku instruction files are as they were, since a trial cannot run in the cloud and
+another on the PC needs Dustin's word):
+- **The check is handed the old records too** (`bridge_rule_zero.old_records`, `Z.filed`): those four folders of its own mode,
+  each read again only when a file in it changed.
+- **A part that retells them is no slip** (`Facts.retold`), if all of this holds: it tells the past; a sentence of the records
+  is about the same characters; and that sentence has at least three of its words that say something, and four in five of them
+  all. Code settles it, so nobody has to look twice.
+- **The second look gets the nearest lines of the old records** (four at most) for a part that tells the past and for what a
+  character has or feels, so it can judge a retelling in other words.
+- **The past tense is known in more shapes** ("alone", "himself", "In session 3, ...", bold names, more verbs; "read", "put", "set" and
+  the like only after one person's name, he or she, where now would be "reads").
+
+**Rule Zero is not loosened.** The old records give nobody a deed of now: "Marten takes the last page of the day-book" is cut as
+before though the record has the page, and so are a made-up past ("Marten owned the mill"), another character's deed put on this one,
+and a feeling no record gives. "You read the last page" could be now or then: it always gets the second look.
+
+**Out of scope.** Whether what the DM says of an old session is *right* (a small detail the record does not carry): that is #177. The
+practice nights' report and the trial do not hand the old records over: no recorded night has any.
+
+**Checked in the cloud.**
+- The three live sentences are kept, without a second look; the same sentences without the records are cut, as on the PC.
+- Against the case file: none of its marked or planted slips is newly let through. Of 3,454 parts in the recorded nights the wider past
+  tense lets one more through ("The map put them in the pen"), rightly.
+- On a made-up record of 100 sessions (5,928 sentences): read once in 0.2 s, 1 ms after that; a check costs 1 to 3 ms more.
+
+**How to check it worked (the PC step, after Dustin's yes, in its turn).** The push in, deploy, `restart-bridge.mjs`, the unit tests, both
+sound switches off, then `node dm-kit/build-test/rule-zero-check/test-rule-zero-check.mjs --only 1,2,3,9,11` (about 3 minutes, no DM
+turn), both sound switches on. Check 11 is this build's: a made-up record goes into the sandbox, replies that retell it are posted word for
+word, and a deed of now made out of the same record is still cut. 1, 2, 3 and 9 show the check still cuts and keeps as it did.

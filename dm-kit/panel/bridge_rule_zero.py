@@ -4,9 +4,10 @@ desks write is read before the table sees it, and a line that acts for a player 
 A part of bridge.py, which holds the map and the rules of the parts.
 """
 import datetime as dt
-import threading, time
+import glob, itertools, os, threading, time
 import blows as BL
 import gate as G
+import npc_cards as N
 import rule_zero as Z
 import scene as SC
 import table_hand as TH
@@ -74,6 +75,29 @@ def rule_zero_kill():
     B.RULE_ZERO.close()
     B.log("rule zero check: the warm processes were ended (POST /rule-zero kill)")
     return {"ok": True}
+
+
+def _read_folder(folder, log=None):
+    """Every record file of a folder, as rule_zero.filed() gives it (for npc_cards.cached)."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(glob.escape(folder), "*.md"))):
+        name = os.path.basename(path)
+        if name.lower() != "readme.md" and not name.startswith("_"):
+            try:
+                with open(path, encoding="utf-8-sig", errors="replace") as f:
+                    out.extend(Z.filed(f.read()))
+            except OSError as e:
+                B.log(f"rule zero check: {name} not read: {e!r}")
+    return tuple(out)
+
+
+def old_records(mode):
+    """What a mode's old records say, each file read again only when its folder changed: the sessions its log no longer holds
+    (sessions.py), the scene summaries, and the cards (#175)."""
+    sandbox = mode == "tutorial"
+    sessions = os.path.join(os.path.dirname(B.SANDBOX_LOG if sandbox else B.CAMPAIGN_LOG), "sessions")
+    folders = (sessions, B.scene_folder(mode), B.SANDBOX_NPC_DIR if sandbox else B.NPC_DIR, B.world_folder(mode))
+    return tuple(itertools.chain.from_iterable(N.cached(f, _read_folder, B.log) for f in folders))
 
 
 class RuleZeroPart:
@@ -152,7 +176,7 @@ class RuleZeroPart:
         with self.lock:
             hist, whispers = list(self.state["history"]), list(self.state.get("whispers") or [])
         notes = Z.noted(B.vote_read(B.SANDBOX_LOG if self.mode == "tutorial" else B.CAMPAIGN_LOG))
-        return Z.entries(hist, self.rz_kept, whispers, {clip for clip, _ in self.turn_public}, notes)
+        return Z.entries(hist, self.rz_kept, whispers, {clip for clip, _ in self.turn_public}, notes, old_records(self.mode))
 
     # ---------- the read ----------
     def _rule_zero(self, text, what, whisper=None):

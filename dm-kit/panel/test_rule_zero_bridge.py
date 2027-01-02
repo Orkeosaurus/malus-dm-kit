@@ -1,7 +1,8 @@
 """Tests for the Rule Zero check's place in the bridge (bridge_rule_zero.py; brief project-files/briefs/rule-zero-check.md,
 issue #127). No Claude, no Foundry: the warm processes are a fake that marks the sentences a test names.
 Run from the panel folder: python -m unittest test_rule_zero_bridge -v"""
-import json, os, threading, time, types, unittest
+import json, os, tempfile, threading, time, types, unittest
+from unittest import mock
 
 import bridge
 import roll_desk as RD
@@ -183,6 +184,34 @@ class TestReply(Base):
         self.turn(CLEAN)
         self.assertEqual([[e["text"] for e in r["entries"] if e["role"] == "record"] for r in self.crew.reads],
                          [[], ["Log", "Marten hopes to find his old master."]])
+
+    def test_the_old_records_go_with_it(self):                       # (#175: a session the log no longer holds)
+        def put(name, text, folder=None):
+            path = os.path.join(folder or bridge.SANDBOX_DIR, *name.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+
+        def went():
+            self.turn(CLEAN)
+            return [s for e in self.crew.reads[-1]["entries"] if e["role"] == "filed" for s, _, _ in e["lines"]]
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.multiple(
+                bridge, SANDBOX_DIR=os.path.join(tmp, "sandbox"), SANDBOX_NPC_DIR=os.path.join(tmp, "sandbox", "npcs"),
+                NPC_DIR=os.path.join(tmp, "npcs"), WORLD_DIR=os.path.join(tmp, "world"), SCENE_DIR=os.path.join(tmp, "scenes"),
+                CAMPAIGN_LOG=os.path.join(tmp, "campaign-log.md"), SANDBOX_LOG=os.path.join(tmp, "sandbox", "sandbox-log.md")):
+            self.assertEqual(went(), [])                              # (no folder yet, and it is read all the same)
+            put("sessions/003-2026-01-03.md", "# Session 3\n\n## Write-up\nMarten lost his hat.\n")
+            put("sessions/README.md", "Code writes these files.")
+            put("scenes/2026-01-03.md", "## 1. 21:40\nMarten bought a hat.\n")
+            put("npcs/_template.md", "---\nname: x\n---\nThe form.")
+            put("npcs/otto.md", "---\nname: Otto\n---\n## What happened\n- Marten paid Otto.\n")
+            put("world/the-mill.md", "---\nname: The mill\n---\nMarten slept here.\n")
+            put("sessions/004-2026-01-10.md", "Marten is in the campaign.", tmp)
+            self.assertEqual(sorted(went()), ["Marten bought a hat.", "Marten lost his hat.", "Marten paid Otto.", "Marten slept here."])
+            put("sessions/003-2026-01-03.md", "Marten found his hat again.")
+            self.assertIn("Marten found his hat again.", went())
+            self.turn("He alone had the last hat. Marten leans on the bar. The rain falls.")       # (and a slip of now still goes)
+            self.assertNotIn("leans", self.shown()[-1])
 
     def test_the_log_has_the_words_and_the_bridges_own_log_has_none(self):
         self.turn(f"{CLEAN} {SLIP}")

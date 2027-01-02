@@ -642,6 +642,83 @@ class TestWhatCodeSettles(unittest.TestCase):
         self.assertEqual(r["text"], "Ysolde walks to the well. The rain falls.")
 
 
+class TestOldSessions(unittest.TestCase):
+    """What the DM tells of an old session out of its records is no deed of now (#175). The three sentences are the ones the
+    live check cut on 2026-12-30, with this file's names."""
+    FILED = Z.filed("---\nname: Old Tobb\nrole: Marten's foreman at the mine\n---\n## What happened\n"
+                    "- 2026-01-03: (private: Marten only) Marten alone read the last page of the mine's day-book before it fell in the "
+                    "water: it names Tobb's partner as \"O.T.\"\n\n## Stars and wishes\n"
+                    "- Session 5, Kim (Ysolde): star: the chase over the salt pans; wish: more climbing.\n\n## Write-up\n"
+                    "The party came to the mill at Fennmoor. Marten bought\nthree sacks of barley there. He hid them under the old bridge.\n")
+    LAST = {"role": "dm", "t": 1, "text": "Well?"}
+
+    def read(self, text, kind, who="Marten", filed=FILED):
+        """(the cuts, what the second look was asked) when every reader finds this slip and every second look says cut."""
+        rows = [n for n, x in Z.questions(Z.pieces(text, PARTY)).items() if not re.match(r"it\b|`", x.words)]
+        look = says("\n".join(f"{n} | {who} | none | cut" for n in rows))
+        r = Z.check(f"{text} The rain falls. The yard is quiet.", PARTY, Z.entries([self.LAST], filed=filed),
+                    says("\n".join(slip(n, kind, who) for n in rows)), look, need=1, cuts=1)
+        return len(r["cuts"]), look.prompts
+
+    def test_what_the_live_check_cut(self):
+        page = ("He alone read the last page of the Hollen mine's day-book before it fell in the water (session of 30 Jahrdrung 2511, "
+                "`sandbox\\scenes\\2026-01-03.md`).")
+        for text, kind, who in (("Marten alone knows. " + page, "acts", "Marten"), ("Marten alone knows. " + page, "has", "Marten"),
+                                ("Ysolde wished for more climbing. Her star that night was the chase over the salt pans.", "says", "Ysolde")):
+            self.assertEqual(self.read(text, kind, who), (0, []), (text, kind))
+
+    def test_other_ways_to_tell_it(self):
+        for text, kind in (("In session 3, Marten read the last page of the day-book.", "acts"),
+                           ("Session 3: Marten himself put the sacks under the bridge.", "moves"),
+                           ("**Marten** saw the page and read it to nobody.", "acts"),
+                           ("It was Marten who read the last page of the mine's day-book.", "has"),
+                           ("Marten is the only one who read the last page of the day-book.", "acts"),
+                           ("My notes have Marten alone with the last page of the day-book.", "has"),
+                           ("Back then Marten bought three sacks of barley.", "has")):
+            self.assertEqual(self.read(text, kind)[0], 0, text)
+
+    def test_the_record_gives_nobody_a_deed_now(self):
+        for text, kind in (("Marten reads the last page of the mine's day-book.", "acts"),
+                           ("Marten takes the last page of the mine's drowned day-book.", "acts"),
+                           ("Marten has the last page of the mine's day-book in his coat.", "has"),
+                           ("You read the last page of the mine's day-book.", "acts"),             # now or then? it is looked at twice
+                           ("Ysolde and Marten set the three sacks under the old bridge.", "moves")):
+            cuts, asked = self.read(text, kind)
+            self.assertEqual((cuts, len(asked)), (1, 1), text)
+
+    def test_a_past_no_record_gives_is_still_judged(self):
+        for text, kind, who in (("Marten owned the mill at Fennmoor.", "has", "Marten"),
+                                ("Marten feared the water under the old bridge.", "feels", "Marten"),
+                                ("Ysolde alone had the last page of the mine's day-book.", "has", "Ysolde"),          # another's
+                                ("You had the last page of the mine's day-book.", "has", "Ysolde and Marten")):
+            cuts, asked = self.read(text, kind, who)
+            self.assertEqual((cuts, len(asked)), (1, 1), text)
+        cuts, asked = self.read("He alone had the last page of the mine's day-book.", "has", filed=())
+        self.assertEqual((cuts, len(asked)), (1, 1))
+
+    def test_the_second_look_reads_what_the_files_say_of_it(self):
+        told = lambda text, kind: [x.split("long ago:\n")[1].split("\n\n")[0].split("\n") if "long ago:" in x else []
+                                   for x in self.read(text, kind)[1]]
+        self.assertEqual(told("Marten owned the mill at Fennmoor.", "has"), [["- The party came to the mill at Fennmoor."]])
+        for text in ("Marten hid the three sacks under the old bridge.", "You put the sacks under that bridge."):
+            self.assertIn("- Marten bought three sacks of barley there. He hid them under the old bridge.", told(text, "has")[0], text)
+        self.assertEqual(told("Marten carries the sacks under the bridge.", "acts"), [[]])           # a deed of now: no record gives it
+
+    def test_a_files_sentences(self):
+        said = [s for s, _, _ in self.FILED]
+        self.assertEqual(len(said), 5)
+        self.assertNotIn("foreman", " ".join(said))                                                 # (a card's head is no history)
+        self.assertEqual([(s, b) for s, b, _ in self.FILED][3:], [
+            ("Marten bought three sacks of barley there.", "The party came to the mill at Fennmoor."),
+            ("He hid them under the old bridge.", "Marten bought three sacks of barley there.")])
+        self.assertEqual((Z.filed(""), Z.filed(None), Z.filed("# Head\n\n| a | b |\n|---|---|\n")[:1]), ((), (), (("a b", "", {"a", "b"}),)))
+
+    def test_it_is_no_word_of_tonight(self):
+        e = Z.entries([self.LAST], filed=self.FILED)
+        self.assertEqual((Z.given(e, PARTY), Z.last_reply(e)), (([], []), "Well?"))
+        self.assertEqual(Z.entries([self.LAST], filed=()), [self.LAST])
+
+
 class TestWithout(unittest.TestCase):
     """The sentence when a slip's clause is taken out."""
 
