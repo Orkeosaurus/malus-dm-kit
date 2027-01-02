@@ -453,7 +453,7 @@ class Against:
         if (LACKS.search(lack) or NOT_KNOWN.search(lack)) and not all(VALUE.fullmatch(w) for w in R.WORD.findall(words or "a lack")):
             return False                   # ("nothing in my records shows it paid": that a line does have it would be "held")
         return not (self._added_up(words, p) or self._its_place(words, said.cited) or self._given(words, p)
-                    or any(_bears(self._every(), s) for s in (p.text, *parts)) or _bears(self._unseen(), words))
+                    or any(_bears(self._every(), s, words) for s in (p.text, *parts)) or _bears(self._unseen(), words))
 
     def _every(self):
         return itertools.chain(self.records.lines(), self.extra)
@@ -492,12 +492,13 @@ def _hard(text):
     return {R.stem(w) for w in R.WORD.findall(text) if w[0].isdigit() or w[0].isupper() and w.lower() not in R.SMALL} - SOURCE
 
 
-def _bears(lines, text):
+def _bears(lines, text, words=""):
     """One of these lines has as good as all of this: every name and number, a word for telling, seeing or knowing where it
-    has one, a "not" too, and four words in five."""
+    has one, a "not" too, and four words in five; and of the words the reader doubts, more than two in three."""
     want, hard = R.stems(text) - SOURCE, _hard(text)
-    signs, least = [bool(w.search(text)) for w in (DENIES, TELLS)], max(4, 0.8 * len(want))
+    signs, least, doubted = [bool(w.search(text)) for w in (DENIES, TELLS)], max(4, 0.8 * len(want)), R.stems(words)
     return any(len(want & x.stems) + len(want & x.named - x.stems) >= least and hard <= (x.stems | x.named)
+               and 3 * len(doubted - x.stems - x.named) <= max(0, len(doubted) - 1)
                and signs == [bool(w.search(x.text)) for w in (DENIES, TELLS)] for x in lines)
 
 
