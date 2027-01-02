@@ -54,6 +54,7 @@ DEFAULTS = {
     "early_beat": True,         # a reply that goes on to use tools shows its story beat first (bridge.py _reader)
     "dark_voice": True,         # Corruption whispers: code tells the DM when something may whisper to a PC (dark_voice.py)
     "guide_parts": True,        # bring the guide's look-ups on the prompt at their moment (pages.py, #89); the list still works
+    "speech": True,             # hand the DM how each people and trade talks (speech.py, #206)
 }
 
 HEADER = "[Table since your last reply, from the DM Helper. Facts, not typed by anyone.]"

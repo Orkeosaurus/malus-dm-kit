@@ -103,3 +103,25 @@ export function lookCard(view) {
   if (ways) lines.push(`Ways out: ${ways}`);
   return { title, lines };
 }
+
+// ---------- who can be talked to (how each people and trade talks, #206; brief project-files/briefs/npc-speech.md) ----------
+// The short list the bridge reads to hand the DM the right speech entry (panel/speech.py): everyone on the map a
+// player's character can see, by the name the token shows, the actor's name, the species and the career. Never a
+// player's character, nobody hidden, nobody down; the same person once, TALKERS_MAX at most.
+// rows: [{name, actor, species, career, pc, hidden, seen, down}], down as the token's statuses.
+export const TALKERS_MAX = 20;
+const OUT = ["dead", "unconscious"];
+export function talkers(rows) {
+  const out = [], had = new Set();
+  for (const r of rows ?? []) {
+    if (!r || r.pc || r.hidden || !r.seen || (r.down ?? []).some((s) => OUT.includes(s))) continue;
+    const row = { name: String(r.name ?? "").trim(), actor: String(r.actor ?? "").trim(),
+      species: String(r.species ?? "").trim(), career: String(r.career ?? "").trim() };
+    const key = `${row.name.replace(/\s+\d+$/, "")}|${row.actor}`.toLowerCase();      // "Orc 1" and "Orc 2" are one Orc
+    if (!(row.name || row.actor) || had.has(key)) continue;
+    had.add(key);
+    out.push(row);
+    if (out.length >= TALKERS_MAX) break;
+  }
+  return out;
+}

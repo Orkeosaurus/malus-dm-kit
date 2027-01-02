@@ -261,9 +261,12 @@ function tableState() {
   // each PC's "In view" block there, walls only (view.js): the turn a fight starts on carries everyone's
   let views = {};
   try { views = globalThis.MalusView?.tableViews?.() ?? {}; } catch (e) { console.warn("DM Helper watch | in view", e); }
+  // whoever a PC can see there, for the speech entries the bridge hands the DM (view.js, #206)
+  let talkers = [];
+  try { talkers = globalThis.MalusView?.tableTalkers?.() ?? []; } catch (e) { console.warn("DM Helper watch | talkers", e); }
   return { paused: game.paused, test: isTest(), scene: active?.name ?? null, sceneAt, mode: sceneMode(active),
     space: sceneMode(active) === "tutorial" ? "sandbox" : "campaign", combat, worldTime: game.time?.worldTime ?? null, views,
-    date: gameDate(), sea: seaLines() };
+    date: gameDate(), sea: seaLines(), talkers };
 }
 // a voyage under way in one line for each table's DM (sail.js, #132), "" with nobody at sea; the bridge puts it on her prompt
 function seaLines() {

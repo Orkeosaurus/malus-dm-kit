@@ -10,6 +10,7 @@
 //   - attachView(body): panel.js calls it in the window that reaches the bridge (the sender's own on the bridge's PC,
 //     else the table GM window relaying a player's line), so the DM gets the "In view" block with the line.
 //   - tableViews(): every PC's block on the active scene, walls only, for watch.js's state post (a fight starting).
+//   - tableTalkers(): whoever a PC can see there, by shown name, actor, species and career, for the same post (#206).
 // Left out on the travel maps (and a book town's tied map) and the GM screen scenes. Campaign-neutral.
 import * as V from "./inview.js";
 import * as E from "./looks-engine.js";
@@ -172,7 +173,29 @@ export function tableViews() {
   return out;
 }
 
+// Whoever a PC on the active scene can see (walls only), for the bridge's speech entries (#206): the table GM
+// window's state post carries it. Species and career as the WFRP4e sheet has them.
+export function tableTalkers() {
+  const scene = game.scenes.active;
+  if (viewless(scene)) return [];
+  const pcs = [], rows = [];
+  for (const t of scene.tokens) {
+    const x = t.actorId ? game.actors.get(t.actorId) : null;
+    if (x && isPC(x)) pcs.push(centre(t, scene));
+  }
+  for (const t of scene.tokens) {
+    const x = t.actor ?? (t.actorId ? game.actors.get(t.actorId) : null);
+    if (!x) continue;
+    const b = centre(t, scene), d = x.system?.details ?? {};
+    rows.push({ name: t.name, actor: x.name, pc: isPC(x), hidden: !!t.hidden, down: [...(x.statuses ?? [])],
+      seen: pcs.some((a) => clear(scene, a, b)),
+      species: [d.species?.value, d.species?.subspecies].filter(Boolean).join(" "),
+      career: x.currentCareer?.name ?? (typeof d.career?.value === "string" ? d.career.value : "") });
+  }
+  return V.talkers(rows);
+}
+
 export function initView() {
   loadCatalogue();
-  globalThis.MalusView = { build: "in-view 2026-12-26 in reach (#138)", sightOf, viewOf, attachView, tableViews, block: V.inViewBlock, card: V.lookCard };
+  globalThis.MalusView = { build: "in-view 2027-01-02 talkers (#206)", sightOf, viewOf, attachView, tableViews, tableTalkers, block: V.inViewBlock, card: V.lookCard };
 }

@@ -475,6 +475,7 @@ class ReaderPart:
                 return ""
             if kept != text:
                 text, clip, voicing = kept, B.unique_clip(name), False
+        self._speech_heard(top + text)            # whoever it voiced: how they talk, on the next prompt (#206)
         text, beats = B.shown_beats(top + text, self.mode)
         self._vote_told(told)
         seq = self.turn_do_seq if self.turn_do_seq is not None and self.turn_do_seq == self.turn_seq else None

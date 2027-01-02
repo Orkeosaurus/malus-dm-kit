@@ -15,6 +15,7 @@ import refresh as RF
 import roll_desk as RD
 import scene as SC
 import sessions as SS
+import speech as SP
 import tracker as TR
 import watch as W
 import world_cards as WC
@@ -302,6 +303,9 @@ class PromptPart:
                                      c, said_text=text if kind in ("player", "raw", "roll") else "",
                                      extra=extra, desk=desk)
         self.turn_alerts = alerts
+        # how the people on this prompt talk (speech.py, #206): the DM's and the fight desk's, each its own memory
+        speech = self._speech_block(([text] if kind in ("player", "raw", "roll") else []) + [digest] + list(alerts), c,
+                                    desk, extra, order=FD.order_names(text) if kind == "roll" else ())
         remind = "\n\n".join(x for x in (sea, remind) if x)
         if kind == "alert":
             prompt = W.compose_alert_prompt(alerts, digest) + "\n" + W.QUIET_TAIL
@@ -322,7 +326,7 @@ class PromptPart:
             if views:
                 B.log(f"in view ({self.mode} {kind}): " + views.replace("\n", " | ")[:900])
             who = self._roster_block() if desk is None else ""
-            prompt = "\n\n".join(x for x in (block, looks_up, state, who, npc, views, self._table_lines(), remind,
+            prompt = "\n\n".join(x for x in (block, looks_up, state, who, npc, speech, views, self._table_lines(), remind,
                                            TR.line(B.HAND_STATE.get(self.mode), stopping=self.stop_at > self.turn_began), base)
                                  if x)
         if kind in ("alert", "quiet"):
@@ -330,7 +334,7 @@ class PromptPart:
             if who:
                 prompt = who + "\n\n" + prompt
             npc = self._npc_block([digest] + list(alerts), c, brought=world["npcs"], names=not listed)
-            npc = "\n\n".join(x for x in (npc, adv, world["block"], active) if x)
+            npc = "\n\n".join(x for x in (npc, speech, adv, world["block"], active) if x)
             if npc:
                 prompt = npc + "\n\n" + prompt
             if remind:
@@ -631,6 +635,52 @@ class PromptPart:
             B.log(f"NPC cards: {n} card(s) handed to the DM{' and the list of names' if first and names else ''}")
         nem = self._nemesis_block(texts, first, desk)
         return "\n".join(x for x in (block, nem) if x)
+
+    def _speech(self, desk=None):
+        """This conversation's memory of the speech entries it was handed (speech.py, #206): the DM's, or the fight
+        desk's own, one for each fight."""
+        holder = self if desk is None else desk
+        rec = getattr(holder, "speech_rec", None)
+        if rec is None:
+            rec = holder.speech_rec = SP.Recall(os.path.join(B.DM_DIR, "speech"), lambda m: B.log(f"{m} ({self.mode})"))
+        return rec
+
+    def _speech_heard(self, text):
+        """A reply went out (the DM's, or the fight desk's in its fight): the names it voiced are read next prompt.
+        Never holds a reply up."""
+        try:
+            self._speech(self.turn_desk).heard(text)
+        except Exception as e:
+            B.log(f"speech ({self.mode}): the voiced names were not read: {e!r}")
+
+    def _speech_block(self, texts, c, desk=None, extra=None, order=()):
+        """How the people on this prompt talk (speech.py, #206): the entries for the NPC cards the prompt names and a
+        fight's foes (order: the names of its Initiative order), the names the writer voiced in its last reply, and
+        whoever a player's character can see on the map (view.js's list in the table's state). Never a player's
+        character. Three entries at most, each once a conversation. Prompt only, never the history, the chat or a
+        player's panel. "speech" in watch-config.json switches it off."""
+        try:
+            rec = self._speech(desk)
+            on = bool(c.get("speech", True))
+            first = desk is None and not self.state.get("session_id")
+            rows, seen = [], []
+            if on:
+                if c.get("npc_cards", True):
+                    cards = N.load_cached(B.SANDBOX_NPC_DIR if self.mode == "tutorial" else B.NPC_DIR, B.log)
+                    in_play = B.adventures_in_play(self.mode)
+                    rows += [SP.from_card(x) for x in N.match("\n".join(t for t in texts if t), cards)
+                             if not N.out_of_play(x, in_play)][:SP.MAX_SPEAKERS]
+                rows += [SP.speaker(n, n) for n in order]
+                if B.TABLE.get("talkers_mode") == self.mode and B.TABLE.get("mode") in (None, self.mode):
+                    seen = [SP.from_token(r) for r in B.TABLE.get("talkers") or []]
+            got = rec.block(rows, first=first, on=on, seen=seen, never=self._pc_names(extra))
+        except Exception as e:
+            B.log(f"speech block error: {e!r}")
+            return ""
+        if got["block"]:
+            B.log(f"speech ({self.mode}{', fight desk' if desk else ''}): {', '.join(got['handed']) or 'no new entry'} "
+                  f"handed ({len(got['block'])} chars)")
+        return got["block"]
 
     def _luck_pass(self):
         """The reply to a "Held for a nemesis's Fortune" prompt has ended (nemesis traits #98 Build 2): one chore after

@@ -401,6 +401,7 @@ class Desk:
         self.calls = {}            # tool_use id -> (name, input) of each call it made, for its fight log (no transcript)
         self.hidden_tools = 0      # the MCP tools it was not shown (denied_tools)
         self.pages = None          # the look-ups code brings it (a pages.Bringer of its config's look_ups; bridge_fight.py)
+        self.speech_rec = None     # the speech entries it was handed, its own memory for this fight (speech.py, #206)
 
     def view(self, now=None):
         now = time.time() if now is None else now

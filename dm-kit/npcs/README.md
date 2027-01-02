@@ -103,7 +103,9 @@ retired and ignored.
 ## How they talk (2026-12-20, world cards #114 Build 2)
 
 How a recurring NPC speaks, so they sound the same every night: `Speech` (pace, accent, tics), `Words` (the words or
-oaths they lean on) and `Lines`, two or three sample lines in quotes, split by ` / ` (or as bullets under `- Lines:`).
+oaths they lean on) and `Lines`, two or three sample lines in quotes, split by ` / ` (or as bullets under `- Lines:`). A new card's
+"How they talk" starts from their people's entry in `speech\` (code hands it with the `[How they talk ...]` block, #206) and
+adds what makes this person different; cards already written keep their voice.
 The card's summary carries the first sample line as `Says: "..."`, so the DM is handed it with the card. Write it with
 the card of anyone recurring; an older card gets it at its next fold, from how that person already spoke in play (a
 rolled Manner line is a good start). Lines are always the DM's own words: a book NPC's are in the book's spirit, never

@@ -7,5 +7,6 @@
  "digest_max_lines": 12,
  "hold_table_chat": true,
  "stale_alert_minutes": 10,
- "debug_log_prompts": false
+ "debug_log_prompts": false,
+ "speech": true
 }

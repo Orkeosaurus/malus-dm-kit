@@ -41,6 +41,10 @@ def observe(data):
         B.TABLE.setdefault("dates", {})[m] = str(st["date"])[:60]   # the game date, for notes (notes.py)
     if isinstance(st.get("sea"), dict):                # a voyage under way, a line for each mode's DM (sail.js, #132)
         B.TABLE["sea"] = {k: str(v or "")[:1500] for k, v in st["sea"].items()}
+    if isinstance(st.get("talkers"), list):            # whoever a PC can see on the active scene (view.js; speech.py, #206)
+        B.TABLE["talkers"] = [{k: str(r.get(k) or "")[:80] for k in ("name", "actor", "species", "career")}
+                              for r in st["talkers"][:20] if isinstance(r, dict)]
+        B.TABLE["talkers_mode"] = m or B.TABLE.get("mode")
     if "views" in st:
         B.TABLE["views"] = st["views"]                 # each PC's "In view" block on the active scene (scene.py)
     try:

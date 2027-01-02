@@ -176,3 +176,23 @@ test("the lit carried lights on the map are one Lights line at the end of the bl
   assert.equal(lines(V.inViewBlock(view([{ name: "Smith", dx: 2, dy: 0, seen: true }], { lights: [] }))).length, 1, "no lights, no line");
   assert.doesNotMatch(V.lookCard(view([], { lights: [{ who: "Lambert", source: "lantern", left: 600 }] })).lines.join("\n"), /Lights/, "never on the player's own card");
 });
+
+// ---------- who can be talked to (#206) ----------
+test("the talkers: whoever a PC can see, never a PC, nobody hidden or down, the same person once", () => {
+  const row = (name, more = {}) => ({ name, actor: name, species: "Human", career: "", seen: true, ...more });
+  const got = V.talkers([
+    row("Gundrik", { pc: true }),
+    row("Innkeeper", { actor: "Otto Kolb", career: "Innkeeper" }),
+    row("Orc 1", { actor: "Orc", species: "Orc" }), row("Orc 2", { actor: "Orc", species: "Orc" }),
+    row("Bandit", { hidden: true }), row("Goblin", { seen: false }),
+    row("Dwarf", { down: ["dead"] }), row("Elf", { down: ["unconscious", "bleeding"] }),
+    row("Halfling", { species: "Halfling", down: ["prone"] }),
+  ]);
+  assert.deepEqual(got, [
+    { name: "Innkeeper", actor: "Otto Kolb", species: "Human", career: "Innkeeper" },
+    { name: "Orc 1", actor: "Orc", species: "Orc", career: "" },
+    { name: "Halfling", actor: "Halfling", species: "Halfling", career: "" },
+  ]);
+  assert.deepEqual(V.talkers(null), []);
+  assert.equal(V.talkers(Array.from({ length: 40 }, (_, i) => row(`Villager ${"abcdefghij"[i % 10]}${i}x`))).length, V.TALKERS_MAX);
+});
