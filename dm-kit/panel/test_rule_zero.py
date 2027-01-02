@@ -673,8 +673,7 @@ class TestOldSessions(unittest.TestCase):
                            ("**Marten** alone read the last page of the day-book.", "acts"),
                            ("It was Marten who read the last page of the mine's day-book.", "has"),
                            ("Marten is the only one who read the last page of the day-book.", "acts"),
-                           ("My notes have Marten alone with the last page of the day-book.", "has"),
-                           ("Marten Rook's page was the last page of the mine's day-book.", "has"),
+                           ("My notes say that Marten alone read the last page of the day-book.", "has"),
                            ("It was Marten Rook who read the last page of the day-book.", "has"),
                            ("Back then Marten bought three sacks of barley.", "has")):
             self.assertEqual(self.read(text, kind), (0, []), text)
@@ -711,6 +710,20 @@ class TestOldSessions(unittest.TestCase):
                 ("Marten didn't have the smuggler's ledger from Altdorf.", "Marten had the smuggler's ledger from Altdorf.", "Marten"),
                 ("Old Tobb wrongly believes Marten owned the salt mine at Fennmoor.", "Marten owned the salt mine at Fennmoor.", "Marten"),
                 ("Marten promised the widow the copper lantern.", "It was Marten who promised the widow the marked cards.", "Marten"),
+                ("Marten's foreman owned the salt mine at Hollen.", "Marten owned the salt mine at Hollen.", "Marten"),
+                ("Marten saw Old Tobb steal the widow's copper lantern.", "Marten had the widow's copper lantern.", "Marten"),
+                ("The party's ferryman owned three kegs of black brandy.", "You owned three kegs of black brandy.", "Ysolde, Marten and Brakka"),
+                ("Marten promised the foreman's widow the copper lantern.", "Marten hated the foreman's widow for the copper lantern.", "Marten"),
+                ("Marten promised the foreman's widow the copper lantern.", "It was Marten who murdered the foreman's widow for the copper lantern.", "Marten"),
+                ("Marten promised the foreman's widow the copper lantern.", "It was Marten who hit the foreman's widow with the copper lantern.", "Marten"),
+                ("Marten promised the foreman's widow the copper lantern.", "The copper lantern he promised the foreman's widow Marten now lights.", "Marten"),
+                ("Marten had seen the widow's copper lantern at Hollen.", "Marten had stolen the widow's copper lantern at Hollen.", "Marten"),
+                ("Old Tobb is convinced Marten owned the salt mine at Hollen.", "Marten owned the salt mine at Hollen.", "Marten"),
+                ("Old Tobb swears: Marten owned the salt mine at Hollen.", "Marten owned the salt mine at Hollen.", "Marten"),
+                ("Marten supposedly owned the salt mine at Hollen.", "Marten owned the salt mine at Hollen.", "Marten"),
+                ("Marten offered to buy the salt mine at Hollen.", "Marten had the salt mine at Hollen.", "Marten"),
+                ("- Session 5, Lee (Marten): star: the chase over the salt pans.", "Ysolde's star was the chase over the salt pans.", "Ysolde"),
+                ("- Session 5, Lee (Marten): star: the chase over the salt pans.", "Marten's dream was the chase over the salt pans.", "Marten"),
                 ("# Log\n## Next up (DM prep, not canon)\n### Scenes\nMarten had the black whistle of the Fennmoor mill.", "Marten had the black whistle of the Fennmoor mill.", "Marten"),
                 ("## Said\n- Marten had the black whistle of the Fennmoor mill.", "Marten had the black whistle of the Fennmoor mill.", "Marten")):
             cuts, asked = self.read(text, "has", who, Z.filed_lines(line))
@@ -718,7 +731,7 @@ class TestOldSessions(unittest.TestCase):
         for line, text, who in (
                 ("The party had three kegs of brandy.", "You had three kegs of brandy.", "Ysolde, Marten and Brakka"),
                 ("Ysolde gave Marten a silver whistle from Talabheim.", "Ysolde gave Marten a silver whistle from Talabheim.", "Ysolde"),
-                ("Marten did not have the smuggler's ledger from Altdorf.", "Marten didn't have the smuggler's ledger from Altdorf.", "Marten"),
+                ("- Session 5, Lee (Marten): star: the chase over the salt pans; wish: a quiet night.", "Marten Rook's star was the chase over the salt pans.", "Marten"),
                 ("# Log\n## Next up\nA storm.\n## Session log\nMarten had the black whistle of the Fennmoor mill.", "Marten had the black whistle of the Fennmoor mill.", "Marten")):
             self.assertEqual(self.read(text, "has", who, Z.filed_lines(line)), (0, []), text)
 

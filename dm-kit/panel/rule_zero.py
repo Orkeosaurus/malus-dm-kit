@@ -1034,20 +1034,23 @@ def _earlier(rows, party):
 
 
 ALL_OF_THEM = re.compile(rf"\bthe (?:{_either(GROUP)})\b(?! of\b)", re.I)
-SAY_NOTHING = {"that", "this", "then", "when", "time", "night", "sessi", "have", "himse", "herse", "thems", "didn'", "hadn'",
-               "wasn'", "weren"}                                                  # (stems, for retold())
-ADVERB = (r"(?:(?:\w+ly|then|first|already|both|all|never|also|alone|once|twice|later|again|himself|herself|themselves|yourself|"
-          r"yourselves)\s+)*")
-WAS = (rf"(?:{PAST_VERB}|(?:(?:did|had|was|were)n['’]t|did|heard|knew|learnt|taught|built|dug|hung|swung|swam|shook|stuck|wore|"
-       r"tore|rose|shot|fled|crept|leapt|slid|sought|dealt|lent|lit|forgot|became|overheard|grew|thought|felt|strode)\b(?!-))")
+SAY_NOTHING = {"that", "this", "then", "when", "time", "night", "sessi", "have", "himse", "herse", "thems"}      # (stems, for retold())
+ALONE = "then|first|already|both|all|also|alone|once|twice|later|again|himself|herself|themselves|yourself|yourselves"
+ADVERB = rf"(?:(?:\w+ly|never|now|still|just|{ALONE})\s+)*"
+WAS = (rf"(?:{PAST_VERB}|(?:did|heard|knew|learnt|taught|built|dug|hung|swung|swam|shook|stuck|wore|tore|rose|shot|fled|crept|"
+       r"leapt|slid|sought|dealt|lent|lit|forgot|became|overheard|grew|thought|felt|strode)\b(?!-))")
 ONE_WAS = r"(?:read|set|put|cut|let|hit|shut|cast|hurt|split|spread|saw|bore)\b(?!-)"   # (past of one person only: now "she reads it")
-# ("My notes have Marten ...", "Session 3: ...")
+# ("My notes say Marten ...", "Session 3: ...")
 OF_A_RECORD = re.compile(r"\W*(?:(?:in|from|by|as|according to)\s+)?(?:my\s+(?:\w+\s+)?(?:notes?|records?|log|write-?ups?|summar(?:y|ies)|"
-                         r"cards?)|(?:the\s+)?(?:notes?|records?|log|write-?up|summary)\s+(?:of|from)\s+session\s+\d+|session\s+\d+)\b", re.I)
+                         r"cards?)|(?:the\s+)?(?:notes?|records?|log|write-?up|summary)\s+(?:of|from)\s+session\s+\d+|session\s+\d+)\b"
+                         r"(?:\s+(?:says?|tells?|ha(?:s|ve) it)\b(?:\s+that\b)?)?\W*", re.I)
+# what may stand before the name in a record's sentence: a day, a session, "(private: Marten only)"
+BEFORE_A_NAME = re.compile(r"[\W\d]*(?:sessions?\b[\W\d]*)?(?:(?:then|later|that (?:night|day|evening|morning))\b\W*)?", re.I)
 # a record's sentence with one of these says more than that it was so ("Tobb believes ...", "did not", "would have")
-DOUBT = re.compile(r"\b(not|never|nor?|none|nobody|nothing|neither|without|almost|nearly|if|whether|would|could|might|may|should|"
+DOUBT = re.compile(r"\b(not|never|nor?|none|nobody|nothing|neither|without|almost|nearly|if|whether|would|could|might|may|should|sure|"
                    r"(?:seem|believ|think|thought|claim|say|said|tell|told|rumou?r|hear|pretend|lie|want|hop(?=e|ing)|plan|wish|wrong|"
-                   r"fals|suspect|accus|guess|dream|refus|fail|tried|tries|try)\w*)\b|(n)['’]t\b", re.I)
+                   r"fals|suspect|accus|guess|dream|refus|fail|tried|tries|try|swear|swore|convinc|suppos|appar|alleg|offer|tale|stor(?=y|ies)|"
+                   r"legend|jok)\w*)\b|(n)['’]t\b", re.I)
 
 
 def _plain(s):
@@ -1060,39 +1063,55 @@ def _doubts(s):
 
 
 class Past:
-    """Whether a part tells what was, for Facts.retold(). It knows more shapes than _earlier(), which lets a deed go by itself:
-    here the old records have to hold the thing too."""
+    """What a part says was, for Facts.retold(): who did it, and the verb. It knows more shapes than _earlier(), which lets a deed
+    go by itself: here a sentence of the old records has to have the same of them (opens())."""
 
     def __init__(self, party):
         name = _either(_names(party)) or "(?!)"
         whole = rf"(?:{name})(?:\s+(?:{name}))*"                         # ("Marten", "Marten Holt")
         self.who = re.compile(rf"\b(?:(?P<lot>(?i:you|they)|{whole}(?:(?:,|,?\s+and)\s+{whole})+)|(?i:he|she)|{whole})(?!['’]s\b|[\w-])")
-        self.did = re.compile(rf"\s+{ADVERB}(?:{WAS})")
-        self.one_did = re.compile(rf"\s+{ADVERB}(?:{ONE_WAS})")
+        self.did = re.compile(rf"\s+{ADVERB}(?P<did>{WAS})")
+        self.one_did = re.compile(rf"\s+{ADVERB}(?P<did>{ONE_WAS})")
         self.does = re.compile(rf"\s+{ADVERB}(?!(?:is|was|has|this|who)\b)\w+[^\Ws]s\b")
         self.was = re.compile(rf"\b(?:{WAS}|{ONE_WAS})")
         self.no_deed_now = re.compile(rf"\s*(?:$|[^\w\s]|\s{ADVERB}(?:{WAS}|{ONE_WAS}|(?:is|are|has|have|who|and|with)\b))")
-        self.star = re.compile(rf"(?:[^,:]*[,:]\s+)?(?:(?i:his|her|their|your)|{whole}['’]s)\s+"
-                               r"(?:(?!(?:what|which|who|where|how)\b)[\w'’-]+\s+){1,3}(?:was|were)\b")          # ("Her star that night was")
-        self.the_one = re.compile(rf"(?:\b(?i:it|that)\s+was\s+(?:only\s+)?{whole}|\b(?:(?i:he|she)|{whole})\s+(?:is|was)\s+the\s+"
-                                  rf"(?:[\w-]+\s+){{1,3}})\s*who\s+{ADVERB}(?:{WAS}|{ONE_WAS})")                  # ("It was Marten who read")
+        self.the_one = re.compile(rf"(?:\b(?i:it|that)\s+was\s+(?:only\s+)?(?P<it>{whole})|\b(?P<one>(?i:he|she)|{whole})\s+(?:is|was)\s+the\s+"
+                                  rf"(?:[\w-]+\s+){{1,3}})\s*who\s+{ADVERB}(?P<did>{WAS}|{ONE_WAS})")           # ("It was Marten who read")
+        self.star = re.compile(rf"(?:(?i:his|her|their|your)|{whole}['’]s)\s+(?P<what>star|wish)\s+(?:[\w'’-]+\s+){{0,3}}was\b")
 
-    def tells(self, words):
-        """It does: the first of them it names, or a he, a she or a you, did the thing, and none of them does a thing now."""
-        s = _plain(words)
-        if OF_A_RECORD.match(s) or self.star.match(s) or self.the_one.search(s):
-            return True
+    def tells(self, s):
+        """(who did it, as it names them, and the verb with what follows) of a part that tells the past, None of any other. The
+        first it names, or a he, a she or a you, did the thing, and none of them does a thing now."""
+        m = self.the_one.search(s)
+        if m:
+            return m["it"] or m["one"], s[m.start("did"):]
         seen = list(self.who.finditer(s))
         if not seen or any(self.does.match(s, m.end()) for m in seen if not m["lot"]):
-            return False
-        m = seen[0]
-        return bool(self.did.match(s, m.end()) or (not m["lot"] and self.one_did.match(s, m.end())))
+            return None
+        did = self.did.match(s, seen[0].end()) or (not seen[0]["lot"] and self.one_did.match(s, seen[0].end()))
+        return (seen[0].group(), s[did.start("did"):]) if did else None
 
     def may_tell(self, words):
-        """It does, or it could ("you read it", "both keys went to Marten"): the old records are worth a look."""
+        """It tells the past, or it could ("you read it", "both keys went to Marten"): the old records are worth a look."""
         s = _plain(words)
         m = self.who.search(s)
-        return self.tells(words) or bool(self.was.search(s) and (not m or self.no_deed_now.match(s, m.end())))
+        return bool(self.tells(s) or self.star.match(s) or (self.was.search(s) and (not m or self.no_deed_now.match(s, m.end()))))
+
+    def opens(self, line):
+        """(who, the verb with what follows) of a record's sentence that opens with who did it, None of any other."""
+        s = _plain(line)
+        at = BEFORE_A_NAME.match(s).end()
+        m = ALL_OF_THEM.match(s, at) or self.who.match(s, at)
+        return (m.group(), re.sub(rf"^(?:\s+(?:{ALONE})\b)*\s+", "", s[m.end():])) if m and s[m.end():m.end() + 1].isspace() else None
+
+
+LITTLE = {"the", "a", "an", "his", "her", "its", "their", "your"}
+
+
+def _did_what(s):
+    """The verb these words open with, and the word after it when that one tells nothing alone ("had stolen", "was the last")."""
+    verb, *then = _words(s)[:6] or [""]
+    return verb, next((w for w in then if w not in LITTLE), "") if verb in ("had", "was", "were", "did") else ""
 
 
 def _gives(line):
@@ -1192,32 +1211,44 @@ class Facts:
         """The PCs these words name, each once, in the order they come."""
         return list(dict.fromkeys(pc for w in WORD.findall(s) for pc in _pcs_in(w, self.party)))
 
-    def _tells_it(self, line, words, mine, pcs):
-        """This sentence of the old records has what these words (mine: their stems) tell of these PCs, in nearly the same words:
-        three of them at least, and four in five of all that say something. It names them and no other PC, or the same ones in the same order, or
-        it opens with the party for all of them; what it has of the thing comes mostly after them; and neither doubts or denies
-        what the other doesn't."""
-        both, text = mine & line.stems, line.text
-        if len(both) < 3 or 5 * len(both) < 4 * len(mine):
-            return False
-        named, everyone = self._order(text), ALL_OF_THEM.match(text)
-        if not (set(named) == pcs or (pcs < set(named) and named == self._order(words))
-                or (everyone and not named and pcs == {_pc_key(p.get("name")) for p in self.party})):
-            return False
-        at = everyone.end() if everyone and not named else min(m.end() for m in WORD.finditer(text) if _pcs_in(m.group(), self.party))
-        part = ";".join(x for x in text.split(";") if both & {w[:5] for w in _words(x)})
-        return 2 * len(both & {w[:5] for w in _words(text[at:])}) >= len(both) and _doubts(part) == _doubts(words)
+    def _star(self, line, what, mine, pcs):
+        """A line of the stars and wishes gives this PC's own ("Session 5, Kim (Ysolde): star: the chase; wish: more climbing")."""
+        return set(self._order(line.text)) == pcs and any(
+            re.match(rf"(?:.*\W)?{what}:", x, re.I) and mine <= {w[:5] for w in _words(x)} for x in line.text.split(";"))
 
     def retold(self, words, who):
-        """This part tells the past, and the old records have it."""
+        """This part tells the past, and a sentence of the old records has it: that one opens with the same PCs and the same verb,
+        names no other, has three at least, and four in five, of all the words that say something, and neither doubts nor denies
+        what the other doesn't."""
         pcs = _pcs_in(who, self.party)
-        if not pcs or not self.filed or not self.past.tells(words):
+        if not pcs or not self.filed:
             return False
         said = _plain(words)
         lead = OF_A_RECORD.match(said)
         said = said[lead.end():] if lead else said                       # (without where it stands)
-        mine = self._stems(said, who) - SAY_NOTHING
-        return any(self._tells_it(line, said, mine, pcs) for line in self.filed)
+        names = {re.sub(r"'s$", "", w) for w in _words(" ".join(_names(self.party)))}
+        mine = {w[:5] for w in _words(said) if re.sub(r"'s$", "", w) not in names} & self._stems(said, who) - SAY_NOTHING
+        star, told = self.past.star.match(said), self.past.tells(said)
+        if len(mine) < 3:
+            return False
+        if star:
+            return any(self._star(line, star["what"], mine, pcs) for line in self.filed)
+        if not told:
+            return False
+        everyone = {_pc_key(p.get("name")) for p in self.party}
+        them, named = _pcs_in(told[0], self.party) or pcs, pcs | set(self._order(said))
+
+        def has(line):
+            both = mine & line.stems
+            if len(both) < 3 or 5 * len(both) < 4 * len(mine) or _doubts(_plain(line.text)) != _doubts(said):
+                return False
+            did = self.past.opens(line.text)
+            if not did or _did_what(did[1]) != _did_what(told[1]):
+                return False
+            if ALL_OF_THEM.match(did[0]):
+                return them == everyone and not self._order(line.text)
+            return _pcs_in(did[0], self.party) == them and set(self._order(line.text)) == named
+        return any(has(line) for line in self.filed)
 
     def _speaks_of(self, line, pcs):
         """A sentence of the old records names each of these PCs, or the whole party: by itself, or with the one before it

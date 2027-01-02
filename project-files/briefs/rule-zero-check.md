@@ -480,10 +480,10 @@ another on the PC needs Dustin's word):
   four folders of its own mode, each folder read again only when a file in it changed. Left out is what tells no history: a card's
   wants, secrets, feelings and way of talking, what people say of a thing, the log's prep for next time, the plans in `arc\`.
 - **A part that retells them is no slip** (`Facts.retold`), whatever its kind, if all of this holds: it tells the past (`Z.Past`: "Marten
-  alone had ...", "Her star that night was ...", "It was Marten who ...", "In session 3, ..."); one sentence of the records has at least
-  three of its words that say something, and four in five of them all; that sentence names the same characters and no other (or the same
-  ones in the same order), or opens with "The party" for all of them; and neither says "not", "believes", "tried to" and the like where
-  the other doesn't. Code settles it, so nobody has to look twice.
+  alone had ...", "It was Marten who read ...", "In session 3, Marten ..."); one sentence of the records opens with the same characters
+  and the same verb, and names no other; it has at least three of the words that say something, and four in five of them all; and neither
+  says "not", "believes", "tried to" and the like where the other doesn't. A star or a wish ("Her star that night was ...") has to stand
+  in that player's own line of the stars and wishes. Code settles it, so nobody has to look twice.
 - **The second look gets the nearest lines of the old records** (four at most) for a part that tells the past, or could, and for what a
   character has or feels, so it can judge a retelling in other words.
 
@@ -497,11 +497,10 @@ practice nights' report and the trial do not hand the old records over: no recor
 
 **Checked in the cloud.**
 - The three live sentences are kept, without a second look; the same sentences without the records are cut, as on the PC.
-- On a made-up record of 100 sessions: of 390 parts of its own sentences that name one character, told again word for word, code settles
-  299 and the second look gets the record's lines for 90. Its 4,000 sentences are read once in 0.1 s, 1 ms after that; a check costs
-  1 to 2 ms more.
-- Two reviews by other Claudes (standards, spec). The first draft let too much by (another character's deed, a "did not", "Tired Marten
-  promises ..."); each case they found is now a test.
+- On a made-up record of 100 sessions: of its 582 stars and wishes told again, code settles 469; the rest are too short ("the feast") and
+  get the second look with the record's line. Its 4,000 sentences are read once in 0.1 s, 1 ms after that; a check costs 1 to 2 ms more.
+- Two reviews by other Claudes (standards, spec), the spec one twice. The first two drafts let too much by: another character's deed, a
+  "did not", "Marten hated the widow" out of "Marten promised the widow". Each case they found is now a test.
 
 **How to check it worked (the PC step, after Dustin's yes, in its turn).** The push in, deploy, `restart-bridge.mjs`, the unit tests, both
 sound switches off, then `node dm-kit/build-test/rule-zero-check/test-rule-zero-check.mjs --only 1,2,3,9,11` (about 3 minutes, no DM

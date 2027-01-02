@@ -77,18 +77,20 @@ def rule_zero_kill():
     return {"ok": True}
 
 
-def read_filed(folder, log):
+def read_record(path):
+    """A file of the records as text, "" when there is none. An odd byte in one leaves no reply unread."""
+    try:
+        with open(path, encoding="utf-8-sig", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def read_filed(folder, log=None):
     """What every record file of a folder says, a rule_zero.Filed for each sentence (the loader npc_cards.cached wants)."""
-    out = []
-    for path in sorted(glob.glob(os.path.join(glob.escape(folder), "*.md"))):
-        name = os.path.basename(path)
-        if name.lower() != "readme.md" and not name.startswith("_"):
-            try:
-                with open(path, encoding="utf-8-sig", errors="replace") as f:
-                    out.extend(Z.filed_lines(f.read()))
-            except OSError as e:
-                log(f"rule zero check: {name} not read: {e!r}")
-    return tuple(out)
+    names = (os.path.basename(path) for path in sorted(glob.glob(os.path.join(glob.escape(folder), "*.md"))))
+    return tuple(itertools.chain.from_iterable(Z.filed_lines(B.read_record(os.path.join(folder, name))) for name in names
+                                               if name.lower() != "readme.md" and not name.startswith("_")))
 
 
 def old_records(mode, log_path):
@@ -175,8 +177,8 @@ class RuleZeroPart:
         with self.lock:
             hist, whispers = list(self.state["history"]), list(self.state.get("whispers") or [])
         log_path = self._log_path()
-        text = B.vote_read(log_path)
-        chapters = B.vote_read(os.path.join(os.path.dirname(log_path), "chapters.md"))
+        text = B.read_record(log_path)
+        chapters = B.read_record(os.path.join(os.path.dirname(log_path), "chapters.md"))
         filed = (*Z.filed_lines(text), *Z.filed_lines(chapters), *B.old_records(self.mode, log_path))
         return Z.entries(hist, self.rz_kept, whispers, {clip for clip, _ in self.turn_public}, Z.noted(text), filed)
 
