@@ -2,9 +2,11 @@
 // The book's market in numbers and words, with no Foundry in it: coin read and written the book's way, a price with
 // Item Qualities, Flaws and a haggle's percent (Core p. 292), the availability table and stock (Core pp. 290-291), how
 // long one stock roll for an item in a place stands, a buyer for a sale (p. 291), an Opposed Haggle Test's result (p. 291,
-// Dealmaker p. 135) and the answer lines. shop.js does the Foundry part (the DM Helper's `shop`, the cards, the coin line).
+// Dealmaker p. 135), an inn's bill, a PC's keep and a journey's tolls (#215) and the answer lines. shop.js does the Foundry part (the DM Helper's `shop`, the cards, the coin line).
 // Campaign-neutral: no scene, actor or plot name here. Tests: tools/test/shop-engine.test.mjs.
-export const BUILD = "shopping 2026-12-24 (vehicles and fares, #131)";
+import { raise } from "./market-engine.js";
+
+export const BUILD = "shopping 2027-01-02 (prices that move, #215)";
 export const GC = 240, SS = 12;                       // 1 GC = 20/- = 240d (Core p. 289)
 // the Item Qualities and Item Flaws (Core p. 292), as the system keys them: on a piece they change its price, and a looted
 // piece gets its Flaws from looted gear #102 (loot-engine.js). A weapon's own Qualities and Flaws (Impale, Reload) are no item's.
@@ -103,10 +105,11 @@ export function tableFrom(sys) {
   }
   return SIZES.every((s) => RARITIES.every((r) => out[s]?.[r])) ? out : null;
 }
-// {chance (with the mod), base, stock, auto: "in" | "out" | null}
-export function chanceOf(table, size, rarity, mod = 0) {
+// {chance (with the mod), base, stock, auto: "in" | "out" | null}. exotic: a town's own chance in 100 of an Exotic thing (#215)
+export function chanceOf(table, size, rarity, mod = 0, exotic = 0) {
   const cell = (table ?? BOOK_TABLE)[size]?.[rarity];
   if (!cell) return null;
+  if (rarity === "exotic" && exotic > 0) return { base: exotic, chance: Math.min(100, exotic + (Number(mod) || 0)), stock: null, auto: null };
   const auto = rarity === "common" || cell.chance >= 100 ? "in" : rarity === "exotic" || cell.chance <= 0 ? "out" : null;
   return { base: cell.chance, chance: Math.min(100, cell.chance + (Number(mod) || 0)), stock: auto === "out" ? null : cell.stock, auto };
 }
@@ -116,7 +119,7 @@ export function checkMod(mod) {
   return [0, 10, 20].includes(n) ? null : "mod is the book's +10 or +20 (a diligent shopper, a career such as Merchant or Fence, a day spent asking around; Core p. 291)";
 }
 const sizeWord = (size) => `in a ${size}`;
-export function stockResult({ item, rarity, size, chance, mod = 0, why = "", roll = null, stock = null, auto = null, base = null, buyer = false }) {
+export function stockResult({ item, rarity, size, chance, mod = 0, why = "", roll = null, stock = null, auto = null, base = null, buyer = false, daily = "" }) {
   const R = cap(rarity), what = buyer ? "A buyer" : "In stock";
   if (auto === "in") {
     const n = stock === null || stock === undefined ? "as many as you rule" : stock;
@@ -132,6 +135,7 @@ export function stockResult({ item, rarity, size, chance, mod = 0, why = "", rol
   const ok = Number(roll) <= Number(chance);
   const head = `${buyer ? `A buyer for ${item}` : item}, ${R}, ${sizeWord(size)}: ${pct}, rolled ${roll}.`;
   if (!ok) {
+    if (daily) return { inStock: false, text: `${head} Not in stock. They may try again tomorrow (${daily}).` };
     const again = size === "village" ? "They may try again only in another settlement" : "They may try again next week, or in another settlement";
     return { inStock: false, text: `${head} ${buyer ? "No buyer" : "Not in stock"}. ${again} (Core p. 291).` };
   }
@@ -139,11 +143,12 @@ export function stockResult({ item, rarity, size, chance, mod = 0, why = "", rol
   return { inStock: true, text: `${head} In stock: ${stock === null || stock === undefined ? "as many as you rule" : stock}.` };
 }
 // One roll for an item in a place stands: the same day always; a week in a town or city (Core p. 291: try again next
-// week), and a village's fail until another settlement. rec: {day, size, inStock}
-export function stands(rec, day) {
+// week), and a village's fail until another settlement. rec: {day, size, inStock}; daily: a town where a fail stands one day (#215)
+export function stands(rec, day, daily = false) {
   if (!rec || !Number.isFinite(Number(rec.day))) return false;
   const d = Number(day) - Number(rec.day);
   if (d <= 0) return true;
+  if (daily && !rec.inStock) return false;
   if (rec.size === "village" && !rec.inStock) return true;
   return d < 7;
 }
@@ -222,6 +227,82 @@ export function fare(a = {}) {
   if (!(n > 0)) return { error: `a ${by} is paid by ${f.per}: give ${f.per}: <number>` };
   const word = f.per === "districts" ? "town district" : "mile", way = f.lot ? `a ferry over ${n} yards` : `${n} ${word}${n === 1 ? "" : "s"} ${f.where}`;
   return { bp: Math.ceil(n / (f.lot ?? 1)) * f.d * people, what: `${way}${people > 1 ? ` for ${people}` : ""}` };
+}
+
+// ---------------------------------------------------------------- an inn's bill (Core p. 302; #215)
+const INN = { common: 10, private: 10 * SS, meal: SS, ale: 3, stables: 10 };   // pence: a night, a meal, an ale, an animal a night
+const QUALITY = { poor: 0.5, fine: 2 };
+const many = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+// a number, or "2 a day" over the nights; NaN when it reads as neither
+function countOf(v, nights) {
+  const m = /^(\d+)(\s*(?:a|per|each)\s*(?:day|night))?$/.exec(lc(v ?? 0));
+  return m ? Number(m[1]) * (m[2] ? nights : 1) : NaN;
+}
+// {room?, nights?, meals?, ales?, stables?: animals, quality?} and what raises food's price ({by, why} | null)
+// -> {bp, living: what counts towards the week's keep, nights, what, parts: [text]} | {error}
+export function innBill(a = {}, up = null) {
+  const room = lc(a.room), q = a.quality ? QUALITY[lc(a.quality)] : 1;
+  if (room && !["common", "private"].includes(room)) return { error: 'room is "common" or "private"' };
+  if (!q) return { error: 'quality is "poor" (half) or "fine" (double); leave it out for a usual inn' };
+  const nights = countOf(a.nights ?? (room || a.stables ? 1 : 0), 1), meals = countOf(a.meals, nights), ales = countOf(a.ales, nights), stables = countOf(a.stables, 1);
+  if (![nights, meals, ales, stables].every(Number.isFinite)) return { error: 'nights, meals, ales and stables are numbers (meals and ales may be "2 a day")' };
+  const rows = [["bed", room ? INN[room] * q : 0, nights, `${many(nights, "night")} in a ${room} room`], ["food", INN.meal * q, meals, many(meals, "meal")],
+    ["food", INN.ale * q, ales, many(ales, "ale")], ["stable", INN.stables * stables, nights, `stabling for ${stables === 1 ? "an animal" : `${stables} animals`}`]]
+    .filter(([, each, n]) => each * n > 0).map(([kind, each, n, words]) => {
+      return { kind, words, listed: Math.round(each * n), bp: raise(each * n, kind === "food" ? up : null) };
+    });
+  if (!rows.length) return { error: "give room and nights, meals, ales or stables" };
+  const sum = (list) => list.reduce((s, r) => s + r.bp, 0);
+  return { bp: sum(rows), living: sum(rows.filter((r) => r.kind !== "stable")), nights, up: rows.some((r) => r.bp > r.listed),
+    what: `${rows.map((r) => r.words).join(", ")}${a.quality ? ` at a ${lc(a.quality)} inn` : ""}`,
+    parts: rows.map((r) => `${r.words} ${coinText(r.bp)}${r.bp > r.listed ? `, listed ${coinText(r.listed)}` : ""}`) };
+}
+
+// ---------------------------------------------------------------- a PC's keep (Core pp. 51, 289; #215)
+// Half the Status a day, food and board included, less what the PC paid in those days for rooms, food and drink. status:
+// {tier, standing}; last: the day their keep was last worked out (one after today is from before the calendar went back); paid: [{id, bp, day, nights?, used?, late?}], what they
+// paid. A payment counts once; nights paid ahead carry what is left of theirs into the next count, and so does a card that
+// was still unpaid at the last one (late).
+// -> {days, need, paid, due, used: {id: pence counted so far}}; days 0: that time is worked out already
+export function keepOf({ status, days, today, last = null, paid = [] }) {
+  const from = Math.max(today - days, last !== null && last <= today ? last : -Infinity), n = Math.max(0, today - from), used = {};
+  const need = Math.round(({ Gold: GC, Silver: SS, Brass: 1 }[status?.tier] ?? 0) * (Number(status?.standing) || 0) * n / 2);
+  let credit = 0;
+  for (const r of n ? [...paid].sort((x, y) => x.day - y.day) : []) {
+    const ahead = r.day + (Number(r.nights) || 0);
+    if (r.day > today || (r.day < from && ahead <= from && !r.late)) continue;
+    const left = Math.max(0, r.bp - (r.used ?? 0)), take = Math.min(left, Math.max(0, need - credit));
+    credit += left;
+    used[r.id] = ahead > today ? (r.used ?? 0) + take : r.bp;
+  }
+  return { days: n, need, paid: credit, due: Math.max(0, need - credit), used };
+}
+// a plain bill whose words say it paid for a bed, food or drink ("a week at the inn", "supper for two"), not for what
+// happened there ("a fine for the brawl at the tavern", "stabling at the inn")
+const LIVING = /\b(rooms?|beds?|lodgings?|meals?|breakfast|dinner|supper|food|drinks?|ales?|beers?|wine)\b|\b(nights?|days?|weeks?|stay)\b.*\b(inn|tavern)\b/i;
+const NOT_LIVING = /\b(fines?|brawl\w*|damages?|broken|bribes?|passage|stabl\w*|horses?)\b/i;
+export const isLiving = (what) => LIVING.test(String(what ?? "")) && !NOT_LIVING.test(String(what));
+
+// ---------------------------------------------------------------- road tolls (Enemy in Shadows, "Road Wardens"; #215)
+export const GATE_MILES = 30, TOLL_RATE = 2;          // ours: the books say a gate every 20 to 40 miles, 1 to 4 pence a leg
+// {miles, people, animals?, rate?, towns?: how many, or their names} -> {bp, what, parts: [text]} | {error}
+// legOf(name): what that town's gate asks a leg, in pence, or null for the road's rate
+export function tolls(a = {}, legOf = () => null) {
+  const num = (v) => (v === undefined || v === null || v === "" ? 0 : Number(v)), whole = (n) => Number.isInteger(n) && n >= 0;
+  const miles = num(a.miles), people = num(a.people), animals = num(a.animals), rate = a.rate === undefined ? TOLL_RATE : Number(a.rate);
+  const said = Array.isArray(a.towns) ? a.towns.map(String) : typeof a.towns === "string" && !/^\d+$/.test(a.towns.trim()) ? a.towns.split(/\s*,\s*|\s+and\s+/) : null;
+  const names = said?.map((t) => t.trim()).filter((t) => t && !/^(?:none|no)$/i.test(t)) ?? null;
+  const towns = names ? names.length : num(a.towns);
+  if (!(miles >= 0) || !whole(people) || !whole(animals) || !whole(towns) || !(people + animals)) return { error: "give miles, people (how many walk or ride) and animals, towns: how many they enter, or their names" };
+  if (!(rate >= 1 && rate <= 4)) return { error: "rate is 1 to 4 pennies a leg (2 when you leave it out)" };
+  const legs = people * 2 + animals * 4, road = Math.floor(miles / GATE_MILES), parts = [];
+  let bp = 0;
+  const add = (gates, words, leg) => { const d = gates * legs * leg; bp += d; parts.push(`${words}, ${legs} legs at ${coinText(leg)}: ${coinText(d)}`); };
+  if (road) add(road, `${many(road, "gate")} on ${miles} miles of road`, rate);
+  if (names) for (const t of names) add(1, `${t}'s gate`, legOf(t) ?? rate);
+  else if (towns) add(towns, towns === 1 ? "the town's gate" : `${towns} towns' gates`, rate);
+  if (!bp) return { error: `no gate on ${miles} miles of road (one every ${GATE_MILES}), and no town entered: nothing to pay` };
+  return { bp, what: `tolls for ${[people && (people === 1 ? "1 person" : `${people} people`), animals && many(animals, "animal")].filter(Boolean).join(" and ")}`, parts };
 }
 
 // ---------------------------------------------------------------- answer lines

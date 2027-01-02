@@ -106,13 +106,22 @@ automatically.
   own "Restitution" button adds XP by itself: let the DM propose a settled Grudge instead.
 - Cost of living (Core pp. 51, 289; Dustin, 2026-11-28, by hand): each week of game time spent in a
   settlement, keeping up appearances costs about half your Status in coin a day, food and board
-  included. What the PC paid that week for rooms, meals and drink counts towards it (2027-01-01): the
-  player pays only what is left, from the sheet, and nothing when it is already covered.
+  included. What the PC paid that week for rooms, meals and drink counts towards it (2027-01-01): code
+  works out what is left (#215) and the player pays only that, by a pay card, and nothing when it is
+  already covered.
   Falling short loses 1 Standing a week (down to Brass 0), gained back at 1 a week once
   paying. Not while travelling or in the wild.
 - Shopping (Core pp. 288-292; Dustin, 2026-12-03, #95): a trader's prices are the book's, and
   Availability is rolled by the book. Haggling is an Opposed Haggle Test (10% off, up to 20% with an
   Astounding Success or Dealmaker). Coin leaves a sheet only by its player's own Pay or Sell.
+- Prices that move (Dustin, 2027-01-01, #215): a failed harvest doubles food, drink, rations and inn
+  meals in a town and 20 miles around, foul weather adds 20%, until the next adventure ends (Core
+  p. 193); a fair doubles everything in the shops while it lasts (Enemy in Shadows); the DM may call a
+  shortage of their own, never above double. The highest alone counts, the pay card says why, and rooms,
+  stabling, fares, wages and what a PC sells stay as they are. Ours: the 20 miles, a fair's 3 days.
+- Road tolls (Enemy in Shadows; Dustin, 2027-01-01, #215): one pay card for a whole journey, 1 to 4 pennies for
+  each leg that walks through a gate (two a person, four an animal). Ours: a gate every 30 miles, 2
+  pennies where the DM says nothing, and the same again at the gate of each town they enter.
 - Mounts (Dustin, 2026-12-15, #111): an animal is bought at its book price and belongs to its buyer;
   its player gets on, off, leads it and leaves it, from their panel. Getting on or off a mount uses
   your Move (a table rule; no book gives a time). A mount goes on maps outdoors only: indoors or

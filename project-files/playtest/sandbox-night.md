@@ -54,6 +54,10 @@ Known and not part of tonight: Encumbrance may read NaN on the sheets (its fix w
       still be read; the DM answers
       what you meant and never plays you drunk. Then press "Stop the sway and the slur" on the note:
       both stop at once. Say "reset" before the next stop, or you carry the hangover along.
+- [ ] **Dear food** (#215). Say "test order: a failed harvest here; then I buy a day's rations and take a private room for the
+      night with two meals". Look for: the rations' card asks 4/- and says why, the inn's card says food and drink are dear and
+      the room costs what it always did, and Pay takes exactly what the card says. Then say "test order: the harvest mark is
+      over" and buy rations again: 2/-.
 - [ ] **How people talk** (#114). Talk to Marta, Udo and Wilma in turn. Look for: each has their own
       way of speaking and keeps it, and the narrator voices each line.
 - [ ] **A stranger with a rolled character** (#96). Ask "who else is in the common room?" and talk

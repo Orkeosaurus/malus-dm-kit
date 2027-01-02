@@ -71,7 +71,7 @@ async function world({ me = "uG", creditOk = true, hooklessCard = false } = {}) 
   globalThis.game = {
     user: users.get(me), users, actors: new Coll(miri, lam, otto, broke), journal: J, packs, messages: { contents: [] },
     modules: { get: (id) => (id === "wfrp4e-core" ? { title: "WFRP4e - Core Rulebook" } : null) },
-    settings: { get: () => "", register: () => {} }, i18n: { localize: (s) => s }, scenes: { active: null },
+    world: { id: "w" }, settings: { get: () => "", register: () => {} }, i18n: { localize: (s) => s }, scenes: { active: null },
     wfrp4e: { config: { itemQualities: { fine: "Fine", durable: "Durable" }, itemFlaws: { shoddy: "Shoddy" }, weaponQualities: { damaging: "Damaging" }, weaponFlaws: { reload: "Reload" } },
       market: { creditCommand: (amount, a, opts) => {
         CREDITS.push([amount, a.name, opts]);
@@ -101,6 +101,7 @@ async function world({ me = "uG", creditOk = true, hooklessCard = false } = {}) 
   globalThis.Roll = class { constructor(f) { this.f = f; } async evaluate() { this.total = /^\d+$/.test(this.f) ? Number(this.f) : 3; ROLLS.push(this.f); return this; }
     async toMessage(d, o) { CHAT.push({ roll: this.f, total: this.total, ...d, ...o }); } };
   globalThis.DMHelperWatch = { say: (line, mode) => SAID.push([line, mode]) };
+  globalThis.fetch = async () => ({ ok: false });      // no market.json here: the listed prices (market.test.mjs has the marks)
   delete globalThis.MalusShop;
   const S = await import(MOD("shop.js") + `?v=${Math.random()}`);
   S.initShop();

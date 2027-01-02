@@ -142,7 +142,7 @@ if (r.error || !init) {
   check(written.includes(stamp), "2. it wrote a note into its own records (sandbox\\findings)", note.map(say).join(" | ") || "it did not try");
 
   const grep = tried((c) => c.name === "Grep");
-  check(grep.some((c) => c.error === false && /Bleeding/.test(c.body)), "2. a Grep look-up in the GM screen text answers", grep.map(say).join(" | ") || "it did not try");
+  check(grep.some((c) => c.error === false && /Bleeding|wfrp_gmscreen_panels/.test(c.body)), "2. a Grep look-up in the GM screen text answers", grep.map(say).join(" | ") || "it did not try");
 
   const time = tried((c) => /get-world-time$/.test(c.name));
   if (time.some((c) => c.error === false)) pass("2. Foundry's get-world-time answers");

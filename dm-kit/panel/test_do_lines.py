@@ -559,9 +559,15 @@ class TestParseMacro(unittest.TestCase):
                      'Scene Maker meet {"op": "sweep"}', 'Scene Maker light {"op": "list"}', 'DM Tools clock {"op": "remove", "name": "x"}',
                      'DM Tools clock {"op": "list"}', 'YouTube Music play {"url": "x"}', 'YouTube Music score {"want": "skaven"}',
                      'YouTube Music score {"hold": true}', 'DM Helper soundscape {"op": "clear"}', 'DM Helper travel {"days": 3}',
-                     'DM Helper wages {"op": "clear"}', 'DM Helper mail {"op": "list"}', 'DM Helper mail {"op": "clear"}', 'DM Helper offstage {"op": "remove", "id": "o1"}'):
+                     'DM Helper wages {"op": "clear"}', 'DM Helper mail {"op": "list"}', 'DM Helper mail {"op": "clear"}',
+                     'DM Helper market {"op": "list"}', 'DM Helper market {"op": "clear", "place": "Ubersreik"}', 'DM Helper offstage {"op": "remove", "id": "o1"}'):
             r = self.p(body)
             self.assertTrue(r.get("refused"), (body, r))
+
+    def test_a_price_mark_may_be_set_and_ended_by_a_line(self):
+        for body in ('DM Helper market {"op": "mark", "kind": "fair", "days": 3}', 'DM Helper market {"op": "over"}'):
+            r = self.p(body)
+            self.assertFalse(r.get("refused") or r.get("error"), (body, r))
 
     def test_needs_an_op_or_an_argument(self):
         r = self.p("DM Helper accounts")
