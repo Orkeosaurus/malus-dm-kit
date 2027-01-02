@@ -157,6 +157,7 @@ The gatekeeper has already had the line, and the line is already in the panel's 
   `{"wait_seconds": 15, "grace_seconds": 0.8, "typing_fresh_seconds": 6, "merge_busy": true,
   "max_lines": 8}`. `wait_seconds: 0` is decision 6's "off" for the waiting; lines that queue
   while the DM is busy still go together. `merge_busy: false` is for tests only.
+  `breath_seconds` 1 (0 to 5; #234, 2027-01-02): in a fight, a roll or a table event waits that long before it gets a turn, so news of one second is one turn.
 - `POST /gather {mode, set: {wait_seconds}, seconds}` is the PC test's own switch for a while,
   never written to a file. `GET /gather`: the settings, who is typing, the hold now, counts.
 - Each turn's line in `usage.jsonl` gains `lines` (how many typed lines and rolls it answered) and
