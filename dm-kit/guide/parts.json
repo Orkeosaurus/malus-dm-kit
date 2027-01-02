@@ -482,6 +482,25 @@
    ]
   },
   {
+   "file": "guide/helper/market.md",
+   "when": "something makes things dear (a failed harvest, foul weather, a fair, a siege, a pedlar), or a PC pays an inn, a week in town or a toll gate.",
+   "event": [],
+   "tool": [
+    "DM Helper/market",
+    "DM Helper/shop/bill"
+   ],
+   "words": [
+    "toll",
+    "toll gate",
+    "innkeeper",
+    "take a room",
+    "rent a room",
+    "night at the inn",
+    "stay at the inn",
+    "pedlar"
+   ]
+  },
+  {
    "file": "guide/helper/nemesis.md",
    "when": "you name an Orc, Goblin or Hobgoblin leader you mean to keep as a foe, his line comes with a card, or you call `nemesis`.",
    "event": [],

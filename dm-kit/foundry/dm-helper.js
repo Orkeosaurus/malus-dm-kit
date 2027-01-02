@@ -40,6 +40,9 @@
 //   mail {op: send | answer | late | lost | opened | list | clear, ...}
 //                                                         letters that take days (slow mail, #183): the DM says what befalls
 //                                                         one, code works out the days and delivers by pass; never shown
+//   market  {op: mark | list | clear | over, kind?, place?, what?, by?, why?, days?}
+//                                                         what makes things dear in a place (#215): a failed harvest, foul
+//                                                         weather, a fair, a shortage the DM calls; the shop asks it by itself
 //   offstage {op: add | list | advance | setback | pause | resume | found | edit | remove | clear, ...}
 //                                                         hidden clocks for factions and NPCs acting offstage
 //                                                         (add with fallen: "<name>": a fallen PC's own clock, three to
@@ -142,6 +145,8 @@ if (!globalThis.MalusMail) { try { (await import("/modules/malus-narrator/mail.j
 if (!globalThis.MalusWorld) { try { (await import("/modules/malus-narrator/world.js")).initWorld(); } catch (e) { /* module not installed */ } }
 // shopping and coin (issue #95, brief briefs/shopping.md): malus-narrator's shop.js, the same way
 if (!globalThis.MalusShop) { try { (await import("/modules/malus-narrator/shop.js")).initShop(); } catch (e) { /* module not installed */ } }
+// prices that move (issue #215, brief briefs/moving-prices.md): malus-narrator's market.js, the same way
+if (!globalThis.MalusMarket) { try { (await import("/modules/malus-narrator/market.js")).initMarket(); } catch (e) { /* module not installed */ } }
 // small boats at sea (issue #132, brief briefs/sailing.md): malus-narrator's sail.js, the same way
 if (!globalThis.MalusSail) { try { (await import("/modules/malus-narrator/sail.js")).initSail(); } catch (e) { /* module not installed */ } }
 // the condition of looted gear and a foe's purse (issue #102, brief briefs/loot-condition.md): malus-narrator's loot.js, the same way
@@ -998,6 +1003,11 @@ function mailCtx(j, now = game.time.worldTime) {
   const handed = paper => { const f = game.journal.find(x => x.getFlag("world", "handout")?.id === `${SANDBOX ? "sandbox-" : ""}${paper}`)?.getFlag("world", "handout"); return !!f && !f.gone; };
   return { sandbox: SANDBOX, bridgeJSON, now, hour: DAYS.sph, dayOf, dateText, travel: globalThis.MalusTravel, handed,
     load: () => foundry.utils.deepClone(j?.getFlag?.("world", "dmHelperMail") ?? null), save: box => j.update({ "flags.world.dmHelperMail": box }) };
+}
+// shopping (#95) and prices that move (#215): the day, the map's place with its record (place {name, size}), a PC's Status
+function townCtx(j, place = null, now = game.time.worldTime) {
+  const placeName = String(place ?? playersScene()?.name ?? "").trim() || null, rec = placeName ? pageFor(j, placeName)?.getFlag("world", "dmHelper") : null;
+  return { today: dayOf(now), dateText: dateText(dayOf(now)), dayText: dateText, placeName, placeKnown: !!rec, placeSize: rec?.size ?? null, statusOf };
 }
 // food and water (issue #80): who food.js counts in this space, and the calendar's day
 function foodCtx(j) {
@@ -1935,7 +1945,11 @@ switch (act) {
     let mail = [];
     try { if (globalThis.MalusMail?.days && secs > 0) mail = (await globalThis.MalusMail.days(mailCtx(j, from + secs))).map(x => ({ ...x, light: true })); }
     catch (e) { mail = [{ d: toDay, t: from + secs, line: `Mail: not moved for this stretch (${e.message}); mail {op: "list"} shows it.`, light: true }]; }
-    const lines = [...dayLines, ...lit, ...food, ...sick, ...drunk, ...mail].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
+    // prices that move (issue #215): a fair or a shortage that ran out in this stretch
+    let prices = [];
+    try { if (globalThis.MalusMarket?.days && secs > 0) prices = (await globalThis.MalusMarket.days(SPACE, townCtx(j, null, from + secs))).map(x => ({ ...x, light: true })); }
+    catch (e) { prices = [{ d: toDay, t: from + secs, line: `Prices: not looked at for this stretch (${e.message}); market {op: "list"} shows them.`, light: true }]; }
+    const lines = [...dayLines, ...lit, ...food, ...sick, ...drunk, ...mail, ...prices].sort((x, y) => x.d - y.d || (x.light ? 1 : 0) - (y.light ? 1 : 0) || (x.t ?? 0) - (y.t ?? 0)).map(x => x.line);
     await setTime(j, toDay);              // before the clock moves, so upkeep.js finds nothing left to report
     await game.time.advance(secs);
     // what a fight left on the map that is up has aged with the time that passed (battlefields that remember, #189)
@@ -1977,6 +1991,9 @@ switch (act) {
     // letters (issue #183): the ones a hand on the calendar brought in
     try { if (globalThis.MalusMail?.days) food.push(...(await globalThis.MalusMail.days(mailCtx(j))).map(x => x.line)); }
     catch (e) { food.push(`Mail: not moved for the time that passed (${e.message}).`); }
+    // prices that move (issue #215): a fair or a shortage that ran out
+    try { if (globalThis.MalusMarket?.days) food.push(...(await globalThis.MalusMarket.days(SPACE, townCtx(j))).map(x => x.line)); }
+    catch (e) { food.push(`Prices: not looked at for the time that passed (${e.message}).`); }
     // a hand on the calendar: what a fight left on the map that is up has aged too (battlefields that remember, #189)
     try { const sc = game.scenes.active, m = sc && inSpace(sc) ? await globalThis.MalusMarks?.returned?.(sc) : ""; if (m) food.push(m); }
     catch (e) { console.warn("DM Helper | marks", e); }
@@ -2016,6 +2033,16 @@ switch (act) {
     if (!["list", "clear"].includes(lc(a.op ?? "list")) && !clockIsMine()) return otherClock();
     const { action, space, ...rest } = a;
     return String(await M.act(rest, mailCtx(await journal())));
+  }
+
+  case "market": {
+    // What makes things dear in a place (issue #215, brief briefs/moving-prices.md): a failed harvest, foul weather, a fair, a
+    // shortage the DM calls. The shop asks the marked price by itself (Malus Narrator market.js, market-engine.js, shop.js).
+    const M = globalThis.MalusMarket;
+    if (!M?.act) return "Refused: prices that move are not loaded (the Malus Narrator module's market.js). Reload the window (F5) after a deploy.";
+    if (!["list", "clear"].includes(lc(a.op ?? "list")) && !clockIsMine()) return otherClock();
+    const { action, space, ...rest } = a;
+    return String(await M.act(SPACE, rest, townCtx(await journal())));
   }
 
   case "world": {
@@ -2240,8 +2267,10 @@ switch (act) {
       if (stopped.length) await j.update({ "flags.world.dmHelperClocks": clocks });
       Object.assign(v, { state: "finished", finishedOn: dateText(today()) });
       const told = await save();
+      let prices = "";                     // a failed harvest and foul weather last until the next adventure ends (#215)
+      try { prices = await globalThis.MalusMarket?.over?.(SPACE, townCtx(j)) ?? ""; } catch (e) { console.warn("DM Helper | prices", e); }
       return `${p.title} finished on ${v.finishedOn}: out of the start-of-session reading. ${stopped.length ? `Clocks stopped: ${stopped.map(c => `${c.id} "${c.name}"`).join(", ")}.` : "No clock of it was still running."} ` +
-        "Its maps, sheets and cards stay where they are; clearing them out is only on Dustin's word." + told;
+        "Its maps, sheets and cards stay where they are; clearing them out is only on Dustin's word." + (prices ? `\n${prices}` : "") + told;
     }
     return 'adventure ops: list | start {slug} | part {slug, n} | scene {slug, id} | finish {slug}';
   }
@@ -2640,13 +2669,8 @@ switch (act) {
     // is the default size; the game day keeps one stock roll for an item in a place.
     const SH = globalThis.MalusShop;
     if (!SH?.act) return "Shopping: not loaded (the Malus Narrator module's shop.js). Reload the window (F5) after a deploy.";
-    const j = await journal();
-    const scene = playersScene();
-    const placeName = String(a.place ?? scene?.name ?? "").trim() || null;
-    const rec = placeName ? pageFor(j, placeName)?.getFlag("world", "dmHelper") : null;
-    const now = today();
     const { action, space, ...rest } = a;
-    return String(await SH.act(SPACE, rest, { today: now, dateText: dateText(now), placeName, placeSize: rec?.size ?? null }));
+    return String(await SH.act(SPACE, rest, townCtx(await journal(), a.place)));
   }
 
   case "sail": {
@@ -2861,7 +2885,9 @@ switch (act) {
       const t = await tableBy("event", ["Events Table", "Events", "Between Adventures Events"]);
       if (!t) return 'the Core Events table (key "event") was not found in the world or the compendia';
       const r = await rollOn(t, a.roll);
-      return `Events (Core pp. 192-194), ${a.roll !== undefined ? "the player's roll" : "rolled"} ${r.total}: ${r.text}\n` +
+      let prices = "";                     // a failed harvest or foul weather makes food dear there, by the number (#215)
+      try { prices = await globalThis.MalusMarket?.event?.(SPACE, r.total, a, townCtx(await journal())) ?? ""; } catch (e) { prices = `Prices: the event's mark was not set (${e.message}).`; }
+      return `Events (Core pp. 192-194), ${a.roll !== undefined ? "the player's roll" : "rolled"} ${r.total}: ${r.text}\n` + (prices ? `${prices}\n` : "") +
         "Use an NPC who already has a card where the event needs a friend, rival or ally; play it as a short scene with a choice in it.";
     }
     if (op === "income") {
@@ -2880,14 +2906,14 @@ switch (act) {
         `half (${coin(Math.floor(amount / 2))}) on a fail; nothing on an Astounding Failure (-6 SL). The player rolls; then put what they earned on the sheet ` +
         `with "> Do: coin ${x.name.split(/\s+/)[0]}, +<amount>, Income" (never the sheet's own Income button as well).`;
     }
-    return "downtime ops: event {roll?} | income {pc}";
+    return "downtime ops: event {roll?, place?} | income {pc}";
   }
 
   default:
     return "actions: place {name, size, extra?, more?, reroll?, kind?} | hire {place, who} | places | forget {name | all} | " +
       "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} (who rides is read from the sheets) or {pace: walk|trot|canter, hours, rests?} or {run: miles, by} (by: a vehicle, or \"coach\" for a public one, goes with each; road: \"bad\", driver, aboard) or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | roll {who, test | target, difficulty?, mod?, why?, hidden?} | notice {who, test, cost: false, why?, difficulty?, mod?} | magi {kind: death|ruling|plot, question, options, pick, why, facts?, rule?, pages?, secret?, again?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
-      "mail {op: send|answer|late|lost|opened|list|clear, ...} | offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
+      "mail {op: send|answer|late|lost|opened|list|clear, ...} | market {op: mark|list|clear|over, ...} | offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
       "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | sail {op: out|shift|day|sight|round|ram|chase|board|hull|in, ...; a big ship: crew|bail|test|stores|mood|morale|leave|quick|week|guns|battery|load|struck, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo|caught|takeover|untake, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +
       "soundscape {op: status|play|resume|stop|set|keep|clear|moods|mood, ...} | table {name, roll?, mod?, from?, all?} or {find} | " +
       "nemesis {op: make|list|get|asset|brutal|known|luck|card|end|forget|clear, ...} | loot {from, owner?, god?, carried?, damage?, tainted?, coin?, asis?, pile?, check?}";

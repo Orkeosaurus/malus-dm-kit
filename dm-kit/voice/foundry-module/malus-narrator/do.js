@@ -166,7 +166,8 @@ export function macroResult(answer, action, op, args = {}) {
   // ending the score when none plays: what the line wanted already holds
   if (action === "score" && args?.end && /^no score music is playing\b/i.test(text)) return "ok";
   // slow mail (#183): a letter's title is a player's own words, so only the first word is judged; the DM needs the day it comes
-  if (action === "mail") return /^(?:Refused|mail ops)\b/i.test(text) ? `failed: ${one(text, 400)}` : `ok: ${one(text, 600)}`;
+  // (a price mark's reason, #215, is the DM's own words, and the same holds)
+  if (["mail", "market"].includes(action)) return /^(?:Refused|(?:mail|market) ops)\b/i.test(text) ? `failed: ${one(text, 400)}` : `ok: ${one(text, 600)}`;
   const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
   const told = (l) => /^No card yet\b/.test(l);             // meet's card line is advice, not a failure
   const bad = [lines[0], lines[lines.length - 1]].find((l) => !told(l) && FAILS.some((re) => re.test(l)));

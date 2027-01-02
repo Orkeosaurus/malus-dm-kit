@@ -7,12 +7,15 @@
 //     stock  {item, size?, mod?, why?, place?}      Availability and the number in stock, rolled in the open with
 //                                                   Foundry's dice, speaker "The market"; one roll for an item in a place
 //                                                   stands (the same day always; a week in a town or city; a village's
-//                                                   fail until another settlement: Core p. 291)
-//     offer  {to, items: [{item, qty?, price?, qualities?, flaws?}], off?}   the system's own item card for each item,
-//                                                   whispered to the buyer's window, its price set; the buyer presses Pay
+//                                                   fail until another settlement: Core p. 291); double: true, in a town that
+//                                                   has it, rolls a failed one again at double the price (#215)
+//     offer  {to, items: [{item, qty?, price?, qualities?, flaws?}], off?, trader?: "pedlar"}   the system's own item card for
+//                                                   each item, whispered to the buyer's window, its price set; the buyer presses Pay
 //     bill   {to, amount, for}                     the system's pay request card for what is no item (a room, a toll);
 //                                                   fare: {by, miles | districts | yards, people?} instead of an amount
-//                                                   works out a coach's, barge's, cab's or ferry's price (Core p. 262)
+//                                                   works out a coach's, barge's, cab's or ferry's price (Core p. 262);
+//                                                   inn: {...}, keep: days, tolls: {...} work out an inn's bill, what is left of
+//                                                   a PC's cost of living, and a journey's toll gates (#215)
 //     buyer  {item, size?, asking?, mod?, why?}     selling: a roll for a buyer, a step easier for each halving of the
 //                                                   asking price; the base is half the listed price (Core p. 291); seller: "<PC>" counts
 //                                                   the Item Qualities and Flaws on that PC's own piece (#102)
@@ -30,10 +33,14 @@
 // would move the price), and off an offered card in every window. When Pay lands (the item comes onto the buyer's sheet
 // carrying the offer's mark) or Sell is pressed, the table GM's window tells the DM in the digest. Pay on our cards
 // charges the buyer's own sheet: their token is selected first, or the click is stopped (guardPay).
+// Prices that move (#215): find, offer and an inn's bill ask the price as it stands where the buyer is (market.js: a failed
+// harvest, a fair, a shortage the DM called), after the list price, Qualities and Flaws and before a haggle's percent.
 // Rule Zero: code never pays, buys or sells for a PC; coin leaves a sheet only by its player's own click.
 // Campaign-neutral: no scene, actor or plot name here. Pure parts: shop-engine.js (tools/test/shop-engine.test.mjs);
 // this file on a mock: tools/test/shop.test.mjs. PC step: dm-kit/build-test/shopping/.
 import * as E from "./shop-engine.js";
+import * as M from "./market-engine.js";
+import { here, marksAt, rules } from "./market.js";
 import { playersOf, gmPC, isPC, isTutorialCopy, isFallen, isPlayCopy, claimUserOf } from "./party.js";
 import { helperJournalName, isSandboxActor, modeOfSpace } from "./space.js";
 import { windowOf } from "./tests.js";
@@ -42,7 +49,7 @@ import { tableGM as isTable } from "./table.js";   // which window acts as the t
 
 export const BUILD = E.BUILD;
 const MOD = "malus-narrator";
-const STORE = "malusShop";        // the space's DM Helper journal: {stock: [], offers: [], bills: []}
+const STORE = "malusShop";        // the space's DM Helper journal: {stock: [], offers: [], bills: [], keeps: [{id: a PC, day}]}
 const SALES = "malusSales";       // a seller's actor: [{id, itemId, name, bp, stage, by?, at}]
 const OFFER = "malusOffer";       // on an offered item's data (flags.world): {id, buyer}; the bought item carries it
 const ALIAS = "The market";
@@ -107,7 +114,7 @@ function sayDM(line, mode) {
 const journalOf = (space) => G().journal?.getName?.(helperJournalName(space)) ?? null;
 function storeOf(space) {
   const s = journalOf(space)?.getFlag?.("world", STORE) ?? {};
-  return { stock: [...(s.stock ?? [])], offers: [...(s.offers ?? [])], bills: [...(s.bills ?? [])] };
+  return { stock: [...(s.stock ?? [])], offers: [...(s.offers ?? [])], bills: [...(s.bills ?? [])], keeps: [...(s.keeps ?? [])] };
 }
 async function saveStore(space, s, today = null) {
   const j = journalOf(space);
@@ -122,7 +129,8 @@ async function saveStore(space, s, today = null) {
   // one read is kept, by id; an entry this one holds wins.
   const fresh = j.getFlag?.("world", STORE) ?? {};
   const merge = (mine, theirs, key) => { const have = new Set(mine.map((x) => x[key])); return [...mine, ...(theirs ?? []).filter((x) => !have.has(x[key]))]; };
-  const out = { stock: merge(keep.stock, fresh.stock, "key"), offers: merge(keep.offers, fresh.offers, "id"), bills: merge(keep.bills, fresh.bills, "id") };
+  const out = { stock: merge(keep.stock, fresh.stock, "key"), offers: merge(keep.offers, fresh.offers, "id"), bills: merge(keep.bills, fresh.bills, "id"),
+    keeps: merge(s.keeps, fresh.keeps, "id") };
   await j.update({ [`flags.world.${STORE}`]: out });     // arrays: each is replaced whole
   return true;
 }
@@ -241,6 +249,19 @@ async function oneItem(a) {
   return { hit: core };
 }
 
+// ---------------------------------------------------------------- prices that move (#215; market.js, market-engine.js)
+// what stands on prices where `who` (a PC, else the party) is -> {town: its own rule | null, food, up(name, more?): {by, why} | null, note}
+async function market(space, a, ctx, who = null) {
+  const data = await rules(), at = await here(space, { place: a.place, who }, ctx), marks = await marksAt(space, at, ctx);
+  const all = [...marks, ...(/\bpedd?lar|peddler/i.test(a.trader ?? "") ? [M.PEDLAR] : [])];
+  return { town: M.townRule(data, at.names), food: (name) => !!data && M.classOf(name, data) === "food",
+    up: (name, more = []) => (data ? M.highest([...all, ...more], M.classOf(name, data)) : null),
+    note: !data && all.length ? "\nThe shop's food list (dm-helper/market.json) could not be read, so these are the listed prices: no mark was used." : "" };
+}
+const today = (ctx) => (Number.isFinite(Number(ctx?.today)) ? Number(ctx.today) : null);
+// a second try's double price (Altdorf): the roll that found it still stands
+const doubled = (st, town, name, ctx) => (town && st.stock.some((r) => r.double && r.inStock && r.town === town.name && norm(r.item) === norm(name) && E.stands(r, today(ctx))) ? [M.DOUBLE] : []);
+
 // ---------------------------------------------------------------- the open market roll (stock and buyer)
 async function marketRoll(flavor) {
   const f = S.forced.length ? S.forced.shift() : null;
@@ -283,28 +304,36 @@ async function availability(space, a, ctx, { buyer = false } = {}) {
   }
   const place = String(a.place ?? ctx?.placeName ?? "here");
   const key = (buyer ? `buyer:${h}|` : "") + E.stockKey(place, it.name, rarity);
-  const st = storeOf(space);
+  const st = storeOf(space), day = today(ctx);
   const old = st.stock.find((r) => r.key === key);
-  const today = Number(ctx?.today);
-  if (old && Number.isFinite(today) && E.stands(old, today)) {
+  const town = buyer ? null : (await market(space, a, ctx)).town, daily = town?.retry === "day" ? `${town.name}'s own rule: ${town.from}` : "";
+  const twice = !buyer && !!a.double;
+  if (twice) {                                      // a failed roll of today again, at double the price, one a day (#215)
+    if (!town?.double) return "double is a town's own rule, and no book you own gives it to this place: a failed roll stands (Core p. 291)";
+    if (!old || old.inStock || old.day !== day || day === null) return `double rolls a failed stock again on the day it failed (${town.from}): roll stock {item: "${it.name}"} first`;
+    const had = st.stock.find((r) => r.town === town.name && r.twice === day);
+    if (had) return `Only one failed roll a day may be tried again at double the price in ${town.name} (${town.from}): today's was ${had.item}`;
+  } else if (old && day !== null && E.stands(old, day, !!daily)) {
     return `${head}${old.text} (Rolled on ${old.date ?? `day ${old.day}`}: that roll stands for ${place}; Core p. 291.)`.trim();
   }
-  const c = E.chanceOf(table(), z.size, rarity, mod);
+  const c = E.chanceOf(table(), z.size, rarity, mod, town?.exotic);
   let roll = null, stock = c.stock;
-  if (!c.auto) roll = await marketRoll(`${buyer ? `A buyer for ${it.name}` : `Availability: ${it.name}`} (${rarity}) in a ${z.size}, ${c.chance}%`);
+  if (!c.auto) roll = await marketRoll(`${buyer ? `A buyer for ${it.name}` : `Availability: ${it.name}`} (${rarity}) in a ${z.size}, ${c.chance}%${twice ? ", at double the price" : ""}`);
   const okRoll = c.auto === "in" || (roll !== null && roll <= c.chance);
   if (!buyer && okRoll && stock !== null && stock !== undefined && c.stock !== "0") stock = await stockRoll(c.stock, `In stock: ${it.name}`);
-  const r = E.stockResult({ item: it.name, rarity, size: z.size, chance: c.chance, base: c.base, mod, why: a.why, roll, stock, auto: c.auto, buyer });
+  const r = E.stockResult({ item: it.name, rarity, size: z.size, chance: c.chance, base: c.base, mod, why: a.why, roll, stock, auto: c.auto, buyer, daily });
   st.stock = st.stock.filter((x) => x.key !== key);
-  st.stock.push({ key, day: Number.isFinite(today) ? today : null, date: ctx?.dateText ?? null, size: z.size, inStock: r.inStock, text: r.text, t: Date.now() });
-  await saveStore(space, st, Number.isFinite(today) ? today : null);
+  if (twice && r.inStock) r.text += ` At double the price (${town.from}): the offer charges it.`;
+  st.stock.push({ key, day, date: ctx?.dateText ?? null, size: z.size, inStock: r.inStock, text: r.text, t: Date.now(),
+    ...(town ? { town: town.name, item: it.name } : {}), ...(twice ? { twice: day, double: true } : {}) });
+  await saveStore(space, st, day);
   const next = buyer ? (r.inStock ? ` Then sale {from, item: "${it.name}", price: "<the agreed price>"}; a Fence or Merchant who spends time on Gossip may find up to 80% of the listed price (your call, Core p. 291).` : "")
     : (r.inStock ? ` Then offer {to, items: [{item: "${it.name}"}]}${rarity !== "common" ? " (haggle first if the player wants to)" : ""}.` : "");
   return `${head}${r.text}${next}`.trim();
 }
 
 // ---------------------------------------------------------------- the ops
-async function find(a) {
+async function find(space, a, ctx) {
   if (!a.item) return 'find needs item: "<name>"';
   const craft = globalThis.MalusSky?.sheetFor ? await globalThis.MalusSky.sheetFor(a.item) : null;   // a skycraft (#111 Build 3)
   if (craft) return `${craft.name}: a Dwarf skycraft, ${E.coinText(Math.round(Number(craft.gc) * E.GC))} (the Dwarfs book; Exotic). Only a Dwarf buys one: offer {to: "<Dwarf PC>", item: "${craft.name}"} posts its pay card.`;
@@ -314,15 +343,17 @@ async function find(a) {
     const n = (await itemIndex()).length;
     return `No "${a.item}" in the owned books' item lists (${n} items searched${a.from ? `, from "${a.from}"` : ""}). Never give it a listed thing's price; an item no book lists is yours to price.`;
   }
+  const mk = await market(space, a, ctx), st = storeOf(space);
   const line = (h) => E.itemLine({ name: h.name, bp: h.bp, rarity: h.rarity, enc: h.enc, qualities: h.qualities, flaws: h.flaws, pack: h.from, qty: h.qty });
   const extra = (h) => {
-    if (!Number(a.qualities) && !Number(a.flaws)) return "";
-    const m = E.craft({ bp: h.bp, rarity: h.rarity, qualities: a.qualities, flaws: a.flaws });
-    return `\n  With ${m.note.replace(/ \(Core.*$/, "")}: ${E.coinText(m.bp)}, ${m.rarity ? m.rarity[0].toUpperCase() + m.rarity.slice(1) : "no Availability"} (Core p. 292).`;
+    const m = E.craft({ bp: h.bp, rarity: h.rarity, qualities: a.qualities, flaws: a.flaws }), up = mk.up(h.name, doubled(st, mk.town, h.name, ctx));
+    const now = up ? `\n  Here now ${E.coinText(M.raise(m.bp, up))}, listed ${E.coinText(m.bp)}: ${up.why}. The offer asks it by itself.` : "";
+    if (!m.note) return now;
+    return `\n  With ${m.note.replace(/ \(Core.*$/, "")}: ${E.coinText(m.bp)}, ${m.rarity ? m.rarity[0].toUpperCase() + m.rarity.slice(1) : "no Availability"} (Core p. 292).${now}`;
   };
-  if (hits.length === 1) return `${line(hits[0])}${extra(hits[0])}`;
+  if (hits.length === 1) return `${line(hits[0])}${extra(hits[0])}${mk.note}`;
   return `${hits.length} items answer to "${a.item}"${hits.length > 10 ? " (the first 10)" : ""}:\n` +
-    hits.slice(0, 10).map((h) => `- ${line(h)}${extra(h)}`).join("\n");
+    hits.slice(0, 10).map((h) => `- ${line(h)}${extra(h)}`).join("\n") + mk.note;
 }
 
 const QUALITY_WORDS = () => ({ ...(G().wfrp4e?.config?.itemQualities ?? {}) });
@@ -366,7 +397,14 @@ async function postCard(data, id, msg) {
   }
   return "ok";
 }
-async function offer(space, a) {
+// what the DM reads beside a price: what was listed, why it moved, what a haggle took off it
+function whyPrice({ listed, asked, up, off, exact }) {
+  if (exact) return up ? ` (the price you gave; listed ${E.coinText(listed)}, and the mark was not used: ${E.coinText(asked)}, ${up.why})` : "";
+  const cut = off ? `${E.coinText(asked)} less ${off}%` : "", moved = up ? `listed ${E.coinText(listed)}: ${up.why}` : "";
+  return cut || moved ? ` (${[cut, moved].filter(Boolean).join("; ")})` : "";
+}
+const upLine = (up) => (up ? ` The price is up: ${up.why}.` : "");      // what the buyer reads on the card
+async function offer(space, a, ctx) {
   const buyer = pcNamed(a.to, space);
   if (!buyer) return `offer needs to: a PC of the ${space}${a.to ? ` (no "${a.to}")` : ""}`;
   if (!tracked(buyer)) return `${buyer.name} is no player's character: coin is tracked for PCs only`;
@@ -375,7 +413,7 @@ async function offer(space, a) {
   if (a.off !== undefined && E.checkOff(a.off)) return E.checkOff(a.off);
   const user = cardWindow(buyer);
   if (!user) return `No player of ${buyer.name} is in the game, so no card was posted. Offer again when they are on.`;
-  const out = [], st = storeOf(space);
+  const out = [], st = storeOf(space), mk = await market(space, a, ctx, buyer.name);
   for (const x of list) {
     // a Dwarf skycraft (mounts #111 Build 3): no item list has it, its Dwarfs sheet does; a pay card, only for a Dwarf
     const craft = globalThis.MalusSky?.sheetFor ? await globalThis.MalusSky.sheetFor(x.item) : null;
@@ -383,7 +421,8 @@ async function offer(space, a) {
     const f = await oneItem({ item: x.item, from: x.from });
     if (f.error) { out.push(`${x.item}: ${f.error}`); continue; }
     const it = f.hit;
-    if (it.vehicle) { out.push(await vehicleBill(st, buyer, user, it, x, a.off ?? 0)); continue; }
+    const up = mk.up(it.name, doubled(st, mk.town, it.name, ctx));
+    if (it.vehicle) { out.push(await vehicleBill(st, buyer, user, it, x, a.off ?? 0, up)); continue; }
     const doc = await G().packs.get(it.pack)?.getDocument?.(it.id);
     if (!doc) { out.push(`${it.name}: could not be loaded from ${it.from}`); continue; }
     const data = doc.toObject();
@@ -402,27 +441,27 @@ async function offer(space, a) {
     for (const k of fk) data.system.flaws.value.push({ name: k, value: null });
     const made = E.craft({ bp: it.bp, rarity: it.rarity, qualities: qk.length, flaws: fk.length });
     const n = Math.max(1, Math.floor(Number(x.qty ?? 1) || 1));
-    const listed = made.bp * n;
+    const listed = made.bp * n, asked = M.raise(listed, up);
     const exact = x.price !== undefined ? E.parseCoin(x.price) : null;
     if (x.price !== undefined && exact === null) { out.push(`${it.name}: price needs coin, like "6 GC 6/-" or "12ss"`); continue; }
-    const bp = exact ?? E.offPrice(listed, a.off ?? 0);
+    const bp = exact ?? E.offPrice(asked, a.off ?? 0);
     if (!(bp > 0)) { out.push(`${it.name}: no price in the book; give price`); continue; }
     const id = rid();
     data.system.price = priceData(bp);
     if (data.system.quantity && typeof data.system.quantity === "object") data.system.quantity.value = (Number(it.qty) || 1) * n;
     data.flags = { ...(data.flags ?? {}), world: { ...(data.flags?.world ?? {}), [OFFER]: { id, buyer: buyer.id } } };
     const label = `${it.name}${n > 1 || it.qty > 1 ? ` (${(Number(it.qty) || 1) * n})` : ""}`;
-    const why = exact !== null ? "" : a.off ? ` (${E.coinText(listed)} less ${a.off}%)` : "";
+    const why = whyPrice({ listed, asked, up, off: a.off, exact: exact !== null });
     const to = [...new Set([user.id, ...readersOf(buyer)])];
-    const posted = await postCard(data, id, { whisper: to, speaker: { alias: ALIAS }, flavor: `For ${first(buyer.name)}`,
+    const posted = await postCard(data, id, { whisper: to, speaker: { alias: ALIAS }, flavor: `For ${first(buyer.name)}${exact === null && up ? `.${upLine(up)}` : ""}`,
       flags: { world: { malusOfferCard: { id, buyer: buyer.id } } } });
     if (posted !== "ok") { out.push(`${it.name}: ${posted}`); continue; }
-    st.offers.push({ id, buyer: buyer.id, who: buyer.name, name: it.name, label, bp, t: Date.now(), paid: false });
+    st.offers.push({ id, buyer: buyer.id, who: buyer.name, name: it.name, label, bp, t: Date.now(), paid: false, day: today(ctx), living: mk.food(it.name) ? bp : 0 });
     out.push(`${first(buyer.name)}'s card: ${label} for ${E.coinText(bp)}${why}${made.note ? `, ${made.note.replace(/ \(Core.*$/, "")}` : ""}.`);
   }
   await saveStore(space, st);
   const posted = out.filter((l) => /card: /.test(l)).length;
-  return `${out.join("\n")}${posted ? `\nWhispered to ${user.name}${user.isGM ? " (the Gamemaster window, where they play)" : ""}. Pay is the player's own press; your digest says when it lands. Never take the coin yourself.` : ""}`;
+  return `${out.join("\n")}${posted ? `\nWhispered to ${user.name}${user.isGM ? " (the Gamemaster window, where they play)" : ""}. Pay is the player's own press; your digest says when it lands. Never take the coin yourself.` : ""}${mk.note}`;
 }
 
 // a skycraft's pay card: the Dwarfs sheet's price (the book's table where the sheet has none), or the DM's price. Paid,
@@ -434,50 +473,96 @@ async function craftBill(st, pc, user, c, x) {
   if (x.price !== undefined && exact === null) return `${c.name}: price needs coin, like "250 GC"`;
   const bp = exact ?? Math.round(Number(c.gc) * E.GC);
   if (!(bp > 0)) return `${c.name}: its sheet gives no price; give price`;
-  const no = await payCard(st, pc, user, bp, c.name, { for: `a ${c.name}`, sky: { pack: c.pack, id: c.id, name: c.name }, actor: pc.id });
+  const no = await payCard(st, pc, user, bp, c.name, { for: `a ${c.name}`, sky: { pack: c.pack, id: c.id, name: c.name } });
   return no || L.billed(pc.name, c.name, E.coinText(bp), user.name);
 }
 // the same for a cart, a wagon, a coach (#131): anyone buys one, at the book's price or the DM's
-async function vehicleBill(st, pc, user, it, x, off) {
+async function vehicleBill(st, pc, user, it, x, off, up) {
   const exact = x.price !== undefined ? E.parseCoin(x.price) : null;
   if (x.price !== undefined && exact === null) return `${it.name}: price needs coin, like "75 GC"`;
-  const bp = exact ?? E.offPrice(it.bp, off), n = Math.max(1, Math.floor(Number(x.qty ?? 1) || 1));
+  const asked = M.raise(it.bp, up), bp = exact ?? E.offPrice(asked, off), n = Math.max(1, Math.floor(Number(x.qty ?? 1) || 1));
   if (n > 4) return `${it.name}: 4 at a time at most, one pay card each`;
   for (let i = 0; i < n; i++) {
-    const no = await payCard(st, pc, user, bp, it.name, { for: `a ${it.name}`, vehicle: it.vehicle, actor: pc.id });
+    const no = await payCard(st, pc, user, bp, it.name, { for: `a ${it.name}`, vehicle: it.vehicle, ...(exact === null && up ? { card: `${it.name}.${upLine(up)}` } : {}) });
     if (no) return i ? `${no} (${i} of the ${n} cards went out)` : no;
   }
-  return `${first(pc.name)}'s pay card: ${it.name} for ${E.coinText(bp)}${n > 1 ? `, ${n} of them, a card each` : ""}, whispered to ${user.name}. Paid, its sheet is made, ${first(pc.name)}'s own, beside them on a map outdoors. Its animals are bought as animals.`;
+  return `${first(pc.name)}'s pay card: ${it.name} for ${E.coinText(bp)}${whyPrice({ listed: it.bp, asked, up, off, exact: exact !== null })}${n > 1 ? `, ${n} of them, a card each` : ""}, whispered to ${user.name}. Paid, its sheet is made, ${first(pc.name)}'s own, beside them on a map outdoors. Its animals are bought as animals.`;
 }
 // the system's own pay request card for a bill of ours, and the bill on our list (the caller saves the store): paid, it
-// comes back from settle() with what `more` says. -> "" | why no card was posted
-async function payCard(st, pc, user, bp, product, more = {}) {
+// comes back from settle() with what `more` says. card: what the card reads, where that is more than what it pays for.
+// -> "" | why no card was posted
+async function payCard(st, pc, user, bp, product, { card = "", ...more } = {}) {
   const PayMsg = globalThis.CONFIG?.ChatMessage?.dataModels?.pay;
   if (!PayMsg?.createPayMessage) return "the WFRP4e pay request card isn't available in this system version";
   const id = rid();
-  try { await PayMsg.createPayMessage(E.payString(bp), { product, player: user.name }, { flags: { world: { malusBill: { id, bp, actor: pc.id } } } }); }
+  try { await PayMsg.createPayMessage(E.payString(bp), { product, player: user.name }, { ...(card ? { flavor: `For: ${esc(card)}` } : {}), flags: { world: { malusBill: { id, bp, actor: pc.id } } } }); }
   catch (e) { console.error("Malus shop | a pay card", e); return `the system's pay card could not be posted (${e?.message ?? e}); no bill is open`; }
-  st.bills.push({ id, user: user.id, payer: pc.name, bp, for: product, t: Date.now(), paid: false, ...more });
+  st.bills.push({ id, user: user.id, payer: pc.name, actor: pc.id, bp, for: product, t: Date.now(), paid: false, ...more });
   return "";
 }
 
-async function bill(space, a) {
+// a PC's keep for so many days (Core pp. 51, 289): what is left once what they paid for a bed, food and drink is counted
+// -> {error} | {done: the answer, when there is nothing to ask} | {bp, what, card, tell, kept()}
+function keepBill(st, pc, a, ctx) {
+  const days = Number(a.keep), day = today(ctx), status = ctx?.statusOf?.(pc), name = first(pc.name);
+  if (!(Number.isInteger(days) && days > 0 && days <= 60)) return { error: "bill's keep: the days to count, like keep: 7" };
+  if (day === null) return { error: "bill's keep: the calendar's day could not be read" };
+  if (!status) return { error: `${pc.name} has no Status on the sheet (Career > Status)` };
+  const ate = [...st.offers, ...st.bills].filter((x) => (x.buyer ?? x.actor) === pc.id && x.living > 0 && Number.isFinite(x.day));
+  const r = E.keepOf({ status, days, today: day, last: st.keeps.find((k) => k.id === pc.id)?.day ?? null, paid: ate.filter((x) => x.paid).map((x) => ({ id: x.id, bp: x.living, day: x.day, nights: x.nights, used: x.used })) });
+  if (!r.days) return { done: `${name}'s keep is worked out up to today already: nothing more to ask.` };
+  const what = r.days === 1 ? "a day's keep" : `${r.days} days' keep`, open = ate.filter((x) => !x.paid && x.day >= day - r.days);
+  const tell = `${name}: ${what}${r.days < days ? " since it was last worked out" : ""} at ${status.tier} ${status.standing} (half the Status a day, Core p. 289): ${E.coinText(r.need)}. ` +
+    `Paid for rooms, food and drink in that time: ${E.coinText(r.paid)}.${open.length ? ` Not counted, for its card is still unpaid: ${open.map((x) => `${x.label ?? x.for} (${E.coinText(x.bp)})`).join(", ")}.` : ""}`;
+  const kept = () => {
+    for (const k of ["offers", "bills"]) st[k] = st[k].map((x) => (x.id in r.used ? { ...x, used: r.used[x.id] } : x));
+    st.keeps = [...st.keeps.filter((k) => k.id !== pc.id), { id: pc.id, day }];
+  };
+  return { bp: r.due, what, card: `${what} in town${r.paid ? `, less ${E.coinText(r.paid)} you paid for rooms, food and drink` : ""}`, tell, kept };
+}
+async function bill(space, a, ctx) {
   const pc = pcNamed(a.to, space);
   if (!pc) return `bill needs to: a PC of the ${space}${a.to ? ` (no "${a.to}")` : ""}`;
   if (!tracked(pc)) return `${pc.name} is no player's character: coin is tracked for PCs only`;
-  const f = a.fare ? E.fare(a.fare) : null;
-  if (f?.error) return `bill's fare: ${f.error}`;
-  const bp = f ? f.bp : E.parseCoin(a.amount);
-  if (!(bp > 0)) return 'bill needs amount: coin, like "3ss" or "1 GC 4/-"';
-  const what = String(a.for ?? f?.what ?? "").trim();
-  if (!what) return 'bill needs for: what it pays for ("a week at the inn")';
+  const st = storeOf(space), day = today(ctx);
+  let b, tail = "";
+  if (a.keep !== undefined) {
+    b = keepBill(st, pc, a, ctx);
+    if (b.error || b.done) return b.error ?? b.done;
+    if (!b.bp) {
+      b.kept(); await saveStore(space, st);
+      return `${b.tell} Nothing is left to ask, so no card was posted: say so and ask for nothing.`;
+    }
+    tail = ` ${b.tell}`;
+  } else if (a.inn) {
+    const mk = await market(space, a, ctx, pc.name), up = mk.up("Meal, inn");
+    b = E.innBill(a.inn, up);
+    if (b.error) return `bill's inn: ${b.error}`;
+    b.card = `${b.what}.${b.up ? ` Food and drink are dear: ${up.why}.` : ""}`;
+    tail = ` ${b.parts.join("; ")}${b.up ? ` (${up.why})` : ""} (Core p. 302). It counts towards the week's keep.${mk.note}`;
+  } else if (a.tolls) {
+    const data = await rules();
+    b = E.tolls(a.tolls, (name) => M.townRule(data, [name])?.leg ?? null);
+    if (b.error) return `bill's tolls: ${b.error}`;
+    b.card = `${b.what}: ${b.parts.join("; ")}`;
+    tail = ` ${b.parts.join("; ")}.`;
+  } else {
+    const f = a.fare ? E.fare(a.fare) : null;
+    if (f?.error) return `bill's fare: ${f.error}`;
+    b = { bp: f ? f.bp : E.parseCoin(a.amount), what: String(a.for ?? f?.what ?? "").trim() };
+    if (!(b.bp > 0)) return 'bill needs amount: coin, like "3ss" or "1 GC 4/-" (or inn, keep, tolls or fare, which work it out)';
+    if (!b.what) return 'bill needs for: what it pays for ("a week at the inn")';
+    if (!f && E.isLiving(b.what)) b.living = b.bp;
+    if (f) tail = " (The book's price, Core p. 262, a loose guide: a faster one twice that, a slower one as little as half: give amount instead.)";
+  }
   const user = cardWindow(pc);
   if (!user) return `No player of ${pc.name} is in the game, so no pay card was posted. Ask again when they are on.`;
-  const st = storeOf(space), no = await payCard(st, pc, user, bp, what);
+  const no = await payCard(st, pc, user, b.bp, b.what, { card: b.card, day, living: b.living ?? 0, ...(b.nights ? { nights: b.nights } : {}) });
   if (no) return no;
+  b.kept?.();
   await saveStore(space, st);
-  return `Pay card for ${E.coinText(bp)} ("${what}") whispered to ${user.name}${user.isGM ? " (the Gamemaster window, where they play)" : ""}. ` +
-    `When they press Pay your digest says so. Never take the coin yourself.${f ? " (The book's price, Core p. 262, a loose guide: a faster one twice that, a slower one as little as half: give amount instead.)" : ""}`;
+  return `Pay card for ${E.coinText(b.bp)} ("${b.what}") whispered to ${user.name}${user.isGM ? " (the Gamemaster window, where they play)" : ""}. ` +
+    `When they press Pay your digest says so. Never take the coin yourself.${tail}`;
 }
 
 async function sale(space, a) {
@@ -581,7 +666,7 @@ export function sheetMarks(space, a) {
 export async function act(space, a = {}, ctx = {}) {
   const op = lc(a.op ?? "");
   try {
-    if (op === "find") return await find(a);
+    if (op === "find") return await find(space, a, ctx);
     if (op === "stock") return a.item ? await availability(space, a, ctx) : 'stock needs item and size (village, town or city)';
     if (op === "buyer") {
       if (!a.item) return 'buyer needs item, size and asking ("half", "quarter" or a coin amount)';
@@ -590,16 +675,16 @@ export async function act(space, a = {}, ctx = {}) {
       if (m.error) return m.error;
       return await availability(space, { ...a, qualities: a.qualities ?? m.qualities, flaws: a.flaws ?? m.flaws }, ctx, { buyer: true });
     }
-    if (op === "offer") return await offer(space, a);
-    if (op === "bill") return await bill(space, a);
+    if (op === "offer") return await offer(space, a, ctx);
+    if (op === "bill") return await bill(space, a, ctx);
     if (op === "sale") return await sale(space, a);
     if (op === "haggle") return await haggleOp(space, a);
   } catch (e) {
     console.error("Malus shop | act", e);
     return `error: ${e?.message ?? e}`;
   }
-  return 'shop ops: find {item, qualities?, flaws?} | stock {item, size, mod?, why?} | offer {to, items: [{item, qty?, price?}], off?} | ' +
-    'bill {to, amount, for | fare: {by, miles | districts | yards, people?}} | buyer {item, size, asking?, seller?} | sale {from, item, price} | haggle {pc, sl, vs, trader?}';
+  return 'shop ops: find {item, qualities?, flaws?} | stock {item, size, mod?, why?, double?} | offer {to, items: [{item, qty?, price?}], off?, trader?} | ' +
+    'bill {to, amount, for | fare: {by, miles | districts | yards, people?} | inn: {room, nights, meals, ales, stables?, quality?} | keep: <days> | tolls: {miles, people, animals?, rate?, towns?}} | buyer {item, size, asking?, seller?} | sale {from, item, price} | haggle {pc, sl, vs, trader?}';
 }
 
 // ---------------------------------------------------------------- the coin line (do.js)

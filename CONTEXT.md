@@ -141,6 +141,17 @@ its road takes (`mail`, `malus-narrator/mail.js`, 2027-01-01). **On the way**, *
 moved on) and **arrived** are its states, known to the DM alone. A player's **Send** is a wish told to the DM, never a sending.
 _Avoid_: post (one of the ways a letter goes), message (a chat line), parcel
 
+**Price mark**:
+What makes things dear in one town and 20 miles around it (`market`, `malus-narrator/market.js`, 2027-01-02): **crop** (a failed
+harvest), **weather**, **fair** or **dear** (a shortage the DM calls). The **listed price** is the book's; the **marked price** is
+what the shop asks. Of several marks the highest alone counts.
+_Avoid_: mark alone (the battlefield's marks are blood and scorches), tax, inflation
+
+**Keep**:
+What a PC's cost of living comes to for a stretch of days in town, less what they paid in it for rooms, food and drink
+(`shop bill {keep: 7}`).
+_Avoid_: upkeep (the day engine, `upkeep.js`), rent
+
 **Hand-over line**:
 A machine-read line in the DM's reply (`> Handout for`, `> Handout shown to`, `> Handout gone`) that
 the bridge carries out when that part of the reply reaches the table.

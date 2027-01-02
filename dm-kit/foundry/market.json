@@ -1,0 +1,25 @@
+{
+ "note": "What moves a price in the shop (issue #215, brief project-files/briefs/moving-prices.md), read by malus-narrator's market.js and market-engine.js from the world's dm-helper folder (tools/deploy-map.json). food: the items a failed harvest or foul weather makes dear, by their compendium names (Core p. 302's food, drink and rations; Sea of Claws' provisions; case, accents and curly apostrophes don't matter). never: items sold by the night, which nothing here moves (rooms, stables). Anything else is goods: a fair moves it, a harvest does not. towns: a town's own market or gate rule, in our own words, with its book. retry \"day\": a failed Availability may be rolled again the next day, not the next week. exotic: the chance in 100 of an Exotic thing. double: one failed roll a day may be rolled again at double the price. leg: the gate's price in pence for each leg that walks in. Facts only, no plot; Build 2's towns.json takes the towns over.",
+ "food": [
+  "Ale, pint",
+  "Ale, Keg",
+  "Bugman’s XXXXXX Ale, pint",
+  "Flask of Spirits",
+  "Food, groceries/day",
+  "Meal, inn",
+  "Rations, 1 day",
+  "Spirits, pint",
+  "Wine, bottle",
+  "Wine & Spirits, drink",
+  "Barrel of Fresh Water",
+  "Barrel of Small Beer",
+  "Day’s Ration of Hard Tack",
+  "Day’s Ration of Preserves",
+  "Day’s Ration of Fermented Cabbage Broth"
+ ],
+ "never": ["Room, common/night", "Room, private/night", "Stables/night"],
+ "towns": {
+  "Altdorf": {"retry": "day", "exotic": 10, "double": true, "from": "Enemy in Shadows, \"Heart of the Empire\""},
+  "Middenheim": {"leg": 12, "from": "Middenheim: City of the White Wolf, \"Tolls and Fees\""}
+ }
+}

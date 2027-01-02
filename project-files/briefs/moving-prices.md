@@ -79,6 +79,22 @@ counts as one gate more. `rate` 2 where the DM does not say (ours). The card lis
 - **A town no book lists:** the DM is asked once, `market {op: "town", name, size, wealth: 1 to 5, makes, ruler?}`, kept on the place's record and marked as made up. Refused for a listed town. Its story still goes on a world card.
 - **Tolls** then read the town's own rule by themselves.
 
+## Build 1 as built (2027-01-02, thread "Build prices that move", on Opus 5.6, not Fable)
+
+CLOUD-DONE on branch `claude/project-thread-rre9uh`, NOT on main; the PC test (`dm-kit/build-test/moving-prices/test-market.mjs`) waits for its turn and Dustin's yes.
+
+The rules are `market-engine.js`, the marks and the place `market.js`, the three bills `shop-engine.js` (`innBill`, `keepOf`, `tolls`), the cards `shop.js`. The DM's page is a new part, `guide/helper/market.md`,
+for `shop.md` had no room. What the brief left open, settled here (all ours, all easy to change):
+
+- A fair, and a shortage of "goods", are everything the shops sell, food too. Carts and wagons are goods; a skycraft is not touched. Fares and a plain `amount` never move.
+- A mark ends on its day by the calendar itself; `pass` (or a hand on the calendar) only tells the DM. A second mark of the same kind in the same place takes the first one's place.
+- "Poor" and "fine" bear on the room, meals and drink, not on stabling (the book's line is for food, drink and rooms).
+- **The keep:** days count back from today and never twice; what was paid on the first day and on the last both count. A payment is counted once; nights paid ahead carry what is left of theirs into the next week. A plain `bill`
+  whose words name a room, a bed, food or drink counts too. Our own card not yet paid is named, and not counted. Stabling does not count.
+- **Tolls:** `towns` may be names, so that Middenheim's own price is asked at Middenheim's gate and the road's rate elsewhere.
+- **Altdorf:** `double` works on the day the roll failed, one thing a day; found so, the offer asks double as long as that roll stands (a week).
+- `market clear {all: true}` is for a new campaign.
+
 ## Out of scope
 
 Trading whole cargoes (Dustin did not pick it, 2027-01-01). Prices that answer to what the party does. Moneylending and exchange rates. Wages or fares that move. Less food in stock in a famine (the book says scarce, with no number). The other
