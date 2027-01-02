@@ -154,3 +154,18 @@ test("a moved place stands clear of the true one on a big map (minMiles)", () =>
   assert.ok(moved.length > 0);
   for (const m of moved) assert.ok(Math.hypot(m.to[0] - m.w[0], m.to[1] - m.w[1]) * MPP >= 39.5, `${m.name} is ${m.miles} miles off`);
 });
+
+test("the paper over a place: on its point, or on the banner and emblem read off the picture", () => {
+  const look = { w: 2.4, h: 1, dx: 0, dy: 0.5, over: 1.2, emblem: 1.1, mottle: 0.45, aspect: 1.5, layers: [[1.4, 0.3], [1, 0.8]] };
+  const plain = E.patches({ grade: "scratch" }, [40, 60], look);
+  assert.equal(plain.length, 2 + 4);                         // two layers and four small stains
+  assert.deepEqual(plain[1].c, [40, 60.75]);                 // dy is in per cent of the width: more of the height
+  const read = E.patches({ grade: "scratch", box: { e: [40, 60], b: [41, 61.2, 5] } }, [40, 60], look);
+  const banner = read.find((t) => t.id === "b1"), emblem = read.find((t) => t.id === "e1");
+  assert.deepEqual(banner.c, [41, 61.2]); assert.equal(banner.w, 6);        // wider than the banner
+  assert.deepEqual(emblem.c, [40, 60]);
+  assert.ok(read.filter((t) => /m\d$/.test(t.id)).every((t) => Math.abs(t.from[0] - 41) > 3));   // side colours from outside the banner
+  const none = E.patches({ grade: "none", box: { e: [40, 60], b: [41, 61.2, 5] } }, [40, 60], look);
+  assert.equal(none.length, 2);                              // with no map: one plain patch each, nothing soft
+  assert.equal(new Set(read.map((t) => t.id)).size, read.length);
+});
