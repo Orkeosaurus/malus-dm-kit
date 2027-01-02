@@ -193,8 +193,11 @@ export const fellShort = (line, fact) => `${TAG} "${line}" fell short: ${fact}`;
 
 // ---------------------------------------------------------------- a PC's death, and Fate (#138, fate.js; Core p. 170)
 export const fateLines = (pc) => `"> Do: fate ${pc}, another day" (Die Another Day: out of this encounter) or "> Do: fate ${pc}, missed" (How Did That Miss?: they fight on)`;
-const fateSaves = (pc) => `Fate can save them (the player's choice). Once they named the option (in the chat: there is no button for it): ${fateLines(pc)}.`;
-export const deathLine = (pc) => `${pc}'s Critical Wound is Death: ${fateSaves(pc)}`;
+// fate: what is left on their sheet. The bridge reads "is Death, and nobody has chosen yet" and the first line (panel/dying.py, #230)
+const fateSaves = (pc, fate) => (fate === 0 ? "is Death, and they have no Fate left: it stands."
+  : `is Death, and nobody has chosen yet: whether Fate saves them, and how, is their player's word alone. Until it comes nobody is dead: tell how hard the blow lands, not that it kills, and ask for no last moment. `
+    + `Put both ways to the player (Core p. 170); they answer in the chat, there is no button for it. Once they named one: ${fateLines(pc)}.`);
+export const deathLine = (pc, fate) => `${pc}'s Critical Wound ${fateSaves(pc, fate)}`;
 const out = (pc) => `${pc} is out of this encounter by Die Another Day (Core p. 170)`;
 export const outUnhurt = (pc) => `${out(pc)}: nothing in it can hurt them.`;
 export const outNoPart = (pc) => `${out(pc)}: they take no further part in it, so they attack nobody.`;
@@ -209,7 +212,7 @@ export const blowOff = (f) => refusedLine(f.what, `${f.why}, so no blow at ${f.p
 export const blowDecided = (f) => refusedLine(f.what, f.does === "take"
   ? `the MAGI's answer holds: ${f.foe} takes ${f.pc} and does not strike. Tell how it drags them off, robs them or holds them.`
   : `the MAGI's answer holds: ${f.foe} leaves ${f.pc} lying. Write its line at somebody still standing, or tell where it goes.`);
-export const blowLands = (f) => `${TAG} ${f.foe}'s blow${f.weapon ? ` (${f.weapon})` : ""} kills ${f.pc} where they lie Unconscious, with no roll (Core p. 169). It is Death: ${fateSaves(f.pc)} ${roundText(f)}`;
+export const blowLands = (f) => `${TAG} ${f.foe}'s blow${f.weapon ? ` (${f.weapon})` : ""} kills ${f.pc} where they lie Unconscious, with no roll (Core p. 169). It ${fateSaves(f.pc, f.fate)} ${roundText(f)}`;
 
 // A weapon with the Reload flaw and nothing in it cannot shoot (Core: Reload, an Extended Test for its rating in SL).
 // WFRP4e 10.1.2's setupWeapon then starts its reload test and builds its dialog with no context, which throws

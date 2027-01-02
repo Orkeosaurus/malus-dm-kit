@@ -26,6 +26,7 @@ its start and end) and main(). The rest is split by job (2026-12, brief project-
   bridge_reader.py    Claude Code itself: started, its stream read, the reply cut into beats and shown.
   bridge_overtaken.py A reply the news overtook is not shown; a test's results wait a moment for one another
                       (overtaken.py).
+  bridge_dying.py     A character's Death waits for their player's word on Fate: nobody is told dead before it (dying.py).
   bridge_do.py        What a reply asks code to do: `> Do:` lines, XP awards (awards.py), notes and world cards
                       (notes.py).
   bridge_refresh.py   A fresh conversation (refresh.py): its seams, the handover note, the start-up turn.
@@ -555,9 +556,10 @@ from bridge_vote import (CLERK_SOURCE, VOTE_MINDS, vote_run, vote_stand_in, vote
 from bridge_stopped import (STOP_TOLD_SECONDS, STOP_SHOWN_SECONDS, STATUS_TROUBLE, UNASKED, claude_plan, dm_stop_hold,
     StoppedPart)  # noqa: E402
 from bridge_overtaken import OvertakenPart  # noqa: E402
+from bridge_dying import DyingPart  # noqa: E402
 
 
-class DM(SayPart, GatePart, RuleZeroPart, OldFactsPart, TurnsPart, PromptPart, ReaderPart, OvertakenPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
+class DM(SayPart, GatePart, RuleZeroPart, OldFactsPart, TurnsPart, PromptPart, ReaderPart, OvertakenPart, DyingPart, DoPart, RefreshPart, EyesPart, OpeningPart, FightPart,
     BlowsPart, RollsPart, NudgesPart, WhispersPart, DarkVoicePart, TastesPart, VotePart, StoppedPart):
     def __init__(self, mode="campaign"):
         self.mode = mode
@@ -721,6 +723,7 @@ class DM(SayPart, GatePart, RuleZeroPart, OldFactsPart, TurnsPart, PromptPart, R
         "turn_asked": lambda: False,
         "held_back": lambda: False,
         "start_shown_at": float,
+        "dying": dict,                     # whose Death waits for their player's word on Fate (bridge_dying.py, #230)
         "roll_posted": dict,
         "roll_said_pending": lambda: False,
         "roll_n": int,

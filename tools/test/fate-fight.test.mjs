@@ -34,9 +34,14 @@ test("the same attack at somebody still in the fight is played", async () => {
 });
 
 test("a Death that lands names both of Fate's options and the line for each", () => {
-  const s = F.deathLine("Miri");
-  assert.match(s, /Miri's Critical Wound is Death: Fate can save them \(the player's choice\)/);
+  const s = F.deathLine("Miri", 2);
+  assert.match(s, /^Miri's Critical Wound is Death, and nobody has chosen yet: /);      // the bridge reads this beginning and the line (panel/dying.py OPEN)
   assert.match(s, /"> Do: fate Miri, another day".*"> Do: fate Miri, missed"/);
+  assert.match(s, /Until it comes nobody is dead: .*ask for no last moment/);
+});
+
+test("with no Fate left there is no choice to wait for", () => {
+  assert.equal(F.deathLine("Miri", 0), "Miri's Critical Wound is Death, and they have no Fate left: it stands.");
 });
 
 // the troll's blow at Miri, rolled and not yet landed. undefended: she takes it, and the hit waits for a Fortune point

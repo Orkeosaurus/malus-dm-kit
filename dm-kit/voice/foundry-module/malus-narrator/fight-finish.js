@@ -4,7 +4,7 @@ import { clearTimeout, setTimeout } from "./clock.js";   // timers that keep tim
 import { landsOn } from "./effects-sounds.js";
 import { shortName } from "./fight-lines.js";
 import { fightSettled, settledInfo } from "./fight-settle.js";
-import { BRIDGE, combatantOf, engagedTokens, fightOn, isDown, isOut, isPCActor, noteActed, roundAndNext, tellDM, tokenFacts, withSheets, wounds } from "./fight-table.js";
+import { BRIDGE, combatantOf, engagedTokens, fateLeft, fightOn, isDown, isOut, isPCActor, noteActed, roundAndNext, tellDM, tokenFacts, withSheets, wounds } from "./fight-table.js";
 import { blowDecided, blowHeld, blowLands, blowOff, blowWaits, refusedLine } from "./fight-words.js";
 import { tellPlayer } from "./options.js";                 // the spend reminders (#99): a PC's death to its player's window
 import { inGame } from "./party.js";
@@ -86,7 +86,7 @@ async function finish({ what, at, tt, scene, mode, item, ranged, kept, holders }
   noteActed(scene, at.id);
   tellPlayer({ actorUuid: tt.actor.uuid, kind: "death", why: `${at.name} kills them where they lie` });
   fightSettled(() => settledInfo({ sceneId: scene.id, attacker: tokenFacts(scene, at.id), defender: tokenFacts(scene, tt.id), item, winner: "attacker", crits: [{ side: "defender", death: true }], down: true, struckOn: landsOn(tt.actor) }));
-  return tellDM(mode, withSheets(blowLands({ foe: at.name, pc, weapon: item?.name, ...next }), next));
+  return tellDM(mode, withSheets(blowLands({ foe: at.name, pc, weapon: item?.name, fate: fateLeft(tt.actor), ...next }), next));
 }
 
 // npcAttack, before anything is rolled. -> true: the line is answered here; false: it is no such blow, or no vote was held

@@ -46,6 +46,7 @@ export function registerFightSettings() {
 }
 
 export const wounds = (a) => Number(a?.system?.status?.wounds?.value ?? 0);
+export const fateLeft = (a) => Number(a?.system?.status?.fate?.value ?? 0) || 0;
 export const advOf = (a) => Number(a?.system?.status?.advantage?.value ?? 0);
 export const fortuneOf = (a) => Number(a?.system?.status?.fortune?.value ?? 0);
 export const tbOf = (a) => Number(a?.system?.characteristics?.t?.bonus ?? 0);

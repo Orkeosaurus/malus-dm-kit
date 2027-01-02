@@ -238,7 +238,7 @@ class ReaderPart:
             left = "" if why else self._trimmed(text)
             if not left:                       # what came in meanwhile makes it wrong: the next turn answers
                 raw, left = self._hold_back(text, why or "what came in made all of it wrong"), ""
-            text = left
+            text = self._not_dead_yet(left)    # nobody is told dead while their player chooses about Fate (#230)
         if text and not ev.get("is_error"):
             text = self._old_facts(text)       # an answer about an earlier session is held against the records
             if not text:                       # the DM writes it again as soon as this turn ends (_of_write_again)
@@ -568,7 +568,7 @@ class ReaderPart:
                 return                               # a fight or roll brief, or a note, still being written: never shown in part
             if self._overtaken(raw):
                 return                               # the news makes it wrong already: the reader holds the reply back (#201)
-            left = self._trimmed(raw)
+            left = self._not_dead_yet(self._trimmed(raw))
             if not left:
                 return                               # (the reader sees to it)
             self.delivered = len(self.turn_text)

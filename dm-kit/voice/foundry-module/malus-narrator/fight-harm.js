@@ -11,7 +11,7 @@ import { advantageAfterLoss, parseApplied, locOfTable, heldHit } from "./fight-r
 import { keepOops } from "./fight-oops.js";
 import { fightSettled, settledInfo } from "./fight-settle.js";
 import { critAtZero, vehicleCritical, vehicleAtZero, airAtZero } from "./fight-vehicle.js";
-import { advOf, gained, G, CHANNEL, sleep, isPCActor, rollerOf, nameOf, config, until, MACHINE, wounds, fightOn, tellDM, tbOf, afterCrits, playersScene, recs,
+import { advOf, fateLeft, gained, G, CHANNEL, sleep, isPCActor, rollerOf, nameOf, config, until, MACHINE, wounds, fightOn, tellDM, tbOf, afterCrits, playersScene, recs,
   roundAndNext, tokenFacts, isVehicle, isOut, harmStarts } from "./fight-table.js";
 import { TAG, deathLine, unloaded, failLine, heldRefusal, damageLine, refusedLine, outRefusal, outUnhurt } from "./fight-words.js";
 
@@ -114,6 +114,13 @@ async function putOnce(actor, id) {
 }
 
 // a Critical Wound: roll its table in the open, show the card, put it on the actor (its Wounds and effects apply)
+// The Critical Wounds among these that are Death -> the line's word on each; a player character's own window shows what
+// could save them (#99)
+export function deaths(crits) {
+  const dead = (crits ?? []).filter((c) => c.death);
+  for (const c of dead) if (c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
+  return dead.map((c) => (c.pc ? deathLine(c.on, c.fate) : `${c.on}'s Critical Wound is Death: marked dead.`));
+}
 export async function critical(actor, loc, modifier = 0) {
   if (isVehicle(actor)) return vehicleCritical(actor);   // no Critical Wound on a vehicle (#129)
   const t = G().wfrp4e?.tables;
@@ -140,6 +147,7 @@ export async function critical(actor, loc, modifier = 0) {
     out.death = lc(out.wounds) === "death";
     out.pc = isPCActor(actor);
     out.uuid = actor.uuid;
+    if (out.death && out.pc) out.fate = fateLeft(actor);
     critAt.set(actor, Date.now());
     if (out.death && !out.pc) await putOnce(actor, "dead");   // the bloodsplat (CLAUDE.md "Dead NPCs")
     return out;
@@ -301,8 +309,7 @@ export async function spellHarm(tok, amount, { test = null, item = null, loc = "
     out.after = await afterCrits(actor, out.crits, out.after);
     if (wounds(actor) < before && advOf(actor)) await actor.setAdvantage(advantageAfterLoss(actor));   // losing Wounds loses all Advantage (Core p. 164)
     await atZero(actor, before, out.notes, scene);
-    for (const c of out.crits) if (c.death) out.notes.push(c.pc ? deathLine(c.on) : `${c.on}'s Critical Wound is Death: marked dead.`);
-    for (const c of out.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
+    out.notes.push(...deaths(out.crits));
     return out;
   } catch (e) {
     console.error("Malus fight | spell harm", e);

@@ -191,6 +191,7 @@ class TurnsPart:
             B.log(f"awards ({self.mode}): the reply's word on XP was not read: {e!r}")
             unwritten = []
         self._over_end(kind)
+        self._dying_end(kind)
         self.sched.turn_ended(end, c)
         if kind == "quiet" and self.turn_outcome == "quiet" and not self._table_stopped(end):
             self.sched.look_again(end)               # the DM left the table alone too: it is looked at again (#142)
@@ -220,6 +221,7 @@ class TurnsPart:
         self._rz_prompt(prompt)
         self._of_prompt(prompt)
         self._over_turn(prompt)
+        self._dying_turn(prompt)
         self.seams, self.lost = {}, False          # a new turn: earlier seams have passed
         self.turn_luck = NM.HOLD_MARK in str(prompt or "")   # a hit held for a nemesis's Fortune (#98 B2): see _luck_pass
         if self._stop_test():                      # the PC test's switch: this turn fails with no call to Claude (#137)

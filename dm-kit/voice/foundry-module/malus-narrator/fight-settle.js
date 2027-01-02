@@ -6,7 +6,6 @@ import { setTimeout, clearTimeout } from "./clock.js";   // timers that keep tim
 import { markLanded, markTurn, lateTurn, turnOf } from "./late-spend.js";   // a Fortune spend after the hit landed (#105), or after the attack's turn (#169)
 import { doubleOf } from "./offers.js";       // a double on a Dodge (#203)
 import { isLent } from "./party.js";                              // a creature a spell called up, lent to its player (#176)
-import { tellPlayer } from "./options.js";                    // the spend reminders (#99): a PC's death to its player's window
 import { sureHit } from "./vehicle-engine.js";   // a blow at a vehicle (#129)
 import { areaMoves, areaOf, areasLetGo, besideAction, goesOut, isSpewed, leftOut, onceForAll, hitBesides, spewHarm, toldTogether, woundsBesides } from "./fight-area.js";   // an attack at more than one (#178)
 import { afterHit } from "./fight-after.js";     // what the odd weapon does besides (#178)
@@ -14,7 +13,7 @@ import { clearStaleOppose, strayHit } from "./fight-attack.js";
 import { strikeBlast, applyMisfire, misfireHolds, misfireWait, scatterShot, blastAt } from "./fight-blast.js";
 import { deathblow, dualStrike, movedOn } from "./fight-chain.js";
 import { furiousStep, furiousTest } from "./fight-furious.js";
-import { moveAdvantage, undoAdvantage, critical, oops, atZero, failed } from "./fight-harm.js";
+import { moveAdvantage, undoAdvantage, critical, deaths, oops, atZero, failed } from "./fight-harm.js";
 import { locationName, lc } from "./fight-lines.js";
 import { limitWords } from "./limits-engine.js";   // what the book's -30 and +60 took off a roll (#156)
 import { luckHold, poolsOf, lateBack, turnBack, holdSay, lateSkill, holdEnd, waitEnd } from "./fight-luck.js";
@@ -28,7 +27,7 @@ import { nerveNotes } from "./fight-nerve.js";
 import { airAtZero, airHit, blowOf, coverCaught, critAtZero, driverOf, harmVehicle, noHarm, onTheVehicle, spared, tooSmall, vehicleCritical } from "./fight-vehicle.js";
 import { whirlwindHits, whirled, whirlsLetGo } from "./fight-whirl.js";   // Whirlwind of Death (#178)
 import { landsOn } from "./effects-sounds.js";   // what a blow meets where it lands, for its sound (#174)
-import { deathLine, resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
+import { resultLine, blastText, strayText, groupText, misfireAloneLine } from "./fight-words.js";
 
 // Any failed combat Test that is a double is a Fumble (Core p. 160), a Dodge too: the system marks only an attack's and a parry's (#203)
 const fumbled = (test) => !!test?.result?.fumble || doubleOf(test?.result) === "fumble";
@@ -348,8 +347,7 @@ export async function settle(hid) {
     }
     if (A.result?.fumble && onceForAll(r, "fumble")) f.oops.push(await oops(atk, { td: rollerToken(A), acted: !r.free && !besideAction(A) }));
     if (f.def && fumbled(D)) f.oops.push(await oops(opp, { td: rollerToken(D) }));
-    for (const c of f.crits) if (c.death) f.notes.push(c.pc ? deathLine(c.on) : `${c.on}'s Critical Wound is Death: marked dead.`);
-    for (const c of f.crits) if (c.death && c.pc && c.uuid) tellPlayer({ actorUuid: c.uuid, kind: "death", why: `a Critical Wound (${c.name}) is Death` });
+    f.notes.push(...deaths(f.crits));
     if (!r.stray) {   // Surprise ends after the first attack on them, a free attack too (Core pp. 157, 169); a stray shot was not at them
       const n = await endSurprise(def, f.defender);
       if (n) f.notes.push(n);

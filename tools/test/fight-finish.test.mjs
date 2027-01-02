@@ -19,7 +19,7 @@ let W = null, seq = 0;
 function actor(name, { type = "npc", wounds = 12, conds = [], player = null, ranged = false } = {}) {
   const item = { id: "w1", type: "weapon", name: ranged ? "Bow" : "Club", system: { isMelee: !ranged, isRanged: ranged, isEquipped: true, weaponGroup: { value: ranged ? "bow" : "basic" } } };
   const a = { id: `a-${name}`, uuid: `Actor.${name}`, name, type, conds: new Map(), itemTypes: { weapon: [item], trait: [], skill: ranged ? [{ name: "Ranged (Bow)", system: { advances: { value: 5 } } }] : [] },
-    system: { status: { wounds: { value: wounds, max: 12 }, advantage: { value: 0 } } }, flags: {}, getFlag: () => undefined, has: () => null,
+    system: { status: { wounds: { value: wounds, max: 12 }, advantage: { value: 0 }, fate: { value: 2 } } }, flags: {}, getFlag: () => undefined, has: () => null,
     get effects() { return [...this.conds].map(([k, id]) => ({ id, isCondition: true, conditionId: k, name: k[0].toUpperCase() + k.slice(1) })); },
     hasCondition(k) { return this.effects.find((e) => e.conditionId === k); },
     testUserPermission: (u) => u.id === player,
@@ -94,7 +94,7 @@ test("finish: not again this Round, not on somebody else's Turn, then on its own
   assert.match(await say(), /lands on its own Turn, and it is Miri's now\./);
   W.combat.turn = 0;
   const s = await say();
-  assert.match(s, /Ogre's blow \(Club\) kills Lambert where they lie Unconscious, with no roll \(Core p\. 169\)\. It is Death: Fate can save them \(the player's choice\)\. .*"> Do: fate Lambert, another day".*"> Do: fate Lambert, missed".* Round 3\. Next: Miri's turn\./);
+  assert.match(s, /Ogre's blow \(Club\) kills Lambert where they lie Unconscious, with no roll \(Core p\. 169\)\. It is Death, and nobody has chosen yet: .*"> Do: fate Lambert, another day".*"> Do: fate Lambert, missed".* Round 3\. Next: Miri's turn\./);
   assert.equal(W.asked.length, 1, "one vote for the whole of it");
   assert.deepEqual(W.rolls, []);
   assert.equal(deaths().length, 1, "their player's window has the Fate offer");
