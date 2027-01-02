@@ -153,7 +153,8 @@ export function sheetAttack(want, weapons, { ownTurn = false, defending = false,
   const raw = String(want ?? "").replace(/\s+/g, " ").trim(), ws = weapons ?? [];
   if (!raw || !ownTurn || defending) return null;
   const on = (raw.match(FOE_AT) ?? raw.match(FOE_OF))?.[1].trim() ?? "";
-  const w = lc(on ? raw.replace(on, " ") : raw), bare = BARE_WORD.test(w);
+  // ("attack with Melee (Basic) at Goblin" names the Skill, no weapon that is not in hand)
+  const w = lc(on ? raw.replace(on, " ") : raw).replace(/\b(?:with|using)\s+(?=(?:melee|ranged)\b)/, ""), bare = BARE_WORD.test(w);
   if (GRAPPLE_WORD.test(w)) return null;
   const named = ws.map((x, i) => [lc(x?.name), i]).filter(([n]) => n && w.includes(n)).sort((a, b) => b[0].length - a[0].length);
   if (named.length) return { i: named[0][1], on };
@@ -170,6 +171,9 @@ export function sheetAttack(want, weapons, { ownTurn = false, defending = false,
   } else return null;
   return i < 0 && !unarmed ? null : { i, on };
 }
+// ... and why it was none, when they meant one with a weapon they do not hold: two whole Turns went on "Could not find skill" (#223)
+export const noSuchWeapon = (want, weapons) => (!ATTACK_WORD.test(lc(want)) && !RANGED_WORD.test(lc(want)) ? null
+  : `you hold nothing for "${want}" (in hand: ${(weapons ?? []).map((x) => x?.name).filter(Boolean).join(", ") || "nothing"}). Bare hands always work: roll "Unarmed at <foe>"`);
 
 // The context-menu entry a spend means (WFRP4e's own entries on a test result)
 export const SPEND = {

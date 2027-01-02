@@ -171,6 +171,7 @@ never load it whole).
   use the Falling rule (Core p. 166): a `> Damage: <token>, fall of N yards` line, and code
   rolls it and gives the Prone the rule gives ("Leaping and falling" under "Rules: how we
   resolve things", where what a roll does in a fight is too).
+  And call somebody *bleeding* only when their sheet has that Condition (blood may run): a player spends a turn on it.
 - Before a test for information (Gossip, a search, Lore, Track, reading a scene), say what a
   success buys and what each SL adds. Default, as Gossip in the Core: one answer or find, plus
   one per SL. The player asks that many questions; with none in mind they get that many finds
@@ -474,7 +475,7 @@ When one of these happens, open that file before you answer, then follow it. Cod
 | Papers, `guide/papers/` | Writing or preparing a paper, a book's own handout: `making.md`. A map piece, a paper on a wall: `map-and-wall.md`. Someone may not read a paper, or notices something on it: `reading.md`. Who holds or read which paper, papers passed: `status.md`. A letter written, sent, on its way or come (brought; with `mail`): `mail.md`. |
 | Records, `guide/records/` | A promise, debt, reward, carried thing or stash: `accounts.md`. World news, a coming event or an anniversary (brought with its line): `world-news.md`. Somewhere new, what happened there: `world-past.md`. A deed that removed or hurt what events need, a region's state, a timeline figure, the end: `world-chain.md`. Looking back at exactly what happened: `action-log.md`. With `pass`, a week's keep in a settlement, or the calendar moved by hand: `time.md`. Pay, a fee or a reward no book gives: `pay.md`. A made-up place, group, thing, lore or settled ruling that will last, or a `[World cards ...]` block (brought): `world-cards.md`. A scene ends, or a `[Scene summary ...]` line (brought): `scenes.md`. A player asks about something from sessions ago, any fact older than the log's three sessions (brought): `old-facts.md`; never "not in my notes" before that search. |
 | DM Helper, `guide/helper/` | A journey of a day or more, the travel check or Stages: `journeys.md`. Session zero, a player joins, a number looks wrong, downtime, settings, a new campaign: `rare-actions.md`. An NPC's roll, an `Owed:` line (with `roll`): `tests.md`. An Opposed or Extended Test outside a fight: `opposed.md`. A PC's unseen roll (with `notice`): `notice.md`. An offstage clock's ops and paces (with `offstage`): `offstage.md`. Away from food, hunger, thirst (with `food`): `food.md`. The scribe's notes (brought): `scribe.md`. Buying, selling, a bill, coin earned (with `shop`): `shop.md`. Dear food, a fair, an inn's bill, a week in town, tolls (with `market`): `market.md`. A night with someone wounded, the rest word, a Heal test, `> Heal:` (with `pass`): `healing.md`. A greenskin leader kept as a foe, his traits (with `nemesis`): `nemesis.md`. A fallen foe searched, its gear and purse (with `loot`): `loot.md`. Setting, listing or clearing a watch, naming a door (with `watch`): `watches.md`. |
-| Mounts, `guide/mounts/` | A horse or other mount bought, ridden, led, left, cared for or sold, a mounted journey, an NPC getting on or off: `riding.md`. A mounted rider in a fight, a mount's attack, a thrown rider, a bolting mount, a mounted NPC cast (brought): `fights.md`. A skycraft bought, boarded, flown, shot at, hit or out of coal, a flier going up, an NPC crew (brought): `skycraft.md`. A journey by skycraft, its wind, coal, height or gale (brought): `air-journeys.md`. An airship hit, burning or crashing in a fight (brought): `air-fights.md`. A vehicle shot at, a skycraft's gun (brought): `vehicle-shots.md`. A vehicle struck in melee (brought): `vehicle-blows.md`. |
+| Mounts, `guide/mounts/` | A horse or other mount bought, ridden, led, left, cared for or sold, a mounted journey, an NPC getting on or off: `riding.md`. A mounted rider in a fight, a mount's attack, a thrown rider, a bolting mount, a mounted NPC cast (brought): `fights.md`. A flier in the air, a flying mount ridden, falling or flown on a journey, a mount won in the story (brought): `flying.md`. A skycraft bought, boarded, flown, shot at, hit or out of coal, an NPC crew (brought): `skycraft.md`. A journey by skycraft, its wind, coal, height or gale (brought): `air-journeys.md`. An airship hit, burning or crashing in a fight (brought): `air-fights.md`. A vehicle shot at, a skycraft's gun (brought): `vehicle-shots.md`. A vehicle struck in melee (brought): `vehicle-blows.md`. |
 | Vehicles, `guide/vehicles/` | A cart, wagon, coach, handcart, chair or litter bought, hitched, boarded, driven, loaded, mended, cast, or on a journey (`travel {by}`) (brought): `driving.md`. In a fight: a runaway, a crash, one run at someone, a part of it hit, someone aboard shot at (brought): `wrecks.md`. A river boat bought, boarded, rowed, sailed, cast, or on a journey (brought): `river-boats.md`. One struck, holed, aground, afire or sinking, someone in the water (brought): `on-the-water.md`. |
 | The sea, `guide/sailing/` | A small boat puts to sea or is under way (brought; with `sail`, the DM Helper's voyage by code): `small-boats.md`. A chase between boats, a ramming (with `sail`): `sea-chase.md`. A big ship with a crew (brought): `crew-tests.md`; her days, stores, Morale, port: `voyage-days.md`; ships' guns: `sea-fight.md`; fire, water, boarding: `alongside.md`. A ship or her deck on a map, an airship's too: `ship-maps.md`. |
 | Roll desk, `guide/rolls/` | The `[Roll desk: on ...]` line (brought): the roll brief, `roll-brief.md`; quiet nudges and watches, `nudges.md`. |
@@ -946,8 +947,8 @@ and never changes a stat block.
 
 ## Rules sources (search these, don't rely on memory)
 - `books/` here holds text extracts of Dustin's books (layout-preserved, so two-column
-  pages can interleave; read around a hit). Grep them, e.g.
-  `grep -n -i "advantage" books/wfrp_4theditionrulebook.txt`.
+  pages can interleave; read around a hit). Search them with the Grep tool (you have no shell), e.g.
+  pattern `advantage`, path `books/wfrp_4theditionrulebook.txt`, case ignored.
   Most useful: wfrp_4theditionrulebook.txt (rules, careers, bestiary), wfrp_gmscreen.txt,
   WFRP_Errata_28_Feb.txt (errata overrides the book), upinarms (combat/war),
   roughnightsandharddays / oneshotsofthereikland / nightofblood (ready adventures).
@@ -967,7 +968,7 @@ and never changes a stat block.
   damage rules on river boats too; the river handling rules are in the Death on the Reik Companion
   text. Enemy in Shadows links to
   Altdorf: City of Sigmar and Death on the Reik, which are NOT installed; don't invent them.
-  Those nine are the only premium modules installed. Power Behind the
+  Those nine and, since 2027-01-02, Archives of the Empire I, II and III and Rough Nights & Hard Days (digests and what is OFF: `digests/library-index.md`) are the only premium modules installed. Power Behind the
   Throne is NOT installed: where the Middenheim module points to it (Graf Todbringer's court and
   plots), do NOT improvise or invent that material (Dustin). Use only what is actually
   in his books and modules, such as the PBtT Companion text in `books/`. If that isn't enough,
@@ -1309,7 +1310,7 @@ too, so keep them short and readable.
 - Voices live in `voice\cast.json` (name, aliases, voice, pitch, rate). Use the name or an
   alias from there. For a new recurring NPC, add an entry to cast.json when you introduce
   them, choosing a voice that suits them and differs from the others in the scene
-  (`python voice\voice.py --voices` lists them; pitch -20Hz to -40Hz for brutes and
+  (`voice/voices.txt` lists them; pitch -20Hz to -40Hz for brutes and
   monsters). A one-off NPC can just be tagged with a gender hint, `{Ulla/f}` or `{Bruno/m}`
   (once the party knows that name), and gets a consistent voice automatically.
 - ElevenLabs, once set up: `guide/voice/elevenlabs.md`.

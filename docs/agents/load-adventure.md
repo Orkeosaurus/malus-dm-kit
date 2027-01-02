@@ -68,7 +68,11 @@ Book text and `find.py` output are session scratch: keep them in the scratchpad,
    is found by its name, and goes on the sheet named with the printed count in front, as the
    bestiaries name theirs ("2 x Tentacles +6" makes "2 Tentacles"). Run it once, on the
    cast as written: a second run reads its own output, and a bestiary entry it turned into a book
-   block keeps no note of why.
+   block keeps no note of why. A cast that is all book blocks by then comes out the same, so a mended
+   `extra` (or `extra.instead`, a slip of print read as what it is) can be matched again.
+   Coin is no item on a sheet: write it on the person's card. A `read:` line gives the words the book
+   set after a block's last item: what they say goes in `extra`, on the card or in the scene notes.
+   (`build-change.mjs` has `check:` lines too, a skill printed below its characteristic: see the page.)
 4. **Maps.** For each scene where positions matter, list the features its events use
    (`maps.json` `needs`), then choose: a module's own scene; a ready map from
    `dm-kit/foundry/map-catalogue.json` whose own description has every need; a `make` or `build`
@@ -98,7 +102,8 @@ Book text and `find.py` output are session scratch: keep them in the scratchpad,
    pack (each file's hash in `pack.json` `files`, so a reload can tell a file the DM changed in
    play). Its printout is the reply to Dustin, word for word. The DM finds the pack by itself (the
    DM Helper's `adventure` action and the bridge's scene notes, the guide's "Running a loaded
-   adventure"); a load writes no pointer in `dm-kit/campaign-arc.md`.
+   adventure"); a load writes no pointer in `dm-kit/campaign-arc.md`. Lint once more after the seal: until
+   then a file edited since the last seal counts as changed in play and is let off its size.
 10. Commit with a message that names the thread and gives counts only, push, and ask for the PC
     step (below).
 
@@ -239,6 +244,9 @@ again anything of the module's. Everything else is as above.
   the scene note's head `map: book scene "<name>"`. It gets no prepare call: the bridge hands the
   notes when the table is on a scene of that name. Its publisher tokens stay; the PC step reads them
   (`read scene.token.list sceneId=<id>`) so "Put them in" adds only who the module did not place.
+  No room of a module's scene has a name the cast call knows, so its `at` is `[x, y]`, yards from
+  the map's top left: `node dm-kit/build-test/adventure-loader/rooms.mjs <scene id>` (PC step, reads
+  only) prints each room's middle and each door, `picture "<scene>"` shows which room is which.
 - **Handouts.** A picture the module gives is `how: "module"`, `book: <id in
   dm-kit/handouts/book-handouts.json>`, `paper: <id>`: the prepared paper
   `dm-kit/handouts/<paper>.json` (`{ "title", "book" }`, no `for` or `holder`) the DM hands over.

@@ -32,12 +32,20 @@ export const KIND_OF_LIST = { skills: "skill", traits: "trait", talents: "talent
 export const baseName = (n) => String(n ?? "").replace(/\s*\([^()]*\)\s*$/, "");
 // The name a printed item ends up with on the sheet, as the owned bestiaries name theirs: a skill's or a talent's
 // specialisation in brackets ("Lore (Reikland)"), and a trait's label ("Weapon (Claws) +8" -> "Weapon (Claws)",
-// "Ranged +8 (50)" -> "Ranged (50)"), unless the entry's own name already has one.
+// "Ranged +8 (50)" -> "Ranged (50)", "Ranged (Whip) +6 (6)" -> "Ranged (Whip) (6)"), unless the entry's own name
+// already has one.
 export function finalName(rec) {
   if ((rec.kind === "skill" || rec.kind === "talent") && rec.spec) return `${rec.name} (${rec.spec})`;
-  if (rec.kind === "trait" && rec.label && rec.name === baseName(rec.name)) return `${rec.name} (${rec.label})`;
+  if (rec.kind === "trait" && rec.label && rec.name === baseName(rec.name)) return `${rec.name} (${rec.label})${rec.range ? ` (${rec.range})` : ""}`;
   return rec.name;
 }
+
+// What WFRP4e 10.1.2 asks about when a skill is made (src/model/item/skill.js, _handleSpecialisationChoice), and nobody
+// can answer on the hidden login: "(Any)", and a grouped skill whose name has no specialisation. The second is how a book
+// prints a bare "Sail 51": made from the Core's blank "Sail ()", it goes on the sheet as an ungrouped skill of that name.
+export const isBlankGroup = (name) => /^.+? \(\s*\)$/.test(name ?? "");
+export const asksAny = (rec) => (rec.kind === "skill" || rec.kind === "talent") && /\(\s*any\s*\)$/i.test(finalName(rec));
+export const isBareGroup = (rec) => rec.kind === "skill" && isBlankGroup(rec.from?.name) && !/\(.*[^\s)].*\)$/.test(finalName(rec));
 
 export const readJson = (f) => JSON.parse(readFileSync(f, "utf8"));
 export const tryJson = (f) => { try { return readJson(f); } catch { return null; } };

@@ -67,6 +67,26 @@ test("measureMove: two moves in one Turn share the allowance", () => {
   assert.equal(R.measureMove({ yards: 1, allowance: a, used: 16 }).allowed, 0);
 });
 
+test("measureMove: a flier off the ground goes by its Flight, whatever the word; walked and flown share the Move (#214)", () => {
+  const a = R.allowance({ movement: 8, flight: 100 });
+  assert.deepEqual(R.measureMove({ yards: 60, allowance: a, aloft: true }), { as: "fly", allowed: 60, short: 0, limit: 100, total: 60, flown: true });
+  assert.equal(R.measureMove({ yards: 120, allowance: a, aloft: true, how: "run" }).short, 20);
+  assert.equal(R.measureMove({ yards: 60, allowance: a, aloft: true, how: "charge" }).as, "charge");
+  assert.equal(R.measureMove({ yards: 60, allowance: a }).limit, 32, "on the ground: its Run");
+  assert.equal(R.usedFor({ moved: 16 }, a, true), 50, "half the Run walked is half the Flight");
+  assert.equal(R.usedFor({ moved: 66, flew: 50 }, a, true), 100);
+  assert.equal(R.usedFor({ moved: 50, flew: 50 }, a), 16, "and back on foot");
+  assert.equal(R.usedFor({ moved: 12 }, a), 12);
+  assert.equal(R.usedFor({ moved: 12, flew: 12 }, R.allowance({ movement: 8 })), 12, "its wings gone since: yards are yards");
+});
+
+test("chargeCheck: by air the Flight rating is its reach (Core p. 339, #214)", () => {
+  const a = R.allowance({ movement: 8, flight: 100 });
+  assert.deepEqual(R.chargeCheck({ yards: 80, movement: 8, allowance: a, flown: true }), { ok: true, advantage: true, reaches: true });
+  assert.equal(R.chargeCheck({ yards: 80, movement: 8, allowance: a }).reaches, false);
+  assert.equal(R.chargeCheck({ yards: 6, movement: 8, allowance: a, flown: true }).advantage, false, "under its Movement");
+});
+
 test("measureMove: a named walk stops at Walk; a fly uses Flight; no Move moves nothing; Prone only crawls", () => {
   const a = R.allowance({ movement: 4, flight: 30 });
   assert.equal(R.measureMove({ yards: 12, allowance: a, how: "walk" }).allowed, 8);
@@ -250,6 +270,17 @@ test("turnSheet: a foe with no traits prints none; Flight and a larger size are 
 });
 
 // ---------- "when": a next's trigger -> a DM Helper watch, or words (section 8)
+test("turnSheet: a foe past a flier's Run but within its Flight is reached by air (#214)", () => {
+  const f = { name: "Griffon", wounds: { value: 76, max: 76 }, advantage: 0, movement: 6, allowance: R.allowance({ movement: 6, flight: 80 }), engaged: [],
+    reach: [{ name: "Ada", yards: 20 }, { name: "Bren", yards: 60 }, { name: "Cole", yards: 90 }], traits: [] };
+  assert.match(R.turnSheet(f), /Ada 20 yd \(run, or charge for \+1 Adv\), Bren 60 \(by air: ", fly" or ", charge, fly" for \+1 Adv\), Cole 90 \(not this Turn\)/);
+});
+
+test("answersTo: the start of a name, never its owner's beast", () => {
+  assert.deepEqual([R.answersTo("Mina Rider", "mina"), R.answersTo("The Griffon", "griffon"), R.answersTo("Mina's Pegasus", "mina"), R.answersTo("Mina\u2019s Pegasus", "mina"),
+    R.answersTo("Mina's Pegasus", "mina's"), R.answersTo("Mina", "")], [true, true, false, false, true, false]);
+});
+
 test("parseWhen: each row of the table maps onto a watch kind", () => {
   assert.deepEqual(R.parseWhen("when a PC comes within 5 yards"), { kind: "near", within: 5, who: "pcs", los: false });
   assert.deepEqual(R.parseWhen("a PC comes within 8 yards of Marta Holz"), { kind: "near", within: 8, who: "pcs", los: false, target: "Marta Holz" });

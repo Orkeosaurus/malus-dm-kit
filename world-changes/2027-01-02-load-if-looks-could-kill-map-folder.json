@@ -1,0 +1,137 @@
+{
+ "build": "adventure-loader",
+ "thread": "Finish the three adventure packs",
+ "why": "Load If Looks Could Kill: its prepared maps into the scene folder Places/If Looks Could Kill (adventure pack dm-kit/adventures/if-looks-could-kill/)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "folder-places",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "Places",
+     "type": "Scene"
+    }
+   }
+  },
+  {
+   "id": "folder-title",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "If Looks Could Kill",
+     "type": "Scene",
+     "folder": {
+      "$from": "folder-places.folder.id"
+     }
+    }
+   }
+  },
+  {
+   "id": "move-1",
+   "command": "scene.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Wrecked barge on the river"
+     }
+    },
+    "patch": {
+     "folder": {
+      "$from": "folder-title.folder.id"
+     }
+    }
+   },
+   "note": "Wrecked barge on the river"
+  },
+  {
+   "id": "move-2",
+   "command": "scene.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Work camp by the lake"
+     }
+    },
+    "patch": {
+     "folder": {
+      "$from": "folder-title.folder.id"
+     }
+    }
+   },
+   "note": "Work camp by the lake"
+  },
+  {
+   "id": "move-3",
+   "command": "scene.update",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Tarn in the swamp"
+     }
+    },
+    "patch": {
+     "folder": {
+      "$from": "folder-title.folder.id"
+     }
+    }
+   },
+   "note": "Tarn in the swamp"
+  }
+ ],
+ "check": [
+  {
+   "read": "scene.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Wrecked barge on the river",
+      "in": "If Looks Could Kill"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "scene.name": "Wrecked barge on the river"
+    }
+   },
+   "note": "Wrecked barge on the river: the one scene of that exact name, in Places/If Looks Could Kill"
+  },
+  {
+   "read": "scene.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Work camp by the lake",
+      "in": "If Looks Could Kill"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "scene.name": "Work camp by the lake"
+    }
+   },
+   "note": "Work camp by the lake: the one scene of that exact name, in Places/If Looks Could Kill"
+  },
+  {
+   "read": "scene.get",
+   "params": {
+    "sceneId": {
+     "$id": {
+      "scene": "Tarn in the swamp",
+      "in": "If Looks Could Kill"
+     }
+    }
+   },
+   "expect": {
+    "equals": {
+     "scene.name": "Tarn in the swamp"
+    }
+   },
+   "note": "Tarn in the swamp: the one scene of that exact name, in Places/If Looks Could Kill"
+  }
+ ],
+ "notes": "Run after prepare-maps.mjs has prepared the maps (docs/agents/load-adventure.md)."
+}

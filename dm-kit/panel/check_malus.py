@@ -672,6 +672,27 @@ def check_rule_zero(c, st, get=get_json):
                   + ("Warm. " if r.get("ready") else "It warms up with the DM's first turn. ") + counts)
 
 
+def check_old_facts(c, st, get=get_json):
+    """Old facts (2027-01, brief old-facts-check.md, #177): the switches, whether the check is warm, tonight's counts. Never a
+    word of what was read: some of it is the story's secrets."""
+    name = "Old facts (earlier sessions)"
+    if st.get("health") is None:
+        return result("oldfacts", name, "info", "Can't tell: the DM isn't running.")
+    try:
+        r = get(c["bridge_url"] + "/old-facts") or {}
+    except Exception as e:
+        return result("oldfacts", name, "warn", f"The bridge didn't answer ({e.__class__.__name__}).",
+                      "Nothing to do before play: answers about old sessions show as written. Tell Claude if it stays.")
+    z, says = r.get("old_facts") or {}, {"off": "off", "search": "search only", "on": "on"}
+    if all(z.get(m) == "off" for m in ("tutorial", "campaign")):
+        return result("oldfacts", name, "info", "It is switched off in panel\\hand-config.json: answers show as written.")
+    t = r.get("tonight") or {}
+    counts = (f"Tonight: {t.get('read', 0)} answers read, {t.get('again', 0)} written again, {t.get('cut', 0)} cut, {t.get('not_read', 0)} not read."
+              if t.get("read") or t.get("not_read") else "No old session asked about yet tonight.")
+    return result("oldfacts", name, "ok", f"Sandbox {says.get(z.get('tutorial'), '?')}, campaign {says.get(z.get('campaign'), '?')}. "
+                  + ("Warm. " if r.get("ready") else "It warms up with the first question about an earlier session. ") + counts)
+
+
 def check_vote(c, st, get=get_json):
     """The MAGI vote on big calls (2026-12-24, brief magi-vote.md, #113): its switches and tonight's votes by kind. Never a
     word of a vote: a plot vote's are the story's secret."""
@@ -1277,7 +1298,7 @@ def check_versions(c, st, last):
 
 
 ORDER = ["foundry", "backup", "repo", "disk", "restart", "bridge", "claude", "plan", "gm", "inside", "mcp", "voice", "log", "notes", "net", "music", "rules",
-         "local", "hand", "gate", "rulezero", "vote", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "reading", "meaning", "tone", "tastes", "practice", "players", "versions"]
+         "local", "hand", "gate", "rulezero", "oldfacts", "vote", "fight", "rolls", "blows", "gather", "do", "marks", "space", "sandbox", "world", "ranges", "encounters", "adventures", "lookups", "cards", "reading", "meaning", "tone", "tastes", "practice", "players", "versions"]
 
 
 def run_checks(c, st, last, speak, only=None, voice_done=False):
@@ -1286,7 +1307,7 @@ def run_checks(c, st, last, speak, only=None, voice_done=False):
         "claude": check_claude, "plan": check_plan, "gm": check_gm, "inside": check_inside, "mcp": check_mcp,
         "voice": lambda c, st: check_voice(c, st, speak and not voice_done), "log": check_action_log,
         "notes": check_notes, "net": check_internet, "music": check_music, "rules": check_rules, "local": check_local, "hand": check_hand,
-        "gate": check_gate, "rulezero": check_rule_zero, "vote": check_vote, "fight": check_fight, "rolls": check_rolls, "blows": check_blows, "gather": check_gather, "do": check_do,
+        "gate": check_gate, "rulezero": check_rule_zero, "oldfacts": check_old_facts, "vote": check_vote, "fight": check_fight, "rolls": check_rolls, "blows": check_blows, "gather": check_gather, "do": check_do,
         "marks": check_marks, "space": check_space, "sandbox": check_sandbox, "world": check_world, "ranges": check_ranges, "encounters": check_encounters,
         "adventures": check_adventures, "lookups": check_lookups, "cards": check_cards, "reading": check_reading, "meaning": check_meaning, "tone": check_tone, "tastes": check_tastes,
         "practice": check_practice,
@@ -1313,7 +1334,7 @@ MELCHIOR, BALTHASAR, CASPER = "Melchior 1", "Balthasar 2", "Casper 3"
 MAGI_ROWS = {             # row id: (the mind that runs it, the job's short name on the MAGI row)
     "local": (MELCHIOR, "scribe"),
     "hand": (BALTHASAR, "table hand"), "gate": (BALTHASAR, "gatekeeper"),
-    "rulezero": (BALTHASAR, "Rule Zero check"), "rules": (BALTHASAR, "rules clerk"),
+    "rulezero": (BALTHASAR, "Rule Zero check"), "oldfacts": (BALTHASAR, "old facts check"), "rules": (BALTHASAR, "rules clerk"),
     "rolls": (BALTHASAR, "roll desk"), "fight": (BALTHASAR, "fight desk"),
     "claude": (CASPER, "Claude sign-in"),
 }
@@ -1481,7 +1502,7 @@ def main(argv):
         time.sleep(c["retry_seconds"])
         redo = [k for k, r in res.items() if r["state"] in ("wait", "fail")]
         # what depends on the GM window or the bridge is looked at again with them
-        redo += [k for k in ("inside", "players", "versions", "local", "hand", "gate", "rulezero", "log") if k in res and k not in redo]
+        redo += [k for k in ("inside", "players", "versions", "local", "hand", "gate", "rulezero", "oldfacts", "log") if k in res and k not in redo]
         if "voice" in redo and voice_done:
             redo.remove("voice")
         st.pop("health", None)

@@ -16,7 +16,8 @@ The table hand's calls (2026-11-21, brief project-files/briefs/haiku-small-jobs.
 hand:scribe, hand:tastes (issue #77, one a night), one fresh Haiku call each) get their own lines under each conversation: calls by kind,
 tokens, failures, the dollars, and how many quiet-table nudges a QUIET answer saved the DM. The gatekeeper's
 verdicts (kind "gate", gate.py, issue #35) count with them as the job "gate"; gate_report.py says what they did. So do
-the Rule Zero check's reads of the DM's words (kind "rulezero", rule_zero.py, #127: three to six short calls a reply).
+the Rule Zero check's reads of the DM's words (kind "rulezero", rule_zero.py, #127: three to six short calls a reply);
+the check on its answers about earlier sessions (kind "oldfacts", old_facts.py, #177: three short calls an answer).
 Check Malus's own test call to the table hand (kind hand:test, one each run, logged in the campaign) is not play: it
 gets one "Check Malus" line of its own after the conversations (seen 2026-12-16: "campaign: 0 turns" on a night
 nobody played). It is still Balthasar's and in the night's total.
@@ -63,7 +64,7 @@ PRICES = {
 MINDS = {"sonnet": "Casper 3 (Sonnet)", "haiku": "Balthasar 2 (Haiku)", "opus": "Melchior's seat (Opus)"}
 MELCHIOR = "Melchior 1 (local model)"     # runs on the PC: no Claude usage, no line in usage.jsonl
 HAND = "hand:"            # the table hand's kinds (table_hand.py)
-WARM = {"gate": "gate", "rulezero": "Rule Zero check"}      # the warm Haikus of gate.py, counted with them
+WARM = {"gate": "gate", "rulezero": "Rule Zero check", "oldfacts": "old facts check"}      # the warm Haikus of gate.py, counted with them
 FIGHT = "fight:"          # the fight desk's turns (fight_desk.py); its close line is kind "fight"
 FIGHT_HOW = (("ended", "ended"), ("handback", "handed back"), ("failed", "failed"))
 PRACTICE = "practice:"    # practice nights (practice.py, #100): practice:stand-in, practice:judge

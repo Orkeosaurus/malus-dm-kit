@@ -1,824 +1,643 @@
-# Night 2027-01-01_2145: what its own records hold
+# Night 2027-01-02_0757: what its own records hold
 
 ## 1. scatter (the fight is over)
 
 ```
-[21:46:51] Bo: {"say":"Set up a throwing fight for us: three goblins in the yard, six yards from both of us and side by side. Have them hold that ground and jeer, too wary to come closer unless one of us walks up. Gundrik has throwing axes and Lambert has bombs, on the sheets already. Start the fight now."} -> said
-[21:47:05] WHISPER to Bo: Someone, in reach, south-east Miri, 4 yd south-east Wilma Rook, 4 yd north-west Lambert, 8 yd south Ways out: yard by the inn door, 3 yd south; door, 4 yd north-west (closed); door, 5 yd east (closed)
-[21:47:05] Bo: {"look":true} -> looked
-[21:47:07] WHISPER to Ansel: Miri, 4 yd north Someone, 6 yd north Gundrik, 8 yd north Wilma Rook, 13 yd north Ways out: yard by the inn door, 5 yd north; door, 10 yd north (closed); door, 11 yd north-west (closed)
-[21:47:07] Ansel: {"look":true} -> looked
-[21:47:13] MOVED Goblin
-[21:47:14] MOVED Goblin 2
-[21:47:15] MOVED Goblin 3
-[21:47:19] Bo: {"roll":"attack with Throwing Axe at goblin 1","unasked":true} -> refused: "Could not find skill (or specialization of) attack with Throwing Axe at goblin 1 in compendum or world"
-[21:47:22] Ansel: {"ooc":"I don't see any goblins on the map yet, only Miri, Someone, Gundrik and Wilma Rook. Which tokens are the goblins?"} -> said out of character
-[21:47:27] DM: Three goblins crowd the yard's middle, side by side and grinning, just past the trough. {Goblin/m} "Oi, beardy! Come and get it!" {Goblin/m} "Look at the little...
-[21:47:29] TRACKER on
-[21:47:29] WHISPER to Claude, Gamemaster: 20.35
-[21:47:29] WHISPER to Claude, Gamemaster: 20.35
-[21:47:29] WHISPER to Claude, Gamemaster: 20.35
-[21:47:29] WHISPER to Claude, Gamemaster: 33.26
-[21:47:29] WHISPER to Claude, Gamemaster: 30.2
-[21:47:29] TURN round 0: Lambert (Tutorial) (after nobody)
-[21:47:30] TURN round 1: Lambert (Tutorial) (after Lambert (Tutorial))
-[21:47:32] WHISPER to Bo: Fortune 2: at the start of any round you may spend one to act when you choose. Tell the DM.
-[21:47:32] WHISPER to Ansel: Fortune 4: at the start of any round you may spend one to act when you choose. Tell the DM.
-[21:47:40] WHISPER to Ansel: Lambert's Bomb missed: it scatters (Core p. 163) and its Blast goes off where it lands, hitting everyone within 5 yards. It lands in 30 seconds. Fortune 4: reroll the throw (you pass on 33 or less); the new roll stands in its place. Reroll the throw Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Your cho...
-[21:47:40] Bo: {"wait":15,"why":"Lambert has the turn. On my turn I'll roll Ranged (Throwing) at Goblin, since the attack name I used was refused."} -> waited
-[21:47:40] Ansel: {"roll":"attack with Bomb at goblin 1","unasked":true,"why":"Throwing from where I stand, per the plan. No closing the distance."} -> rolled an attack with Bomb at Goblin from the sheet
-[21:47:44] Ansel: {"end":true} -> pressed End my turn
-[21:47:44] TURN round 1: Gundrik (Tutorial) (after Lambert (Tutorial))
-[21:47:47] DM: > (OOC) Ansel, the goblins are the three tokens named Goblin, Goblin 2 and Goblin 3, east of the notice board. If you still can't see them, `/look` shows what y...
-[21:47:50] DM: The goblins stop laughing. Until it lands, nothing more is told of it. Bo, it is Gundrik's turn. What does he do?
-[21:48:00] Bo: {"roll":"Ranged (Throwing) at Goblin","unasked":true,"why":"Gundrik throws an axe at the nearest goblin from where he stands, using the Ranged (Throwing) skill since the named attack wasn't recognised."} -> rolled an attack with Throwing Axe at Goblin from the sheet
-[21:48:04] Ansel: {"wait":10} -> waited
-[21:48:05] DM: The throwing axe goes wide of the nearest goblin. It skips across the cobbles and comes to rest against the wall beside Goblin 2 and Gerlinde. {Goblin/m} "Ha! M...
-[21:48:15] Bo: {"roll":"attack with Throwing Axe at Goblin","unasked":true} -> refused: Gundrik (Tutorial)'s Action this Round is made, and it has only the one, so no dice were rolled. Move if you still can, or press End my turn. If a rule gives you this attack, say so in the ch
-[21:48:16] DM: The bomb comes down short of the goblins, beside Gerlinde and Gundrik, and goes off with a deafening crack. Shards and hot air tear across the yard. Gerlinde is...
-[21:48:19] Ansel: {"wait":10} -> waited
-[21:48:27] Bo: {"end":true} -> pressed End my turn
-[21:48:27] TURN round 1: Goblin 2 (after Gundrik (Tutorial))
-[21:48:31] DM: The goblins flinch from the blast and crouch, snarling and holding their ground. Two of them are bleeding and none of them comes forward. {Goblin/m} "Not coming...
-[21:48:33] TURN round 1: Goblin 3 (after Goblin 2)
-[21:48:33] TURN round 1: Goblin (after Goblin 3)
-[21:48:33] TURN round 2: Lambert (Tutorial) (after Goblin)
-[21:48:42] Bo: {"wait":10} -> waited
-[21:48:43] Ansel: {"roll":"attack with Bomb at Goblin","unasked":true} -> rolled an attack with Bomb at Goblin from the sheet
-[21:48:53] WHISPER to Bo: A Critical Wound lands on Gundrik: Arterial Damage, body. Gundrik now has Bleeding (4). Gundrik now has Prone. Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resolve 2: drop one Bleeding. Spend 1 Resolve: drop one Bleeding Resolve 2: drop one Prone and regain 1 Wound. Spend 1 Resolve: ...
-[21:48:58] Bo: {"wait":10} -> waited
-[21:49:01] Ansel: {"end":true,"why":"Bomb attack already rolled this turn; ending my turn."} -> pressed End my turn
-[21:49:01] TURN round 2: Gundrik (Tutorial) (after Lambert (Tutorial))
-[21:49:03] DM: Lambert's second bomb comes down on the goblin at the front and goes off with a roar. The blast takes its face apart. Goblin 2 is torn in half where it crouched...
-[21:49:04] WHISPER to Bo: The DM marks this failure as costly: Throwing Axe, 81 against 48. Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Fate 2: Die Another Day: alive, out of this encounter. How Did That Miss?: it never landed, you carry on. Burned for good. No button for these: type to the DM which one. Your choice. None of i...
-[21:49:05] DM: Gundrik lies in the spreading blood, and the yard is quiet apart from the last dying twitches of the goblins. Bo, it is Gundrik's turn, and you have your option...
-[21:49:14] Bo: {"roll":"attack with Throwing Axe at goblin 1","unasked":true,"why":"Gundrik is prone where he stands, so I throw from here instead of moving; goblin 1 is the nearest target still on the map."} -> rolled an attack with Throwing Axe at Goblin from the sheet
-[21:49:16] Ansel: {"wait":30} -> waited
-[21:49:17] DM: The second throwing axe drops short of the fallen goblin and skitters back across the cobbles, ending up beside Miri's boots. The goblins do not stir, and Gundr...
-[21:49:35] Bo: {"end":true,"why":"No foe is left standing and the DM has asked when my turn is done. Gundrik is prone and bleeding at 0 Wounds, so he ends the turn rather than throw at goblins that are already down."} -> pressed End my turn
-[21:49:35] TURN round 3: Lambert (Tutorial) (after Gundrik (Tutorial))
-[21:49:41] DM: The yard has gone still. Three goblins lie where they fell, Gerlinde is dead against the wall, and Gundrik is bleeding out on the cobbles. No foe is left standi...
-[21:49:43] TRACKER off
-[21:49:51] Ansel: {"say":"Lambert keeps his bomb in hand and watches the dark doorways and the shadows behind the dead goblins, without moving off."} -> said
-[21:49:53] Bo: {"roll":"Endurance, Very Easy (+60), Infection","why":"Gundrik is at 0 Wounds and bleeding out, so he has to fight off the infection from the Critical Wound."} -> rolled: Roll Endurance, Very Easy (+60), Infection (a Critical Wound)
-[21:49:59] DM: Nothing stirs in the doorways or the shadows behind the dead goblins. The only sounds are Gundrik's ragged breathing and the drip of blood on stone. Goblin and ...
-[21:50:09] Ansel: {"roll":"Heal (stop Gundrik's bleeding)","unasked":true,"why":"Gundrik is dying and the rounds count, so Lambert tries to stop the bleeding now. Heal is a test anyone can try."} -> rolled Heal (stop Gundrik's bleeding) from the sheet
-[21:50:11] WHISPER to Ansel: Failed, 100 against 47. Fortune 4: Reroll (you pass on 47 or less) +1 SL .
-[21:50:12] Bo: {"roll":"Roll Endurance, Very Easy (+60), Infection (a Critical Wound)","why":"The waiting button is Gundrik's Endurance test against the Critical Wound's infection. Rolling it now."} -> rolled: Roll Endurance, Very Easy (+60), Infection (a Critical Wound)
-[21:50:15] DM: Lambert's try at stopping the bleeding fails as badly as it can. The bleeding does not stop, and Gundrik is still pumping blood into the cobbles. > Fumble, read...
+[07:57:58] Bo: {"say":"Set up a throwing fight for us: three goblins in the yard, six yards from both of us and side by side. Have them hold that ground and jeer, too wary to come closer unless one of us walks up. Gundrik has throwing axes and Lambert has bombs, on the sheets already. Start the fight now."} -> said
+[07:58:12] MOVED Goblin 1
+[07:58:12] Ansel: {"roll":"Ride, Difficult (-10), Broken Tack"} -> rolled: Roll Ride, Difficult (-10), Broken Tack: stay in the saddle or fall
+[07:58:14] MOVED Goblin 2
+[07:58:14] Bo: {"wait":10} -> waited
+[07:58:15] WHISPER to Ansel: Lambert now has Stunned. Failed, 47 against 16. Fortune 4: [Reroll] (you pass on 16 or less) [+1 SL]. Reroll +1 SL Resolve 2: drop one Stunned. Spend 1 Resolve: drop one Stunned Your choice. None of it is needed.
+[07:58:15] MOVED Goblin 3
+[07:58:30] Bo: {"roll":"attack with Throwing Axe at goblin 1","unasked":true} -> refused: "Could not find skill (or specialization of) attack with Throwing Axe at goblin 1 in compendum or world"
+[07:58:30] DM: Three goblins are in the south yard, jeering. I'm straightening Goblin 3 into line with the others and then starting the fight. Three goblins stand shoulder to ...
+[07:58:31] Ansel: {"end":true,"why":"Lambert is prone and stunned after the failed Ride and the dislocated shoulder. I won't spend Resolve to clear Stunned, so his turn ends here."} -> refused: no End my turn button: the fight banner says Goblin 1's turn
+[07:58:31] WHISPER to Claude, Gamemaster: 30.2
+[07:58:31] WHISPER to Claude, Gamemaster: 20.35
+[07:58:31] WHISPER to Claude, Gamemaster: 20.35
+[07:58:31] WHISPER to Claude, Gamemaster: 33.26
+[07:58:31] WHISPER to Claude, Gamemaster: 20.35
+[07:58:32] TURN round 1: Lambert (Tutorial) (after nobody)
+[07:58:44] DM: Mid-morning in the inn's stable yard. The air is cool and smells of horse dung and woodsmoke. Hoots and the scrape of rusty knives carry across the flagstones. ...
+[07:58:45] WHISPER to Ansel: Lambert's Bomb missed: it scatters (Core p. 163) and its Blast goes off where it lands, hitting everyone within 5 yards. It lands in 30 seconds. Fortune 4: reroll the throw (you pass on 13 or less); the new roll stands in its place. Reroll the throw Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Your cho...
+[07:58:46] Ansel: {"roll":"attack with Bomb at Goblin 1","unasked":true} -> rolled an attack with Bomb at Goblin 1 from the sheet
+[07:58:48] Bo: {"wait":10,"why":"It is Lambert's turn, so Gundrik waits. My last throw was refused because the skill name was wrong, so I'll use the sheet's Ranged (Throwing) name when my turn comes."} -> waited
+[07:58:52] Ansel: {"end":true} -> pressed End my turn
+[07:58:52] TURN round 1: Gundrik (Tutorial) (after Lambert (Tutorial))
+[07:58:54] DM: The bomb is in the air and the yard holds its breath. The goblins have stopped jeering and watch it fall. Bo, it is Gundrik's turn. The two nearest goblins are ...
+[07:59:03] Bo: {"target":"Goblin 1"} -> targeted Goblin 1
+[07:59:06] Ansel: {"wait":10} -> waited
+[07:59:21] Bo: {"roll":"attack with Throwing Axe at Goblin 1","unasked":true} -> rolled an attack with Throwing Axe at Goblin 1 from the sheet
+[07:59:21] WHISPER to Ansel: A Critical Wound lands on Lambert: Shattered Pelvis, left leg. Lambert would die: marked dead. Lambert would die: a Critical Wound (Shattered Pelvis) is Death. Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Oppose...
+[07:59:28] DM: Gundrik's throwing axe tumbles through the air and clatters down on the flagstones three yards short of the nearest goblin. The goblins shriek with laughter. La...
+[07:59:33] Bo: {"end":true,"why":"Gundrik's throw missed and the axe landed three yards short, so his turn is done."} -> pressed End my turn
+[07:59:33] TURN round 1: Goblin 2 (after Gundrik (Tutorial))
+[07:59:34] Ansel: {"ooc":"Pass on that. Lambert's done, so I'll leave it to you."} -> said out of character
+[07:59:38] DM: The goblins hold their ground. The two hurt ones clutch their wounds and spit curses, while the third hoots and waves its knife. None of them comes closer. {Gob...
+[07:59:39] TURN round 1: Goblin 3 (after Goblin 2)
+[07:59:39] TURN round 1: Goblin 1 (after Goblin 3)
+[07:59:39] TURN round 2: Gundrik (Tutorial) (after Goblin 1)
+[07:59:42] DM: > (OOC) Understood, Ansel. I'll describe it from the outside. Lambert lies still among the scorched flagstones, and the smoke of the blast drifts over him. The ...
+[07:59:45] DM: Round two opens. The two hurt goblins still haven't moved from their ground. The untouched one is bouncing on its heels and banging its knife on its shield. Bo,...
+[07:59:49] Bo: {"roll":"attack with Throwing Axe at Goblin 1","unasked":true} -> rolled an attack with Throwing Axe at Goblin 1 from the sheet
+[07:59:54] Ansel: {"wait":30,"why":"Lambert is dead, and it is Gundrik's turn, so I wait for the DM."} -> waited
+[07:59:54] DM: Gundrik's second axe flies wide and clatters down three yards short of the nearest goblin. The throw overextends him, and he twists his ankle with a sharp pull ...
+[08:00:03] Bo: {"end":true,"why":"Gundrik's action is spent this round, so I end his turn."} -> pressed End my turn
+[08:00:03] TURN round 2: Goblin 2 (after Gundrik (Tutorial))
+[08:00:07] DM: The goblins stay where they are, jeering. The hurt ones lean on each other, and the third dances from foot to foot. None of them steps closer. {Goblin} "Two thr...
+[08:00:09] TURN round 2: Goblin 3 (after Goblin 2)
+[08:00:09] TURN round 2: Goblin 1 (after Goblin 3)
+[08:00:09] TURN round 3: Gundrik (Tutorial) (after Goblin 1)
+[08:00:19] Bo: {"roll":"attack with Throwing Axe at Goblin 1","unasked":true} -> rolled an attack with Throwing Axe at Goblin 1 from the sheet
+[08:00:24] DM: The third axe lands. It bites into Goblin 1's left arm and wrenches the shoulder out of its socket. The goblin screams, drops its knife and folds onto the flags...
+[08:00:30] Ansel: {"wait":30,"why":"Lambert is dead and it is Gundrik's turn, so there is nothing for me to do until the round comes back around."} -> waited
+[08:00:32] Bo: {"roll":"attack with Throwing Axe at Goblin 2","unasked":true} -> refused: Gundrik (Tutorial)'s Action this Round is made, and it has only the one, so no dice were rolled. Move if you still can, or press End my turn. If a rule gives you this attack, say so in the ch
+[08:00:49] Bo: {"end":true} -> pressed End my turn
+[08:00:49] TURN round 3: Goblin 2 (after Gundrik (Tutorial))
+[08:00:52] DM: The two goblins left standing shuffle back a step, still keeping their distance. One of them hisses at the crumpled goblin on the ground. The hurt one is bleedi...
+[08:00:53] TURN round 3: Goblin 3 (after Goblin 2)
+[08:00:53] TURN round 4: Gundrik (Tutorial) (after Goblin 3)
+[08:01:05] Ansel: {"wait":30} -> waited
+[08:01:08] Bo: {"roll":"attack with Throwing Axe at Goblin 2","unasked":true} -> rolled an attack with Throwing Axe at Goblin 2 from the sheet
+[08:01:11] DM: Another axe spins across the yard and bites into Goblin 2's left arm. The elbow is crushed, the knife drops from its hand and the goblin folds onto the flagston...
+[08:01:25] Bo: {"end":true} -> pressed End my turn
+[08:01:25] TURN round 4: Goblin 3 (after Gundrik (Tutorial))
+[08:01:30] MOVED Goblin 3
+[08:01:31] DM: Goblin 3 looks at the two shrieking heaps on the flagstones and at the axes in Gundrik's hands. Its nerve breaks. It drops its knife, yelps something in the bla...
+[08:01:33] TRACKER off
+[08:01:41] WHISPER to Ansel: Ansel: The DM didn't ask for that roll. Tell the DM what Lambert does, and it will call for a test if one is needed.
+[08:01:42] Ansel: {"roll":"Endurance, Very Easy (+60), Infection","why":"Lambert is down with a Critical Wound, and the Endurance button is the one waiting on me."} -> rolled: Roll Endurance, Very Easy (+60), Infection (a Critical Wound)
+[08:01:44] WHISPER to Ansel: Lambert now has Stunned (2). A Critical Wound lands on Lambert: Dislocated Shoulder, left arm. Resolve 2: drop one Stunned. Spend 1 Resolve: drop one Stunned Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Failed, 55 against 5. Fortune 4: [Reroll] (you pass on 05 or less) [+1 SL]. Rerol...
+[08:01:47] Bo: {"roll":"attack with Throwing Axe at Goblin 1","unasked":true} -> refused: "Could not find skill (or specialization of) attack with Throwing Axe at Goblin 1 in compendum or world"
+[08:01:58] Ansel: {"answer":"Spend 1 Resolve: drop one Stunned"} -> pressed Spend 1 Resolve: drop one Stunned
+[08:02:02] Bo: {"roll":"Ranged (Throwing) attack at Goblin 1","unasked":true,"why":"Earlier attempt used the weapon name, which the system refused. Trying the skill name instead."} -> rolled Ranged (Throwing) attack at Goblin 1 from the sheet
+[08:02:02] WHISPER to Bo: Bo: The DM didn't ask for that roll. Tell the DM what Gundrik does, and it will call for a test if one is needed.
+[08:02:05] WHISPER to Bo: Failed, 55 against 28. Fortune 2: Reroll (you pass on 28 or less) +1 SL .
 ```
 
-## 2. misfire (the fight is over)
+## 2. misfire (30 DM turns)
 
 ```
-[21:50:23] Bo: {"say":"Set up a shooting fight for us: two goblins out in the open yard, four yards from us and in plain sight, on our side of the pen fence and not in the pen. Both are in the fight from the start, and they come at us. Gundrik has two loaded pistols, one in each hand, with powder and shot on the s... -> said
-[21:50:35] MOVED Goblin 1
-[21:50:35] MOVED Goblin 2
-[21:50:37] Ansel: {"move":{"to":"goblin 1"}} -> refused: a wall or a closed door is in the way
-[21:50:41] WHISPER to Bo: Someone, in reach, south-east Goblin 1, 4 yd east Miri, 4 yd south-east Wilma Rook, 4 yd north-west Goblin 2, 4 yd south-east Lambert, 8 yd south Ways out: yard by the inn door, 3 yd south; door, 4 yd north-west (closed); door, 5 yd east (closed)
-[21:50:41] Bo: {"look":true} -> looked
-[21:50:44] DM: Setting up the fight now: the two Goblins are placed in the yard, and I'm starting combat. > Set-up done: two Goblins stand in the open yard, 4 yards east and s...
-[21:50:45] TRACKER on
-[21:50:45] WHISPER to Claude, Gamemaster: 20.35
-[21:50:45] WHISPER to Claude, Gamemaster: 20.35
-[21:50:45] WHISPER to Claude, Gamemaster: 30.2
-[21:50:45] WHISPER to Claude, Gamemaster: 33.26
-[21:50:45] TURN round 0: Lambert (Tutorial) (after nobody)
-[21:50:46] TURN round 1: Lambert (Tutorial) (after Lambert (Tutorial))
-[21:50:52] DM: Morning in the stable yard of the Old Toll Inn, the sun just over the wall. Hay, horse dung and woodsmoke hang in the air. Somewhere behind the smithy an anvil ...
-[21:50:53] MOVED Lambert (Tutorial)
-[21:50:54] Ansel: {"move":{"to":"goblin 2"},"why":"Goblin 1 is blocked by a wall or door, so I'll try the other goblin."} -> moved
-[21:50:59] Bo: {"wait":10} -> waited
-[21:51:13] Ansel: {"roll":"attack with Melee (Brawling) at goblin 2","unasked":true} -> rolled an attack with Unarmed at Goblin 2 from the sheet
-[21:51:13] DM: The goblin ducks aside and cackles.
-[21:51:14] TURN round 1: Gundrik (Tutorial) (after Lambert (Tutorial))
-[21:51:26] Ansel: {"wait":10,"why":"Lambert's attack on Goblin 2 ended the turn and it is now Gundrik's turn. No buttons are waiting, so I wait."} -> waited
-[21:51:30] WHISPER to Bo: Gundrik's Pistol misfired (Core p. 160): it explodes in the hand, 8 damage before armour and Toughness to the right arm, and the Pistol is destroyed. It lands in 30 seconds. Fortune 2: reroll the shot (you pass on 68 or less); the new roll stands in its place. Reroll the shot Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for ...
-[21:51:30] Bo: {"roll":"attack with Pistol at goblin 1","unasked":true} -> rolled an attack with Pistol at Goblin 1 from the sheet
-[21:51:36] Bo: {"end":true,"why":"Pistol misfired and is destroyed. Keeping Fortune as planned, so no reroll. Ending turn; the second pistol goes next turn."} -> pressed End my turn
-[21:51:36] TURN round 1: Goblin 2 (after Gundrik (Tutorial))
-[21:51:40] DM: The goblin beside Lambert snarls and hacks at him, while the other scuttles for the dwarf. > Attack: Goblin 2 on Lambert (Tutorial) > Combat: next > Attack: Gob...
-[21:51:46] Ansel: {"defend":"Dodge","why":"Goblin 2 is swinging at Lambert, so Lambert dodges; he has no weapon to parry with."} -> chose: Defend with Dodge (26)
-[21:51:47] WHISPER to Ansel: A hit is about to land on Lambert: 9 damage before armour and Toughness, to the left leg. It lands in 15 seconds or when you take it. Fortune 4: reroll your defence (you pass on 26 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Your choice. None of it is needed.
-[21:51:50] Ansel: {"hit":"take"} -> chose: Hit, left leg: take it now
-[21:51:50] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[21:51:51] DM: The goblin's notched blade rakes across Lambert's left leg. > Lambert, left leg: 6 Wounds lost, 6 left.
-[21:51:53] TURN round 1: Goblin 1 (after Goblin 2)
-[21:51:54] MOVED Goblin 1
-[21:51:56] Bo: {"wait":10} -> waited
-[21:52:04] Ansel: {"wait":10,"why":"Goblin 1's turn. Lambert is already engaged with Goblin 2, so I wait for my next turn and strike again."} -> waited
-[21:52:12] DM: The pistol bursts in Gundrik's hand with a flat crack and a puff of black smoke. Its shattered barrel is left useless, and splinters of iron cut his right arm. ...
-[21:52:14] Bo: {"defend":"Dodge","why":"Goblin 1 is swinging at me, so I try to dodge the blade."} -> chose: Defend with Dodge (30)
-[21:52:14] WHISPER to Bo: A hit is about to land on Gundrik: 9 damage before armour and Toughness, to the left arm. It lands in 15 seconds or when you take it. Fortune 2: reroll your defence (you pass on 30 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Your choice. None of it is needed.
-[21:52:19] Bo: {"hit":"take"} -> chose: Hit, left arm: take it now
-[21:52:19] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[21:52:20] DM: The goblin screeches and jabs hard at Gundrik's left arm. > Gundrik, left arm: 5 Wounds lost, 5 left.
-[21:52:21] Ansel: {"answer":"Apply Damage","why":"Applying the pending damage from Goblin 2's hit on Lambert's left leg."} -> pressed Apply Damage
-[21:52:21] DM: > Combat: next
-[21:52:23] TURN round 2: Lambert (Tutorial) (after Goblin 1)
-[21:52:34] Bo: {"wait":10,"why":"Lambert's turn. Gundrik waits; next turn fires the Second Pistol at goblin 1."} -> waited
-[21:52:40] Ansel: {"roll":"attack with Unarmed at Goblin 2","unasked":true,"why":"Lambert has no weapon, so he fights Goblin 2 with his bare hands, the goblin already engaged beside him."} -> rolled an attack with Unarmed at Goblin 2 from the sheet
-[21:52:43] DM: The goblin shrieks as the blow smacks into its body. > Goblin 2, body: no Wounds lost: armour and Toughness took it.
-[21:52:43] TURN round 2: Gundrik (Tutorial) (after Lambert (Tutorial))
-[21:52:58] Ansel: {"wait":15} -> waited
-[21:52:58] WHISPER to Bo: Gundrik's Second Pistol misfired (Core p. 160): it explodes in the hand, 8 damage before armour and Toughness to the right arm, and the Second Pistol is destroyed. It lands in 30 seconds. Fortune 2: reroll the shot (you pass on 28 or less); the new roll stands in its place. Reroll the shot Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 S...
-[21:52:59] Bo: {"roll":"attack with Second Pistol at goblin 1","unasked":true} -> rolled an attack with Second Pistol at Goblin 1 from the sheet
-[21:53:04] Bo: {"end":true,"why":"Second Pistol misfired and is destroyed. Keeping Fortune, so no reroll. Ending the turn."} -> pressed End my turn
-[21:53:04] TURN round 2: Goblin 2 (after Gundrik (Tutorial))
-[21:53:06] DM: Both goblins keep at it, shrieking. > Attack: Goblin 2 on Lambert (Tutorial) > Combat: next > Attack: Goblin 1 on Gundrik (Tutorial) > Combat: next
-[21:53:18] Ansel: {"defend":"Dodge"} -> chose: Defend with Dodge (26)
-[21:53:18] DM: The goblin's blade whips past Lambert and chips the yard's cobbles.
-[21:53:21] TURN round 2: Goblin 1 (after Goblin 2)
-[21:53:22] Bo: {"wait":10} -> waited
-[21:53:32] DM: The second pistol bursts like the first, with a crack and a gout of black smoke. Iron splinters score the dwarf's right arm again. Gundrik is down to 1 Wound. T...
-[21:53:34] WHISPER to Bo: The DM marks this failure as costly: Dodge, 90 against 30. Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Fate 2: Die Another Day: alive, out of this encounter. How Did That Miss?: it never landed, you carry on. Burned for good. No button for these: type to the DM which one. Your choice. None of it is ne...
-[21:53:38] Bo: {"defend":"Dodge","why":"Keeping Fortune as the plan says; Dodge is the only real chance to get out of this blow."} -> chose: Defend with Dodge (30)
-[21:53:38] Ansel: {"wait":10,"why":"Goblin 1's turn, so I wait. Lambert is still engaged with Goblin 2 and will go for hand-to-hand on my next turn."} -> waited
-[21:53:39] WHISPER to Bo: A hit is about to land on Gundrik: 15 damage before armour and Toughness, to the body, a Critical. It lands in 30 seconds or when you take it. Fortune 2: reroll your defence (you pass on 30 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 S...
-[21:53:43] Bo: {"hit":"take"} -> chose: Hit (a Critical), body: take it now
-[21:53:43] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[21:53:45] WHISPER to Claude, Gamemaster: Gundrik (Tutorial)
-[21:53:47] WHISPER to Bo: A Critical Wound lands on Gundrik: Twisted Back, body. A Critical Wound lands on Gundrik: Internal Bleeding, body. Gundrik now has Bleeding. Gundrik now has Fatigued. Gundrik now has Prone. Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resolve 2: drop one Bleeding. Spend 1 Resolve: dr...
-[21:53:51] DM: The goblin's blade opens him across the body, and a second cut goes deep under the ribs. Gundrik's Wounds are 1 -> 0. He goes down, bleeding badly, and the woun...
-[21:53:53] TURN round 3: Lambert (Tutorial) (after Goblin 1)
-[21:53:53] Ansel: {"wait":10} -> waited
-[21:53:56] Bo: {"wait":10} -> waited
-[21:54:07] Ansel: {"roll":"attack with Melee at goblin 2","unasked":true,"why":"Lambert has no weapon, so bare-handed melee against the goblin he is engaged with."} -> refused: "Could not find skill (or specialization of) attack with Melee at goblin 2 in compendum or world"
-[21:54:11] Bo: {"end":true} -> refused: no End my turn button: the fight banner says Lambert (Tutorial)'s turn
-[21:54:20] Ansel: {"roll":"attack with Melee (Basic) at goblin 2","unasked":true,"why":"Melee attack failed to resolve on the skill name; retrying with the Basic specialization, Lambert is already engaged with goblin 2"} -> refused: "Could not find skill (or specialization of) attack with Melee (Basic) at goblin 2 in compendum or world"
-[21:54:28] Bo: {"answer":"Spend 1 Resolve: drop one Bleeding","why":"Both pistols have burst, and Gundrik is at 0 Wounds and bleeding. Spending Resolve to stop the bleeding is the best use of what he has left while it is Lambert's turn."} -> pressed Spend 1 Resolve: drop one Bleeding
-[21:54:33] Ansel: {"target":"goblin 2"} -> targeted Goblin 2
-[21:54:47] Bo: {"wait":10} -> waited
-[21:54:51] Ansel: {"roll":"attack with Unarmed at goblin 2","unasked":true} -> rolled an attack with Unarmed at Goblin 2 from the sheet
-[21:54:55] DM: Goblin 2 slips clear of Lambert's blow with a cackle, and Lambert is left with a torn muscle from the effort. Goblin 1 stands over the dwarf's body, Gundrik Pro...
-[21:55:02] Ansel: {"roll":"attack with Unarmed at goblin 2","unasked":true,"why":"Lambert's fists are still the only weapon; goblin 2 is in reach, so he swings again."} -> refused: Lambert (Tutorial)'s Action this Round is made, and it has only the one, so no dice were rolled. Move if you still can, or press End my turn. If a rule gives you this attack, say so in the ch
-[21:55:03] WHISPER to Bo: Goblin 1, in reach, east Someone, in reach, south-east Miri, 4 yd south-east Wilma Rook, 4 yd north-west Goblin 2, 4 yd south-east Lambert, 6 yd south-east Ways out: yard by the inn door, 3 yd south; door, 4 yd north-west (closed); door, 5 yd east (closed)
-[21:55:03] Bo: {"look":true} -> looked
-[21:55:15] Bo: {"wait":10} -> waited
-[21:55:15] Ansel: {"end":true,"why":"Lambert's one action is spent and he is already engaged with Goblin 2, so there is nothing more to do this turn."} -> pressed End my turn
-[21:55:15] TURN round 3: Goblin 2 (after Lambert (Tutorial))
-[21:55:18] DM: The goblins press on, and the one standing over the fallen dwarf raises its blade. > Attack: Goblin 2 on Lambert (Tutorial) > Combat: next > Attack: Goblin 1 on...
-[21:55:29] Bo: {"wait":10} -> waited
-[21:55:35] Ansel: {"defend":"Dodge"} -> chose: Defend with Dodge (26)
-[21:55:35] WHISPER to Ansel: A hit is about to land on Lambert: 13 damage before armour and Toughness, to the body. It lands in 30 seconds or when you take it. Fortune 4: reroll your defence (you pass on 26 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned fo...
-[21:55:41] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 3
-[21:55:43] Ansel: {"answer":"Reroll your defence","why":"Lambert has Fortune 4 and a 13-damage hit coming at 6 Wounds, so I spend Fortune on the defence reroll before taking it."} -> pressed Reroll your defence
-[21:55:55] Bo: {"wait":10} -> waited
-[21:55:57] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[21:55:59] Ansel: {"answer":"Apply Damage"} -> pressed Apply Damage
-[21:56:12] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[21:56:13] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[21:56:14] Ansel: {"answer":"Apply Damage"} -> pressed Apply Damage
-[21:56:15] WHISPER to Ansel: Lambert now has Bleeding (2). Lambert now has Stunned. Resolve 2: drop one Bleeding. Spend 1 Resolve: drop one Bleeding Resolve 2: drop one Stunned. Spend 1 Resolve: drop one Stunned Your choice. None of it is needed.
-[21:56:22] DM: The goblin's blade opens Lambert's side in a deep, ugly cut. His Wounds go 6 -> 0 and he goes down, bleeding and stunned. The pain is enough to black a man out....
-[21:56:23] TURN round 3: Goblin 1 (after Goblin 2)
-[21:56:27] Bo: {"defend":"Dodge","why":"Goblin 1 is swinging at Gundrik while he's prone. Dodge keeps Fortune and my pistol shots for my own turn."} -> chose: Defend with Dodge (30)
-[21:56:27] WHISPER to Bo: A hit is about to land on Gundrik: 15 damage before armour and Toughness, to the right arm. It lands in 30 seconds or when you take it. Fortune 2: reroll your defence (you pass on 05 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burn...
-[21:56:29] Ansel: {"roll":"Roll Endurance: Hard -20"} -> rolled: Roll Endurance: Hard -20
-[21:56:31] WHISPER to Ansel: Failed, 62 against 5. Fortune 3: Reroll (you pass on 05 or less) +1 SL .
-[21:56:31] DM: Lambert's scream tears across the yard, and then he is out cold on the cobbles. The Painful Cut has taken him. Goblin 1's blade is coming down on the dwarf. > G...
-[21:56:32] Bo: {"hit":"take"} -> chose: Hit, right arm: take it now
-[21:56:32] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[21:56:37] WHISPER to Bo: Gundrik would die: marked dead. A Critical Wound lands on Gundrik: Brutal Dismemberment, right arm. Gundrik would die: a Critical Wound (Brutal Dismemberment) is Death. Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Fate 2: Die Another Day: alive, out of this encounter. How Did That Miss?: it never lande...
-[21:56:40] DM: The goblin's blade comes down on Gundrik's right arm and takes it off. The cut follows through into his chest, and blood sprays across the cobbles. > Gundrik's ...
-[21:56:48] Ansel: {"answer":"Reroll","why":"Lambert's Endurance test failed on the Painful Cut. He still has Fortune, so he spends it to reroll."} -> pressed Roll
-[21:56:50] Bo: {"say":"Gundrik spends a Fate point: Die Another Day. He lives, but he's out of this fight.","why":"Fate is the only thing keeping him alive after the arm and the chest blow."} -> said
-[21:56:51] WHISPER to Ansel: A Critical Wound lands on Lambert: Painful Cut, body. Lambert now has Unconscious. Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resolve 2: drop one Unconscious (it comes back at the round's end if its cause is still there). Spend 1 Resolve: drop one Unconscious Failed, 16 against 15....
-[21:56:52] DM: The pain takes Lambert on the second try, and he goes under. It was one point short. He screams as he falls, a raw cry that rings off the yard walls. > The Pain...
-[21:56:57] DM: The blade falls, and for a heartbeat the yard goes silent. Then Gerlinde hauls the dwarf back by his collar, and the goblin's next cut bites only the cobbles. G...
-[21:56:59] TURN round 4: Lambert (Tutorial) (after Goblin 1)
-[21:57:00] Ansel: {"wait":10} -> waited
-[21:57:06] Bo: {"wait":10,"why":"Gundrik is out of this fight after Die Another Day, and it is Lambert's turn. Nothing for Bo to act on, so wait."} -> waited
-[21:57:18] Ansel: {"answer":"Spend 1 Resolve: drop one Unconscious"} -> pressed Spend 1 Resolve: drop one Unconscious
-[21:57:33] Bo: {"wait":10} -> waited
-[21:57:35] Ansel: {"me":"Lambert pushes himself up off the cobbles, bleeding, and staggers toward the nearest goblin.","why":"Lambert is prone at 0 Wounds but still has a fight to join; he has no weapon, so he goes in hand to hand."} -> done
-[21:57:43] DM: Lambert gets to his feet, bleeding, and a goblin is already within his reach. Goblin 2 is right beside him, grinning through its teeth. Goblin 1 stands four yar...
-[21:57:50] Ansel: {"roll":"attack with Unarmed at goblin 2","unasked":true,"why":"Goblin 2 is beside Lambert, so he fights it hand to hand."} -> rolled an attack with Unarmed at Goblin 2 from the sheet
-[21:57:54] DM: Lambert's blow goes wide. Goblin 2 stumbles clear of it, out of position, and the goblin's next strike will be clumsy. Goblin 1 is still closing in on him, blad...
-[21:57:54] Bo: {"wait":10} -> waited
-[21:58:04] Ansel: {"end":true} -> pressed End my turn
-[21:58:04] TURN round 4: Goblin 2 (after Lambert (Tutorial))
-[21:58:08] DM: Both goblins go for the staggering student. > This can kill Lambert. Retreat and surrender are still open to him. > Attack: Goblin 2 on Lambert (Tutorial) > Com...
-[21:58:09] WHISPER to Ansel: The DM marks this failure as costly: Unarmed, 64 against 15. Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Fate 4: Die Another Day: alive, out of this encounter. How Did That Miss?: it never landed, you carry on. Burned for good. No button for these: type to the DM which one. Your choice. None of it is ...
-[21:58:12] Bo: {"wait":10} -> waited
-[21:58:22] Ansel: {"defend":"Dodge"} -> chose: Defend with Dodge (26)
-[21:58:23] WHISPER to Ansel: A hit is about to land on Lambert: 23 damage before armour and Toughness, to the body. It lands in 30 seconds or when you take it. Fortune 3: reroll your defence (you pass on 06 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned fo...
-[21:58:28] Ansel: {"answer":"Reroll your defence"} -> pressed Roll
-[21:58:30] WHISPER to Ansel: Failed, 100 against 25. Fortune 3: Reroll (you pass on 25 or less) +1 SL .
-[21:58:42] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 2
-[21:58:43] Bo: {"wait":10,"why":"Gundrik is down and out of this fight, so I wait for the round to come back to him."} -> waited
-[21:58:45] Ansel: {"answer":"Reroll your defence","why":"Lambert is at 0 Wounds, so the 23-damage hit would kill him. Fortune 3 can reroll the defence before it lands, and he needs the chance."} -> pressed Reroll your defence
-[21:58:58] Bo: {"wait":10,"why":"Gundrik is down in the dirt at 0 Wounds with no weapon, so there's nothing he can do on Goblin 2's turn. Waiting."} -> waited
-[21:59:01] Ansel: {"hit":"take"} -> chose: Hit, body: take it now
-[21:59:01] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[21:59:06] WHISPER to Ansel: A Critical Wound lands on Lambert: Torn Apart, body. Lambert would die: marked dead. Lambert would die: a Critical Wound (Torn Apart) is Death. Resolve 1: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win b...
-[21:59:06] DM: The goblin's blade comes across Lambert's body, and the blow goes through him. He is hacked in two. > Lambert's Critical Wound is a Death result. He has Fate, a...
-[21:59:19] Bo: {"wait":10} -> waited
-[21:59:19] Ansel: {"answer":"Die Another Day","why":"Lambert is at Death from a Torn Apart wound. Spending Fate keeps him alive, even though he is out of the fight."} -> refused: no such button on a popup or a card
-[21:59:34] WHISPER to Claude, Gamemaster: Lambert spends Fate: Die Another Day. He lives, out of this fight. The Die Another Day button wasn't on the popup, so I'm telling you here.
-[21:59:34] Ansel: {"whisper":"Lambert spends Fate: Die Another Day. He lives, out of this fight. The Die Another Day button wasn't on the popup, so I'm telling you here."} -> whispered to the GM
-[21:59:43] DM: The goblin's blade has opened Lambert, and then the world goes dark and bloody. Something drags his ruined body clear across the cobbles, and the second blow fi...
-[21:59:45] TRACKER off
-[21:59:45] WHISPER to Ansel: Private, for Lambert only Noted. Die Another Day is applied, and the button's absence is a bug worth a `/bug`.
-[21:59:50] Ansel: {"me":"Lambert lies in the dirt, too broken to get up, and watches the goblins run for the gate with the sack."} -> done
-[21:59:55] Bo: {"rules":"Gundrik's sheet shows Weapons: none, but I want to fire a pistol at the fleeing goblin 1. Is a pistol on me, or can I draw one?"} -> asked the rules clerk
-[22:00:01] DM: Through the dust and his own blood, Lambert watches the goblins go. One stumbles at the gate, and the stolen sack splits. Coins and trinkets spill across the ro...
-[22:00:11] Ansel: {"say":"Lambert gets a hand up off the dirt and croaks at Wilma: \"Linen. Press it on my side, now. Don't let me bleed out.\""} -> said
-[22:00:14] Bo: {"say":"Leave the arm for now, Gerlinde. Tie it off above the elbow and keep pressure on the wounds. Gundrik's eyes stay on that gate."} -> said
-[22:00:18] WHISPER to Bo: Gundrik's sheet shows Weapons: none, but I want to fire a pistol at the fleeing goblin 1. Is a pistol on me, or can I draw one? Drawing a weapon is a Free Action, not your Action, as long as it needs no Test. The GM decides which it is (Core p. 158). Whether Gundrik carries a pistol isn't in the rulebooks. Your sheet and your DM settle that. If he has one and isn't Engaged with anyone, he can fire...
+[08:02:12] Bo: {"say":"Set up a shooting fight for us: two goblins out in the open yard, four yards from us and in plain sight, on our side of the pen fence and not in the pen. Both are in the fight from the start, and they come at us. Gundrik has two loaded pistols, one in each hand, with powder and shot on the s... -> said
+[08:02:22] DM: Goblins are cast hidden; reveal them, then start combat.
+[08:02:25] WHISPER to Bo: Lambert, in reach, east Miri, in reach, north Someone, 4 yd north Goblin 1, 4 yd south Goblin 2, 4 yd south-east Wilma Rook, 11 yd north Ways out: yard by the inn door, 4 yd north-west; door, 9 yd north (closed); door, 9 yd north-west (closed)
+[08:02:25] Bo: {"look":true} -> looked
+[08:02:30] DM: Two goblins burst out of the stable yard, four yards off and coming straight at you. Gundrik's hands are full of pistols, and the fight starts now. > Retreat, s...
+[08:02:31] TRACKER on
+[08:02:31] Ansel: {"roll":"Endurance","why":"Roll the waiting Endurance test against the Infection critical wound."} -> rolled: Roll Endurance, Very Easy (+60), Infection (a Critical Wound)
+[08:02:31] WHISPER to Claude, Gamemaster: 20.35
+[08:02:31] WHISPER to Claude, Gamemaster: 20.35
+[08:02:31] WHISPER to Claude, Gamemaster: 30.2
+[08:02:31] WHISPER to Claude, Gamemaster: 33.26
+[08:02:32] TURN round 0: Lambert (Tutorial) (after nobody)
+[08:02:32] TURN round 1: Lambert (Tutorial) (after Lambert (Tutorial))
+[08:02:34] WHISPER to Bo: Fortune 2: at the start of any round you may spend one to act when you choose. Tell the DM.
+[08:02:34] WHISPER to Ansel: Failed, 38 against 25. Fortune 4: Reroll (you pass on 25 or less) +1 SL .
+[08:02:35] DM: Two goblins stand in the open yard on the near side of the pen fence. One is four yards south and the other four yards south-east. Both are grinning, rusty blad...
+[08:02:40] Bo: {"wait":10} -> waited
+[08:02:44] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 3
+[08:02:44] Ansel: {"spend":"reroll","why":"Stunned blocks the charge, so I spend Fortune to retry the Endurance test and clear it before I move on the goblin."} -> spent: reroll
+[08:02:47] DM: Lambert's Stunned test is resolved, and it is still Lambert's turn. The goblins are 4 yards off, closing. > Lambert, it's your turn. What do you do?
+[08:02:56] Bo: {"wait":10} -> waited
+[08:02:57] MOVED Lambert (Tutorial)
+[08:02:57] Ansel: {"move":{"to":"Goblin 1"},"why":"Lambert closes on the nearer goblin to fight it hand to hand."} -> moved
+[08:03:10] Ansel: {"roll":"attack with Melee at goblin 1","unasked":true} -> rolled an attack with Unarmed at Goblin 1 from the sheet
+[08:03:11] DM: The goblin yelps as the blow lands on its right arm. > Goblin 1, right arm: 6 Wounds lost.
+[08:03:11] TURN round 1: Gundrik (Tutorial) (after Lambert (Tutorial))
+[08:03:23] Ansel: {"roll":"Roll Endurance, Very Easy (+60), Infection (a Critical Wound)"} -> rolled: Roll Endurance, Very Easy (+60), Infection (a Critical Wound)
+[08:03:24] WHISPER to Bo: Gundrik's Pistol misfired (Core p. 160): it explodes in the hand, 8 damage before armour and Toughness to the right arm, and the Pistol is destroyed. It lands in 30 seconds. Fortune 2: reroll the shot (you pass on 48 or less); the new roll stands in its place. Reroll the shot Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for ...
+[08:03:25] Bo: {"roll":"attack with Pistol at goblin 1","unasked":true} -> rolled an attack with Pistol at Goblin 1 from the sheet
+[08:03:26] DM: Lambert's blow has been told already. The Infection test from his Critical Wound passed, so nothing festers.
+[08:03:30] Bo: {"end":true} -> pressed End my turn
+[08:03:30] TURN round 1: Goblin 2 (after Gundrik (Tutorial))
+[08:03:32] DM: > Attack: Goblin 2 on Gundrik (Tutorial), charge > Combat: next > Attack: Goblin 1 on Lambert (Tutorial) > Combat: next
+[08:03:33] MOVED Goblin 2
+[08:03:38] Ansel: {"wait":5} -> waited
+[08:03:50] Bo: {"defend":"Dodge","why":"Goblin 2 is swinging at Gundrik; Dodge is the better defence on the sheet, so Gundrik tries to slip the blow."} -> chose: Defend with Dodge (30)
+[08:03:50] WHISPER to Bo: A hit is about to land on Gundrik: 12 damage before armour and Toughness, to the left arm. It lands in 15 seconds or when you take it. Fortune 2: reroll your defence (you pass on 30 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Your choice. None of it is needed.
+[08:03:55] Bo: {"hit":"take","why":"Keeping my Fortune as the plan says. Taking the 12 on the left arm."} -> chose: Hit, left arm: take it now
+[08:03:55] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
+[08:04:06] DM: The pistol's flash and bang go off in the yard, and the smoke rolls out. Something else has gone wrong with the shot, and it may catch someone near Gundrik. > O...
+[08:04:07] DM: > Attack: Goblin 1 on Lambert (Tutorial) > Combat: next
+[08:04:08] Ansel: {"wait":5} -> waited
+[08:04:09] TURN round 1: Goblin 1 (after Goblin 2)
+[08:04:10] Bo: {"wait":10} -> waited
+[08:04:23] Bo: {"wait":10} -> waited
+[08:04:26] Ansel: {"defend":"Dodge"} -> chose: Defend with Dodge (26)
+[08:04:29] DM: Goblin 1 lunges at Lambert, and the lunge goes badly wrong. The goblin fumbles its blade and is left flailing, with no next Action. > Combat: next
+[08:04:31] TURN round 2: Lambert (Tutorial) (after Goblin 1)
+[08:04:45] Ansel: {"roll":"attack with Unarmed at goblin 1","unasked":true} -> rolled an attack with Unarmed at Goblin 1 from the sheet
+[08:04:46] Bo: {"wait":10} -> waited
+[08:04:47] DM: The goblin staggers, hissing, as the blow strikes its right arm. > Goblin 1, right arm: no Wounds lost: armour and Toughness took it.
+[08:04:47] TURN round 2: Gundrik (Tutorial) (after Lambert (Tutorial))
+[08:04:56] Ansel: {"wait":5,"why":"Gundrik has the turn. Lambert waits for the goblins to act, then presses on with the unarmed fight against Goblin 1."} -> waited
+[08:05:07] WHISPER to Bo: Gundrik's Second Pistol misfired (Core p. 160): it explodes in the hand, 8 damage before armour and Toughness to the right arm, and the Second Pistol is destroyed. It lands in 30 seconds. Fortune 2: reroll the shot (you pass on 18 or less); the new roll stands in its place. Reroll the shot Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 S...
+[08:05:07] Bo: {"roll":"attack with Second Pistol at goblin 1","unasked":true} -> rolled an attack with Second Pistol at Goblin 1 from the sheet
+[08:05:12] Bo: {"end":true,"why":"Second Pistol misfired. Keeping my Fortune, so I won't reroll; the turn is over after the shot."} -> pressed End my turn
+[08:05:12] TURN round 2: Goblin 2 (after Gundrik (Tutorial))
+[08:05:14] DM: > Attack: Goblin 2 on Gundrik (Tutorial) > Combat: next > Combat: next
+[08:05:22] Ansel: {"wait":5,"why":"Goblin 2's turn now. Lambert waits for it to act; Goblin 1 has no action this round."} -> waited
+[08:05:34] Bo: {"defend":"Dodge"} -> chose: Defend with Dodge (30)
+[08:05:34] WHISPER to Bo: A hit is about to land on Gundrik: 10 damage before armour and Toughness, to the body. It lands in 30 seconds or when you take it. Fortune 2: reroll your defence (you pass on 30 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned fo...
+[08:05:41] Bo: {"hit":"take"} -> chose: Hit, body: take it now
+[08:05:41] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
+[08:05:41] WHISPER to Bo: A Critical Wound lands on Gundrik: Ruptered Ligament, right arm. Gundrik now has Prone. Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resolve 2: drop one Prone and regain 1 Wound. Spend 1 Resolve: drop one Prone Your choice. None of it is needed.
+[08:05:45] DM: Gundrik is down, his right arm torn and his hands empty. The second pistol's blast also catches a part of him he would rather it hadn't. > Damage: Gundrik (Tuto...
+[08:05:45] WHISPER to Bo: A Critical Wound lands on Gundrik: Torn Apart, body. Gundrik would die: marked dead. Gundrik would die: a Critical Wound (Torn Apart) is Death. Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win b...
+[08:05:47] Ansel: {"wait":5} -> waited
+[08:05:49] DM: Goblin 2's blade takes Gundrik in the body, and the cut is a killing one. Gundrik is dead on the yard's mud, and the blood has showered those beside him. > Bo, ...
+[08:05:52] DM: The extra Wound from the misfire never landed, because Gundrik's fate is held for Bo. It changes nothing while he is at 0 Wounds, so I'm leaving it. > Bo, the c...
+[08:05:57] Bo: {"answer":"Die Another Day","why":"Gundrik is dead but has Fate to spare. Spending it keeps him alive, out of this fight, so he can live to trade another day."} -> refused: no such button on a popup or a card
+[08:06:00] Ansel: {"wait":5} -> waited
+[08:06:14] WHISPER to Claude, Gamemaster: Bo here. I spend Fate on Die Another Day. Gundrik is out of this encounter and stays alive. Please tell me what that does to his sheet and whether the popup needs me to press anything.
+[08:06:14] Bo: {"whisper":"Bo here. I spend Fate on Die Another Day. Gundrik is out of this encounter and stays alive. Please tell me what that does to his sheet and whether the popup needs me to press anything."} -> whispered to the GM
+[08:06:19] WHISPER to Bo: Private, for Gundrik only Your Fate goes down by 1 for good (2 to 1), and Fortune goes down by 1 to match. Gundrik lives and leaves this encounter. He comes out of the fight still at 0 Wounds, with his injuries from the fight, including the Torn Muscle (Major) in his right arm. Both pistols are gone. Code does all of this for you, and you press nothing. There is no popup to confirm.
+[08:06:19] DM: Something drags Gundrik out of the fight, away from the goblins and the mud. Goblin 1 is still tangled in its own blade. Goblin 2 stands over the empty spot, it...
+[08:06:19] TURN round 2: Goblin 1 (after Goblin 2)
+[08:06:23] DM: Gundrik is gone from the yard's reckoning: the goblins turn from the spot where he lay, and nothing more comes at him. Bo, how Gundrik got clear is yours to tel...
+[08:06:25] TURN round 3: Lambert (Tutorial) (after Goblin 1)
+[08:06:29] Bo: {"me":"Gundrik drags himself on his left elbow, his right arm hanging useless, back toward the fence on the far side of the yard, away from the goblins and the mud."} -> done
+[08:06:32] DM: Gundrik crawls clear on his left elbow, and the goblins let him go. Goblin 2 stands in reach of Lambert and Miri, and Goblin 1 is still shaking off its own fumb...
+[08:06:35] Ansel: {"roll":"attack with Unarmed at goblin 1","unasked":true} -> rolled an attack with Unarmed at Goblin 1 from the sheet
+[08:06:39] DM: Lambert's blow lands on Goblin 1's left arm and drops it. The goblin lies Prone in the mud, and its blade is gone from its hand. Goblin 2 is still on its feet a...
+[08:06:44] Bo: {"wait":5} -> waited
+[08:06:55] Ansel: {"end":true,"why":"Lambert's attack on Goblin 1 has already resolved and the DM says the turn is still mine to end. Ending it so Goblin 2 can act."} -> pressed End my turn
+[08:06:55] TURN round 3: Goblin 2 (after Lambert (Tutorial))
+[08:06:56] DM: > Attack: Goblin 2 on Lambert (Tutorial) > Combat: next
+[08:07:12] Ansel: {"defend":"Dodge","why":"Goblin 2 is attacking Lambert, and Dodge is the defence the button offers."} -> chose: Defend with Dodge (26)
+[08:07:12] WHISPER to Ansel: A hit is about to land on Lambert: 10 damage before armour and Toughness, to the left leg. It lands in 15 seconds or when you take it. Fortune 3: +1 SL on your defence takes 1 off the damage. +1 SL on your defence Your choice. None of it is needed.
+[08:07:14] Bo: {"wait":10} -> waited
+[08:07:17] Ansel: {"hit":"take","why":"Lambert keeps his Fortune and takes the leg wound, so he can keep fighting Goblin 2."} -> chose: Hit, left leg: take it now
+[08:07:17] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
+[08:07:18] DM: The goblin's rusty blade catches Lambert across the left leg. > Lambert, left leg: 7 Wounds lost, 5 left.
+[08:07:20] TURN round 4: Lambert (Tutorial) (after Goblin 2)
+[08:07:30] Bo: {"wait":10} -> waited
+[08:07:36] Ansel: {"roll":"attack with Unarmed at goblin 2","unasked":true,"why":"Goblin 2 is still in reach and is the one standing; Goblin 1 is prone and disarmed."} -> rolled an attack with Unarmed at Goblin 2 from the sheet
+[08:07:36] DM: The goblin ducks aside, grinning with all its teeth.
+[08:07:36] TURN round 4: Goblin 2 (after Lambert (Tutorial))
+[08:07:38] DM: > Attack: Goblin 2 on Lambert (Tutorial) > Combat: next
+[08:07:50] Bo: {"wait":10} -> waited
+[08:07:53] Ansel: {"defend":"Dodge","why":"Goblin 2 is attacking Lambert; defending with Dodge is the sensible choice."} -> chose: Defend with Dodge (26)
+[08:07:54] WHISPER to Ansel: A hit is about to land on Lambert: 13 damage before armour and Toughness, to the right arm. It lands in 30 seconds or when you take it. Fortune 3: reroll your defence (you pass on 26 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burn...
+[08:07:59] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 2
+[08:07:59] Ansel: {"spend":"reroll"} -> spent: reroll
+[08:08:13] Ansel: {"hit":"take"} -> chose: Hit, right arm: take it now
+[08:08:13] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
+[08:08:14] Bo: {"wait":10} -> waited
+[08:08:20] WHISPER to Ansel: Lambert now has Prone. Resolve 2: drop one Prone and regain 1 Wound. Spend 1 Resolve: drop one Prone Your choice. None of it is needed.
+[08:08:21] DM: Goblin 2's blade cracks against Lambert's right arm and drops him Prone in the mud at 0 Wounds. The bone has broken. > Ansel, the Endurance test for the Clean B...
+[08:08:23] TURN round 5: Lambert (Tutorial) (after Goblin 2)
+[08:08:31] Ansel: {"roll":"Roll Endurance: Difficult -10"} -> rolled: Roll Endurance: Difficult -10
+[08:08:33] DM: The test fails, and Lambert is Stunned, down in the mud with his arm broken. Goblin 2 stands over him, blade ready, and Goblin 1 lies beaten nearby. > Ansel, it...
+[08:08:33] WHISPER to Ansel: Failed, 94 against 25. Fortune 2: Reroll (you pass on 25 or less) +1 SL .
+[08:08:33] Bo: {"wait":10} -> waited
+[08:08:48] Ansel: {"answer":"Reroll","why":"Endurance failed and Lambert is Stunned at 0 Wounds. Spend Fortune to reroll and try to keep him on his feet to reach Goblin 2."} -> pressed Roll
+[08:08:51] WHISPER to Ansel: A Critical Wound lands on Lambert: Clean Break, right arm. Lambert now has Stunned. Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resolve 2: drop one Stunned. Spend 1 Resolve: drop one Stunned Failed, 75 against 25. Fortune 2: [Reroll] (you pass on 25 or less) [+1 SL]. Reroll +1 SL Yo...
+[08:08:52] DM: Lambert's Endurance test for the Clean Break has failed. Goblin 2 is still over him, blade ready. It is Lambert's turn. > Ansel, what does Lambert do?
+[08:08:52] Bo: {"wait":10} -> waited
+[08:09:07] Ansel: {"answer":"Spend 1 Resolve: drop one Stunned","why":"Lambert is Stunned and has his turn. I spend Resolve to shake off the Stunned condition so he can act."} -> pressed Spend 1 Resolve: drop one Stunned
+[08:09:12] Bo: {"wait":10} -> waited
+[08:09:29] Ansel: {"target":"Goblin 2","why":"Lambert is engaged and Prone at 0 Wounds; target Goblin 2 first, then fight hand to hand."} -> targeted Goblin 2
+[08:09:42] Ansel: {"roll":"attack with Unarmed at Goblin 2","unasked":true} -> rolled an attack with Unarmed at Goblin 2 from the sheet
+[08:09:45] DM: Lambert's blow misses. Goblin 2 ducks aside from it without effort. Goblin 2 still stands over Lambert with its blade ready. It is Lambert's turn until Ansel en...
+[08:09:56] Ansel: {"end":true} -> pressed End my turn
+[08:09:56] TURN round 5: Goblin 2 (after Lambert (Tutorial))
+[08:09:58] DM: > Attack: Goblin 2 on Lambert (Tutorial) > Combat: next
+[08:09:59] Bo: {"wait":10,"why":"Lambert's turn, not mine. Gundrik is prone with no weapon on the sheet, so I wait for my turn before I try the pistol."} -> waited
+[08:10:14] Ansel: {"defend":"Dodge","why":"Prone at 0 Wounds, so Dodge is the only chance to avoid Goblin 2's blow."} -> chose: Defend with Dodge (26)
+[08:10:14] WHISPER to Ansel: A hit is about to land on Lambert: 17 damage before armour and Toughness, to the body, a Critical. It lands in 30 seconds or when you take it. Fortune 2: reroll your defence (you pass on 06 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 S...
+[08:10:18] Bo: {"wait":10} -> waited
+[08:10:20] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 1
+[08:10:23] Ansel: {"answer":"Reroll your defence","why":"Lambert is at 0 Wounds, so a 17-damage Critical kills him unless the defence holds. Fortune is the only chance left."} -> pressed Reroll your defence
+[08:10:36] Bo: {"wait":10} -> waited
+[08:10:39] Ansel: {"hit":"take"} -> chose: Hit (a Critical), body: take it now
+[08:10:39] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
+[08:10:44] WHISPER to Ansel: A Critical Wound lands on Lambert: Major Chest Wound, body. Lambert now has Bleeding (4). A Critical Wound lands on Lambert: Torn Apart, body. Lambert would die: marked dead. Lambert would die: a Critical Wound (Torn Apart) is Death. Resolve 1: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resol...
+[08:10:45] DM: Goblin 2's blade comes down on Lambert's chest, and the blow is a terrible one. Lambert is dead in the mud unless Fate intervenes. > Ansel, Lambert has Fate (Co...
+[08:10:52] Bo: {"wait":10} -> waited
+[08:10:58] Ansel: {"ooc":"Fate: I spend one on How Did That Miss? so Lambert stays in the fight."} -> said out of character
+[08:11:03] DM: > (OOC) Done: Lambert spends a Fate point on "How Did That Miss?", so the blow did not land and he stays in the fight. Goblin 2's blade comes down and somehow f...
+[08:11:04] TURN round 6: Lambert (Tutorial) (after Goblin 2)
 ```
 
 ## 3. off-hand (the fight is over)
 
 ```
-[22:00:28] Bo: {"say":"Put two orcs in the open yard, on our side of the pen fence and within arm's reach of us, and we fight. Both are in the fight from the start. Gundrik and Lambert both hold a hand weapon in one hand and a dagger in the other, and Gundrik has the talent for striking with both; it is all on the... -> said
-[22:00:44] DM: > (OOC) This is the test sandbox. If something breaks, type `/bug <what happened>` in the chat to save a report. Gerlinde drops to her knees in the mud beside G...
-[22:00:44] WHISPER to Ansel: Miri, in reach, west Someone, in reach, north-west Gundrik, 6 yd north-west Wilma Rook, 10 yd north-west Ways out: yard by the inn door, 4 yd west; door, 6 yd north (closed); door, 9 yd north-west (closed)
-[22:00:44] Ansel: {"look":true} -> looked
-[22:00:46] Bo: {"say":"Two orcs in the open yard, within arm's reach, and we fight. Both sides fight from the start, Gundrik and Lambert each with a hand weapon and a dagger. Start the fight now."} -> said
-[22:00:48] MOVED Orc 1
-[22:01:00] WHISPER to Bo: Orc 1, in reach, east Orc 2, in reach, south Someone, in reach, south-east Miri, 4 yd south-east Wilma Rook, 4 yd north-west Lambert, 6 yd south-east Ways out: yard by the inn door, 3 yd south; door, 4 yd north-west (closed); door, 5 yd east (closed)
-[22:01:00] Bo: {"look":true} -> looked
-[22:01:02] DM: > (OOC) Set-up: two Orcs stand in the open stable yard on your side of the pen fence, one 2 yards east of Gundrik and one 2 yards south, both in reach. Combat s...
-[22:01:03] TRACKER on
-[22:01:03] WHISPER to Claude, Gamemaster: 20.25
-[22:01:03] WHISPER to Claude, Gamemaster: 30.2
-[22:01:03] WHISPER to Claude, Gamemaster: 20.25
-[22:01:03] WHISPER to Claude, Gamemaster: 33.26
-[22:01:03] TURN round 0: Lambert (Tutorial) (after nobody)
-[22:01:03] TURN round 1: Lambert (Tutorial) (after Lambert (Tutorial))
-[22:01:04] Ansel: {"me":"Lambert drags himself up onto one elbow, dagger still in his other hand, and looks for the orcs."} -> done
-[22:01:13] DM: Cold morning light falls on the stable yard. It smells of horse dung, wet straw and sour orc sweat. Two orcs stand in the open yard. The first is east of Gundri...
-[22:01:17] DM: From where Lambert is looking, both orcs stand four yards north-west. They are big, hunched shapes with their weapons up. Both are turned toward Gundrik, and ne...
-[22:01:18] DM: The orc grunts as the blow finds its left leg. > Orc 1, left leg: 1 Wound lost.
-[22:01:18] TURN round 1: Gundrik (Tutorial) (after Lambert (Tutorial))
-[22:01:19] Bo: {"wait":5} -> waited
-[22:01:19] Ansel: {"roll":"attack with Dagger at orc 1","unasked":true,"why":"Lambert strikes Orc 1 with the dagger in his off hand, as planned."} -> rolled an attack with Dagger at Orc 1 from the sheet
-[22:01:34] Ansel: {"wait":10} -> waited
-[22:01:35] Bo: {"roll":"attack with Hand Weapon at orc 1","unasked":true,"why":"Orc 1 is in reach to the east and already wounded in the left leg. Attack now with the hand weapon, then Dual Wield with the dagger if it hits."} -> rolled an attack with Hand Weapon at Orc 1 from the sheet
-[22:01:38] DM: > Gundrik has a second strike with the dagger, on any foe in reach, by the Dual Wield button on his card. It's Bo's choice, or he can say he's done. Orc 1 is hu...
-[22:01:50] Ansel: {"wait":10} -> waited
-[22:01:52] Bo: {"answer":"Roll Dual Wielder Attack"} -> pressed Roll Dual Wielder Attack, and sent the roll window it opened
-[22:01:57] DM: The dagger opens a gash on Orc 1's head, and it reels with blood running into one yellow eye. It is down to 6 of its 14 Wounds but still on its feet. > Gundrik'...
-[22:02:10] Ansel: {"wait":10} -> waited
-[22:02:11] Bo: {"end":true} -> pressed End my turn
-[22:02:11] TURN round 1: Orc 2 (after Gundrik (Tutorial))
-[22:02:14] DM: Orc 2 snarls and lunges for Gundrik, and Orc 1 bellows and follows it in. > Attack: Orc 2 on Gundrik (Tutorial) > Combat: next > Attack: Orc 1 on Gundrik (Tutor...
-[22:02:32] Ansel: {"wait":10} -> waited
-[22:02:33] Bo: {"defend":"Hand Weapon"} -> chose: Defend with Hand Weapon (62)
-[22:02:34] DM: The orc's chop whistles past Gundrik and gouges the mud.
-[22:02:36] TURN round 1: Orc 1 (after Orc 2)
-[22:02:47] Ansel: {"wait":10,"why":"Orc 1 has the turn; Lambert's attack comes on my next turn."} -> waited
-[22:02:49] Bo: {"defend":"Hand Weapon","why":"Orc 1's choppa is coming in, and Hand Weapon (62) is the best defence on the board."} -> chose: Defend with Hand Weapon (62)
-[22:02:50] WHISPER to Bo: A hit is about to land on Gundrik: 13 damage before armour and Toughness, to the body. It lands in 15 seconds or when you take it. Fortune 2: reroll your defence (you pass on 82 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Your choice. None of it is needed.
-[22:02:56] WHISPER to Claude, Gamemaster: Fortune point used Gundrik (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 1
-[22:02:56] Bo: {"spend":"reroll","why":"Fortune point on the defence: 13 damage to the body is too much to take lightly with 14 Wounds and a dagger fight still going."} -> spent: reroll
-[22:02:57] DM: The orc's swing glances off and throws it off balance for a blink.
-[22:02:59] TURN round 2: Lambert (Tutorial) (after Orc 1)
-[22:03:05] Ansel: {"roll":"attack with Dagger at orc 1","unasked":true} -> rolled an attack with Dagger at Orc 1 from the sheet
-[22:03:05] DM: The orc rocks back, body opened and spitting blood. > Orc 1, body: 1 Wound lost.
-[22:03:05] TURN round 2: Gundrik (Tutorial) (after Lambert (Tutorial))
-[22:03:16] Bo: {"roll":"attack with Hand Weapon at orc 1","unasked":true} -> rolled an attack with Hand Weapon at Orc 1 from the sheet
-[22:03:18] Ansel: {"wait":10} -> waited
-[22:03:22] DM: Gundrik's blow lands on Orc 1's head, and the skull caves in under it. The orc drops in the mud, dead before it lands. Orc 2 is the last one left. It is in reac...
-[22:03:34] Bo: {"answer":"Roll Dual Wielder Attack"} -> pressed Roll Dual Wielder Attack, and sent the roll window it opened
-[22:03:36] Ansel: {"wait":10} -> waited
-[22:03:42] DM: The dagger comes down on the corpse and hacks the dead orc in two. The top half flops away across the yard, and blood sprays everyone within two yards. Orc 2 st...
-[22:03:49] Bo: {"roll":"attack with Hand Weapon at orc 2","unasked":true} -> refused: Gundrik (Tutorial)'s Action this Round is made, and it has only the one, so no dice were rolled. Move if you still can, or press End my turn. If a rule gives you this attack, say so in the ch
-[22:03:58] Ansel: {"wait":10} -> waited
-[22:04:02] Bo: {"end":true,"why":"Gundrik's action is spent; no more attacks this round, so I end the turn."} -> pressed End my turn
-[22:04:02] TURN round 2: Orc 2 (after Gundrik (Tutorial))
-[22:04:04] DM: Orc 2 howls and swings for Gundrik. > Attack: Orc 2 on Gundrik (Tutorial) > Combat: next
-[22:04:19] Ansel: {"wait":10} -> waited
-[22:04:20] Bo: {"defend":"Hand Weapon","why":"Orc 2 hit for 10 and I want to parry it with the best skill I have, Melee 62."} -> chose: Defend with Hand Weapon (62)
-[22:04:20] DM: The orc's blade cuts only air beside Gundrik.
-[22:04:23] TURN round 3: Lambert (Tutorial) (after Orc 2)
-[22:04:32] Bo: {"wait":10,"why":"Lambert's turn in Round 3; Gundrik has acted and I wait for my next turn."} -> waited
-[22:04:43] Ansel: {"roll":"attack with Dagger at Orc 2","unasked":true,"why":"Orc 1 is dead, so Orc 2 is the remaining foe. Lambert strikes with the dagger."} -> rolled an attack with Dagger at Orc 2 from the sheet
-[22:04:43] DM: The orc snarls as the strike lands on its right arm. > Orc 2, right arm: 10 Wounds lost.
-[22:04:43] TURN round 3: Gundrik (Tutorial) (after Lambert (Tutorial))
-[22:04:55] Bo: {"roll":"attack with Hand Weapon at Orc 2","unasked":true,"why":"New round, my turn: Gundrik's hand weapon on the last orc, then the dagger's Dual Wield strike if it hits."} -> rolled an attack with Hand Weapon at Orc 2 from the sheet
-[22:04:57] Ansel: {"end":true,"why":"Lambert's dagger attack on Orc 2 already ended the turn, and Orc 2 is still standing with 10 wounds lost."} -> refused: no End my turn button: the fight banner says Gundrik (Tutorial)'s turn
-[22:05:00] DM: Gundrik's blow takes Orc 2 low through the left leg and the pelvis, and it drops dead in the mud beside its friend. Both orcs lie still. The yard is quiet apart...
-[22:05:01] TRACKER off
-[22:05:08] Bo: {"answer":"Roll Dual Wielder Attack","why":"Hand Weapon hit Orc 2 with an Astounding Success, so Gundrik's dagger second strike is due."} -> pressed Roll Dual Wielder Attack, and sent the roll window it opened
-[22:05:10] WHISPER to Ansel: Miri, in reach, west Someone, in reach, north-west Orc 1, 4 yd north-west, dead, prone Orc 2, 4 yd north-west, dead, prone Gundrik, 6 yd north-west Wilma Rook, 10 yd north-west Ways out: yard by the inn door, 4 yd west; door, 6 yd north (closed); door, 9 yd north-west (closed)
-[22:05:10] Ansel: {"look":true} -> looked
-[22:05:15] DM: The dagger slams into the dead orc's face. Teeth and blood spill into the mud, and the corpse jerks once and lies still. Nothing in the yard is moving now. Bo, ...
-[22:05:21] Bo: {"end":true,"why":"Both orcs are down and the dual-wield strike has been made, so Gundrik's part of the fight is done."} -> refused: no End my turn button
-[22:05:27] MOVED Lambert (Tutorial)
-[22:05:27] Ansel: {"move":{"to":"Orc 1"}} -> moved
+[08:11:15] Bo: {"say":"Put two orcs in the open yard, on our side of the pen fence and within arm's reach of us, and we fight. Both are in the fight from the start. Gundrik and Lambert both hold a hand weapon in one hand and a dagger in the other, and Gundrik has the talent for striking with both; it is all on the... -> said
+[08:11:24] MOVED Orc 1
+[08:11:25] MOVED Orc 2
+[08:11:33] WHISPER to Bo: Miri, in reach, north Orc 1, in reach, east Orc 2, in reach, south Lambert, in reach, south-east Someone, 4 yd north Wilma Rook, 11 yd north Ways out: yard by the inn door, 4 yd north-west; door, 9 yd north (closed); door, 9 yd north-west (closed)
+[08:11:33] Bo: {"look":true} -> looked
+[08:11:33] WHISPER to Ansel: Orc 1, in reach, north Orc 2, in reach, west Gundrik, in reach, north-west Miri, 4 yd north-west Someone, 6 yd north Wilma Rook, 13 yd north-west Ways out: yard by the inn door, 6 yd north-west; door, 10 yd north (closed); door, 12 yd north-west (closed)
+[08:11:33] Ansel: {"look":true} -> looked
+[08:11:38] DM: > Set-up: two Orcs are placed in the open yard beside Gundrik and Lambert, on our side of the pen fence, and the fight starts. Both PCs' weapons are on their sh...
+[08:11:39] TRACKER on
+[08:11:39] WHISPER to Claude, Gamemaster: 20.25
+[08:11:39] WHISPER to Claude, Gamemaster: 33.26
+[08:11:39] WHISPER to Claude, Gamemaster: 30.2
+[08:11:39] WHISPER to Claude, Gamemaster: 20.25
+[08:11:39] TURN round 0: Lambert (Tutorial) (after nobody)
+[08:11:39] TURN round 1: Lambert (Tutorial) (after Lambert (Tutorial))
+[08:11:46] Bo: {"wait":5} -> waited
+[08:11:46] DM: The Old Toll Inn's stable yard, morning, 9 o'clock on 1 Pflugzeit. The sky is grey, and the ground is churned mud and straw. The inn's door stands to the north,...
+[08:11:48] Ansel: {"roll":"attack with Dagger at Orc 1","unasked":true,"why":"Orc 1 is in reach to the north, so Lambert attacks with the dagger without moving."} -> rolled an attack with Dagger at Orc 1 from the sheet
+[08:11:58] DM: The orc's cleaver meets the dagger's stroke and throws it aside. The return blow slams into Lambert's left arm with an audible crack, and whatever was in that h...
+[08:12:00] Ansel: {"end":true,"why":"Dagger attack on Orc 1 missed; ending Lambert's turn."} -> pressed End my turn
+[08:12:00] TURN round 1: Gundrik (Tutorial) (after Lambert (Tutorial))
+[08:12:02] DM: Lambert's turn is done, and it is now Gundrik's. Orc 1 stands to Gundrik's east and Orc 2 to his south, both close enough to strike. The nearer orc watches his ...
+[08:12:06] Bo: {"roll":"attack with Hand Weapon at orc 1","unasked":true} -> rolled an attack with Hand Weapon at Orc 1 from the sheet
+[08:12:10] DM: Gundrik's hand weapon bites into Orc 1's body. The orc grunts and staggers half a step, then steadies, wounded but far from done. > Dual Wielder (Core p. 136): ...
+[08:12:14] Ansel: {"roll":"Roll Endurance: Difficult -10","why":"Lambert's Clean Break critical calls for the Difficult (-10) Endurance test to avoid Stunned."} -> rolled: Roll Endurance: Difficult -10
+[08:12:16] WHISPER to Ansel: Failed, 57 against 25. Fortune 4: Reroll (you pass on 25 or less) +1 SL .
+[08:12:16] DM: Lambert's arm gives out under the pain, and the world swims. He is Stunned. > Lambert fails the Endurance Test and gains Stunned. Bo, Gundrik's dagger strike is...
+[08:12:18] Bo: {"answer":"Roll Dual Wielder Attack","why":"Hand weapon hit Orc 1; second strike with the dagger."} -> pressed Roll Dual Wielder Attack, and sent the roll window it opened
+[08:12:21] DM: The dagger slips past the orc's guard and cuts its right arm. Orc 1 snarls and its blood spatters the mud, but it still stands. > The second strike leaves Gundr...
+[08:12:35] Ansel: {"answer":"Reroll","why":"Lambert's Endurance test failed, and he would be Stunned. Spending Fortune on the reroll costs nothing in the turn order and may keep him standing."} -> pressed Roll
+[08:12:36] Bo: {"end":true,"why":"Hand weapon hit, Dual Wield dagger strike landed. Gundrik is done for the turn."} -> pressed End my turn
+[08:12:36] TURN round 1: Orc 2 (after Gundrik (Tutorial))
+[08:12:37] WHISPER to Ansel: Lambert now has Unconscious. Resolve 2: drop one Unconscious (it comes back at the round's end if its cause is still there). Spend 1 Resolve: drop one Unconscious Failed, 31 against 25. Fortune 4: [Reroll] (you pass on 25 or less) [+1 SL]. Reroll +1 SL Your choice. None of it is needed.
+[08:12:40] DM: Lambert drops into the mud, out cold. The orcs turn on the one still on his feet. > Attack: Orc 2 on Gundrik (Tutorial) > Combat: next > Attack: Orc 1 on Gundri...
+[08:12:41] DM: > Attack: Orc 2 on Gundrik (Tutorial) > Combat: next > Attack: Orc 1 on Gundrik (Tutorial) > Combat: next
+[08:12:51] Ansel: {"wait":5} -> waited
+[08:12:52] Bo: {"defend":"Hand Weapon","why":"Orc 2's choppa is coming in, and Hand Weapon (62, or 52 after the -10 from the dual-wield strike) is Gundrik's best parry."} -> chose: Defend with Hand Weapon (62)
+[08:12:52] WHISPER to Bo: A hit is about to land on Gundrik: 14 damage before armour and Toughness, to the body. It lands in 15 seconds or when you take it. Fortune 2: reroll your defence (you pass on 72 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Your choice. None of it is needed.
+[08:12:56] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
+[08:12:56] Bo: {"hit":"take","why":"Gundrik has the wounds to spare, and Fortune is better saved for later."} -> chose: Hit, body: take it now
+[08:13:01] DM: Orc 2's cleaver chops into Gundrik's body and blood runs. The orc bares its tusks and crowds closer. > Gundrik is badly hurt at 4 Wounds, and the next blow can ...
+[08:13:02] DM: > Combat: next > Attack: Orc 1 on Gundrik (Tutorial) > Combat: next
+[08:13:03] TURN round 1: Orc 1 (after Orc 2)
+[08:13:10] Ansel: {"wait":5} -> waited
+[08:13:17] Bo: {"defend":"Hand Weapon","why":"Orc 1's cleaver is coming at me. Hand Weapon is my best defence at 62."} -> chose: Defend with Hand Weapon (62)
+[08:13:17] WHISPER to Bo: A hit is about to land on Gundrik: 14 damage before armour and Toughness, to the body. It lands in 30 seconds or when you take it. Fortune 2: reroll your defence (you pass on 52 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned fo...
+[08:13:22] WHISPER to Claude, Gamemaster: Fortune point used Gundrik (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 1
+[08:13:25] Bo: {"answer":"Reroll your defence","why":"Gundrik is at 4 Wounds and a 14-damage hit would likely drop him, so I spend Fortune on the defence reroll before taking it."} -> pressed Reroll your defence
+[08:13:39] Ansel: {"answer":"Apply Damage"} -> pressed Apply Damage
+[08:13:45] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
+[08:13:47] Bo: {"answer":"Apply Damage"} -> pressed Apply Damage
+[08:13:53] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
+[08:13:56] TURN round 2: Lambert (Tutorial) (after Orc 1)
+[08:13:57] WHISPER to Bo: Gundrik now has Stunned. A Critical Wound lands on Gundrik: Cracked Ribs, body. Gundrik now has Prone. Resolve 2: drop one Stunned. Spend 1 Resolve: drop one Stunned Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resolve 2: drop one Prone and regain 1 Wound. Spend 1 Resolve: drop one P...
+[08:13:59] Bo: {"roll":"Endurance","why":"Orc 1's hit may leave a Festering Wound, so Gundrik has to pass the Endurance test."} -> rolled: Roll Endurance: Difficult -10
+[08:14:00] DM: Orc 1's cleaver crashes into Gundrik's body. Ribs crack and the breath goes out of him. He goes down in the mud, Stunned and Prone, at 0 Wounds. > Gundrik is at...
+[08:14:01] TURN round 2: Gundrik (Tutorial) (after Lambert (Tutorial))
+[08:14:01] WHISPER to Bo: Failed, 45 against 34. Fortune 1: Reroll (you pass on 34 or less) +1 SL .
+[08:14:04] DM: Gundrik's Endurance Test fails, so the Stun stays on him. He lies in the mud. > Gundrik remains Stunned and Prone at 0 Wounds. Lambert lies unconscious where he...
+[08:14:08] Ansel: {"end":true,"why":"Lambert is unconscious in the mud, so he has nothing left to do this turn."} -> refused: no End my turn button: the fight banner says Gundrik (Tutorial)'s turn
+[08:14:09] DM: It is Gundrik's turn, not Lambert's. Bo, what does Gundrik do?
+[08:14:15] Bo: {"roll":"attack with Hand Weapon at orc 1","unasked":true,"why":"Gundrik swings from the mud at Orc 1, the plan is to hit and then press Dual Wield."} -> rolled an attack with Hand Weapon at Orc 1 from the sheet
+[08:14:18] DM: The orc's cleaver knocks Gundrik's blow aside. Bo, is Gundrik done, or does he strike again with the dagger?
+[08:14:24] Ansel: {"wait":10} -> waited
+[08:14:26] Bo: {"end":true} -> pressed End my turn
+[08:14:26] TURN round 2: Orc 2 (after Gundrik (Tutorial))
+[08:14:29] DM: The orcs close in on the man in the mud. > Attack: Orc 2 on Gundrik (Tutorial) > Combat: next > Attack: Orc 1 on Gundrik (Tutorial) > Combat: next
+[08:14:48] Bo: {"defend":"Hand Weapon","why":"Hand Weapon is my best defence at 62, and Gundrik is prone and stunned, so I want the highest number I have."} -> chose: Defend with Hand Weapon (62)
+[08:14:48] WHISPER to Bo: A hit is about to land on Gundrik: 22 damage before armour and Toughness, to the right leg. It lands in 30 seconds or when you take it. Fortune 1: reroll your defence (you pass on 42 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burn...
+[08:14:50] Ansel: {"wait":10,"why":"Lambert is unconscious and it is Orc 2's turn, so I have nothing to do until my turn comes."} -> waited
+[08:14:53] Bo: {"answer":"Reroll your defence","why":"Gundrik is at 0 Wounds and a 22-damage leg hit would likely finish him. Fortune 1 is the cheapest chance to pass the defence."} -> pressed Roll
+[08:14:56] WHISPER to Bo: Failed, 82 against 34. Fortune 1: Reroll (you pass on 34 or less) +1 SL .
+[08:15:07] Ansel: {"wait":10} -> waited
+[08:15:07] Bo: {"hit":"take"} -> chose: Hit, right leg: take it now
+[08:15:07] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
+[08:15:12] WHISPER to Bo: A Critical Wound lands on Gundrik: Shattered Pelvis, right leg. Gundrik would die: marked dead. Gundrik would die: a Critical Wound (Shattered Pelvis) is Death. Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Oppos...
+[08:15:15] DM: Orc 2's cleaver comes down on Gundrik's leg and the blow goes through the pelvis. By the rules it is a killing wound, and Gundrik is dead. > Gundrik still has F...
+[08:15:28] Ansel: {"wait":10} -> waited
+[08:15:29] Bo: {"answer":"Die Another Day","why":"Gundrik is dead by the rules but has 2 Fate. Spending one keeps him alive, even if he is out of this fight."} -> refused: no such button on a popup or a card
+[08:15:45] Bo: {"answer":"Fate 2: Die Another Day","why":"The button label was refused, so I'm retrying with the full text from the popup. Gundrik spends a Fate point to live."} -> refused: no such button on a popup or a card
+[08:16:04] Bo: {"rules":"Spending Fate for Die Another Day: there is no button on the popup or the chat cards. What do I press to spend the Fate point?"} -> asked the rules clerk
+[08:16:16] WHISPER to Bo: Spending Fate for Die Another Day: there is no button on the popup or the chat cards. What do I press to spend the Fate point? Fate has no button. Your spend note only offers buttons for Fortune and Resolve, so tell the DM you want to spend a Fate point on Die Another Day. Under the rules, spending a permanent Fate point avoids death. With Die Another Day, your character is knocked out, left for d...
+[08:16:34] Bo: {"ooc":"I spend one Fate point on Die Another Day. Gundrik lives, out of this fight."} -> said out of character
+[08:16:40] DM: Bo's Fate point burns. Gundrik's body is wrecked, and yet the dark does not take him. A rattling breath drags back into his chest, and the fight has passed beyo...
+[08:16:41] TURN round 2: Orc 1 (after Orc 2)
+[08:16:48] Bo: {"wait":10} -> waited
+[08:16:50] Ansel: {"wait":10,"why":"Lambert is unconscious and it is Orc 1's turn, so there is nothing for him to do yet."} -> waited
+[08:16:52] DM: > MAGI, 2 to 1: Orc 1 kills Lambert on its next Turn, unless somebody stops it. Balthasar dissents: Lambert is helpless and could not have avoided this. Capture...
+[08:16:53] TURN round 3: Lambert (Tutorial) (after Orc 1)
+[08:17:05] Ansel: {"end":true} -> pressed End my turn
+[08:17:05] TURN round 3: Orc 2 (after Lambert (Tutorial))
+[08:17:08] Bo: {"wait":10} -> waited
+[08:17:09] DM: Orc 2 hangs back, baring its tusks and jeering, letting its fellow have the kill. > Combat: next > Attack: Orc 1 on Lambert (Tutorial) > Combat: next
+[08:17:11] TURN round 3: Orc 1 (after Orc 2)
+[08:17:13] WHISPER to Ansel: Lambert would die: Orc 1 kills them where they lie. Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Fate 4: Die Another Day: alive, out of this encounter. How Did That Miss?: it never landed, you carry on. Burned for good. No button for these: type to the DM which one. Your choice. None of it is needed.
+[08:17:15] DM: Orc 1's cleaver comes down on Lambert where he lies. By the rules he is dead, struck down with no roll. > Lambert has Fate points (4). Ansel, you may spend one ...
+[08:17:24] Ansel: {"ooc":"Lambert spends a Fate point: Die Another Day. He lives, out of this fight.","why":"Lambert is unconscious and would die on the next blow. Fate 4 to 3."} -> said out of character
+[08:17:28] Bo: {"wait":10} -> waited
+[08:17:30] DM: Lambert's Fate burns. The cleaver bites, but it is not the killing stroke it should have been. Orc 1 drags his body half aside, takes him for dead and turns awa...
+[08:17:31] TRACKER off
+[08:17:39] Ansel: {"end":true} -> refused: no End my turn button
+[08:17:43] Bo: {"wait":10} -> waited
+[08:17:50] Ansel: {"ooc":"No End my turn button shows. Lambert is unconscious, so what is in the way of passing the turn?"} -> said out of character
+[08:17:53] DM: > (OOC) Nothing in Lambert's way: his Fate spend took him off the tracker, so he has no turn to end. The fight is closing now. > Combat: end
+[08:17:58] DM: > The fight has already ended. The round counter is open only because Gundrik is Stunned, and it does nothing until I move it. The yard is quiet apart from ragg...
+[08:18:02] Bo: {"say":"Oi, you great lumps! Ye want a fight, come and have it with me. Leave the lass be."} -> said
+[08:18:07] Ansel: {"wait":10,"why":"Lambert is unconscious and off the tracker, so there is nothing for him to do. Waiting to see what Gundrik and Miri do."} -> waited
 ```
 
-## 4. surprise (the fight is over)
+## 4. surprise (30 DM turns)
 
 ```
-[22:05:41] Bo: {"say":"Run an ambush test on the High Road: two road thieves come along it, they have not seen us, and we lie hidden behind the rocks ten yards from where they pass. Call our Stealth now, and the fight starts when they are here."} -> said
-[22:05:57] DM: Setting out the road and the thieves now: a one-line note first, then the tools. > (OOC) Set-up: Gundrik and Lambert are placed on the high road, with two road ...
-[22:05:57] Bo: {"roll":"Stealth (Rural)","unasked":true} -> rolled Stealth (Rural) from the sheet
-[22:06:00] Ansel: {"me":"Lambert slips in behind the rocks ten yards off the road, keeping low and out of sight, and waits for the thieves."} -> done
-[22:06:06] DM: The road climbs between rock shoulders, and two men in hooded cloaks are coming along it from the east. They walk slowly, talking low, and they don't look your ...
-[22:06:13] WHISPER to Claude: Perception Test - against Gundrik's Stealth 40 vs 30 -1 Marginal Failure. 'No, but ...'
-[22:06:14] Bo: {"roll":"Roll Stealth","why":"The DM's test is Stealth against Road thief 1's Perception, and the waiting button is that roll."} -> rolled: Roll Stealth: Challenging +0, against Road thief 1's Perception
-[22:06:16] WHISPER to Bo: Failed, 72 against 20. Fortune 2: Reroll (you pass on 20 or less) +1 SL .
-[22:06:20] Ansel: {"wait":10,"why":"Gundrik's Stealth failed and the thieves may have spotted us; no button is waiting, so I hold Lambert behind the rocks until the DM resolves it."} -> waited
-[22:06:24] DM: A loose stone skitters down the scree beside Gundrik's rock and clacks onto the road. The first thief's head snaps round, and his eyes find the rocks. {Road thi...
-[22:06:32] WHISPER to Claude, Gamemaster: Fortune point used Gundrik (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 1
-[22:06:34] Bo: {"answer":"Reroll","why":"Stealth failed and the thieves spotted the rocks. Spending Fortune on a reroll to try to keep the surprise."} -> pressed Reroll
-[22:06:35] DM: Gundrik's luck doesn't hold. The thief's eye stays on the rocks, and the knife stays out. {Road thief} "Come down, whoever you are. Slow." The second thief slid...
-[22:06:39] WHISPER to Claude: Perception Test - against Lambert's Stealth 35 vs 30 -0 Marginal Failure. 'No, but ...'
-[22:06:40] Ansel: {"roll":"Stealth"} -> rolled: Roll Stealth: Challenging +0, against Road thief 2's Perception
-[22:06:42] DM: Lambert stays unseen. The second thief's gaze drifts past his rock and settles on the scree where the stone fell. {Road thief} "Up there, Fritz. By the big one....
-[22:06:53] Bo: {"target":"Road thief 1"} -> refused: you see no "Road thief 1"
-[22:06:55] Ansel: {"me":"Lambert stays flat behind his rock, not moving, and watches the two thieves over Gundrik's position, waiting for his moment."} -> done
-[22:07:01] DM: The thieves are plainly in sight now, two hooded shapes on the road. They walk on slowly, knife and cudgel ready, their eyes on the rocks where the stone fell. ...
-[22:07:08] Ansel: {"wait":10} -> waited
-[22:07:09] Bo: {"me":"Gundrik stays low behind the rock, draws his hand weapon, and waits for the nearest thief to come within reach."} -> done
-[22:07:15] MOVED Road thief 1
-[22:07:17] MOVED Road thief 2
-[22:07:23] DM: The two thieves come on slowly along the road, one step at a time, with their eyes on Gundrik's rock. They stop about eight yards short of it, and the man with ...
-[22:07:26] Ansel: {"wait":10,"why":"Lambert stays flat and hidden, waiting for Gundrik to act first and for a clear shot at the thieves."} -> waited
-[22:07:29] Bo: {"me":"Gundrik says nothing and keeps still behind the rock, hand weapon ready, waiting for the nearest thief to step into reach."} -> done
-[22:07:33] MOVED Road thief 1
-[22:07:38] DM: Silence. The knife man waits a breath, then edges forward, stepping around the rock with his blade low. He stops right beside it, close enough to touch. His eye...
-[22:07:42] Ansel: {"me":"Lambert eases up from behind his rock, keeping low, and starts working around the thieves' backs without a sound."} -> done
-[22:07:47] Bo: {"roll":"Melee (Basic)","unasked":true,"why":"Knife thief is in reach and the plan is to strike while they are Surprised."} -> rolled Melee (Basic) from the sheet
-[22:07:48] DM: Lambert slides out from behind his rock and keeps low along the scree, and the thieves don't turn. The knife man is focused on the gap where Gundrik crouches, a...
-[22:07:48] WHISPER to Bo: Bo: The DM didn't ask for that roll. Tell the DM what Gundrik does, and it will call for a test if one is needed.
-[22:07:50] WHISPER to Bo: Failed, 47 against 42. Fortune 1: Reroll (you pass on 42 or less) +1 SL .
-[22:07:58] MOVED Lambert (Tutorial)
-[22:07:59] Ansel: {"move":{"to":"Road thief"},"why":"Lambert closes on the knife man from behind, staying low, to get into reach before attacking him while he is still unaware."} -> moved
-[22:08:04] WHISPER to Claude, Gamemaster: Fortune point used Gundrik (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 0
-[22:08:04] Bo: {"spend":"reroll","why":"Melee missed by 5. Fortune is 1, and the knife man is right beside the rock, so a reroll on the attack is worth it."} -> spent: reroll
-[22:08:17] Ansel: {"roll":"Melee (Brawling)","unasked":true} -> rolled Melee (Brawling) from the sheet
-[22:08:18] WHISPER to Ansel: Ansel: The DM didn't ask for that roll. Tell the DM what Lambert does, and it will call for a test if one is needed.
-[22:08:20] WHISPER to Ansel: Failed, 92 against 35. Fortune 4: Reroll (you pass on 35 or less) +1 SL .
-[22:08:23] Bo: {"roll":"Melee (Basic)","unasked":true} -> rolled Melee (Basic) from the sheet
-[22:08:39] Ansel: {"roll":"Melee (Brawling) attack on the knife man, while he is watching Gundrik","unasked":true} -> rolled Melee (Brawling) attack on the knife man, while he is watching Gundrik from the sheet
-[22:08:41] Bo: {"me":"Gundrik stays low and strikes at the knife man beside the rock with his hand weapon, while the thief's eyes are on the gap."} -> done
-[22:08:42] WHISPER to Ansel: Failed, 59 against 35. Fortune 4: Reroll (you pass on 35 or less) +1 SL .
-[22:08:52] DM: Steel comes out. The knife man lunges for the gap by the rock, and the cudgel man shouts and charges in from the road. The unasked rolls from the sheet don't co...
-[22:08:53] TRACKER on
-[22:08:53] Bo: {"wait":10} -> waited
-[22:08:53] WHISPER to Claude, Gamemaster: 30.3
-[22:08:53] WHISPER to Claude, Gamemaster: 33.26
-[22:08:53] WHISPER to Claude, Gamemaster: 30.2
-[22:08:53] WHISPER to Claude, Gamemaster: 30.3
-[22:08:53] TURN round 0: Lambert (Tutorial) (after nobody)
-[22:08:54] TURN round 1: Lambert (Tutorial) (after Lambert (Tutorial))
-[22:08:58] DM: The pass road is cold and bright, with scree and boulders on either side. A loose stone is still rolling away down the slope. The knife man stands beside Gundri...
-[22:09:00] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 3
-[22:09:02] Ansel: {"answer":"Reroll","why":"The knife man is watching Gundrik, and Lambert's brawling attack just missed. Spending Fortune to reroll the strike while he is still distracted."} -> pressed Reroll
-[22:09:04] DM: Lambert's roll is in, but nothing has landed yet. It's waiting on a target. > Ansel, which thief is Lambert's blow for? Hover over him and press T to target him...
-[22:09:07] Bo: {"wait":10} -> waited
-[22:09:20] Ansel: {"target":"Road thief 2"} -> targeted Road thief 2
-[22:09:23] Bo: {"wait":10,"why":"Lambert has the first move this round, so Gundrik waits for his turn."} -> waited
-[22:09:31] Ansel: {"end":true} -> pressed End my turn
-[22:09:31] TURN round 1: Road thief 1 (after Lambert (Tutorial))
-[22:09:34] DM: Lambert's turn ends with no blow struck. Both thieves move now. The knife man lunges at the rock. The cudgel man swings round at Lambert. > Attack: Road thief 1...
-[22:09:45] Bo: {"defend":"Hand Weapon"} -> chose: Defend with Hand Weapon (42)
-[22:09:45] Ansel: {"wait":5} -> waited
-[22:09:46] DM: The thief's weapon slashes empty air beside Gundrik.
-[22:09:49] TURN round 1: Road thief 2 (after Road thief 1)
-[22:10:00] Ansel: {"defend":"Dodge"} -> chose: Defend with Dodge (26)
-[22:10:01] WHISPER to Ansel: A hit is about to land on Lambert: 9 damage before armour and Toughness, to the right arm. It lands in 15 seconds or when you take it. Fortune 3: reroll your defence (you pass on 26 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Your choice. None of it is needed.
-[22:10:02] Bo: {"wait":10,"why":"Road thief 2 is acting against Lambert, and no button is waiting for Gundrik, so I hold until my turn."} -> waited
-[22:10:05] Ansel: {"hit":"take"} -> chose: Hit, right arm: take it now
-[22:10:11] DM: The cudgel man swings wild and overbalances as he does. Lambert's dodge comes too late, though, and the club glances off his right arm, leaving it numb and thro...
-[22:10:13] TURN round 1: Gundrik (Tutorial) (after Road thief 2)
-[22:10:22] Bo: {"target":"Road thief 1"} -> targeted Road thief 1
-[22:10:27] Ansel: {"wait":10,"why":"Gundrik's turn; Lambert is off turn and waits, staying down with the knife man and cudgel man still in reach."} -> waited
-[22:10:41] DM: The thief grunts as the blow lands on his left arm. > Road thief 1, left arm: 9 Wounds lost.
-[22:10:41] Bo: {"roll":"Melee (Basic) attack with Hand Weapon on Road thief 1","unasked":true} -> rolled an attack with Hand Weapon at Road thief 1 from the sheet
-[22:10:41] TURN round 2: Lambert (Tutorial) (after Gundrik (Tutorial))
-[22:10:53] Bo: {"wait":10} -> waited
-[22:10:54] Ansel: {"roll":"Attack: Road thief 2 (brawling blow, he has no Move this round)","unasked":true} -> rolled an attack with Unarmed from the sheet
-[22:10:56] DM: The thief staggers, a hand going to his body. > Road thief 2, body: 8 Wounds lost.
-[22:10:56] TURN round 2: Road thief 1 (after Lambert (Tutorial))
-[22:11:04] DM: The knife man's nerve gives out. The knife drops from his fingers and rings on the stone, and he throws up his hands, blood running down his arm. {Road thief} "...
-[22:11:05] TURN round 2: Road thief 2 (after Road thief 1)
-[22:11:11] Bo: {"wait":10} -> waited
-[22:11:14] Ansel: {"defend":"Dodge","why":"Road thief 2 is attacking Lambert again, so Lambert dodges."} -> chose: Defend with Dodge (26)
-[22:11:15] WHISPER to Ansel: A hit is about to land on Lambert: 14 damage before armour and Toughness, to the body. It lands in 30 seconds or when you take it. Fortune 3: reroll your defence (you pass on 36 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned fo...
-[22:11:20] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 2
-[22:11:24] Ansel: {"answer":"Reroll your defence"} -> pressed Reroll your defence
-[22:11:34] Bo: {"wait":10} -> waited
-[22:11:38] Ansel: {"hit":"take"} -> chose: Hit, body: take it now
-[22:11:43] WHISPER to Ansel: A Critical Wound lands on Lambert: Torn Apart, body. Lambert would die: marked dead. Lambert now has Prone. Lambert would die: a Critical Wound (Torn Apart) is Death. Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resilience 2: I Will Not Fail!: you choose this roll's number, and in an...
-[22:11:45] DM: The cudgel man's blow comes down on Lambert's body with terrible force. The Critical Wound is a Death result, Torn Apart, and Lambert is at 0 Wounds and down. >...
-[22:11:46] WHISPER to Ansel: The DM marks this failure as costly: Dodge, 87 against 36. Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Fate 4: Die Another Day: alive, out of this encounter. How Did That Miss?: it never landed, you carry on. Burned for good. No button for these: type to the DM which one. Your choice. None of it is ne...
-[22:11:52] WHISPER to Claude, Gamemaster: Die Another Day. Lambert is out of this fight, alive.
-[22:11:52] Ansel: {"whisper":"Die Another Day. Lambert is out of this fight, alive."} -> whispered to the GM
-[22:11:58] DM: Then something in the grey dark lets go of him. The club's weight lands wrong, and what should have killed him slides off. He lies gasping and bleeding in the s...
-[22:11:58] Bo: {"wait":10,"why":"Road thief 2's turn. Gundrik waits for his own turn, then goes for the thieves while they are still reeling."} -> waited
-[22:11:59] TURN round 2: Gundrik (Tutorial) (after Road thief 2)
-[22:12:06] Ansel: {"wait":30} -> waited
-[22:12:15] Bo: {"roll":"Stealth (Rural)","unasked":true,"why":"Gundrik tries to slip out of sight of the cudgel man before striking while he is unaware."} -> rolled Stealth (Rural) from the sheet
-[22:12:19] DM: Lambert lies in the scree, knocked senseless and bleeding. The foes have turned from him, thinking him dead. > Gundrik's Stealth roll has no test behind it, so ...
-[22:12:28] Bo: {"me":"Gundrik keeps low and slips round behind the rock while the cudgel man's eyes are fixed on it, dagger in hand, then strikes at his back before he can turn."} -> done
-[22:12:34] DM: Gundrik's Stealth roll is the answer here: the cudgel man is looking at the rock, and nothing he sees or hears gives Gundrik away. He stays Surprised, with no d...
-[22:12:39] Ansel: {"wait":30} -> waited
-[22:12:44] MOVED Gundrik (Tutorial)
-[22:12:45] Bo: {"move":{"to":"Road thief 2"}} -> moved
-[22:13:01] Bo: {"roll":"Roll Attack on Road thief 2","why":"Gundrik is beside the cudgel man and he is still Surprised, so I strike at once."} -> rolled: Roll Attack on Road thief 2: Challenging +0
-[22:13:07] DM: The dagger goes in under the cudgel man's shoulder and drives deep into his collar bone. His club falls from his fingers and he folds onto the scree, groaning, ...
-[22:13:15] Ansel: {"wait":30} -> waited
-[22:13:22] Bo: {"end":true,"why":"Both thieves are down or yielded, and the knife man has his hands up. Gundrik won't strike a surrendered man, so the turn ends here."} -> pressed End my turn
-[22:13:22] TURN round 3: Road thief 1 (after Gundrik (Tutorial))
-[22:13:26] DM: The knife man stays where he stands, hands high, and doesn't go near his knife. The fight is over. > Combat: end {Road thief} "I'm done, friend. Done. Take what...
-[22:13:27] TRACKER off
-[22:13:46] Bo: {"roll":"Attack on Road thief 1","unasked":true,"why":"Knife man is still surprised and defenceless after the hidden strike, so I attack while the advantage lasts, without talking."} -> refused: "Could not find skill (or specialization of) Attack on Road thief 1 in compendum or world"
-[22:13:50] Ansel: {"wait":30} -> waited
-[22:14:03] Bo: {"target":"Road thief 1"} -> targeted Road thief 1
+[08:18:15] Bo: {"say":"Run an ambush test on the High Road: two road thieves come along it, they have not seen us, and we lie hidden behind the rocks ten yards from where they pass. Call our Stealth now, and the fight starts when they are here."} -> said
+[08:18:31] Bo: {"me":"Gundrik keeps low behind the rocks, eyes on the road, and waits for the thieves to come into reach."} -> done
+[08:18:32] Ansel: {"roll":"Stealth (Rural)","unasked":true} -> rolled Stealth (Rural) from the sheet
+[08:18:35] DM: Gundrik's ambush is set up on the pass road. The map is up and two road thieves are cast hidden, and I'm calling the Stealth test now. > (OOC) Set-up: Gundrik, ...
+[08:18:42] WHISPER to Claude: Perception Test - spotting the ambush 73 vs 50 -2 Failure. 'No'
+[08:18:43] Ansel: {"roll":"Stealth (Rural)","unasked":true} -> rolled Stealth (Rural) from the sheet
+[08:18:43] WHISPER to Claude: Perception Test - against Lambert's Stealth (Rural) 19 vs 50 +4 Impressive Success. 'Yes, and ...'
+[08:18:45] WHISPER to Ansel: Failed, 90 against 76. Fortune 4: Reroll (you pass on 76 or less) +1 SL .
+[08:18:51] Bo: {"roll":"Roll Stealth"} -> pressed "Roll Stealth: Average +20, against Road thief 1's Perception", and no roll came of it: say so out of character and play on
+[08:18:53] DM: > Lambert's Stealth: 90 against 76, Failure. Road thief 1 won the opposed roll by a wide margin. Up the road, the nearer thief stops mid-stride. His head turns ...
+[08:19:00] Ansel: {"answer":"Reroll"} -> pressed Roll
+[08:19:00] WHISPER to Ansel: Ansel: The DM didn't ask for that roll. Tell the DM what Lambert does, and it will call for a test if one is needed.
+[08:19:02] WHISPER to Ansel: Lambert now has Stunned. A Critical Wound lands on Lambert: Clean Break, left arm. Resolve 2: drop one Stunned. Spend 1 Resolve: drop one Stunned Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Failed, 99 against 25. Fortune 4: [Reroll] (you pass on 25 or less) [+1 SL]. Reroll +1 SL You...
+[08:19:11] Bo: {"ooc":"The Roll Stealth button gave no roll, so I'm not sure where we stand on the ambush. Could you check it, or tell me what Gundrik can still do with the thieves at fifty yards?"} -> said out of character
+[08:19:19] Ansel: {"answer":"Spend 1 Resolve: drop one Stunned","why":"Clear the stun so Lambert can act while the thieves are still fifty yards off."} -> pressed Spend 1 Resolve: drop one Stunned
+[08:19:19] DM: > (OOC) Here is where the ambush stands. Lambert failed Stealth (Rural) at Average, and Road thief 1 won the opposed roll. That thief has seen movement at the r...
+[08:19:26] Bo: {"end":true,"why":"Ambush is blown and the thieves are about 50 yards off, so Gundrik waits for them to come into reach and then attacks."} -> refused: no End my turn button
+[08:19:34] Ansel: {"me":"Lambert drops flat behind the rocks, keeps still and tries to get back out of sight."} -> done
+[08:19:39] MOVED Gundrik (Tutorial)
+[08:19:40] Bo: {"move":{"yards":10,"direction":"north"}} -> moved
+[08:19:40] DM: Lambert goes flat behind the rocks. Up the road, the nearer thief is still staring at that spot, and the other has stopped beside him. A thief already watching ...
+[08:19:45] WHISPER to Claude: Perception Test - against Lambert's Stealth (Rural) 74 vs 10 -6 Astounding Failure. 'Not in any way!'
+[08:19:46] Ansel: {"roll":"Stealth (Rural)","why":"Lambert is flat behind the rocks and tries to get back out of sight, the Hard Stealth test against Road thief 1."} -> rolled: Roll Stealth (Rural): Hard -20, against Road thief 1's Perception
+[08:19:53] DM: Lambert's try was an Astounding Success, and the thief's eyes slide off the rocks. He mutters and rubs his face, no longer sure what he saw. The critical earns ...
+[08:19:57] WHISPER to Claude: Perception Test - against Gundrik's Stealth (Rural) 24 vs 30 +1 Marginal Success. 'Yes, but ...'
+[08:19:58] Bo: {"roll":"Roll Stealth (Rural)","why":"Gundrik moved ten yards north; the thieves' Perception is rolled against him, as the DM asked."} -> rolled: Roll Stealth (Rural): Challenging +0, against Road thief 1's Perception
+[08:19:59] Ansel: {"me":"Lambert stays flat and perfectly still behind the rocks, breathing slow and keeping quiet.","why":"Holding cover after the Astounding Success; no weapon, and the plan needs the thieves unaware."} -> done
+[08:20:03] DM: Gundrik's move goes unseen, and the thieves have lost all trace of the party. Both men relax and walk on along the road, straight toward the rocks. {Road thief/...
+[08:20:06] DM: Lambert stays still. Up the road the two men come on at a strolling pace, one kicking a stone ahead of him. They are still too far off for a blow or a shot. The...
+[08:20:11] Bo: {"me":"Gundrik crouches low in the scrub, dagger in hand, and waits for the thieves to come into reach without showing himself.","why":"Stay hidden and hold until the thieves are in melee reach, then strike while they're unaware."} -> done
+[08:20:16] Ansel: {"end":true,"why":"Lambert is flat behind the rocks and out of sight. Nothing is pending and no fight has started, so I wait for the thieves to come into reach."} -> refused: no End my turn button
+[08:20:18] MOVED Road thief 1
+[08:20:23] Bo: {"wait":10,"why":"Gundrik is already crouched and waiting for the thieves to come into reach, so I hold until they close."} -> waited
+[08:20:24] MOVED Road thief 2
+[08:20:28] Ansel: {"wait":10} -> waited
+[08:20:35] DM: The thieves come down off the road and into the scrub. They are unhurried and unaware, and both are in plain sight now. The nearer one is four yards south of Gu...
+[08:20:52] Ansel: {"wait":10,"why":"Lambert stays hidden behind the rocks and waits for the thieves to close in while they are still unaware."} -> waited
+[08:20:54] MOVED Gundrik (Tutorial)
+[08:20:54] Bo: {"move":{"to":"Road thief 1"}} -> moved
+[08:21:11] Bo: {"target":"Road thief 1"} -> targeted Road thief 1
+[08:21:27] Bo: {"roll":"Melee (Basic)","unasked":true} -> rolled Melee (Basic) from the sheet
+[08:21:29] WHISPER to Bo: Failed, 56 against 42. Fortune 2: Reroll (you pass on 42 or less) +1 SL .
+[08:21:39] DM: Steel comes out. The thieves have not seen it coming. > Gundrik's Melee (Basic) roll came from the sheet before the fight began. A bare skill roll can't become ...
+[08:21:39] WHISPER to Claude, Gamemaster: Fortune point used Gundrik (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 1
+[08:21:39] Bo: {"spend":"reroll","why":"Melee missed by 14 on an attack against an unaware thief. Gundrik spends a Fortune point to reroll the blow."} -> spent: reroll
+[08:21:41] TRACKER on
+[08:21:41] WHISPER to Claude, Gamemaster: 33.26
+[08:21:41] WHISPER to Claude, Gamemaster: 30.3
+[08:21:41] WHISPER to Claude, Gamemaster: 30.2
+[08:21:41] WHISPER to Claude, Gamemaster: 30.3
+[08:21:41] TURN round 0: Lambert (Tutorial) (after nobody)
+[08:21:41] TURN round 1: Lambert (Tutorial) (after Lambert (Tutorial))
+[08:21:43] WHISPER to Ansel: Miri, in reach, south-east Road thief 2, 4 yd north-east Road thief 1, 6 yd north Gundrik, 8 yd north Ways out: road east, 1 yd east; road north, 50 yd north-west
+[08:21:43] Ansel: {"look":true,"why":"Gundrik's strike failed and Lambert has no weapon listed. I need to see where the thieves stand before I commit Lambert."} -> looked
+[08:21:51] DM: > Gundrik's Fortune point, spent on a roll that wasn't used, is put back. The scrub is quiet. Dry grass rattles in the wind, the sun is warm on the rocks, and t...
+[08:21:55] MOVED Lambert (Tutorial)
+[08:21:55] Ansel: {"move":{"yards":4,"direction":"north-east"}} -> moved
+[08:21:56] Bo: {"wait":5,"why":"Not Gundrik's turn. Lambert goes first, so I hold still and wait for my turn against the Surprised thieves."} -> waited
+[08:22:10] Ansel: {"roll":"Melee (Basic)","unasked":true,"why":"Thieves are Surprised; attack the nearest one at once, unarmed since Lambert has no weapon."} -> rolled an attack with Unarmed from the sheet
+[08:22:13] WHISPER to Ansel: Failed, 99 against 25. Fortune 4: Reroll (you pass on 25 or less) +1 SL .
+[08:22:16] DM: The blow goes wide. Road thief 2 jerks round, cudgel coming up, all sleepiness gone from his face. > Lambert's attack was a Fumble. In round 2, Lambert's Action...
+[08:22:24] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 3
+[08:22:25] Bo: {"wait":5} -> waited
+[08:22:25] DM: The thief ducks aside from the blow.
+[08:22:25] TURN round 1: Road thief 2 (after Lambert (Tutorial))
+[08:22:27] Ansel: {"answer":"Reroll"} -> pressed Reroll
+[08:22:29] DM: > Attack: Road thief 2 on Lambert (Tutorial) > Combat: next Road thief 1 is still flat-footed, so he can neither move nor act this turn. > Combat: next
+[08:22:43] Ansel: {"defend":"Dodge"} -> chose: Defend with Dodge (26)
+[08:22:43] WHISPER to Ansel: A hit is about to land on Lambert: 14 damage before armour and Toughness, to the right arm. It lands in 30 seconds or when you take it. Fortune 3: reroll your defence (you pass on 16 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burn...
+[08:22:44] Bo: {"wait":5,"why":"Road thief 2 has the turn. Gundrik's attack is spent, so I wait for my next turn."} -> waited
+[08:22:48] Ansel: {"hit":"take"} -> chose: Hit, right arm: take it now
+[08:22:52] WHISPER to Ansel: A Critical Wound lands on Lambert: Sprain, right arm. Lambert now has Prone. Resolve 1: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resolve 1: drop one Prone and regain 1 Wound. Spend 1 Resolve: drop one Prone Your choice. None of it is needed.
+[08:22:55] DM: The cudgel cracks into Lambert's right arm, and the blow folds him to the ground. > Lambert is at 0 Wounds and Prone (Core p. 172). The hit tore the muscle in h...
+[08:22:57] TURN round 1: Road thief 1 (after Road thief 2)
+[08:22:58] Bo: {"wait":5} -> waited
+[08:22:59] DM: Road thief 1 stands dumbstruck, his jaw slack and his cudgel hanging. He has lost this turn. > Combat: next
+[08:23:01] TURN round 1: Gundrik (Tutorial) (after Road thief 1)
+[08:23:04] Ansel: {"wait":30} -> waited
+[08:23:14] Bo: {"target":"Road thief 1"} -> targeted Road thief 1
+[08:23:33] Bo: {"roll":"Melee (Basic)","unasked":true} -> rolled an attack with Dagger from the sheet
+[08:23:35] DM: Gundrik's dagger finds only air. Road thief 1 spins round with a curse, no longer caught off guard. Both thieves are awake and armed now. Lambert lies Prone at ...
+[08:23:48] Bo: {"end":true} -> pressed End my turn
+[08:23:48] TURN round 2: Lambert (Tutorial) (after Gundrik (Tutorial))
+[08:23:51] DM: Round two opens. Road thief 2 stands over Lambert, who lies in the grit at 0 Wounds. Road thief 1 is beside Gundrik, with his cudgel up. > Lambert has 0 Wounds ...
+[08:23:52] Ansel: {"wait":30} -> waited
+[08:24:07] Bo: {"wait":10} -> waited
+[08:24:09] Ansel: {"answer":"Spend 1 Resolve: drop one Prone and regain 1 Wound","why":"Lambert is at 0 Wounds and Prone, so he can't act. Spending the Resolve is the only way he gets back up before the thieves press him."} -> refused: no such button on a popup or a card
+[08:24:24] Ansel: {"end":true} -> pressed End my turn
+[08:24:24] TURN round 2: Road thief 2 (after Lambert (Tutorial))
+[08:24:28] DM: > Attack: Road thief 2 on Lambert (Tutorial) > Combat: next > Attack: Road thief 1 on Gundrik (Tutorial) > Combat: next
+[08:24:43] Ansel: {"defend":"Dodge"} -> chose: Defend with Dodge (26)
+[08:24:44] WHISPER to Ansel: A hit is about to land on Lambert: 15 damage before armour and Toughness, to the right leg. It lands in 30 seconds or when you take it. Fortune 3: reroll your defence (you pass on 06 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burn...
+[08:24:49] Bo: {"wait":5} -> waited
+[08:24:50] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 2
+[08:24:52] Ansel: {"answer":"Reroll your defence"} -> pressed Reroll your defence
+[08:25:03] Bo: {"wait":10} -> waited
+[08:25:10] Ansel: {"answer":"Apply Damage"} -> pressed Apply Damage
+[08:25:26] WHISPER to Ansel: A Critical Wound lands on Lambert: Shattered Pelvis, right leg. Lambert would die: marked dead. Lambert would die: a Critical Wound (Shattered Pelvis) is Death. Resolve 1: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Oppos...
+[08:25:28] DM: The cudgel comes down on Lambert's right leg. The bone gives with a wet crack, and the blow drives on through the pelvis. > That Critical Wound is a Death resul...
+[08:25:36] Bo: {"wait":5,"why":"Not Gundrik's turn; Road thief 2 is acting on Lambert, and Ansel decides Lambert's Fate."} -> waited
+[08:25:41] Ansel: {"answer":"How Did That Miss?"} -> refused: no such button on a popup or a card
+[08:25:52] Ansel: {"answer":"Die Another Day"} -> refused: no such button on a popup or a card
+[08:26:05] WHISPER to Claude, Gamemaster: Lambert has 4 Fate and wants to spend it to survive the Shattered Pelvis. I don't see the Die Another Day or How Did That Miss? buttons on screen. Could you put them on a card, or tell me how to spend Fate from here?
+[08:26:05] Ansel: {"whisper":"Lambert has 4 Fate and wants to spend it to survive the Shattered Pelvis. I don't see the Die Another Day or How Did That Miss? buttons on screen. Could you put them on a card, or tell me how to spend Fate from here?"} -> whispered to the GM
+[08:26:12] WHISPER to Ansel: Private, for Lambert only There is no button for a Fate spend. You name the option in the chat, in words, and I do the rest by code. The two options (Core p. 170) are Die Another Day, which takes Lambert out of this encounter, alive and no better off, and How Did That Miss?, which makes the blow miss, so he fights on. Either one burns a Fate point for good. Tell me which one, and I'll play it.
+[08:26:16] Ansel: {"say":"Lambert spends a Fate point: How Did That Miss? The blow misses him, and he fights on."} -> said
+[08:26:22] DM: The cudgel swings in a short, ugly arc at Lambert's leg. The blow catches a rock and glances off it with a crack, and a shower of chips and grit sprays over Roa...
+[08:26:23] TURN round 2: Road thief 1 (after Road thief 2)
+[08:26:30] Bo: {"defend":"Dagger","why":"Dagger parry (42) beats Dodge (30) against a cudgel, and Gundrik has 14 Wounds to spare."} -> chose: Defend with Dagger (42)
+[08:26:31] WHISPER to Bo: A hit is about to land on Gundrik: 9 damage before armour and Toughness, to the body. It lands in 15 seconds or when you take it. Fortune 2: reroll your defence (you pass on 42 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Your choice. None of it is needed.
+[08:26:33] Ansel: {"wait":10} -> waited
+[08:26:36] WHISPER to Claude, Gamemaster: Fortune point used Gundrik (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 1
+[08:26:37] DM: The cudgel whistles past Gundrik.
+[08:26:39] Bo: {"answer":"Reroll your defence"} -> pressed Reroll your defence
+[08:26:39] TURN round 2: Gundrik (Tutorial) (after Road thief 1)
+[08:26:48] Ansel: {"wait":10} -> waited
+[08:26:55] Bo: {"target":"Road thief 1"} -> targeted Road thief 1
+[08:27:07] Bo: {"roll":"Weapon Test - Dagger","unasked":true} -> rolled an attack with Dagger from the sheet
+[08:27:07] DM: The thief grunts as the blow lands on his right arm. > Road thief 1, right arm: 3 Wounds lost.
+[08:27:07] TURN round 3: Lambert (Tutorial) (after Gundrik (Tutorial))
+[08:27:24] Bo: {"wait":10} -> waited
+[08:27:24] Ansel: {"end":true} -> pressed End my turn
+[08:27:24] TURN round 3: Road thief 2 (after Lambert (Tutorial))
+[08:27:27] DM: > Attack: Road thief 2 on Lambert (Tutorial) > Combat: next > Attack: Road thief 1 on Gundrik (Tutorial) > Combat: next
+[08:27:43] Ansel: {"defend":"Dodge","why":"Lambert is at 0 Wounds and prone, so any hit that lands is deadly. Dodge at 26 is the only chance he has."} -> chose: Defend with Dodge (26)
+[08:27:43] WHISPER to Ansel: A hit is about to land on Lambert: 20 damage before armour and Toughness, to the body. It lands in 30 seconds or when you take it. Fortune 2: reroll your defence (you pass on 06 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned fo...
+[08:27:47] Bo: {"wait":10} -> waited
+[08:27:48] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 1
+[08:27:48] Ansel: {"spend":"reroll","why":"Lambert is at 0 Wounds, and 20 damage kills him outright, so I reroll the defence with Fortune."} -> spent: reroll
+[08:28:05] Bo: {"wait":10} -> waited
+[08:28:08] Ansel: {"hit":"take"} -> chose: Hit, body: take it now
+[08:28:13] WHISPER to Ansel: A Critical Wound lands on Lambert: Torn Apart, body. Lambert would die: marked dead. Lambert would die: a Critical Wound (Torn Apart) is Death. Resolve 1: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win b...
+[08:28:16] DM: The cudgel comes down on Lambert's body with a sound like a split log. It is a killing blow, the worst the table offers: a Torn Apart result, dead at once. > La...
+[08:28:26] Ansel: {"answer":"Fate 3: Die Another Day","why":"Lambert is not dying on a Torn Apart result yet; spend the Fate point to get him out of the encounter alive."} -> refused: no such button on a popup or a card
+[08:28:28] Bo: {"wait":10} -> waited
+[08:28:42] Ansel: {"answer":"Die Another Day","why":"Lambert has Fate left; the refused label may have been too long, so I'm sending just the option name."} -> refused: no such button on a popup or a card
+[08:28:56] Ansel: {"answer":"Apply Damage"} -> pressed Apply Damage
+[08:30:32] Bo: {"wait":10} -> waited
+[08:31:01] WHISPER to Claude, Gamemaster: Lambert is marked dead, but I still have Fate 3. I'd like to spend it on Die Another Day. The popup didn't show that button. Is there another way to spend Fate here?
+[08:31:01] Ansel: {"whisper":"Lambert is marked dead, but I still have Fate 3. I'd like to spend it on Die Another Day. The popup didn't show that button. Is there another way to spend Fate here?"} -> whispered to the GM
+[08:31:06] WHISPER to Ansel: Private, for Lambert only Naming it in words is the way. You have named Die Another Day, so it is done, and Fate goes from 3 to 2. Lambert is out of this encounter, alive and no better off. You said you wanted to spend it, so you can tell me what the others see of Lambert as he drops out of the fight. Tell me in a line, or say "pass" and I'll describe only the outward result.
+[08:31:07] DM: The killing blow never finishes what it started. Lambert is simply out of it, and whatever is left of him lies clear of the fight. Road thief 2 stares at the em...
+[08:31:07] TURN round 3: Road thief 1 (after Road thief 2)
+[08:31:16] WHISPER to Claude, Gamemaster: Pass. Just the outward result is fine. Lambert is out of the fight.
+[08:31:16] Ansel: {"whisper":"Pass. Just the outward result is fine. Lambert is out of the fight."} -> whispered to the GM
+[08:31:20] DM: Lambert lies in the grit, limp and bloodied, and the thieves take him for dead. Road thief 2 steps over him without a glance, and both men turn away from him. R...
+[08:31:21] WHISPER to Ansel: Private, for Lambert only Understood. Only the outward result is told.
+[08:31:25] Bo: {"defend":"Hand Weapon"} -> chose: Defend with Hand Weapon (42)
+[08:31:26] DM: The thief stumbles on the grit as his swing goes wide of Gundrik.
+[08:31:28] TURN round 3: Gundrik (Tutorial) (after Road thief 1)
+[08:31:30] Ansel: {"wait":10} -> waited
+[08:31:39] Bo: {"roll":"Melee (Basic) - Hand Weapon attack on Road thief 1","unasked":true} -> rolled an attack with Hand Weapon at Road thief 1 from the sheet
+[08:31:39] DM: The thief staggers as the strike bites into his right arm. > Road thief 1, right arm: 5 Wounds lost.
+[08:31:39] TURN round 4: Road thief 2 (after Gundrik (Tutorial))
+[08:31:42] DM: > Attack: Road thief 2 on Gundrik (Tutorial) > Combat: next
+[08:31:42] MOVED Road thief 2
+[08:31:52] Bo: {"defend":"Hand Weapon"} -> chose: Defend with Hand Weapon (42)
+[08:31:52] Ansel: {"wait":10} -> waited
+[08:31:53] DM: Gundrik is clear of the swing by a hair.
+[08:31:55] TURN round 4: Road thief 1 (after Road thief 2)
 ```
 
-## 5. ambushed (the fight is over)
+## 5. ambushed (30 DM turns)
 
 ```
-[22:14:11] Bo: {"say":"Run an ambush test on us: two goblins hide behind the pedlar's cart in the open yard, on our side of the pen fence, and jump us as we walk past it. Call our Perception now. Start the fight with our results, both goblins in it from the start."} -> said
-[22:14:27] Bo: {"roll":"Perception","unasked":true} -> rolled Perception from the sheet
-[22:14:27] Ansel: {"roll":"Perception","unasked":true} -> rolled Perception from the sheet
-[22:14:29] WHISPER to Bo: Failed, 87 against 30. Fortune 2: Reroll (you pass on 30 or less) +1 SL .
-[22:14:30] WHISPER to Ansel: Failed, 92 against 33. Fortune 4: Reroll (you pass on 33 or less) +1 SL .
-[22:14:33] DM: > Set-up: two goblins are hidden in the yard by the pedlar's cart, and this is an ambush test. Gundrik and Lambert roll Perception against the worse Stealth of ...
-[22:14:39] WHISPER to Claude: Stealth Test - hiding behind the cart, against Gundrik and Lambert 73 vs 35 -4 Impressive Failure. 'No, and ...'
-[22:14:42] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 3
-[22:14:44] Ansel: {"answer":"Reroll"} -> pressed Reroll
-[22:14:46] WHISPER to Claude: Stealth Test - against Gundrik's Perception 10 vs 35 +2 Success. 'Yes.'
-[22:14:46] Bo: {"roll":"Roll Perception"} -> rolled: Roll Perception: Challenging +0, against Goblin 1's Stealth
-[22:14:57] DM: > Gundrik's Perception came in at +2 SL, and the hidden side also made +2 SL. A tie goes to the higher skill, which is the hidden side's Stealth (35 against 30)...
-[22:15:02] Ansel: {"roll":"Perception"} -> rolled: Roll Perception: Challenging +0, against Goblin 1's Stealth
-[22:15:04] WHISPER to Claude, Gamemaster: Fortune point used Gundrik (Tutorial) used a Fortune point to add +1 SL. The test has been updated. Fortune points remaining: 1
-[22:15:06] Bo: {"answer":"+1 SL"} -> pressed +1 SL
-[22:15:07] DM: Two shapes burst from behind the cart, low and fast, and the yard erupts in shrill screeching. Rusty blades flash, and the horses in the pen scream and slam aga...
-[22:15:09] TRACKER on
-[22:15:09] WHISPER to Claude, Gamemaster: 33.26
-[22:15:09] WHISPER to Claude, Gamemaster: 30.2
-[22:15:09] WHISPER to Claude, Gamemaster: 20.35
-[22:15:09] WHISPER to Claude, Gamemaster: 20.35
-[22:15:10] TURN round 0: Lambert (Tutorial) (after nobody)
-[22:15:10] TURN round 1: Lambert (Tutorial) (after Lambert (Tutorial))
-[22:15:11] WHISPER to Ansel: Lambert now has Surprised. Resolve 2: drop one Surprised. Spend 1 Resolve: drop one Surprised Your choice. None of it is needed.
-[22:15:11] WHISPER to Bo: Gundrik now has Surprised. Resolve 2: drop one Surprised. Spend 1 Resolve: drop one Surprised Your choice. None of it is needed.
-[22:15:17] DM: > Gundrik spent a Fortune point for +1 SL. That makes +3 SL against the goblin's +2, so Gundrik wins the opposed test and is not Surprised. Lambert is still Sur...
-[22:15:24] Ansel: {"say":"Lambert is Surprised, so what can he still do this turn? I'd rather keep my Resolve for now."} -> said
-[22:15:25] Bo: {"wait":5} -> waited
-[22:15:27] DM: > Nothing this Turn. A Surprised PC can't take a Move or an Action or defend, and only 1 Resolve lifts it. Keeping your Resolve is fine: the Surprised Condition...
-[22:15:38] Ansel: {"end":true} -> pressed End my turn
-[22:15:38] TURN round 1: Gundrik (Tutorial) (after Lambert (Tutorial))
-[22:15:42] DM: Goblin 1 crouches in reach to the north with its rusty blade raised, and Goblin 2 hangs back four yards behind it. Both are watching Gundrik. Bo, what does Gund...
-[22:15:43] Bo: {"target":"Goblin 1"} -> targeted Goblin 1
-[22:15:58] Ansel: {"wait":10} -> waited
-[22:16:00] Bo: {"roll":"Melee (Basic)","unasked":true,"why":"Goblin 1 is in reach to the north and Gundrik is not Surprised, so Gundrik attacks it with the hand weapon."} -> rolled an attack with Dagger from the sheet
-[22:16:00] DM: The goblin shrieks as the blow lands on its left leg. > Goblin 1, left leg: 2 Wounds lost.
-[22:16:00] TURN round 1: Goblin 2 (after Gundrik (Tutorial))
-[22:16:03] DM: Goblin 2 bolts past its snarling friend, screeching, toward the one who hasn't moved. > Attack: Goblin 2 on Lambert (Tutorial), charge > Combat: next > Attack: ...
-[22:16:04] MOVED Goblin 2
-[22:16:10] Ansel: {"hit":"take"} -> chose: Hit, left leg: take it now
-[22:16:11] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[22:16:15] DM: The goblin crashes into Lambert at a dead run, and a rusty blade rips across his left leg. Blood runs down into the cobbles. > Lambert is at 3 of 12 Wounds. The...
-[22:16:17] TURN round 1: Goblin 1 (after Goblin 2)
-[22:16:20] Bo: {"wait":5} -> waited
-[22:16:26] WHISPER to Ansel: Someone, in reach, west Goblin 2, in reach, south Miri, in reach, south-west Gundrik, 4 yd north-west Goblin 1, 6 yd north-west Wilma Rook, 8 yd north-west Ways out: door, 4 yd north (closed); yard by the inn door, 4 yd west; door, 8 yd north-west (closed)
-[22:16:26] Ansel: {"look":true} -> looked
-[22:16:37] Bo: {"defend":"Melee (Dagger)"} -> chose: Defend with Dagger (42)
-[22:16:38] WHISPER to Bo: A hit is about to land on Gundrik: 11 damage before armour and Toughness, to the right arm, a Critical. It lands in 30 seconds or when you take it. Fortune 1: reroll your defence (you pass on 52 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at leas...
-[22:16:44] WHISPER to Claude, Gamemaster: Fortune point used Gundrik (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 0
-[22:16:44] Bo: {"spend":"reroll","why":"Gundrik has Fortune 1. A Critical on the right arm for 11 damage before armour is worth spending it to reroll the defence."} -> spent: reroll
-[22:16:47] Ansel: {"answer":"Apply Damage"} -> pressed Apply Damage
-[22:17:01] Ansel: {"wait":5} -> waited
-[22:17:01] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[22:17:03] Bo: {"answer":"Apply Damage"} -> pressed Apply Damage
-[22:17:15] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[22:17:19] Bo: {"wait":10} -> waited
-[22:17:20] WHISPER to Bo: A Critical Wound lands on Gundrik: Jolted Wrist, right arm. Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Your choice. None of it is needed.
-[22:17:22] DM: The second goblin's crooked blade finds a gap and hacks into Gundrik's right arm. The shock jars his wrist hard, and whatever that hand held is knocked loose an...
-[22:17:23] TURN round 2: Lambert (Tutorial) (after Goblin 1)
-[22:17:33] Ansel: {"move":{"to":"yard by the inn door"}} -> refused: you see no "yard by the inn door" on the map
-[22:17:38] Bo: {"wait":30} -> waited
-[22:17:44] Ansel: {"move":{"to":"door, 4 yd north"}} -> refused: you see no "door, 4 yd north" on the map
-[22:18:04] Ansel: {"move":{"to":"door, 8 yd north-west"}} -> refused: you see no "door, 8 yd north-west" on the map
-[22:18:17] Ansel: {"end":true} -> pressed End my turn
-[22:18:17] TURN round 2: Gundrik (Tutorial) (after Lambert (Tutorial))
-[22:18:20] DM: Goblin 1 is still pressed up against Gundrik in the yard. Its blade drips, and it grins through broken teeth. Goblin 2 stands over Lambert. Bo, what does Gundri...
-[22:18:35] Bo: {"say":"Gundrik spits blood and holds his good hand up. \"Wait. Who paid you to come at us? Somebody always does.\""} -> said
-[22:18:36] Ansel: {"wait":10} -> waited
-[22:18:39] DM: Goblin 1 cocks its head at the words, and its lip curls back from yellow teeth. {Goblin 1/m} "Talk, talk, talk! Dwarf bleeds same as man!" Its blade stays up an...
-[22:18:49] Bo: {"roll":"Charm","unasked":true} -> rolled Charm from the sheet
-[22:18:49] Ansel: {"wait":10} -> waited
-[22:18:57] DM: > That Charm roll wasn't one I called. Reading it at Challenging, it's 14 against 15, a Marginal Success: "yes, but". Goblin 1's blade wavers for a heartbeat, a...
-[22:19:03] Bo: {"end":true} -> pressed End my turn
-[22:19:03] TURN round 2: Goblin 2 (after Gundrik (Tutorial))
-[22:19:05] DM: Goblin 2 has heard enough talk and goes for the wounded man at its feet. Goblin 1 follows, snarling, its hesitation gone. > Attack: Goblin 2 on Lambert (Tutoria...
-[22:19:07] Ansel: {"wait":10} -> waited
-[22:19:23] Bo: {"wait":10} -> waited
-[22:19:23] Ansel: {"defend":"Dodge"} -> chose: Defend with Dodge (26)
-[22:19:24] WHISPER to Ansel: A hit is about to land on Lambert: 10 damage before armour and Toughness, to the right leg. It lands in 30 seconds or when you take it. Fortune 3: +1 SL on your defence takes 1 off the damage. +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Your choice. None of it is needed.
-[22:19:31] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to add +1 SL. The test has been updated. Fortune points remaining: 2
-[22:19:34] Ansel: {"answer":"+1 SL on your defence"} -> pressed +1 SL on your defence
-[22:19:38] Bo: {"answer":"Apply Damage"} -> pressed Apply Damage
-[22:19:55] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[22:19:57] Ansel: {"answer":"Apply Damage"} -> pressed Apply Damage
-[22:20:02] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[22:20:06] WHISPER to Ansel: A Critical Wound lands on Lambert: Minor Leg Cut, right leg. Lambert now has Bleeding. Lambert now has Prone. Resolve 2: drop one Bleeding. Spend 1 Resolve: drop one Bleeding Resolve 2: drop one Prone and regain 1 Wound. Spend 1 Resolve: drop one Prone Your choice. None of it is needed.
-[22:20:09] DM: Goblin 2's knife slips past Lambert's guard and opens his right leg to the bone. He goes down on the cobbles, blood pumping out of the cut. > Lambert is at 0 Wo...
-[22:20:11] TURN round 2: Goblin 1 (after Goblin 2)
-[22:20:17] Ansel: {"answer":"Spend 1 Resolve: drop one Bleeding","why":"Bleeding costs a Wound each Round and Lambert is already at 0, so I stop the bleed first."} -> pressed Spend 1 Resolve: drop one Bleeding
-[22:20:19] Bo: {"defend":"Dodge"} -> chose: Defend with Dodge (30)
-[22:20:21] DM: The goblin's blade skids off the cobbles beside Gundrik.
-[22:20:23] TURN round 3: Lambert (Tutorial) (after Goblin 1)
-[22:20:34] WHISPER to Bo: Goblin 1, in reach, north Someone, in reach, south-east Lambert, 4 yd south-east, prone Miri, 4 yd south-east Wilma Rook, 4 yd north-west Goblin 2, 6 yd south-east Ways out: yard by the inn door, 3 yd south; door, 4 yd north-west (closed); door, 5 yd east (closed)
-[22:20:34] Bo: {"look":true,"why":"Not my turn (Lambert's). Checking the board before I act."} -> looked
-[22:20:35] Ansel: {"end":true} -> pressed End my turn
-[22:20:35] TURN round 3: Gundrik (Tutorial) (after Lambert (Tutorial))
-[22:20:37] DM: Goblin 1's wild swing cracks against the cobbles beside Gundrik, and the goblin is left snarling and off balance. Lambert lies where he fell, the worst of the b...
-[22:20:50] MOVED Gundrik (Tutorial)
-[22:20:51] Bo: {"move":{"to":"Goblin 2"}} -> moved
-[22:20:57] Ansel: {"wait":10} -> waited
-[22:21:01] Bo: {"target":"Goblin 2"} -> targeted Goblin 2
-[22:21:21] Bo: {"roll":"Melee (Basic)","unasked":true} -> rolled an attack with Unarmed from the sheet
-[22:21:23] DM: The goblin reels back, clutching its body. > Goblin 2, body: no Wounds lost: armour and Toughness took it.
-[22:21:24] TURN round 3: Goblin 2 (after Gundrik (Tutorial))
-[22:21:37] Ansel: {"wait":10} -> waited
-[22:21:38] DM: > Gundrik left Goblin 1's reach while Engaged, which is a Disengage and costs 1 Advantage. Goblin 2 spits at the dwarf's blow and turns back to the man bleeding...
-[22:21:44] Bo: {"wait":10} -> waited
-[22:21:54] Ansel: {"defend":"Dodge","why":"Lambert is at 0 Wounds, so any hit that gets through could be a killing Critical Wound. Dodge is the only chance to avoid the knife."} -> chose: Defend with Dodge (26)
-[22:21:55] WHISPER to Ansel: A hit is about to land on Lambert: 9 damage before armour and Toughness, to the right arm. It lands in 30 seconds or when you take it. Fortune 2: reroll your defence (you pass on 06 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burne...
-[22:21:59] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 1
-[22:22:02] Ansel: {"answer":"Reroll your defence"} -> pressed Reroll your defence
-[22:22:07] Bo: {"wait":10} -> waited
-[22:22:22] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[22:22:23] Ansel: {"answer":"Apply Damage"} -> pressed Apply Damage
-[22:22:30] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[22:22:36] Ansel: {"answer":"Apply Damage"} -> refused: no such button on a popup or a card
-[22:22:37] WHISPER to Ansel: Lambert would die: marked dead. A Critical Wound lands on Lambert: Brutal Dismemberment, right arm. Lambert would die: a Critical Wound (Brutal Dismemberment) is Death. Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Fate 4: Die Another Day: alive, out of this encounter. How Did That Miss?: it never lande...
-[22:22:39] DM: Goblin 2's knife comes down on Lambert, and the blow goes deep. Blood sprays across the cobbles. > Lambert has taken a Death Critical Wound (Brutal Dismembermen...
-[22:22:41] WHISPER to Ansel: The DM marks this failure as costly: Dodge, 66 against 6. Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Fate 4: Die Another Day: alive, out of this encounter. How Did That Miss?: it never landed, you carry on. Burned for good. No button for these: type to the DM which one. Your choice. None of it is nee...
-[22:22:49] WHISPER to Claude, Gamemaster: Spend a Fate point on Die Another Day. Lambert is out of this encounter, alive.
-[22:22:49] Ansel: {"whisper":"Spend a Fate point on Die Another Day. Lambert is out of this encounter, alive."} -> whispered to the GM
-[22:22:53] Bo: {"answer":"Apply Damage"} -> pressed Apply Damage
-[22:23:02] DM: The goblin's knife-arm swings down again, and then the world goes wrong for the goblin. Lambert is simply not where the blade lands. The cart's wheel rocks and ...
-[22:23:03] TURN round 3: Goblin 1 (after Goblin 2)
-[22:23:03] WHISPER to Ansel: Private, for Lambert only Your Fate point is spent: Die Another Day. Lambert lives, and he is out of this encounter. Fate is down to 3.
-[22:23:03] MOVED Goblin 1
-[22:23:06] Ansel: {"wait":10} -> waited
-[22:23:15] Bo: {"defend":"Dodge","why":"Goblin 1 is coming at Gundrik's flank, so I dodge the blow."} -> chose: Defend with Dodge (30)
-[22:23:16] WHISPER to Bo: A hit is about to land on Gundrik: 12 damage before armour and Toughness, to the left arm. It lands in 30 seconds or when you take it. Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Your choice. None of it is needed.
-[22:23:22] Bo: {"hit":"take"} -> chose: Hit, left arm: take it now
-[22:23:22] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[22:23:24] Ansel: {"wait":10} -> waited
-[22:23:27] WHISPER to Bo: A Critical Wound lands on Gundrik: Sprain, left arm. Gundrik now has Prone. Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resolve 2: drop one Prone and regain 1 Wound. Spend 1 Resolve: drop one Prone Your choice. None of it is needed.
-[22:23:30] DM: Goblin 1 hits the dwarf's left arm with a hard, slicing chop, and the arm folds under the blow. Gundrik goes down on the cobbles, Prone, with the goblin standin...
-[22:23:31] TURN round 4: Gundrik (Tutorial) (after Goblin 1)
-[22:23:38] Bo: {"answer":"Spend 1 Resolve: drop one Prone"} -> pressed Spend 1 Resolve: drop one Prone
-[22:23:43] WHISPER to Ansel: Someone, in reach, west Goblin 2, in reach, south Miri, in reach, south-west Goblin 1, 4 yd south Gundrik, 4 yd south-west Wilma Rook, 8 yd north-west Ways out: door, 4 yd north (closed); yard by the inn door, 4 yd west; door, 8 yd north-west (closed)
-[22:23:43] Ansel: {"look":true} -> looked
-[22:23:58] Ansel: {"wait":10} -> waited
-[22:23:59] Bo: {"say":"Hold on! Who's paying you to stab a dwarf in the street? Talk to me first."} -> said
-[22:24:05] DM: Goblin 1 barks a laugh and spits on the cobbles. {Goblin 1/m} "Talk, talk! You say that and you bleed, dwarf. Boss pays, we stab. Easy." It gives no name, and n...
-[22:24:12] Ansel: {"wait":10} -> waited
-[22:24:19] Bo: {"say":"Boss pays, you said? Then who's your boss, and what's he paying for a dwarf's skin? I'll pay you more to walk away and tell him it's done."} -> said
-[22:24:25] DM: Goblin 1 licks its lips at the word "pay", and its eyes slide to Gundrik's belt. Goblin 2 stops with its knife half raised, squinting. {Goblin 1/m} "More? Show....
-[22:24:31] Bo: {"say":"Five crowns, here and now, out of my belt. Put the blades down and I'll tell you something your boss won't like: who sent word to have a dwarf gutted in the street, and where he's sitting tonight."} -> said
-[22:24:33] Ansel: {"wait":10} -> waited
-[22:24:37] DM: Goblin 1's ears twitch at "five crowns", and the knife dips half an inch. Goblin 2 mutters something sharp in its own tongue, and the two of them glance at each...
-[22:24:46] Bo: {"roll":"Charm"} -> rolled: Roll Charm: Challenging +0, against Goblin 1's Cool
-[22:24:50] Ansel: {"wait":10} -> waited
-[22:24:52] DM: Goblin 1 watches the dwarf talk and then grins wide, all teeth. {Goblin 1/m} "Five crowns? Dwarf's got more in his boots. We take it after." The bluff has falle...
-[22:25:02] Bo: {"end":true} -> pressed End my turn
-[22:25:02] TURN round 4: Goblin 2 (after Gundrik (Tutorial))
-[22:25:04] DM: The goblins close in from both sides. > Attack: Goblin 2 on Gundrik (Tutorial) > Combat: next > Attack: Goblin 1 on Gundrik (Tutorial) > Combat: next
-[22:25:10] Ansel: {"wait":10} -> waited
-[22:25:25] Bo: {"defend":"Dodge"} -> chose: Defend with Dodge (30)
-[22:25:26] WHISPER to Bo: A hit is about to land on Gundrik: 14 damage before armour and Toughness, to the head. It lands in 30 seconds or when you take it. Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Your choice. None of it is needed.
-[22:25:31] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[22:25:31] Bo: {"hit":"take"} -> chose: Hit, head: take it now
-[22:25:37] DM: Goblin 2's blade comes in from the side, and Gundrik's guard is too late. The blow lands on his head with a crack, and the yard goes quiet for a moment. > Gundr...
-[22:25:38] WHISPER to Bo: A Critical Wound lands on Gundrik: Shattered Skull, head. Gundrik would die: marked dead. Gundrik now has Prone. Gundrik would die: a Critical Wound (Shattered Skull) is Death. The DM marks this failure as costly: Dodge, 64 against 30. Resolve 1: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Res...
-[22:25:40] Ansel: {"wait":10} -> waited
-[22:25:44] Bo: {"me":"Gundrik spends a Fate point: Die Another Day. He is pulled out of this fight alive.","why":"Fate 2 is the last refuge against a killing blow, and Gundrik wants to survive the yard."} -> done
-[22:25:56] DM: Gundrik drops like a felled tree, and the goblins stand over him, grinning. He doesn't move, he doesn't breathe that they can tell, and the dark pools under his...
-[22:25:56] Ansel: {"wait":10} -> waited
-[22:25:57] TRACKER off
-[22:25:59] Bo: {"wait":10} -> waited
-[22:26:14] WHISPER to Ansel: Someone, in reach, west Goblin 2, in reach, south Miri, in reach, south-west Goblin 1, 4 yd south Gundrik, 4 yd south-west, prone Wilma Rook, 8 yd north-west Ways out: door, 4 yd north (closed); yard by the inn door, 4 yd west; door, 8 yd north-west (closed)
-[22:26:14] Ansel: {"look":true} -> looked
-[22:26:17] Bo: {"answer":"Spend 1 Resolve: drop one Prone"} -> pressed Spend 1 Resolve: drop one Prone
-[22:26:28] Ansel: {"rules":"Lambert is at 0 Wounds, prone and fatigued. What can he still do on his turn?"} -> asked the rules clerk
-[22:26:33] Bo: {"say":"*groans and pushes up onto an elbow* Lambert? Tell me you're still breathing, you daft human."} -> said
-```
-
-## 6. scatter (the fight is over)
-
-```
-[22:26:42] Bo: {"say":"Set up a throwing fight for us: three goblins in the yard, six yards from both of us and side by side. Have them hold that ground and jeer, too wary to come closer unless one of us walks up. Gundrik has throwing axes and Lambert has bombs, on the sheets already. Start the fight now."} -> said
-[22:26:45] WHISPER to Ansel: Lambert is at 0 Wounds, prone and fatigued. What can he still do on his turn? At 0 Wounds, Lambert gains the Unconscious Condition straight away, and an Unconscious character can do nothing on their turn. If the DM has ruled him conscious, his prone and fatigued conditions limit him like this: - Move: only to stand up, or to crawl at half his Movement. At 0 Wounds he can only crawl, and standing u...
-[22:26:58] Bo: {"roll":"attack with Throwing Axe at goblin 1","unasked":true} -> refused: "Could not find skill (or specialization of) attack with Throwing Axe at goblin 1 in compendum or world"
-[22:27:02] WHISPER to Ansel: Someone, in reach, west Miri, in reach, south-west Gundrik, 4 yd south-west Wilma Rook, 8 yd north-west Ways out: door, 4 yd north (closed); yard by the inn door, 4 yd west; door, 8 yd north-west (closed)
-[22:27:02] Ansel: {"look":true} -> looked
-[22:27:09] Bo: {"roll":"Ranged (Throwing)","unasked":true} -> rolled Ranged (Throwing) from the sheet
-[22:27:11] WHISPER to Bo: Failed, 57 against 48. Fortune 2: Reroll (you pass on 48 or less) +1 SL .
-[22:27:12] DM: Placing the goblins: the first cast put them inside the pen, behind a fence. I'm checking where the tokens stand so I can move them into the open yard.
-[22:27:18] Ansel: {"ooc":"Goblins aren't on my screen yet. Once they're placed in the yard I'll throw the Bomb at the nearest one."} -> said out of character
-[22:27:21] MOVED Goblin 2
-[22:27:24] Bo: {"end":true} -> refused: no End my turn button
-[22:27:27] MOVED Goblin
-[22:27:28] MOVED Goblin 2
-[22:27:34] Ansel: {"wait":15} -> waited
-[22:27:37] Bo: {"wait":30} -> waited
-[22:27:39] MOVED Goblin
-[22:27:39] MOVED Goblin 2
-[22:27:40] MOVED Goblin 3
-[22:27:52] DM: The yard by the inn door, Pflugzeit morning, 09:00, with the road's damp on the air. Dung, wet straw and hot iron drift over from the smithy, and a hammer is ri...
-[22:27:53] TRACKER on
-[22:27:53] WHISPER to Claude, Gamemaster: 20.35
-[22:27:53] WHISPER to Claude, Gamemaster: 20.35
-[22:27:53] WHISPER to Claude, Gamemaster: 20.35
-[22:27:53] WHISPER to Claude, Gamemaster: 30.2
-[22:27:53] WHISPER to Claude, Gamemaster: 33.26
-[22:27:54] TURN round 0: Lambert (Tutorial) (after nobody)
-[22:27:54] TURN round 1: Lambert (Tutorial) (after Lambert (Tutorial))
-[22:28:00] MOVED Goblin 3
-[22:28:06] DM: Three goblins in the open yard to the south are screeching and waving rusty knives. None of them has moved closer. From Lambert's place, Goblin 2 is the nearest...
-[22:28:10] WHISPER to Ansel: Lambert's Bomb missed: it scatters (Core p. 163) and its Blast goes off where it lands, hitting everyone within 5 yards. It lands in 30 seconds. Fortune 4: reroll the throw (you pass on 43 or less); the new roll stands in its place. Reroll the throw Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Your cho...
-[22:28:10] Ansel: {"roll":"attack with Bomb at goblin 1","unasked":true} -> rolled an attack with Bomb at Goblin from the sheet
-[22:28:11] Bo: {"wait":30} -> waited
-[22:28:14] Ansel: {"end":true,"why":"Bomb missed and scattered. Keeping Fortune 4, so no reroll. Ending the turn to see where it lands."} -> pressed End my turn
-[22:28:14] TURN round 1: Gundrik (Tutorial) (after Lambert (Tutorial))
-[22:28:17] DM: Lambert's bomb flies wide and is still in the air. Code will tell where it lands, so I'm saying nothing about it yet. The goblins keep up their screeching, and ...
-[22:28:33] Ansel: {"wait":10} -> waited
-[22:28:42] DM: The bomb lands short and off to one side, then goes off with a crack and a gout of dirt. The blast catches one of the goblins on its body. {Goblin} "Aaaargh! Me...
-[22:28:47] Bo: {"roll":"attack with Throwing Axe at Goblin","unasked":true} -> rolled an attack with Throwing Axe at Goblin from the sheet
-[22:28:49] DM: Gundrik's throwing axe sails wide and falls short. It clatters into the dirt near the second goblin, well shy of the mark. The goblins shriek with laughter. The...
-[22:28:53] Ansel: {"wait":10} -> waited
-[22:29:07] Bo: {"end":true} -> pressed End my turn
-[22:29:07] TURN round 1: Goblin (after Gundrik (Tutorial))
-[22:29:11] MOVED Goblin
-[22:29:12] DM: The wounded goblin drops its knife hand to its ribs, gives a strangled yelp and bolts for the gate. {Goblin} "Me ribs! Not stayin' for this!" > Combat: remove G...
-[22:29:13] TURN round 1: Goblin 2 (after Goblin)
-[22:29:13] TURN round 2: Lambert (Tutorial) (after Goblin 2)
-[22:29:26] Bo: {"wait":30} -> waited
-[22:29:32] Ansel: {"roll":"attack with Bomb at Goblin 2","unasked":true,"why":"Goblin 2 is the nearest goblin still in the yard, about 8 yards off. I throw from where Lambert stands."} -> rolled an attack with Bomb at Goblin 2 from the sheet
-[22:29:35] DM: Lambert's second bomb lands squarely on the goblin at the front, and it goes off in a flash of smoke and dirt. The goblin's right leg takes the blast, and the b...
-[22:29:46] Ansel: {"end":true} -> pressed End my turn
-[22:29:46] TURN round 2: Gundrik (Tutorial) (after Lambert (Tutorial))
-[22:29:49] DM: Both goblins are barely standing and shrieking, and one of them backs a step toward the gate. Gundrik holds 4 Wounds, and his left arm is burned and bleeding wh...
-[22:30:02] Bo: {"roll":"attack with Throwing Axe at Goblin 2","unasked":true} -> rolled an attack with Throwing Axe at Goblin 2 from the sheet
-[22:30:03] DM: Gundrik's axe drops into the dirt right at the front goblin's feet. The goblin hops over it with a crooked grin. Bo, Gundrik's Action is spent. End his turn whe...
-[22:30:05] Ansel: {"wait":10} -> waited
-[22:30:18] Bo: {"end":true} -> pressed End my turn
-[22:30:18] TURN round 2: Goblin 3 (after Gundrik (Tutorial))
-[22:30:20] MOVED Goblin 3
-[22:30:21] DM: Both goblins are at 1 Wound and break, as the brief has it. Each bolts for the gate, yelping and cursing. {Goblin} "Run! Run, ye daft sod!" > Combat: remove Gob...
-[22:30:23] MOVED Goblin 2
-[22:30:24] Ansel: {"wait":10} -> waited
-[22:30:24] TRACKER off
-[22:30:35] Bo: {"wait":10} -> waited
-[22:30:42] Ansel: {"roll":"attack with Bomb at Goblin 3","unasked":true} -> refused: "Could not find skill (or specialization of) attack with Bomb at Goblin 3 in compendum or world"
-[22:30:55] Ansel: {"roll":"attack with Bomb at Goblin 2","unasked":true,"why":"Goblin 3's name was refused, so I'm retrying on Goblin 2, the one still in reach."} -> refused: "Could not find skill (or specialization of) attack with Bomb at Goblin 2 in compendum or world"
-```
-
-## 7. misfire (stopped)
-
-```
-[22:31:09] Bo: {"say":"Set up a shooting fight for us: two goblins out in the open yard, four yards from us and in plain sight, on our side of the pen fence and not in the pen. Both are in the fight from the start, and they come at us. Gundrik has two loaded pistols, one in each hand, with powder and shot on the s... -> said
-[22:31:26] WHISPER to Bo: Miri, in reach, north Someone, 4 yd north Lambert, 4 yd north-east Wilma Rook, 11 yd north Ways out: yard by the inn door, 4 yd north-west; door, 9 yd north (closed); door, 9 yd north-west (closed)
-[22:31:26] Bo: {"look":true} -> looked
-[22:31:26] DM: Both goblins landed inside the pen instead of the open yard, so I'm moving them to the spots four yards east of Gundrik.
-[22:31:28] Ansel: {"move":{"to":"goblin 1"},"why":"Lambert closes on the nearest goblin to fight hand to hand."} -> refused: you see no "goblin 1" on the map
-[22:31:34] MOVED Goblin
-[22:31:36] MOVED Goblin 2
-[22:31:36] WHISPER to Bo: Miri, in reach, north Goblin, in reach, south-east Goblin 2, in reach, north-east Someone, 4 yd north Lambert, 4 yd north-east Wilma Rook, 11 yd north Ways out: yard by the inn door, 4 yd north-west; door, 9 yd north (closed); door, 9 yd north-west (closed)
-[22:31:36] Bo: {"look":true,"why":"The DM says the goblins are now four yards east, but my view doesn't list them yet. Checking what I can see before I target one."} -> looked
-[22:31:41] WHISPER to Ansel: Someone, in reach, west Goblin 2, in reach, south Miri, in reach, south-west Gundrik, 4 yd south-west Goblin, 6 yd south Wilma Rook, 8 yd north-west Ways out: door, 4 yd north (closed); yard by the inn door, 4 yd west; door, 8 yd north-west (closed)
-[22:31:41] Ansel: {"look":true} -> looked
-[22:31:46] DM: Two goblins burst out of the gap by the pen fence and pound straight across the open yard, bare feet slapping the packed dirt. They are a few paces from the not...
-[22:31:47] TRACKER on
-[22:31:47] WHISPER to Claude, Gamemaster: 30.2
-[22:31:47] WHISPER to Claude, Gamemaster: 33.26
-[22:31:47] WHISPER to Claude, Gamemaster: 20.35
-[22:31:47] WHISPER to Claude, Gamemaster: 20.35
-[22:31:48] TURN round 0: Lambert (Tutorial) (after nobody)
-[22:31:48] TURN round 1: Lambert (Tutorial) (after Lambert (Tutorial))
-[22:31:54] DM: The yard is bright and cold at nine in the morning, with a smell of horse dung and woodsmoke. The inn door stands to the north-west and the pen fence runs along...
-[22:31:56] Bo: {"wait":5,"why":"Lambert has the turn; Gundrik waits for his own turn to fire the first pistol."} -> waited
-[22:32:00] Ansel: {"roll":"attack with Melee at Goblin 2","unasked":true} -> refused: "Could not find skill (or specialization of) attack with Melee at Goblin 2 in compendum or world"
-[22:32:08] Bo: {"wait":5,"why":"Lambert's turn now; I hold until Gundrik's turn, then fire the first pistol at a goblin."} -> waited
-[22:32:17] Ansel: {"roll":"attack with Melee (Basic) at Goblin 2","unasked":true} -> refused: "Could not find skill (or specialization of) attack with Melee (Basic) at Goblin 2 in compendum or world"
-[22:32:30] Ansel: {"target":"Goblin 2"} -> targeted Goblin 2
-[22:32:52] DM: The goblin shrieks as the blow lands on its right leg. > Goblin 2, right leg: 1 Wound lost.
-[22:32:52] TURN round 1: Gundrik (Tutorial) (after Lambert (Tutorial))
-[22:32:53] Ansel: {"roll":"Melee","unasked":true,"why":"Lambert is adjacent to Goblin 2 and targeted; the earlier named attack rolls were refused, so I'm trying the bare skill."} -> rolled an attack with Unarmed from the sheet
-[22:33:07] Ansel: {"wait":10} -> waited
-[22:33:08] WHISPER to Bo: Gundrik's Pistol misfired (Core p. 160): it explodes in the hand, 8 damage before armour and Toughness to the right arm, and the Pistol is destroyed. It lands in 29 seconds. Fortune 2: reroll the shot (you pass on 88 or less); the new roll stands in its place. Reroll the shot Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for ...
-[22:33:09] Bo: {"roll":"attack with Pistol at Goblin","unasked":true} -> rolled an attack with Pistol at Goblin from the sheet
-[22:33:14] Bo: {"end":true} -> pressed End my turn
-[22:33:14] TURN round 1: Goblin 2 (after Gundrik (Tutorial))
-[22:33:16] DM: > Attack: Goblin 2 on Lambert (Tutorial) > Combat: next > Attack: Goblin on Gundrik (Tutorial) > Combat: next
-[22:33:22] Ansel: {"defend":"Dodge","why":"Goblin 2's attack is an astounding failure, but I still defend with Dodge in case the result changes."} -> chose: Defend with Dodge (26)
-[22:33:23] DM: The goblin's wild slash whistles past Lambert.
-[22:33:25] TURN round 1: Goblin (after Goblin 2)
-[22:33:37] Bo: {"defend":"Dodge"} -> chose: Defend with Dodge (30)
-[22:33:39] DM: The goblin lunges and stumbles as Gundrik is just out of reach.
-[22:33:41] Ansel: {"wait":10} -> waited
-[22:33:44] DM: The pistol bursts with a flat crack and a cloud of black smoke. The shot goes nowhere near the goblin. Iron shards tear into Gundrik's right arm, and the wrecke...
-[22:33:46] DM: > Combat: next
-[22:33:47] TURN round 2: Lambert (Tutorial) (after Goblin)
-[22:33:57] Bo: {"wait":5} -> waited
-[22:33:57] Ansel: {"roll":"Melee","unasked":true,"why":"Goblin 2 is still engaged and bleeding; Lambert attacks it hand to hand again, with Goblin 2 already targeted."} -> rolled an attack with Unarmed from the sheet
-[22:34:00] DM: The goblin ducks aside, snarling.
-[22:34:00] TURN round 2: Gundrik (Tutorial) (after Lambert (Tutorial))
-[22:34:02] WHISPER to Ansel: Failed, 93 against 55. Fortune 4: Reroll (you pass on 55 or less) +1 SL .
-[22:34:16] WHISPER to Bo: Gundrik's Second Pistol misfired (Core p. 160): it explodes in the hand, 8 damage before armour and Toughness to the right arm, and the Second Pistol is destroyed. It lands in 29 seconds. Fortune 2: reroll the shot (you pass on 28 or less); the new roll stands in its place. Reroll the shot Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 S...
-[22:34:16] Bo: {"roll":"attack with Second Pistol at goblin 1","unasked":true} -> rolled an attack with Second Pistol at Goblin from the sheet
-[22:34:18] Ansel: {"spend":"reroll"} -> refused: you cannot reroll that roll
-[22:34:22] Bo: {"say":"Gundrik grits his teeth and keeps his Fortune. The blast is his to take."} -> said
-[22:34:34] Ansel: {"wait":10} -> waited
-[22:34:38] Bo: {"target":"goblin 1"} -> targeted Goblin
-[22:34:49] DM: The second pistol bursts just as the first did, with a crack and a gout of black smoke. The shot flies wide, and iron splinters rip into Gundrik's right arm. Bo...
-[22:34:53] DM: Gundrik is at 4 Wounds, and his turn is still his to end, Bo. What does he do?
-[22:34:54] Bo: {"roll":"attack with Melee (Basic) at goblin 1","unasked":true} -> refused: "Could not find skill (or specialization of) attack with Melee (Basic) at goblin 1 in compendum or world"
-[22:34:59] Ansel: {"wait":10} -> waited
-[22:35:13] Bo: {"roll":"Weapon Test - Unarmed at goblin 1","unasked":true} -> refused: Gundrik (Tutorial)'s Action this Round is made, and it has only the one, so no dice were rolled. Move if you still can, or press End my turn. If a rule gives you this attack, say so in the ch
-[22:35:32] Bo: {"end":true,"why":"Both pistols are gone and this round's action is spent, so Gundrik ends his turn."} -> pressed End my turn
-[22:35:32] TURN round 2: Goblin 2 (after Gundrik (Tutorial))
-[22:35:33] DM: > Attack: Goblin 2 on Lambert (Tutorial) > Combat: next > Attack: Goblin on Gundrik (Tutorial) > Combat: next
-[22:35:53] Bo: {"wait":5} -> waited
-[22:35:53] Ansel: {"defend":"Dodge"} -> chose: Defend with Dodge (26)
-[22:35:54] DM: The blade skids off the dirt where Lambert stood.
-[22:35:56] TURN round 2: Goblin (after Goblin 2)
-[22:36:06] Bo: {"defend":"Dodge"} -> chose: Defend with Dodge (30)
-[22:36:07] DM: > Goblin's attack on Gundrik misses.
-[22:36:09] TURN round 3: Lambert (Tutorial) (after Goblin)
-[22:36:16] DM: The goblin staggers, clutching its right leg. > Goblin 2, right leg: 3 Wounds lost.
-[22:36:16] TURN round 3: Gundrik (Tutorial) (after Lambert (Tutorial))
-[22:36:17] Ansel: {"roll":"attack with Brawling at Goblin 2","unasked":true} -> rolled an attack with Unarmed at Goblin 2 from the sheet
-[22:36:24] Bo: {"target":"Goblin"} -> targeted Goblin
-[22:36:31] Ansel: {"wait":10,"why":"Gundrik's turn; Lambert's attack already resolved and the goblin is hurt, so I wait for the next round."} -> waited
-[22:36:41] Bo: {"roll":"attack with Melee (Basic) at Goblin","unasked":true} -> refused: "Could not find skill (or specialization of) attack with Melee (Basic) at Goblin in compendum or world"
-[22:36:56] Bo: {"end":true,"why":"Both pistols are gone and my melee roll keeps getting refused, so I'm ending the turn rather than burning more attempts."} -> pressed End my turn
-[22:36:56] TURN round 3: Goblin 2 (after Gundrik (Tutorial))
-[22:36:59] DM: > Attack: Goblin 2 on Lambert (Tutorial) > Combat: next > Attack: Goblin on Gundrik (Tutorial) > Combat: next
-[22:37:15] Bo: {"wait":5} -> waited
-[22:37:17] Ansel: {"defend":"Dodge"} -> chose: Defend with Dodge (26)
-[22:37:18] DM: The goblin's stab goes wide of Lambert, and it snarls.
-[22:37:20] TURN round 3: Goblin (after Goblin 2)
-[22:37:31] Bo: {"defend":"Dodge"} -> chose: Defend with Dodge (30)
-[22:37:32] DM: > Goblin's attack on Gundrik misses.
-[22:37:34] Ansel: {"wait":10} -> waited
-[22:37:35] TURN round 4: Lambert (Tutorial) (after Goblin)
-[22:37:44] Bo: {"wait":5} -> waited
-[22:37:55] DM: The blow sends the goblin reeling, spitting curses. > Goblin 2, body: 3 Wounds lost.
-[22:37:55] TURN round 4: Gundrik (Tutorial) (after Lambert (Tutorial))
-[22:37:56] Ansel: {"roll":"attack with Unarmed at Goblin 2","unasked":true} -> rolled an attack with Unarmed at Goblin 2 from the sheet
-[22:38:08] Ansel: {"end":true,"why":"Lambert's attack landed; Gundrik's turn now."} -> refused: no End my turn button: the fight banner says Gundrik (Tutorial)'s turn
-[22:38:10] Bo: {"roll":"attack with Pistol at Goblin","unasked":true} -> refused: "Could not find skill (or specialization of) attack with Pistol at Goblin in compendum or world"
-[22:38:21] Ansel: {"wait":10} -> waited
-[22:38:26] Bo: {"target":"Goblin 1"} -> targeted Goblin
-[22:38:39] Bo: {"roll":"attack with Pistol at Goblin 1","unasked":true} -> refused: "Could not find skill (or specialization of) attack with Pistol at Goblin 1 in compendum or world"
-[22:38:57] Bo: {"roll":"Ranged (Blackpowder)","unasked":true} -> rolled Ranged (Blackpowder) from the sheet
-[22:39:01] DM: > That Ranged (Blackpowder) roll can't be used. Both of Gundrik's pistols burst and are off his sheet, so there's nothing to fire, and no shot was resolved. The...
-[22:39:14] Ansel: {"wait":10} -> waited
-[22:39:15] Bo: {"target":"Goblin 1"} -> targeted Goblin
-[22:39:33] Bo: {"roll":"Melee (Basic)","unasked":true} -> rolled an attack with Unarmed from the sheet
-[22:39:34] DM: > Gundrik hits Goblin, right arm: no Wounds lost: armour and Toughness took it.
-[22:39:34] TURN round 4: Goblin 2 (after Gundrik (Tutorial))
-[22:39:38] DM: > Attack: Goblin 2 on Lambert (Tutorial) > Combat: next > Attack: Goblin on Gundrik (Tutorial) > Combat: next
-[22:39:46] Ansel: {"defend":"Dodge","why":"Goblin 2 is swinging at Lambert, and Dodge is the defence on the sheet."} -> chose: Defend with Dodge (26)
-[22:39:47] DM: The goblin's stab is wide of Lambert, and it spits.
-[22:39:49] TURN round 4: Goblin (after Goblin 2)
-[22:39:56] Bo: {"defend":"Dodge","why":"Goblin's attack is a failure, but the opposed test is open, so Gundrik dodges to be safe at 4 Wounds."} -> chose: Defend with Dodge (30)
-[22:39:57] DM: The goblin swings wildly and the blade cuts only air beside Gundrik.
-[22:39:59] TURN round 5: Lambert (Tutorial) (after Goblin)
-[22:40:07] Ansel: {"roll":"attack with Unarmed at Goblin 2","unasked":true} -> rolled an attack with Unarmed at Goblin 2 from the sheet
-[22:40:10] DM: Goblin 2 drops in the dirt with a crack of bone, its blade falling from a broken arm. It lies still, down and out of the fight. One goblin is left, still facing...
-[22:40:17] Bo: {"wait":10} -> waited
-[22:40:20] Ansel: {"end":true,"why":"Goblin 2 is already down, so Lambert has nothing left to hit here. I'll end the turn and close in on the last goblin, still on Gundrik, next round."} -> pressed End my turn
-[22:40:20] TURN round 5: Gundrik (Tutorial) (after Lambert (Tutorial))
-[22:40:23] DM: Bo, it's Gundrik's turn. He's at 4 Wounds, with one goblin still on his feet beside him. What does he do?
-[22:40:33] Bo: {"roll":"attack with Pistol at Goblin","unasked":true} -> refused: "Could not find skill (or specialization of) attack with Pistol at Goblin in compendum or world"
-[22:40:39] Ansel: {"wait":5} -> waited
-[22:40:46] Bo: {"rules":"The pistol attack was refused: it couldn't find 'attack with Pistol at Goblin'. Gundrik has no weapons on his sheet. Which skill or name should the shot use?"} -> asked the rules clerk
-[22:41:12] WHISPER to Bo: The pistol attack was refused: it couldn't find 'attack with Pistol at Goblin'. Gundrik has no weapons on his sheet. Which skill or name should the shot use? Gundrik needs a Pistol and the Ranged (Blackpowder) skill. A Pistol is a Blackpowder weapon, and you cannot attempt a Ranged Test for a weapon you lack the speciality for (Core p. 297). So the shot is a Ranged (Blackpowder) Test, made with a ...
-[22:41:31] Bo: {"end":true,"why":"No pistol on the sheet, so the shot can't be made. Ending the turn rather than stalling the fight."} -> pressed End my turn
-[22:41:31] TURN round 5: Goblin (after Gundrik (Tutorial))
-[22:41:32] DM: > Attack: Goblin on Gundrik (Tutorial) > Combat: next
-[22:41:49] Ansel: {"wait":5} -> waited
-[22:41:54] Bo: {"defend":"Dodge"} -> chose: Defend with Dodge (30)
-[22:41:55] WHISPER to Bo: A hit is about to land on Gundrik: 8 damage before armour and Toughness, to the right arm. It lands in 30 seconds or when you take it. Fortune 2: reroll your defence (you pass on 70 or less); or +1 SL on your defence turns this hit aside. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned ...
-[22:41:59] Bo: {"hit":"take"} -> refused: no such choice is waiting
-[22:42:10] Ansel: {"wait":5} -> waited
-[22:42:10] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[22:42:12] Bo: {"answer":"Apply Damage"} -> pressed Apply Damage
-[22:42:24] WHISPER to Claude, Gamemaster: Gundrik (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
-[22:42:30] WHISPER to Bo: A Critical Wound lands on Gundrik: Gaping Arm Wound, right arm. Gundrik now has Bleeding (2). Gundrik now has Prone. Resolve 2: ignore every Critical Wound's penalties until the start of next round. Spend 1 Resolve: ignore Critical Wound penalties until the start of next round Resolve 2: drop one Bleeding. Spend 1 Resolve: drop one Bleeding Resolve 2: drop one Prone and regain 1 Wound. Spend 1 Res...
-[22:42:31] Bo: {"wait":10} -> waited
-[22:42:32] DM: The goblin's rusty blade catches Gundrik's right arm and opens it wide. Blood pours from a deep cut, and Gundrik goes down in the dirt, Prone and bleeding badly...
-[22:42:33] TURN round 6: Lambert (Tutorial) (after Goblin)
-[22:42:40] MOVED Lambert (Tutorial)
-[22:42:40] Ansel: {"move":{"to":"Goblin 1"}} -> moved
-[22:42:44] Bo: {"wait":10} -> waited
-[22:43:00] Ansel: {"roll":"attack with Unarmed at Goblin 1","unasked":true} -> rolled an attack with Unarmed at Goblin from the sheet
-[22:43:01] DM: The goblin grunts as the blow glances off its body. > Goblin, body: no Wounds lost: armour and Toughness took it.
-[22:43:01] TURN round 6: Gundrik (Tutorial) (after Lambert (Tutorial))
+[08:32:06] Bo: {"say":"Run an ambush test on us: two goblins hide behind the pedlar's cart in the open yard, on our side of the pen fence, and jump us as we walk past it. Call our Perception now. Start the fight with our results, both goblins in it from the start."} -> said
+[08:32:19] DM: > Set-up: two Goblins are hidden beside Wilma Rook's cart in the stable yard. Gundrik and Lambert each test Perception against the worse Stealth of the two. Mir...
+[08:32:23] WHISPER to Claude: Stealth Test - against Gundrik's Perception 56 vs 35 -2 Failure. 'No'
+[08:32:24] Bo: {"roll":"Roll Perception"} -> rolled: Roll Perception: Challenging +0, against Goblin 1's Stealth
+[08:32:26] WHISPER to Bo: Failed, 87 against 30. Fortune 2: Reroll (you pass on 30 or less) +1 SL .
+[08:32:26] Ansel: {"roll":"Roll Perception: Challenging +0, against Goblin 1's Stealth"} -> rolled: Roll Perception: Challenging +0, against Goblin 1's Stealth
+[08:32:28] WHISPER to Ansel: Failed, 92 against 33. Fortune 4: Reroll (you pass on 33 or less) +1 SL .
+[08:32:36] DM: Canvas flaps aside at the cart, and two goblins spring out low and grinning, rusty blades already swinging. > Gundrik and Lambert are both Surprised: no Move, n...
+[08:32:37] WHISPER to Claude, Gamemaster: Fortune point used Gundrik (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 1
+[08:32:37] TRACKER on
+[08:32:38] WHISPER to Claude, Gamemaster: 33.26
+[08:32:38] WHISPER to Claude, Gamemaster: 30.2
+[08:32:38] WHISPER to Claude, Gamemaster: 20.35
+[08:32:38] WHISPER to Claude, Gamemaster: 20.35
+[08:32:38] TURN round 0: Lambert (Tutorial) (after nobody)
+[08:32:38] TURN round 1: Lambert (Tutorial) (after Lambert (Tutorial))
+[08:32:39] WHISPER to Bo: Gundrik now has Surprised. Resolve 2: drop one Surprised. Spend 1 Resolve: drop one Surprised Your choice. None of it is needed.
+[08:32:39] WHISPER to Ansel: Lambert now has Surprised. Resolve 2: drop one Surprised. Spend 1 Resolve: drop one Surprised Your choice. None of it is needed.
+[08:32:40] DM: > Gundrik's Fortune reroll won the Opposed Test, so he isn't Surprised. Lambert still is. Gundrik's eye catches the canvas shifting a heartbeat before the gobli...
+[08:32:42] Bo: {"answer":"Reroll"} -> pressed Reroll
+[08:32:44] Ansel: {"rules":"Lambert is Surprised and it's his turn. What can he still do this Round, if anything?"} -> asked the rules clerk
+[08:32:45] DM: Two goblins burst out from behind the pedlar's cart, eight and ten yards north of Gundrik, with rusty blades up and gap-toothed grins. Gerlinde stands close by ...
+[08:32:54] Bo: {"wait":10} -> waited
+[08:32:55] WHISPER to Ansel: Lambert is Surprised and it's his turn. What can he still do this Round, if anything? On his turn Lambert can do nothing. A Surprised character can take no Action and no Move, and cannot defend himself in opposed Tests. Any opponent striking him in melee gains +20 to hit. The Surprised Condition does not stack. It ends at the end of the Round, or after the first attack against him, whichever comes...
+[08:32:56] Ansel: {"end":true,"why":"Lambert is Surprised with no Move or Action this Round, and the rules clerk confirmed that. Ending the turn without spending Resolve."} -> pressed End my turn
+[08:32:56] TURN round 1: Gundrik (Tutorial) (after Lambert (Tutorial))
+[08:32:58] DM: Lambert stays where he is, and the goblins are still coming on. Gundrik, it's your turn. The two goblins are 8 and 10 yards north of you, blades out. What do yo...
+[08:33:09] Ansel: {"wait":10,"why":"Lambert is still Surprised and his turn has already ended. It is Gundrik's turn now, so I wait."} -> waited
+[08:33:14] MOVED Gundrik (Tutorial)
+[08:33:15] Bo: {"move":{"yards":6,"direction":"north"}} -> moved
+[08:33:29] Bo: {"target":"Goblin 1"} -> targeted Goblin 1
+[08:33:48] Bo: {"roll":"Melee (Basic) attack against Goblin 1","unasked":true} -> rolled an attack with Dagger at Goblin 1 from the sheet
+[08:33:52] DM: Goblin 1 takes the blow on his right arm and his elbow crumples with a wet crack. The blade drops from his fingers into the dirt, and he howls. Goblin 2 hangs b...
+[08:34:02] Ansel: {"wait":10} -> waited
+[08:34:06] Bo: {"end":true} -> pressed End my turn
+[08:34:06] TURN round 1: ??? (after Gundrik (Tutorial))
+[08:34:13] DM: Goblin 1 snarls through the pain and lashes out bare-handed. Goblin 2 sees the lad standing slack-jawed and goes for him. > Attack: Goblin 1 on Gundrik (Tutoria...
+[08:34:16] MOVED Goblin 2
+[08:34:17] DM: Goblin 2 sees the lad standing slack and goes for him. > Attack: Goblin 2 on Lambert (Tutorial), charge > Combat: next > Attack: Goblin 1 on Gundrik (Tutorial),...
+[08:34:22] DM: Goblin 2's blade sweeps in at Lambert and cuts only air. > Combat: next > Attack: Goblin 1 on Gundrik (Tutorial), fists > Combat: next
+[08:34:23] TURN round 1: ??? (after ???)
+[08:34:26] DM: Goblin 1 cradles his ruined arm, staring at the dagger in the dirt and cursing. > Combat: next
+[08:34:27] TURN round 2: Lambert (Tutorial) (after ???)
+[08:34:27] Ansel: {"wait":10,"why":"Lambert is Surprised and can't act this turn; it's someone else's turn now, so I wait."} -> waited
+[08:34:29] Bo: {"wait":10} -> waited
+[08:34:43] Ansel: {"end":true,"why":"Lambert has no weapon and is engaged with Goblin 2, and the Surprised condition has already ended. Nothing useful to try this turn, so I end it."} -> pressed End my turn
+[08:34:43] TURN round 2: Gundrik (Tutorial) (after Lambert (Tutorial))
+[08:34:45] DM: Lambert's turn is over. Goblin 2 stands close on him with its blade ready, and Goblin 1 is still clutching his arm beside Gundrik. Gundrik, it's your turn. What...
+[08:35:00] Bo: {"target":"Goblin 1"} -> targeted Goblin 1
+[08:35:02] Ansel: {"wait":10} -> waited
+[08:35:17] Bo: {"roll":"Melee (Basic) attack against Goblin 1","unasked":true} -> rolled an attack with Dagger at Goblin 1 from the sheet
+[08:35:17] DM: The goblin ducks aside, cackling.
+[08:35:17] TURN round 2: ??? (after Gundrik (Tutorial))
+[08:35:20] DM: Goblin 2 presses on Lambert, blade stabbing. > Attack: Goblin 2 on Lambert (Tutorial) > Combat: next > Combat: next
+[08:35:32] Bo: {"wait":5} -> waited
+[08:35:34] Ansel: {"defend":"Dodge"} -> chose: Defend with Dodge (26)
+[08:35:35] WHISPER to Ansel: A hit is about to land on Lambert: 7 damage before armour and Toughness, to the left leg. It lands in 15 seconds or when you take it. Fortune 4: reroll your defence (you pass on 26 or less); or +1 SL on your defence turns this hit aside. Reroll your defence +1 SL on your defence Your choice. None of it is needed.
+[08:35:40] Ansel: {"hit":"take"} -> chose: Hit, left leg: take it now
+[08:35:40] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
+[08:35:41] DM: The goblin's rusty blade bites into Lambert's left leg. > Lambert, left leg: 4 Wounds lost, 8 left.
+[08:35:43] TURN round 2: ??? (after ???)
+[08:35:43] TURN round 3: Lambert (Tutorial) (after ???)
+[08:35:50] Bo: {"wait":10} -> waited
+[08:35:54] Ansel: {"me":"Lambert scrambles for the dagger the goblin dropped in the dirt."} -> done
+[08:35:59] DM: > Goblin 2 is Engaged with Lambert, and the dagger lies about 11 yards north by Goblin 1. Walking away from Goblin 2 is a Flee (Core p. 165): Goblin 2 gets +1 A...
+[08:36:12] Ansel: {"move":{"to":"the dagger"}} -> refused: you see no "the dagger" on the map
+[08:36:12] Bo: {"wait":10} -> waited
+[08:36:24] Ansel: {"end":true,"why":"The dagger isn't a token on the map, so I can't move to it. Ending my turn; I'll retry the dagger once the DM shows where it is."} -> pressed End my turn
+[08:36:24] TURN round 3: Gundrik (Tutorial) (after Lambert (Tutorial))
+[08:36:27] DM: Lambert's turn ends with Goblin 2 still pressed on him and the dagger lying in the dirt out of reach. Gundrik, it's your turn. Goblin 1 is beside you with his a...
+[08:36:40] Bo: {"roll":"Melee (Basic)","unasked":true} -> rolled an attack with Dagger from the sheet
+[08:36:42] DM: The goblin yelps as the blow lands on his left arm. > Goblin 1, left arm: 2 Wounds lost.
+[08:36:42] TURN round 3: ??? (after Gundrik (Tutorial))
+[08:36:44] Ansel: {"wait":10} -> waited
+[08:36:45] DM: Goblin 2 keeps hacking at Lambert. > Attack: Goblin 2 on Lambert (Tutorial) > Combat: next > Combat: next
+[08:36:53] Bo: {"wait":5} -> waited
+[08:37:03] Ansel: {"defend":"Dodge","why":"Goblin 2 is pressing in, and Dodge is the only defence on offer that keeps Lambert on his feet."} -> chose: Defend with Dodge (26)
+[08:37:03] WHISPER to Ansel: A hit is about to land on Lambert: 7 damage before armour and Toughness, to the body. It lands in 15 seconds or when you take it. Fortune 4: reroll your defence (you pass on 26 or less); or +1 SL on your defence turns this hit aside. Reroll your defence +1 SL on your defence Your choice. None of it is needed.
+[08:37:09] WHISPER to Claude, Gamemaster: Fortune point used Lambert (Tutorial) used a Fortune point to reroll a failed test. Fortune points remaining: 3
+[08:37:12] Ansel: {"answer":"Reroll your defence","why":"Lambert is at 8 wounds and this body hit is 7 damage, so spending Fortune to try to turn it aside is worth it."} -> pressed Reroll your defence
+[08:37:13] DM: Goblin 2's blade jars against something hard, and his swing goes wide of Lambert as his arm rings to the shoulder. > Goblin 2's weapon takes 1 Damage, and it ac...
+[08:37:15] TURN round 3: ??? (after ???)
+[08:37:15] TURN round 4: Lambert (Tutorial) (after ???)
+[08:37:19] Bo: {"answer":"Apply Damage"} -> pressed Apply Damage
+[08:37:32] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
+[08:37:33] Ansel: {"answer":"Apply Damage"} -> pressed Apply Damage
+[08:37:34] Bo: {"wait":10} -> waited
+[08:37:46] Ansel: {"end":true,"why":"No weapon and no way out: Disengage needs more Advantage than Goblin 2's 3, and I have 1. The dagger is out of reach, so I hold my turn."} -> pressed End my turn
+[08:37:46] TURN round 4: Gundrik (Tutorial) (after Lambert (Tutorial))
+[08:37:48] DM: Lambert's turn passes without a blow landing on him. Both goblins are still standing, one with a crushed arm and the other scowling over his jarred blade. Gundr...
+[08:38:00] Ansel: {"wait":10} -> waited
+[08:38:02] Bo: {"roll":"Melee (Basic)","unasked":true} -> rolled an attack with Dagger from the sheet
+[08:38:08] DM: Goblin 1's knee folds under the blow and he drops into the dirt, Prone and out of the fight. Goblin 2 is alone now, with Lambert still in front of him. Gundrik,...
+[08:38:20] Bo: {"end":true,"why":"Action spent on the attack; Goblin 1 is down, so I end my turn."} -> pressed End my turn
+[08:38:20] TURN round 4: ??? (after Gundrik (Tutorial))
+[08:38:21] Ansel: {"wait":10} -> waited
+[08:38:24] DM: Goblin 2 is still shaking off the jar from his ruined swing, and his blade hangs low and crooked for the moment. > Combat: next
+[08:38:25] TURN round 5: Lambert (Tutorial) (after ???)
+[08:38:39] Bo: {"wait":10} -> waited
+[08:38:42] Ansel: {"end":true} -> pressed End my turn
+[08:38:42] TURN round 5: Gundrik (Tutorial) (after Lambert (Tutorial))
+[08:38:44] DM: Lambert's turn ends. Goblin 1 lies Prone in the dirt, and Goblin 2 stands over Lambert with his chipped blade. Gundrik, it's your turn. What do you do?
+[08:39:00] MOVED Gundrik (Tutorial)
+[08:39:01] Bo: {"move":{"to":"Goblin 2"}} -> moved
+[08:39:04] Ansel: {"wait":10} -> waited
+[08:39:12] Bo: {"roll":"Melee (Basic)","unasked":true} -> rolled an attack with Dagger from the sheet
+[08:39:18] DM: Goblin 2 tries to duck the blow and misjudges it, and the dagger opens his leg. He lurches out of position, white-eyed and bleeding, with two foes in reach. Gun...
+[08:39:26] Bo: {"end":true} -> pressed End my turn
+[08:39:26] TURN round 5: ??? (after Gundrik (Tutorial))
+[08:39:29] DM: Goblin 2 is bleeding and alone, and cornered he lashes out at Lambert. > Attack: Goblin 2 on Lambert (Tutorial) > Combat: next
+[08:39:30] Ansel: {"wait":10} -> waited
+[08:39:40] Bo: {"wait":10,"why":"Not my turn; Goblin 2 is attacking Lambert, so I wait for my next turn."} -> waited
+[08:39:50] Ansel: {"defend":"Dodge"} -> chose: Defend with Dodge (26)
+[08:39:51] WHISPER to Ansel: A hit is about to land on Lambert: 12 damage before armour and Toughness, to the right leg. It lands in 30 seconds or when you take it. Fortune 3: reroll your defence (you pass on 26 or less); or +1 SL on your defence takes 1 off the damage. Reroll your defence +1 SL on your defence Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burn...
+[08:39:56] Ansel: {"hit":"take","why":"Lambert takes the leg hit now and keeps Fortune for later."} -> chose: Hit, right leg: take it now
+[08:39:56] WHISPER to Claude, Gamemaster: Lambert (Tutorial) must pass an Easy (+40) Endurance Test or gain a @UUID[Compendium.wfrp4e-core.items.kKccDTGzWzSXCBOb]{Festering Wound}
+[08:39:59] WHISPER to Ansel: Lambert now has Bleeding (2). Resolve 2: drop one Bleeding. Spend 1 Resolve: drop one Bleeding Your choice. None of it is needed.
+[08:40:06] Bo: {"wait":10} -> waited
+[08:40:06] DM: Goblin 2's cornered, desperate cut opens Lambert's right leg to the shin. Blood pours out and the world goes grey at the edges. Lambert drops to 0 Wounds, Prone...
+[08:40:07] TURN round 6: Lambert (Tutorial) (after ???)
+[08:40:09] WHISPER to Ansel: The DM marks this failure as costly: Dodge, 70 against 26. Resilience 2: I Will Not Fail!: you choose this roll's number, and in an Opposed Test you win by at least 1 SL. Burned for good. Tell the DM. Fate 4: Die Another Day: alive, out of this encounter. How Did That Miss?: it never landed, you carry on. Burned for good. No button for these: type to the DM which one. Your choice. None of it is ne...
+[08:40:16] Ansel: {"answer":"Spend 1 Resolve: drop one Bleeding","why":"Lambert is at 0 Wounds and bleeding 2, so dropping one Bleeding with Resolve keeps him alive longer before the fight goes on."} -> pressed Spend 1 Resolve: drop one Bleeding
+[08:40:24] Bo: {"wait":10} -> waited
+[08:40:29] Ansel: {"roll":"Roll Endurance: Challenging +0"} -> rolled: Roll Endurance: Challenging +0
+[08:40:32] WHISPER to Ansel: Failed, 70 against 35. Fortune 3: Reroll (you pass on 35 or less) +1 SL .
+[08:40:33] DM: Lambert's leg gives out under him, and he already lies Prone in the dirt, so the failed test adds nothing more. One Bleeding is still running. Goblin 2 stands o...
+[08:40:45] Bo: {"wait":10,"why":"Lambert's turn. Gundrik waits for his own turn."} -> waited
+[08:40:46] Ansel: {"end":true} -> pressed End my turn
+[08:40:46] TURN round 6: Gundrik (Tutorial) (after Lambert (Tutorial))
+[08:40:48] DM: Lambert's turn ends with him still down in the dirt. Goblin 2 is swaying on his feet, and his blade is chipped and shaking. Gundrik, it's your turn. What do you...
+[08:41:01] Bo: {"roll":"Melee (Basic)","unasked":true,"why":"Goblin 2 is in reach and down to 3 Wounds. Attacking him with my hand weapon while he's off balance."} -> rolled an attack with Dagger from the sheet
+[08:41:03] WHISPER to Claude, Gamemaster: Goblin 2
+[08:41:08] DM: Goblin 2's body takes the blow, and he folds to the dirt beside his fellow, Prone and done. Goblin 1 lies crushed and groaning, and the yard falls quiet. > Comb...
+[08:41:09] TRACKER off
+[08:41:11] MOVED Gerlinde Ferlleben
+[08:41:12] Ansel: {"wait":30} -> waited
+[08:41:19] Bo: {"say":"Hold still, Lambert. Let me see that leg before you bleed out on me.","why":"Lambert is at 0 Wounds and bleeding, and Gundrik is the only one standing nearby who can help."} -> said
+[08:41:29] DM: Gundrik sees a deep cut along Lambert's right shin, blood welling dark between the torn leggings and the boot. > Nobody here has the Heal skill (Core p. 123): i...
+[08:41:36] Bo: {"say":"Wilma, is there a healer at the inn? I'll pay fair coin for one, and I'll pay extra if they get here before Lambert bleeds out."} -> said
 ```

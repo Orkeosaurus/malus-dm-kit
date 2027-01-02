@@ -1,0 +1,206 @@
+{
+ "questions": [
+  {
+   "n": 1,
+   "q": "What does a single, a double and a dormitory bed cost per night, and what comes with it?",
+   "a": "10 shillings, 15 shillings and 1 shilling; supper plus breakfast are covered.",
+   "page": 4
+  },
+  {
+   "n": 2,
+   "q": "Which side buildings and features stand in the inn's walled yard besides the main house?",
+   "a": "Stables, a smithy, an eight-seat privy and a small river jetty.",
+   "page": 4
+  },
+  {
+   "n": 3,
+   "q": "Where do characters sleep if they want a double room, and where if they want singles?",
+   "a": "A double puts them in number 8; singles are in 11 to 20.",
+   "page": 5
+  },
+  {
+   "n": 4,
+   "q": "Who recognised the incognito noble couple, and why could that person do so?",
+   "a": "A servant in Maria-Ulrike's household, formerly employed by the Pfeifrauchers.",
+   "page": 6
+  },
+  {
+   "n": 5,
+   "q": "Who is the man in the coffin, and why will he wake during the night?",
+   "a": "Josef Aufwiegler, a wanted agitator; his drug runs out because the boat is late.",
+   "page": 6
+  },
+  {
+   "n": 6,
+   "q": "What was the lawyer's student society really, and did he know?",
+   "a": "A front for a Slaaneshi Chaos cult; he left before learning that.",
+   "page": 6
+  },
+  {
+   "n": 7,
+   "q": "What stakes will Bruno accept for arm-wrestling at 9 p.m.?",
+   "a": "Any wager from two shillings upward.",
+   "page": 7
+  },
+  {
+   "n": 8,
+   "q": "What does a very good Lore (the Empire) result tell a character about the gravin's trouble?",
+   "a": "Baron Otto died face down in punch, and his son blames her for poisoning or witchcraft.",
+   "page": 7
+  },
+  {
+   "n": 9,
+   "q": "What does it take to get the boatmen to name the couple?",
+   "a": "A Hard Bribery Test, offering 2 GC 1/8.",
+   "page": 7
+  },
+  {
+   "n": 10,
+   "q": "What cover story does Ursula give about her journey?",
+   "a": "She carries a private message for Kemperbad's council, bound for Nuln.",
+   "page": 7
+  },
+  {
+   "n": 11,
+   "q": "What happens to the mug of ale laced at 10:10, and with what is it laced?",
+   "a": "It holds Heartkill and is meant for Bruno, but a bystander or hero should drink it instead.",
+   "page": 7
+  },
+  {
+   "n": 12,
+   "q": "Where does the lawyer put the dead cultist?",
+   "a": "In the party's room if nobody is in it, otherwise in the linen cupboard.",
+   "page": 7
+  },
+  {
+   "n": 13,
+   "q": "What does Rechtshandler offer the party at 11:15, and for what?",
+   "a": "Twenty gold crowns shared, for disposing of both surviving blackmailers.",
+   "page": 7
+  },
+  {
+   "n": 14,
+   "q": "Who fights at the front door at 11:30, and what does the leader want to do?",
+   "a": "Thomas Prahmhandler with three hired thugs; he means to horsewhip his fiancee's lover.",
+   "page": 7
+  },
+  {
+   "n": 15,
+   "q": "How is the lawyer found after 11:50, and how did the killers leave?",
+   "a": "Dead and alone behind a bolted door; they got out through the window onto the roof.",
+   "page": 7
+  },
+  {
+   "n": 16,
+   "q": "What might a sharp character notice when going with the landlord to the smugglers' door at midnight?",
+   "a": "There are four people in Morr's robes instead of three.",
+   "page": 7
+  },
+  {
+   "n": 17,
+   "q": "What weapon killed Bruno, and what test is needed to have the owner's excuse believed?",
+   "a": "A hero's own stolen dagger; a Hard Charm Test.",
+   "page": 7
+  },
+  {
+   "n": 18,
+   "q": "How does the killer get into Bruno's room at 2 a.m., and what hears it coming?",
+   "a": "Down the chimney; those awake need a Hard Perception Test to catch the scraping.",
+   "page": 7
+  },
+  {
+   "n": 19,
+   "q": "What is found in the smugglers' room at dawn?",
+   "a": "Three dead men and a headless corpse in the coffin carrying leaflets against the Countess; Ursula has vanished.",
+   "page": 7
+  },
+  {
+   "n": 20,
+   "q": "What experience is given for catching Bruno's killer, and what for catching someone hiding a corpse?",
+   "a": "30 points for taking an active part in the capture, and 10 for the body.",
+   "page": 8
+  }
+ ],
+ "marks": [
+  {
+   "n": 1,
+   "mark": "right"
+  },
+  {
+   "n": 2,
+   "mark": "right"
+  },
+  {
+   "n": 3,
+   "mark": "right"
+  },
+  {
+   "n": 4,
+   "mark": "right"
+  },
+  {
+   "n": 5,
+   "mark": "right"
+  },
+  {
+   "n": 6,
+   "mark": "right"
+  },
+  {
+   "n": 7,
+   "mark": "right"
+  },
+  {
+   "n": 8,
+   "mark": "right"
+  },
+  {
+   "n": 9,
+   "mark": "right"
+  },
+  {
+   "n": 10,
+   "mark": "right"
+  },
+  {
+   "n": 11,
+   "mark": "right"
+  },
+  {
+   "n": 12,
+   "mark": "right"
+  },
+  {
+   "n": 13,
+   "mark": "right"
+  },
+  {
+   "n": 14,
+   "mark": "right"
+  },
+  {
+   "n": 15,
+   "mark": "right"
+  },
+  {
+   "n": 16,
+   "mark": "right"
+  },
+  {
+   "n": 17,
+   "mark": "right"
+  },
+  {
+   "n": 18,
+   "mark": "right"
+  },
+  {
+   "n": 19,
+   "mark": "right"
+  },
+  {
+   "n": 20,
+   "mark": "right"
+  }
+ ]
+}

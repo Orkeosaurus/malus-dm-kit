@@ -1,6 +1,6 @@
 # Brief: flying mounts that fly right, hop spells that move you, and the Dwarf mine train
 
-Status: **READY.** Dustin answered all eight questions on 2027-01-01 (10:06 to 10:10 PM ET): do not re-ask.
+Status: **Build 1 LIVE, its PC test passed 2027-01-02; Build 2 READY.** Dustin answered all eight questions on 2027-01-01 (10:06 to 10:10 PM ET): do not re-ask.
 Asked for by Dustin, 2027-01-01: "are there trains", "what about magical travel", "flying mounts", then "yes" to a look.
 Thread: "Survey flying mounts and magical travel" (design, on Opus 5.6, not Fable: the thread was started on it).
 What the books have and what the code does now: `project-files/research/flying-mounts-and-magic-travel.md`.
@@ -108,6 +108,80 @@ through stone, as written under Hops below; he was told so and said "okay fine" 
 - Only when everyone who travels is on a flier, or the DM names who flies ahead. The slowest sets the pace. It cannot be asked
   for somebody who has no flying mount.
 - On the way, trouble on the ground is a sight below unless it can fly or shoot that high (as `air-journeys.md` says).
+
+### What Foundry showed (the PC's check, 2027-01-01, 10:47 PM ET, `build-test/flying/probe.mjs`)
+
+- The slow flying mount is real: 10 yards up a Pegasus got its ground Run of 48 yards, not its Flight of 100, by the rider's token
+  and by its own. By Foundry's "fly" action it went 100, as read. Going up 10 yards also used 10 of the 48.
+- A wall stopped it in the air as on the ground, by "fly" too. A player's window that asks Foundry to go past walls may.
+- The recorded path keeps each point's height; only the token on the tracker has one, never the mount's.
+- The spell's effect counts in Rounds (`remaining` 1, "1 Round") and takes its Flight trait with it as the next Round begins.
+- The Zoo's sheets store the size "avg" beside a Size trait of Large or Enormous. Core's Griffon sheet says Move 4, its page (321) 6.
+
+### Build 1 as built (thread "Build flying mounts", on Opus 5.6, not Fable)
+
+Readings and small calls, told here, not asked; he may change any:
+
+- It touched two files more than the list below: `scene-maker.js` (the DM's `move` of a flier goes over walls outdoors) and
+  `npc.js` with `npc-rules.js` (an NPC's Turn, its Charge by air). `fight-attack.js` needed nothing: a Charge is told from the move.
+- **Walls:** a drag, its route and the arrow keys of a player, the Gamemaster's own too, are free of walls for whoever is up outdoors
+  and flies (a flier, its rider, a skycraft). It is asked of Foundry's token class once, as the window loads.
+- **A part of a fall** (`falls X, 10 yards`) hurts nobody yet; at the ground the whole fall counts, from where it could fly no more.
+  Once it can fly again at its Turn's start, what it fell is behind it.
+- **The `falls` line** is refused for a flier that can still fly, and the DM's `> Move:` never takes a PC, or what a PC rides, up
+  or down (Rule Zero). What cannot fly has no Land or Height to press: it falls as far as the DM says.
+- **In a fight, an NPC's mount named in a `> Move:` line** goes on its rider's Turn and its rider's yards, flying or not. Before, it
+  walked as somebody out of the fight, with no limit.
+- **Names:** "Mina" in a DM's line no longer means "Mina's Pegasus" when nobody else answers to it: the line says so and lists names.
+- **Extra yards the DM gives a PC** (`> Do: yards`) are counted as they are, not scaled up for a flier.
+- **The Ride skill:** the speciality that names the mount, else plain Ride; with several specialities and none of them its own,
+  Ride (Horse).
+- **Jump off** high up needs a second press within 30 seconds, after the fall is told.
+- **Being Dragged** (an Astounding Failure in the saddle) up there is left to the DM's word.
+- **`steed`** puts the new mount beside its PC on a map outdoors. From a token: the creature's own token is put away, never
+  deleted, and `undo` brings it back. Refused for one in a fight, ridden, in the air or dead. Training it had already stays. A Core
+  Griffon gets the book's Move 6.
+- **A flier's hits** are on the two-legged table, as its book sheet has it and as #111 decided.
+- **Journeys:** `actors` names who flies ahead; `hours` is one day's flight. A mishap on a pushed flight is the saddle's own fall (2
+  to 4 yards), never a fall from the sky: the Riding Mishap table was not written for the air.
+- **The DM's guide:** a new part, `guide/mounts/flying.md`, brought by code when somebody flies who is no craft.
+
+### Build 1's PC step (Dustin's yes: his card, 2027-01-01 11:13 PM ET; silent, sandbox only, about 45 minutes, a guess)
+
+1. Merge main in, push to main, then `docs/agents/pc-step.md`: game off, sync, deploy, `reload-gm.mjs --if-stale`. Both sound switches off. The bridge restarted
+   (`node dm-kit/build-test/resume-rule/restart-bridge.mjs`: `pages.py` and `do_lines.py` changed).
+2. An evening of Dustin's own in the sandbox is kept first: `node dm-kit/build-test/fights-without-players/as-it-was.mjs --save`, and no test here resets the sandbox.
+   Then `--aside`, before step 4: two stopped fights of Dustin's stand there, one on the hub, where a shared test would refuse to set up.
+3. `node dm-kit/build-test/flying/test-flying.mjs --no-reset`, one part again with `--only <part>`.
+4. What it touched still holds, each with `--keep`: `mounts/test-mounts.mjs`, `mounts/test-mounted-fights.mjs`, `mounts/test-skycraft.mjs`,
+   `move-limit/test-move-limit.mjs`, `magic/test-summoning.mjs --only 1,2,4,5,6`; then the first three again with `--cleanup`.
+5. `as-it-was.mjs --back`. The Sandbox check is left out: it resets the sandbox. The sound switches stay off for the next test in the line.
+
+### What the PC step showed (2027-01-02, 4:10 to about 5:10 AM ET)
+
+**The flying test passed 65 of 65 in its third run (12faeeb).** What it touched: mounts 68 of 68 and mounted fights 43 of 43 (at 55b2523, before the two
+mends below), move limit 37 of 37, summoning 49 of 49 (a436583), skycraft 76 of 77: its last check wanted a dragged balloon 600 pixels off and it stood at
+599, both riders with it (the check now allows 3). No game file was mended after 3efd7d4.
+
+The first run (55b2523) passed 46 of 65. Two faults of the code's, mended:
+
+- A Charge by air stopped over the foe's own square, since a token in the air may share with those on the ground, and then could not come
+  down there. A walk that ends landed now looks for ground nobody stands on (`lands: true`, from `sky.js` to the Scene Maker's `move`).
+- A Flight that ended was told for the same character's token on a map put away, too. Only the players' map counts now, and a map a fight
+  of theirs is on.
+
+And one older than this build: a line's result was cut at 600 characters on its way to the DM, in the middle of "Their player chooses, never
+you" (`do_lines.py`, now 1,500). The rest was the test's own: a fall that kills the Pegasus is for good, so each later part needs a new one.
+
+Traps for the next PC step:
+
+- **A test's `--cleanup` can bin too much.** `test-mounted-fights.mjs --cleanup` put all 41 of the sandbox's own sheets in the Build bin ("(made ?? 0) >= 0" is
+  true of every sheet); a world change file brought them back the same hour. It and the skycraft test now bin only what was bought since their own scene was
+  made. Read a script's clean-up before running it beside an evening that is to be kept.
+- **While a fight is set aside (`as-it-was.mjs --aside`) no yards may be counted in a test's fight:** a fight linked to no map shows on every map, and Foundry
+  keeps a token's path only for the fight a window shows. The two distance checks failed so, and passed with the evening put back.
+- **The sandbox DM writes scene notes of what the tests did** (`dm-kit/sandbox/scenes/<date>.md`): `--back` does not take them out, a commit does.
+- A foe strikes only somebody in reach (#197): an older test's foe must walk up first.
 
 ## Build 2: hops and the train
 

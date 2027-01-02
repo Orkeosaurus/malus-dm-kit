@@ -16,14 +16,14 @@ import { machinePost } from "./chat-kind.js";
 import { sightOf, attachView } from "./view.js";
 // Fights by code (fight.js): the token an "Attack on <token>" offer is on, the Defend and Hit buttons, and which
 // rolls the engine reports itself (those don't go to the DM a second time)
-import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, anotherAttack, targetsChanged, spreadContext, isWhirl, engineRunning, offhandOf, furiousWord, paidFor, ownSecond, tellStopped } from "./fight.js";
+import { attackTarget, fightPart, preparePCAttack, clearStaleOppose, engineTakes, fightOffers, afterSetup, isStraying, ownsCard, shotBlockedFor, shotRefusal, sheetRoll, aloneSkill, anotherAttack, targetsChanged, spreadContext, isWhirl, engineRunning, offhandOf, furiousWord, paidFor, ownSecond, secondAtDown, tellStopped } from "./fight.js";
 import { asideMark } from "./fight.js";   // a roll that is no defence never answers a blow that waits (#209)
 import { patchRolls } from "./limits.js";   // every roll's modifiers held to the book (#156, #157)
 import { addModifier, limitWords } from "./limits-engine.js";
 import { settledTest } from "./late-spend.js";   // a reroll of a defence whose hit had landed is no roll for the DM (#105 B2)
 import { isRoundEndTest } from "./round-end.js";
-import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf } from "./tests.js";   // the test engine (#90): owed tests
-import { label as owedLabel, lineEnds, lineDifficulty, isDifficulty, sameExtended, extendedText } from "./tests-engine.js";
+import { isEngineTest, owedFor, openOwed, isUnseen, opposed, extendedOn, extendedLabel, extendedRoll, extendedFromLine, isExtended, extendedResult, windowOf, skillsOn, tell as tellTests } from "./tests.js";   // the test engine (#90): owed tests
+import { label as owedLabel, lineEnds, lineDifficulty, isDifficulty, sameExtended, extendedText, pickSkill, whichLine } from "./tests-engine.js";
 import { healEnds } from "./sick-engine.js";   // disease and healing (#94): a Heal line's endings   // Build 2: against, extended N
 // Who is typing a line for the table, so the DM answers lines that come together in one turn (typing.js, #57)
 import { startTyping, statusLine } from "./typing.js";
@@ -578,9 +578,8 @@ function resolve(actor, name) {
   const w = weapons.find((i) => norm(i.name) === n);
   if (w) return { kind: "weapon", item: w };
   if (CHARS[n]) return { kind: "characteristic", key: CHARS[n] };
-  const skills = actor.items.filter((i) => i.type === "skill");
-  const sk = skills.find((i) => norm(i.name) === n) ?? skills.find((i) => norm(i.name).startsWith(n + " ("));
-  return { kind: "skill", name: sk?.name ?? name };
+  const { name: on, many } = pickSkill(skillsOn(actor), n);   // many: the DM is asked which of them it is (askWhich)
+  return { kind: "skill", name: on ?? name, ...(many ? { many } : {}) };
 }
 
 // the pending DM test, if any, that a roll of this kind and name is
@@ -647,6 +646,11 @@ function patchSetup() {
         try { no = ownSecond(this, what, { offer: t, second: !!context?.dualWieldOffhand || furious(), touch: !!context?.malusTouch }); } catch (e) { console.warn("Malus DM | second attack", e); }
         if (no) { ui.notifications.warn(no.player); tellStopped(no, canvas?.scene); return Promise.resolve(null); }
         if (context?.malusTouch) { context = { ...context }; delete context.malusTouch; }
+        if (context?.dualWieldOffhand && !t?.on) {   // the card's Dual Wield at one who is down (#221)
+          let down = null;
+          try { down = secondAtDown(this, context); } catch (e) { console.warn("Malus DM | second strike", e); }
+          if (down) { ui.notifications.warn(down); return Promise.resolve(null); }
+        }
       }
       // rain, fog and the sea's own lore on a test made on deck (sail.js, sailing #132)
       try { context = globalThis.MalusSail?.onDeck?.(this, kind, nameOf(what), context, { item: typeof what === "string" ? null : what, owed: ours, notes: `${t?.notes ?? ""} ${context?.appendTitle ?? ""}` }) ?? context; }
@@ -707,6 +711,7 @@ async function rollPreset(t) {
   const actor = pc();
   if (!actor) return ui.notifications.warn(NO_PC);
   const r = resolve(actor, t.name);
+  if (r.many) return ui.notifications.warn(`You have ${r.many.join(" and ")}: the DM is asked which one this is. Roll on the new button.`);
   if (t.extended) {   // #90 Build 2: the line's Extended Test, made on the sheet once and carried on by its name
     const got = await extendedRoll(actor, extendedSpec(actor, t));
     if (got !== "rolled" && got !== "closed") ui.notifications.warn(`Extended Test: ${got}`);
@@ -735,11 +740,26 @@ function extendedSpec(actor, t) {
 }
 // the table GM's window puts a new reply's Extended Tests on the sheets it names at once (tests.js extendedFromLine):
 // "everyone" is each PC whose player is in the game
+const askedOf = (x) => game.actors.filter((a) => a.type === "character" && a.hasPlayerOwner && isTutorialCopy(a) === tutorial()
+  && offerFor(x, a.name) && (!x.everyone || !!windowOf(a)));
 function putExtended(x, e) {
-  const pcs = game.actors.filter((a) => a.type === "character" && a.hasPlayerOwner && isTutorialCopy(a) === tutorial()
-    && offerFor(x, a.name) && (!x.everyone || !!windowOf(a)));
+  const pcs = askedOf(x).filter((a) => !resolve(a, x.name).many);
+  if (!pcs.length) return;
   extendedFromLine({ at: e.t ?? null, line: x.line, put: pcs.map((actor) => ({ actor, x: extendedSpec(actor, x) })) })
     .catch((err) => console.warn("Malus DM | Extended Test", err));
+}
+
+// A line that names a Skill of which a PC it asks has several kinds ("Stealth", with Stealth (Rural) and Stealth (Urban) on
+// the sheet) is nobody's to roll yet: the table's window asks the DM once which one it is. (practice night, 2027-01-01, #220:
+// the panel rolled the plain characteristic, 30 points lower, and told nobody)
+const askedWhich = new Set();
+function askWhich(x, e) {
+  const key = `${e.t ?? ""}|${x.line ?? x.name}`;
+  if (x.on || !tableGM() || askedWhich.has(key) || Date.now() - x.seen > 60000) return;   // (an old line, read again after F5)
+  const who = askedOf(x).map((a) => ({ name: a.name, many: resolve(a, x.name).many })).filter((p) => p.many);
+  if (!who.length) return;
+  askedWhich.add(key);
+  tellTests(whichLine({ line: x.line ?? x.name, who }), tutorial() ? "sandbox" : "campaign", true);
 }
 
 // World rolls the DM hands to a player (CLAUDE.md "World rolls go to a player"):
@@ -867,7 +887,7 @@ function trackPending(e) {
     const t = parseTests(e.text).filter((x) => !shotShut(x)), w = parseWorldRolls(e.text);
     for (const x of t) x.at = e.t ?? null;   // which reply: the same words later are a new Opposed Test (#90 Build 2)
     for (const x of t) x.seen = msOf(e.t) ?? Date.now();   // when its reply came: a carried test goes after 30 minutes (#116)
-    for (const x of t) if (x.extended) putExtended(x, e);
+    for (const x of t) { askWhich(x, e); if (x.extended) putExtended(x, e); }
     // #116: a reply that calls no test for this window's PC leaves its open one standing (the DM may answer another
     // player first); one that calls a test for it replaces it (offers.js keepOpen)
     pending = keepOpen(pending, t, { me: pc()?.name, follows: !!e.follows });
@@ -1384,11 +1404,13 @@ export function initPanel() {
         pending = markRolled(pending, describe(test)).filter((t) => t.everyone || !t.on || (t.names ?? []).some((n) => !(t.done ?? []).includes(firstName(n))));
         drawPending();
       };
-      if (isWhirl(test) && engineRunning()) return engineHas();   // the table's window tells the DM (fight-whirl.js)
-      if (engineTakes(test)) { anotherAttack(test); return engineHas(); }
+      // a check that fails never costs the player the roll: it goes to the DM like any other (practice night, 2027-01-01)
+      const sure = (fn) => { try { return !!fn(); } catch (e) { console.warn("Malus DM | a check on a roll", e); return false; } };
+      if (sure(() => isWhirl(test) && engineRunning())) return engineHas();   // the table's window tells the DM (fight-whirl.js)
+      if (sure(() => engineTakes(test))) { anotherAttack(test); return engineHas(); }
       // a player's cast or channel (#93 Build 2a): the table's window tells the DM the whole of it in one turn
-      if (globalThis.MalusMagic?.takes?.(test)) return engineHas();
-      if (globalThis.MalusShip?.takes?.(test)) return;   // Fortune on a part of a Crew Test (ship.js, sailing #132)
+      if (sure(() => globalThis.MalusMagic?.takes?.(test))) return engineHas();
+      if (sure(() => globalThis.MalusShip?.takes?.(test))) return;   // Fortune on a part of a Crew Test (ship.js, sailing #132)
       const text = describe(test);
       let fields = {};
       try {   // what the dice gave, for the roll desk (roll_desk.py); without them the roll goes to the DM as before
@@ -1448,7 +1470,10 @@ export function initPanel() {
           .catch((e) => { console.warn("Malus DM | sheet roll", e); send(text, "roll", fields); });
         return;
       }
-      send(text, "roll", fields);
+      let alone = null;   // a Melee or Ranged Skill by itself in a fight: no attack, and both are told (#222)
+      try { alone = o ? null : aloneSkill(test, skillOf(test)); } catch (e) { console.warn("Malus DM | a Skill alone", e); }
+      if (alone) ui.notifications?.warn?.(alone.player);
+      send(text + (alone?.fact ?? ""), "roll", fields);
     } catch (e) { console.warn("Malus DM | couldn't send roll", e); }
   });
   // for the PC step's test (dm-kit/build-test/roll-offers): feed made-up entries to the offer tracking, read the buttons

@@ -14,7 +14,7 @@ a word here and there; 8 the spoken voice follows as a SECOND build, once he lik
 **ROUND 2, 82 sample lines (one bridge, everybody): "looks good" 10:19 PM ET, no line marked. Don't re-ask.** Doc
 https://claude.ai/artifact/LYDust3GyKNZLfiwaCWWPi, repo copy `project-files/research/npc-speech-samples.md`: the measure of the sound.
 **Brief `project-files/briefs/npc-speech.md` READY**, issue #206 `ready-for-agent`, two builds (words, then the spoken voice) at the END of the
-queue after #215. Nothing built yet.
+queue after #215. Build 1 coded 1-2, not on main: [[npc-speech-build]].
 
 Filed 2026-12-31 as GitHub issue #206. Same kind as the ideas in
 [[ideas-filed-2026-12-30]], but not part of the round of questions in [[ideas-design]].

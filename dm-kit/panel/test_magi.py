@@ -85,6 +85,11 @@ class TheFile(unittest.TestCase):
         self.tick(502.0)
         self.assertEqual(self.read()["recent"][0]["t"], 501.0)
 
+    def test_the_old_facts_check_s_three_calls_about_one_answer_are_one_job(self):
+        self.used(*({"t": 20.0 + i / 10, "mode": "campaign", "kind": "oldfacts", "model": "claude-haiku-5-5"} for i in range(3)))
+        self.tick(20.5)
+        self.assertEqual([(r["job"], r["mind"]) for r in self.read()["recent"]], [("checked an old fact", "balthasar")])
+
     def test_the_rule_zero_check_s_several_calls_about_one_reply_are_one_job(self):
         def line(t, **more):
             return {"t": t, "mode": "campaign", "kind": "rulezero", "model": "claude-haiku-5-5", **more}

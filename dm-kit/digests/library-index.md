@@ -11,7 +11,7 @@ Edition matters. **4e** books can be used as written. **2e** books (Black Indust
 On the PC the PDFs are sorted by whether the book is in Foundry (checked against Cubicle 7's package list on foundryvtt.com). Only the PDFs moved; the searchable text is where it was.
 
 - `1 - Already in my Foundry`: the Core Rulebook folder (rulebook, errata, Reikland map), the GM Screen booklet (its tables are in the Core module), Up in Arms, the Middenheim folder.
-- `2 - Foundry module not owned`: Altdorf: Crown of the Empire zip (`wfrp4e-altdorf`), Starter Set zip (`wfrp4e-starter-set`), Rough Nights & Hard Days (`wfrp4e-rnhd`), Buildings of the Reikland (in Places & Perils, `wfrp4e-owb3`), If Looks Could Kill (in Ubersreik Adventures I, `wfrp4e-ua1`), the Death on the Reik, Power Behind the Throne and Horned Rat companions (each volume's module holds its companion: `wfrp4e-dotr`, `wfrp4e-pbtt`, `wfrp4e-horned-rat`), Empire in Ruins with its endpapers and companion (`wfrp4e-empire-ruins`).
+- `2 - Foundry module not owned`: Altdorf: Crown of the Empire zip (`wfrp4e-altdorf`), Starter Set zip (`wfrp4e-starter-set`), Rough Nights & Hard Days (`wfrp4e-rnhd`; its module was bought and installed 2027-01-02, so the PDF belongs in folder 1, not yet moved), Buildings of the Reikland (in Places & Perils, `wfrp4e-owb3`), If Looks Could Kill (in Ubersreik Adventures I, `wfrp4e-ua1`), the Death on the Reik, Power Behind the Throne and Horned Rat companions (each volume's module holds its companion: `wfrp4e-dotr`, `wfrp4e-pbtt`, `wfrp4e-horned-rat`), Empire in Ruins with its endpapers and companion (`wfrp4e-empire-ruins`).
 - `3 - Not in Foundry`: Night of Blood (only a fan conversion exists), One-Shots of the Reikland; in `2nd edition\` the 2e Core, Ashes of Middenheim, Spires of Altdorf and Plundered Vaults.
 - `Duplicates`: byte-identical second copies (`wfrp_4theditionrulebook.pdf`, `rulebook_enemywithin_V2.zip`, the long-named Buildings of the Reikland, `WFRP_Empire_in_Ruins_Companion (1).pdf`) and the `__MACOSX` leftovers.
 - `_book-sort-2026-11-24\`: `moves.csv` lists every move; `undo.ps1` moves them back.
@@ -81,7 +81,7 @@ Dustin has **Vol 1 Enemy in Shadows in full** (premium Foundry module since 2026
 - Duplicates: in the `Duplicates` folder since 2026-11-24 (see above).
 - `WH40K Final Liberation/`: a video game install, not a book.
 
-## Foundry premium modules (installed and enabled in Malus, 2026-11-15)
+## Foundry premium modules (installed and enabled in Malus, 2026-11-15; four more 2027-01-02)
 
 Official Cubicle 7 content in Foundry: compendia (careers, talents, spells, items, actors, tables)
 plus GM-only journals and maps imported into the world. Journal text was exported to `books/foundry_*.txt`
@@ -97,11 +97,21 @@ for grepping. Digest per book:
 | Middenheim (`wfrp4e-middenheim`) | `foundry_wfrp4e-middenheim.txt` (+ PDF text) | `wfrp4e-middenheim-module-digest.md` | City maps, 40 NPCs, Low Kings underworld, dark cults, Middenball. |
 | Sea of Claws (`wfrp4e-soc`, 2026-11-19) | `foundry_wfrp4e-soc.txt` | `wfrp4e-sea-of-claws-digest.md` | Boats, seafaring, crews and Morale, long voyages, Manann's Mood, maritime trade, sea magic, Seafarer careers, Manann and Stromfels, Norse coasts and characters, sea bestiary, 23 ship actors. A sourcebook, not an adventure. |
 | The Imperial Zoo (`wfrp4e-zoo`, 2026-11-19) | `foundry_wfrp4e-zoo.txt` | `wfrp4e-imperial-zoo-digest.md` | Bestiary of 71 creatures (Grim trait), three expeditions with scenario seeds (Clan Moulder, a beast cult around Wheburg, Clan Skryre), monster-part prices, potions and trophy weapons. |
+| Archives of the Empire Vol. I (`wfrp4e-archives1`, 2027-01-02) | `foundry_wfrp4e-archives1.txt` | `wfrp4e-archives-1-digest.md` | Halfling clans of the Reikland, Karak Azgaraz, the Laurelorn and the Eonir, the Grand Provinces, the Mootland, Imperial Dwarfs; careers Ghost Strider, Fieldwarden, Karak Ranger, Badger Rider; Eonir, Dwarf and Halfling weapons; 13 NPCs, 2 maps. |
+| Archives of the Empire Vol. II (`wfrp4e-archives2`, 2027-01-02) | `foundry_wfrp4e-archives2.txt` | `wfrp4e-archives-2-digest.md` | Ogre mercenaries and what they cost, Ogre characters, star signs, magical items and how they are found and made, the Great Hospice (2 maps), the Theatre of War (battles), psychological disorders; 15 actors, 26 tables. |
+| Archives of the Empire Vol. III (`wfrp4e-archives3`, 2027-01-02) | `foundry_wfrp4e-archives3.txt` | `wfrp4e-archives-3-digest.md` | Enterprises (a business the party owns), Suits of Steel (armour piece by piece), the cults of Handrich, Solkan and Rhya, the Old Faith, the Lore of Hedgecraft, animal familiars, Cants, Altdorf origins; 22 actors. |
+| Rough Nights & Hard Days (`wfrp4e-rnhd`, 2027-01-02) | `foundry_wfrp4e-rnhd.txt` (+ PDF text) | (the PDF entry above) | An adventure book: five adventures with 6 maps, 103 actors and 4 tables, and two appendices, Gnomes (a playable people) and Pub Games. Run it from its adventure pack, not from here. |
 
 Compendium name lists (careers, spells, actors, tables per module): `books/foundry_premium-modules-items.json`.
 Roll tables, by when a rule calls for each, drawn with the DM Helper's `table`: `tables-index.md` (2026-12-03).
 Optional rules ON (2026-11-15): Up in Arms crits/bleeding/shields and WoM Overcast/Channelling/Influences.
 Group Advantage OFF.
+Archives of the Empire (2027-01-02): each volume's optional chapters are OFF until Dustin says so: Ogre player
+characters, star signs at character creation, commissioning or crafting magical items, the Theatre of War,
+psychological disorders and Recuperation, Enterprises, Suits of Steel, and Gnome characters from Rough Nights.
+If a player asks for one, say it is in his books and not switched on, and ask Dustin. What is simply more of the
+world is in use: the new careers, weapons, cults, miracles, the Lore of Hedgecraft, gifted animals, magical items
+as treasure, Ogre hirelings at their prices, the lore chapters and the maps.
 
 ## From the DM's guide (moved here 2026-12-04, guide look-ups #89)
 
@@ -129,5 +139,5 @@ What the guide said of the premium modules; the guide keeps which optional rules
 
 ## Gaps worth knowing
 
-- Not owned: Archives of the Empire, Altdorf: Crown of the Empire as a module (the PDF is owned, not yet text), Salzenmund, Lustria, Death on the Reik module, etc.
+- Not owned: Altdorf: Crown of the Empire as a module (the PDF is owned, not yet text), Salzenmund, Lustria, Death on the Reik module, etc.
 - The core books of Enemy Within volumes 1–4 are missing.

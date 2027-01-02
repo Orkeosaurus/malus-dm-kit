@@ -2,12 +2,12 @@
 // with one weapon that bears a Rune of Fury too (#179), and a player's that no rule gives, stopped before its dice (#200).
 // Furious Assault's extra attack: fight-furious.js.
 // fight.js holds the map of the parts and passes on what other files import.
-import { secondRoll, secondOpen, secondNote, secondAfter, advantageBack, furyRune } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
+import { secondRoll, secondOpen, secondNote, secondAfter, secondDown, advantageBack, furyRune } from "./two-weapon-engine.js";   // two-weapon fighting (#122)
 import { paysItsWay } from "./fight-area.js";
 import { furiousPays, furiousTest } from "./fight-furious.js";
 import { normName, tokenNamed } from "./fight-lines.js";
 import { deathblowWhy, deathblowStep } from "./fight-rules.js";
-import { wounds, isPCActor, fightOn, spentAction, sizeNum, hasTrait, WANT_MS, G, localized, MOD, advOf, engineRunning, openHandler, tokenOf, playersScene,
+import { wounds, isDown, isOut, isPCActor, fightOn, spentAction, sizeNum, hasTrait, WANT_MS, G, localized, MOD, advOf, engineRunning, openHandler, tokenOf, playersScene, until,
   isRanged, lineOf, lostAction, markOwn, ownMark, modeOf, F } from "./fight-table.js";
 import { deathblowNote, ownSecondText, ownSecondLine, unloaded } from "./fight-words.js";
 import { whirlOpen } from "./fight-whirl.js";
@@ -84,7 +84,7 @@ export function onStopped({ line, key, mode }) {
 // as its card's Dual Wield button does for a PC's player). Either way the second strike's result settles here too. The
 // Advantage the first strike gave goes on the attacker's actor too (flag DUAL_FLAG), so that the second strike's roll
 // leaves it out in whichever window it is set up (a PC's is in its player's).
-export const duals = new Map();      // attacker token id -> {turn, at, roll, crit, gained, used, weapon, rune}
+export const duals = new Map();      // attacker token id -> {turn, at, roll, crit, gained, used, weapon, ranged, rune, first: the token it hit}
 export const DUAL_FLAG = "dualWielder";
 export const turnKey = (c) => `${c.id}|${c.round}|${c.combatant?.id ?? c.turn}`;
 export const turnKeyOf = (own) => turnKey({ id: own.combat, round: own.round, combatant: { id: own.who } });   // own: late-spend.js turnOf
@@ -100,11 +100,36 @@ export function thisTurn(d) {
   return !!c && turnKey(c) === d.turn;
 }
 export const dualLive = (d) => thisTurn(d) && !d.used;
+// Who a second strike may go at (#221): the foes still up, in reach of a weapon for close combat. The one the first strike hit
+// counts as a foe whatever side its token is on. Where code cannot tell (no npc.js) everyone up counts
+const struckDown = (td) => (isPCActor(td?.actor) ? isOut(td) || !!td.actor.hasCondition?.("dead") : isDown(td));   // (a PC at 0 Wounds can still be struck)
+function strikeable(td, { ranged = false, first = null } = {}) {
+  const N = globalThis.MalusNPC;
+  return [...(td?.parent?.tokens ?? [])].filter((o) => o.id !== td.id && !o.hidden && !struckDown(o) && (o.id === first || (N?.foes?.(td, o) ?? true))
+    && (ranged || !N?.reachGap?.(td, o)));
+}
+// The card's Dual Wield button strikes whoever its player still points at, and that is the one the first strike just felled: no
+// dice then, and the strike is still theirs (#221; panel.js, before the system sets it up). -> the words for them, or null
+export function secondAtDown(actor, { targets = null } = {}) {
+  if (!engineRunning() || !isPCActor(actor)) return null;
+  const td = tokenOf(actor, globalThis.canvas?.scene ?? playersScene()), at = [...(targets ?? G().user?.targets ?? [])].map((x) => x?.document ?? x);
+  const down = at.map((x) => td?.parent?.tokens?.get?.(x?.token ?? x?.id)).find((x) => x && struckDown(x));
+  if (!down) return null;
+  press("malusSecondDown", { actorUuid: actor.uuid, tokenId: td.id }, { what: "word of it" });
+  return secondDown(down.name, strikeable(td, { ranged: isRanged(offhandOf(actor)) }).map((o) => o.name));
+}
+// ... the button put the second strike's -10 to defences on before it: off again while that strike is not made (the table's window)
+export async function onSecondDown({ actorUuid, tokenId }) {
+  const actor = globalThis.fromUuidSync?.(actorUuid), d = duals.get(tokenId);
+  if (!actor || (d && thisTurn(d) && d.used)) return;   // (made already: the -10 is its own)
+  await until(() => actor.hasSystemEffect?.("dualwielder"), 1500);
+  if (actor.hasSystemEffect?.("dualwielder")) await actor.removeSystemEffect?.("dualwielder");
+}
 // Has the one whose turn it is a blow still to come that their hit opened? Then the turn stays theirs (hands.js turnOver, #195)
 // -> "second" (Dual Wielder's), "furious" (#179), "whirl" (a Whirlwind of Death that waits for the DM's pick, #178) or null
 export function strikeToCome(c, tokenId) {
   const d = duals.get(tokenId), cb = lineOf(c, tokenId);
-  if (d?.turn && d.turn === turnKey(c) && !d.used) return "second";
+  if (d?.turn && d.turn === turnKey(c) && !d.used && strikeable(cb?.token, d).length) return "second";
   if (whirlOpen(tokenId)) return "whirl";
   return cb?.actor && furiousPays(cb.actor, cb.token).length ? "furious" : null;
 }
@@ -135,8 +160,8 @@ export function dualMark(test) {
 }
 // After an attack's Advantage moved (settle): keep a hit that opens a second strike, and put its words on the hit's line, an
 // NPC's or a PC's; on a second strike, take back the first strike's Advantage when it missed, and say its -10 to defences.
-// late: movedOn. The record's Turn is the tracker's as the hit is told, so a late hit's stands until the tracker's next step.
-export async function dualStrike(r, { A, atk, f, scene, late = false }) {
+// struck: the id of the token it hit. late: movedOn. The record's Turn is the tracker's as the hit is told, so a late hit's stands until the tracker's next step.
+export async function dualStrike(r, { A, atk, f, scene, late = false, struck = null }) {
   const tokenId = A.context?.speaker?.token ?? null;
   if (!tokenId || !atk) return;
   const hit = f.winner === "attacker" && !f.failedShot && !!f.hit;
@@ -151,7 +176,13 @@ export async function dualStrike(r, { A, atk, f, scene, late = false }) {
     f.notes.push(secondAfter({ attacker: f.attacker, hit, tookBack: back }));
     return;
   }
-  const note = (d) => f.notes.push(secondNote({ attacker: f.attacker, weapon: d.weapon, roll: d.roll, crit: d.crit, rune: d.rune, pc: isPCActor(atk), late }));
+  // (nobody left in reach: none is offered and nobody waits; the record stays, for one who steps up to another this Turn)
+  const note = (d) => {
+    const td = scene?.tokens?.get?.(tokenId), foes = strikeable(td, d), first = scene?.tokens?.get?.(d.first);
+    if (td && !foes.length) return;
+    f.notes.push(secondNote({ attacker: f.attacker, weapon: d.weapon, roll: d.roll, crit: d.crit, rune: d.rune, pc: isPCActor(atk), late,
+      down: first && struckDown(first) ? first.name : null, foes: foes.map((o) => o.name) }));
+  };
   // an attack between the two: the extra one (#179), or a trait's, a Bite paid for beside the Action (#178)
   if (furiousTest(A) || A.item?.type === "trait") { if (dualLive(duals.get(tokenId))) note(duals.get(tokenId)); return; }
   duals.delete(tokenId);
@@ -164,7 +195,7 @@ export async function dualStrike(r, { A, atk, f, scene, late = false }) {
   const critRoll = c0 && !c0.deflected && !c0.error ? (c0.roll ?? null) : null;
   const gained = r.adv.filter((x) => x.uuid === atk.uuid).reduce((n, x) => n + Math.max(0, x.after - x.before), 0);
   const d = { turn: turnOf(scene), at: Date.now(), roll: secondRoll({ roll: A.result?.roll, critRoll }), crit: critRoll != null, gained, used: false,
-    weapon: weapon2.name, rune: !weapon2.system?.offhand?.value };
+    weapon: weapon2.name, ranged: isRanged(weapon2), rune: !weapon2.system?.offhand?.value, first: struck };
   duals.set(tokenId, d);
   if (gained) try { await atk.setFlag(MOD, DUAL_FLAG, { turn: d.turn, at: d.at, gained }); } catch (e) { console.warn("Malus fight | Dual Wielder flag", e); }
   note(d);   // a PC's is their player's button: the DM hears that their Turn waits for it, and code does not move on (#195)

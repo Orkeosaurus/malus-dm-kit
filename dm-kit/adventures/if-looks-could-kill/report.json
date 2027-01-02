@@ -1,0 +1,41 @@
+{
+ "counts": {
+  "title": "If Looks Could Kill",
+  "parts": {
+   "loaded": 1,
+   "of": 1
+  },
+  "scenes": 12,
+  "cards": 8,
+  "statBlocks": 8,
+  "sheets": 10,
+  "creatures": 10,
+  "maps": {
+   "ready": 3,
+   "made": 3,
+   "built": 0,
+   "book": 0,
+   "words": 6
+  },
+  "handouts": 6,
+  "clocks": 4,
+  "conclusions": 5,
+  "routes": 41,
+  "routesOurs": 0,
+  "gaps": {
+   "handout": 1,
+   "hand": 1,
+   "item": 1
+  },
+  "needsDustin": 0,
+  "quiz": {
+   "right": 20,
+   "of": 20,
+   "invented": 0
+  }
+ },
+ "checks": {
+  "numbers": "matched"
+ },
+ "gapTitles": []
+}

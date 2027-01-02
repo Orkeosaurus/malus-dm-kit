@@ -1,0 +1,506 @@
+[
+ {
+  "name": "Maria-Ulrike von Liebwitz",
+  "card": "maria-ulrike-von-liebwitz",
+  "count": 1,
+  "block": null,
+  "actorName": "Maria-Ulrike von Liebwitz",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Maria-Ulrike von Liebwitz"
+   },
+   "world": {
+    "id": "J8AHNs6dcy40mhXr",
+    "name": "Maria-Ulrike von Liebwitz"
+   }
+  }
+ },
+ {
+  "name": "Gustaf Rechtshandler",
+  "card": "gustaf-rechtshandler",
+  "count": 1,
+  "block": null,
+  "actorName": "Gustaf Rechtshandler",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Gustaf Rechtshandler"
+   },
+   "world": {
+    "id": "hDdur1pQxsvvWzXd",
+    "name": "Gustaf Rechtshandler"
+   }
+  }
+ },
+ {
+  "name": "Bruno Franke",
+  "card": "bruno-franke",
+  "count": 1,
+  "block": null,
+  "actorName": "Bruno Franke",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Bruno Franke"
+   },
+   "world": {
+    "id": "jCSHbThjx9ti6rR1",
+    "name": "Bruno Franke"
+   }
+  }
+ },
+ {
+  "name": "Dominique Herveaux",
+  "card": "eliza",
+  "count": 1,
+  "block": null,
+  "actorName": "Dominique Herveaux",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Dominique Herveaux"
+   },
+   "world": {
+    "id": "eOlJad1Pky9vNevM",
+    "name": "Dominique Herveaux"
+   }
+  }
+ },
+ {
+  "name": "Bodyguards and Men-At-Arms",
+  "card": null,
+  "count": 6,
+  "block": null,
+  "actorName": "Bodyguards and Men-At-Arms",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Bodyguards and Men-At-Arms"
+   },
+   "world": {
+    "id": "15Gl7uqdvONEUNAJ",
+    "name": "Bodyguards and Men-At-Arms"
+   }
+  }
+ },
+ {
+  "name": "Handmaids and Servants",
+  "card": null,
+  "count": 6,
+  "block": null,
+  "actorName": "Handmaids and Servants",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Handmaids and Servants"
+   },
+   "world": {
+    "id": "1j08h1HYbNWMF3qE",
+    "name": "Handmaids and Servants"
+   }
+  }
+ },
+ {
+  "name": "Hans Erpresser",
+  "card": "hans-erpresser",
+  "count": 1,
+  "block": null,
+  "actorName": "Handmaids and Servants",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Handmaids and Servants"
+   },
+   "world": {
+    "id": "1j08h1HYbNWMF3qE",
+    "name": "Handmaids and Servants"
+   }
+  }
+ },
+ {
+  "name": "Gunni Mohrdorfer",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actorName": "Gunni Mohrdorfer",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Gunni Mohrdorfer"
+   },
+   "world": {
+    "id": "8xawBmyhzCFVRCSY",
+    "name": "Gunni Mohrdorfer"
+   }
+  }
+ },
+ {
+  "name": "Bart Fehrwalder",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actorName": "Bart Fehrwalder",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Bart Fehrwalder"
+   },
+   "world": {
+    "id": "meBFhv03FOIxxEuv",
+    "name": "Bart Fehrwalder"
+   }
+  }
+ },
+ {
+  "name": "Hans-Frederick Born",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actorName": "Hans-Frederick Born",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Hans-Frederick Born"
+   },
+   "world": {
+    "id": "xpRHuMinqcOTfLhL",
+    "name": "Hans-Frederick Born"
+   }
+  }
+ },
+ {
+  "name": "Ursula Kopfgeld",
+  "card": "ursula-kopfgeld",
+  "count": 1,
+  "block": null,
+  "actorName": "Ursula Kopfgeld",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Ursula Kopfgeld"
+   },
+   "world": {
+    "id": "VWyYqfsr3Zd6aySO",
+    "name": "Ursula Kopfgeld"
+   }
+  }
+ },
+ {
+  "name": "Josef Aufwiegler",
+  "card": "josef-aufwiegler",
+  "count": 1,
+  "block": null,
+  "actorName": "Josef Aufwiegler",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Josef Aufwiegler"
+   },
+   "world": {
+    "id": "YW7PY6OHt5krs2pj",
+    "name": "Josef Aufwiegler"
+   }
+  }
+ },
+ {
+  "name": "Freidrich von Pfeifraucher",
+  "card": "friedrich-von-pfeifraucher",
+  "count": 1,
+  "block": null,
+  "actorName": "Freidrich von Pfeifraucher",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Freidrich von Pfeifraucher"
+   },
+   "world": {
+    "id": "c1xQoGCb6RoiTpx8",
+    "name": "Freidrich von Pfeifraucher"
+   }
+  }
+ },
+ {
+  "name": "Hanna Lastkahn",
+  "card": "hanna-lastkahn",
+  "count": 1,
+  "block": null,
+  "actorName": "Hanna Lastkahn",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Hanna Lastkahn"
+   },
+   "world": {
+    "id": "RVDzvuNLOyMHpboL",
+    "name": "Hanna Lastkahn"
+   }
+  }
+ },
+ {
+  "name": "Uncle Mho",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actorName": "Uncle Mho",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Uncle Mho"
+   },
+   "world": {
+    "id": "qKIlKSoDoQYCTMGE",
+    "name": "Uncle Mho"
+   }
+  }
+ },
+ {
+  "name": "Crazy Larz",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actorName": "Crazy Larz",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Crazy Larz"
+   },
+   "world": {
+    "id": "0SY3YBbsrNa6bvZ6",
+    "name": "Crazy Larz"
+   }
+  }
+ },
+ {
+  "name": "Big 'Curls'",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actorName": "Big 'Curls'",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Big 'Curls'"
+   },
+   "world": {
+    "id": "Wnn6QYqqbvG5gotp",
+    "name": "Big 'Curls'"
+   }
+  }
+ },
+ {
+  "name": "Thomas Prahmhandler",
+  "card": "thomas-prahmhandler",
+  "count": 1,
+  "block": null,
+  "actorName": "Thomas Prahmhandler",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Thomas Prahmhandler"
+   },
+   "world": {
+    "id": "1gLZGKozh6nrBjGr",
+    "name": "Thomas Prahmhandler"
+   }
+  }
+ },
+ {
+  "name": "Allrella",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actorName": "Allrella",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Allrella"
+   },
+   "world": {
+    "id": "0Lk2REtzh9XVM8nB",
+    "name": "Allrella"
+   }
+  }
+ },
+ {
+  "name": "Elphoise",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actorName": "Elphoise",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Elphoise"
+   },
+   "world": {
+    "id": "Q5nA8TjPG9UfgBUa",
+    "name": "Elphoise"
+   }
+  }
+ },
+ {
+  "name": "Helga",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actorName": "Helga",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Helga"
+   },
+   "world": {
+    "id": "N5yE3yifdjZ77UKU",
+    "name": "Helga"
+   }
+  }
+ },
+ {
+  "name": "Glimbrin Oddsocks",
+  "card": "glimbrin-oddsocks",
+  "count": 1,
+  "block": null,
+  "actorName": "Glimbrin Oddsocks",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Glimbrin Oddsocks"
+   },
+   "world": {
+    "id": "vuLTDr9TzyBQVyhH",
+    "name": "Glimbrin Oddsocks"
+   }
+  }
+ },
+ {
+  "name": "Coachman",
+  "card": null,
+  "count": 2,
+  "block": null,
+  "actorName": "Coachman",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Coachman"
+   },
+   "world": {
+    "id": "GckXBXqFfX3niw51",
+    "name": "Coachman"
+   }
+  }
+ },
+ {
+  "name": "Boatman",
+  "card": null,
+  "count": 2,
+  "block": null,
+  "actorName": "Boatman",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Boatman"
+   },
+   "world": {
+    "id": "w0lTr0FORohrZjlg",
+    "name": "Boatman"
+   }
+  }
+ },
+ {
+  "name": "Hans Orf",
+  "card": "hans-orf",
+  "count": 1,
+  "block": null,
+  "actorName": "Hans Orf",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Hans Orf"
+   },
+   "world": {
+    "id": "Rbful1SWQ9liRKFk",
+    "name": "Hans Orf"
+   }
+  }
+ },
+ {
+  "name": "Mercinellin Thorncobble",
+  "card": "seedling-thorncobble",
+  "count": 1,
+  "block": null,
+  "actorName": "Mercinellin 'Seedling' Thorncobble",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Mercinellin 'Seedling' Thorncobble"
+   },
+   "world": {
+    "id": "XDRhpsdxuqgCL3jk",
+    "name": "Mercinellin 'Seedling' Thorncobble"
+   }
+  }
+ },
+ {
+  "name": "Servants, Cleaners, and Similar",
+  "card": null,
+  "count": 4,
+  "block": null,
+  "actorName": "Servants, Cleaners, and Similar",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Servants, Cleaners, and Similar"
+   },
+   "world": {
+    "id": "L0m0ZXE3UOGrWW2h",
+    "name": "Servants, Cleaners, and Similar"
+   }
+  }
+ },
+ {
+  "name": "Ol' Bess",
+  "card": null,
+  "count": 1,
+  "block": null,
+  "actorName": "Ol' Bess",
+  "actor": {
+   "how": "module",
+   "from": {
+    "pack": "wfrp4e-rnhd.actors",
+    "name": "Ol' Bess"
+   },
+   "world": {
+    "id": "pwoTTFN0FAQ66Vhv",
+    "name": "Ol' Bess"
+   }
+  }
+ }
+]

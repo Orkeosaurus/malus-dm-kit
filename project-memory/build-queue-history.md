@@ -107,6 +107,10 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 
 **Four small bugs the tests found, #207, #208, #212, #213, one build (1-1 10:07 PM ET "start threads for more work"; his card "Yes, at its turn in the line"):** PASSED 1-1 late evening ET (d9c2802, PC fix 9db8eb4, test fix 15c9880); all closed ([[small-bugs-jan2-build]]).
 
+**The Rule Zero check and old sessions told again #175 (1-1 10:08 PM ET "start 175"; his card "Yes, at its turn in the line"):** PASSED 1-1 about 11:06 PM ET, first run (e146f98 to a715a18, on main since 0429d97); closed ([[old-session-retells-build]]).
+
+**The check on what the DM tells of old sessions #177 (1-1 10:08 PM ET "start 177"; "recc" to all four; his card "Yes, at its turn in the line"):** PASSED 1-2 about 12:55 AM ET, after four mends in the cloud (8e39a06f to 721f4f12; switched on in both modes in d0c9c1f9); closed; #224, #225 filed ([[old-facts-check-build]]).
+
 **The 12-30 ideas, eight builds at the END (1-1 3:35 AM ET, "recc" to all 14 questions):**
 - 1 Holy days #191: PASSED 1-1, third run (d0028df, aa3250a, PC fix 08f6342, on main as 2e166d7; his card "Yes, at its turn in the line"); closed ([[holy-days-build]]).
 - 2 Drunk mode #182: PASSED 1-1 about 5:48 AM ET (81897e9, bc82b96, on main since 1ead341, no game file mended after it; test fixes 7e1cefe, 87150fa, 1615f9d; his card "Yes, at its turn in the line"); closed; its speech bubble slurred too PASSED 1-1 about 8:30 PM ET (9ece872; his card "Yes, at the end of the PC line") ([[drunk-mode-build]]).
@@ -115,3 +119,16 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 - 5 Slow mail #183: PASSED 1-1 about 9:43 PM ET, second run (7b17c31, e230d7a, on main since 4521651, PC fix e9b1441: an open paper's own lines squeezed every paper; his card "Yes, at its turn in the line"); closed ([[slow-mail-build]]).
 - 6 Scars that show #181: PASSED 1-1 about 6:11 AM ET, second run (75b23f0, e643404, on main since 5af043d, no game file mended after it; test fix 7d70ba0; his card "Yes, at its turn in the line"); closed ([[scars-build]]).
 - 7 Corruption whispers #187: PASSED 1-1 about 6:36 AM ET, second run (f708cd5, PC fix 031aeec, on main as 9edf66d; his card "Yes, at its turn in the line"); closed ([[corruption-whispers-build]]).
+
+**Fights with no player character in them #226 and the raw text on screen #227, one build (out of his own sandbox fight, 1-2 12:27 AM ET; his card "Yes, right after the modules"):** PASSED 1-2 about 3:31 AM ET, second run (4bb12209, 6edca073, on main since a5ae8ec9, no game file mended after it; test fixes 4264e232, 229dadfb); both closed ([[fights-without-players-build]]).
+
+**Moved out of the queue 1-2, its second cut (thread "Review the whole project", on his "swarm it" 1-2 3:27 AM ET; review finding 10).** The queue as it stood before the cut, hand-over lines and all (who told whom the PC was free, what each build put on main, the sound switches after each), is word for word in git: `git show 961ce70:project-memory/build-queue.md`. Passed or played, and without a line here until now:
+- Small fixes (outage item 4; his "recc" 12-30 2:01 AM ET): PASSED 12-30 8:50 AM ET (main 28149cb; [[small-fixes-outage-build]]).
+- Bug hunt 2, bridge and records code (outage item 8; his "recc" 12-30 2:01 AM ET): fixes #164 to #167 LIVE 12-30, PC step run to about 9:10 AM ET (main a16b36f, PC commit 7465f71); #192 filed, not placed ([[bug-hunt-bridge-records]]).
+- Practice fight nights (review item 14): four PLAYED, 12-29, 12-30, 1-1 morning and 1-1 evening; what each broke is in its fixes' line above ([[practice-fight-night-build]]).
+- The flying mounts check before its build (#214 Build 1's probe): RAN 1-1 about 10:48 PM ET; only its test script is on main ([[flying-mounts-build]]).
+- Archives of the Empire I to III and Rough Nights, the modules (his "add them to the game" 1-2 12:30 AM ET): on and imported on the PC 1-2; the DM's notes and the PC checks have their own line in the queue ([[archives-rnhd-build]]).
+- The three adventure packs (outage item 7; his card 1-1 10:37 PM ET "Yes, at the end of the PC line"; "add them to the game" 1-2): PASSED 1-2 about 4:10 AM ET (main d4d88cd, 086436c, 26ac652, d79501e; Rough Nights part 1 rebuilt on his module; on the way a World CLI rerun fault and the Scene Maker's tile places mended; [[adventure-packs-outage-build]]).
+
+**Flying mounts, hops and the mine train #214 (1-1 10:06 PM ET, "recc": two builds at the END):**
+- B1 flying: PASSED 1-2 about 5 AM ET, third run (on main since 55b2523, PC fixes 947af5b, test fixes 3efd7d4, 12faeeb; his card "Yes, at its turn in the line"); #214 stays open for B2 ([[flying-mounts-build]]).

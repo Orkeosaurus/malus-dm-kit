@@ -56,6 +56,10 @@ DEFAULTS = {
     # the Rule Zero check on the DM's words (rule_zero.py, brief rule-zero-check.md): off | watch | cut per mode, the
     # seconds a reply may be held for it, how many reads an hour
     "rule_zero": {"tutorial": "off", "campaign": "off", "seconds": 2.5, "per_hour": 240},
+    # old facts (old_records.py, old_facts.py, brief old-facts-check.md): off | search (code hands the DM the record lines
+    # with a question about the past) | on (and a Haiku holds the answer against them) per mode, the seconds an answer may
+    # be held for it, how many reads an hour
+    "old_facts": {"tutorial": "off", "campaign": "off", "seconds": 5.0, "per_hour": 120},
 }
 SWITCH = {"quiet": "quiet_check", "scribe": "scribe_standin", "tastes": "tastes"}   # "reply" needs music or names on
 SCRIBE_TIMEOUT = 120               # a notes pass writes a few hundred words

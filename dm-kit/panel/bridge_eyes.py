@@ -85,6 +85,8 @@ def alert_loop():
                 B.ROLL_DESK.idle(now)                # a warm roll desk with nothing to tell for ten minutes is let go
             if B.RULE_ZERO is not None:
                 B.RULE_ZERO.idle(now)                # and so is the Rule Zero check
+            if B.OLD_FACTS is not None:
+                B.OLD_FACTS.idle(now)                # and the check on old facts
         except Exception as e:
             B.log(f"alert loop error: {e!r}")
             time.sleep(5)

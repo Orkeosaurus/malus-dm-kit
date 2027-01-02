@@ -69,6 +69,9 @@ if (!loadedNos.length) stop(`${pack.title} has no part loaded: there is nothing 
 const firstNo = loadedNos[0];
 const lastLoadedFirst = firstNo === Math.max(...loadedNos) && (pack.parts ?? []).some((x) => !x.loaded && x.n > firstNo);
 
+// what the start adds: the clocks of no part and of the first part (a later part's come with "adventure part")
+const firstClocks = clocks.filter((c) => !Number.isInteger(c.part) || c.part === firstNo);
+
 let fails = 0;
 const check = (ok, label, detail = "") => { say(`${ok ? "PASS" : "FAIL"}       ${label}${!ok && detail ? `\n           ${String(detail).split("\n").slice(0, 6).join("\n           ")}` : ""}`); if (!ok) fails++; };
 
@@ -82,15 +85,15 @@ try {
   check(new RegExp(`${slug} "`).test(list) && /waiting|finished/.test(list), "adventure list names the pack, not started", list);
   const start = await helper({ action: "adventure", op: "start", slug });
   check(/^Started "/.test(start), "adventure start", start);
-  check(clocks.length === 0 || /hidden from every player/.test(start), `its ${clocks.length} clock(s) added hidden`, start);
+  check(firstClocks.length === 0 || /hidden from every player/.test(start), `its ${firstClocks.length} clock(s) added hidden`, start);
   const mid = await snap();
   const mine = (mid.clocks ?? []).filter((c) => c.adventure === slug);
-  check(mine.length === clocks.length && mine.every((c) => !c.finished), `${mine.length} of ${clocks.length} clock(s) tagged ${slug} and running`);
+  check(mine.length === firstClocks.length && mine.every((c) => !c.finished), `${mine.length} of ${firstClocks.length} clock(s) tagged ${slug} and running`);
   const part = await helper({ action: "adventure", op: "part", slug, n: firstNo });
   check(new RegExp(`is at part ${firstNo} of ${(pack.parts ?? []).length}`).test(part) && !/clocks added/.test(part), `adventure part ${firstNo} again adds no clock`, part);
   check(lastLoadedFirst === /last part loaded/.test(part), lastLoadedFirst ? "  ... and says it is the last part loaded" : "  ... and says nothing of a next part", part);
   const again = await snap();
-  check((again.clocks ?? []).filter((c) => c.adventure === slug).length === clocks.filter((c) => !Number.isInteger(c.part) || c.part === firstNo).length,
+  check((again.clocks ?? []).filter((c) => c.adventure === slug).length === firstClocks.length,
     "only the first part's clocks are running");
   let line = null;
   try { line = malusLine(); } catch (e) { line = { state: "error", detail: e.message }; }
@@ -110,7 +113,7 @@ try {
     check(new RegExp(`Adventure "${pack.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`).test(status), "status has the adventure's line", status);
   }
   const off = await helper({ action: "offstage", op: "list" });
-  check(clocks.every((c) => off.includes(`"${c.name}"`)), "offstage list shows its clocks", off);
+  check(firstClocks.every((c) => off.includes(`"${c.name}"`)), "offstage list shows its clocks", off);
   const fin = await helper({ action: "adventure", op: "finish", slug });
   check(/finished on/.test(fin) && /stay where they are/.test(fin), "adventure finish", fin);
   const after = await snap();

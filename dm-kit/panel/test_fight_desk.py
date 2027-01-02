@@ -635,7 +635,7 @@ class DeskCase(unittest.TestCase):
             if os.path.exists(f):
                 os.remove(f)
         for n in os.listdir(B.LOGDIR):
-            if n.startswith("fight-"):
+            if n.startswith("fight-") or n == "dm-offered-tools.json":   # (the DM's kept tool list: dm_access.py)
                 os.remove(os.path.join(B.LOGDIR, n))
         self.set_config(tutorial="haiku")
         B.FIGHT_HOLD.clear()

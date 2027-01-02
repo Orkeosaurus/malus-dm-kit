@@ -66,17 +66,25 @@ export function isAttack(name) {
   return /^(?:an?\s+)?(?:attack|melee|ranged|shoot|shot|strike)\b/.test(lc(name).replace(/\s+test$/, ""));
 }
 
-// A skill on a sheet by the name asked for: the same name, else the one specialisation it starts ("Melee" -> "Melee
-// (Basic)" when that is the only one). null: not on the sheet (the system rolls its characteristic).
-export function skillOn(names, want) {
-  const w = lc(want).replace(/\s+test$/, "");
-  if (!w) return null;
-  const all = [...(names ?? [])];
-  const exact = all.find((n) => lc(n) === w);
-  if (exact) return exact;
-  const spec = all.filter((n) => lc(n).startsWith(w + " ("));
-  return spec.length === 1 ? spec[0] : null;
+// A skill on a sheet by the name asked for. skills: [{name, advances}]. {name}: that very name, else the one kind of it
+// that is there ("Melee" -> "Melee (Basic)"), of several the one with advances. {many}: two kinds or more have advances, the
+// best first, and the name does not say which (#220). {}: not on the sheet, or no kind has advances: its characteristic.
+export function pickSkill(skills, want) {
+  const w = lc(want).replace(/\s+test$/, ""), all = [...(skills ?? [])];
+  if (!w) return {};
+  const adv = (s) => (s.advances == null ? 1 : Number(s.advances) || 0);      // (not known: as if it had some)
+  const plain = all.find((s) => lc(s.name) === w), kinds = all.filter((s) => lc(s.name).startsWith(w + " ("));
+  const able = kinds.filter((s) => adv(s) > 0).sort((x, y) => adv(y) - adv(x));
+  if (plain && (!able.length || Number(plain.advances) > 0)) return { name: plain.name };
+  if (able.length > 1) return { many: able.map((s) => s.name) };
+  const one = able[0] ?? (kinds.length === 1 ? kinds[0] : null);
+  return one ? { name: one.name } : {};
 }
+const orList = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l.at(-1)}` : l.join(""));
+// who: [{name, many}]: whose sheet has several kinds of the Skill a line names
+export const kindsText = (who) => who.map((p) => `${first(p.name) || "Someone"} has ${orList(p.many)}`).join("; ");
+export const whichLine = ({ line, who }) => `[Test, from the DM Helper.] "${one(line)}" does not say which: ${kindsText(who)}. Nobody has rolled it. ` +
+  "Write the line again with the one that fits what they do and where. Nobody typed this.";
 
 // ---------------------------------------------------------------- a test's spec
 // A rule's own options for the system's test, the ones the system reads from a test's context (Corruption #92):
@@ -397,12 +405,16 @@ const shortName = (n) => first(n) || "Someone";
 // The words private.js looks for: an other side code rolled hidden is the DM's alone, cut from every login's panel.
 export const OPPOSED_BY_CODE = "[Opposed Test, Core p. 153: code rolled ";
 export const HIDDEN_SIDE = "(hidden: the Claude login's alone";
-// The DM's line. byCode: code rolled b (an NPC, or a bare number); hidden: b's roll went to the Claude login alone.
+// how clearly a hidden side won or lost, in words: the margin with the PC's own open SL would give its SL away
+const howFar = (by) => (by >= 6 ? "by far" : by >= 4 ? "by a wide margin" : by >= 2 ? "clearly" : "narrowly");
+// The DM's line. byCode: code rolled b (an NPC, or a bare number); hidden: b's roll went to the Claude login alone, and the
+// DM gets who won and no number of it: it read them out at the table, told not to (practice night, 2027-01-01, #219).
 export function opposedText({ a, b, out, byCode = false, hidden = false, size = null }) {
   const A = shortName(a.name), B = byCode ? one(b.name) || "the other side" : shortName(b.name);
-  const what = b.bare ? `a d100 against ${b.target} for the other side` : `${B}'s ${b.test}${Number.isFinite(Number(b.target)) ? ` ${b.target}` : ""}`;
-  const head = byCode
-    ? `${OPPOSED_BY_CODE}${what}: rolled ${b.roll}, ${slOf(b.sl)}, ${b.outcome ?? (b.ok ? "Success" : "Failure")}${critOf(b) ? " (a Critical)" : ""} ${hidden ? `${HIDDEN_SIDE}; never read its numbers out)` : "(in the open)"}.`
+  const what = b.bare ? `a d100${hidden ? "" : ` against ${b.target}`} for the other side` : `${B}'s ${b.test}${!hidden && Number.isFinite(Number(b.target)) ? ` ${b.target}` : ""}`;
+  const crit = critOf(b) ? " (a Critical)" : "";
+  const head = byCode && hidden ? `${OPPOSED_BY_CODE}${what}${crit} ${HIDDEN_SIDE}: you hear who won, never by what numbers).` : byCode
+    ? `${OPPOSED_BY_CODE}${what}: rolled ${b.roll}, ${slOf(b.sl)}, ${b.outcome ?? (b.ok ? "Success" : "Failure")}${crit} (in the open).`
     : `[Opposed Test, Core p. 153: ${A}'s ${a.test} ${slOf(a.sl)} against ${B}'s ${b.test} ${slOf(b.sl)}.`;
   const winner = out.winner === "a" ? A : out.winner === "b" ? B : null;
   let tail;
@@ -413,11 +425,11 @@ export function opposedText({ a, b, out, byCode = false, hidden = false, size = 
       ? `Size (Core p. 341): ${big} is ${out.steps} Size steps larger${labels}: wins outright, whatever the dice.`
       : `Size (Core p. 341): ${big} is 1 Size step larger${labels} and ${small} rolled no Critical: ${big} wins.`;
   } else if (out.why === "sl") {
-    tail = `${winner} wins by ${out.by} SL (${slOf(a.sl).replace(" SL", "")} against ${slOf(b.sl).replace(" SL", "")}).`;
+    tail = hidden ? `${winner} wins, ${howFar(out.by)}.` : `${winner} wins by ${out.by} SL (${slOf(a.sl).replace(" SL", "")} against ${slOf(b.sl).replace(" SL", "")}).`;
     if (out.steps === 1 && out.crit) tail = `Size (Core p. 341): 1 step apart, but the smaller rolled a Critical, so the SL decide: ${tail}`;
   } else if (out.why === "skill") {
     const wv = out.winner === "a" ? a : b, lv = out.winner === "a" ? b : a;
-    tail = `Equal SL (${slOf(a.sl).replace(" SL", "")}): ${winner} wins on the higher ${wv.bare ? "chance" : wv.test} (${wv.value ?? wv.target} against ${lv.value ?? lv.target}).`;
+    tail = hidden ? `A tie, and ${winner} wins it on the higher skill.` : `Equal SL (${slOf(a.sl).replace(" SL", "")}): ${winner} wins on the higher ${wv.bare ? "chance" : wv.test} (${wv.value ?? wv.target} against ${lv.value ?? lv.target}).`;
   } else tail = "Equal SL and equal Skill: a stalemate: rule that nothing happens, or both roll again, and say which.";
   return `${head} ${tail} Tell the outcome; nobody rolls this again. Nobody typed this.]`;
 }

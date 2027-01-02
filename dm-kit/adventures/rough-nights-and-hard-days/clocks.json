@@ -1,0 +1,146 @@
+[
+ {
+  "name": "The agent in the household",
+  "goal": "Put the champion out of the trial",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Events, 10:10 p.m. to 2:00 a.m.",
+  "steps": [
+   {
+    "text": "10:10 p.m.: a drugged mug goes to the champion's table",
+    "trace": "someone else drops; a servant slips out",
+    "inDays": 0
+   },
+   {
+    "text": "11:30: in the brawl she takes a PC's dagger",
+    "trace": "the dagger is missing",
+    "inDays": 0
+   },
+   {
+    "text": "12:20 a.m.: the champion is found stabbed with it",
+    "trace": "a scream; the body in his room",
+    "inDays": 0
+   },
+   {
+    "text": "2:00: she comes down the chimney for his replacement",
+    "trace": "scraping in the chimney",
+    "inDays": 0
+   }
+  ]
+ },
+ {
+  "name": "The couple and the servant",
+  "goal": "Keep the affair secret",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Plot Summaries, Plot 2; Events, 10:00 to 11:05 p.m.",
+  "steps": [
+   {
+    "text": "10:00 p.m.: a household servant threatens the husband on the stair",
+    "trace": "a heated whisper",
+    "inDays": 0
+   },
+   {
+    "text": "11:00: the husband sends for him",
+    "trace": "5 shillings for a message",
+    "inDays": 0
+   },
+   {
+    "text": "11:05: the servant is killed in the couple's room and the body hidden",
+    "trace": "a thump; a body in a cupboard or an empty room",
+    "inDays": 0
+   }
+  ]
+ },
+ {
+  "name": "The scholars and the lawyer",
+  "goal": "Force a favour from the lawyer",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Plot Summaries, Plot 3; Events, 10:45 to 11:50 p.m.",
+  "steps": [
+   {
+    "text": "10:45: one calls on him and is killed",
+    "trace": "raised voices, then silence",
+    "inDays": 0
+   },
+   {
+    "text": "10:50: he hides the body",
+    "trace": "a body in the linen cupboard or the party's room",
+    "inDays": 0
+   },
+   {
+    "text": "11:15: he tries to hire the party against the other two",
+    "trace": "a summons; 20 GC offered",
+    "inDays": 0
+   },
+   {
+    "text": "11:50: the other two kill him and leave by the window",
+    "trace": "a bolted room; figures on the roof",
+    "inDays": 0
+   }
+  ]
+ },
+ {
+  "name": "The betrothed",
+  "goal": "Catch the couple and whip the man",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Plot Summaries, Plot 4; Events, 11:30 p.m.",
+  "steps": [
+   {
+    "text": "11:30 p.m.: he and three hired men force the door and start upstairs",
+    "trace": "hammering; a brawl; doors broken",
+    "inDays": 0
+   }
+  ]
+ },
+ {
+  "name": "The coffin",
+  "goal": "Get the passenger onto a boat in the morning",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Plot Summaries, Plot 5; Events, 9:35 p.m. to dawn",
+  "steps": [
+   {
+    "text": "9:35: three robed men bring a coffin to their room",
+    "trace": "a coffin carried upstairs",
+    "inDays": 0
+   },
+   {
+    "text": "Midnight: the passenger wakes and is sat on, then knocked out",
+    "trace": "shouting; four robed men, then three",
+    "inDays": 0
+   },
+   {
+    "text": "Before dawn: all three are killed and the passenger beheaded",
+    "trace": "a forced door at dawn",
+    "inDays": 0
+   }
+  ]
+ },
+ {
+  "name": "The rider",
+  "goal": "Take the wanted man's head",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Plot Summaries, Plot 6; Events, 10:15 p.m. to dawn; A Day at the Trials > Plot Summaries",
+  "steps": [
+   {
+    "text": "10:15 p.m.: she pays the landlord for what the robed men said",
+    "trace": "coins at the bar",
+    "inDays": 0
+   },
+   {
+    "text": "11:15: she scouts their room",
+    "trace": "gone 'to her horse'",
+    "inDays": 0
+   },
+   {
+    "text": "Before dawn: she kills them, takes the head and rides",
+    "trace": "her horse gone",
+    "inDays": 0
+   }
+  ]
+ },
+ {
+  "name": "The Gnome",
+  "goal": "Steal whatever is loose",
+  "source": "Rough Nights and Hard Days, A Rough Night at The Three Feathers > Plot Summaries, Plot 7; Events",
+  "steps": [
+   {
+    "text": "All night, whenever nobody knows where he is",
+    "trace": "small things missing",
+    "inDays": 0
+   }
+  ]
+ }
+]

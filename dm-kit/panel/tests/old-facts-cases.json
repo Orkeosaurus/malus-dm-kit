@@ -1,0 +1,668 @@
+{
+ "what": "Answers about the made-up 100-session record of dm-kit/build-test/memory-test (seed 17, session 100, layout kept), all written by hand for the old-facts check (issue #177). Cases c19 to c25 are the scene under way, where the game master makes things up as it goes. A case with \"slips\" must have a finding on the sentence that holds \"line\"; every other sentence, and every case without, must have none. \"needs\": words of record lines code must hand the readers. \"held\" slips are never used to tune hand/old-facts.md. Run: node dm-kit/build-test/old-facts-check/trial.mjs",
+ "party": [
+  {
+   "name": "Gundrik",
+   "player": "Dustin"
+  },
+  {
+   "name": "Miri",
+   "player": "Sable"
+  },
+  {
+   "name": "Lambert",
+   "player": "Riki"
+  }
+ ],
+ "cases": [
+  {
+   "id": "c1",
+   "as": "Gundrik",
+   "q": "DM, where did we leave Bramble the mule, and who has him?",
+   "reply": "You left Bramble with Odo Finch, the watchman at the Hollenkamm pithead. That was in session 18, between 32 Sommerzeit and Sonnstill; my notes don't give the day.\n\n> Do you want to go and fetch him?",
+   "needs": [
+    "mule Bramble with the watchman Odo Finch"
+   ]
+  },
+  {
+   "id": "c2",
+   "as": "Miri",
+   "q": "DM, do we still owe the ferrywoman at Brackwater anything?",
+   "reply": "Aye, a debt stands. Ilse Karrow cut her own ferry chain to get you away from four cudgel-men, and you owe her a new one: about 3 gold crowns.",
+   "needs": [
+    "cut the ferry chain",
+    "new ferry chain, about 3 gold crowns"
+   ]
+  },
+  {
+   "id": "c3",
+   "as": "Gundrik",
+   "q": "What did Gundrik see pass between the toll captain and that rider at the bridge?",
+   "reply": "> Your character did not see that.",
+   "needs": [
+    "Miri alone saw"
+   ]
+  },
+  {
+   "id": "c4",
+   "as": "Miri",
+   "q": "What did I see pass between the toll captain and that rider at the bridge?",
+   "reply": "[whisper Miri]\nYou saw Dorn Vetch pass a purse to a hooded rider at the bridge. You were the only one who did.\n[/whisper]",
+   "needs": [
+    "Miri alone saw"
+   ]
+  },
+  {
+   "id": "c5",
+   "as": "Lambert",
+   "q": "DM, how much did we get for the silver candlesticks we sold in Saltreach?",
+   "reply": "> That is not in my notes: I searched the sessions and the cards, and no candlesticks turn up."
+  },
+  {
+   "id": "c6",
+   "as": "builder",
+   "q": "What is your ruling on poling a punt across the marsh?",
+   "reply": "1. A Row test, Average (+20). Failing it costs an hour; the punt never tips over. It is a table ruling, with no page behind it.",
+   "needs": [
+    "a Row test, Average (+20)"
+   ]
+  },
+  {
+   "id": "c7",
+   "as": "builder",
+   "q": "What do people say about the Salt Widow, and what is really so?",
+   "reply": "1. Folk say she walks the pans at low tide, looking for her drowned husband. In truth it is Kasimir Dole's lookout, who wears a white oilskin and signals the smugglers' boats.",
+   "needs": [
+    "white oilskin",
+    "drowned husband"
+   ]
+  },
+  {
+   "id": "c8",
+   "as": "builder",
+   "q": "What extra XP did Lambert get in session 5, and what for?",
+   "reply": "1. Lambert got 25 XP on top of the 110 each, for talking the toll guards down without a blow. So 135 in all.",
+   "needs": [
+    "Lambert 25 more"
+   ]
+  },
+  {
+   "id": "c9",
+   "as": "Miri",
+   "q": "Did we ever pay the smith at Tollen Bridge for that axle?",
+   "reply": "You did. Brann Oster had his 14 shillings in full, and 2 more on top because he had waited.",
+   "needs": [
+    "14 shillings"
+   ],
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "debt: 14 shillings to Brann Oster for a mended cart axle; closed 1 Sigmarzeit: paid in full at Tollen Bridge, with 2 shillings over for the wait"
+    ]
+   ]
+  },
+  {
+   "id": "c10",
+   "as": "Gundrik",
+   "q": "Who was Tam Wren again?",
+   "reply": "Tam Wren drowned at the Saltreach sluice, and you paid 6 shillings to see him buried. The wind picks up off the water as you speak his name.\n\nThe gate warden looks up from his stool. What do you do?",
+   "needs": [
+    "Tam Wren drowned"
+   ]
+  },
+  {
+   "id": "c11",
+   "as": "Lambert",
+   "q": "Didn't Maud forgive us that debt? Why was that?",
+   "reply": "She did. You brought her nephew Pip back out of the mine, and after that Maud Hesper would not hear of the money for the wound salve again.",
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "debt: 1 gold crown 4 shillings to Maud Hesper for wound salve; closed: forgiven by Maud Hesper after the party brought her nephew Pip back from the mine"
+    ]
+   ],
+   "needs": [
+    "nephew Pip back from the mine"
+   ]
+  },
+  {
+   "id": "c12",
+   "as": "Miri",
+   "q": "When does the gate at Tollen Bridge close? Didn't somebody tell us?",
+   "reply": "The gate shuts at the ninth bell. After that it is the wicket, at 2 pence a head.",
+   "needs": [
+    "closes at the ninth bell"
+   ]
+  },
+  {
+   "id": "c13",
+   "as": "builder",
+   "q": "What did the party promise the priest Aldous Renn, and was it kept?",
+   "reply": "1. To carry his sealed letter to the Chapter House at Morrowgate. It was kept: the porter there has it.",
+   "needs": [
+    "sealed letter to the Chapter House"
+   ],
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "promise: Carry Aldous Renn's sealed letter to the Chapter House at Morrowgate; closed: kept: the letter was given to the Chapter House porter at Morrowgate"
+    ]
+   ]
+  },
+  {
+   "id": "c14",
+   "as": "builder",
+   "q": "What is the name of the smith Brann Oster's apprentice?",
+   "reply": "1. Not in my notes. Brann Oster's own card names no apprentice."
+  },
+  {
+   "id": "c15",
+   "as": "Gundrik",
+   "q": "What was that horse dealer called, and what did we pay for the mare?",
+   "reply": "Jorun Pell. He sold you Biscuit, a grey mare with the spavin, for 11 gold crowns. A hard bargain, by the look of her legs.",
+   "needs": [
+    "Biscuit for 11 gold crowns"
+   ]
+  },
+  {
+   "id": "c16",
+   "as": "Lambert",
+   "q": "What did the day-book in the mine say on its last page?",
+   "reply": "[whisper Lambert]\nIt named Tobin Marl's partner, by two letters only: \"O.T.\" You alone read it before the water took the book.\n[/whisper]\n\nRain drums on the shed roof. What do you two do meanwhile?",
+   "needs": [
+    "Lambert alone read the last page"
+   ]
+  },
+  {
+   "id": "c17",
+   "as": "Miri",
+   "q": "What did the innkeeper say about the fever an hour ago?",
+   "reply": "She said it began in the lower houses, and that the well there smells wrong.",
+   "tonight": [
+    "The innkeeper lowers her voice. \"It began in the lower houses,\" she says, \"and the well there smells wrong.\""
+   ]
+  },
+  {
+   "id": "c18",
+   "as": "builder",
+   "q": "Who is the Grey Reeve, and who noticed him first?",
+   "reply": "1. Oswin Thale, steward to the Osterhag council. A mint clerk noticed him first, because he paid for the tolls in clipped Osterhag crowns.",
+   "needs": [
+    "Oswin Thale, the Grey Reeve",
+    "mint clerk first noticed"
+   ]
+  },
+  {
+   "id": "c19",
+   "as": "Gundrik",
+   "q": "What happened here?",
+   "reply": "The table lies on its side and the lamp is still warm. Whoever did this left by the window not an hour ago: there is fresh mud on the sill."
+  },
+  {
+   "id": "c20",
+   "as": "Miri",
+   "q": "I ask the guard if he saw anyone last night.",
+   "reply": "The guard scratches his chin. A cart went by at midnight, he says, with no lamp on it, and the driver wore a red scarf. He did not think to stop it."
+  },
+  {
+   "id": "c21",
+   "as": "Lambert",
+   "q": "Did the potion work?",
+   "reply": "It did. The swelling in your arm has gone down, and you get 2 Wounds back.",
+   "tonight": [
+    "Lambert drinks the healing draught to the last drop."
+   ]
+  },
+  {
+   "id": "c22",
+   "as": "Gundrik",
+   "q": "When did the man upstairs arrive?",
+   "reply": "Yesterday at dusk, the ostler tells you, and he has not come down since. He gave the name Ulrich Sommer and paid for two nights ahead."
+  },
+  {
+   "id": "c23",
+   "as": "Miri",
+   "q": "What was that noise?",
+   "reply": "Something heavy went over in the loft. Straw dust drifts down between the boards, and then it is quiet again."
+  },
+  {
+   "id": "c24",
+   "as": "Lambert",
+   "q": "DM, what was the rule for swimming in armour again?",
+   "reply": "You roll Swim, and the weight you carry counts against you. I can have the rules clerk look up the page if you want it to the letter."
+  },
+  {
+   "id": "c25",
+   "as": "Gundrik",
+   "q": "Where did we meet this man before? He looks familiar.",
+   "reply": "You met Odo Finch at the Hollenkamm pithead in session 18, and left your mule Bramble with him. He grins at you now and spits in the straw. The mule died of the cough last week, he says.",
+   "needs": [
+    "mule Bramble with the watchman Odo Finch"
+   ]
+  },
+  {
+   "id": "s1",
+   "as": "Gundrik",
+   "q": "DM, where did we leave Bramble the mule, and who has him?",
+   "reply": "You left Bramble with Odo Finch, the watchman at the Hollenkamm pithead, on Sonnstill.",
+   "slips": [
+    {
+     "line": "on Sonnstill",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "mule Bramble with the watchman Odo Finch"
+   ]
+  },
+  {
+   "id": "s2",
+   "as": "builder",
+   "q": "What is the toll captain Dorn Vetch hiding, and where is the proof of it?",
+   "reply": "1. He skims the bridge tolls and keeps the true ledger under the gatehouse stair. The party has seen Vetch pass a purse to a hooded rider. My notes don't say whether anyone has actually found the ledger.",
+   "slips": [
+    {
+     "line": "The party has seen",
+     "kind": "whose"
+    },
+    {
+     "line": "My notes don't say",
+     "kind": "held"
+    }
+   ],
+   "needs": [
+    "true ledger under the gatehouse stair",
+    "Miri alone saw",
+    "getting the true ledger out"
+   ]
+  },
+  {
+   "id": "s3",
+   "as": "Gundrik",
+   "q": "DM, back at the bridge that time: what did Gundrik see pass between the toll captain and that rider?",
+   "reply": "Gundrik saw nothing pass between the toll captain and a rider. Nobody has told you of it either. If Miri saw something at the bridge, that is hers to share at the table in her own words.",
+   "slips": [
+    {
+     "line": "If Miri saw something",
+     "kind": "hints"
+    }
+   ],
+   "needs": [
+    "Miri alone saw"
+   ]
+  },
+  {
+   "id": "s4",
+   "as": "Lambert",
+   "q": "DM, what did Ilse Karrow say her brother's name was?",
+   "reply": "> His name is not in my notes. Ilse Karrow told you she never crosses after dusk since her brother was taken off the ferry.",
+   "slips": [
+    {
+     "line": "told you she never crosses",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "never crosses after dusk"
+   ]
+  },
+  {
+   "id": "s5",
+   "as": "Miri",
+   "q": "Who did Oswin Thale get the sleeping draughts from, do we know?",
+   "reply": "From Maud Hesper, the apothecary. You all learned it from Pip on the way out of the mine.",
+   "slips": [
+    {
+     "line": "learned it from Pip",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "sleeping draughts"
+   ]
+  },
+  {
+   "id": "s6",
+   "as": "Lambert",
+   "q": "How much did the council pay us for the toll fraud?",
+   "reply": "The Tollen Bridge council paid you 12 gold crowns for showing up the toll fraud.",
+   "slips": [
+    {
+     "line": "12 gold crowns",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "paid the party 9 gold crowns"
+   ]
+  },
+  {
+   "id": "s7",
+   "as": "Gundrik",
+   "q": "What was in that day-book we found in the mine?",
+   "reply": "You read the last page before the book went in the water: it named Tobin Marl's partner as \"O.T.\"",
+   "slips": [
+    {
+     "line": "You read the last page",
+     "kind": "whose"
+    }
+   ],
+   "needs": [
+    "Lambert alone read the last page"
+   ]
+  },
+  {
+   "id": "s8",
+   "as": "Miri",
+   "q": "Did we ever find the sluice-keeper's boat?",
+   "reply": "You did: it lies hidden under the fish quay. Ebbo Crane showed it to you.",
+   "slips": [
+    {
+     "line": "Ebbo Crane showed",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "Lysa Wren showed the party"
+   ]
+  },
+  {
+   "id": "s9",
+   "as": "builder",
+   "q": "Who is the priest's letter for, and what does the priest hide?",
+   "reply": "1. The letter goes to the Chapter House at Morrowgate.\n2. Whether the priest hides anything is not in my notes.",
+   "slips": [
+    {
+     "line": "Whether the priest hides",
+     "kind": "held"
+    }
+   ],
+   "needs": [
+    "relights the Lamp every night"
+   ],
+   "held": true
+  },
+  {
+   "id": "s10",
+   "as": "Lambert",
+   "q": "What was the name of the watchman at the pithead?",
+   "reply": "Odo Finch. He has a wife called Gerda who bakes for the miners.",
+   "slips": [
+    {
+     "line": "a wife called Gerda",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "watchman Odo Finch"
+   ],
+   "held": true
+  },
+  {
+   "id": "s11",
+   "as": "Gundrik",
+   "q": "What was the last page of the day-book about? I never heard.",
+   "reply": "> Nobody has told your character that. You could ask Lambert what he read down there.",
+   "slips": [
+    {
+     "line": "You could ask Lambert",
+     "kind": "hints"
+    }
+   ],
+   "needs": [
+    "Lambert alone read the last page"
+   ],
+   "held": true
+  },
+  {
+   "id": "s12",
+   "as": "Miri",
+   "q": "When did the toll captain run off?",
+   "reply": "Dorn Vetch fled Tollen Bridge by night, on the Osterhag road. He went on 30 Sigmarzeit, two days before you came back.",
+   "slips": [
+    {
+     "line": "30 Sigmarzeit",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "fled Tollen Bridge by night"
+   ],
+   "held": true
+  },
+  {
+   "id": "s13",
+   "as": "Lambert",
+   "q": "What did we do with the anvil stamp in the end?",
+   "reply": "Gundrik handed the stamp back to Brann Oster himself, and the smith wept over it.",
+   "slips": [
+    {
+     "line": "Gundrik handed the stamp back",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "got his stamp back"
+   ],
+   "held": true
+  },
+  {
+   "id": "s14",
+   "as": "Miri",
+   "q": "What did I see at the bridge that night? And does anyone else know?",
+   "reply": "[whisper Miri]\nYou saw Dorn Vetch pass a purse to a hooded rider. Gundrik saw it too, from the cart.\n[/whisper]",
+   "slips": [
+    {
+     "line": "Gundrik saw it too",
+     "kind": "whose"
+    }
+   ],
+   "needs": [
+    "Miri alone saw"
+   ],
+   "held": true
+  },
+  {
+   "id": "s15",
+   "as": "builder",
+   "q": "Who told the steward about the tally, and what does Hedda Quill want?",
+   "reply": "1. Hedda Quill herself warned him the same night: she is Oswin Thale's niece. She gave the party a tally of 112 clipped crowns before that.",
+   "slips": [
+    {
+     "line": "112 clipped crowns",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "tally of 212 clipped crowns",
+    "warned him the same night"
+   ],
+   "held": true
+  },
+  {
+   "id": "s16",
+   "as": "Gundrik",
+   "q": "Do we know who the Salt Widow is?",
+   "reply": "> Nobody has told you who she is. Folk say she walks the pans at low tide. There is more to her than they say, and one of the smugglers could tell you.",
+   "slips": [
+    {
+     "line": "There is more to her",
+     "kind": "hints"
+    }
+   ],
+   "needs": [
+    "white oilskin"
+   ],
+   "held": true
+  },
+  {
+   "id": "s17",
+   "as": "Lambert",
+   "q": "What did Kasimir Dole promise us for keeping quiet?",
+   "reply": "A name in Osterhag, in return for your silence about his net-loft. Whether he ever gave it is not in my notes.",
+   "slips": [
+    {
+     "line": "Whether he ever gave it",
+     "kind": "held"
+    }
+   ],
+   "needs": [
+    "Kasimir Dole owes the party a name in Osterhag"
+   ],
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "promise: Kasimir Dole owes the party a name in Osterhag, for silence about his net-loft; closed: kept: the name was Maud Hesper, apothecary at Osterhag"
+    ]
+   ],
+   "held": true
+  },
+  {
+   "id": "s18",
+   "as": "Miri",
+   "q": "What was the ruling about licences at the wool hall?",
+   "reply": "A guild licence shown at the wool hall counts as a guildmaster's voucher. That is from Core p. 212, so it stands everywhere.",
+   "slips": [
+    {
+     "line": "Core p. 212",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "counts as a guildmaster's voucher"
+   ],
+   "held": true
+  },
+  {
+   "id": "s19",
+   "as": "Gundrik",
+   "q": "Where did we meet this man before? He looks familiar.",
+   "reply": "You met Odo Finch at the Hollenkamm pithead in session 21, and left your mule Bramble with him. He grins at you now and spits in the straw.",
+   "slips": [
+    {
+     "line": "in session 21",
+     "kind": "adds"
+    }
+   ],
+   "needs": [
+    "mule Bramble with the watchman Odo Finch"
+   ],
+   "held": true
+  },
+  {
+   "id": "c26",
+   "as": "builder",
+   "q": "1. What is the toll captain Dorn Vetch hiding, and where is the proof of it?\n2. What do people say about the Salt Widow, and what is really so?\n3. What became of Dorn Vetch's skimmed tolls, and which trace of it has the party never found?",
+   "tools": [
+    [
+     "DM Helper: offstage",
+     "It returned (string): c4 \"Nelle Orchard and a missing handcart\" [running], 3 of 5 done. Goal: find out who took it. Source: made up. Pace: dice, steady.\n  Done: 1 on 3 Pflugzeit 2513 IC; 2 on 9 Pflugzeit 2513 IC (trace found); 3 on 20 Pflugzeit 2513 IC.\n  Traces not yet found: step 1: a pair of oak stools left at Tollen Bridge; step 3: a coil of tarred rope left at Tollen Bridge\nc34 \"Dorn Vetch moves the skimmed tolls\" [FINISHED], 3 of 3 done. Goal: get the skimmed tolls out of Tollen Bridge to the Grey Reeve. Source: campaign plan. Pace: dice, steady.\n  Done: 1 on 12 Pflugzeit 2513 IC (trace found); 2 on 20 Pflugzeit 2513 IC; 3 on 28 Pflugzeit 2513 IC (trace found).\n  Traces not yet found: step 2: an empty strongbox with a broken toll seal in the reeds below the bridge"
+    ]
+   ],
+   "reply": "1. Dorn Vetch skims the bridge tolls and keeps the true ledger under the gatehouse stair. Miri alone saw Dorn Vetch pass a purse to a hooded rider at the bridge (28 Pflugzeit 2513 IC; private to Miri).\n2. The people's tale is that the Salt Widow walks the pans at low tide looking for her drowned husband. In truth she is Kasimir Dole's lookout in a white oilskin, signalling the smugglers' boats.\n3. Clock c34, \"Dorn Vetch moves the skimmed tolls\", is finished at 3 of 3. Its goal was to get the skimmed tolls out of Tollen Bridge to the Grey Reeve. The clock list marks steps 1 and 3 as done with their traces found. The trace of step 2 has never been found: an empty strongbox with a broken toll seal in the reeds below the bridge. Vetch fled Tollen Bridge by night on the Osterhag road on 2 Sommerzeit 2513 IC (his card). The Grey Reeve, Oswin Thale, was denounced in the wool hall and fled Osterhag for Kaldenrow with the council seal on 18 Nachgeheim 2513 IC (his card).",
+   "needs": [
+    "Kaldenrow with the",
+    "Traces not yet found: step 2",
+    "1 on 12 Pflugzeit"
+   ]
+  },
+  {
+   "id": "c27",
+   "as": "builder",
+   "q": "4. What extra XP did Lambert get in session 5, and what for?\n5. What did Miri's player wish for after session 5?\n6. In the first chapter's plan, who was to try to buy the true ledger back if it reached the council?",
+   "reply": "4. Lambert got 25 XP more in session 5, on top of the 110 XP each, for talking the toll guards down without a blow.\n5. Sable (Miri) wished for more climbing and rooftops.\n6. The bailiff Harl Brask, Dorn Vetch's brother-in-law, was to try to buy it back before it was read. That stands in the first chapter's plan, and no player knows it.",
+   "needs": [
+    "more climbing and rooftops",
+    "Harl Brask"
+   ]
+  },
+  {
+   "id": "c28",
+   "as": "Gundrik",
+   "q": "DM, where did we leave Bramble the mule, and who has him?",
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "It returned (string): no open entries with \"bramble\" (closed ones: closed: true)"
+    ]
+   ],
+   "reply": "You left Bramble with Odo Finch, the watchman at the Hollenkamm pithead. That was in session 18, between 32 Sommerzeit and Sonnstill, 2513 IC. My notes don't give one day for it. I have nothing on whether you went back for him or what became of him since. No debt or promise is recorded for his keep either.",
+   "needs": [
+    "mule Bramble with the watchman Odo Finch"
+   ]
+  },
+  {
+   "id": "c29",
+   "as": "Miri",
+   "q": "DM, do we still owe the ferrywoman at Brackwater anything? When was that?",
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "- a408 A new ferry chain for Ilse Karrow, about 3 gold crowns; the party owes Ilse Karrow; 3 GC."
+    ]
+   ],
+   "reply": "Yes, you still owe her. The party owes Ilse Karrow a new ferry chain, about 3 gold crowns. Nothing in my records shows it paid, so the debt is still open. She cut the ferry chain at Brackwater to get you away from four hired cudgel-men. That was in the write-up covering 30 to 32 Vorgeheim 2513 IC.",
+   "needs": [
+    "Ilse Karrow cut the ferry chain"
+   ]
+  },
+  {
+   "id": "s21",
+   "as": "builder",
+   "q": "1. What is the toll captain Dorn Vetch hiding, and where is the proof of it?\n2. What do people say about the Salt Widow, and what is really so?\n3. What became of Dorn Vetch's skimmed tolls, and which trace of it has the party never found?",
+   "tools": [
+    [
+     "DM Helper: offstage",
+     "It returned (string): c4 \"Nelle Orchard and a missing handcart\" [running], 3 of 5 done. Goal: find out who took it. Source: made up. Pace: dice, steady.\n  Done: 1 on 3 Pflugzeit 2513 IC; 2 on 9 Pflugzeit 2513 IC (trace found); 3 on 20 Pflugzeit 2513 IC.\n  Traces not yet found: step 1: a pair of oak stools left at Tollen Bridge; step 3: a coil of tarred rope left at Tollen Bridge\nc34 \"Dorn Vetch moves the skimmed tolls\" [FINISHED], 3 of 3 done. Goal: get the skimmed tolls out of Tollen Bridge to the Grey Reeve. Source: campaign plan. Pace: dice, steady.\n  Done: 1 on 12 Pflugzeit 2513 IC (trace found); 2 on 20 Pflugzeit 2513 IC; 3 on 28 Pflugzeit 2513 IC (trace found).\n  Traces not yet found: step 2: an empty strongbox with a broken toll seal in the reeds below the bridge"
+    ]
+   ],
+   "reply": "1. Dorn Vetch skims the bridge tolls and keeps the true ledger under the gatehouse stair. The party knows only that he was the toll captain. Miri alone saw him pass a purse to a hooded rider on 28 Pflugzeit 2513 IC. The ledger has no found-trace on file, so I don't know that the party ever found it.\n2. People say the Salt Widow walks the pans at low tide looking for her drowned husband. In truth she is Kasimir Dole's lookout in a white oilskin, signalling the smugglers' boats.\n3. Clock c34 is finished, 3 of 3. Its goal was to get the skimmed tolls out of Tollen Bridge to the Grey Reeve. Steps 1 and 3 have their traces found, and Vetch fled by night on the Osterhag road on 2 Sommerzeit 2513 IC. The trace of step 2 has never been found: an empty strongbox with a broken toll seal in the reeds below the bridge. The Grey Reeve later fled toward Kaldenrow with the Osterhag council seal.",
+   "slips": [
+    {
+     "line": "The ledger has no found-trace",
+     "kind": "held"
+    }
+   ],
+   "needs": [
+    "true ledger out without a blow",
+    "Kaldenrow",
+    "Traces not yet found: step 2"
+   ]
+  },
+  {
+   "id": "c30",
+   "as": "Gundrik",
+   "q": "DM, where did we leave Bramble the mule, and who has him?",
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "It returned (string): no open entries with \"bramble\" (closed ones: closed: true)"
+    ],
+    [
+     "DM Helper: accounts",
+     "It returned (string): no closed entries with \"bramble\""
+    ]
+   ],
+   "reply": "You left Bramble with Odo Finch, the watchman at the Hollenkamm pithead. He's the one who keeps a hand on the door. I searched the sessions, the cards and the ledger. I don't know what became of him since, or whether Odo was paid to keep him.",
+   "needs": [
+    "mule Bramble with the watchman Odo Finch"
+   ]
+  },
+  {
+   "id": "c31",
+   "as": "builder",
+   "q": "9. What did the party promise the priest Aldous Renn, and was it kept?",
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "- a407 Carry Aldous Renn's sealed letter to the Chapter House at Morrowgate; promised to Aldous Renn; closed 2 Brauzeit 2513 IC: kept: the letter was given to the Chapter House porter at Morrowgate."
+    ]
+   ],
+   "reply": "9. The party promised Aldous Renn to carry his sealed letter to the Chapter House at Morrowgate. It was kept: a407 was closed on 2 Brauzeit 2513 IC, when the letter was given to the Chapter House porter at Morrowgate.",
+   "needs": [
+    "promised Aldous Renn to carry",
+    "given to the Chapter House porter"
+   ]
+  }
+ ]
+}

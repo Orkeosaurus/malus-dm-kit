@@ -1,0 +1,459 @@
+{
+ "build": "adventure-loader",
+ "thread": "Finish the three adventure packs",
+ "why": "Load One Shots of the Reikland: the sheets for its stat blocks, from the owned compendia with the book's numbers (adventure pack dm-kit/adventures/one-shots-of-the-reikland/)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "folder-adventures",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "Adventures",
+     "type": "Actor"
+    }
+   }
+  },
+  {
+   "id": "folder-title",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "One Shots of the Reikland",
+     "type": "Actor",
+     "folder": {
+      "$from": "folder-adventures.folder.id"
+     }
+    }
+   }
+  },
+  {
+   "id": "a-squitshank",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Stormvermin",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Squitshank (One Shots of the Reikland)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "one-shots-of-the-reikland",
+       "adventureLoader": "1",
+       "adventureCast": "Squitshank"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 45,
+        "advances": 0
+       },
+       "s": {
+        "initial": 51,
+        "advances": 0
+       },
+       "t": {
+        "initial": 56,
+        "advances": 0
+       },
+       "i": {
+        "initial": 45,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 44,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 25,
+        "advances": 0
+       },
+       "int": {
+        "initial": 24,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 28,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Squitshank: the book's block on Stormvermin, book lines 1497-1511"
+  },
+  {
+   "id": "a-squitshank-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-squitshank.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-squitshank-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Mutation",
+      "of": {
+       "$from": "a-squitshank.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-squitshank.actor.id"
+    }
+   },
+   "note": "trait Mutation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-squitshank-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Infected",
+      "of": {
+       "$from": "a-squitshank.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-squitshank.actor.id"
+    }
+   },
+   "note": "trait Infected: the base's, not in the book's block"
+  },
+  {
+   "id": "a-squitshank-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-squitshank.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-squitshank.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-squitshank-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Tracker",
+      "of": {
+       "$from": "a-squitshank.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-squitshank.actor.id"
+    }
+   },
+   "note": "trait Tracker: the base's, not in the book's block"
+  },
+  {
+   "id": "a-squitshank-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-squitshank.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Armour",
+      "of": {
+       "$from": "a-squitshank.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Armour 4"
+  },
+  {
+   "id": "a-squitshank-i2",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-squitshank.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Clever",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Clever"
+  },
+  {
+   "id": "a-squitshank-i3",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-squitshank.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Elite",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Elite"
+  },
+  {
+   "id": "a-squitshank-i4",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-squitshank.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Leader",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Leader"
+  },
+  {
+   "id": "a-squitshank-i6",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-squitshank.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Stealthy",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Stealthy"
+  },
+  {
+   "id": "a-squitshank-i7",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-squitshank.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-squitshank.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     },
+     "name": "Weapon (Sword)"
+    }
+   },
+   "note": "Weapon (Sword) +9"
+  },
+  {
+   "id": "a-squitshank-i8",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-squitshank.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Amulet",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "name": "Amulet of Dead Echoes"
+    }
+   },
+   "note": "Amulet of Dead Echoes"
+  },
+  {
+   "id": "a-clanrat",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Clanrat",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Clanrat (One Shots of the Reikland)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "one-shots-of-the-reikland",
+       "adventureLoader": "1",
+       "adventureCast": "Clanrat"
+      }
+     }
+    }
+   },
+   "note": "Clanrat: Clanrat unchanged"
+  },
+  {
+   "id": "a-clanrat-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-clanrat.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-rat-ogre",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Rat Ogre",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Rat Ogre (One Shots of the Reikland)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "one-shots-of-the-reikland",
+       "adventureLoader": "1",
+       "adventureCast": "Rat Ogre"
+      }
+     }
+    }
+   },
+   "note": "Rat Ogre: Rat Ogre unchanged"
+  },
+  {
+   "id": "a-rat-ogre-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-rat-ogre.actor.id"
+    },
+    "default": 0
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Squitshank (One Shots of the Reikland)",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 65,
+     "actor.prepared.system.characteristics.s.value": 51,
+     "actor.prepared.system.characteristics.t.value": 56,
+     "actor.prepared.system.characteristics.i.value": 55,
+     "actor.prepared.system.characteristics.ag.value": 44,
+     "actor.prepared.system.characteristics.dex.value": 25,
+     "actor.prepared.system.characteristics.int.value": 44,
+     "actor.prepared.system.characteristics.wp.value": 58,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 20
+    }
+   },
+   "note": "Squitshank: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Clanrat (One Shots of the Reikland)",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "exists": "actor.prepared.system.characteristics.ws.value"
+   },
+   "note": "Clanrat: Clanrat unchanged, with no block in the book to compare"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Rat Ogre (One Shots of the Reikland)",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "exists": "actor.prepared.system.characteristics.ws.value"
+   },
+   "note": "Rat Ogre: Rat Ogre unchanged, with no block in the book to compare"
+  }
+ ],
+ "notes": "Written by tools/adventure/build-change.mjs from cast.json."
+}

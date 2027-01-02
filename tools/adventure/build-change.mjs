@@ -18,7 +18,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { runAsMain } from "../run-as-main.mjs";
-import { CHARS, DETAILS_FILE, INDEX_FILE, KEYS, METHODS_FILE, ROOT, baseName, chosenPart, cli, entryOf, finalName, loadIndex, packDir, partOf, partTag, readJson, readPack, sceneParts, sheetNameOf, slug, tryJson } from "./pack.mjs";
+import { CHARS, DETAILS_FILE, INDEX_FILE, KEYS, METHODS_FILE, ROOT, asksAny, baseName, chosenPart, cli, entryOf, finalName, isBareGroup, loadIndex, packDir, partOf, partTag, readJson, readPack, sceneParts, sheetNameOf, slug, tryJson } from "./pack.mjs";
 export { finalName };
 import { lint } from "../world-cli/runner.mjs";
 import { loadRegistry, makeRules, PINNED } from "../world-cli/rules.mjs";
@@ -57,7 +57,8 @@ export function ratingStyle(index, traitName) {
 export function wayFor(rec, methods) {
   if (rec.skip) return null;
   if (rec.onBase) return methods.items.onBase;
-  if (rec.from && rec.asks) return methods.items.asks;
+  if (rec.from && (rec.asks || asksAny(rec))) return methods.items.asks;
+  if (isBareGroup(rec)) return "import";         // its patch is on it as it is made, so WFRP4e asks nothing (valuePatch)
   if (rec.from) return methods.byKind?.[rec.kind] ?? methods.items.found;
   if (rec.make) return methods.items.plain;
   return null;                                   // not in the owned compendia: a gap, nothing made
@@ -80,17 +81,25 @@ export function entryRef(index, pack, name, type, problems, who) {
 }
 
 // What goes on the item: a skill's advances, a talent's times, a trait's rating, a trapping's quantity.
-export function valuePatch(rec, numbers, { index, problems }) {
+// The item takes its printed name wherever that is not the entry's own ("Sail" from "Sail ()", "2 Tentacles" from
+// "# Tentacles", "Amulet of the Toll" from the Core's Amulet). notes: what a person should check against the page.
+export function valuePatch(rec, numbers, { index, problems, notes = null }) {
   const sys = {};
   const patch = {};
   if (rec.kind === "skill") {
+    if (isBareGroup(rec)) sys.grouped = { value: "noSpec" };
     if (rec.total !== undefined) {
       const ch = rec.characteristic;
       if (!ch || numbers[ch] == null) problems.push(`skill "${rec.printed}": its characteristic is not in the index, so its advances cannot be worked out`);
       else {
+        // a book now and then prints a total below the characteristic (its own slip, or a penalty it does not explain):
+        // the skill's own modifier carries the difference, so the sheet still shows the book's total
         const adv = rec.total - numbers[ch];
-        if (adv < 0) problems.push(`skill "${rec.printed}": the book's total ${rec.total} is below ${ch.toUpperCase()} ${numbers[ch]}`);
         sys.advances = { value: Math.max(0, adv) };
+        if (adv < 0) {
+          sys.modifier = { value: adv };
+          notes?.push(`skill "${rec.printed}" is below ${ch.toUpperCase()} ${numbers[ch]}: see that the page prints it so`);
+        }
       }
     }
   } else if (rec.kind === "talent") {
@@ -113,8 +122,7 @@ export function valuePatch(rec, numbers, { index, problems }) {
     }
   } else if (rec.qty) sys.quantity = { value: rec.qty };
   if (Object.keys(sys).length) patch.system = sys;
-  if (finalName(rec) !== rec.name) patch.name = finalName(rec);
-  if (rec.count && rec.from && rec.from.name !== rec.name) patch.name = finalName(rec);   // "# Tentacles" -> "2 Tentacles"
+  if (finalName(rec) !== (rec.from?.name ?? rec.name)) patch.name = finalName(rec);
   return Object.keys(patch).length ? patch : null;
 }
 
@@ -128,7 +136,7 @@ function modsOf(items) {
 
 // folders: the actor folder and the one inside it ("Adventures", then the title; the stat block trial names its own).
 export function buildChange({ pack, cast, index, methods, date, thread, trial = false, flags = {}, folders = ["Adventures", pack.title], part = null }) {
-  const problems = [], gaps = [], steps = [], check = [];
+  const problems = [], gaps = [], notes = [], steps = [], check = [];
   if (!methods.trial && !trial) throw new Error("the stat block trial has not passed yet (tools/adventure/methods.json \"trial\" is null): run it first (docs/agents/load-adventure.md)");
   const title = pack.title;
   const tag = { adventure: pack.slug, adventureLoader: pack.loader ?? "1", ...flags };
@@ -136,13 +144,23 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
   steps.push({ id: "folder-adventures", command: "folder.create", params: { data: { name: top, type: "Actor" } } });
   steps.push({ id: "folder-title", command: "folder.create", params: { data: { name: sub, type: "Actor", folder: { $from: "folder-adventures.folder.id" } } } });
   const used = new Set();
-  for (const r of cast) {
-    if (!r.actor || !r.actor.how || r.actor.how === "module") continue;     // a module's own sheet is never made again
+  // Several people on one sheet (one block the book gives them all): the sheet is made once, with the first part that
+  // has one of them. made: what each sheet holds, the earlier parts' first.
+  const holds = ({ actor: a }) => JSON.stringify([a.how, a.base ?? a.from, a.numbers, (a.items ?? []).map((it) => ({ ...it, outside: undefined }))]);
+  const mine = cast.filter((r) => r.actor?.how && r.actor.how !== "module");     // a module's own sheet is never made again
+  const made = new Map(part === null ? [] : mine.filter((r) => partOf(r, pack) < part).map((r) => [sheetNameOf(r, title), holds(r)]));
+  for (const r of mine) {
     if (part !== null && partOf(r, pack) !== part) continue;
+    const sheet = sheetNameOf(r, title);
+    if (made.has(sheet)) {
+      if (made.get(sheet) !== holds(r)) problems.push(`${r.name}: its sheet "${sheet}" is another record's too, with other numbers or items: give it an actorName of its own`);
+      continue;
+    }
+    made.set(sheet, holds(r));
     let aid = `a-${slug(r.name, 5)}`;
     for (let n = 2; used.has(aid); n++) aid = `a-${slug(r.name, 5)}-${n}`;
     used.add(aid);
-    const name = sheetNameOf(r, title);
+    const name = sheet;
     const actorRef = { $from: `${aid}.actor.id` };
     const from = r.actor.how === "unchanged" ? r.actor.from : r.actor.base ?? r.actor.from;
     if (!from?.pack || !from?.name) { problems.push(`${r.name}: no compendium entry to import (run match.mjs)`); continue; }
@@ -154,13 +172,13 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
     const patch = { name, folder: { $from: "folder-title.folder.id" }, flags: { world: { ...tag, adventureCast: r.name } } };
     if (r.actor.how !== "unchanged") {
       // the items that will be on the sheet and carry effects: the book's that are made, and none of the base's
-      const made = items.filter((it) => { const w = wayFor(it, methods); return w && w !== "hand"; });
-      const mods = modsOf(made);
+      const put = items.filter((it) => { const w = wayFor(it, methods); return w && w !== "hand"; });
+      const mods = modsOf(put);
       const ch = {};
       for (const k of CHARS) if (numbers[k] !== null) ch[k] = { initial: numbers[k] - mods[k], advances: 0 };
       const system = { characteristics: ch, details: { move: { value: numbers.m } } };
       patch.system = system;
-      if (numbers.w !== null && woundsByFormula(numbers, made) !== numbers.w) {
+      if (numbers.w !== null && woundsByFormula(numbers, put) !== numbers.w) {
         system.status = { wounds: { value: numbers.w, max: numbers.w } };
         // the sheet's own Wounds sum is switched off, wherever the trial found its switch (system... or flags...)
         const keys = String(methods.wounds?.autoCalc ?? "").split(".").filter(Boolean);
@@ -216,7 +234,7 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
         if (!way) { if (!it.skip && !it.from) gaps.push({ cast: r.name, kind: "item", item: it.printed, why: "not in the owned compendia" }); continue; }
         if (way === "hand") { gaps.push({ cast: r.name, kind: "hand", item: it.printed, why: "opens a question when made on the hidden login: needs a hand on the sheet" }); continue; }
         const sid = `${aid}-i${++i}`;
-        const vp = valuePatch(it, numbers, { index, problems: { push: (m) => problems.push(`${r.name}: ${m}`) } });
+        const vp = valuePatch(it, numbers, { index, problems: { push: (m) => problems.push(`${r.name}: ${m}`) }, notes: { push: (m) => notes.push(`${r.name}: ${m}`) } });
         if (way === "update") {
           const n = onBaseName(it);
           const nth = nthOf[n] = (nthOf[n] ?? -1) + 1;
@@ -255,7 +273,7 @@ export function buildChange({ pack, cast, index, methods, date, thread, trial = 
     worldCli: PINNED, pcs: [], steps, check,
     notes: `Written by tools/adventure/build-change.mjs from cast.json${gaps.length ? `; not made (gaps): ${gaps.map((g) => `${g.cast}: ${g.item}`).join("; ")}` : ""}.`,
   };
-  return { change, gaps, problems, file: `${date}-load-${pack.slug}${partTag(part)}-actors.json` };
+  return { change, gaps, problems, notes, file: `${date}-load-${pack.slug}${partTag(part)}-actors.json` };
 }
 
 // The second load file: the pack's prepared maps into a folder of their own, "Places/<Title>" (brief section 3, Maps).
@@ -344,7 +362,8 @@ async function main(argv) {
   else {
   const index = loadIndex(opt.index ?? INDEX_FILE, { details: opt.details ?? DETAILS_FILE, needDetails: true });
   const methods = readJson(opt.methods ?? METHODS_FILE);
-  const { change, gaps, problems, file } = buildChange({ pack, cast, index, methods, date, thread: opt.thread, part });
+  const { change, gaps, problems, notes, file } = buildChange({ pack, cast, index, methods, date, thread: opt.thread, part });
+  for (const n of notes) console.log(`check: ${n}`);
   for (const p of problems) console.log(`PROBLEM: ${p}`);
   if (problems.length) return 1;
   const out = opt.out ?? path.join(outDir, file);

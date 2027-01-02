@@ -6,6 +6,7 @@ import json, os, re, subprocess, threading, time
 import voice
 from beats import split_beats
 import blows as BL
+import dm_access as DA
 import events as EV
 import fight_desk as FD
 import notes as NT
@@ -68,16 +69,21 @@ class ReaderPart:
 
     # ---------- Claude Code process ----------
     def _start(self):
+        if self.offered is None:                    # the last tool list a DM process gave, kept between bridge starts
+            self.offered = DA.load_offered(B.LOGDIR)
+        # no shell, its own Foundry tools, its records only: anything else is refused, never asked (dm_access.py)
         cmd = [B.claude_exe(), "-p", "--input-format", "stream-json", "--output-format", "stream-json",
-               "--verbose", "--permission-mode", "acceptEdits",
-               "--allowedTools", "mcp__foundry-mcp,Read,Grep,Glob,Edit,Write",
+               "--verbose", *DA.flags(self.offered),
                "--model", B.DM_MODEL]
+        if not self.offered:
+            B.log(f"{self.mode}: the DM's tool list is not known yet, so it is shown every Foundry tool this once "
+                  "(it can still call only its own)")
         cmd += ["--append-system-prompt", B.SANDBOX_PROMPT if self.mode == "tutorial" else B.CAMPAIGN_PROMPT]
         self.resumed = bool(self.state.get("session_id"))
         if self.resumed:
             cmd += ["--resume", self.state["session_id"]]
         env = dict(os.environ, **B.DM_ENV)          # see DM_ENV: quiet Stop hook, no claude.ai connectors
-        B.log(f"starting ({self.mode}): " + " ".join(f"{k}={v}" for k, v in B.DM_ENV.items()) + " " + " ".join(cmd))
+        B.log(f"starting ({self.mode}): " + " ".join(f"{k}={v}" for k, v in B.DM_ENV.items()) + " " + DA.shown(cmd))
         self.proc = subprocess.Popen(cmd, cwd=B.DM_DIR, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                      stderr=open(os.path.join(B.LOGDIR, "claude-stderr.log"), "a", encoding="utf-8"),
                                      text=True, encoding="utf-8", bufsize=1, creationflags=0x08000000)
@@ -144,6 +150,7 @@ class ReaderPart:
                         n = c.get("name", "")
                         if desk is None and c.get("id") not in self.tools:
                             self.pages.saw(n, c.get("input"))   # its answer's look-up (pages.py, #89 Build 2)
+                            self._of_tool(n, c.get("input"))    # it looks into old records (bridge_old_facts.py)
                         self.tools[c.get("id")] = (n, c.get("input"))
                         if desk is not None:            # (by id: a block can come twice)
                             desk.calls[c.get("id")] = (n, c.get("input"))
@@ -152,11 +159,20 @@ class ReaderPart:
                         if self.turn_kind not in RF.KINDS:
                             self.status = ("checking Foundry" if n.startswith("mcp__foundry") else
                                            B.TOOL_STATUS.get(n, "thinking"))
-            elif t == "user" and self.mode == "tutorial":
-                self._tool_errors(ev)
+            elif t == "user":
+                if desk is None:
+                    self._of_result(ev)
+                if self.mode == "tutorial":
+                    self._tool_errors(ev)
             elif t == "system" and ev.get("subtype") == "init":
                 if desk is None and ev.get("tools"):          # (an MCP server that connects late is in a later one)
-                    self.offered = sorted(set(self.offered or []) | {str(x) for x in ev["tools"]})
+                    was = self.offered
+                    self.offered = sorted(set(was or []) | {str(x) for x in ev["tools"]})
+                    if self.offered != was:                     # kept for the next start (dm_access.load_offered)
+                        try:
+                            DA.save_offered(B.LOGDIR, self.offered)
+                        except OSError as e:
+                            B.log(f"the DM's tool list was not saved: {e!r}")
             elif t == "system" and ev.get("subtype") == "compact_boundary":
                 if desk is None:
                     self._squeezed(ev)
@@ -219,8 +235,14 @@ class ReaderPart:
         if text and not ev.get("is_error"):
             self._fight_wait(text)                 # its early beat started a fight: the rest is written for one (#201)
             why = self._overtaken(text)
-            if why:                            # what came in meanwhile makes it wrong: the next turn answers
-                raw, text = self._hold_back(text, why), ""
+            left = "" if why else self._trimmed(text)
+            if not left:                       # what came in meanwhile makes it wrong: the next turn answers
+                raw, left = self._hold_back(text, why or "what came in made all of it wrong"), ""
+            text = left
+        if text and not ev.get("is_error"):
+            text = self._old_facts(text)       # an answer about an earlier session is held against the records
+            if not text:                       # the DM writes it again as soon as this turn ends (_of_write_again)
+                raw = "\n\n".join(self.turn_text).strip()
         if text and not ev.get("is_error"):
             text = self._take_notes(text)      # notes for the records first: cut, and filed (notes.py)
             text = self._take_do(text)         # then Do lines: cut, and run by code (do_lines.py)
@@ -261,7 +283,7 @@ class ReaderPart:
             self._read_reply(NT.take(raw)[0], desk)   # (a note block is no story)
             self._after_reply()
             self._rz_settle()
-            if self.turn_kind in ("player", "raw", "roll") and self.turn_outcome != "overtaken":
+            if self.turn_kind in ("player", "raw", "roll") and self.turn_outcome not in ("overtaken", "checked"):
                 self._gate_watched()
 
     def _read_reply(self, raw, desk=None):
@@ -532,6 +554,8 @@ class ReaderPart:
                 return
             if self.opening is not None and self.opening.holding(time.time()):
                 return                               # the opening is being read: the whole reply goes out after it
+            if self._of_waits():
+                return                               # an answer about the past is read whole (bridge_old_facts.py)
             parts = self.turn_text[self.delivered:]
             raw = "\n\n".join(parts).strip()
             if not raw or W.open_whisper(raw) or W.is_quiet_reply(raw):
@@ -544,8 +568,11 @@ class ReaderPart:
                 return                               # a fight or roll brief, or a note, still being written: never shown in part
             if self._overtaken(raw):
                 return                               # the news makes it wrong already: the reader holds the reply back (#201)
+            left = self._trimmed(raw)
+            if not left:
+                return                               # (the reader sees to it)
             self.delivered = len(self.turn_text)
-            wrote = raw
+            wrote, raw = raw, left
             if desk is None:
                 raw = self._cut_working_notes(raw, True)     # (a note alone: the next text can still be the early beat)
             text = self._take_table(self._take_whispers(self._take_roll_briefs(self._take_do(self._take_notes(raw)))))

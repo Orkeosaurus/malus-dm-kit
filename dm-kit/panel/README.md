@@ -169,6 +169,14 @@ answers in the chat and out loud through the narrator voice (issue #25, Builds 1
   Every read is in `panel\logs\rule-zero.log` with its words (a guided tutorial's too, so read that one after
   you have played it); Check Malus says whether it is on and warm and tonight's counts, and a practice night's
   report lists each cut with the judge's word on it.
+- **Old facts check (built 2027-01-02, brief `project-files/briefs/old-facts-check.md`, issue #177):** a player asks about
+  an earlier session. Code searches the mode's record files (`old_records.py`) and puts the lines that speak of it on the
+  DM's prompt. Three warm Haikus (`old_facts.py`; two must agree) then hold the DM's answer against the records before the
+  table sees it: a name, a day, a sum, who did or saw it, a hint at a secret, "not in my notes" where a file has it. A slip
+  sends the answer back to the DM, once; what is still wrong is cut. It holds such an answer five seconds at most, and then
+  the answer goes out as written. Switches in `hand-config.json` `"old_facts"`, one for the sandbox and one for the campaign:
+  `off`, `search` (the lines alone) or `on`. Every read is in `panel\logs\old-facts.log` with its words (story: read it after
+  you have played it); Check Malus says whether it is on and tonight's counts.
 - **Fight desk (since 2026-11-21, brief `project-files/briefs/haiku-fights-and-help.md`, issue #33):** a
   fight the DM opens with `> Combat: start` and a fight brief goes to a Haiku "fight desk" for its blows:
   a third conversation of its own, in `J:\warhammer fantasy roleplay\Malus Fight` (the bridge makes it at
@@ -210,7 +218,7 @@ by the model that runs them, on your side only (Check Malus, `usage_report.py`);
 | --- | --- | --- |
 | Melchior 1 | the local model (Gemma 4 E4B) | `local_model.py`, `scribe.py`, `local-config.json` |
 | Melchior's seat in a vote | Opus 5.6, until the local model runs | `magi_vote.py`, `magi-config.json`, `..\hand\magi\` |
-| Balthasar 2 | Haiku 5.5 | `gate.py`, `rule_zero.py`, `table_hand.py` (and the scribe's stand-in), `rules_clerk.py`, `roll_desk.py`, `fight_desk.py` |
+| Balthasar 2 | Haiku 5.5 | `gate.py`, `rule_zero.py`, `old_facts.py`, `table_hand.py` (and the scribe's stand-in), `rules_clerk.py`, `roll_desk.py`, `fight_desk.py` |
 | Casper 3 | Sonnet 5.5 | `bridge.py` (`DM_MODEL`), the DM's guide `..\CLAUDE.md` |
 
 The bridge keeps `panel\logs\magi.json` for your "MAGI system" board: what each mind is doing now, its last jobs and

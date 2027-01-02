@@ -140,6 +140,10 @@ Then bring the Foundry app back up.
       a pile you open by double-click; you take only what you say you take; a looted piece may carry
       a Flaw on its sheet. A greenskin carries no purse; that is the build's reading, so say if you
       want it otherwise.
+- [ ] **A fight without you** (#226, #227). Last of this stop, once the owed fight is over: log in as Gamemaster, go to a map with none
+      of your characters on it, and say "four soldiers and five greenskins fight it out here, play it to the end". Look for: it
+      goes on to its end with nobody typing. Turn Narrator Mode on (Alt+N) and type a line while it runs. Look for: only your
+      line shows across the map, never a note with @UUID in it.
 
 ## Stop 3. The troll in the cave: Fear, Terror and a vote (about 25 minutes)
 
@@ -238,6 +242,9 @@ night" is ticked.
   hold the newest three sessions, and `Malus DM\sessions\` the first one, whole. Until the DM has filed the first
   part of its plan, Check Malus's row "Start-of-session reading" is yellow (the plan is over its share): that is
   known and stops nothing.
+- **Old facts checked** (#177, on since 1-2): once there are a few sessions on file. Ask the DM two or three things
+  from an earlier session ("DM, did we ever pay the smith?"). The answer should be right, read like the DM, and come
+  about as fast as any other; and a secret only one character knows should not be hinted at to the others.
 
 - **Background sounds** (#174, Build 1): after its PC test, at any sandbox night. Walk the wood map by day, then set
   the hour to night and make it rain: the sounds should change by themselves, under the narrator's voice. Foundry's
@@ -317,6 +324,12 @@ night" is ticked.
   you say yes): turn the switch on in the sandbox, ask the DM for a cheap map of the Reikland and open the travel map. Some
   villages should be gone and one or two drawn in the wrong spot. Say whether a patch reads as the map's own paper or as a
   sticker, whether a false name looks like it belongs, and whether you want the switch on for the campaign.
+
+- **A ride on a Griffon** (#214, on your PC since 2027-01-02): at any sandbox night. Ask the DM for a Griffon of your
+  own, reared from the egg, then for a fight outdoors near a building. Mount, press Fly, and drag yourself over the roof at the foe:
+  you should get its 80 yards, no wall in the way, and land beside them. Go up again and let somebody knock you out of the
+  saddle: the DM should ask whether you take the fall or spend a Fate point, and nothing should be on your sheet before you
+  say. Say if being up there reads clearly on the map, and if the warning about the fall is too much or just right.
 
 ## Not yours
 

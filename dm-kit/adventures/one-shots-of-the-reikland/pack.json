@@ -1,0 +1,169 @@
+{
+ "version": 1,
+ "slug": "one-shots-of-the-reikland",
+ "title": "One Shots of the Reikland",
+ "edition": "4e",
+ "kind": "book",
+ "loader": "1",
+ "source": {
+  "file": "wfrp_oneshotsofthereikland.txt",
+  "sha256": "498de907de0a4212c8d6ee6777de0b543dc6443bc5513cb700a33eb5b2bd492e",
+  "lines": 1901,
+  "pages": 38
+ },
+ "parts": [
+  {
+   "n": 1,
+   "title": "Come Drown With Me",
+   "file": "parts/01-come-drown-with-me.md",
+   "loaded": true,
+   "lines": [
+    103,
+    432
+   ],
+   "pages": [
+    4,
+    9
+   ],
+   "loadedAt": "2026-12-28",
+   "thread": "Load the unloaded 4e adventures"
+  },
+  {
+   "n": 2,
+   "title": "The Lock-In",
+   "file": "parts/02-the-lock-in.md",
+   "loaded": true,
+   "lines": [
+    433,
+    805
+   ],
+   "pages": [
+    10,
+    16
+   ],
+   "loadedAt": "2026-12-28",
+   "thread": "Load the unloaded 4e adventures"
+  },
+  {
+   "n": 3,
+   "title": "The Siege of Walen Temple",
+   "file": "parts/03-the-siege-of-walen-temple.md",
+   "loaded": true,
+   "lines": [
+    806,
+    1186
+   ],
+   "pages": [
+    17,
+    23
+   ],
+   "loadedAt": "2026-12-28",
+   "thread": "Load the unloaded 4e adventures"
+  },
+  {
+   "n": 4,
+   "title": "Curd Your Enthusiasm",
+   "file": "parts/04-curd-your-enthusiasm.md",
+   "loaded": true,
+   "lines": [
+    1187,
+    1516
+   ],
+   "pages": [
+    24,
+    29
+   ],
+   "loadedAt": "2026-12-28",
+   "thread": "Load the unloaded 4e adventures"
+  },
+  {
+   "n": 5,
+   "title": "A Sheep in Wolf's Clothing",
+   "file": "parts/05-a-sheep-in-wolfs-clothing.md",
+   "loaded": true,
+   "lines": [
+    1517,
+    1875
+   ],
+   "pages": [
+    30,
+    36
+   ],
+   "loadedAt": "2026-12-28",
+   "thread": "Load the unloaded 4e adventures"
+  }
+ ],
+ "notUsed": [],
+ "thread": "Load the unloaded 4e adventures",
+ "loadedAt": "2026-12-28",
+ "files": {
+  "outline.md": "caf5207bd833fcd064e191b69bd720bfdadb5d6febc196b0de53345f8352a00f",
+  "parts/01-come-drown-with-me.md": "87eeada9060003e6f72fff048b5df78ade3f3ad9adb425a50115be111b746dc4",
+  "parts/02-the-lock-in.md": "f827bb1af9182bc35d175204890df1511ec6c755cb962248535fea801650f94f",
+  "parts/03-the-siege-of-walen-temple.md": "b4175eb97f044288ad2bfec4480d4e8566ab6fe2e5087f971621bb6776e7754c",
+  "parts/04-curd-your-enthusiasm.md": "16566f2c5b623683ee400f0bead47adf17408212a071e93596bccd169ad9cc29",
+  "parts/05-a-sheep-in-wolfs-clothing.md": "e4256e8888ea81c53aa46067a867754f77df68f854827d3f1874f71076eeaef9",
+  "scenes/01-the-lock.md": "f2b42048438e20c0364f75dc9ca9c5061345a496692fc6a35cb33633fcf7cf4e",
+  "scenes/02-the-lock-house.md": "78a73c0cd1082fed8551e65e858180b3f5ee7285fbbe314e43cb304cfbb9211e",
+  "scenes/03-the-rooms.md": "e900a1afb6f728ca64979a4531b902d63b7ae0b484aafa98be7b9f73a5367739",
+  "scenes/04-the-tomb.md": "85e9615eb7b50bbcc44d22c615631d1794897897099c42020e935ab9c262a027",
+  "scenes/05-knock-knock.md": "8ef5fdbbfe74921dacc0ac664bf01f12e46e42af5feafe3f139d9722a6c30199",
+  "scenes/06-the-lock-in.md": "19038082ace337428bdc127ce8969684136f78855175ae1fd4179342a69a897a",
+  "scenes/07-the-amulet.md": "dea1336f8ebf69c18ae6e1e9951d681598d0e055b1ceeed7f008a0f7c5a1c514",
+  "scenes/08-the-pyre.md": "61cd1ed6df09d482b68ab776c36ee5a45ba8ade28a1b3289dfcb031bced04113",
+  "scenes/09-the-beastmen-are-coming.md": "ec99fea2ad0117150d05002efa8d5f5949d214c5a3810fff642dd899913b491c",
+  "scenes/10-inside-the-temple.md": "9ae8094696604ee72bfbf2c0166c46d4c32d21cb3bd16a782229ef8e53639979",
+  "scenes/11-sins-of-the-father.md": "493b6fd1eb22bb37cf7c0d4365902e0f04022f9d238d53b7989fa9f1607f725c",
+  "scenes/12-the-clerks-story.md": "0310a789710f3b126ce2577ffefcd6164bffa5f079f1651519f24608aff26509",
+  "scenes/13-the-cheese-shop.md": "c86f6981b257b7fe60698c886237e64c3be3b55926701eb9ee7e2c9cb0e7fcf7",
+  "scenes/14-the-cellar.md": "ffd07eb4fd6599994e740acce3fdf3da70c8ac524c244ff8858905f8c8297172",
+  "scenes/15-the-farmer.md": "db94ff04655f15d4e9bdccec095afc949e293fd6e7e37228e36f61d9e363fb28",
+  "scenes/16-the-farm.md": "81aebe956aa47866a62346678cf24947bca2ef5f2a0c37d06492fc9c8d9a0835",
+  "scenes/17-hidden-things.md": "a23a95723a1381781be6515bd7d64e3d3c21e012d29c23c538fedf2594a34423",
+  "scenes/18-the-callers.md": "8e45f1cd698c61243353da1458ac3e2eb3b006bc7429aa19bed90ae49caa8b08",
+  "cast.json": "b1ef48ef3a30daa4a158a941803ad83391433e19c8711360f8df2f7b3e2d7614",
+  "clues.json": "d6572e08ed34ee1295418c1b4305625d7a91c1a76ddd20509ab107aac45df702",
+  "clocks.json": "878d3de436b878776012a00cefc648b04e2214df2ac734f05905693d72b5e75c",
+  "maps.json": "1eb33c2b7b152a7b5efdb2fd06a8f60ec5c1552a4638d304f77784ba13932139",
+  "prepare-maps.json": "f2710df99381b2a6f1ebe730630be72963f639d0fe991648da161f7d4271bbdb",
+  "handouts.json": "5f39b6153bae5e039e2e877c95a8b5b7b66e4558570abb29b9efb22873a4e8d8",
+  "gaps.json": "b04aecf9f3cc6fb8a46f1015d6e2c122e8c548d187515886a01db8aa164886bb",
+  "quiz.json": "4879b877cb20a29fe67743afc95d433102d7b62b9a855707df0afce367b6cbb4",
+  "report.json": "1c400169073ee2dd1102da850d3e1017e00946d7324a95291026ebbe4dba75a3",
+  "npcs/henrietta-garland.md": "0c88262a96e1ae5f35d22fd404d7fab616ea1a95d5f18ce3f5c1c89e600de544",
+  "npcs/kurgorn-three-eyes.md": "32c320dc280ddbc4522ae1b52a20f46283b786c7624a716a9b20e289d9638b3f",
+  "npcs/malthus-brunner.md": "7cd64af11d54cceb77a515d8a2d06bf66d59e56f5beae448b2212533f57387e4",
+  "npcs/sebastien-lang.md": "686c838e0df6ecfa39c789884f0df4a6d8350ffe0fa2a2d1266ef65c6b55d5b0",
+  "npcs/harald.md": "f40c60ab859531334596134d42c923f657efbcff373921319af861c7a53786fd",
+  "npcs/maria-bauer.md": "d2a3313210799d7e9d5987d7476832090cdca647348b8621a7a9e3193f642774",
+  "npcs/felda-gretsch.md": "da8c03ae7769536b6e3e177871c7db4d974f39647328595e100245d3b5119cb6",
+  "npcs/joli-gretsch.md": "5a0090c0fe183bbefb5f0dc96e8ad9a81fc5b796cea48d85c1ee76abfdded19c",
+  "npcs/helga-schauer.md": "a6496079a16f02ee4e0f72f9ec6a778f85057f848acea34dee47e81187a6c1e7",
+  "npcs/helga-brun.md": "27c361477b49c62b0f88d073177705ab590919c2fe5e08ebc75f8586df9c9e18",
+  "npcs/hilde.md": "d9ab26083b7307f20080b8ee44d63eca7a90efaf860e90837893b4b67270e7b4",
+  "npcs/old-hamish.md": "4fd81ec45d60a39e61ba39c625b6eb1917b4b90c9a622dcd7f22e0466fa2d577",
+  "npcs/ludi.md": "549fe503e9dd259b00acdd5b6f41cebd777886b1f6805463f4176e3438158ae5",
+  "npcs/albert-blofeld.md": "5eac2e0c94aa6abdf08db803bee287c45e3f85ba2fa7a02a5afc7b44debe8b9d",
+  "npcs/hansel-fleischer.md": "b97d40bb5e65ae6f2bb26c493e45ad5b451f3cd36008fd3960a11236ee6671f9",
+  "npcs/gunther-hollendaz.md": "e7ef9cd63257f70c4a59cd3927366ebfbf7ef49b5f865300f81bac9ad724d1ae",
+  "npcs/krezok-soulflayer.md": "0cca608522772598827d1079199e94545819199ca883f141a6914c1989d601bc",
+  "npcs/else-frink.md": "bf7b9e88802171a4790f944831243e891131b713b40fd8eb34747f28a0bb76da",
+  "npcs/father-stihlman.md": "d272f0ff7b07dc8be29e3301f1972130324981159e7f5691db2215a38043cce8",
+  "npcs/klaus-bahlk.md": "695180e18131926cd53b3a37eb237d493571649a169e5bb9cf91eeea5e59399f",
+  "npcs/old-hob.md": "ee396965919357841d57bb3dbf5851dd8ea51e9cc11c1f86f1eaa45599ec063c",
+  "npcs/artur-tanner.md": "51e68837f45df9ec8e0ae3d8b19b93a467cb48bbc216300507ce841a55ad2562",
+  "npcs/squitshank.md": "b9721c3df7843adc7ecb1733af1a6dba8691690a215c14258bc1073243e43c2e",
+  "npcs/tomas-grunwel.md": "f85f395a172db338e3a91f8cd183fd57f8f31a5994d83a6e1b7c4763e6868f9b",
+  "npcs/herbert-harzert.md": "9adad4bd61d22807d5fa7efe7904ae3a50531e825d858287e28502a94f74a3a4",
+  "npcs/lise-duschen.md": "0487ef7a2d2c1294cfc7a1a8b4a703d611277155882f99f781a8eeb5dab4a085",
+  "npcs/gustav-klosch.md": "b09d769b3948c2d927728b7c4f0b76497f83eeac11017a2a13aa6cda101f5a8b",
+  "npcs/heinrich-von-trapp.md": "09493b9868ffbc21838359dfcdd3bd40a8c1d9a9ffc5042d58d8db1ba2f1361b",
+  "npcs/karl.md": "610271fb514acac7b07d335beb236f9fe5607e84a0eeb92851364a7629f46368",
+  "npcs/hugo.md": "a03ad7f94937c294634df8740ce22d5491f87b466a6ae8b892875264cbb9df26",
+  "npcs/luther-limburg.md": "f9d0426b9b1e6d92e47064dc9df5daadb1dc35aef38e2acb876738cb95cb8e21",
+  "npcs/rita-limburg.md": "5dcfe6948287f63f731b02ca162bb71202151e8512ac62d16353bf3fc46b888f",
+  "npcs/hari-limburg.md": "dcc9c0e27fb38b526b601fd6620b7dcd6e5d66f5464e80b0a551ae04a9e298bc",
+  "npcs/angie-limburg.md": "20870e359d437f0a62483b865d5633f4168e69058745d2f737c356245f08ff2a",
+  "npcs/aunt-mags.md": "3c1bf70ad8a65662d186b15485bd21bef47ecbcc8eb5dfdeff9000c97672f92c"
+ }
+}

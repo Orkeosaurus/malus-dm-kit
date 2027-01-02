@@ -24,9 +24,9 @@ test("the Wrath after a player's prayer: at once when it passed, 30 seconds when
   assert.match(E.comingLine({ caster: "Lambert", labels: ["Minor Miscast"], seconds: 15 }), /^A Minor Miscast is coming for Lambert/);
   const hold = E.holdLine({ kind: "pray", caster: "Anna", player: "Riki", spell: "Blessing of Battle", labels: ["Wrath of the Gods"], seconds: 30 });
   assert.match(hold, /^\[Magic, from the DM Helper: a player's prayer waits\.\] Anna's Blessing of Battle failed and the Wrath of the Gods waits on Riki /);
-  assert.match(hold, /tell nothing of the prayer or the Wrath, and apply nothing\.$/);
+  assert.match(hold, /tell nothing of the prayer or the Wrath, and apply nothing\. This line is yours alone: write none of it for the table\.$/);
   assert.match(E.holdLine({ caster: "Lambert", player: "Riki", spell: "Dart", labels: ["Minor Miscast"], seconds: 15 }),
-    /^\[Magic, from the DM Helper: a player's cast waits\.\] .* tell nothing of the cast or the miscast, and apply nothing\.$/);
+    /^\[Magic, from the DM Helper: a player's cast waits\.\] .* tell nothing of the cast or the miscast, and apply nothing\. This line is yours alone: write none of it for the table\.$/);
 });
 
 test("a player's prayer told in one turn: its own tag, granted or refused, Sin before and after the Wrath", () => {

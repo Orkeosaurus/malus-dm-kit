@@ -1,0 +1,1977 @@
+{
+ "build": "adventure-loader",
+ "thread": "Finish the three adventure packs",
+ "why": "Load One Shots of the Reikland: the sheets for its stat blocks, from the owned compendia with the book's numbers (adventure pack dm-kit/adventures/one-shots-of-the-reikland/)",
+ "worldCli": "1.4.0",
+ "pcs": [],
+ "steps": [
+  {
+   "id": "folder-adventures",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "Adventures",
+     "type": "Actor"
+    }
+   }
+  },
+  {
+   "id": "folder-title",
+   "command": "folder.create",
+   "params": {
+    "data": {
+     "name": "One Shots of the Reikland",
+     "type": "Actor",
+     "folder": {
+      "$from": "folder-adventures.folder.id"
+     }
+    }
+   }
+  },
+  {
+   "id": "a-malthus-brunner",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Human",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Malthus Brunner (One Shots of the Reikland)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "one-shots-of-the-reikland",
+       "adventureLoader": "1",
+       "adventureCast": "Malthus Brunner"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 44,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 61,
+        "advances": 0
+       },
+       "s": {
+        "initial": 38,
+        "advances": 0
+       },
+       "t": {
+        "initial": 47,
+        "advances": 0
+       },
+       "i": {
+        "initial": 32,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 31,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 42,
+        "advances": 0
+       },
+       "int": {
+        "initial": 27,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 56,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 47,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Malthus Brunner: the book's block on Human, book lines 764-777"
+  },
+  {
+   "id": "a-malthus-brunner-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-malthus-brunner-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-malthus-brunner.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-malthus-brunner.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-malthus-brunner-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-malthus-brunner.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-malthus-brunner.actor.id"
+    }
+   },
+   "note": "trait Spellcaster: the base's, not in the book's block"
+  },
+  {
+   "id": "a-malthus-brunner-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Ranged (50)",
+      "of": {
+       "$from": "a-malthus-brunner.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-malthus-brunner.actor.id"
+    }
+   },
+   "note": "trait Ranged (50): the base's, not in the book's block"
+  },
+  {
+   "id": "a-malthus-brunner-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Prejudice",
+      "of": {
+       "$from": "a-malthus-brunner.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-malthus-brunner.actor.id"
+    }
+   },
+   "note": "trait Prejudice: the base's, not in the book's block"
+  },
+  {
+   "id": "a-malthus-brunner-base-25",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Gold Crown",
+      "of": {
+       "$from": "a-malthus-brunner.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-malthus-brunner.actor.id"
+    }
+   },
+   "note": "money Gold Crown: the base's, not in the book's block"
+  },
+  {
+   "id": "a-malthus-brunner-base-26",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Silver Shilling",
+      "of": {
+       "$from": "a-malthus-brunner.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-malthus-brunner.actor.id"
+    }
+   },
+   "note": "money Silver Shilling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-malthus-brunner-base-27",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Brass Penny",
+      "of": {
+       "$from": "a-malthus-brunner.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-malthus-brunner.actor.id"
+    }
+   },
+   "note": "money Brass Penny: the base's, not in the book's block"
+  },
+  {
+   "id": "a-malthus-brunner-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-malthus-brunner.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     },
+     "name": "Weapon (Club)"
+    }
+   },
+   "note": "Weapon (Club) +7"
+  },
+  {
+   "id": "a-malthus-brunner-i2",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Weapon",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     },
+     "name": "Weapon (Silvered Sword)"
+    }
+   },
+   "note": "Weapon (Silvered Sword) +7"
+  },
+  {
+   "id": "a-malthus-brunner-i3",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Weapon",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "6"
+      }
+     },
+     "name": "Weapon (Pistol)"
+    }
+   },
+   "note": "Weapon (Pistol) +9"
+  },
+  {
+   "id": "a-malthus-brunner-i4",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Charm",
+      "of": {
+       "$from": "a-malthus-brunner.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 9
+      }
+     }
+    }
+   },
+   "note": "Charm 56"
+  },
+  {
+   "id": "a-malthus-brunner-i5",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Consume Alcohol",
+      "of": {
+       "$from": "a-malthus-brunner.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 8
+      }
+     }
+    }
+   },
+   "note": "Consume Alcohol 55"
+  },
+  {
+   "id": "a-malthus-brunner-i6",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Heal",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 10
+      }
+     }
+    }
+   },
+   "note": "Heal 37"
+  },
+  {
+   "id": "a-malthus-brunner-i7",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Intimidate",
+      "of": {
+       "$from": "a-malthus-brunner.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 13
+      }
+     }
+    }
+   },
+   "note": "Intimidate 51"
+  },
+  {
+   "id": "a-malthus-brunner-i8",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Intuition",
+      "of": {
+       "$from": "a-malthus-brunner.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 9
+      }
+     }
+    }
+   },
+   "note": "Intuition 41"
+  },
+  {
+   "id": "a-malthus-brunner-i9",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Lore ()",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 18
+      }
+     },
+     "name": "Lore (Torture)"
+    }
+   },
+   "note": "Lore (Torture) 45"
+  },
+  {
+   "id": "a-malthus-brunner-i10",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Lore ()",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 28
+      }
+     },
+     "name": "Lore (Witches)"
+    }
+   },
+   "note": "Lore (Witches) 55"
+  },
+  {
+   "id": "a-malthus-brunner-i11",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Melee (Basic)",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 21
+      }
+     }
+    }
+   },
+   "note": "Melee (Basic) 65"
+  },
+  {
+   "id": "a-malthus-brunner-i12",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Melee (Brawling)",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 11
+      }
+     }
+    }
+   },
+   "note": "Melee (Brawling) 55"
+  },
+  {
+   "id": "a-malthus-brunner-i13",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Perception",
+      "of": {
+       "$from": "a-malthus-brunner.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 9
+      }
+     }
+    }
+   },
+   "note": "Perception 41"
+  },
+  {
+   "id": "a-malthus-brunner-i14",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Ranged (Blackpowder)",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 14
+      }
+     }
+    }
+   },
+   "note": "Ranged (Blackpowder) 75"
+  },
+  {
+   "id": "a-malthus-brunner-i15",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Dual Wielder",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Dual Wielder"
+  },
+  {
+   "id": "a-malthus-brunner-i16",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Menacing",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Menacing"
+  },
+  {
+   "id": "a-malthus-brunner-i17",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Public Speaker",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Public Speaker"
+  },
+  {
+   "id": "a-malthus-brunner-i18",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Hand Weapon",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Club"
+  },
+  {
+   "id": "a-malthus-brunner-i19",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Hand Weapon",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Silvered Sword"
+  },
+  {
+   "id": "a-malthus-brunner-i20",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Leather Jack",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Leather Jack"
+  },
+  {
+   "id": "a-malthus-brunner-i21",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "data": {
+     "name": "Kindling",
+     "type": "trapping",
+     "system": {
+      "trappingType": {
+       "value": "misc"
+      }
+     }
+    }
+   },
+   "note": "Kindling: no owned entry by that name: a plain trapping of that name, as printed"
+  },
+  {
+   "id": "a-malthus-brunner-i22",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Pistol",
+      "pack": "wfrp4e-core.items"
+     }
+    }
+   },
+   "note": "Pistol"
+  },
+  {
+   "id": "a-malthus-brunner-i23",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Bullet and Powder",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "quantity": {
+       "value": 12
+      }
+     }
+    }
+   },
+   "note": "12 shots"
+  },
+  {
+   "id": "a-malthus-brunner-i24",
+   "command": "actor.item.create",
+   "params": {
+    "actorId": {
+     "$from": "a-malthus-brunner.actor.id"
+    },
+    "data": {
+     "name": "Rope",
+     "type": "trapping",
+     "system": {
+      "trappingType": {
+       "value": "misc"
+      }
+     }
+    }
+   },
+   "note": "Rope: no owned entry by that name: a plain trapping of that name, as printed"
+  },
+  {
+   "id": "a-sebastien-lang",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Human",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Cultist of the Pouncing Pegasus (One Shots of the Reikland)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "one-shots-of-the-reikland",
+       "adventureLoader": "1",
+       "adventureCast": "Sebastien Lang"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 35,
+        "advances": 0
+       },
+       "bs": {
+        "initial": 35,
+        "advances": 0
+       },
+       "s": {
+        "initial": 35,
+        "advances": 0
+       },
+       "t": {
+        "initial": 35,
+        "advances": 0
+       },
+       "i": {
+        "initial": 35,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 35,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 35,
+        "advances": 0
+       },
+       "int": {
+        "initial": 35,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 45,
+        "advances": 0
+       },
+       "fel": {
+        "initial": 35,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Sebastien Lang: the book's block on Human, book lines 778-782"
+  },
+  {
+   "id": "a-sebastien-lang-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-sebastien-lang.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-sebastien-lang-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Disease",
+      "of": {
+       "$from": "a-sebastien-lang.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-sebastien-lang.actor.id"
+    }
+   },
+   "note": "trait Disease: the base's, not in the book's block"
+  },
+  {
+   "id": "a-sebastien-lang-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Ranged (50)",
+      "of": {
+       "$from": "a-sebastien-lang.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-sebastien-lang.actor.id"
+    }
+   },
+   "note": "trait Ranged (50): the base's, not in the book's block"
+  },
+  {
+   "id": "a-sebastien-lang-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Prejudice",
+      "of": {
+       "$from": "a-sebastien-lang.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-sebastien-lang.actor.id"
+    }
+   },
+   "note": "trait Prejudice: the base's, not in the book's block"
+  },
+  {
+   "id": "a-sebastien-lang-base-29",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Gold Crown",
+      "of": {
+       "$from": "a-sebastien-lang.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-sebastien-lang.actor.id"
+    }
+   },
+   "note": "money Gold Crown: the base's, not in the book's block"
+  },
+  {
+   "id": "a-sebastien-lang-base-30",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Silver Shilling",
+      "of": {
+       "$from": "a-sebastien-lang.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-sebastien-lang.actor.id"
+    }
+   },
+   "note": "money Silver Shilling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-sebastien-lang-base-31",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Brass Penny",
+      "of": {
+       "$from": "a-sebastien-lang.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-sebastien-lang.actor.id"
+    }
+   },
+   "note": "money Brass Penny: the base's, not in the book's block"
+  },
+  {
+   "id": "a-sebastien-lang-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-sebastien-lang.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Spellcaster",
+      "of": {
+       "$from": "a-sebastien-lang.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Chaos"
+      }
+     }
+    }
+   },
+   "note": "Spellcaster (Chaos)"
+  },
+  {
+   "id": "a-sebastien-lang-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-sebastien-lang.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-sebastien-lang.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "3"
+      }
+     },
+     "name": "Weapon (Dagger)"
+    }
+   },
+   "note": "Weapon (Dagger) +6"
+  },
+  {
+   "id": "a-sebastien-lang-i3",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-sebastien-lang.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Melee (Basic)",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 20
+      }
+     }
+    }
+   },
+   "note": "Melee (Basic) 55"
+  },
+  {
+   "id": "a-sebastien-lang-i4",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-sebastien-lang.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Language (Magick)",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 40
+      }
+     }
+    }
+   },
+   "note": "Language (Magick) 75"
+  },
+  {
+   "id": "a-sebastien-lang-i5",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-sebastien-lang.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Lore ()",
+      "pack": "wfrp4e-core.items"
+     }
+    },
+    "patch": {
+     "system": {
+      "advances": {
+       "value": 20
+      }
+     },
+     "name": "Lore (Chaos)"
+    }
+   },
+   "note": "Lore (Chaos) 55"
+  },
+  {
+   "id": "a-grumbles-the-bear",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Bear",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Grumbles the Bear (One Shots of the Reikland)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "one-shots-of-the-reikland",
+       "adventureLoader": "1",
+       "adventureCast": "Grumbles the Bear"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 35,
+        "advances": 0
+       },
+       "s": {
+        "initial": 55,
+        "advances": 0
+       },
+       "t": {
+        "initial": 45,
+        "advances": 0
+       },
+       "i": {
+        "initial": 20,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 25,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 15,
+        "advances": 0
+       },
+       "int": {
+        "initial": 10,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 15,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 4
+       }
+      }
+     }
+    }
+   },
+   "note": "Grumbles the Bear: the book's block on Bear, book lines 785-794"
+  },
+  {
+   "id": "a-grumbles-the-bear-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-grumbles-the-bear.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-grumbles-the-bear-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Hungry",
+      "of": {
+       "$from": "a-grumbles-the-bear.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-grumbles-the-bear.actor.id"
+    }
+   },
+   "note": "trait Hungry: the base's, not in the book's block"
+  },
+  {
+   "id": "a-grumbles-the-bear-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Size",
+      "of": {
+       "$from": "a-grumbles-the-bear.actor.id"
+      },
+      "nth": 1
+     }
+    },
+    "of": {
+     "$from": "a-grumbles-the-bear.actor.id"
+    }
+   },
+   "note": "trait Size (2 of 2): the base's, not in the book's block"
+  },
+  {
+   "id": "a-grumbles-the-bear-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Infected",
+      "of": {
+       "$from": "a-grumbles-the-bear.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-grumbles-the-bear.actor.id"
+    }
+   },
+   "note": "trait Infected: the base's, not in the book's block"
+  },
+  {
+   "id": "a-grumbles-the-bear-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Infestation",
+      "of": {
+       "$from": "a-grumbles-the-bear.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-grumbles-the-bear.actor.id"
+    }
+   },
+   "note": "trait Infestation: the base's, not in the book's block"
+  },
+  {
+   "id": "a-grumbles-the-bear-base-5",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Territorial",
+      "of": {
+       "$from": "a-grumbles-the-bear.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-grumbles-the-bear.actor.id"
+    }
+   },
+   "note": "trait Territorial: the base's, not in the book's block"
+  },
+  {
+   "id": "a-grumbles-the-bear-base-6",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Trained",
+      "of": {
+       "$from": "a-grumbles-the-bear.actor.id"
+      },
+      "nth": 2
+     }
+    },
+    "of": {
+     "$from": "a-grumbles-the-bear.actor.id"
+    }
+   },
+   "note": "trait Trained (3 of 3): the base's, not in the book's block"
+  },
+  {
+   "id": "a-grumbles-the-bear-base-7",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Trained",
+      "of": {
+       "$from": "a-grumbles-the-bear.actor.id"
+      },
+      "nth": 1
+     }
+    },
+    "of": {
+     "$from": "a-grumbles-the-bear.actor.id"
+    }
+   },
+   "note": "trait Trained (2 of 3): the base's, not in the book's block"
+  },
+  {
+   "id": "a-grumbles-the-bear-base-8",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Trained",
+      "of": {
+       "$from": "a-grumbles-the-bear.actor.id"
+      },
+      "nth": 0
+     }
+    },
+    "of": {
+     "$from": "a-grumbles-the-bear.actor.id"
+    }
+   },
+   "note": "trait Trained (1 of 3): the base's, not in the book's block"
+  },
+  {
+   "id": "a-grumbles-the-bear-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-grumbles-the-bear.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Armour",
+      "of": {
+       "$from": "a-grumbles-the-bear.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "1"
+      }
+     }
+    }
+   },
+   "note": "Armour 1"
+  },
+  {
+   "id": "a-grumbles-the-bear-i3",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-grumbles-the-bear.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Bite",
+      "of": {
+       "$from": "a-grumbles-the-bear.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Bite+9"
+  },
+  {
+   "id": "a-grumbles-the-bear-i5",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-grumbles-the-bear.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Size",
+      "of": {
+       "$from": "a-grumbles-the-bear.actor.id"
+      },
+      "nth": 0
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Enormous"
+      }
+     }
+    }
+   },
+   "note": "Size (Enormous)"
+  },
+  {
+   "id": "a-grumbles-the-bear-i8",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-grumbles-the-bear.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon",
+      "of": {
+       "$from": "a-grumbles-the-bear.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "3"
+      }
+     }
+    }
+   },
+   "note": "Weapon+8"
+  },
+  {
+   "id": "a-disc-of-tzeentch",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-wom.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Library Disc of Tzeentch",
+      "pack": "wfrp4e-wom.actors"
+     }
+    },
+    "patch": {
+     "name": "Disc of Tzeentch (One Shots of the Reikland)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "one-shots-of-the-reikland",
+       "adventureLoader": "1",
+       "adventureCast": "Disc of Tzeentch"
+      }
+     },
+     "system": {
+      "characteristics": {
+       "ws": {
+        "initial": 40,
+        "advances": 0
+       },
+       "s": {
+        "initial": 51,
+        "advances": 0
+       },
+       "t": {
+        "initial": 56,
+        "advances": 0
+       },
+       "i": {
+        "initial": 55,
+        "advances": 0
+       },
+       "ag": {
+        "initial": 44,
+        "advances": 0
+       },
+       "dex": {
+        "initial": 25,
+        "advances": 0
+       },
+       "int": {
+        "initial": 44,
+        "advances": 0
+       },
+       "wp": {
+        "initial": 58,
+        "advances": 0
+       }
+      },
+      "details": {
+       "move": {
+        "value": 1
+       }
+      }
+     }
+    }
+   },
+   "note": "Disc of Tzeentch: the book's block on Library Disc of Tzeentch, book lines 793-796"
+  },
+  {
+   "id": "a-disc-of-tzeentch-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-disc-of-tzeentch-base-1",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Distracting",
+      "of": {
+       "$from": "a-disc-of-tzeentch.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    }
+   },
+   "note": "trait Distracting: the base's, not in the book's block"
+  },
+  {
+   "id": "a-disc-of-tzeentch-base-2",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Immunity to Psychology",
+      "of": {
+       "$from": "a-disc-of-tzeentch.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    }
+   },
+   "note": "trait Immunity to Psychology: the base's, not in the book's block"
+  },
+  {
+   "id": "a-disc-of-tzeentch-base-3",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Size",
+      "of": {
+       "$from": "a-disc-of-tzeentch.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    }
+   },
+   "note": "trait Size: the base's, not in the book's block"
+  },
+  {
+   "id": "a-disc-of-tzeentch-base-4",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Brass Penny",
+      "of": {
+       "$from": "a-disc-of-tzeentch.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    }
+   },
+   "note": "money Brass Penny: the base's, not in the book's block"
+  },
+  {
+   "id": "a-disc-of-tzeentch-base-5",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Gold Crown",
+      "of": {
+       "$from": "a-disc-of-tzeentch.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    }
+   },
+   "note": "money Gold Crown: the base's, not in the book's block"
+  },
+  {
+   "id": "a-disc-of-tzeentch-base-6",
+   "remove": {
+    "actor.item": {
+     "$id": {
+      "actor.item": "Silver Shilling",
+      "of": {
+       "$from": "a-disc-of-tzeentch.actor.id"
+      }
+     }
+    },
+    "of": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    }
+   },
+   "note": "money Silver Shilling: the base's, not in the book's block"
+  },
+  {
+   "id": "a-disc-of-tzeentch-i1",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Armour (5)",
+      "of": {
+       "$from": "a-disc-of-tzeentch.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "1"
+      }
+     }
+    }
+   },
+   "note": "Armour 1"
+  },
+  {
+   "id": "a-disc-of-tzeentch-i2",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Corruption",
+      "of": {
+       "$from": "a-disc-of-tzeentch.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "Moderate"
+      }
+     }
+    }
+   },
+   "note": "Corruption (Moderate)"
+  },
+  {
+   "id": "a-disc-of-tzeentch-i3",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Daemonic",
+      "of": {
+       "$from": "a-disc-of-tzeentch.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "9+"
+      }
+     }
+    }
+   },
+   "note": "Daemonic 9+"
+  },
+  {
+   "id": "a-disc-of-tzeentch-i4",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Fear",
+      "of": {
+       "$from": "a-disc-of-tzeentch.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "2"
+      }
+     }
+    }
+   },
+   "note": "Fear 2"
+  },
+  {
+   "id": "a-disc-of-tzeentch-i5",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Flight",
+      "of": {
+       "$from": "a-disc-of-tzeentch.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "50"
+      }
+     }
+    }
+   },
+   "note": "Flight 50"
+  },
+  {
+   "id": "a-disc-of-tzeentch-i6",
+   "command": "actor.item.import-from-compendium",
+   "params": {
+    "actorId": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    },
+    "pack": "wfrp4e-core.items",
+    "entryId": {
+     "$id": {
+      "compendium": "Night Vision",
+      "pack": "wfrp4e-core.items",
+      "entryType": "trait"
+     }
+    }
+   },
+   "note": "Night Vision"
+  },
+  {
+   "id": "a-disc-of-tzeentch-i8",
+   "command": "actor.item.update",
+   "params": {
+    "actorId": {
+     "$from": "a-disc-of-tzeentch.actor.id"
+    },
+    "itemId": {
+     "$id": {
+      "actor.item": "Weapon (Bite)",
+      "of": {
+       "$from": "a-disc-of-tzeentch.actor.id"
+      }
+     }
+    },
+    "patch": {
+     "system": {
+      "specification": {
+       "value": "4"
+      }
+     }
+    }
+   },
+   "note": "Weapon+9"
+  },
+  {
+   "id": "a-daemonette-of-slaanesh",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Daemonette of Slaanesh",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Daemonette of Slaanesh (One Shots of the Reikland)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "one-shots-of-the-reikland",
+       "adventureLoader": "1",
+       "adventureCast": "Daemonette of Slaanesh"
+      }
+     }
+    }
+   },
+   "note": "Daemonette of Slaanesh: Daemonette of Slaanesh unchanged"
+  },
+  {
+   "id": "a-daemonette-of-slaanesh-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-daemonette-of-slaanesh.actor.id"
+    },
+    "default": 0
+   }
+  },
+  {
+   "id": "a-human",
+   "command": "actor.import-from-compendium",
+   "params": {
+    "pack": "wfrp4e-core.actors",
+    "entryId": {
+     "$id": {
+      "compendium": "Human",
+      "pack": "wfrp4e-core.actors"
+     }
+    },
+    "patch": {
+     "name": "Human (One Shots of the Reikland)",
+     "folder": {
+      "$from": "folder-title.folder.id"
+     },
+     "flags": {
+      "world": {
+       "adventure": "one-shots-of-the-reikland",
+       "adventureLoader": "1",
+       "adventureCast": "Human"
+      }
+     }
+    }
+   },
+   "note": "Human: Human unchanged"
+  },
+  {
+   "id": "a-human-own",
+   "command": "actor.ownership.set",
+   "params": {
+    "actorId": {
+     "$from": "a-human.actor.id"
+    },
+    "default": 0
+   }
+  }
+ ],
+ "check": [
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Malthus Brunner (One Shots of the Reikland)",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 44,
+     "actor.prepared.system.characteristics.bs.value": 61,
+     "actor.prepared.system.characteristics.s.value": 38,
+     "actor.prepared.system.characteristics.t.value": 47,
+     "actor.prepared.system.characteristics.i.value": 32,
+     "actor.prepared.system.characteristics.ag.value": 31,
+     "actor.prepared.system.characteristics.dex.value": 42,
+     "actor.prepared.system.characteristics.int.value": 27,
+     "actor.prepared.system.characteristics.wp.value": 56,
+     "actor.prepared.system.characteristics.fel.value": 47,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 16
+    }
+   },
+   "note": "Malthus Brunner: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Cultist of the Pouncing Pegasus (One Shots of the Reikland)",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 35,
+     "actor.prepared.system.characteristics.bs.value": 35,
+     "actor.prepared.system.characteristics.s.value": 35,
+     "actor.prepared.system.characteristics.t.value": 35,
+     "actor.prepared.system.characteristics.i.value": 35,
+     "actor.prepared.system.characteristics.ag.value": 35,
+     "actor.prepared.system.characteristics.dex.value": 35,
+     "actor.prepared.system.characteristics.int.value": 35,
+     "actor.prepared.system.characteristics.wp.value": 45,
+     "actor.prepared.system.characteristics.fel.value": 35,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 13
+    }
+   },
+   "note": "Sebastien Lang: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Grumbles the Bear (One Shots of the Reikland)",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 35,
+     "actor.prepared.system.characteristics.s.value": 55,
+     "actor.prepared.system.characteristics.t.value": 45,
+     "actor.prepared.system.characteristics.i.value": 20,
+     "actor.prepared.system.characteristics.ag.value": 25,
+     "actor.prepared.system.characteristics.dex.value": 15,
+     "actor.prepared.system.characteristics.int.value": 10,
+     "actor.prepared.system.characteristics.wp.value": 15,
+     "actor.prepared.system.details.move.value": 4,
+     "actor.prepared.system.status.wounds.max": 56
+    }
+   },
+   "note": "Grumbles the Bear: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Disc of Tzeentch (One Shots of the Reikland)",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "equals": {
+     "actor.prepared.system.characteristics.ws.value": 40,
+     "actor.prepared.system.characteristics.s.value": 51,
+     "actor.prepared.system.characteristics.t.value": 56,
+     "actor.prepared.system.characteristics.i.value": 55,
+     "actor.prepared.system.characteristics.ag.value": 44,
+     "actor.prepared.system.characteristics.dex.value": 25,
+     "actor.prepared.system.characteristics.int.value": 44,
+     "actor.prepared.system.characteristics.wp.value": 58,
+     "actor.prepared.system.details.move.value": 1,
+     "actor.prepared.system.status.wounds.max": 20
+    }
+   },
+   "note": "Disc of Tzeentch: the book's twelve numbers"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Daemonette of Slaanesh (One Shots of the Reikland)",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "exists": "actor.prepared.system.characteristics.ws.value"
+   },
+   "note": "Daemonette of Slaanesh: Daemonette of Slaanesh unchanged, with no block in the book to compare"
+  },
+  {
+   "read": "actor.get",
+   "params": {
+    "actorId": {
+     "$id": {
+      "actor": "Human (One Shots of the Reikland)",
+      "in": "One Shots of the Reikland"
+     }
+    },
+    "include": [
+     "prepared"
+    ]
+   },
+   "expect": {
+    "exists": "actor.prepared.system.characteristics.ws.value"
+   },
+   "note": "Human: Human unchanged, with no block in the book to compare"
+  }
+ ],
+ "notes": "Written by tools/adventure/build-change.mjs from cast.json; not made (gaps): Malthus Brunner: Armour (Leather Jack) 1."
+}

@@ -1,0 +1,47 @@
+{
+ "counts": {
+  "title": "Rough Nights and Hard Days",
+  "parts": {
+   "loaded": 1,
+   "of": 5
+  },
+  "scenes": 8,
+  "cards": 13,
+  "statBlocks": 0,
+  "sheets": 27,
+  "creatures": 43,
+  "maps": {
+   "ready": 0,
+   "made": 0,
+   "built": 0,
+   "book": 8,
+   "words": 0
+  },
+  "handouts": 0,
+  "clocks": 7,
+  "conclusions": 4,
+  "routes": 30,
+  "routesOurs": 0,
+  "gaps": {},
+  "needsDustin": 0,
+  "quiz": {
+   "right": 20,
+   "of": 20,
+   "invented": 0
+  },
+  "byPart": {
+   "1": {
+    "scenes": 8,
+    "cards": 13,
+    "sheets": 27,
+    "clocks": 7
+   }
+  },
+  "module": true,
+  "moduleSheets": 28
+ },
+ "checks": {
+  "numbers": "matched"
+ },
+ "gapTitles": []
+}

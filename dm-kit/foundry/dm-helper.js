@@ -816,7 +816,7 @@ function findActor(name) {
   const n = lc(name);
   if (!n) return null;
   const all = game.actors.contents ?? [...game.actors];
-  return game.actors.get?.(name) ?? all.find(x => lc(x.name) === n) ?? all.find(x => lc(x.name).startsWith(n))
+  return game.actors.get?.(name) ?? all.find(x => lc(x.name) === n) ?? all.find(x => lc(x.name).startsWith(n) && !/^['\u2019]s /.test(lc(x.name).slice(n.length)))   // (Mina's Pegasus is not Mina)
     ?? all.find(x => lc(x.name).split(/\s+/)[0] === n.split(/\s+/)[0]) ?? null;
 }
 const firstName = s => String(s ?? "").split(/\s+/)[0];
@@ -1355,7 +1355,7 @@ async function travelPace(a) {
   const { list: pcs, note } = travellers(a);
   if (a.by && !roadOf()) return NO_ROAD;
   if (onAir(a) || onRiver(a)) return (await roadOf(a).pace(a.by, byWhom(a, pcs))).join("\n");
-  const drawMishap = async () => { const t = await tableBy("ridingmishap", ["Riding Mishaps", "Riding Mishap", "Riding Mishap Table"]); const r = t ? await rollOn(t, a.mishap_roll) : null; return r ? `${r.text} (${r.total})` : ""; };
+  const drawMishap = ridingMishap(a);
   if (a.by) return [`${a.by} at a ${pace} for ${hours} h (Enemy in Shadows, Travel Speed: per point of Move 1 mph walking, 1.5 trotting, 2 cantering):`,
     ...await roadOf().pace(a.by, { ...byWhom(a, pcs), pace, hours, rests: Number(a.rests) || 0, drawMishap }), "Animals' tests are rolled in the open; a driver's is owed in their player's window."].join("\n");
   const lines = await M.pace({ pcs, pace, hours, rests: Number(a.rests) || 0, drawMishap, mode: SPACE === "sandbox" ? "tutorial" : "campaign" });
@@ -1387,9 +1387,14 @@ async function travelRun(a) {
   if (!roadOf()) return NO_ROAD;
   return (await roadOf(a).run(a.by, { ...byWhom(a, travellers(a).list), miles: a.run })).join("\n");
 }
+// by: a flying mount of a PC's (#214): only miles, in a straight line, and only for those who ride one (actors: who flies ahead)
+const onWings = a => { try { return !!a.by && !onAir(a) && !onRiver(a) && !!globalThis.MalusMount?.flies?.(a.by, SPACE); } catch (e) { return false; } };
+const ridingMishap = a => async () => { const t = await tableBy("ridingmishap", ["Riding Mishaps", "Riding Mishap", "Riding Mishap Table"]); const r = t ? await rollOn(t, a.mishap_roll) : null; return r ? `${r.text} (${r.total})` : ""; };
 // travel {miles, by: "<river boat>" | "barge", river}: her miles an hour and the hours under way
 async function travelMiles(a) {
-  if (!onAir(a) && !onRiver(a)) return 'travel miles: for a river boat of theirs ("barge" for a hired one) or a skycraft; a road journey is travel {stages, by}.';
+  if (onWings(a)) return (await globalThis.MalusMount.flight({ pcs: travellers(a).list, by: a.by, miles: Number(a.miles) || 0, hours: a.hours === undefined ? null : Number(a.hours) || 0,
+    drawMishap: ridingMishap(a), mode: SPACE === "sandbox" ? "tutorial" : "campaign" })).join("\n");
+  if (!onAir(a) && !onRiver(a)) return 'travel miles: for a river boat of theirs ("barge" for a hired one), a skycraft or a PC\'s flying mount; a road journey is travel {stages, by}.';
   const w = await roadOf(a).plan(a.by, byWhom(a, travellers(a).list));
   return w.error ? `travel by: ${w.error}` : w.line;
 }
@@ -1576,6 +1581,7 @@ switch (act) {
   case "travel": {
     { const air = ["power", "feet", "takeoff", "land", "gale", "coal", "spill", "fire", "crit", "rounds"].filter(k => a[k] !== undefined);   // a skycraft's own words with no skycraft of that name: say so, not a road answer (#148 B2)
       if (a.by && air.length && globalThis.MalusSky?.journey && !onAir(a)) return `travel by: there is no skycraft "${a.by}" here (${air.join(", ")} are a skycraft's words). Give her token's name on this map, or her sheet's name.`; }
+    if (a.miles === undefined && onWings(a)) return `travel by: ${a.by} flies: travel {miles: <in a straight line, off the region map>, by: "${a.by}"} (hours: how long they fly today).`;
     if (a.stages !== undefined || a.stage !== undefined) return await travelStages(a);   // Enemy in Shadows Stage mode
     if (a.hazard !== undefined) return await travelHazard(a);                            // a river's hazard for a boat (#131 Build 3)
     if (a.miles !== undefined && a.by) return await travelMiles(a);                      // so many miles by river or by air: hours under way
@@ -2911,7 +2917,7 @@ switch (act) {
 
   default:
     return "actions: place {name, size, extra?, more?, reroll?, kind?} | hire {place, who} | places | forget {name | all} | " +
-      "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} (who rides is read from the sheets) or {pace: walk|trot|canter, hours, rests?} or {run: miles, by} (by: a vehicle, or \"coach\" for a public one, goes with each; road: \"bad\", driver, aboard) or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
+      "travel {region?, days?, hours?, pressure?} or {stages, days?, mounted?} (who rides is read from the sheets) or {pace: walk|trot|canter, hours, rests?} or {miles, by: a PC's flying mount, hours?} or {run: miles, by} (by: a vehicle, or \"coach\" for a public one, goes with each; road: \"bad\", driver, aboard) or {stage, of, roll?} or {stage, encounter} | downtime {op: event|income} | spark {kind: tavern|job|contract|npc} | config {set? | reset?} | " +
       "status {scene?} | roll {who, test | target, difficulty?, mod?, why?, hidden?} | notice {who, test, cost: false, why?, difficulty?, mod?} | magi {kind: death|ruling|plot, question, options, pick, why, facts?, rule?, pages?, secret?, again?} | watch {op: add|list|remove|clear, ...} | name-door {door, name, scene?} | pass {days?, hours?, minutes?} | " +
       "mail {op: send|answer|late|lost|opened|list|clear, ...} | market {op: mark|list|clear|over, ...} | offstage {op: add|list|advance|setback|pause|resume|found|edit|remove|clear, ...} | adventure {op: list|start|part|scene|finish, slug?} | wages {op: employ|list|request|paid|danger|late|raise|dismiss|left|clear, ...} | " +
       "accounts {op: add|list|due|close|reopen|edit|give|remove|clear, ...} | shop {op: find|stock|offer|bill|buyer|sale|haggle, ...} | sail {op: out|shift|day|sight|round|ram|chase|board|hull|in, ...; a big ship: crew|bail|test|stores|mood|morale|leave|quick|week|guns|battery|load|struck, ...} | people {op: list|forget|clear, name?} | who-has {skill} | due | sheet-check | mutations | fallen {op: list|undo|caught|takeover|untake, who?} | ambitions | pages {op: setup|write} | geo {op: add|list|remove|clear} | " +

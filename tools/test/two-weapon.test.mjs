@@ -126,6 +126,11 @@ test("secondNote: a PC's is their player's choice, by their card's button, and t
   assert.match(n, /^Dual Wielder \(Core p\. 136\): Test Fencer's player may strike again with the Dagger at a foe in reach that they pick, by the Dual Wield button/);
   assert.match(n, /their choice\. Test Fencer's Turn is not over/);
   assert.doesNotMatch(n, /> Attack:/, "never a line of the DM's");
+  const fell = { attacker: "Test Fencer", weapon: "Dagger", roll: 43, down: "Orc 1", foes: ["Orc 2"] };   // (#221)
+  assert.match(T.secondNote({ ...fell, pc: true }), /with the Dagger at another foe in reach that they pick \(Orc 2; Orc 1 is down\), by the Dual Wield button/);
+  assert.match(T.secondNote(fell), /with the Dagger at another foe in reach \(Orc 2; Orc 1 is down\), the same roll reversed, 43/);
+  assert.match(T.secondDown("Orc 1", ["Orc 2"]), /^Orc 1 is down, so no dice were rolled and your second strike is still yours\. Point at another foe in reach \(Orc 2\)/);
+  assert.match(T.secondDown("Orc 1"), /No other foe is in reach\.$/);
   const late = T.secondNote({ attacker: "Test Fencer", weapon: "Dagger", roll: 43, pc: true, late: true });
   assert.match(late, /The tracker has moved on since the roll that Fortune changed: before the next one acts, wait for that strike/);
   assert.doesNotMatch(late, /is not over/);

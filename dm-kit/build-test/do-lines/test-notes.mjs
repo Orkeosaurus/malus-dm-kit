@@ -254,7 +254,7 @@ if (!has("--keep")) {
   info(`sandbox reset: ${rs.split("\n").slice(0, 3).join(" | ")}`);
 }
 // (the Rule Zero check's own reads, #127, are no DM turns: a run of 6 player lines had 12 to 15 of them on 2026-12-30)
-const turns = usageLines(T0).filter((x) => x.mode === MODE && !/^(?:hand:|rulezero$)/.test(String(x.kind ?? "")));
+const turns = usageLines(T0).filter((x) => x.mode === MODE && !/^(?:hand:|(?:rulezero|oldfacts)$)/.test(String(x.kind ?? "")));
 info(`model turns in this run: ${turns.length} (${turns.map((x) => x.kind).join(", ")})`);
 check(turns.length <= 20, "the run took at most twenty DM turns", turns.length);
 done();

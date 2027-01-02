@@ -30,10 +30,12 @@ class TurnsPart:
         held = GA.held_of(item)
         if len(group) > 1 and self.desk is None and self.desk_pending is None:
             self._together_turn(group, held)
+            self._of_write_again()
             self._rz_write_again()
             return
         for i, it in enumerate(group):              # one at a time (the fight desk's fight: as today)
             self._one(it, held if i == 0 else None)
+            self._of_write_again()                  # (an answer the records do not bear)
             self._rz_write_again()                  # (a reply the Rule Zero check left nothing of)
 
     def _take_group(self, item):
@@ -216,6 +218,7 @@ class TurnsPart:
         """One turn the table may see: send the prompt, wait for the reply."""
         self._begin_turn(kind, whisper_pc)
         self._rz_prompt(prompt)
+        self._of_prompt(prompt)
         self._over_turn(prompt)
         self.seams, self.lost = {}, False          # a new turn: earlier seams have passed
         self.turn_luck = NM.HOLD_MARK in str(prompt or "")   # a hit held for a nemesis's Fortune (#98 B2): see _luck_pass

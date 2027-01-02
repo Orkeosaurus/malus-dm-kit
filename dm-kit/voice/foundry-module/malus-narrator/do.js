@@ -84,6 +84,10 @@
 //                                                or sets it down beside; a PC is refused (Rule Zero), and so is a
 //                                                player's animal as the NPC's mount; a skycraft for the mount puts the NPC
 //                                                aboard it (sky.js, mounts #111 Build 3), dismount from a landed one
+//   falls {token, yards | all}                   how far a flier that can no longer fly drops (#214, flight-fall.js): the
+//                                                pair comes down; only the ground hurts, and a PC's harm waits for their player
+//   steed {pc, creature, name?, war?, how} | {pc, undo}   a mount won in the story made a PC's own (#214, mount-steed.js),
+//                                                from a creature on the map or an owned sheet; undo bins the newest
 //   hitch {animal, vehicle} | unhitch {animal}   the DM's own animal into a cart's, wagon's or coach's harness, or out of
 //                                                it (driven vehicles #131, vehicle.js MalusVehicle.line); hitch
 //                                                refuses a player's animal (Rule Zero: its player hitches it by the
@@ -106,7 +110,7 @@
 // Refused here, where Foundry must be asked (the bridge refuses the rest before a line comes): a player's token (and
 // its sandbox copy) is never hidden or shown by a line (a Condition a rule gives a PC is fine); a line touches only its own space (a
 // sandbox line the sandbox's scenes and copies, a campaign line never them); nothing while the players' map is in the
-// other space. No form moves a token (but mount and dismount seat an NPC on its mount or beside it, and hitch puts an animal in its place in the team), deletes anything or touches Wounds, a characteristic, a skill, an item or a
+// other space. No form moves a token (but mount and dismount seat an NPC on its mount or beside it, hitch puts an animal in its place in the team, falls lowers a flier, and steed puts a PC's new mount beside them), deletes anything or touches Wounds, a characteristic, a skill, an item or a
 // stat block. Campaign-neutral: no scene, actor or plot name in this file.
 import { sceneSpace, isSandboxActor } from "./space.js";
 import { isFight } from "./rounds-engine.js";
@@ -129,7 +133,7 @@ const list = (names, n = 12) => {
 };
 
 // The one thing a name means among `things` ({id, name}): its id, an exact name, else the one name that starts with
-// it. {hit} or {error} that lists the candidates.
+// it ("Mina" is Mina Rider, never Mina's Pegasus). {hit} or {error} that lists the candidates.
 export function pick(things, name, what, where) {
   const all = [...(things ?? [])].filter(Boolean);
   const byId = all.find((t) => t.id === String(name ?? "").trim());
@@ -137,7 +141,8 @@ export function pick(things, name, what, where) {
   const n = normName(name);
   if (!n) return { error: `the line names no ${what}` };
   const exact = all.filter((t) => normName(t.name) === n);
-  const hits = exact.length ? exact : all.filter((t) => normName(t.name).startsWith(n));
+  const hers = (t) => lc(t.name).replace(/\u2019/g, "'").replace(/^the\s+/, "").startsWith(`${n}'s `);
+  const hits = exact.length ? exact : all.filter((t) => normName(t.name).startsWith(n) && !hers(t));
   if (hits.length === 1) return { hit: hits[0] };
   if (hits.length > 1) {
     return { error: `${hits.length} ${what}s answer to "${name}"${where}: ${list(hits.map((t) => `${t.name} (${t.id})`))}; ` +
@@ -257,7 +262,7 @@ export async function runLine(line, env) {
   if (scene && sceneSpace(scene) !== space) {
     return `failed: the players are on "${scene.name}", a ${sceneSpace(scene)} scene, and this line is the ${space}'s: nothing was changed`;
   }
-  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping", "engaged", "advantage", "yards", "mount", "dismount", "hitch", "unhitch", "inhand"].includes(form) && !scene) return "failed: no map is up for the players";
+  if (["condition", "hide", "show", "door", "light", "npc", "move", "round", "ping", "engaged", "advantage", "yards", "mount", "dismount", "falls", "hitch", "unhitch", "inhand"].includes(form) && !scene) return "failed: no map is up for the players";
   const where = scene ? ` on "${scene.name}"` : "";
   const tokens = () => [...(scene?.tokens ?? [])];
   const tokenNamed = (name, npcOnly) => {
@@ -468,6 +473,24 @@ export async function runLine(line, env) {
     const k = env.mount === undefined ? globalThis.MalusMount : env.mount;
     if (!k?.line) return "failed: mounts are not loaded in the table's window (press F5 there)";
     return String((await k.line(form, a, { scene, isPlayerToken: env.isPlayerToken, pick })) ?? "failed: no answer");
+  }
+
+  if (form === "falls") {                                   // a flier comes down, a PC's with it: the book's fall, no move of the DM's (flight-fall.js, #214)
+    const f = tokenNamed(a.token, false);
+    if (f.error) return `failed: ${f.error}`;
+    const k = env.fall === undefined ? globalThis.MalusSky?.falls : env.fall;
+    if (!k) return "failed: flying is not loaded in the table's window (press F5 there)";
+    return String((await k(f.hit, a)) ?? "failed: no answer");
+  }
+
+  if (form === "steed") {                                   // a mount of a PC's own, won in the story (mount-steed.js, #214)
+    const f = actorIn(a.pc);
+    if (f.refused) return `refused: ${f.refused}`;
+    if (f.error) return `failed: ${f.error}`;
+    if (f.hit.type !== "character" || (env.isPC && !env.isPC(f.hit))) return `refused: ${f.hit.name} is no player's character: an NPC rides what stands on the map ("> Do: mount <NPC> on <mount>")`;
+    const k = env.mount === undefined ? globalThis.MalusMount : env.mount;
+    if (!k?.steed) return "failed: mounts are not loaded in the table's window (press F5 there)";
+    return String((await k.steed(f.hit, a, { scene, isPlayerToken: env.isPlayerToken })) ?? "failed: no answer");
   }
 
   if (form === "hitch" || form === "unhitch") {           // a team in harness (vehicle.js, #131)

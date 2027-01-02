@@ -363,7 +363,7 @@ export async function settle(hid) {
     const own = r.turn ?? turnOf(A, fightOn(scene)), late = movedOn(scene, own);   // the Turn it was made in (#169)
     // told once for all an attack takes in, and a Whirlwind of Death allows no other special attack with it (#178)
     const more = (!r.area || r.area.first) && !whirled(A);
-    try { if (more) await dualStrike(r, { A, atk, f, scene, late }); } catch (e) { console.warn("Malus fight | Dual Wielder", e); }   // #122
+    try { if (more) await dualStrike(r, { A, atk, f, scene, late, struck: r.defTokenId }); } catch (e) { console.warn("Malus fight | Dual Wielder", e); }   // #122
     f.advantage = { [f.attacker]: advOf(atk), ...(isVehicle(opp) ? {} : { [vehicle ? nameOf(opp) : f.defender]: advOf(opp) }) };   // a vehicle has none
     if (vehicle) for (const x of [def, driverOf(vehicle)?.token.actor]) await clearStaleOppose(x);   // the system takes its flag off one of the two
     // one is Engaged with an opponent (Core p. 159), not with a thing. Noted before the turn sheets are made: they say who (#133)
