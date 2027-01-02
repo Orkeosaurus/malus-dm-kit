@@ -8,13 +8,13 @@ mood: quiet interior
 ---
 ## What is here
 
-The book numbers its rooms from the plan in Buildings of the Reikland (p. 10 there). Its text puts only the parlour upstairs; the rest of this split by floors is the made map's. Ground floor:
+Numbers from the plan in Buildings of the Reikland (p. 10 there). The text puts only the parlour upstairs; the rest of this split is ours. The map has every room on one floor: tell the stairs in words. Ground floor:
 
 - `office` (4): cramped for anyone but a Halfling; creaking boards, green paint peeling like skin (p. 6).
 - `cell` (6): a wide door with a barred peephole; inside, her garden tools and potted mushrooms (p. 6).
 - `sitting room` (7): whispers in an old tongue, plainly hostile (p. 6).
 - `storeroom` (8): her food rots as they watch (p. 7).
-- `garden` (9), outside (p. 7). `hallway` and the stairs: the tomb lies under the stairwell (p. 8).
+- `garden` (9), outside (p. 7); the map draws a room with bedrolls. `hallway` and the stairs: the tomb lies under the stairwell (p. 8).
 
 Upstairs: `parlour` (10), with a comic clock; `bedroom` (11), stinking like a stagnant pond; `kitchen` (12); the watchtower and roof (pp. 5-8).
 

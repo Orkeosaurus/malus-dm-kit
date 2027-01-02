@@ -59,3 +59,10 @@ at 0 Wounds, 2 minutes, the longest wait 8 seconds; the first blow fell in Round
 window. `hold` failed twice and the DM never began its fight: the order reached it together with the last fight's end, then together with a login and a change of map, so it
 told that news. That was the test's timing (`settle()` mends it). The three shared tests could not set up: a stopped fight of Dustin's stands on the hub's tracker, and
 Foundry refuses to link a fight to a map its people are not on; `--aside` now links it to none.
+
+**Second run** (3:07 to 3:31 AM ET, the same game code, test scripts of 229dadfb): **PASSED.** `hold` 7 of 7 (the DM's turn "The line holds. Nobody moves", four times
+`> Combat: next`, then code's one line on the table and no more turns in the 90 seconds watched); die another day 37 of 37; blows 69 with 4 FAILs, its failed part 15 of 15
+on its one rerun; summoning 48 with 1 FAIL, 49 of 49 on its one rerun; `--back` 20 of 20: Dustin's maps, copies, clock and both stopped fights are as they were. The five
+FAILs most likely had one cause, a Gundrik still hurt by what ran before (a Bleeding that grew stopped the run; a fall to 0 Wounds woke the DM); both reruns began with a
+healthy Gundrik: `--back`, `--save` and `--aside` between two shared tests. The DM's new sandbox conversation is empty, its three scene notes about the tests are taken out.
+Seen and left: on a bare field the Scene Maker says a runner goes "toward outside"; the DM once told 50 yards as "eight hundred paces".

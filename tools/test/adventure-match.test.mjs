@@ -351,6 +351,16 @@ test("a skill's total below its characteristic is kept as the book prints it", a
   assert.deepEqual(notes, ['skill "Row 51" is below S 52: see that the page prints it so']);
 });
 
+test("a grouped skill printed bare is made ungrouped, so WFRP4e asks nothing; an (Any) needs a hand", async () => {
+  const { valuePatch, wayFor } = await import("../adventure/build-change.mjs");
+  const index = { packs: { "wfrp4e-core.items": { type: "Item", entries: [{ n: "Sail ()", t: "skill", c: "ag" }, { n: "Lore ( )", t: "skill", c: "int" }] } } };
+  const numbers = { ag: 40, int: 30 }, methods = { items: { onBase: "update", found: "data", asks: "hand", plain: "data" } };
+  const put = (it) => { const rec = matchItem(index, "skills", it); return [wayFor(rec, methods), valuePatch(rec, numbers, { index, problems: [] })]; };
+  assert.deepEqual(put({ printed: "Sail 51", name: "Sail", value: 51 }), ["import", { system: { grouped: { value: "noSpec" }, advances: { value: 11 } }, name: "Sail" }]);
+  assert.deepEqual(put({ printed: "Lore (Made-up) 35", name: "Lore", spec: "Made-up", value: 35 }), ["data", { system: { advances: { value: 5 } }, name: "Lore (Made-up)" }]);
+  assert.equal(put({ printed: "Lore (Any) 35", name: "Lore", spec: "Any", value: 35 })[0], "hand");
+});
+
 test("a base with two items of one name: the book's keeps the first by nth, the rest go from the last; none printed, all go", () => {
   const index = JSON.parse(JSON.stringify(INDEX));
   index.packs["wfrp4e-core.bestiary"].entries.push({ n: "Made-up Gor", t: "creature", m: 4, w: 14, ch: { ws: 45, bs: 30, s: 35, t: 45, i: 30, ag: 35, dex: 25, int: 25, wp: 30, fel: 25 },

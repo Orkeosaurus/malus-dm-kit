@@ -119,3 +119,5 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 - 5 Slow mail #183: PASSED 1-1 about 9:43 PM ET, second run (7b17c31, e230d7a, on main since 4521651, PC fix e9b1441: an open paper's own lines squeezed every paper; his card "Yes, at its turn in the line"); closed ([[slow-mail-build]]).
 - 6 Scars that show #181: PASSED 1-1 about 6:11 AM ET, second run (75b23f0, e643404, on main since 5af043d, no game file mended after it; test fix 7d70ba0; his card "Yes, at its turn in the line"); closed ([[scars-build]]).
 - 7 Corruption whispers #187: PASSED 1-1 about 6:36 AM ET, second run (f708cd5, PC fix 031aeec, on main as 9edf66d; his card "Yes, at its turn in the line"); closed ([[corruption-whispers-build]]).
+
+**Fights with no player character in them #226 and the raw text on screen #227, one build (out of his own sandbox fight, 1-2 12:27 AM ET; his card "Yes, right after the modules"):** PASSED 1-2 about 3:31 AM ET, second run (4bb12209, 6edca073, on main since a5ae8ec9, no game file mended after it; test fixes 4264e232, 229dadfb); both closed ([[fights-without-players-build]]).

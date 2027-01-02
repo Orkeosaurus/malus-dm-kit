@@ -9,7 +9,7 @@ mood: village
 ## What is here
 
 - `farmhouse`: the kitchen, the table, the fire.
-- `gate`: where the callers wait.
+- `gate`: where the callers wait, by the south gap in the wall, where the track comes in.
 
 ## Who is here at the start
 

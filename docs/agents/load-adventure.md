@@ -244,6 +244,9 @@ again anything of the module's. Everything else is as above.
   the scene note's head `map: book scene "<name>"`. It gets no prepare call: the bridge hands the
   notes when the table is on a scene of that name. Its publisher tokens stay; the PC step reads them
   (`read scene.token.list sceneId=<id>`) so "Put them in" adds only who the module did not place.
+  No room of a module's scene has a name the cast call knows, so its `at` is `[x, y]`, yards from
+  the map's top left: `node dm-kit/build-test/adventure-loader/rooms.mjs <scene id>` (PC step, reads
+  only) prints each room's middle and each door, `picture "<scene>"` shows which room is which.
 - **Handouts.** A picture the module gives is `how: "module"`, `book: <id in
   dm-kit/handouts/book-handouts.json>`, `paper: <id>`: the prepared paper
   `dm-kit/handouts/<paper>.json` (`{ "title", "book" }`, no `for` or `holder`) the DM hands over.

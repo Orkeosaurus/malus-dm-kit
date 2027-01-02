@@ -12,7 +12,8 @@
 //               Dustin's Gamemaster window then needs F5 (his window, his reload).
 //   2. import   runs warhammer-lib's own initializer (the module's flags.initializationPacks:
 //               journals, scenes, tables) and sets the module's "initialized" setting, so the
-//               "Initialize" pop-up stops. --reimport runs it again (it updates in place).
+//               "Initialize" pop-up stops. --reimport runs it again (it updates in place). A document with the id of
+//               one already in the world keeps the world's copy; the report names it (result.sameId).
 //   3. share    sets ownership default Observer on every world document the import made
 //               (flagged by the module, or under the module's own top-level folder).
 //   4. text     with --text <dir>: <dir>/foundry_<module>.txt, every journal page and table in the
@@ -92,14 +93,32 @@ async function waitReady() {
   throw new Error("Claude login did not come back after the reload");
 }
 
-const IMPORT = (id) => `(async () => {
+// warhammer-lib asks in a "Resolve Duplicates" window when a module's document has the id of one already in the
+// world (Archives II shares two scroll tables with Winds of Magic, 2027-01-02). Nobody sits at the hidden login, so
+// the window is answered here: the world's copy is kept, unless this is a --reimport and the copy is this module's own.
+const IMPORT = (id, takeOwn = false) => `(async () => {
   const m = game.modules.get(${JSON.stringify(id)});
   const Init = warhammer?.apps?.WarhammerModuleInitializer;
   if (!Init) return "warhammer-lib initializer not found";
-  const init = new Init(m.id, m.title, "");
-  await game.settings.set(m.id, "initialized", true);
-  await init.initialize();
-  return "imported";
+  const made = ${MADE_BY(id)};
+  const kept = [], taken = [];
+  const answer = () => {
+    for (const app of foundry.applications.instances.values()) {
+      if (!app.options?.classes?.includes("document-resolver") || !app.options.resolve || app._malusAnswered) continue;
+      app._malusAnswered = true;
+      const take = (app.pairs ?? []).filter((p) => ${takeOwn ? "made(p.current)" : "false"});
+      for (const p of app.pairs ?? []) (take.includes(p) ? taken : kept).push(p.incoming.name);
+      app.options.resolve(take.map((p) => p.incoming));
+      app.close();
+    }
+  };
+  const watch = setInterval(answer, 500);
+  try {
+    const init = new Init(m.id, m.title, "");
+    await game.settings.set(m.id, "initialized", true);
+    await init.initialize();
+  } finally { clearInterval(watch); }
+  return kept.length || taken.length ? { imported: true, sameId: { worldCopyKept: kept, moduleCopyTaken: taken } } : "imported";
 })()`;
 
 const SHARE = (id) => `(async () => {
@@ -220,7 +239,7 @@ async function main() {
 
   for (const m of state.mods) {
     if (m.initializationPacks.length && (!m.initialized || reimport || !m.imported)) {
-      report.steps.push({ import: m.id, result: await run(IMPORT(m.id), 600000) });
+      report.steps.push({ import: m.id, result: await run(IMPORT(m.id, reimport), 600000) });
     }
     const shared = await run(SHARE(m.id), 300000);
     if (Object.keys(shared).length) report.steps.push({ share: m.id, observer: shared });

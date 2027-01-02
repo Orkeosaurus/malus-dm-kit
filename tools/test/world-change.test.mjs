@@ -111,6 +111,10 @@ test("lint checks params against the pinned schemas, the file name, pcs and the 
     assert.ok(lint(fromNothing, { registry, rules }).errors.some((e) => /Add Basic Skills.*import-from-compendium/.test(e)), `${type} from nothing`);
   }
   assert.deepEqual(lint(base([{ id: "a", command: "actor.create", params: { data: { name: "Test cart", type: "vehicle" } } }]), { registry, rules }).errors, [], "a vehicle gets no starting items, so no question");
+  // WFRP4e asks which specialisation a bare grouped skill is, and what an "(Any)" is, when it goes on an actor
+  const skill = (entry, patch) => lint(base([{ id: "a", command: "actor.item.import-from-compendium", params: { actorId: "x", pack: "wfrp4e-core.items", entryId: { $id: { compendium: entry, pack: "wfrp4e-core.items" } }, ...(patch ? { patch } : {}) } }]), { registry, rules }).errors.filter((e) => /asks which specialisation/.test(e)).length;
+  assert.deepEqual([skill("Sail ()"), skill("Sail ()", { name: "Sail" }), skill("Lore ( )", { name: "Lore (Any)" }), skill("Lore (Any)")], [1, 1, 1, 1]);
+  assert.deepEqual([skill("Sail ()", { name: "Sail (Barge)" }), skill("Sail ()", { name: "Sail", system: { grouped: { value: "noSpec" } } }), skill("Melee (Basic)"), skill("Swim")], [0, 0, 0, 0]);
   // Foundry v14 keeps a scene's background and the like on its levels (World CLI refuses them on the scene)
   const onScene = base([{ id: "s", command: "scene.create", params: { data: { name: "Test scene", background: { src: "a.webp" }, backgroundColor: "#000000" } } }]);
   assert.ok(lint(onScene, { registry, rules }).errors.some((e) => /background, backgroundColor belong on a scene level.*data\.levels/.test(e)));
@@ -261,6 +265,25 @@ test("a step done before runs again when the document its $from names was made a
   assert.deepEqual(second._item.map((i) => i.name), ["Trial rope"]);
   r = await s.run(base(steps("made again from the stat block")));
   assert.deepEqual(r.steps.map((x) => x.status), ["skipped", "skipped"], "and a third run makes nothing");
+});
+
+test("a step done before is skipped though it renamed what it looks up, or a later step took that away", async () => {
+  const s = setup({ docs: { actor: [{ id: "aNpc", name: "Trial NPC", type: "npc", folder: null,
+    _item: [{ id: "iWeapon", name: "Weapon", type: "trait" }, { id: "iArmour", name: "Armour", type: "trait" }] }] } });
+  const item = (name) => ({ $id: { "actor.item": name, of: "Trial NPC" } });
+  const actorId = { $id: { actor: "Trial NPC" } };
+  const steps = [
+    { id: "dagger", command: "actor.item.update", params: { actorId, itemId: item("Weapon"), patch: { name: "Weapon (Dagger)" } } },
+    { id: "armour", command: "actor.item.update", params: { actorId, itemId: item("Armour"), patch: { system: { x: 1 } } } },
+    { id: "no-armour", remove: { "actor.item": item("Armour"), of: "Trial NPC" } },
+    { id: "second", command: "actor.item.create", params: { actorId, data: { name: "Weapon", type: "trait" } } },
+  ];
+  let r = await s.run(base(steps));
+  assert.equal(r.ok, true, JSON.stringify(r.steps));
+  r = await s.run(base([...steps, { id: "last", command: "actor.update", params: { actorId, patch: { name: "Renamed NPC" } } }]));
+  assert.equal(r.ok, true, JSON.stringify(r.steps));
+  assert.deepEqual(r.steps.map((x) => x.status), ["skipped", "skipped", "skipped", "skipped", "done"]);
+  assert.deepEqual(s.world.find("actor", "aNpc")._item.map((i) => i.name), ["Weapon (Dagger)", "Weapon"], "the second Weapon is not renamed for the first");
 });
 
 test("a failing step stops the run, the report names what ran, and the mended file makes nothing twice", async () => {
