@@ -14,12 +14,13 @@ FOUR NIGHTS PLAYED, READ AND FILED.
 - **THIRD 1-1 (`2027-01-01_0644`, `_0703`):** #196 and #199 proved; #209 to #211 filed, LIVE, PASSED 1-1.
 - **FOURTH 1-1 (`2027-01-01_2145`, his card 9:27 PM ET "Yes, at the end of the PC line"; commit a2fb447d):** 7 fights, 150 DM turns, 57 minutes, $6.59
   at list price; all five fights ran to their own end.
-  - Proved, closed: #204 (Dual Wield button, whispered Fate, the order put anew).
-  - STILL OPEN, what is left and why stands at the end of each issue: #201 (a reply after one held back is never looked at, a shot waiting on
-    Fortune and a turn just ended are not seen as "in", nor a +1 SL), #202 (the DM repeats code's hold line: "Nothing is told until it comes").
-  - Filed, needs-triage: #219 a hidden foe's numbers read out, #220 "Stealth" rolled as bare Agility with two kinds on the sheet, #221 the second
-    strike hits the foe just killed, #222 a skill roll promised as an attack, #223 small ones. His card 1-1 10:53 PM ET "Build them now": one build, cloud-done, its PC test waits for his yes
-    ([[second-night-fixes-build]]).
+  #204 proved; #219 to #223 filed, LIVE, PASSED 1-2 ([[second-night-fixes-build]]).
+- **FIFTH 1-2 (`2027-01-02_0757`, his card 1-1 11:19 PM ET "Yes, and a fifth night after it"; main 016c23eb):** 5 fights, 127 DM turns, 45 minutes, $4.54
+  at list price. Transcript kept: `dm-kit/build-test/guide-room/report-night-2027-01-02.md`.
+  - Proved, closed: #201, #219, #222; the DM's closed shell held (40 tool calls, none refused). #202 stays open, five notes in new words.
+  - Filed, needs-triage: #230 a character told dead before the Fate choice (once nobody was asked), #231 the DM's words make a second button for a waiting
+    test, #232 a sandbox reset leaves old tests waiting (they killed Lambert twice), #233 "???" on the tracker for a foe hidden at the start (the system's own
+    hook), #234 the same turn played twice, #235 small ones and the night's own checks. One build for all, started 1-2 9:15 AM ET on the coordinator's go; brief `fifth-night-slips.md`.
 
 **The one command:** `node dm-kit/build-test/guide-room/fight-night.mjs --scenario <list> --cap <turns> --seed <n>` (the Sonnet DM;
 `--desk` for the fight desk; five fights need `--cap 150`), followed with `node dm-kit/build-test/practice/night-records.mjs --wait`. Before it: sync,
