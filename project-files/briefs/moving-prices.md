@@ -1,6 +1,6 @@
 # Brief: prices that move, and a town's money card
 
-Status: **Build 1 on main 2027-01-02, its PC test under way** ("Build 1 as built" below); Build 2 READY, after it. Dustin took every recommended answer of round 1 on 2027-01-01 10:12 PM ET ("recc to prices that move and town cards"); question 5 he had settled
+Status: **Build 1 LIVE, PC test PASSED 2027-01-02** ("Build 1 as built" below); Build 2 READY, after it. Dustin took every recommended answer of round 1 on 2027-01-01 10:12 PM ET ("recc to prices that move and town cards"); question 5 he had settled
 at 10:09 PM ("work on the slip"). Don't re-ask.
 Two builds, each with its own PC test. They go at the END of the queue, after #214's two. Build 2 starts when Build 1 is on main.
 Design thread: "Research the Old World's economics" (on Opus 5.6, not Fable). Checked against main on 2027-01-01.
@@ -82,7 +82,7 @@ counts as one gate more. `rate` 2 where the DM does not say (ours). The card lis
 ## Build 1 as built (2027-01-02, thread "Build prices that move", on Opus 5.6, not Fable)
 
 On main since 2027-01-02; the PC test is `dm-kit/build-test/moving-prices/test-market.mjs`. Its first two runs (2027-01-02) passed everything but the real DM turns: with the rule in front of it, the DM passed a paid week
-without a word about the keep. So code names it now (the `Keep:` line, below).
+without a word about the keep. So code names it now (the `Keep:` line, below), and the third run passed: 35 of 35, the shop's own test 49 of 49, the DM right about both weeks. Owed: Dustin's look at a sandbox night.
 
 The rules are `market-engine.js`, the marks and the place `market.js`, the three bills `shop-engine.js` (`innBill`, `keepOf`, `tolls`), the cards `shop.js`. The DM's page is a new part, `guide/helper/market.md`,
 for `shop.md` had no room. What the brief left open, settled here (all ours, all easy to change):
