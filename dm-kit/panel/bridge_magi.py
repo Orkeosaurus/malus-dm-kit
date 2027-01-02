@@ -62,6 +62,7 @@ def _magi_balthasar(desk):
     """desk: his roll or fight desk's words, when one of them has the turn. The shortest job first: it is over soonest."""
     sorting = MG.BALTHASAR["gate"] if B.GATE is not None and B.GATE.turn.locked() else None
     checking = MG.BALTHASAR["rulezero"] if B.RULE_ZERO is not None and B.RULE_ZERO.reading.locked() else None
+    checking = checking or (MG.BALTHASAR["oldfacts"] if B.OLD_FACTS is not None and B.OLD_FACTS.reading.locked() else None)
     voting = MG.BALTHASAR["vote"] if B._magi_voting() else None
     work = sorting or checking or voting or desk or (B.CLERK and B.CLERK.work.now()) or (B.HAND and B.HAND.work.now())
     if work:

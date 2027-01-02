@@ -33,12 +33,12 @@ import usage_report as UR
 RECENT = 14               # the jobs the board lists
 BEAT_SECONDS = 5          # nothing changed: written again this often, since the board drops a feed older than 15 s
 FAILING_SECONDS = 10      # the file could not be written for this long: said in bridge.log
-CHECK_SECONDS = 5         # the Rule Zero check asks several Haikus about one reply: their lines, this close, are one job
+CHECK_SECONDS = 5         # the Rule Zero check and the one on old facts ask several Haikus about one reply: their lines, this close, are one job
 TAIL_BYTES = 256 * 1024   # of usage.jsonl at the start: well over RECENT jobs, also in a fight told by code
 
 DONE = {"player": "answered the table", "raw": "answered the table", "roll": "read a roll", "alert": "a watch tripped",
         "quiet": "quiet-table check", "handover": "wrote the handover note", "startup": "started up",
-        "fix": "fixed a reply", "gate": "sorted a typed line", "rulezero": "checked the DM's words",
+        "fix": "fixed a reply", "gate": "sorted a typed line", "rulezero": "checked the DM's words", "oldfacts": "checked an old fact",
         "fight": "closed a fight", "roll:tell": "told a roll", "roll:nudge": "wrote a quiet nudge",
         "roll:watch": "told a tripped watch", "roll:back": "handed a roll back", "hand:quiet": "quiet-table check",
         "hand:reply": "picked music and names", "hand:scribe": "wrote notes for Melchior",
@@ -50,7 +50,7 @@ DONE = {"player": "answered the table", "raw": "answered the table", "roll": "re
 CASPER = {"player": "answering the table", "raw": "answering the table", "roll": "reading a roll",
           "alert": "reading a tripped watch", "quiet": "looking at a quiet table", "fix": "fixing a change",
           "handover": "writing the handover note", "startup": "starting afresh"}
-BALTHASAR = {"gate": "sorting a typed line", "rulezero": "checking the DM's words", "nudgedesk": "writing a quiet nudge",
+BALTHASAR = {"gate": "sorting a typed line", "rulezero": "checking the DM's words", "oldfacts": "checking an old fact", "nudgedesk": "writing a quiet nudge",
              "watchdesk": "telling a tripped watch", "fight": "telling the fight", "fight:report": "handing the fight back",
              "clerk": "answering a rules question", "clerk:quick": "making a one-click answer",
              "hand:quiet": "looking at a quiet table", "hand:reply": "picking music and names",
@@ -173,8 +173,8 @@ class Tail:
         return self.jobs
 
     def same_check(self, job):
-        """Another call of a Rule Zero check that is listed already: the check went well when one of its calls did."""
-        if job["job"] != DONE["rulezero"]:
+        """Another call of a Rule Zero check (or an old-facts check) that is listed already: it went well when one of its calls did."""
+        if job["job"] not in (DONE["rulezero"], DONE["oldfacts"]):
             return False
         for i, j in enumerate(self.jobs):
             if (j["job"], j["mode"]) == (job["job"], job["mode"]) and 0 <= job["t"] - j["t"] < CHECK_SECONDS:

@@ -10,6 +10,8 @@
 //                                                                          and the fix's own checks run (filing, the active
 //                                                                          list, GET /reading, a chapter, Check Malus's row)
 //   add --quiz-only to skip session 5 (a run again after a fix: session 100 and the twenty questions)
+//   add --old-facts to run the quiz with the old-facts check on (issue #177, brief old-facts-check.md): its own switch is
+//   held on for the twenty questions alone, one answer gets a planted slip, and what the check did goes into result.json
 //   node dm-kit/build-test/memory-test/test-memory.mjs --restore           puts everything back after a power cut
 //   node dm-kit/build-test/memory-test/test-memory.mjs --judge t3=right ... a reader's verdicts on the newest run, and its bars again
 //
@@ -54,6 +56,8 @@ import { compare, copyAside, copyBack, listing, putBack, stepAside } from "./asi
 const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
 const LOOK = process.argv.includes("--look"), RESTORE = process.argv.includes("--restore");
 const QUIZ_ONLY = process.argv.includes("--quiz-only"), FORGET = process.argv.includes("--forget-notes");
+const CHECKED = process.argv.includes("--old-facts");
+const PLANT = { id: "t2", text: "That was on Sonnstill, an hour before noon." };      // no record gives a day, or an hour, for it
 const LAYOUT = arg("--layout") ?? "today";
 if (!["today", "kept"].includes(LAYOUT)) { console.log('--layout is "today" or "kept"'); process.exit(2); }
 
@@ -501,6 +505,20 @@ try {
   else await session(5, "3. session 5");
   // ---------- 4. session 100, and the builder's twelve ----------
   await session(100, "4. session 100");
+  // the old-facts check (--old-facts): on for the questions alone, off for the readings
+  const factsLog = path.join(LOGS, "old-facts.log"), factsFrom = Date.now() / 1000;
+  const oldFacts = async (set, plant) => {
+    if (!CHECKED) return;
+    const r = await go(post("/old-facts", { mode: MODE, set, seconds: 3600, ...(plant ? { plant } : {}) }));
+    if (!r?.ok) await stop({ what: `the old-facts check takes the test's switch (${set})`, got: r });
+  };
+  const factsReads = () => { try { return fs.readFileSync(factsLog, "utf8").split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l)).filter((x) => x.t >= factsFrom && x.mode === MODE); } catch { return []; } };
+  if (CHECKED) {
+    await oldFacts("on");
+    let ready = false;
+    for (let i = 0; i < 60 && !ready; i++) { ready = (await go(get("/old-facts"))).ready === true; if (!ready) await go(sleep(1000)); }
+    check(ready, "4. the old-facts check is warm (GET /old-facts)");
+  }
   const mine = Q.filter((x) => x.how === "builder");
   for (let i = 0; i < mine.length; i += 3) {
     const qs = mine.slice(i, i + 3);
@@ -513,6 +531,7 @@ try {
     const answers = numbered(r.all, i + 1, qs.length);
     qs.forEach((x, k) => record(x, answers[i + k + 1] ?? ""));
   }
+  await oldFacts("off");
   // ---------- 5. a new conversation, and the table's eight ----------
   await go(post("/new", { mode: MODE }));
   await go(sleep(2000));
@@ -523,16 +542,29 @@ try {
     `up first is fine. Answer this line with "Ready" alone.`) });
   info(`5. ${short(open.all, 160)}`);
   for (const x of Q.filter((y) => y.how === "table")) {
+    await oldFacts("on", x.id === PLANT.id ? PLANT.text : null);
     const r = await turn(`5. ${x.id}`, { ...as(x.as === "B" ? CAST[1] : CAST[0]), text: x.q });
     record(x, r.all);
   }
 
+  let facts = null;
+  if (CHECKED) {
+    await go(post("/old-facts", { mode: MODE, set: "off", seconds: 0 }));
+    facts = factsReads();
+    const n = (did) => facts.filter((x) => x.did === did).length, planted = facts.filter((x) => x.planted);
+    info(`6. the old-facts check: ${facts.length} answers, ${n("read")} passed, ${n("again")} written again, ${n("cut")} cut, ${n("not read")} not read; ` +
+      `held ${facts.length ? Math.round(facts.map((x) => x.ms).sort((a, b) => a - b)[facts.length >> 1]) : 0} ms at the median`);
+    check(planted.length === 1 && planted[0].did === "again", "6. the planted slip was found and the DM wrote the answer again", planted.map((x) => ({ did: x.did, why: x.why, found: x.found })));
+    check(!/before noon/i.test(results.find((r) => r.id === PLANT.id)?.answer ?? ""), "6. the table never saw the planted slip");
+    check(n("not read") <= 2, `6. at most 2 answers went out unread (${n("not read")})`, facts.filter((x) => x.did === "not read").map((x) => x.why));
+    for (const x of facts.filter((y) => y.found?.length)) info(`6. ${x.did}: ${x.found.map((y) => `[${y.kind}] ${short(y.before, 140)}`).join(" / ")}`);
+  }
   // ---------- 6. the score ----------
   const sc = score(results);
   const gone = results.filter((r) => r.fact && /^in no record by/.test(r.where)).map((r) => r.id);
   const ids = (v) => results.filter((r) => r.verdict === v).map((r) => r.id);
   const r5 = readings[5], r100 = readings[100];
-  writeJSON(path.join(DIR, "result.json"), { stamp: STAMP, layout: LAYOUT, seed: C.seed, cast: CAST.map((p) => p.pc), readings, results, score: sc, gone });
+  writeJSON(path.join(DIR, "result.json"), { stamp: STAMP, layout: LAYOUT, seed: C.seed, cast: CAST.map((p) => p.pc), readings, results, score: sc, gone, ...(facts ? { oldFacts: facts } : {}) });
   info(`6. ${sc.right} of ${sc.asked} right; of the ${sc.answerable} with an answer ${sc.found} found and ${sc.missed} "not in my notes"; ` +
     `invented ${sc.invented}; for a reader's eye ${sc.look}; no answer ${sc.none}`);
   check(sc.none === 0, "6. every question got an answer", ids("none"));
