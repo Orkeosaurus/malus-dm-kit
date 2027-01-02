@@ -48,3 +48,19 @@ card 2027-01-02 3:44 AM ET, "Yes, clear them", the world copied first. Not befor
 **Owed to that practice night**: #201, #202, #219 and #222 with the DM in the loop.
 It is also the proof in play of "Close the DM's shell access" (the coordinator, 2027-01-02, if that build has passed by then): do the DM's look-ups of books and
 old records still work, and was it refused anything? Tell that thread (`cmsg_01KARzM13gEMfH6PzGapfBBV98fDo4n1Yo1i1uCo2QARL7`).
+
+### What the PC showed (2027-01-02, 7:33 to 7:53 AM ET, commit 2d76a5b2)
+
+**PASSED.** The fourth night's test 19 of 19; the third night's 26 of 26; the blows 31 of 31 on clean ground; 2,807 unit tests OK; no error line in bridge.log since the restart;
+his sandbox put back with both stopped fights (20 of 20). No game file mended after it. An old result whose message is gone throws "Cannot read properties of undefined (reading
+'actor')" when it is read: the cause #201 reasoned for the lost roll.
+
+Three FAILs came from older test scripts, mended in the cloud the same morning:
+- second night, `dual` (2): its set dice kill the only foe in reach with the first strike, and since #221 no second strike is offered then. The part now has the Thug beside it, and
+  runs after `before`, since `reach` wants the Bandit's turn to come next.
+- tests by code 2, "the owed list" (1): its clean-up dropped every roll its copy owed, one of Gundrik's from the flying test too. Both tests-by-code scripts now drop only what came since.
+
+The blows test's 13 FAILs of the first run all passed after a put-back: the Bandit it took over stood marked defeated from the test before.
+
+**Traps:** the unit tests are run as one suite, never in groups at once: a test cut off that way wrote its made-up ruling (the wet rope) into the live `sandbox/sandbox-log.md`.
+The scribe takes a PC test's fights down in the sandbox's notes of the day, and `as-it-was.mjs` does not put that file back. The sandbox reset before the fifth night clears both.

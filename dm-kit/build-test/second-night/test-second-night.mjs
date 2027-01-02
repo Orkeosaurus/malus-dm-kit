@@ -205,6 +205,8 @@ async function dual() {
       if (r.error) return fail(`dual. set-up: ${x.name}`, r.error);
       made.push(r.id);
     }
+    const T = await castThug();   // a second foe in reach: with the first one down and nobody else there, no second strike is offered (#221)
+    if (T.error) return fail("dual. set-up: a second foe in reach", T.error);
     await fresh();
     const t0 = Date.now() - 500;
     await force([{ roll: OPEN }]);
@@ -447,7 +449,7 @@ async function castNear() {
 }
 
 try {
-  for (const [k, part] of Object.entries({ gone, dual, stop, reach, before: beforeTurn, nothing, dodge, oops, blast, cast: castNear })) {
+  for (const [k, part] of Object.entries({ gone, stop, reach, before: beforeTurn, dual, nothing, dodge, oops, blast, cast: castNear })) {
     if (!want(k)) continue;
     try { await part(); } catch (e) { fail(`${k}. the part ran to its end`, e?.message ?? String(e)); }
   }

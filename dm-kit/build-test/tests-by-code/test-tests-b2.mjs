@@ -436,7 +436,8 @@ try {
   }
   if (effectId) await inPage(async ({ uuid, id }) => { await fromUuidSync(uuid)?.deleteEmbeddedDocuments("ActiveEffect", [id]); return true; }, { uuid: FO.uuid, id: effectId }).catch(() => {});
   if (combatId) await inPage(async (id) => { await game.combats.get(id)?.delete(); return true; }, combatId).catch(() => {});
-  const mine = await inPage(async ({ id }) => (await MalusTests.dropOwed({ actor: game.actors.get(id) })).length, C).catch(() => "?");
+  const since = ((await ask("state").catch(() => null))?.owed ?? []).filter((e) => e.actorId === C.id && !owedBefore.some((o) => o.id === e.id)).map((e) => e.id);
+  const mine = await inPage(async (ids) => { let n = 0; for (const id of ids) n += (await MalusTests.dropOwed({ id })).length; return n; }, since).catch(() => "?");
   info(`this test's owed entries dropped at the end: ${mine}`);
   await inPage(async ({ id, v }) => { await game.actors.get(id).update({ "system.status.fortune.value": v }); return true; }, { id: C.id, v: fortuneWas }).catch(() => {});
   await ask("forget").catch(() => {});

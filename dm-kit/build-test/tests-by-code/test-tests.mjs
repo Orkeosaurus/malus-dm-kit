@@ -364,7 +364,8 @@ try {
   try { await bridge("/ready", { op: "cancel", mode: "tutorial", by: "build test" }); } catch {}
   if (combatId) await inPage(async (id) => { await game.combats.get(id)?.delete(); return true; }, combatId).catch(() => {});
   // this test's own owed entries go; one that stood before it stays
-  const mine = await inPage(async ({ id }) => (await MalusTests.dropOwed({ actor: game.actors.get(id) })).length, C).catch(() => "?");
+  const since = ((await ask("state").catch(() => null))?.owed ?? []).filter((e) => e.actorId === C.id && !owedBefore.some((o) => o.id === e.id)).map((e) => e.id);
+  const mine = await inPage(async (ids) => { let n = 0; for (const id of ids) n += (await MalusTests.dropOwed({ id })).length; return n; }, since).catch(() => "?");
   info(`this test's owed entries dropped at the end: ${mine}`);
   await inPage(async ({ id, v }) => { await game.actors.get(id).update({ "system.status.fortune.value": v }); await game.settings.set("malus-narrator", "fortuneSession", {}); return true; }, { id: C.id, v: fortuneWas }).catch(() => {});
   await ask("unhandle", ASKER).catch(() => {});
