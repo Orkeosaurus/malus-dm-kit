@@ -8,10 +8,10 @@
       "path": "modules/wfrp4e-archives1/assets/handouts/grand-tour.webp",
       "name": null,
       "where": "linked from A Guide to the Grand County of the Mootland > The Mootland",
-      "kind": "",
-      "written": null,
+      "kind": "picture",
+      "written": false,
       "language": "",
-      "about": ""
+      "about": "not yet looked at: shown as it is"
     },
     {
       "id": "archives1-isabella1",
@@ -20,10 +20,10 @@
       "path": "modules/wfrp4e-archives1/assets/handouts/isabella1.webp",
       "name": null,
       "where": null,
-      "kind": "",
-      "written": null,
+      "kind": "picture",
+      "written": false,
       "language": "",
-      "about": ""
+      "about": "not yet looked at: shown as it is"
     },
     {
       "id": "archives1-isabella2",
@@ -32,10 +32,10 @@
       "path": "modules/wfrp4e-archives1/assets/handouts/isabella2.webp",
       "name": null,
       "where": null,
-      "kind": "",
-      "written": null,
+      "kind": "picture",
+      "written": false,
       "language": "",
-      "about": ""
+      "about": "not yet looked at: shown as it is"
     },
     {
       "id": "archives1-isabella3",
@@ -44,10 +44,10 @@
       "path": "modules/wfrp4e-archives1/assets/handouts/isabella3.webp",
       "name": null,
       "where": null,
-      "kind": "",
-      "written": null,
+      "kind": "picture",
+      "written": false,
       "language": "",
-      "about": ""
+      "about": "not yet looked at: shown as it is"
     },
     {
       "id": "archives1-isabella4",
@@ -56,10 +56,10 @@
       "path": "modules/wfrp4e-archives1/assets/handouts/isabella4.webp",
       "name": null,
       "where": "linked from A Guide to the Laurelorn > The Laurelorn",
-      "kind": "",
-      "written": null,
+      "kind": "picture",
+      "written": false,
       "language": "",
-      "about": ""
+      "about": "not yet looked at: shown as it is"
     },
     {
       "id": "archives1-isabella5",
@@ -68,10 +68,10 @@
       "path": "modules/wfrp4e-archives1/assets/handouts/isabella5.webp",
       "name": null,
       "where": "linked from A Guide to the Laurelorn > Ward of the Sun",
-      "kind": "",
-      "written": null,
+      "kind": "picture",
+      "written": false,
       "language": "",
-      "about": ""
+      "about": "not yet looked at: shown as it is"
     },
     {
       "id": "eis-handout-1",
