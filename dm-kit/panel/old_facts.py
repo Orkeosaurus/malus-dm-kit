@@ -342,7 +342,7 @@ AND_MORE = re.compile(r"\band (?:what|who|whom|whose|where|when|how|why|which|di
 SOURCE = R.stems("card cards session sessions note notes record records file files log list lists clock clocks write-up writeup line lines IC says")
 KNOWS = re.compile(r"\b(?:ask|know[ns]?|knew|tells?|told|say|says|said|saw|sees?|seen|reads?|hears?|heard|learnt|learned|remembers?|shares?|notice[ds]?)\b", re.I)
 TELLS = re.compile(r"\b(?:sa(?:id|ys?|w)|tells?|told|asks?|asked|hears?|heard|see[ns]?|kn[eo]ws?|promise[ds]?|swore|swears|admits?|admitted|showe?[dn]|shows|gives|gave)\b", re.I)
-NOT_KNOWN = re.compile(r"\bI (?:do not|don['’]t) know\b|\bI have (?:nothing|no)\b", re.I)
+NOT_KNOWN = re.compile(r"\bI (?:do not|don['’]t) know\b|\bI have (?:nothing|no)\b|\b(?:nobody|no one) has told (?:you|your character)\b", re.I)
 SEARCHED = re.compile(r"\W*I(?:['’]ve| have)? (?:\w+ )?(?:search|look|check|went|gone|read)", re.I)
 SEARCH = SOURCE | R.stems("search searched looked checked went read find found ledger accounts account sandbox folder scenes scene cards chapters")
 CLAUSE = re.compile(r"[;:()]|, (?:and|but|so|for) ")
@@ -350,7 +350,8 @@ IN_ALL = re.compile(r"\b(?:in all|all told|altogether|in total|a total of|togeth
 
 
 def _plain(text):
-    return f" {' '.join(w.lower() for w in R.WORD.findall(str(text or '')))} "
+    """Its words in their order, without the articles: "for the wound salve" and "for wound salve" are one."""
+    return f" {' '.join(w for w in (x.lower() for x in R.WORD.findall(str(text or ''))) if w not in ('the', 'a', 'an'))} "
 
 
 class Against:

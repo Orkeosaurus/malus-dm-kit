@@ -139,3 +139,7 @@ paid", "I don't know what became of him since") that the readers called added, s
 "his card still lists the promise as open", taken out of the case, since the card gives no status and sending it back is fair.
 Mended in code: a lack is never an added thing; "held 112 clipped crowns" and "told you" count. Two sentences added to the
 instructions' "now" before this run came out again: code does their work, and with them readers took more old facts for the scene.
+
+**Trial, fifth run** (721f4f12, 51 cases): PASS clearly: three rounds, 61 of 63 slips (held ones 32 of 33), 3 of 93 clean sent back (one
+sentence, c11: "for the wound salve" where the line has "for wound salve"), median 1.0 s, worst 3.5 s, none unread. Mended in code after
+it, drops only, proved on the readers' own rows: an article more or less is the same run of words; "nobody has told you" is no hint.
