@@ -234,6 +234,9 @@ night" is ticked.
   hold the newest three sessions, and `Malus DM\sessions\` the first one, whole. Until the DM has filed the first
   part of its plan, Check Malus's row "Start-of-session reading" is yellow (the plan is over its share): that is
   known and stops nothing.
+- **Old facts checked** (#177, on since 1-2): once there are a few sessions on file. Ask the DM two or three things
+  from an earlier session ("DM, did we ever pay the smith?"). The answer should be right, read like the DM, and come
+  about as fast as any other; and a secret only one character knows should not be hinted at to the others.
 
 - **Background sounds** (#174, Build 1): after its PC test, at any sandbox night. Walk the wood map by day, then set
   the hour to night and make it rain: the sounds should change by themselves, under the narrator's voice. Foundry's

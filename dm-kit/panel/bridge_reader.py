@@ -144,6 +144,7 @@ class ReaderPart:
                         n = c.get("name", "")
                         if desk is None and c.get("id") not in self.tools:
                             self.pages.saw(n, c.get("input"))   # its answer's look-up (pages.py, #89 Build 2)
+                            self._of_tool(n, c.get("input"))    # it looks into old records (bridge_old_facts.py)
                         self.tools[c.get("id")] = (n, c.get("input"))
                         if desk is not None:            # (by id: a block can come twice)
                             desk.calls[c.get("id")] = (n, c.get("input"))
@@ -152,8 +153,11 @@ class ReaderPart:
                         if self.turn_kind not in RF.KINDS:
                             self.status = ("checking Foundry" if n.startswith("mcp__foundry") else
                                            B.TOOL_STATUS.get(n, "thinking"))
-            elif t == "user" and self.mode == "tutorial":
-                self._tool_errors(ev)
+            elif t == "user":
+                if desk is None:
+                    self._of_result(ev)
+                if self.mode == "tutorial":
+                    self._tool_errors(ev)
             elif t == "system" and ev.get("subtype") == "init":
                 if desk is None and ev.get("tools"):          # (an MCP server that connects late is in a later one)
                     self.offered = sorted(set(self.offered or []) | {str(x) for x in ev["tools"]})
@@ -224,6 +228,10 @@ class ReaderPart:
                 raw, left = self._hold_back(text, why or "what came in made all of it wrong"), ""
             text = left
         if text and not ev.get("is_error"):
+            text = self._old_facts(text)       # an answer about an earlier session is held against the records
+            if not text:                       # the DM writes it again as soon as this turn ends (_of_write_again)
+                raw = "\n\n".join(self.turn_text).strip()
+        if text and not ev.get("is_error"):
             text = self._take_notes(text)      # notes for the records first: cut, and filed (notes.py)
             text = self._take_do(text)         # then Do lines: cut, and run by code (do_lines.py)
             text = self._take_roll_briefs(text)   # then roll briefs, never shown (roll_desk.py)
@@ -263,7 +271,7 @@ class ReaderPart:
             self._read_reply(NT.take(raw)[0], desk)   # (a note block is no story)
             self._after_reply()
             self._rz_settle()
-            if self.turn_kind in ("player", "raw", "roll") and self.turn_outcome != "overtaken":
+            if self.turn_kind in ("player", "raw", "roll") and self.turn_outcome not in ("overtaken", "checked"):
                 self._gate_watched()
 
     def _read_reply(self, raw, desk=None):
@@ -534,6 +542,8 @@ class ReaderPart:
                 return
             if self.opening is not None and self.opening.holding(time.time()):
                 return                               # the opening is being read: the whole reply goes out after it
+            if self._of_waits():
+                return                               # an answer about the past is read whole (bridge_old_facts.py)
             parts = self.turn_text[self.delivered:]
             raw = "\n\n".join(parts).strip()
             if not raw or W.open_whisper(raw) or W.is_quiet_reply(raw):

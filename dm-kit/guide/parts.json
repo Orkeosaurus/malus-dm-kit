@@ -381,7 +381,9 @@
   {
    "file": "guide/records/old-facts.md",
    "when": "a player's words reach back to an earlier session (code brings this), or you need a fact older than the log's three sessions: where to search, and what to say when nothing is found.",
-   "event": [],
+   "event": [
+    "old_records"
+   ],
    "tool": [],
    "words": [
     "remember",

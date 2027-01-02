@@ -107,6 +107,10 @@ Finished builds, oldest first. The old queue file word for word (PC run numbers,
 
 **Four small bugs the tests found, #207, #208, #212, #213, one build (1-1 10:07 PM ET "start threads for more work"; his card "Yes, at its turn in the line"):** PASSED 1-1 late evening ET (d9c2802, PC fix 9db8eb4, test fix 15c9880); all closed ([[small-bugs-jan2-build]]).
 
+**The Rule Zero check and old sessions told again #175 (1-1 10:08 PM ET "start 175"; his card "Yes, at its turn in the line"):** PASSED 1-1 about 11:06 PM ET, first run (e146f98 to a715a18, on main since 0429d97); closed ([[old-session-retells-build]]).
+
+**The check on what the DM tells of old sessions #177 (1-1 10:08 PM ET "start 177"; "recc" to all four; his card "Yes, at its turn in the line"):** PASSED 1-2 about 12:55 AM ET, after four mends in the cloud (8e39a06f to 721f4f12; switched on in both modes in d0c9c1f9); closed; #224, #225 filed ([[old-facts-check-build]]).
+
 **The 12-30 ideas, eight builds at the END (1-1 3:35 AM ET, "recc" to all 14 questions):**
 - 1 Holy days #191: PASSED 1-1, third run (d0028df, aa3250a, PC fix 08f6342, on main as 2e166d7; his card "Yes, at its turn in the line"); closed ([[holy-days-build]]).
 - 2 Drunk mode #182: PASSED 1-1 about 5:48 AM ET (81897e9, bc82b96, on main since 1ead341, no game file mended after it; test fixes 7e1cefe, 87150fa, 1615f9d; his card "Yes, at its turn in the line"); closed; its speech bubble slurred too PASSED 1-1 about 8:30 PM ET (9ece872; his card "Yes, at the end of the PC line") ([[drunk-mode-build]]).
