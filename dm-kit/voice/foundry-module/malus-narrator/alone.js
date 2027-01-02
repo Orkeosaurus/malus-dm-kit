@@ -16,44 +16,46 @@ const num = (v) => Number(v) || 0;
 const idOf = (cb) => cb?.tokenId ?? cb?.token?.id ?? null;
 // a player's: their character (one with no login yet too, as fight-table.js isPCActor), or a creature lent to them
 const playersOwn = (td) => isPCToken(td) || isLent(td) || (td?.actor?.type === "character" && !td.actor.getFlag?.("world", "fallen"));
-const stands = (cb) => !(cb.isDefeated ?? cb.defeated) && num(cb.token.actor.system?.status?.wounds?.value) > 0 && !isDown(cb.token);
+const up = (cb) => !(cb.isDefeated ?? cb.defeated) && !isDown(cb.token);   // (a character awake at 0 Wounds still is, Core p. 172)
+const stands = (cb) => up(cb) && num(cb.token.actor.system?.status?.wounds?.value) > 0;
 // "Imperial soldier 2" -> "imperial soldier"
 const kindOf = (td) => String(td?.name ?? "").toLowerCase().replace(/[\s#(]*\d+\)?\s*$/, "").trim();
 
 // -> null, or {pcs, fighters, against}: fighters, the tokens that stand; against(a, b), are they on two sides; pcs: a player has a
 // character on the tracker all the same, down, or out of this encounter by a Fate point.
-// Two sides: the hostile tokens and all others. Where no character is even on the map and every token is set alike (the DM cast both
-// sides as hostile), one kind of fighter against another. One side alone is no fight to go on with (#138): null.
+// Two sides: the hostile tokens and all others. Where no character is even on the map and every token on the tracker, the fallen
+// too, is set alike (the DM cast both sides as hostile), one kind of fighter against another. One side alone is no fight to go on with
+// (#138): null.
 export function aloneFight(c) {
   const lines = [...(c?.turns ?? [])].filter((cb) => cb?.token?.actor), own = lines.filter((cb) => playersOwn(cb.token));
-  if (!lines.length || own.some(stands)) return null;
+  if (!lines.length || own.some(up)) return null;
   const pcs = own.length > 0 || Object.values(c.getFlag?.("world", OUT) ?? {}).some(Boolean);
-  const fighters = lines.filter((cb) => !own.includes(cb) && stands(cb)).map((cb) => cb.token);
-  const two = (key) => new Set(fighters.map(key)).size > 1;
+  const others = lines.filter((cb) => !own.includes(cb)), all = others.map((cb) => cb.token), fighters = others.filter(stands).map((cb) => cb.token);
+  const two = (list, by) => new Set(list.map(by)).size > 1;
   let key = (td) => (loose(td) ? `its own: ${td.id}` : side(td) < 0 ? "hostile" : "other");
-  if (!two(key)) {
-    if (pcs || pcTokens(fighters[0]?.parent).length || !two(kindOf)) return null;
+  if (!two(fighters, key)) {
+    if (two(all, key) || pcs || pcTokens(all[0]?.parent).length || !two(fighters, kindOf)) return null;
     key = kindOf;
   }
   return { pcs, fighters, against: (a, b) => key(a) !== key(b) };
 }
 
 // What the fighters do, turn by turn, in the running fight (the table's window). did(c, {blow}): somebody moved, struck or cast;
-// turned(c): the tracker stands somewhere else now; still(c, fighters): has it come to nothing? -> null | "idle" | "quiet", and the
+// turned(c): the tracker stands somewhere else now; ranOut(c, fighters): has it come to nothing? -> null | "idle" | "quiet", and then the
 // count starts again, so that a word from the table buys another Round.
 export function createDeeds() {
-  let fight = null, up = { key: null, ids: [] }, done = false, quiet = 1;
+  let fight = null, turn = { key: null, ids: [] }, done = false, quiet = 1;
   const idle = new Set();
   const now = (c) => ({ key: `${c.round || 1}:${idOf(c.combatant)}`, ids: c.combatant ? groupLines(c, c.combatant).map(idOf) : [] });
-  const begin = (c) => { fight = c.id; up = now(c); done = false; idle.clear(); quiet = c.round || 1; };
+  const begin = (c) => { fight = c.id; turn = now(c); done = false; idle.clear(); quiet = c.round || 1; };
   return {
     turned(c) {
       if (!c) return;
       if (fight !== c.id) return begin(c);
       const next = now(c);
-      if (next.key === up.key) return;
-      if (!done) for (const id of up.ids) idle.add(id);
-      done = false; up = next;
+      if (next.key === turn.key) return;
+      if (!done) for (const id of turn.ids) idle.add(id);
+      done = false; turn = next;
     },
     did(c, { blow = false } = {}) {
       if (!c) return;
@@ -61,7 +63,7 @@ export function createDeeds() {
       done = true; idle.clear();
       if (blow) quiet = c.round || 1;
     },
-    still(c, fighters) {
+    ranOut(c, fighters) {
       const why = fighters.every((td) => idle.has(td.id)) ? "idle" : (c.round || 1) - quiet >= QUIET_ROUNDS ? "quiet" : null;
       if (why) { idle.clear(); quiet = c.round || 1; }
       return why;

@@ -88,7 +88,7 @@ export const QUIET_ROUNDS = 10;   // so long may it run and walk with no blow an
 // for the DM, where no player has a character in it at all
 export const aloneWords = (alone) => (alone && !alone.pcs
   ? ' No player character is in this fight, so nobody is waited for: play the turns on, as many in one reply as you like, each ended with "> Combat: next", until one side is down, has fled or has yielded. Then "> Combat: end".' : "");
-// why: what alone.js still() says. One line for the table, one for the DM's next prompt
+// why: what alone.js ranOut() says. One line for the table, one for the DM's next prompt
 const STILL = { idle: "nobody has moved, struck or cast a spell for a whole Round", quiet: `${QUIET_ROUNDS} Rounds have gone by with no blow and no spell` };
 export const stillTable = (why) => `The fight stands still: ${STILL[why]}. Tell the DM how it goes on, or that it is over.`;
 export const stillDM = (why, note = "") => `${HEAD} The fight stands still: ${STILL[why]}, so code gives you no more turns in it by itself, and the table was told. `

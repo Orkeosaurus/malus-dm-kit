@@ -82,10 +82,10 @@ test("a Round of running counts as something done, and so does a blow", async ()
   const go = async (n) => { for (let i = 0; i < n; i++) { await c.nextTurn(); d.turned(c); } };
   d.turned(c);
   await go(3); d.did(c, { blow: true }); await go(3);
-  assert.equal(d.still(c, all), null);
+  assert.equal(d.ranOut(c, all), null);
   await go(2);
-  assert.equal(d.still(c, all), "idle");
-  assert.equal(d.still(c, all), null, "the count starts again");
+  assert.equal(d.ranOut(c, all), "idle");
+  assert.equal(d.ranOut(c, all), null, "the count starts again");
 });
 
 test("running and never a blow: it stops too, after so many Rounds", async () => {
@@ -93,7 +93,7 @@ test("running and never a blow: it stops too, after so many Rounds", async () =>
   const d = A.createDeeds(), c = W.combat, all = [...W.scene.tokens];
   d.turned(c);
   const from = c.round;
-  while (!d.still(c, all)) { d.did(c); await c.nextTurn(); d.turned(c); assert.ok(c.round < from + 50); }
+  while (!d.ranOut(c, all)) { d.did(c); await c.nextTurn(); d.turned(c); assert.ok(c.round < from + 50); }
   assert.equal(c.round, from + QUIET_ROUNDS);
 });
 
@@ -118,6 +118,16 @@ test("both sides set hostile, and nobody's character anywhere: one kind against 
   assert.equal(f.against(W.tok("Soldier 1"), W.tok("Soldier 2")), false);
 });
 
+test("the fight is won: nobody is told to play the winners against each other, though they are of two kinds", async () => {
+  const a = field({ at: { "Soldier 1": [0, 0], "Goblin 1": [1, 0], "Orc Boss": [0, 1] }, foes: ["Goblin 1", "Orc Boss"] });
+  assert.equal(A.aloneFight(W.combat).fighters.length, 3);
+  a["Soldier 1"].system.status.wounds.value = 0;
+  W.combat.turns[0].defeated = true;
+  assert.equal(A.aloneFight(W.combat), null);
+  await run("> Combat: next");
+  assert.deepEqual(said(), []);
+});
+
 test("a character who stands in it changes nothing: the DM is woken for a foe's turn, a player's is waited for", async () => {
   field({ at: { Gundrik: [0, 0], ...YARD }, pcs: ["Gundrik"] });
   assert.equal(A.aloneFight(W.combat), null);
@@ -135,9 +145,20 @@ test("a character who stands in it changes nothing: the DM is woken for a foe's 
   assert.equal(W.table.length, 0, "and no count ends it");
 });
 
-test("the only character lies there: the others fight on, but a player is at the table", async () => {
+test("... and so does one awake at 0 Wounds, who still has their turn (Core p. 172)", () => {
   const a = field({ at: { Gundrik: [0, 0], ...YARD }, pcs: ["Gundrik"] });
   a.Gundrik.system.status.wounds.value = 0;
+  a.Gundrik.conds.add("prone");
+  assert.equal(A.aloneFight(W.combat), null);
+  const sheets = N.sheetsFor(W.combat, { from: 1 });
+  assert.deepEqual(sheets.map((s) => s.trim().split(":")[0]), ["Greenskin 1", "Greenskin 2"]);
+  assert.match(sheets[0], /Reaches: Gundrik/);
+});
+
+test("the only character lies Unconscious: the others fight on, but a player is at the table", async () => {
+  const a = field({ at: { Gundrik: [0, 0], ...YARD }, pcs: ["Gundrik"] });
+  a.Gundrik.system.status.wounds.value = 0;
+  a.Gundrik.conds.add("unconscious");
   const f = A.aloneFight(W.combat);
   assert.equal(f.pcs, true);
   assert.equal(f.fighters.length, 4);

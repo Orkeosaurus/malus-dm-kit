@@ -122,21 +122,21 @@ try {
     await quiet(false);
   }
   if (want("play")) {
-    const ready2 = await set();
-    if (ready2.error) throw new Error(ready2.error);
+    const field = await set();
+    if (field.error) throw new Error(field.error);
     const r = await watch(`${SOLDIERS.join(" and ")} meet ${GREEN.join(" and ")} on the open field, both sides on the map already. No player's character is here. Play this fight out to its end.`,
       { until: async (now, t0) => !now.on || (await stillLines(t0)).length > 0 });
     const down = (side) => side.every((n) => !(r.now.wounds[n] > 0));
     info(`play: ${r.minutes} minutes, ${r.entries.filter((e) => e.role === "dm").length} DM turns, the longest wait ${r.gap} s; ${JSON.stringify(r.now)}`);
     check(r.began, "play: the DM started the fight");
-    check(Object.entries(r.now.wounds).some(([n, w]) => w < ready2[n].wounds), "play: blows fell", r.now.wounds);
+    check(Object.entries(r.now.wounds).some(([n, w]) => w < field[n].wounds), "play: blows fell", r.now.wounds);
     check(!r.now.on || down(SOLDIERS) || down(GREEN), "play: it came to its end with nobody typing", r.now);
     check(r.entries.every((e) => e.role !== "player"), "play: (nobody typed)", r.entries.filter((e) => e.role === "player").map((e) => e.text));
     check(r.gap < 120, "play: no wait of two minutes or more in it", r.gap);
   }
   if (want("hold")) {
-    const ready3 = await set();
-    if (ready3.error) throw new Error(ready3.error);
+    const field = await set();
+    if (field.error) throw new Error(field.error);
     const r = await watch(`${SOLDIERS.join(" and ")} face ${GREEN.join(" and ")} across the open field, both sides on the map already. No player's character is here. Start the fight, `
       + `but both sides have orders to hold where they are: nobody moves, shoots or strikes, each only lets the turn pass.`, { minutes: 8, until: async (_now, t0) => (await stillLines(t0)).length > 0 });
     check(r.still.length === 1, "hold: one idle Round, and the table reads that the fight stands still", r.still);

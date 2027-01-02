@@ -12,7 +12,7 @@
 import * as E from "./summon-engine.js";
 import * as A from "./area-engine.js";
 import * as O from "./area-ops.js";
-import { npcAttack, isOut, tellDM, takeTurn, noteActed, spentAction, roundAndNext, withSheets, isDown, until, F, RUN } from "./fight.js";
+import { npcAttack, isOut, tellDM, stoodStill, takeTurn, noteActed, spentAction, roundAndNext, withSheets, isDown, until, F, RUN } from "./fight.js";
 import { groupOf, isUp, roundKey } from "./group-turn.js";
 import { summonOf, isLent } from "./party.js";
 import { turnWords, TURN_WORDS } from "./rounds-engine.js";
@@ -171,6 +171,7 @@ async function swarmTurn(c, rec) {
     said.push(blows.length ? E.blowsText({ one: able.length === 1, whose: `${rec.caster}'s ${able.length === 1 ? able[0].name : E.nounOf(rec).many}`, target: at.name, blows, notes }) : notes.join(" "));
   }
   if (mine()) await c.nextTurn();
+  if (await stoodStill(rec.mode, c, said.join(" "))) return;   // (nobody did a thing for a Round, in a fight no player character stands in: #226)
   const f = roundAndNext(scene, null);
   await tellDM(rec.mode, withSheets(`${E.TAG} ${[...said, `Their turn is done.`, turnWords(f)].filter(Boolean).join(" ")}`, f));
 }

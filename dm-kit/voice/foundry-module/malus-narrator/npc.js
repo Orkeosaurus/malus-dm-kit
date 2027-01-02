@@ -802,7 +802,7 @@ function onUpdateToken(td, changes, opts, userId) {
   if ((("x" in changes || "y" in changes) && !opts?.malusStack) || "hidden" in changes) noteBy(td.id, by);
   if (tableGM()) rosterSoon();
   if (!("x" in changes || "y" in changes) || !tableGM()) return;
-  if (!opts?.malusStack && onTracker(td)) deeds.did(fightOn(td.parent));
+  if (!opts?.malusStack && takesPart(td)) deeds.did(fightOn(td.parent));
   if (!(isPCToken(td) || isLent(td))) return;
   const c = fightOn(td.parent);
   if (!c) return;
@@ -818,7 +818,7 @@ function onUpdateToken(td, changes, opts, userId) {
   }
 }
 // somebody in the fight, or a vehicle, which has no line of its own on the tracker
-const onTracker = (td) => td.actor?.type === "vehicle" || [...(fightOn(td.parent)?.combatants ?? [])].some((cb) => (cb.tokenId ?? cb.token?.id) === td.id);
+const takesPart = (td) => td.actor?.type === "vehicle" || [...(fightOn(td.parent)?.combatants ?? [])].some((cb) => (cb.tokenId ?? cb.token?.id) === td.id);
 const prevPos = new Map();
 const foundryHas = (o, path) => { try { return globalThis.foundry?.utils?.hasProperty?.(o, path) ?? false; } catch { return false; } };
 async function onUpdateCombat(c, changed) {

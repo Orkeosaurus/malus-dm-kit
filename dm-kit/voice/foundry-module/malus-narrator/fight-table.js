@@ -175,11 +175,9 @@ export async function wake(mode, scene, moved = false, lastBlow = null, told = t
   const cb = c?.combatant;
   // (nor when a creature lent to a player is up, or a swarm, whose turn code plays: #176)
   if (!cb || isPCActor(cb.actor) || isLent(cb) || summonOf(cb)?.hold === "swarm") return false;
-  const N = globalThis.MalusNPC, alone = N?.alone?.(c) ?? null;
+  const alone = globalThis.MalusNPC?.alone?.(c) ?? null;
   if (!told && !alone && !(c.turns ?? []).some((t) => isPCActor(t.actor) && !isDown(scene?.tokens?.get?.(t.tokenId)))) return false;
-  N?.deeds?.turned(c);
-  const still = alone ? N.deeds.still(c, alone.fighters) : null;
-  if (still) return standStill(mode, still, note);
+  if (await stoodStill(mode, c, note)) return true;
   let sheets = [];
   try { sheets = globalThis.MalusNPC?.sheetsFor?.(c, { from: c.turn }) ?? []; } catch (e) { console.warn("Malus fight | turn sheets", e); }
   // an "> Attack:" with no "> Combat: next" after it, or one played before the tracker came to that foe
@@ -187,8 +185,14 @@ export async function wake(mode, scene, moved = false, lastBlow = null, told = t
   await tellDM(mode, withSheets(wakeLine({ told, moved, round: c.round || 1, turn: cb.name, acted, note, alone }), { sheets }));
   return true;
 }
-// The count of alone.js has run out: no turn for the DM, one line for the table, and the DM reads why with the next thing somebody says
-async function standStill(mode, why, note) {
+// Has the count of alone.js run out? Then no turn for the DM: one line for the table, and the DM reads why, and the note, with the next
+// thing somebody says. Asked before the DM is given a turn of such a fight: here, and after a swarm's own (summon-fight.js)
+export async function stoodStill(mode, c, note = "") {
+  const N = globalThis.MalusNPC, alone = N?.alone?.(c) ?? null;
+  if (!alone) return false;
+  N.deeds.turned(c);
+  const why = N.deeds.ranOut(c, alone.fighters);
+  if (!why) return false;
   try { await globalThis.ChatMessage.create({ content: `<p>${stillTable(why)}</p>`, speaker: { alias: "DM Helper" }, flags: MACHINE }); } catch (e) { console.warn("Malus fight | the fight stands still", e); }
   try { globalThis.DMHelperWatch?.say?.(stillDM(why, note), mode); } catch (e) { console.warn("Malus fight | the fight stands still", e); }
   return true;
