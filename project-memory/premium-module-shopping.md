@@ -15,7 +15,7 @@ forgery, gangs, warrants, bounty hunters, trials or gaol, and the campaign hook 
 outlaw bands (armies and brigands idea), black market shopping, and wilderness travel by Stage with event tables ([[weather-survey]]).
 **Runner-up: Archives of the Empire II** (wfrp4e-archives2 8.0.0, $19.99): the only official mass battle rules found (a Power Level a side,
 PCs tip it by tasks and 2-3 Round fights; no sieges, recruiting or desertion; ignores numbers), plus Ogres, star signs, magic item maker, the
-Great Hospice. Buy when the battle part of [[armies-and-brigands-design]] is about to be built.
+Great Hospice. He means to get it: 1-1 10:41 PM ET, "wait until i get that module"; #218 ([[armies-and-brigands-design]]) is on hold until then.
 
 **None of the queued designs needs a book he lacks** (#214, #215, #216, #206: briefs READY on owned books). No addiction rule found in any module's
 listing.

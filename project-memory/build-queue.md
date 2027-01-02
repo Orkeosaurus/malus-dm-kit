@@ -85,6 +85,7 @@ plays a game on the PC; it resumes only on his word.
 - #208 made maps: a small Dwarf kitchen told with a hearth it lacks, hard-edged dust, plain stones in filled-in rooms (needs-triage; found by the ruins PC test 1-1, [[ruins-age-build]]; small, scene-maker-dungeon.js).
 - #213 the panel's unit tests count their turns into a guided tutorial that is under way on the PC (needs-triage; found 1-1, small, bridge.py; until then no unit tests there during one).
 - His own looks: #40 three things at the next sandbox night; #43 the 25 "not sure" music tracks; #59 the fight effects; a real fight for the fight desk #33 and the hidden-window fix #52; a look at a sandbox night for most builds since 12-04 (each build file says what).
+- #218 armies, deserters and brigands (future idea): ON HOLD until he has the module Archives of the Empire II (Dustin 1-1, "wait until i get that module"); round 2 of its design is still open ([[armies-and-brigands-design]]).
 - The DM's "do you aim scenes?" wording slip: kept, NOT queued, NOT filed.
 - Ideas and maps: map #60; tickets #10, #14, #15, #16, #18 (the four memory tickets set aside 12-26; their map #3 closed 12-30).
 
