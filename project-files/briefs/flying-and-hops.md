@@ -219,6 +219,52 @@ Traps for the next PC step:
   the books' craft are put right today, and a fitting picture from owned or free art (the art rule). Carts hooked on are set on
   the cast (`carts: 2`).
 
+### Build 2 as built (thread "Build hop spells and the mine train", on Fable; branch claude/project-thread-fw7app)
+
+Cloud-done 2027-01-02, reviewed, NOT on main until its PC step. The readings and small calls, told and not asked:
+
+- **Where it works.** On a measured battle map, in a fight or out of one. On a map with no yards the answer gives only
+  the distance, and where they come out is the DM's to tell. Late arrivals (Earthpool, Bridge of Shadows) land at once
+  when there is no fight.
+- **An NPC's cast.** `> Cast: <caster>, <spell> [on <who>] to <a token or a place of the map>`. No place on a measured
+  map is refused before anything is rolled; walls and "underground" are checked before the roll too. A place too far is
+  taken as far that way as the spell reaches, and the answer says so. More distance is the DM's `, overcast other`.
+- **A player's cast.** The gold button, then a click on the map in their own window; red words beside the mouse say why
+  a spot cannot be taken. Bridge of Shadows asks for the area first, then the place.
+- **Who goes (Rule Zero).** The caster's own click moves only their own character. A friend's spell gives another
+  player's character the button "Go along"; an enemy's Grey Wings gives an Easy Dodge Test (a PC's is owed to their
+  player, an NPC's is rolled at once) and then "You are carried off"; The Hand of Gork gives "You are carried off" with
+  no Test; Bridge of Shadows takes only the willing. The DM's word `willing` counts for NPCs only. A PC whose player is
+  not in the game stays, and the DM is told why.
+- **When a button lapses.** "Go along" at the following Round's end, or when the world's time moves with no fight.
+  "You are carried off" and an owed Dodge stay until the fight ends.
+- **Earthpool under the ground.** The token is hidden and flagged until the Round ends. Nothing in the fight code
+  refuses a blow at a hidden token, so the DM is told nothing can reach them.
+- **The Hand of Gork.** Its 1d10 is rolled in the open and the first so many named go; +1 Advantage only in a fight, for
+  those set down beside an enemy.
+- **The move itself.** One `displace` move past walls, marked so that no yards of the Round are used and `npc.js`
+  writes no walk note and no leaving-a-fight note; Engaged is worked out anew. A rider leaves the saddle, somebody
+  aboard leaves the craft. The look where they appear is one of the named effects there already: no new clip.
+- **The mine train.** The Dwarfs book's Mining Carriage gets the book's numbers when it is cast (Toughness 55, 60
+  Wounds, Move 6, Carries 200). `carts: N` on the Scene Maker's cast: each cart +100 Carries and -1 Move, six at most,
+  Move never under 1, on that token alone. A Critical on it derails it; derailed, `> Move:` refuses it; `> Do: rails
+  <carriage>` puts it back, and how it was lifted is the DM's to tell. It wears its own pack's picture (the art rule).
+- **The review (one pass, 2027-01-02)** found seven things, all mended: a Dodge nobody could roll left a record, a
+  button nobody could press, time moving dropped a "carried off" button, a landing that threw could leave somebody
+  hidden, a small token given a large one's spot stood off the grid, and two slips in the PC test.
+
+Unproven until the PC: the `displace` move past a wall and its zero yards, the saddle and the craft letting go, the
+vehicle sheet's fields for the carriage, and the player's mouse words.
+
+### Build 2's PC step (needs Dustin's yes; silent, sandbox only, about 40 minutes, a guess)
+
+As `docs/agents/pc-step.md`, after main is merged in again. No sandbox reset while an evening of his stands there
+(`--no-reset`; the traps are under "What the PC step showed"). Then, with the bridge restarted and every GM window
+reloaded: `node dm-kit/build-test/hops/test-hops.mjs --no-reset` (its own scene and sheets, binned at the end; one
+sandbox copy played from a headless window, its Willpower and spells put back), and the tests of what it touched:
+`magic/test-summoning.mjs`, `magic/test-areas.mjs`, `magic/test-pc-casting.mjs`, `flying/test-flying.mjs`,
+`mounts/test-skycraft.mjs`, `move-limit/test-move-limit.mjs`. Read each one's `--cleanup` first.
+
 ## Out of scope
 
 - A longer road by magic, the Worldroots by code, the Old Ones' gates, rifts as doors (answer 6).

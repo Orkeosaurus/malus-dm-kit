@@ -327,6 +327,12 @@ night" is ticked.
   saddle: the DM should ask whether you take the fall or spend a Fate point, and nothing should be on your sheet before you
   say. Say if being up there reads clearly on the map, and if the warning about the fall is too much or just right.
 
+- **One Teleport** (#214, hops and the mine train; on your PC once its test has passed): at any sandbox night, with a
+  wizard who has Teleport, or ask the DM to give your copy the spell. In a fight, cast it, press the gold button and
+  click a square behind a wall: you should be there at once, with your Move still whole. Then ask the DM for an enemy
+  wizard who casts a spell that carries you off: nothing should move you until you press your own button. Say if the
+  red words beside the mouse are clear.
+
 ## Not yours
 
 These are owed, but by practice nights with the stand-ins, not by you: the stand-ins' hands (#138),

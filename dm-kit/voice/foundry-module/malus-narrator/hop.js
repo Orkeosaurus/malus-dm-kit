@@ -90,7 +90,7 @@ const together = (scene, row, c, toks) => { const most = E.togetherOf(row, c), p
   return !most || toks.every((t) => toks.every((o) => A.yardsApart(centreOf(t), centreOf(o), per) <= most + E.SLACK)); };
 
 // ---------------------------------------------------------------- where: the DM's line, before anything is rolled
-// rest: what stands after the spell's name on the line ("on Lambert to the well"); toks: the map's tokens
+// rest: what stands after the spell's name on the line ("on Otto to the well"); toks: the map's tokens
 // -> {error} | {hop: plain data for land(), targets: who it is on besides the caster (they may dispel it)}
 export async function aim({ item, ct, scene, rest = "", toks = [...(scene?.tokens ?? [])], far = false }) {
   const row = E.rowOf(item.name), spell = item.name, eg = `> Cast: ${ct.name}, ${spell}`, c = factsOf({ item, actor: ct.actor }), per = perYard(scene);
@@ -209,7 +209,9 @@ async function letGo(td) {
 const MARK = { malusHop: true };
 async function put(td, c) {
   const scene = td.parent, size = gridSize(scene), now = () => byId(scene, td.id) ?? td;
-  const x = Math.round(c.x - (num(td.width, 1) * size) / 2), y = Math.round(c.y - (num(td.height, 1) * size) / 2);
+  // on its own squares: a spot asked for a wider one beside it is the middle of that one's squares
+  const snap = (v) => (scene?.grid?.type === 0 ? Math.round(v) : Math.round(v / size) * size);
+  const x = snap(c.x - (num(td.width, 1) * size) / 2), y = snap(c.y - (num(td.height, 1) * size) / 2);
   const there = () => { const n = now(); return Math.abs(n.x - x) < 0.5 && Math.abs(n.y - y) < 0.5 && !O.heightOf(n); };
   try { globalThis.MalusHands?.allow?.(td.id, 8000); } catch { /* no guard here */ }
   if (typeof now().move === "function") {
@@ -217,6 +219,15 @@ async function put(td, c) {
     catch (e) { wait(e, "move()"); }
   }
   if (!there()) await now().update({ x, y, elevation: 0 }, { animate: false, teleport: true, ...MARK });
+}
+// a landing that threw: nobody stays hidden under the ground, and the DM is told -> the facts, or what to say instead
+async function safely(rec, scene, toks) {
+  try { return await bringOut(rec, scene, toks); }
+  catch (e) {
+    wait(e, "a landing");
+    for (const t of toks) { const td = byId(scene, t.id), u = under(td); if (u) { try { await td.update({ hidden: !!u.was, flags: { [MOD]: { [`-=${E.UNDER}`]: null } } }, { animate: false, ...MARK }); } catch (x) { wait(x, "up again"); } } }
+    return { failed: `Code could not move ${E.listNames(toks.map((t) => t.name))} (${String(e?.message ?? e).slice(0, 120)}): they are where they stood, on the map; move them yourself with "> Move:" if the spell stands.` };
+  }
 }
 const foesOf = (a, b) => (NPC().foes ? NPC().foes(a, b) : O.sideOf(a) * O.sideOf(b) < 0);
 const inReach = (a, b) => (NPC().inReach ? NPC().inReach(a, b) : A.yardsApart(centreOf(a), centreOf(b), perYard(a.parent)) <= 3);
@@ -302,9 +313,10 @@ async function start({ mode, scene, ct, actor, item, test, hop, willing }) {
       if (g?.state === "rolled") {
         how = E.afterDodge({ pc, avoided: passed(g.result) });
         if (how === "stays") { r.stays.push({ name: t.name, why: `it avoided it: ${row.avoid.skill} ${g.result.roll} against ${g.result.target}` }); continue; }
-      } else if (pc) { rec.entries.push({ id: t.id, name: t.name, how: "dodge", users }); r.waits.push({ name: t.name, how: "dodge", test: words }); continue; }
-      else { r.stays.push({ name: t.name, why: `its ${words} could not be rolled: roll it, and move it yourself if it fails` }); continue; }
+      } else if (pc && g?.state === "owed") { rec.entries.push({ id: t.id, name: t.name, how: "dodge", users }); r.waits.push({ name: t.name, how: "dodge", test: words }); continue; }
+      else { r.stays.push({ name: t.name, why: pc ? `no player of theirs is here to roll ${words}: it waits for them, cast it again then` : `its ${words} could not be rolled: roll it, and move it yourself if it fails` }); continue; }
     }
+    if (pc && how !== "go" && how !== "stays" && !users.length) { r.stays.push({ name: t.name, why: "a player character with no player: nobody can press their button" }); continue; }
     if (how === "stays") { r.stays.push({ name: t.name, why: "it takes only the willing" }); continue; }
     if (how === "go") { go.push(t); continue; }
     rec.entries.push({ id: t.id, name: t.name, how, users });
@@ -364,13 +376,14 @@ export async function onClick(q, user) {
     if (rec.late) { e.ok = true; await keep(scene, rec); return { text: `${td.name} goes along when the Round ends.` }; }
     rec.entries = rec.entries.filter((x) => x !== e);
     await keep(scene, rec);
-    const r = await bringOut(rec, scene, [td]);
+    const r = await safely(rec, scene, [td]);
+    if (r.failed) { await tell(rec.mode, `${rec.caster}'s ${rec.spell}: ${r.failed}`); return { text: "Something went wrong: your DM will place you." }; }
     await tell(rec.mode, `${e.how === "ask" ? `${td.name}'s player pressed "Go along" for ${rec.caster}'s ${rec.spell}.` : `${td.name}'s player pressed "You are carried off" (${rec.caster}'s ${rec.spell}).`} ${E.landedText({ spell: rec.spell, yards: rec.yards, ...r })}`);
     return {};
   });
 }
 // A Round ended (or its fight did, or time went on with no fight): the late ones arrive, and a "Go along" nobody pressed lapses
-export async function roundEnd({ combatId = null, round = 0, over = false } = {}) {
+export async function roundEnd({ combatId = null, round = 0, over = false, time = false } = {}) {
   for (const scene of G().scenes ?? []) {
     for (const old of records(scene)) {
       const { rec } = find(scene.id, old.id), mine = rec.combatId && rec.combatId === combatId, gone = rec.combatId && !G().combats?.get?.(rec.combatId);
@@ -380,11 +393,12 @@ export async function roundEnd({ combatId = null, round = 0, over = false } = {}
         rec.entries = rec.entries.filter((e) => e.how === "carried");
         rec.late = false;
         await keep(scene, rec);
-        const r = await bringOut(rec, scene, toks);
+        const r = await safely(rec, scene, toks);
+        if (r.failed) { await tell(rec.mode, `${rec.caster}'s ${rec.spell}: ${r.failed}`); continue; }
         if (toks.length) await tell(rec.mode, `${rec.caster}'s ${rec.spell}: ${rec.under ? "up out of the ground" : "the Round ended and they land"}. ${E.landedText({ spell: rec.spell, yards: rec.yards, ...r })}`);
         continue;
       }
-      const left = rec.entries.filter((e) => !(over || gone || E.lapsed(e, rec, { combatId, round })));
+      const left = rec.entries.filter((e) => !(time ? e.how === "ask" : over || gone || E.lapsed(e, rec, { combatId, round })));
       if (left.length !== rec.entries.length) { rec.entries = left; await keep(scene, rec); }
     }
   }
@@ -405,5 +419,5 @@ export function initHops(helpers = {}) {
   if (!H?.on) return;
   H.on("malusRoundEnd", (x) => { if (isTable()) inTurn(() => roundEnd(x)); });
   H.on("deleteCombat", (c) => { if (isTable()) inTurn(() => roundEnd({ combatId: c?.id ?? null, over: true })); });
-  H.on("updateWorldTime", () => { if (isTable() && [...(G().scenes ?? [])].some((s) => records(s).some((r) => !r.combatId))) inTurn(() => roundEnd({ over: true })); });
+  H.on("updateWorldTime", () => { if (isTable() && [...(G().scenes ?? [])].some((s) => records(s).some((r) => !r.combatId))) inTurn(() => roundEnd({ time: true })); });
 }

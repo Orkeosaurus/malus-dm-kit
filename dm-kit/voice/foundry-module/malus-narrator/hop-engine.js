@@ -2,7 +2,7 @@
 // project-files/briefs/flying-and-hops.md "Hops"). The table of every such spell (a new one is a new row, not new code), how
 // far each goes, what bars a spot, who goes by whose word, and the words. No Foundry in here: tools/test/hop-engine.test.mjs.
 // The hands are hop.js. Campaign-neutral: no scene, actor or player name.
-export const BUILD = "hops 2027-01-02 #214 B2 r1";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "hops 2027-01-02 #214 B2 r2";   // change it with every push: the PC test reloads a login that runs another
 export const FLAG = "hops";            // on a scene (our module's flag): the hops that still wait for somebody or for the Round's end
 export const UNDER = "hopUnder";       // on a token (our module's flag): under the earth until the next Round starts
 export const ASKER = "hop-dodge";      // the test engine's word for a PC's test against being carried off
@@ -72,7 +72,7 @@ export function clamp(from, to, yards, pxPerYard) {
 }
 
 // ---------------------------------------------------------------- the DM's line
-// what stands after the caster on a "> Cast:" line: "Teleport to the door", "Grey Wings on Lambert to the well", "The Hand
+// what stands after the caster on a "> Cast:" line: "Teleport to the door", "Grey Wings on Otto to the well", "The Hand
 // of Gork on Orc 1, Orc 2 and Orc 3 to the gate", "Bridge of Shadows at the cart to the tower"
 // -> {on: [names], at: the area's place | null, to: the place | null}
 export function parseWhere(text) {

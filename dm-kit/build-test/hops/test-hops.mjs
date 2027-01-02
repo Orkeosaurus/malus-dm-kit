@@ -180,7 +180,7 @@ async function earthpool() {
 // 7d. Grey Wings: on themselves 100 yards; an NPC's on the copy waits for their Dodge and their own button
 async function wings() {
   await home();
-  await put(caster, HOME[0] + 6, HOME[1]); await put(foe, 60, 25);
+  await put(caster, HOME[0] + 6, HOME[1]); await put(foe, 45, 25);
   await cast(mine["Grey Wings"]);
   await press("Grey Wings: click where you appear");
   await click(50, 5);                                      // 90 yards and more, past the wall
@@ -198,7 +198,7 @@ async function wings() {
   const t0 = Date.now();
   await press("Grey Wings: you are carried off"); await sleep(3000);
   b = await at(pc.token);
-  check(Math.abs(b.c - 60) <= 1 && Math.abs(b.r - 25) <= 1 && !(b.c === 60 && b.r === 25), "7. on their own click code set them down on the nearest free square to the place named", b);
+  check(Math.abs(b.c - 45) <= 1 && Math.abs(b.r - 25) <= 1 && !(b.c === 45 && b.r === 25), "7. on their own click code set them down on the nearest free square to the place named", b);
   check((await toldSince(t0)).some((x) => /pressed "You are carried off"/.test(x)), "7. the DM is told of the click", await toldSince(t0));
 }
 // 7e. Bridge of Shadows: the area first, then the place; a clear line; lands as the Round ends
@@ -278,6 +278,8 @@ try {
   info(`${pc.player}'s window is in`);
   check((await W.pv("globalThis.MalusHop?.build ?? null")) === BUILD, `0. the player's window runs ${BUILD}`);
   await ev(`MalusTests.ask("quiet", true)`, 15000).catch(() => null);
+  await ev(`MalusFight.ask("quiet", true)`, 15000).catch(() => null);      // hop.js tells the DM nothing while it is on
+  await ev("(MalusRoundEnd.quiet = true, true)").catch(() => null);
   await fresh({ tokens: [pc.token], c: HOME[0], r: HOME[1], e: 0 });
   caster = await human(CASTER, 40, 2); foe = await human(FOE, HOME[0] + 2, HOME[1]);
   wpWas = (await willpower(pc.token, 60)).was;
@@ -306,6 +308,8 @@ finally {
     return { spells: ids.length, wp: a.system.characteristics.wp.value }; }, { id: pc.id, was: wpWas }).catch((e) => String(e?.message ?? e));
   info(`the copy put back: ${J(put0)}`);
   await ev(`MalusTests.ask("quiet", false)`, 15000).catch(() => null);
+  await ev(`MalusFight.ask("quiet", false)`, 15000).catch(() => null);
+  await ev("(MalusRoundEnd.quiet = false, true)").catch(() => null);
   await W.close();
   await end(T, RESET);
 }
