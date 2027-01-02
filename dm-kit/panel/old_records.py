@@ -238,8 +238,9 @@ class Records:
 
 
 def same(new, shown):
-    """This line says nothing the one already shown does not (a card repeats what the session's write-up told)."""
-    return bool(new.stems) and len(new.stems & shown.stems) >= 0.85 * len(new.stems)
+    """This line says nothing the one already shown does not (a card repeats what the session's write-up told). One word more
+    is enough to show it: "steward" was the word a good answer rested on."""
+    return bool(new.stems) and new.stems <= shown.stems
 
 
 def pick(ranked, most, chars, out=()):

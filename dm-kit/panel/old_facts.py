@@ -12,8 +12,10 @@ Haiku holds each of its sentences against the record lines code found (old_recor
              an NPC's tagged speech (an NPC may lie), a question
   gather()   the record lines that speak of the question and of each sentence
   prompt()   who plays whom, who asks what, the lines (L1, L2 ...), the sentences; all data
-  answer()   a row for each: "<number> | <the lines it rests on> | <verdict>": play, same, unsure, or slip: <kind> "<words>"
-  doubts()   what code sees by itself: a day no line gives for it, a name that stands in no record. It counts as one reader
+  answer()   a row for each: "<number> | <now or then> | <the lines it rests on> | <verdict>": play, same, unsure, or
+             slip: <kind> "<words>". "now" is the scene under way, which the DM makes up: nothing is added there
+  doubts()   what code sees by itself: a day no line gives for it, a name that stands in no record, another PC named as the
+             one who alone saw it. It counts as one reader
   check()    the whole read: what at least NEED of the readers and code's doubt found
   Crew       the check's own warm processes, as the bridge keeps them; config(), mode_of(): its switches
   again_block(), without()   the DM writes the answer again with the line in front of it; what is still wrong is cut
@@ -210,11 +212,22 @@ def _days(text):
     return {" ".join(x for x in m.groups() if x).lower().replace("ü", "u") for m in DAY.finditer(str(text or ""))}
 
 
-def doubts(ps, lines, records, question, known=(), extra=()):
-    """{sentence number: ("adds", words)} that code finds by itself. A day: no line that speaks of the same thing gives it, in
+ALONE = re.compile(r"\(private:\s*([^)]+?)\s+only\)|\b([A-Z][\w-]+) alone\b")
+
+
+def _alone(x):
+    """The one character this line gives to alone, by first name, or ""."""
+    m = ALONE.search(x.text)
+    return G.first_name(m.group(1) or m.group(2)) if m else ""
+
+
+def doubts(ps, lines, records, question, known=(), extra=(), asker=""):
+    """{sentence number: (kind, words)} that code finds by itself. A day: no line that speaks of the same thing gives it, in
     its words or as the one day of its session (a session's span gives no day to one event). A name: it stands in no
-    record, not in tonight's play, not among the players and their characters, nor in the question."""
+    record, not in tonight's play, not among the players and their characters, nor in the question. A hint: a PC's player
+    asks, and the sentence names another PC to whom a line gives the thing alone."""
     out = {}
+    others = ({_alone(x) for x in lines} & {G.first_name(k) for k in known}) - {asker} if asker else set()
     spoken = R.stems(question) | {w for k in known for w in R.stems(k)} | {w for x in extra for w in x.stems | x.named}
     for p in ps:
         words, days = R.stems(p.text), _days(p.text)
@@ -229,6 +242,10 @@ def doubts(ps, lines, records, question, known=(), extra=()):
             if lost:
                 out[p.n] = ("adds", lost[0])
                 continue
+        told_of = [w for w in R.WORD.findall(p.text) if re.sub(r"['’]s?$", "", w) in others]
+        if told_of:
+            out[p.n] = ("hints", told_of[0])
+            continue
         for m in NAME.finditer(p.text):
             w = R.stem(m.group(0))
             if w not in spoken and m.group(0).lower() not in R.SMALL and not records.weight(w) and not DAY.search(p.text[m.start() - 4:m.end()]) \
@@ -253,45 +270,79 @@ def prompt(party, asker, question, lines, ps):
 
 
 SLIP = re.compile(rf"\W*(?:slip\W+)?(?P<kind>{'|'.join(SLIPS)})\b[\s:,-]*(?P<words>.*)$", re.I | re.S)
+QUOTED = re.compile(r"\s*[\"“](.+?)[\"”](.*)$", re.S)
 
 
 def answer(ans, ps, lines):
-    """({sentence number: (kind, words, the Line it goes against or None)} of the slips, lines not used)."""
-    out, dropped, by = {}, 0, {p.n: p for p in ps}
+    """({sentence number: (kind, words, the Line it goes against or None)} of the slips, the numbers of the sentences it puts
+    in the scene under way, lines not used)."""
+    out, scene, dropped, by = {}, set(), 0, {p.n: p for p in ps}
     for raw in str(ans or "").splitlines():
         cells = [c.strip().strip("`").strip() for c in raw.strip().strip("|").split("|")]
         n = re.fullmatch(r"\(?(\d{1,2})\)?[.:]?", cells[0])
         if not n or int(n.group(1)) not in by or len(cells) < 2:
             dropped += any(cells)
             continue
+        if re.match(r"(?:now|then)\b", cells[1], re.I) and cells.pop(1).lower().startswith("now"):
+            scene.add(int(n.group(1)))
         slip = SLIP.match(cells[-1])
         if slip and len(cells) > 2:
             at = [int(x) for x in re.findall(r"L?(\d{1,2})\b", cells[1]) if 0 < int(x) <= len(lines)]
-            words = re.sub(r"^[\s\"“”'‘’]+|[\s\"“”'‘’.]+$", "", slip["words"])
-            out.setdefault(int(n.group(1)), (slip["kind"].lower(), words, lines[at[0] - 1] if at else None))
-    return out, dropped
+            kind, words, more = slip["kind"].lower(), slip["words"], ""
+            quoted = QUOTED.match(words)
+            if quoted:
+                words, more = quoted.groups()
+            if (kind == "adds" and int(n.group(1)) in scene) or re.search(r"\bsame\b", more, re.I):
+                continue                   # (the scene under way is made up as it goes; a reader that talks itself out of it)
+            words = re.sub(r"^[\s\"“”'‘’]+|[\s\"“”'‘’.*]+$", "", words)
+            out.setdefault(int(n.group(1)), (kind, words, lines[at[0] - 1] if at else None))
+    return out, scene, dropped
 
 
 VALUE = re.compile(r"(?:[A-Z0-9]\S*|gold|crowns?|shillings?|penn(?:y|ies)|pence|of|the|an?|on|in|at|and|to|XP)")
+DENIES = re.compile(r"\b(?:nothing|nobody|no one|not|never|none)\b|n['’]t\b", re.I)
+ALL_OF_US = re.compile(r"\W*(?:you|we|all of you|the party)\b(?! alone)", re.I)
+A_NAME = re.compile(r"\b(?:name|called)\b", re.I)
+AND_MORE = re.compile(r"\band (?:what|who|whom|whose|where|when|how|why|which|did|does|do|is|was|were|has|had|have)\b", re.I)
 
 
-def stands(found, p, lines, records, question, extra=()):
-    """This finding holds after what code can see for itself: a lack needs a sentence that says one and a line that has it;
-    a hint is none for the builder; a name, a day or a sum that stands in a line of the same thing, which the readers
-    were not shown, is no slip (who did or said it is never settled so)."""
+def _plain(text):
+    return f" {' '.join(w.lower() for w in R.WORD.findall(str(text or '')))} "
+
+
+def _given(words, p, lines, records, question, extra):
+    """These words an answer is said to add do stand in a line of the same thing: a name, a day or a sum in one the readers
+    were not shown, or a longer run of words, to the letter, in any. Who did or said it is never settled so."""
+    new = R.stems(words)
+    if not new or not new <= R.stems(p.text):
+        return False
+    about = (R.stems(p.text) | R.stems(question)) - new
+    every = list(records.lines()) + list(extra)
+    if all(VALUE.fullmatch(w) for w in R.WORD.findall(words)):
+        return any(new <= (x.stems | x.named) and len(about & (x.stems | x.named)) >= 2 and not any(x is y for y in lines) for x in every)
+    run = _plain(words)
+    return len(new) > 1 and any(new <= x.stems and about & (x.stems | x.named) and run in _plain(x.text) for x in every)
+
+
+def stands(found, p, lines, records, question, extra=(), pcs=()):
+    """This finding holds after what code can see for itself. A lack: the sentence says one, and the words are an answer that
+    the line gives and nobody has said yet, a name when names were asked for. A hint: none for the builder. Somebody else's:
+    the sentence denies nothing, and it is not the party's own, told to the party. An added thing: no line has it."""
     kind, words, line = found
     if kind == "held":
-        return line is not None and bool(LACKS.search(p.text))
+        if line is None or not LACKS.search(p.text):
+            return False
+        new = (R.stems(words) & (line.stems | line.named)) - R.stems(question) - R.stems(p.text)
+        only_a_name = all(A_NAME.search(q) and not AND_MORE.search(q) for q in R.asks(question))
+        named = not only_a_name or any(w[:1].isupper() and R.stem(w) in new for w in R.WORD.findall(words))
+        return bool(new) and named
     if kind == "hints":
         return not BUILDER.search(str(question or ""))
     if kind == "whose":
-        return line is not None
-    new = R.stems(words)
-    if not new or not new <= R.stems(p.text) or not all(VALUE.fullmatch(w) for w in R.WORD.findall(words)):
-        return True
-    about = (R.stems(p.text) | R.stems(question)) - new
-    return not any(new <= (x.stems | x.named) and len(about & (x.stems | x.named)) >= 2 and not any(x is y for y in lines)
-                   for x in list(records.lines()) + list(extra))
+        ours = line is not None and re.search(r"\bthe party\b", line.text, re.I) and not _alone(line) \
+            and not any(R.stem(G.first_name(n)) in line.stems for n in pcs)
+        return line is not None and not DENIES.search(words or p.text) and not (ours and ALL_OF_US.match(words or p.text))
+    return not _given(words, p, lines, records, question, extra)
 
 
 def check(reply, question, asker, party, records, extra=(), ask=None, seconds=5.0):
@@ -306,25 +357,27 @@ def check(reply, question, asker, party, records, extra=(), ask=None, seconds=5.
     began = time.monotonic()
     r["lines"] = lines = gather(records, question, ps, extra)
     names = [x for p in party for x in (p.get("name"), p.get("player")) if x]
-    code = doubts(ps, lines, records, question, names, extra)
+    code = doubts(ps, lines, records, question, names, extra, asker)
     took = time.monotonic() - began
     r["answers"], ms, r["why"] = ask(prompt(party, asker, question, lines, ps), max(0.05, seconds - took))
     r["ms"] = ms + round(took * 1000)
     reads = [answer(a, ps, lines) for a in r["answers"] if a is not None]
-    r["dropped"] = sum(d for _, d in reads)
+    r["dropped"] = sum(d for _, _, d in reads)
     if not r["why"] and len(reads) < NEED:
         r["why"] = f"{len(reads)} of {len(r['answers'])} readers answered"
     if r["why"]:
         return r
     for p in ps:
-        told = [f[p.n] for f, _ in reads if p.n in f]
-        told = [f for f in told if stands(f, p, lines, records, question, extra)]
-        if not told or len(told) + (p.n in code) < NEED:
+        told = [f[p.n] for f, _, _ in reads if p.n in f]
+        told = [f for f in told if stands(f, p, lines, records, question, extra, [x["name"] for x in party if x.get("name")])]
+        scene = sum(p.n in s for _, s, _ in reads) >= NEED
+        doubt = p.n in code and not (scene and code[p.n][0] == "adds")      # (a new name is what a scene is made of)
+        if not told or len(told) + doubt < NEED:
             continue
         kind = Counter(k for k, _, _ in told).most_common(1)[0][0]
         words = next((w for k, w, _ in told if k == kind and w), "")
         line = next((x for k, _, x in told if k == kind and x is not None), None)
-        r["found"].append({"n": p.n, "kind": kind, "words": words or (code[p.n][1] if p.n in code else ""), "before": p.text, "line": line, "a": p.a, "b": p.b})
+        r["found"].append({"n": p.n, "kind": kind, "words": words or (code[p.n][1] if doubt else ""), "before": p.text, "line": line, "a": p.a, "b": p.b})
     return r
 
 
@@ -390,7 +443,7 @@ def gate(usage_log=None, log=None, per_hour=None, job=JOB):
 WRONG = {"adds": "no record line gives {words}. Say it as the line has it, or leave it out",
          "whose": "{words}: the line says who saw, knew or did it. Say it of them alone, and only if the asker's character could know it",
          "hints": "{words} tells the asker that somebody else knows, or who. Say only that their character was not there, or that nobody has told them",
-         "held": "your records do have it"}
+         "held": "your records do have it: {words}"}
 
 
 def again_block(found, shown="", whisper=None):

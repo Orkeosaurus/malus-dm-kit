@@ -43,7 +43,7 @@ and whispers only, never the fight desk. Each sentence that could tell a fact is
 an NPC's tagged speech, questions; of more than 20 the most telling 20, and the log says how many were left). Code gathers
 the record lines for the question and for each sentence, and adds what no file holds: this turn's tool answers (the DM
 Helper's accounts and clocks), the lists on the prompt, what the table heard tonight. Three warm Haikus fill one row a
-sentence: play, same, unsure, or a slip of four kinds:
+sentence: now (the scene under way) or then, the lines it rests on, and play, same, unsure, or a slip of four kinds:
 
 | Kind | What |
 | --- | --- |
@@ -52,9 +52,11 @@ sentence: play, same, unsure, or a slip of four kinds:
 | hints | the asker is let feel that there is a secret, or who holds it |
 | held | "not in my notes" where a line has it |
 
-Two must agree. Code counts as one reader when it sees a day no line gives for the thing, or a name in no record. Code also
-drops what cannot be: a lack where the sentence says none, a hint when the builder asks, a name, day or sum that a line the
-readers were not shown does have. Time limit 5 s; late, an error or no warm process: the answer goes out as written.
+Two must agree. Code counts as one reader when it sees a day no line gives for the thing, a name in no record, or another
+player character named who alone saw it. Code also drops what cannot be: a detail added to the scene under way, a lack where
+the sentence says none or for which the reader has no answer to show, a hint when the builder asks, one character's
+knowledge in a sentence that denies it or that tells what the party did, a name, day or sum that a line the readers were not
+shown does have, and words that stand in a record line to the letter. Time limit 5 s; late, an error or no warm process: the answer goes out as written.
 
 **On a slip** nothing of the reply is filed, run or shown. Right after the turn, before any line that waits, the DM gets the
 sentence, what is wrong with it and the record line, and writes it again. That answer is read too; what is still wrong is cut.
@@ -96,3 +98,11 @@ PC, in the one PC line, with Dustin's yes, no player in the game:
    row green.
 
 Owed by Dustin after that: ask about an old session at a sandbox night and see that the answer reads well and comes in time.
+
+## How it went on the PC
+
+**Trial, round 1** (2027-01-02, main 8e39a06f): 19 of 20 slips caught (the held ones 11 of 11), median 0.9 s, worst 1.6 s, but 7
+of 25 clean answers sent back: FAIL. Four were the scene under way, read as additions; the others a line code had kept back as
+"nothing new", a reader that talked itself out of its slip in the same row, a debt only the DM Helper's accounts hold, and a
+"held" with no answer in the line. Mended: the now-or-then cell, what code drops, `same()` in `old_records.py`. None of these
+cases is a `held` one.

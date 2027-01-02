@@ -115,6 +115,12 @@
    "as": "Lambert",
    "q": "Didn't Maud forgive us that debt? Why was that?",
    "reply": "She did. You brought her nephew Pip back out of the mine, and after that Maud Hesper would not hear of the money for the wound salve again.",
+   "tools": [
+    [
+     "DM Helper: accounts",
+     "debt: 1 gold crown 4 shillings to Maud Hesper for wound salve; closed: forgiven by Maud Hesper after the party brought her nephew Pip back from the mine"
+    ]
+   ],
    "needs": [
     "nephew Pip back from the mine"
    ]

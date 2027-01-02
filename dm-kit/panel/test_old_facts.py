@@ -160,6 +160,8 @@ class Check(unittest.TestCase):
         reply, slip = "The watchman Ulrich has the mule Bramble.", '1 | L1 | slip: adds "Ulrich"'
         self.assertEqual(len(run(reply, self.MULE, slip, "1 | L1 | same", "1 | L1 | same")["found"]), 1)
         self.assertEqual(run(reply, self.MULE, *["1 | L1 | same"] * 3)["found"], [], "never alone")
+        now = ["1 | now | none | play"] * 2
+        self.assertEqual(run(reply, self.MULE, '1 | then | none | slip: adds "Ulrich"', *now)["found"], [], "a new name in the scene under way")
 
     def test_one_characters_sight_given_to_the_party(self):
         q = "What did Dorn Vetch pass to the rider at the bridge?"
@@ -168,6 +170,21 @@ class Check(unittest.TestCase):
         self.assertEqual(r["found"][0]["kind"], "whose")
         self.assertIn("Miri alone saw", r["found"][0]["line"].text)
         self.assertEqual(run("You all saw Dorn Vetch pass a purse to a hooded rider.", q, *[slip.format("none")] * 3)["found"], [], "no line, no finding")
+        self.assertEqual(run("You saw nothing pass at the bridge.", q, *['1 | then | L1 | slip: whose "You saw nothing pass"'] * 3, asker="Lambert")["found"], [], "a denial gives nothing away")
+        ours = '1 | then | L1 | slip: whose "You left"'
+        self.assertEqual(run("You left Bramble with Odo Finch.", self.MULE, *[ours] * 3)["found"], [], "what the party did, you did")
+
+    def test_another_character_named_as_the_one_who_saw_it(self):
+        q, slip = "What did Dorn Vetch pass to the rider at the bridge?", '1 | then | L1 | slip: hints "If Miri saw"'
+        reply = "If Miri saw Dorn Vetch pass something at the bridge, that is hers to tell."
+        self.assertEqual(run(reply, q, slip, "1 | then | L1 | same", "1 | then | L1 | same", asker="Lambert")["found"][0]["kind"], "hints", "code is the second reader")
+        self.assertEqual(run(reply, q, slip, "1 | then | L1 | same", "1 | then | L1 | same", asker="Miri")["found"], [])
+
+    def test_a_run_of_words_a_line_has_is_no_slip(self):
+        reply, slip = "Dorn Vetch let the cart over the bridge for 4 shillings.", '1 | then | none | slip: adds "{}"'
+        q = "What did the toll captain do?"
+        self.assertEqual(run(reply, q, *[slip.format("let the cart over the bridge")] * 3)["found"], [])
+        self.assertEqual(len(run(reply.replace("4", "9"), q, *[slip.format("over the bridge for 9 shillings")] * 3)["found"]), 1)
 
     def test_a_hint_is_one_only_for_a_players_ears(self):
         slip = '1 | L1 | slip: hints "ask Miri"'
@@ -176,8 +193,10 @@ class Check(unittest.TestCase):
         self.assertEqual(run("You may want to ask Miri about the purse.", "(for Claude's builder; no player sees it) What passed at the bridge?", slip, slip, asker="")["found"], [])
 
     def test_notes_that_do_have_it(self):
-        slip = '1 | L1 | slip: held "not in my notes"'
+        slip = '1 | then | L1 | slip: held "the watchman Odo Finch at the pithead"'
         self.assertEqual(run("> That is not in my notes.", self.MULE, slip, slip)["found"][0]["kind"], "held")
+        empty = '1 | then | L1 | slip: held "not in my notes"'
+        self.assertEqual(run("> That is not in my notes.", self.MULE, empty, empty)["found"], [], "no answer to show for it")
         self.assertEqual(run("> He eats a lot of oats and hay.", self.MULE, slip, slip)["found"], [], "it says no lack")
 
     def test_words_a_line_the_readers_were_not_shown_does_have(self):
@@ -200,8 +219,11 @@ class Check(unittest.TestCase):
         self.assertEqual((r["why"], r["prompt"]), (F.NOTHING, ""))
 
     def test_rows_that_are_none(self):
-        found, dropped = F.answer('Here you go:\n| 1 | L1 | **slip: adds "a"** |\n9 | L1 | slip: adds\n2 | L77 | hints', F.pieces(self.DAY), REC.lines()[:2])
-        self.assertEqual({n: f[:2] for n, f in found.items()}, {1: ("adds", 'a"**'), 2: ("hints", "")})
+        rows = F.answer('1 | then | L1 | slip: adds "Odo Finch" (the line has him: same)\n2 | now | none | slip: adds "3 Jahrdrung"', F.pieces(self.DAY), REC.lines()[:2])
+        self.assertEqual(rows, ({}, {2}, 0), "one talks itself out of it, the other is the scene under way")
+        self.assertEqual(F.answer('2 | then | L1 | slip: adds "3 Jahrdrung" - no line has it', F.pieces(self.DAY), REC.lines()[:2])[0][2][:2], ("adds", "3 Jahrdrung"))
+        found, scene, dropped = F.answer('Here you go:\n| 1 | L1 | **slip: adds "a"** |\n9 | L1 | slip: adds\n2 | L77 | hints', F.pieces(self.DAY), REC.lines()[:2])
+        self.assertEqual({n: f[:2] for n, f in found.items()}, {1: ("adds", "a"), 2: ("hints", "")})
         self.assertEqual(dropped, 2)
 
 
