@@ -79,8 +79,11 @@ test("two Criticals on one square are one pool", () => {
 
 test("the looks: Foundry's own icons and the packs' bones; the same mark lies the same way every time", () => {
   const torn = E.lookOf(body({ stage: "torn" }));
-  assert.equal(torn.src[0], "orc.webp", "the dead one's own picture, darkened");
-  assert.ok(torn.tint);
+  assert.match(torn.src[0], /art\/body\.svg$/, "a lying body, not the token's portrait");
+  assert.ok(!torn.tint && torn.h > torn.w);
+  const beast = E.lookOf(body({ stage: "torn", beast: true }));
+  assert.equal(beast.src[0], "orc.webp", "a beast keeps its own picture, darkened");
+  assert.ok(beast.tint);
   const bones = E.lookOf(body({ stage: "bones", size: 2 }));
   assert.match(bones.src[0], /Skeleton_Humanoid/);
   assert.equal(bones.src.at(-1), "icons/svg/bones.svg");

@@ -6,7 +6,7 @@
 // These are looks and a table choice: no owned book gives a rate of decay. Every number is in STAGES, his to change.
 import { rungOfDays, LADDER, YEAR } from "./ages.js";
 
-export const BUILD = "marks 2027-01-01 #189 r3";   // change it with every push: the PC test reloads a login that runs another
+export const BUILD = "marks 2027-01-01 #189 r4";   // change it with every push: the PC test reloads a login that runs another
 export const CAP = 30;                             // marks a map, the brief's number
 export const SMALL = ["blood", "scorch"];          // the oldest of these go first when a map is full
 
@@ -101,10 +101,13 @@ const WOOD = `${FA}/!Core_Settlements/Structures/Rubble/Rubble_Pieces/Wood`;
 const OURS = "modules/malus-narrator/art";
 export const LOOKS = {
   body: {
-    torn: { src: ["token", "icons/svg/skull.svg"], w: 0.9, h: 0.9, tint: "#5a4a42", alpha: 0.9 },
+    // a lying body drawn by code (art/body.svg): the dead one's own token picture, darkened, read as a standing token switched
+    // off (the PC test's look, 1-1). A beast has no such picture yet and keeps its own, darkened.
+    torn: { src: [`${OURS}/body.svg`, "icons/svg/skull.svg"], w: 0.6, h: 1.2, tint: null, alpha: 1 },
+    beastTorn: { src: ["token", "icons/svg/skull.svg"], w: 0.9, h: 0.9, tint: "#5a4a42", alpha: 0.9 },
     bones: { src: [`${BONES}/Skeleton_Humanoid_Yellowed_Arranged_A1_1x2.webp`, `${BONES}/Skeleton_Humanoid_Yellowed_Arranged_A5_1x2.webp`, "icons/svg/bones.svg"], w: 0.55, h: 1.1, tint: null, alpha: 1 },
     beastBones: { src: [`${BONES}/Bones_Yellowed_Arranged_A1_2x2.webp`, `${BONES}/Bones_Yellowed_Arranged_A4_2x2.webp`, "icons/svg/bones.svg"], w: 0.9, h: 0.9, tint: null, alpha: 1 },
-    little: { src: [`${BONES}/Bones_White_Arranged_A2_2x2.webp`, `${BONES}/Bones_White_Arranged_A6_2x2.webp`, "icons/svg/bones.svg"], w: 0.5, h: 0.5, tint: null, alpha: 0.85 },
+    little: { src: [`${BONES}/Bones_White_Arranged_A2_2x2.webp`, `${BONES}/Bones_White_Arranged_A6_2x2.webp`, "icons/svg/bones.svg"], w: 0.85, h: 0.85, tint: null, alpha: 0.9 },
   },
   blood: {
     wet: { src: [`${OURS}/blood.svg`, "icons/svg/blood.svg"], w: 1.2, h: 1.2, tint: "#7a0a0a", alpha: 0.85 },
@@ -112,8 +115,8 @@ export const LOOKS = {
     stain: { src: [`${OURS}/blood.svg`, "icons/svg/blood.svg"], w: 1.2, h: 1.2, tint: "#2a1512", alpha: 0.35 },
   },
   scorch: {
-    black: { src: [`${OURS}/scorch.svg`, "icons/svg/explosion.svg"], w: 1, h: 1, tint: "#0d0b0a", alpha: 0.75 },
-    faded: { src: [`${OURS}/scorch.svg`, "icons/svg/explosion.svg"], w: 1, h: 1, tint: "#1c1917", alpha: 0.4 },
+    black: { src: [`${OURS}/scorch.svg`, "icons/svg/explosion.svg"], w: 1, h: 1, tint: "#0d0b0a", alpha: 0.9 },
+    faded: { src: [`${OURS}/scorch.svg`, "icons/svg/explosion.svg"], w: 1, h: 1, tint: "#1c1917", alpha: 0.5 },
   },
   door: {
     splinters: { src: [`${WOOD}/Debris_Wood_Ashen_Plank_Broken_A1_1x2.webp`, `${WOOD}/Debris_Wood_Ashen_Plank_Broken_A10_1x1.webp`], w: 0.5, h: 1, tint: null, alpha: 1 },
@@ -124,7 +127,7 @@ const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.im
 export const spin = (id) => hash(id) % 360;
 // a mark's picture at its stage -> {src: [...], w, h (squares), tint, alpha, rotation} | null: nothing is drawn for it
 export function lookOf(mark) {
-  const key = mark.kind === "body" && mark.stage === "bones" && mark.beast ? "beastBones" : mark.stage;
+  const key = mark.kind === "body" && mark.beast && mark.stage === "bones" ? "beastBones" : mark.kind === "body" && mark.beast && mark.stage === "torn" ? "beastTorn" : mark.stage;
   const row = LOOKS[mark.kind]?.[key];
   if (!row) return null;
   const size = mark.kind === "body" ? Math.max(1, Number(mark.size) || 1) : mark.kind === "scorch" ? Math.max(1, Number(mark.r) || 1) : 1;   // a scorch: its yards are its squares across (2 yards a square)

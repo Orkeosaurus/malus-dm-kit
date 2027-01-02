@@ -105,7 +105,7 @@ test("two days on in the wild: the dead are put away, not deleted, and lie as ma
   assert.ok(!w.pc.hidden, "a player character's body is never touched");
   assert.deepEqual(w.scene.flags[MOD].bodies.map((b) => [b.kind, b.n, b.x, b.mark]), [["flesh", 1, 450, true], ["flesh", 1, 650, true], ["flesh", 1, 850, true]]);
   assert.equal(w.scene.tiles.length, 7);
-  assert.equal(w.scene.tiles.find((t) => t.texture.src === "Orc 1.webp").texture.tint, "#5a4a42", "its own picture, darkened");
+  assert.equal(w.scene.tiles.filter((t) => /art\/body\.svg$/.test(t.texture.src)).length, 2, "each Orc lies as a body, not as its portrait; the Wolf keeps its own picture, darkened");
   assert.match(said, /two days ago; it looks days old\): three bodies, torn by animals, dried blood in two places and two scorch marks\./);
   assert.match(said, /Code took three dead tokens off the map and laid what is left in its place/);
   assert.equal(await API.returned(w.scene).then((s) => /Code took/.test(s)), false, "a second look changes nothing");

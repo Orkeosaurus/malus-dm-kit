@@ -102,6 +102,7 @@ const fought = (what, args) => inPage(async ({ place, args }) => {
     for (const t of foes.slice(0, 2)) { await t.actor.update({ "system.status.wounds.value": 0 }); await t.actor.addCondition("dead"); }
   } finally { await c.delete(); }
   await sleep(2500);
+  try { await foes[2].update({ x: foes[2].x + 3 * s.grid.size, y: foes[2].y + 2 * s.grid.size }, { animate: false }); } catch { /* the picture then shows it on its scorch */ }   // the living one steps off the scorch it stood on, so the picture shows it
   out.door = String(await SM({ action: "marks", op: "door", place, at: "centre" }));
   const d = globalThis.MalusMarks.dataOf(s), ours = s.tiles.filter((t) => t.flags?.[MOD]?.mark);
   Object.assign(out, { sceneId: s.id, marks: d.list.map((m) => `${m.kind}:${m.stage}`).sort(), tiles: ours.length,
@@ -136,6 +137,8 @@ const shot = async (what, name) => {
       await canvas.animatePan({ x: cx || s.dimensions.width / 2, y: cy || s.dimensions.height / 2, scale: 1, duration: 0 });
       // everything but the map itself: panels, and every window that happens to be open in that login (they covered the marks once)
       if (!document.getElementById("marks-shot-style")) { const st = document.createElement("style"); st.id = "marks-shot-style"; st.textContent = "body > :not(#board) { visibility: hidden !important; }"; document.head.append(st); }
+      // the put-away dead are hidden tokens: a Gamemaster login still draws them faintly (with their bloodsplats), a player's does not
+      for (const t of s.tokens) if (t.hidden && t.object) t.object.renderable = false;
       await sleep(1200);
       return { was, at: [Math.round(canvas.stage.pivot.x), Math.round(canvas.stage.pivot.y)], scene: canvas.scene?.name };
     } catch (e) { return { error: e.message, was }; }
@@ -144,6 +147,7 @@ const shot = async (what, name) => {
   if (!up.error) { try { b64 = (await cdp(found.page, "Page.captureScreenshot", { format: "jpeg", quality: 90 })).data ?? ""; } catch (e) { up.error = e.message; } }
   await inPage(async ({ place, was }) => {
     document.getElementById("marks-shot-style")?.remove();
+    for (const t of canvas.scene?.tokens ?? []) if (t.object) t.object.renderable = true;
     const s = game.scenes.find((x) => x.name === place); if (was && s && was !== s.id) await game.scenes.get(was)?.view();
   }, { place, was: up.was ?? null }, 60000).catch(() => null);
   if (up.error || b64.length < 2000) { info(`no picture of ${name} (${String(up.error ?? "empty").slice(0, 120)}): open "${place}" in Foundry and look there`); return; }

@@ -143,11 +143,13 @@ Every number is one row in `STAGES`, every picture one row in `LOOKS`, both in `
   flesh, then bones; a few scattered bones are not. One a Reanimate raised, or that was healed or taken off the map, leaves no mark.
 - **The DM's word**: `marks {op: list | keep | age | clear | clean | door | place}`. A broken door is only ever the DM's word (`door`): the
   nearest door within three squares stands open, its splinters lie there.
-- **The art** (the art rule: Foundry's and the packs' first; nothing drawn by Claude): blood `icons/svg/blood.svg` tinted; scorch
-  `icons/svg/explosion.svg` tinted black; a torn body is the dead one's own token picture, darkened; bones are the free packs' humanoid
-  skeletons, a heap for a Bestial creature; splinters the packs' broken planks. The packs have no blood, scorch or corpse. A picture this PC
-  lacks falls to the next in its row, and with none the mark keeps its words and is not drawn. **Nobody has seen these yet**: the PC step's
-  four pictures are the first look.
+- **The art** (the art rule: Foundry's and the packs' first; drawn by code only where they have nothing that reads right): blood, a
+  scorch and a torn body are the module's own pictures, `malus-narrator/art/blood.svg`, `scorch.svg` (white, the Tile's tint colours
+  them) and `body.svg`. The PC step's look (1-1) found why: Foundry's `explosion.svg` read as a cartoon star stamped on the map, and the
+  dead one's own token picture, darkened, as a standing token switched off. A Bestial creature's torn body still is its own picture,
+  darkened. Bones are the free packs' humanoid skeletons, a heap for a Bestial creature; splinters the packs' broken planks. A picture
+  this PC lacks falls to the next in its row, and with none the mark keeps its words and is not drawn. A put-away dead token is hidden,
+  not deleted: a Gamemaster's window still shows it faintly, with its bloodsplat, a player's does not.
 - Readings of the brief, his to change: blood is laid for a PC's Critical Wound too (it is not the body); "what was not looted is gone" is said
   in the line, nothing is taken off a sheet; a door is never mended by code; marks on a map somebody never opened through `open` count as wild.
 - `rebuild` remakes the scene from its start, so flags and Tiles go with it; the sandbox's reset takes the flag and our `bodies` entries off.
