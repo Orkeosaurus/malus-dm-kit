@@ -42,4 +42,7 @@ practice.js, practice-engine.js; guide/helper/opposed.md, guide/rules/unasked-ro
 5. `node dm-kit/build-test/fights-without-players/as-it-was.mjs --back`.
 6. `python -m unittest discover -s dm-kit/panel -p "test_*.py"`; the sound switches on again when it is the line's last test.
 
-**Owed to a practice night** (a question of its own): #201, #202, #219 and #222 with the DM in the loop.
+**Then the fifth practice night** (his card 2027-01-01 11:19 PM ET; `practice-fight-night.md` has the steps). It clears the sandbox, his two stopped fights too: his
+card 2027-01-02 3:44 AM ET, "Yes, clear them", the world copied first. Not before the night: the PC test leaves them be.
+
+**Owed to that practice night**: #201, #202, #219 and #222 with the DM in the loop.
