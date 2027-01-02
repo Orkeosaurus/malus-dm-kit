@@ -1,6 +1,6 @@
 ---
 name: weather-survey
-description: "Weather: research done 1-1, seven questions asked, nothing built; key facts"
+description: "Weather #216: his seven answers, two builds queued, key facts"
 metadata:
   type: project
 ---
