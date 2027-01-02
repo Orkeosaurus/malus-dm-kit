@@ -4,6 +4,7 @@ Status: **READY.** Dustin answered all eight questions on 2027-01-01 (10:06 to 1
 Asked for by Dustin, 2027-01-01: "are there trains", "what about magical travel", "flying mounts", then "yes" to a look.
 Thread: "Survey flying mounts and magical travel" (design, on Opus 5.6, not Fable: the thread was started on it).
 What the books have and what the code does now: `project-files/research/flying-mounts-and-magic-travel.md`.
+Spec issue: #214.
 Builds: two, each coded in the cloud on its own branch and then its PC step (workflow rules 1, 5, 8 and 9).
 Place in the queue: at the END, both, in order (his answer 8).
 
