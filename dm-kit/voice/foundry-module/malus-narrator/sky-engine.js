@@ -16,7 +16,7 @@ import { speciesKey } from "./fallen-engine.js";
 import { first } from "./aboard-engine.js";
 export { first };
 
-export const BUILD = "skycraft #111 B3 2026-12-19, #118 2026-12-20 (a vehicle shot at by its Size, a Gyrocopter's Steam Gun), #129 2026-12-23 c (its pilot for a blow at it, a new craft starts at its full Wounds), #131 2026-12-24 b (who is aboard: aboard.js), #148 2026-12-28 b (journeys by air: air.js), #214 2027-01-02 (fliers: falls, one's own wings, walls)";
+export const BUILD = "skycraft #111 B3 2026-12-19, #118 2026-12-20 (a vehicle shot at by its Size, a Gyrocopter's Steam Gun), #129 2026-12-23 c (its pilot for a blow at it, a new craft starts at its full Wounds), #131 2026-12-24 b (who is aboard: aboard.js), #148 2026-12-28 b (journeys by air: air.js), #214 2027-01-02 b (fliers: falls, one's own wings, walls, free ground to land on)";
 export const FLAG = "malusSky";       // a craft's TOKEN: {pilot: token id | null, coal: {at, shots, said} | null};
                                       // a bought craft's ACTOR: {owner, pilot (actor id), space, made, sheet}
 const lc = (s) => String(s ?? "").trim().toLowerCase();

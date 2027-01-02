@@ -223,11 +223,12 @@ test("the DM's line for a mounted NPC: by either's name the pair goes up, charge
   const griffon = actor("Griffon", { type: "creature", traits: ["Flight (60)"] }), knight = actor("Knight"), man = actor("Lambert Foe");
   const m = token(f, griffon, 1000, 1000), k = token(f, knight, 1000, 1000), foe = token(f, man, 3000, 1000);
   knight.system.status.mount = { id: griffon.id, mounted: true, isToken: false }; k.flags.wfrp4e = { mount: m.id };
-  const line = (who, to, how = {}) => sky.moveLine(f, { who, to, how }, async () => "ok");
+  const walks = [], line = (who, to, how = {}) => sky.moveLine(f, { who, to, how }, async (more) => { walks.push(more); return "ok"; });
   assert.match(await line("Knight", "here", { up: 20 }), /^ok: Griffon is 20 yards up, its rider with it/);
   assert.deepEqual([m.elevation, k.elevation], [20, 20]);
   await line("Knight", "Lambert", { charge: true });
   assert.deepEqual([m.elevation, k.elevation], [0, 0], "a Charge by air ends landed, named by its rider");
+  assert.deepEqual(walks, [{ lands: true }], "its walk looks for ground nobody stands on");
   await line("Griffon", "here", { up: 12 }); await line("Griffon", "here", { land: true });
   assert.deepEqual([m.elevation, k.elevation], [0, 0]);
   await line("Griffon", "here", { up: 12 }); await griffon.addCondition("unconscious");

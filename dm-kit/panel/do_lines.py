@@ -1237,6 +1237,9 @@ def job_wait(base, items):
     return float(base) + min(40, WALK_SECONDS * walks)
 
 
+RESULT_MAX = 1500      # a result's length to the DM: a pair's fall with its Critical runs past 700, and its last words are who chooses (#214)
+
+
 def results_of(answer, n):
     """hand.js's answer to a "do" chore (a JSON list, one result per line, in order) -> n results, or None when the
     answer is no such list (an older module, an error)."""
@@ -1246,7 +1249,7 @@ def results_of(answer, n):
         return None
     if not isinstance(got, list):
         return None
-    out = [re.sub(r"\s+", " ", str(r)).strip()[:600] for r in got[:n]]
+    out = [re.sub(r"\s+", " ", str(r)).strip()[:RESULT_MAX] for r in got[:n]]
     return out + ["failed: no result came back for this line"] * (n - len(out))
 
 

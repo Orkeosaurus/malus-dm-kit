@@ -300,7 +300,7 @@ function findToken(scene, name) {
 const HERE = /^(?:here|where\s+(?:it|they|he|she)\s+(?:is|are|stands?))$/i;
 // "> Move: <craft or flier> to <place | here>[, N yards up | land][, no test]" (npc.js, the table GM's window): a
 // craft's take-off before the walk and its landing after it, each by its NPC pilot's test (no test: the DM's ruling);
-// a flier rises or comes down, its rider with it, by either's name. walk(): the Scene Maker's own walk. -> null (not the sky's: npc.js walks it) | an answer
+// a flier rises or comes down, its rider with it, by either's name. walk(more): the Scene Maker's own walk. -> null (not the sky's: npc.js walks it) | an answer
 export async function moveLine(scene, p, walk) {
   const named = findToken(scene, p?.who), how = p?.how ?? {};
   if (!named) return null;
@@ -322,7 +322,7 @@ export async function moveLine(scene, p, walk) {
   const words = [];
   const go = async () => {
     if (here) return true;
-    const said = String((await walk()) ?? "");
+    const said = String((await walk(land && !rise_ ? { lands: true } : {})) ?? "");   // to come down it needs ground nobody stands on
     if (/^ok\b/i.test(said)) { const w = said.replace(/^ok\b[:\s]*/i, "").trim(); if (w) words.push(w); return true; }
     words.push(said.replace(/^failed:\s*/i, "")); return false;
   };

@@ -70,7 +70,21 @@ const whispers = (re) => W.run((src) => { const re = new RegExp(src, "i"); retur
 // the same words may stand in the chat from a part before: how many there are now tells a new one
 const countOf = (re) => W.run((src) => { const re = new RegExp(src, "i"); return game.messages.contents.filter((m) => re.test(String(m.content ?? ""))).length; }, re.source);
 const newWhisper = async (n, re) => waitFor(async () => ((await countOf(re)) > n ? whispers(re) : null), 20000, 1000);
-const ride = async () => { await whole(both()); const f = await facts(pc.token); if (!f.mounted) { await fresh({ tokens: both(), c: 5, r: 20, e: 0 }); info(`Mount: ${await press(W, pc.id, "mount", mount.id)}`); await waitFor(async () => (await facts(pc.token)).mounted, 10000); } };
+// a fall that kills the Pegasus is for good (mount.js: marked dead, its rider's link cleared): a part that needs one gets another
+let foals = 0;
+const alive = async () => {
+  if (!(await inPage((id) => !!game.actors.get(id)?.getFlag("world", "malusMount")?.dead, mount.id))) return;
+  await inPage(async ({ id, name }) => {
+    for (const t of window.__fl.scene().tokens.filter((t) => t.actorId === id)) await t.update({ name, hidden: true });
+    await game.actors.get(id).update({ name });
+    await window.__fl.sleep(1000); return true;
+  }, { id: mount.id, name: `zz Old Snow ${++foals}` });
+  const r = await doLine(`> Do: steed ${pc.name}, Pegasus, "${SNOW}", another foal for the test`), [s] = await made([SNOW]);
+  if (!s?.token) throw new Error(`no new Pegasus: ${r}`);
+  mount = { id: s.id, token: s.token };
+  info("the Pegasus died of its fall: another is the copy's now");
+};
+const ride = async () => { await alive(); await whole(both()); const f = await facts(pc.token); if (!f.mounted) { await fresh({ tokens: both(), c: 5, r: 20, e: 0 }); info(`Mount: ${await press(W, pc.id, "mount", mount.id)}`); await waitFor(async () => (await facts(pc.token)).mounted, 10000); } };
 const fly = (yards) => press(W, pc.id, "flyup", mount.token, String(yards));
 
 // ---------- the parts ----------
@@ -256,7 +270,7 @@ async function spell() {
     return { trait: t ? `${t.name} (${t.system.specification?.value})` : null, ag: a.system.characteristics.ag.value, remaining: m?.duration?.remaining ?? null, units: m?.duration?.units ?? null };
   }, pc.id, 60000);
   info(`4. the Flight spell on the copy for 2 Rounds: ${J(given)}`);
-  const ops = await waitFor(() => W.run((id) => { const l = MalusSky.buttonsFor(game.actors.get(id)) ?? []; const ops = [...l].map((b) => b.op); return ops.includes("flyup") ? ops : null; }, pc.id), 10000);
+  const ops = await waitFor(() => W.run((id) => { const l = MalusSky.buttonsFor(game.actors.get(id), game.scenes.active) ?? []; const ops = [...l].map((b) => b.op); return ops.includes("flyup") ? ops : null; }, pc.id), 10000);
   check(!!ops, "4. the copy's panel offers Fly, riding nothing", ops);
   const up = await press(W, pc.id, "flyup", pc.token, "12");
   check((await at(pc.token)).e === 12 && /1d10 \+ 36/.test(up), "4. Fly: 12 yards up, and the fall from there told", { up, at: await at(pc.token) });
@@ -282,7 +296,7 @@ async function spell() {
 // 6. a journey
 async function journey() {
   const go = (args) => inPage(async (args) => String(await game.macros.getName("DM Helper").execute({ args })), { action: "travel", space: "sandbox", ...args }, 120000);
-  await whole(both());
+  await alive(); await whole(both());
   const plan = await go({ miles: 80, by: SNOW, actors: [pc.name] });
   check(/80 miles in a straight line/.test(plan) && /8 miles an hour/.test(plan) && /48 miles a day/.test(plan) && /2 days/.test(plan), "6. 80 straight miles by Pegasus: 8 miles an hour, 48 a day, two days", plan);
   info(`6. ${plan}`);

@@ -46,9 +46,15 @@ export const airYards = (td) => { try { return Number(allowanceFor(td).fly) || 0
 // ---------------------------------------------------------------- who is up there
 // a token that flies, or flew until its Flight went: no vehicle, nobody aboard one, no rider (the mount is the flier)
 export const flier = (td) => !!td?.actor && !K.gone(td) && up(td) && !Aboard.kindOf(td) && !aboardOf(td) && !K.ridesOn(td) && (H.flightOf(td.actor) || !!flagOf(td)?.lost);
+// its tokens in play: on the players' map and where a fight of its is on. Its tokens on maps put away (the Build bin's too)
+// stay as they were left and are no news
 function tokensOf(actor) {
   if (actor?.isToken && actor.token) return [actor.token];
-  return [...(G()?.scenes ?? [])].flatMap((s) => [...(s.tokens ?? [])].filter((t) => t.actorId === actor?.id && t.actorLink));
+  const now = G()?.scenes?.active?.id;
+  return [...(G()?.scenes ?? [])].flatMap((s) => {
+    const c = fightOf(s), fights = new Set([...(c?.combatants ?? [])].map((x) => x.tokenId));
+    return [...(s.tokens ?? [])].filter((t) => t.actorId === actor?.id && t.actorLink && (s.id === now || fights.has(t.id)));
+  });
 }
 // the one on its back: its rider, or whoever the system took off it as it went down and who is up there still
 function riderWith(t) {
