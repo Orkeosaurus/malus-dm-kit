@@ -307,7 +307,13 @@ wrong less often, and a place you have been to is always right.
   its Move this turn). At the controls you drag the craft's token to fly it, even one that is not yours (until
   you let go). Aboard, your token goes wherever the craft goes; you cannot step off in the air.
   Shots at a flier count one range band further, and its own shots are -20. Coal runs out: 8 hours.
-  A flying mount (a griffon) gets **Fly up** and **Land** on your panel instead.
+- **Flying, on a mount or on your own wings** (a griffon you ride, the Flight spell). Your panel has **Fly**, **Height** and
+  **Land**, no test needed. In the air you go as far in a turn as the flier's Flight, straight over people and, outdoors, over
+  walls and roofs; going up or down costs you nothing. Land beside a foe to fight it hand to hand; a flown Move that ends so is a Charge.
+  In the air you must keep flying, even if only in circles. The panel says what a fall from your height would do: knocked out of the saddle,
+  or your mount struck down, you fall all of it, and you choose between the fall and a Fate point. A panicked mount flies off
+  with you; **Jump off** up there asks you twice. No trader sells a flying mount: that is won in play. Between towns it goes
+  straight, its Move in miles an hour, six hours a day.
 - **Your cart, wagon or coach.** Buy one, and the animals to pull it, from a trader. Lead an animal up to it and
   press **Hitch**; it takes its place in front. Your panel then has **Board** and **Get off**, and for whoever is
   aboard **Take the reins** and **Let go**: one of you drives by dragging the vehicle, and everyone on it goes along.

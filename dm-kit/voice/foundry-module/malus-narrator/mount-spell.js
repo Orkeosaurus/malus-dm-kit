@@ -17,10 +17,19 @@ export const initMountSpell = (kit) => { K = kit; return { spellSteed, spellStee
 
 const ridingOf = (token, actor) => token?.flags?.[MOD]?.summon?.ride ?? actor?.getFlag?.("world", E.FLAG)?.ride ?? actor?.flags?.world?.[E.FLAG]?.ride ?? null;
 const holds = (actor, talent) => [...(actor?.itemTypes?.talent ?? [...(actor?.items ?? [])].filter((i) => i.type === "talent"))].some((t) => lc(t.name) === lc(talent));
+// the Ride speciality for this very mount (Ride (Pegasus), Ride (Griffon)), when its rider has it: every Ride Test on it asks
+// for that (#214; mount-engine.js rideFor) -> the skill's name | null
+function rideSkill(rider, { token, actor }) {
+  const names = [token?.name, actor?.name, actor?.flags?.world?.[E.FLAG]?.sheet, G()?.actors?.get?.(token?.actorId)?.name].filter(Boolean).join(" / ");
+  const skills = [...(rider?.itemTypes?.skill ?? [...(rider?.items ?? [])].filter((i) => i.type === "skill"))].map((s) => String(s.name ?? ""));
+  return E.rideFor(skills, names);
+}
 // a rider's Ride Test on that mount: what replaces {skill: "Ride"} -> {skill, modifier?}. mount: {token, actor}
 export function rideOf({ token = null, actor = token?.actor ?? null } = {}, rider = null) {
   const r = ridingOf(token, actor);
   if (r?.skill && (!r.by || r.by === rider?.id)) return { skill: r.skill };       // its caster's own way of riding it
+  const own = r ? null : rideSkill(rider, { token, actor });
+  if (own) return { skill: own };
   const n = r?.talent ? Number(holds(rider, r.talent) ? r.with : r.without) || 0 : 0;
   return { skill: "Ride", ...(n ? { modifier: n } : {}) };
 }
@@ -63,7 +72,7 @@ export async function spellSteedEnds({ actorId = null, tokens = [], why = "the s
   const toks = steed ? [...(G().scenes ?? [])].flatMap((s) => [...(s.tokens ?? [])].filter((t) => t.actorId === steed.id && !K.gone(t))) : tokens;
   for (const td of toks) {
     const rider = K.riderOf(td);
-    if (rider) { try { const t = await globalThis.MalusMount?.fight?.thrown?.({ rider, mount: td, as: "rider" }, `${why} is over`, { aside: false, notice: false }); if (t) said.push(t); } catch (e) { warn(e, "a rider's fall at a spell's end"); } }
+    if (rider) { try { const t = await globalThis.MalusMount?.fight?.thrown?.({ rider, mount: td, as: "rider" }, `${why} is over`, { aside: false, notice: false, stays: false }); if (t) said.push(t); } catch (e) { warn(e, "a rider's fall at a spell's end"); } }
     look?.(td);
     try { if (globalThis.MalusNPC?.putAway) await globalThis.MalusNPC.putAway(td, { by: "summon", way: why }); else await td.update({ hidden: true }); } catch (e) { warn(e, "a steed put away"); }
   }

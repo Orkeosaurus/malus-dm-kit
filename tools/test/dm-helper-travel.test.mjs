@@ -67,6 +67,20 @@ test("hours at a pace and miles at a Run go to the vehicle's code; without it th
   for (const a of [{ run: 3 }, { pace: "trot", hours: 1 }, { stages: 2 }]) assert.match(await travel({ ...a, by: "Cart" }), /is not loaded in this window/);
 });
 
+test("a flying mount goes by miles, its hours and who flies ahead handed on; other words point there (#214)", async () => {
+  setup();
+  const calls = [];
+  globalThis.MalusMount.flies = (by, space) => space === "campaign" && /pegasus/i.test(by);
+  globalThis.MalusMount.flight = async (o) => { calls.push(o); return ["By air.", "There."]; };
+  assert.equal(await travel({ miles: 80, by: "Pegasus" }), "By air.\nThere.");
+  assert.deepEqual([calls[0].miles, calls[0].by, calls[0].hours, Array.isArray(calls[0].pcs), calls[0].mode], [80, "Pegasus", null, true, "campaign"]);
+  await travel({ miles: 80, by: "Pegasus", hours: 8, actors: ["Miri"] });
+  assert.deepEqual([calls[1].hours, calls[1].pcs.map((p) => p.name)], [8, ["Miri Starling"]]);
+  for (const a of [{ stages: 2 }, { stage: 1 }, { pace: "trot", hours: 2 }, { days: 2 }]) assert.match(await travel({ ...a, by: "Pegasus" }), /^travel by: Pegasus flies: travel \{miles: /);
+  assert.equal(asked.length, 0);
+  assert.match(await travel({ miles: 80, by: "Nag" }), /^travel miles: for a river boat .* or a PC's flying mount/);
+});
+
 // a stand-in for MalusBoat.river (#131 Build 3), which is proved in boat-foundry.test.mjs
 function onWater(plan = {}) {
   setup();

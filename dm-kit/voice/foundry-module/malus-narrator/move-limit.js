@@ -8,7 +8,7 @@
 //   - the wall (decisions A, B, C, E), every window: Foundry's preMoveToken runs on the window that started a move and
 //     can only refuse it. A player's own move of their PC's token (or of the mount their PC rides) in a fight on a
 //     battle map is refused when the Round's yards and this move's would pass the fighter's allowance (npc-rules.js:
-//     Run, the Conditions' cuts, Core p. 165), and that player alone sees one line with the yards left. A Gamemaster's
+//     Run, the Conditions' cuts, Core p. 165; off the ground a flier's Flight rating, #214), and that player alone sees one line with the yards left. A Gamemaster's
 //     window is never held, but for the PC played from it when moved by hand. Code never picks where a PC stops and
 //     never moves one: the whole move is refused (as the taken square is, #106).
 //   - the DM's "> Do: yards" line (decision F), the table GM's window: a sprint's Run + SL, yards a ruling gives, or
@@ -87,31 +87,40 @@ function ownPC(actor) {
 }
 // A path's legs, each {yards, action}: its length as Foundry measures it on this map (the grid's diagonals as the
 // ruler counts them) and the movement action it was made by. Foundry's own cost is not used (move-limit-engine.js).
-export function legsOf(td, waypoints) {
-  const h = [...(waypoints ?? [])];
+// up: the leg began or ended off the ground (#214). flat: a flier's, whose climb and landing cost it no yards (Core p. 339
+// counts what is flown across the map).
+const heightOf = (w, td) => num(w?.elevation ?? td?._source?.elevation ?? td?.elevation, 0);
+export function legsOf(td, waypoints, { flat = false } = {}) {
+  const h = [...(waypoints ?? [])].map((w) => (flat ? { ...w, elevation: 0, up: heightOf(w, td) > 0 } : { ...w, up: heightOf(w, td) > 0 }));
   if (h.length < 2) return [];
   let m = null;
   try { m = td.measureMovementPath?.(h) ?? null; } catch { m = null; }
   const scene = td.parent, per = num(scene?.grid?.distance, 2) / (num(scene?.grid?.size, 100) || 100);
   return h.slice(1).map((w, i) => {
     const d = Number(m?.waypoints?.[i + 1]?.backward?.distance);
-    return { yards: Number.isFinite(d) ? Math.max(0, d) : Math.hypot(num(w.x) - num(h[i].x), num(w.y) - num(h[i].y)) * per, action: w.action ?? "walk" };
+    return { yards: Number.isFinite(d) ? Math.max(0, d) : Math.hypot(num(w.x) - num(h[i].x), num(w.y) - num(h[i].y)) * per, action: w.action ?? "walk", up: w.up || h[i].up };
   });
 }
 // the legs of a token's recorded path: what it has moved since its own Turn began (the count, above)
-export const historyLegs = (td) => legsOf(td, td?.movementHistory ?? td?._source?._movementHistory ?? []);
+export const historyLegs = (td, o) => legsOf(td, td?.movementHistory ?? td?._source?._movementHistory ?? [], o);
+const flies = (al) => num(al?.fly) > 0;
+// each leg by the height it was made at, for a mover that flies; anyone else's stays as Foundry has it
+const flown = (legs, al) => (legs ?? []).map((l) => ({ ...l, action: E.actionAt(l.action, { flight: al?.fly, up: l.up }) }));
 const amphibious = (actor) => { try { return [...(actor?.items ?? [])].some((i) => i.type === "trait" && !i.system?.disabled && /^amphibious\b/i.test(i.name)); } catch { return false; } };
 const actionOf = (td, movement) => {
   const last = movement?.pending?.waypoints?.at?.(-1) ?? movement?.passed?.waypoints?.at?.(-1) ?? null;
   return last?.action ?? td?.movementAction ?? "walk";
 };
 // this move's own legs: the path about to be walked and what is still to come after it
-function moveLegs(td, movement) {
-  const leg = (s) => ({ yards: Math.max(0, num(s?.distance)), action: s?.waypoints?.at?.(-1)?.action ?? td?.movementAction ?? "walk" });
-  if (movement?.passed || movement?.pending) return [leg(movement.passed), leg(movement.pending)].filter((l) => l.yards > 0);
+function moveLegs(td, movement, { flat = false } = {}) {
+  const from = movement?.origin ?? td?._source, mid = movement?.passed?.waypoints?.at?.(-1) ?? from;
+  // a flier's climb on the way costs no yards here either (#214)
+  const across = (s, at) => { const w = [...(s?.waypoints ?? [])]; return flat && at && w.length ? legsOf(td, [at, ...w], { flat }).reduce((n, l) => n + l.yards, 0) : num(s?.distance); };
+  const leg = (s, at) => { const w = s?.waypoints?.at?.(-1); return { yards: Math.max(0, across(s, at)), action: w?.action ?? td?.movementAction ?? "walk", up: heightOf(null, td) > 0 || heightOf(w, td) > 0 }; };
+  if (movement?.passed || movement?.pending) return [leg(movement.passed, from), leg(movement.pending, mid)].filter((l) => l.yards > 0);
   const o = movement?.origin ?? td?._source, d = movement?.destination;
   if (!o || !d) return [];
-  return legsOf({ parent: td.parent }, [{ x: o.x, y: o.y }, { x: d.x, y: d.y, action: td?.movementAction ?? "walk" }]);
+  return legsOf({ parent: td.parent, elevation: heightOf(null, td) }, [{ x: o.x, y: o.y }, { x: d.x, y: d.y, action: td?.movementAction ?? "walk" }]);
 }
 
 // Where a PC's movement stands this Round, in yards of one movement action. who: moverOf(); c: its fight;
@@ -121,14 +130,14 @@ export function stateOf(who, c, o = {}) { const { exact, ...st } = measure(who, 
 function measure(who, c, o = {}) {
   if (who.vehicle) return measureDriven(who, c, o);
   const from = who.mount ?? who.pc;                       // a mounted PC goes by its mount's allowance (decision C)
-  const al = allowanceFor(who.pc, from.actor), opt = { action: o.action, amphibious: amphibious(from.actor) };
+  const al = allowanceFor(who.pc, from.actor), act = E.actionAt(o.action, { flight: al.fly, up: o.up ?? heightOf(null, from) > 0 }), opt = { action: act, amphibious: amphibious(from.actor) };
   const bonus = E.bonusOf(flagOf(who.pc), c?.id), all = E.limitOf(al, { ...opt, bonus, paid: E.paidOf(flagOf(who.pc), c?.id) });
   // one that stood up with its Move has only what a rule gives it on top (#176)
   const l = E.stoodOf(flagOf(who.pc), c?.id) ? { ...all, limit: all.bonus, base: 0, why: "it stood up with its Move" } : all;
   // a mount that is not on the tracker has no path of its own: its rider's counts, whichever token is moved. The yards a
   // vehicle carried the PC are not theirs; what they drove one is, as much of the Round as it took
-  const flag = flagOf(who.pc), own = E.yardsIn(historyLegs(who.pc), al, opt) - E.yardsIn([{ yards: E.carriedOf(flag, c?.id), action: "walk" }], al, opt);
-  const spent = Math.max(0, own) + droveOf(who.pc, c).share * E.reachOf(al, o.action ?? "walk", opt), pending = E.yardsIn(o.legs, al, opt);
+  const flag = flagOf(who.pc), own = E.yardsIn(flown(historyLegs(who.pc, { flat: flies(al) }), al), al, opt) - E.yardsIn([{ yards: E.carriedOf(flag, c?.id), action: "walk" }], al, opt);
+  const spent = Math.max(0, own) + droveOf(who.pc, c).share * E.reachOf(al, act, opt), pending = E.yardsIn(flown(o.legs, al), al, opt);
   return { name: who.pc.name, ...l, spent: r1(spent), left: r1(Math.max(0, l.limit - spent)), mounted: !!who.mount, pending: r1(pending), exact: { spent, pending } };
 }
 
@@ -157,7 +166,7 @@ export function droveOf(td, c, { kept = false } = {}) {
 export const drove = (td, c, d) => td.setFlag("world", E.FLAG, E.droveAfter(flagOf(td), c.id, d));
 // a move a vehicle makes of someone's token (go): what Foundry adds to their path by it is not their own movement
 export async function carried(td, go) {
-  const c = isPCToken(td) ? fightOf(td) : null, yards = () => historyLegs(td.parent?.tokens?.get?.(td.id) ?? td).reduce((n, l) => n + l.yards, 0);
+  const c = isPCToken(td) ? fightOf(td) : null, flat = c ? flies(allowanceFor(td)) : false, yards = () => historyLegs(td.parent?.tokens?.get?.(td.id) ?? td, { flat }).reduce((n, l) => n + l.yards, 0);
   if (!c) return go();
   const before = yards(), out = await go(), more = yards() - before;
   if (more > 0.05) await td.setFlag("world", E.FLAG, E.carriedAfter(flagOf(td), c.id, more));
@@ -170,7 +179,8 @@ export async function carried(td, go) {
 export function whole(td) {
   const c = fightOf(td), flag = flagOf(td);
   if (!c) return false;
-  return E.moveWhole({ a: allowanceFor(td), legs: historyLegs(td), carried: E.carriedOf(flag, c.id), drove: droveOf(td, c).yards, tally: tally(td).moved, paid: E.paidOf(flag, c.id) || E.stoodOf(flag, c.id) });
+  const al = allowanceFor(td);
+  return E.moveWhole({ a: al, legs: historyLegs(td, { flat: flies(al) }), carried: E.carriedOf(flag, c.id), drove: droveOf(td, c).yards, tally: tally(td).moved, paid: E.paidOf(flag, c.id) || E.stoodOf(flag, c.id) });
 }
 export async function spend(td) {
   const c = fightOf(td);
@@ -197,7 +207,7 @@ export function judge(td, movement, operation, user = G()?.user) {
   const gm = !!user?.isGM;
   const held = E.held({ fight: !!c, battleMap: battleMap(td.parent), pc: true, gm, claude: user?.name === "Claude", ownPC: gm ? ownPC(who.pc.actor) : false, method });
   if (!held) return null;
-  const { exact, ...st } = measure(who, c, { action: actionOf(td, movement), legs: moveLegs(td, movement), flow: who.vehicle ? flowOf(who.vehicle, movement) : 1 });
+  const { exact, ...st } = measure(who, c, { action: actionOf(td, movement), up: heightOf(movement?.destination, td) > 0, legs: moveLegs(td, movement, { flat: !who.vehicle && flies(allowanceFor(who.pc, (who.mount ?? who.pc).actor)) }), flow: who.vehicle ? flowOf(who.vehicle, movement) : 1 });
   const v = E.verdict({ name: st.name, limit: st.limit, spent: exact.spent, pending: exact.pending, why: st.why });
   if (who.vehicle && !v.ok) v.line = `${v.line} ${globalThis.MalusVehicle.paceWords(who.vehicle, st.paces)}.`;
   return { held, method: method ?? null, ...st, ...v };

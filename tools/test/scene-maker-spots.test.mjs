@@ -73,18 +73,18 @@ const spots = (s) => s.sounds.map((d) => d.flags.world.sceneMaker.spot);
 const count = (list) => list.reduce((o, k) => ({ ...o, [k]: (o[k] ?? 0) + 1 }), {});
 const quiet = (fn) => async () => { const w = console.warn; console.warn = (...a) => { throw new Error(a.map((x) => x?.stack ?? x).join(" ")); }; try { await fn(); } finally { console.warn = w; } };
 
-test("open: a pack's tile lands on its picture whether Foundry has moved its anchor to the corner yet or not; the maker's sign is hidden", quiet(async () => {
-  const PACK = "racoozes-free-battlemaps";
-  for (const [anchor, x, y] of [[{ anchorX: 0, anchorY: 0 }, 700, 400], [{ anchorX: 0.5, anchorY: 0.5 }, 1500, 1200], [{}, 1500, 1200]]) {
+test("open: a pack's tile is given by its middle wherever the pack keeps its anchor, turned ones too; the maker's sign is hidden", quiet(async () => {
+  const PACK = "racoozes-free-battlemaps.racoozes-free-battlemaps";
+  for (const [anchor, rotation, x, y] of [[{ anchorX: 0, anchorY: 0 }, 0, 1500, 800], [{ anchorX: 0, anchorY: 0 }, 90, 300, 1200], [{ anchorX: 0.5, anchorY: 0.5 }, 0, 700, 400], [{}, 0, 700, 400]]) {
     world();
-    const tile = (src) => ({ x: 700, y: 400, width: 1600, height: 1600, hidden: false, texture: { src, ...anchor } });
+    const tile = (src) => ({ x: 700, y: 400, width: 1600, height: 800, rotation, hidden: false, texture: { src, ...anchor } });
     const src = sceneDoc({ name: "Shop", width: 2500, height: 1600, grid: { size: 100, type: 1 }, tiles: [tile("floor.webp"), tile("racooze-sign.webp")] });
-    Object.assign(src, { pack: `${PACK}.${PACK}`, uuid: "Compendium.shop" });
-    game.packs.set(`${PACK}.${PACK}`, { metadata: { packageName: PACK }, getDocument: async () => src });
+    Object.assign(src, { pack: PACK, uuid: "Compendium.shop" });
+    game.packs.set(PACK, { metadata: { packageName: "racoozes-free-battlemaps" }, getDocument: async () => src });
     const said = await SM({ action: "open", place: "The Shop", map: "shop", party: [], go: false, card: false, mood: false });
     const s = game.scenes.getName("The Shop");
     assert.ok(s, said);
-    assert.deepEqual(s.tiles.map((t) => [t.x, t.y, t.hidden]), [[x, y, false], [x, y, true]], JSON.stringify(anchor));
+    assert.deepEqual(s.tiles.map((t) => [t.x, t.y, t.texture.anchorX ?? 0.5, t.hidden]), [[x, y, 0.5, false], [x, y, 0.5, true]], JSON.stringify(anchor));
   }
 }));
 

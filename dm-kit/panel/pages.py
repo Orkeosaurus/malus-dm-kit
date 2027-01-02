@@ -38,6 +38,8 @@ what matters on every turn; how-to needed only now and then lives in parts, dm-k
      two-minute word to the DM, a player's line while it is open), or the table back from a huddle (bridge._ready_events,
      back_to_play), Build 3. A check's close says "play on" itself and brings nothing: every session starts with one.
    - skycraft: sky-engine.js's lines for a skycraft bought, flown, hit or out of coal, or a crew cast (mounts #111 B3).
+   - flying: sky-engine.js's lines for a flier up, unable to fly or falling, a mount bolting through the air, a journey on
+     flying mounts, and the Flight note on an NPC's turn sheet (#214 Build 1).
    - air_journey: air-engine.js's lines for a journey by skycraft planned or flown, its gale, its coal (#148 B1).
    - air_fight: air-fight-engine.js's lines for an airship or a War Balloon in a fight: the part a hit strikes, a
      Critical on it, a fire, a Blast on her deck, a crash (#148 B2).
@@ -85,7 +87,7 @@ EVENTS = ("session_start", "travel_drop", "light_low", "light_out", "payday", "w
           "deathblow", "shot_melee", "fall", "unasked_roll", "failed_change", "roll_desk_on", "roll_desk_nudges", "scribe",
           "fight_start", "fight_back", "round_counter", "round_end", "desk_report",
           "magic_cast", "pc_cast", "pc_pray", "dispel", "area", "area_attack", "summon", "ritual", "tainted", "dark_voice", "infection", "sickness", "drinking", "mail", "carrying", "rolled", "mount", "mount_fight",
-          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "air_journey", "air_fight", "vehicle", "wreck", "vehicle_blow",
+          "token_looks", "watch_set", "ready_check", "huddle_back", "skycraft", "flying", "air_journey", "air_fight", "vehicle", "wreck", "vehicle_blow",
           "boat", "boat_trouble",
           "world_card", "scene_seam", "old_records",
           "adventure_list", "adventure_scene", "door_failed", "surprise", "grudge", "at_sea", "sea_chase", "big_ship", "magi_vote")
@@ -163,8 +165,8 @@ TRIGGERS = {
     "carrying": re.compile(r"^(?:- )?Carrying \(count it in a test it bears on|: the Endurance Test at its end\b|, Endurance Test at its end \(", re.M),
     # quirks.py TOLD and TOLD_HIRELING: a card code has just rolled a character for (rolled character #96)
     "rolled": re.compile(r"^(?:- )?(?:Rolled by code for .+, true and yours alone|.+'s card \(.+\) now carries the lines their hire rolled)", re.M),
-    # mount-engine.js L.paid and L.digestLeft: a PC's animal bought, or waiting outside a map indoors (mounts #111)
-    "mount": re.compile(r"^(?:- )?.+ is theirs: \".+\" was made from the (?!Dwarfs sheet|Sea of Claws sheet with).+ sheet\b(?!.*\bboards and takes the reins\b)|: .+ went onto a map indoors or underground, where no mount goes\.", re.M),
+    # mount-engine.js L.paid, L.given (one won in the story, #214) and L.digestLeft: a PC's animal bought, or waiting outside a map indoors (mounts #111)
+    "mount": re.compile(r"^(?:- )?.+ is theirs: \".+\" was made from the (?!Dwarfs sheet|Sea of Claws sheet with).+ sheet\b(?!.*\bboards and takes the reins\b)| is theirs: \".+\" was made from .+, Trained \([^)\n]+\), owned by |: .+ went onto a map indoors or underground, where no mount goes\.", re.M),
     # mount-engine.js F.startPart, F.noLine, F.offTracker, F.thrown, F.bolting, F.castOn: a mounted pair in a fight, or
     # a mounted NPC cast (mounts #111 Build 2)
     "mount_fight": re.compile(r"Ridden mounts take no line of their own: | takes no line on the tracker: | came off the tracker: "
@@ -195,6 +197,11 @@ TRIGGERS = {
                            r"| failed the (?:take-off|landing|burst) Test for |\bAboard [^\n]+ its pilot\)"
                            r"|\bNobody aboard has advances in Sail \(Skycraft\)|\bA Critical on [^\n]+ while it flies "
                            r"| has about an hour of coal left| is out of coal: it must come down"),
+    # sky-engine.js S.flew, S.grounded, S.thrownHigh, S.endsSoon, mount-engine.js F.bolted and L.flight, and npc-rules.js's
+    # note on a flier's turn sheet: somebody flies who is no craft (flying mounts #214 Build 1)
+    "flying": re.compile(r"^(?:- )?[^\[\n][^\n]* is \d+ yards? up(?:, its rider with it)?\.$| and cannot fly: [^\n]+How far it falls is yours"
+                         r"| falls from [^\n]+\), \d+ yards? up\.|'s Flight ends within a Round, and | bolted \d+ yards? through the air, "
+                         r"|^(?:- )?By air, [\d.,]+ miles in a straight line |\bflies as its Move over obstacles and people\b", re.M),
     # air-engine.js S.plan, S.leg, S.gale, S.owed, S.takeoffOwed, S.tookOff, S.out, S.night: a journey by skycraft planned
     # or flown, its gale, its coal (airship journeys #148)
     "air_journey": re.compile(r"\bflies [\d.]+ hours? (?:on vanes and fins|on steam|under her engine) at [\d,]+ feet\b"

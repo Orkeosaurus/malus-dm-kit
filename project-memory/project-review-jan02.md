@@ -40,4 +40,4 @@ cumulative per process, never sum it: use `usage_report.py --all`. Count again b
 six stale figures. In a Claude Doc, an insert at the "end" of a heading's section lands after the pending blocks that
 follow it: check the outline's order at the end.
 
-**Picks:** none yet (asked 1-2).
+**Picks:** his "swarm it" (1-2 3:27 AM ET), read by the coordinator as a go on what can be built. Started: finding 2 ([[dm-access-build]]), 5 ([[nightly-tests-build]], #229), 1 with 12's code parts ([[sign-in-warning-build]]). Finding 10 tidied by this thread 1-2: queue note cut from 27,078 to about 17,000 bytes, index from 17,120 to 10,617 (finished builds now in [[live-builds]]), branches listed, none deleted without his yes. Open: 4 and 7 need his answers; 8 needs PC time after the line, and the 50 extra practice scenes of 12-28 (branch claude/project-thread-51n3cs, never placed) fit it; 3, 6, 9, 11 are his own.

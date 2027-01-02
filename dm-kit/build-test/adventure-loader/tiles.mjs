@@ -1,10 +1,12 @@
 // A ready map's tiles on the live canvas: does the art the map's pack lays as tiles (floors, a cellar, shadows) stand
-// where the pack has it? Found in the adventure packs' PC run of 2027-01-02: the Scene Maker moved tiles that Foundry
-// had already put right, so a map's art sat half its size off its walls.
+// where the pack has it? Found in the adventure packs' PC run of 2027-01-02: the Isometric Perspective module sets every
+// drawn tile's anchor to its middle, on flat maps too, so a tile whose anchor is its corner is drawn half its size off.
 //
 //   node dm-kit/build-test/adventure-loader/tiles.mjs --new <map id>   opens a fresh copy of that ready map (not shown to
 //                                                    anyone), checks it and puts the copy in the Build bin
-//   node dm-kit/build-test/adventure-loader/tiles.mjs "<scene name>"   checks a place that is already in the world
+//   node dm-kit/build-test/adventure-loader/tiles.mjs "<scene name or id>"   checks a scene that is already in the world:
+//                                                    a place the Scene Maker opened against its pack, any other one (a
+//                                                    book's own) against what its own tiles say
 //
 // On the hidden Claude login, with nobody playing. Each tile's drawn corner (its mesh) is held against the corner its
 // pack gives it, and a picture of the canvas goes into the run folder's pictures. GENERIC: it knows no adventure.
@@ -32,17 +34,17 @@ if (fresh) say(`opened     ${await inPage(async ({ place, map }) => String(await
 const name = fresh ? NEW : want;
 const r = await inPage(async ({ name }) => {
   const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)), was = canvas.scene?.id ?? null;
-  const all = game.scenes.filter((s) => s.name === name);
+  const all = game.scenes.filter((s) => s.name === name || s.id === name);
   if (all.length !== 1) return { error: `${all.length} scenes named "${name}"` };
-  const s = all[0], src = await fromUuid(s.getFlag("world", "sceneMaker")?.source ?? "");
-  if (!src) return { error: `"${name}" was not opened from a pack's map` };
+  const s = all[0], from = s.getFlag("world", "sceneMaker")?.source, src = from ? await fromUuid(from) : s;
+  if (!src) return { error: `the pack's map that "${name}" was opened from is gone` };
   await s.view();
   for (let i = 0; i < 80 && (canvas.scene?.id !== s.id || !canvas.ready); i++) await sleep(250);
   if (canvas.scene?.id !== s.id) return { error: "the canvas did not draw it" };
   await sleep(1500);
   const corner = (t) => [Math.round(t.x - t.width * (t.texture.anchorX ?? 0.5)), Math.round(t.y - t.height * (t.texture.anchorY ?? 0.5))];
   const rows = src.tiles.map((p) => {
-    const t = s.tiles.find((x) => x.texture.src === p.texture.src), m = t?.object?.mesh;
+    const t = (src === s ? p : s.tiles.find((x) => x.texture.src === p.texture.src)), m = t?.object?.mesh;
     return { file: String(p.texture.src).split("/").pop(), hidden: !!t?.hidden, pack: corner(p),
       drawn: m ? [Math.round(m.position.x - t.width * m.anchor.x), Math.round(m.position.y - t.height * m.anchor.y)] : null };
   });

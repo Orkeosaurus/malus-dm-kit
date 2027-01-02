@@ -23,6 +23,12 @@ export async function waitFor(fn, ms = 20000, step = 500) {
   while (Date.now() < end) { try { v = await fn(); if (v) return v; } catch {} await sleep(step); }
   return v;
 }
+// what the DM would be told: the digest's lines (kept), and what the table's window has told and done (its own log)
+export const digest = async () => { try { return String((await post("/digest", { mode: "tutorial", clear: false })).digest ?? "").split("\n"); } catch (e) { return [`error: ${e}`]; } };
+export async function newLine(before, re, ms = 45000) {
+  const had = new Set(before);
+  return waitFor(async () => (await digest()).find((x) => re.test(x) && !had.has(x)) ?? null, ms, 1000);
+}
 const STATE = `(() => ({ world: game.world?.id ?? null, gm: !!game.user?.isGM, players: game.users.filter((u) => u.active && !u.isGM).map((u) => u.name),
   table: (game.users.find((u) => u.active && u.isGM && u.name !== "Claude") ?? game.users.activeGM)?.name ?? null,
   active: game.scenes.active ? { id: game.scenes.active.id, name: game.scenes.active.name } : null }))()`;
@@ -126,9 +132,10 @@ export async function cleanup(by = "flying test (#214)") {
     return out.length ? out : ["nothing to bin"];
   }, by);
 }
-export async function end({ prevScene, before }, { keep = false } = {}) {
+// reset: false leaves the sandbox as it is (an evening of Dustin's there: build-test/fights-without-players/as-it-was.mjs puts it back)
+export async function end({ prevScene, before }, { keep = false, reset = true } = {}) {
   await ev(`MalusFight.ask("quiet", false)`, 15000).catch(() => null);
-  if (!keep) {
+  if (!keep && reset) {
     const rs = await inPage(async () => String(await game.macros.getName("Sandbox setup").execute({ args: { action: "reset" } })), null, 180000).catch((e) => `failed: ${e.message}`);
     info(`sandbox reset: ${rs.split("\n").slice(0, 3).join(" | ")}`);
   }
